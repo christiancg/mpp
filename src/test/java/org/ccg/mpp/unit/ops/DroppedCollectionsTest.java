@@ -36,6 +36,7 @@ public class DroppedCollectionsTest {
 
     @BeforeEach
     public void setUp() throws Exception {
+        listenManager.stopWorkers();
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
     }

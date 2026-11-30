@@ -161,6 +161,8 @@ await using (var video = File.OpenRead("intro.mp4"))
 {
     await files.UploadAsync("/media/intro.mp4", video);
 }
+var site = await files.UploadDirectoryAsync("./dist", "/public", new UploadDirectoryOptions { DeleteExtra = true });
+Console.WriteLine($"{site.Uploaded} uploaded, {site.Deleted} deleted");
 var html = await files.ReadTextAsync("/public/index.html");
 await foreach (var entry in files.ListAsync("/media", new FileListOptions { Recursive = true }))
 {
@@ -171,7 +173,10 @@ await foreach (var entry in files.ListAsync("/media", new FileListOptions { Recu
 A project also stores a tree of files and folders. `WriteAsync` and `WriteTextAsync` take `FileWriteOptions` (`Replace`,
 `Create` or `Append`, and an `IfVersion` check). `UploadAsync` sends a stream of any size in 4 MB chunks to a hidden
 sibling and moves it over the file once complete, and `ReadAsync` and `DownloadAsync` read window by window, starting
-over if the file changes in between. `ListAsync` pages through the folder as you enumerate it.
+over if the file changes in between. `ListAsync` pages through the folder as you enumerate it. `UploadDirectoryAsync`
+uploads a local folder file by file, in path order, creating every folder (empty ones included) and skipping symbolic
+links to folders and anything that is neither a file nor a folder; with `DeleteExtra` it then deletes the remote files
+and folders the local folder does not have.
 
 A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
 

@@ -1,5 +1,6 @@
 import { upload, type UploadSink } from "../internal/chunked-upload.js";
 import type { ClientContext } from "../internal/client-context.js";
+import { uploadDirectory, type DirectorySink } from "../internal/directory-upload.js";
 import {
     deleteFile,
     fileContent,
@@ -27,6 +28,7 @@ import type { JsonObject } from "../internal/values-codec.js";
 import {
     FileWriteMode,
     type DirectoryMade,
+    type DirectoryUploadResult,
     type FileDeleteOptions,
     type FileListOptions,
     type FileMoved,
@@ -35,6 +37,7 @@ import {
     type FileStat,
     type FileWriteOptions,
     type FileWritten,
+    type UploadDirectoryOptions,
 } from "./types.js";
 
 export class Files {
@@ -65,6 +68,20 @@ export class Files {
             discard: (target) => this.delete(target),
         };
         return upload(sink, path, source);
+    }
+
+    uploadDirectory(
+        local: string,
+        remote: string,
+        options: UploadDirectoryOptions = {},
+    ): Promise<DirectoryUploadResult> {
+        const sink: DirectorySink = {
+            makeDirectory: (path) => this.makeDirectory(path),
+            upload: (path, source) => this.upload(path, source),
+            list: (path) => this.list(path, { recursive: true }),
+            delete: (path, recursive) => this.delete(path, { recursive }),
+        };
+        return uploadDirectory(sink, local, remote, options);
     }
 
     read(path: string): Promise<Uint8Array> {

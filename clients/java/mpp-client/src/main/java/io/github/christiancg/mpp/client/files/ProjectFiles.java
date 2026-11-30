@@ -10,10 +10,16 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.SecureRandom;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.Set;
 import tools.jackson.databind.node.ObjectNode;
 
 public final class ProjectFiles {
@@ -22,6 +28,7 @@ public final class ProjectFiles {
     public static final int MAX_READ_RESTARTS = 3;
     private static final String ALPHANUMERICS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
     private static final int UPLOAD_SUFFIX_LENGTH = 8;
+    private static final String PARENT = "..";
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ClientContext context;
@@ -143,6 +150,78 @@ public final class ProjectFiles {
     public DirectoryCreated makeDirectory(String path) {
         final var reply = send(Operation.MAKE_DIRECTORY, FileRequestEncoder.makeDirectory(project, path));
         return FileReplies.directory(reply, path);
+    }
+
+    public DirectoryUpload uploadDirectory(Path local, String remote) throws IOException {
+        return uploadDirectory(local, remote, UploadDirectoryOptions.defaults());
+    }
+
+    public DirectoryUpload uploadDirectory(Path local, String remote, UploadDirectoryOptions options)
+            throws IOException {
+        Objects.requireNonNull(local, "local");
+        Objects.requireNonNull(remote, "remote");
+        Objects.requireNonNull(options, "options");
+        final var tree = LocalTree.of(local);
+        final var root = folderOf(remote);
+        makeDirectory(root);
+        for (final var folder : tree.folders()) {
+            makeDirectory(childOf(root, folder));
+        }
+        for (final var file : tree.files().entrySet()) {
+            try (var content = Files.newInputStream(file.getValue())) {
+                upload(childOf(root, file.getKey()), content);
+            }
+        }
+        final long deleted = options.deleteExtra() ? deleteExtras(root, tree) : 0;
+        return new DirectoryUpload(tree.files().size(), deleted);
+    }
+
+    private long deleteExtras(String root, LocalTree tree) {
+        final var base = childOf(root, "");
+        final var extras = new ArrayList<FileInfo>();
+        for (final var entry : list(root, ListOptions.builder().recursive(true).build())) {
+            if (entry.path().startsWith(base) && !tree.holds(entry.path().substring(base.length()))) {
+                extras.add(entry);
+            }
+        }
+        final var deletedFolders = new HashSet<String>();
+        long deleted = 0;
+        for (final var extra : extras) {
+            if (isUnderAny(extra.path(), deletedFolders)) {
+                continue;
+            }
+            final var isFolder = extra.kind() == FileKind.DIRECTORY;
+            deleted += delete(extra.path(), isFolder);
+            if (isFolder) {
+                deletedFolders.add(extra.path());
+            }
+        }
+        return deleted;
+    }
+
+    private static boolean isUnderAny(String path, Set<String> folders) {
+        for (var slash = path.lastIndexOf('/'); slash > 0; slash = path.lastIndexOf('/', slash - 1)) {
+            if (folders.contains(path.substring(0, slash))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String folderOf(String remote) {
+        final var segments = new ArrayDeque<String>();
+        for (final var segment : remote.split("/")) {
+            if (PARENT.equals(segment) && !segments.isEmpty() && !PARENT.equals(segments.getLast())) {
+                segments.removeLast();
+            } else if (!segment.isEmpty() && !".".equals(segment)) {
+                segments.add(segment);
+            }
+        }
+        return "/" + String.join("/", segments);
+    }
+
+    private static String childOf(String folder, String relative) {
+        return "/".equals(folder) ? "/" + relative : folder + "/" + relative;
     }
 
     private FileRange range(String path, long offset, int length, String encoding) {

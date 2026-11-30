@@ -34,6 +34,13 @@ Protocol version 2, storage format version 2: both moved.
   `maxStaticMountsPerProject` (see [docs/files.md](docs/files.md#static-sites)).
 - Config key `httpHostProjects` maps host names to projects, which the HTTP port then serves from the root path,
   entrypoints and static mounts alike.
+- The jar client copies folders: `--upload <local> --project p --to /remote [--delete-extra]` writes every file to a
+  hidden sibling and moves it into place, refusing the whole upload when a name breaks the file path grammar, and
+  `--download /remote --project p --to <local> [--force]` reads them back window by window. `--dump` now carries each
+  whole project's files after its definitions (`MAKE_DIRECTORY`, then `WRITE_FILE` to a sibling and `MOVE_FILE`), so
+  `--restore` replaces them in one step; `--no-files` leaves them out.
+- The client libraries gain `uploadDirectory` (`upload_directory` in Python, `UploadDirectoryAsync` in .NET): a local
+  tree uploaded file by file, empty folders included, with an option that deletes the remote extras.
 - Binary HTTP bodies: an entrypoint or middleware request with a non-textual `Content-Type` (or none, and bytes that
   aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
   bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer

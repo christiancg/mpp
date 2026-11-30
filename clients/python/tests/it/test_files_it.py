@@ -3,6 +3,7 @@ from __future__ import annotations
 import io
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
 
@@ -10,6 +11,7 @@ from mpp import (
     AsyncMppClient,
     AsyncProject,
     ConflictError,
+    DirectoryUploadResult,
     FileKind,
     FileWriteMode,
     MppClient,
@@ -97,6 +99,57 @@ async def test_a_chunked_upload_and_download_round_trip(shop: AsyncProject) -> N
     await files.download("/big/blob.bin", target)
     assert target.getvalue() == payload
     assert await files.read("/big/blob.bin") == payload
+
+
+async def test_a_directory_upload_mirrors_a_local_tree(shop: AsyncProject, tmp_path: Path) -> None:
+    files = shop.files()
+    payload = os.urandom(9 * 1024 * 1024 + 7)
+    (tmp_path / "assets" / "img").mkdir(parents=True)
+    (tmp_path / "empty").mkdir()
+    (tmp_path / "index.html").write_text("<h1>home</h1>")
+    (tmp_path / "assets" / "app.js").write_text("run()")
+    (tmp_path / "assets" / "img" / "big.bin").write_bytes(payload)
+    first = await files.upload_directory(tmp_path, "/site")
+    assert first == DirectoryUploadResult(uploaded=3, deleted=0)
+    listed = [(entry.path, entry.is_directory) async for entry in files.list("/site", recursive=True)]
+    assert listed == [
+        ("/site/assets", True),
+        ("/site/assets/app.js", False),
+        ("/site/assets/img", True),
+        ("/site/assets/img/big.bin", False),
+        ("/site/empty", True),
+        ("/site/index.html", False),
+    ]
+    assert await files.read("/site/assets/img/big.bin") == payload
+    await files.write("/site/stale.txt", "old")
+    await files.write("/site/gone/deep/x.txt", "old")
+    second = await files.upload_directory(tmp_path, "/site/", delete_extra=True)
+    assert second == DirectoryUploadResult(uploaded=3, deleted=4)
+    remaining = [entry.path async for entry in files.list("/site", recursive=True)]
+    assert remaining == [path for path, _ in listed]
+    await files.write("/clash/empty", "a file where a folder goes")
+    with pytest.raises(ConflictError) as file_in_the_way:
+        await files.upload_directory(tmp_path, "/clash")
+    assert file_in_the_way.value.raw_code == "409-20"
+    await files.delete("/clash/empty")
+    await files.make_directory("/clash/index.html")
+    with pytest.raises(ConflictError) as folder_in_the_way:
+        await files.upload_directory(tmp_path, "/clash")
+    assert folder_in_the_way.value.raw_code == "409-21"
+
+
+def test_the_sync_api_uploads_a_directory(sync_client: MppClient, tmp_path: Path) -> None:
+    (tmp_path / "nested").mkdir()
+    (tmp_path / "nested" / "a.txt").write_text("a")
+    project = sync_client.project("files_upload_sync")
+    project.create()
+    try:
+        files = project.files()
+        files.write("/extra.txt", "x")
+        assert files.upload_directory(tmp_path, "/", delete_extra=True) == DirectoryUploadResult(1, 1)
+        assert [entry.path for entry in files.list(recursive=True)] == ["/nested", "/nested/a.txt"]
+    finally:
+        project.drop()
 
 
 async def test_a_missing_file_is_not_found(shop: AsyncProject) -> None:

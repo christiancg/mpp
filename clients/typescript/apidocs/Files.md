@@ -37,6 +37,25 @@ fails the sibling is deleted, on a best-effort basis, and the failure is rethrow
 @param source the content, as an async iterable or a `ReadableStream` of byte chunks of any size
 @returns the file's path and new version, and the number of bytes uploaded
 
+## uploadDirectory
+
+Uploads a local folder and everything in it. The local folder is walked first, its folders and files sorted by their
+path relative to it (joined with `/` on every OS, in plain string order); a symbolic link to a file is uploaded as that
+file and one to a folder is skipped. The remote folder and then every local folder are created, so empty folders exist
+remotely too, and every file is uploaded through `upload`, one at a time in that order. The first failure stops the
+upload and is rethrown; the files already uploaded stay.
+
+With `deleteExtra`, the remote folder is then listed recursively and every file or folder in it that the local folder
+does not have is deleted; a folder is deleted with everything in it, so nothing under it is deleted separately.
+
+A `local` that is not an existing folder is refused with a `TypeError` before any request is sent.
+
+@param local the local folder
+@param remote the remote folder, `/` for the project root; empty segments and `.` are dropped and `..` removes the
+segment before it
+@param options whether to delete what the remote folder holds beyond the local one
+@returns how many files were uploaded and how many remote entries were deleted
+
 ## read
 
 Reads a whole file, window by window. When the file changes between two windows the read starts again from the

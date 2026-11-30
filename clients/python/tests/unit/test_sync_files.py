@@ -2,10 +2,19 @@ from __future__ import annotations
 
 import io
 from collections.abc import Iterator
+from pathlib import Path
 
 import pytest
 
-from mpp import AsyncProject, FileEncoding, FileWriteMode, NotFoundError, Project, ProjectFiles
+from mpp import (
+    AsyncProject,
+    DirectoryUploadResult,
+    FileEncoding,
+    FileWriteMode,
+    NotFoundError,
+    Project,
+    ProjectFiles,
+)
 from mpp._internal.portal import SyncRuntime
 from tests.support.fake_files import FakeFiles
 from tests.support.recording_channel import RecordingChannel, recording_context
@@ -68,3 +77,18 @@ def test_the_sync_api_moves_and_deletes(files: ProjectFiles, fake: FakeFiles) ->
     assert (moved.path, list(fake.files)) == ("/b", ["/b"])
     assert files.delete("/b") == 1
     assert files.delete("/b", recursive=True) == 0
+
+
+def test_the_sync_api_uploads_a_directory(
+    files: ProjectFiles, fake: FakeFiles, channel: RecordingChannel, tmp_path: Path
+) -> None:
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "a.txt").write_bytes(b"a")
+    (tmp_path / "top.txt").write_bytes(b"t")
+    fake.put("/site/extra.txt", b"x")
+    result = files.upload_directory(tmp_path, "/site/", delete_extra=True)
+    assert result == DirectoryUploadResult(uploaded=2, deleted=1)
+    assert fake.files == {"/site/sub/a.txt": b"a", "/site/top.txt": b"t"}
+    assert channel.last() == {**channel.last(), "type": "DELETE_FILE", "path": "/site/extra.txt"}
+    with pytest.raises(NotADirectoryError):
+        files.upload_directory(tmp_path / "top.txt", "/site")

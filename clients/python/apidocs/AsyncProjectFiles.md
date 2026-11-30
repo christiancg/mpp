@@ -37,6 +37,26 @@ sibling is deleted, as far as the server can still be reached, and the error is 
 Returns:
     the target's path and new version, and the number of bytes uploaded
 
+## upload_directory
+
+Uploads a local folder into the folder `remote` (`/` is the project's root), one file at a time.
+
+It walks `local` recursively in path order: it makes `remote` and every local folder, empty ones included, then uploads
+each file to the same relative path below `remote` the way `upload` does. A symbolic link to a file is uploaded as that
+file; a symbolic link to a folder is skipped. The first failure raises and stops the upload; the files already uploaded
+stay.
+
+With `delete_extra`, once every file is uploaded it deletes every entry below `remote` that is neither a local file nor
+a local folder, a whole folder at once.
+
+Returns:
+    the number of files uploaded and the number of entries deleted, `0` without `delete_extra`
+
+Raises:
+    NotADirectoryError: `local` is not a folder; nothing is sent
+    ConflictError: a remote file where a local folder goes (`409-20`), or a remote folder where a local file goes
+    (`409-21`)
+
 ## read_range
 
 Reads one window of a file: `length` bytes (the server caps a window at `filesMaxReadBytes`) from `offset`. An offset

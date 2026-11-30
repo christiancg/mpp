@@ -9,10 +9,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.NotFoundException;
+import io.github.christiancg.mpp.client.files.DirectoryUpload;
 import io.github.christiancg.mpp.client.files.FileInfo;
 import io.github.christiancg.mpp.client.files.FileKind;
 import io.github.christiancg.mpp.client.files.ListOptions;
 import io.github.christiancg.mpp.client.files.ProjectFiles;
+import io.github.christiancg.mpp.client.files.UploadDirectoryOptions;
 import io.github.christiancg.mpp.client.files.WriteMode;
 import io.github.christiancg.mpp.client.files.WriteOptions;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
@@ -20,10 +22,13 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 public class FilesIT extends ServerIT {
     private ProjectFiles files;
@@ -33,6 +38,14 @@ public class FilesIT extends ServerIT {
         final var project = client.project("files_it");
         project.create();
         files = project.files();
+    }
+
+    private static byte[] patterned(int length) {
+        final var content = new byte[length];
+        for (var i = 0; i < content.length; i++) {
+            content[i] = (byte) (i ^ (i >>> 8) ^ (i >>> 16));
+        }
+        return content;
     }
 
     private List<String> paths(Iterable<FileInfo> entries) {
@@ -144,10 +157,7 @@ public class FilesIT extends ServerIT {
 
     @Test
     public void test_a_chunked_upload_downloads_byte_for_byte() throws IOException {
-        final var content = new byte[9 * 1024 * 1024 + 123];
-        for (var i = 0; i < content.length; i++) {
-            content[i] = (byte) (i ^ (i >>> 8) ^ (i >>> 16));
-        }
+        final var content = patterned(9 * 1024 * 1024 + 123);
         final var written = files.upload("/big/blob.bin", new ByteArrayInputStream(content));
         assertEquals("/big/blob.bin", written.path());
         assertEquals(content.length, written.size());
@@ -161,5 +171,37 @@ public class FilesIT extends ServerIT {
         assertNotEquals(written.version(), replaced.version());
         assertArrayEquals(new byte[]{7}, files.read("/big/blob.bin"));
         assertFalse(paths(files.list("/big")).stream().anyMatch(path -> path.contains(".upload-")));
+    }
+
+    @Test
+    public void test_a_directory_upload_mirrors_a_local_tree_and_deletes_extras_when_asked(@TempDir Path local)
+            throws IOException {
+        final var big = patterned(9 * 1024 * 1024 + 77);
+        Files.createDirectories(local.resolve("assets/img"));
+        Files.createDirectories(local.resolve("empty"));
+        Files.write(local.resolve("assets/img/big.bin"), big);
+        Files.writeString(local.resolve("assets/app.js"), "run();");
+        Files.writeString(local.resolve("index.html"), "<h1>hi</h1>");
+        assertEquals(new DirectoryUpload(3, 0), files.uploadDirectory(local, "/mirror/"));
+        assertEquals(
+                List.of("/mirror/assets", "/mirror/assets/app.js", "/mirror/assets/img", "/mirror/assets/img/big.bin",
+                        "/mirror/empty", "/mirror/index.html"),
+                paths(files.list("/mirror", ListOptions.builder().recursive(true).build())));
+        assertEquals(FileKind.DIRECTORY, files.stat("/mirror/empty").kind());
+        assertArrayEquals(big, files.read("/mirror/assets/img/big.bin"));
+        assertEquals("run();", files.readText("/mirror/assets/app.js"));
+        files.writeText("/mirror/stale.txt", "old");
+        files.writeText("/mirror/old/deep/note.txt", "old");
+        assertEquals(new DirectoryUpload(3, 0), files.uploadDirectory(local, "/mirror"));
+        assertEquals("old", files.readText("/mirror/stale.txt"));
+        final var mirrored = files.uploadDirectory(local, "/mirror",
+                UploadDirectoryOptions.builder().deleteExtra(true).build());
+        assertEquals(new DirectoryUpload(3, 4), mirrored);
+        assertThrows(NotFoundException.class, () -> files.stat("/mirror/stale.txt"));
+        assertThrows(NotFoundException.class, () -> files.stat("/mirror/old"));
+        assertEquals(
+                List.of("/mirror/assets", "/mirror/assets/app.js", "/mirror/assets/img", "/mirror/assets/img/big.bin",
+                        "/mirror/empty", "/mirror/index.html"),
+                paths(files.list("/mirror", ListOptions.builder().recursive(true).build())));
     }
 }

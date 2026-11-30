@@ -128,7 +128,7 @@ guide and not as a promise.
 - [docs/compatibility.md](docs/compatibility.md): what a new version may change.
 - [clients/](clients/README.md): the client libraries.
 
-## Client (shell, exec, dump/restore)
+## Client (shell, exec, dump/restore, upload/download)
 
 The server jar is also its own client. When the first argument starts with `--`, it connects to a server instead of
 starting one:
@@ -137,9 +137,11 @@ starting one:
 java -jar mpp.jar --shell [connection]
 java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]
 java -jar mpp.jar --exec [connection] < commands.jsonl
-java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [connection] > backup.ldump
+java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [--no-files] [connection] > backup.ldump
 java -jar mpp.jar --restore [connection] < backup.ldump
 java -jar mpp.jar --health [connection]
+java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder> [--delete-extra] [connection]
+java -jar mpp.jar --download <remote folder> --project <name> --to <local folder> [--force] [connection]
 ```
 
 The connection flags are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
@@ -152,15 +154,23 @@ certificate, only for the dev self-signed one).
 - `--restore` reads a backup, plain or gzipped, from standard input.
 - `--health` asks [`SERVER_INFO`](docs/protocol.md#server_info) without a password and exits `0` when the server is
   `READY`.
+- `--upload` copies a local folder into a project's [files](docs/files.md), folders first and then every file one at a
+  time, each written to a hidden sibling and moved into place so a reader never sees half of it. A name the path
+  grammar refuses stops it before anything is sent. `--delete-extra` then deletes the remote files and folders under
+  `--to` the local folder doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
+- `--download` copies a project folder into a local one, read window by window and started again if a file changes
+  meanwhile. It refuses to replace a local file unless `--force` is given.
 
 Exit codes are `0` for success, `1` when a request failed, `2` for a usage error and `3` when the server can't be
 reached or refused the login.
 
 A dump is just a list of ordinary requests (`CREATE_PROJECT`, `CREATE_COLLECTION`, `BULK_SAVE`, `SAVE_SCHEMA`,
-`CREATE_INDEX`, procedures, triggers, schedules, static mounts, entrypoints and middlewares), so restoring is
-replaying it. Each project is read
-from one snapshot while writes go on, so the dump is a consistent cut. Users, permissions and runtime state are not
-dumped.
+`CREATE_INDEX`, procedures, triggers, schedules, static mounts, entrypoints, middlewares and the project's files),
+so restoring is replaying it. Each project's documents are read from one snapshot while writes go on, so they are a
+consistent cut; files are read one by one after them, each at a single version (a file that changes while it is read is
+read again). A file is written as `MAKE_DIRECTORY` for its folders, then `WRITE_FILE` to a hidden sibling and
+`MOVE_FILE` over the file, so restoring into a live server replaces each file in one step. `--no-files` leaves them
+out, and a dump of only some collections never carries them. Users, permissions and runtime state are not dumped.
 
 Restore merges into whatever the target already has: documents with the same `_id` and definitions with the same name
 are overwritten, and nothing else is deleted. The target's schema, before hooks and triggers apply to what is restored.

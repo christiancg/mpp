@@ -9,13 +9,16 @@ import org.ccg.mpp.config.ConfigKey;
 
 public record ClientOptions(ClientMode mode, String host, int port, String user, String password, boolean tls,
         boolean insecure, boolean compress, List<String> commands, List<String> projects,
-        List<CollectionRef> collections, int maxReplyBytes) {
+        List<CollectionRef> collections, int maxReplyBytes, Transfer transfer, boolean includeFiles) {
     public static final String PASSWORD_ENV = "MPP_PASSWORD";
     public static final String DEFAULT_HOST = "127.0.0.1";
     public static final String DEFAULT_USER = "admin";
     private static final int MAX_PORT = 65_535;
     private static final Pattern PORT_DIGITS = Pattern.compile("\\d{1,5}");
     private static final Pattern BYTES_DIGITS = Pattern.compile("\\d{1,10}");
+
+    public record Transfer(String source, String project, String target, boolean deleteExtra, boolean overwrite) {
+    }
 
     public record CollectionRef(String project, String collection) {
         static CollectionRef parse(String item) {
@@ -55,6 +58,12 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
         private boolean projectsGiven;
         private boolean collectionsGiven;
         private int maxReplyBytes = Connection.MAX_REPLY_BYTES;
+        private String source;
+        private String project;
+        private String target;
+        private boolean deleteExtra;
+        private boolean force;
+        private boolean noFiles;
 
         int accept(String[] args, int index) {
             final var flag = args[index];
@@ -63,6 +72,19 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
                 case "--dump" -> selectMode(ClientMode.DUMP);
                 case "--restore" -> selectMode(ClientMode.RESTORE);
                 case "--health" -> selectMode(ClientMode.HEALTH);
+                case "--upload" -> {
+                    selectMode(ClientMode.UPLOAD);
+                    source = valueOf(args, index);
+                }
+                case "--download" -> {
+                    selectMode(ClientMode.DOWNLOAD);
+                    source = valueOf(args, index);
+                }
+                case "--project" -> project = valueOf(args, index);
+                case "--to" -> target = valueOf(args, index);
+                case "--delete-extra" -> deleteExtra = true;
+                case "--force" -> force = true;
+                case "--no-files" -> noFiles = true;
                 case "--exec" -> {
                     selectMode(ClientMode.EXEC);
                     if (index + 1 < args.length && !args[index + 1].startsWith("--")) {
@@ -95,7 +117,8 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
 
         private static boolean takesValue(String flag) {
             return switch (flag) {
-                case "--host", "--port", "--user", "--password", "--projects", "--collections", "--max-reply-bytes" ->
+                case "--host", "--port", "--user", "--password", "--projects", "--collections", "--max-reply-bytes",
+                        "--upload", "--download", "--project", "--to" ->
                     true;
                 default -> false;
             };
@@ -103,7 +126,8 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
 
         private void selectMode(ClientMode selected) {
             if (mode != null && (mode != selected || selected != ClientMode.EXEC)) {
-                throw usage("only one of --shell, --exec, --dump and --restore may be given");
+                throw usage("only one of --shell, --exec, --dump, --restore, --health, --upload and --download may be"
+                        + " given");
             }
             mode = selected;
         }
@@ -148,7 +172,7 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
 
         ClientOptions build(Map<String, String> env) {
             if (mode == null) {
-                throw usage("one of --shell, --exec, --dump, --restore or --health is required");
+                throw usage("one of --shell, --exec, --dump, --restore, --health, --upload or --download is required");
             }
             if (insecure && !tls) {
                 throw usage("--insecure only applies together with --tls");
@@ -156,12 +180,33 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
             if (projectsGiven && collectionsGiven) {
                 throw usage("--projects and --collections cannot be combined");
             }
-            if (mode != ClientMode.DUMP && (projectsGiven || collectionsGiven || compress)) {
-                throw usage("--projects, --collections and --compress only apply to --dump");
+            if (mode != ClientMode.DUMP && (projectsGiven || collectionsGiven || compress || noFiles)) {
+                throw usage("--projects, --collections, --compress and --no-files only apply to --dump");
             }
             final var resolvedPassword = password != null ? password : env.get(PASSWORD_ENV);
             return new ClientOptions(mode, host, port, user, resolvedPassword, tls, insecure, compress,
-                    List.copyOf(commands), List.copyOf(projects), List.copyOf(collections), maxReplyBytes);
+                    List.copyOf(commands), List.copyOf(projects), List.copyOf(collections), maxReplyBytes, transfer(),
+                    !noFiles);
+        }
+
+        private Transfer transfer() {
+            final var transferring = mode == ClientMode.UPLOAD || mode == ClientMode.DOWNLOAD;
+            if (!transferring) {
+                if (project != null || target != null || deleteExtra || force) {
+                    throw usage("--project, --to, --delete-extra and --force only apply to --upload and --download");
+                }
+                return null;
+            }
+            if (project == null || target == null) {
+                throw usage("--upload and --download need --project and --to");
+            }
+            if (deleteExtra && mode != ClientMode.UPLOAD) {
+                throw usage("--delete-extra only applies to --upload");
+            }
+            if (force && mode != ClientMode.DOWNLOAD) {
+                throw usage("--force only applies to --download");
+            }
+            return new Transfer(source, project, target, deleteExtra, force);
         }
     }
 }

@@ -21,6 +21,7 @@ public sealed class ProjectFiles
     private static readonly FileWriteOptions Defaults = new();
     private static readonly FileWriteOptions Appending = new() { Mode = FileWriteMode.Append };
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
+    private static readonly UploadDirectoryOptions UploadDefaults = new();
 
     private readonly ClientContext _context;
     private readonly string _project;
@@ -67,6 +68,31 @@ public sealed class ProjectFiles
             await DiscardAsync(staging).ConfigureAwait(false);
             throw;
         }
+    }
+
+    public async Task<DirectoryUploadResult> UploadDirectoryAsync(
+        string local,
+        string remote,
+        UploadDirectoryOptions? options = null,
+        CancellationToken ct = default)
+    {
+        var tree = DirectoryUploads.Walk(local);
+        var root = DirectoryUploads.Normalize(remote);
+        await MakeDirectoryAsync(root, true, ct).ConfigureAwait(false);
+        foreach (var folder in tree.Folders)
+        {
+            await MakeDirectoryAsync(DirectoryUploads.Child(root, folder), true, ct).ConfigureAwait(false);
+        }
+        foreach (var file in tree.Files)
+        {
+            var source = new FileStream(file.FullPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1, true);
+            await using (source.ConfigureAwait(false))
+            {
+                await UploadAsync(DirectoryUploads.Child(root, file.Relative), source, ct).ConfigureAwait(false);
+            }
+        }
+        var deleted = (options ?? UploadDefaults).DeleteExtra ? await DeleteExtrasAsync(root, tree, ct).ConfigureAwait(false) : 0;
+        return new DirectoryUploadResult(tree.Files.Count, deleted);
     }
 
     public async Task<byte[]> ReadAsync(string path, CancellationToken ct = default)
@@ -184,6 +210,21 @@ public sealed class ProjectFiles
                 return size;
             }
         }
+    }
+
+    private async Task<long> DeleteExtrasAsync(string root, LocalTree tree, CancellationToken ct)
+    {
+        var remote = new List<FileEntry>();
+        await foreach (var entry in ListAsync(root, new FileListOptions { Recursive = true }, ct).ConfigureAwait(false))
+        {
+            remote.Add(entry);
+        }
+        long deleted = 0;
+        foreach (var extra in DirectoryUploads.TopMostExtras(root, remote, tree))
+        {
+            deleted += await DeleteAsync(extra.Path, extra.Folder, ct).ConfigureAwait(false);
+        }
+        return deleted;
     }
 
     private async Task<long?> CopyOnceAsync(string path, Stream destination, CancellationToken ct)

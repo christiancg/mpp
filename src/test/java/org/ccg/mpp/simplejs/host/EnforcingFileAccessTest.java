@@ -36,6 +36,7 @@ import org.ccg.mpp.ops.resp.WriteFileResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.ccg.mpp.unit.simplejs.builtins.fs.FsTestSupport;
+import org.ccg.mpp.utils.StagingPaths;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -125,10 +126,10 @@ public class EnforcingFileAccessTest {
 
     @Test
     public void test_the_upload_sibling_is_hidden_and_fits_a_segment() {
-        final var sibling = EnforcingFileAccess.uploadSibling("/dir/name.txt");
+        final var sibling = StagingPaths.uploadSiblingOf("/dir/name.txt");
         assertTrue(sibling.matches("/dir/\\.name\\.txt\\.upload-[0-9a-f]{8}"), sibling);
         final var longName = "n".repeat(Globals.FILE_SEGMENT_MAX_CHARS);
-        final var trimmed = EnforcingFileAccess.uploadSibling("/" + longName);
+        final var trimmed = StagingPaths.uploadSiblingOf("/" + longName);
         assertEquals(Globals.FILE_SEGMENT_MAX_CHARS, trimmed.length() - 1);
     }
 

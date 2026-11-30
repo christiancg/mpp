@@ -92,6 +92,9 @@ public final class Dump {
             }
         }
         dumpDefinitions(plan);
+        if (plan.whole() && options.includeFiles()) {
+            new DumpedFiles(connection, this::emit, err).dump(project);
+        }
     }
 
     private List<String> dumpCollections(String project, DumpScope.ProjectPlan plan) throws IOException {

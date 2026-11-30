@@ -22,7 +22,8 @@ public class PackageBoundaryTest {
     private static final String CLIENT = "org.ccg.mpp.client";
     private static final String ENTRY_POINT = "src/main/java/org/ccg/mpp/Main.java";
     private static final Pattern CLIENT_FORBIDDEN_REFERENCE = Pattern
-            .compile("\\borg\\.ccg\\.mpp\\.(?!(client|ejson|ioc|utils|config\\.Globals|config\\.ConfigKey)\\b)[\\w.]+");
+            .compile("\\borg\\.ccg\\.mpp\\.(?!(client|ejson|ioc|utils|fs\\.io|config\\.Globals"
+                    + "|config\\.ConfigKey)\\b)[\\w.]+");
     private static final Pattern CLIENT_REFERENCE = Pattern.compile("\\borg\\.ccg\\.mpp\\.client\\b[\\w.]*");
     private static final Pattern PROJECT_REFERENCE = Pattern.compile("\\borg\\.ccg\\.mpp\\.[\\w.]+");
     private static final String METRICS = "org.ccg.mpp.metrics";
@@ -117,8 +118,9 @@ public class PackageBoundaryTest {
     @Test
     public void test_client_reaches_only_its_allowed_packages() {
         final var found = clientReferencesBeyondItsPackages(JavaSources.under(JavaSources.MAIN));
-        assertTrue(found.isEmpty(), "the client may use only ejson, ioc, utils, config.Globals and config.ConfigKey,"
-                + " since Configuration and Logger create ./db and ./logs and write to stdout: " + found);
+        assertTrue(found.isEmpty(),
+                "the client may use only ejson, ioc, utils, fs.io, config.Globals and config.ConfigKey,"
+                        + " since Configuration and Logger create ./db and ./logs and write to stdout: " + found);
     }
 
     @Test
@@ -145,6 +147,19 @@ public class PackageBoundaryTest {
                 class Tool {}
                 """);
         assertEquals(Set.of("Tool.java -> org.ccg.mpp.config.Configuration", "Tool.java -> org.ccg.mpp.log.Logger"),
+                clientReferencesBeyondItsPackages(List.of(client)));
+    }
+
+    @Test
+    public void test_a_synthetic_client_class_may_reach_fs_io_but_not_the_rest_of_fs() {
+        final var client = JavaSources.parse("Upload.java", """
+                package org.ccg.mpp.client;
+                import org.ccg.mpp.fs.io.LocalTrees;
+                import org.ccg.mpp.fs.FileSystem;
+                import org.ccg.mpp.fs.iox.Stray;
+                class Upload {}
+                """);
+        assertEquals(Set.of("Upload.java -> org.ccg.mpp.fs.FileSystem", "Upload.java -> org.ccg.mpp.fs.iox.Stray"),
                 clientReferencesBeyondItsPackages(List.of(client)));
     }
 

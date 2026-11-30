@@ -68,6 +68,7 @@ from mpp.errors import (
 )
 from mpp.files_types import (
     DirectoryCreated,
+    DirectoryUploadResult,
     FileEncoding,
     FileInfo,
     FileKind,
@@ -201,6 +202,7 @@ __all__ = [
     "DataPermission",
     "DataclassCodec",
     "DirectoryCreated",
+    "DirectoryUploadResult",
     "DistanceFilter",
     "DistributedTransactions",
     "Document",

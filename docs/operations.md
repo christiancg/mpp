@@ -701,7 +701,7 @@ finished the index work the crash interrupted.
 
 ## Backups
 
-A dump is the backup. [`--dump`](../README.md#client-shell-exec-dumprestore) reads each project from one snapshot
+A dump is the backup. [`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload) reads each project from one snapshot
 while writes go on, and writes plain requests that `--restore` replays. The README describes the flags and the format.
 
 ### A scheduled dump
@@ -733,9 +733,11 @@ schedules and entrypoints belong to the user who ran the restore, and run with t
 
 Script run history, pending trigger runs and in-doubt transactions aren't dumped either.
 
-Project files aren't dumped yet. Back up the files folder (`filesPath`, `/app/files` in Docker) beside the dump: copy
-it while the server is stopped, or snapshot the volume. A copy taken while files change is still loadable, because the
-server rebuilds each project's file index from what it finds at startup (see [files.md](files.md#recovery)).
+Project files are dumped with their project (not with `--collections`, and not with `--no-files`), read one file at
+a time after the documents, so unlike the documents they are not one point in time across the project. To back them up
+as one cut instead, copy the files folder (`filesPath`, `/app/files` in Docker) while the server is stopped, or snapshot
+the volume; a copy taken while files change is still loadable, because the server rebuilds each project's file index
+from what it finds at startup (see [files.md](files.md#recovery)).
 
 ### A restore drill
 

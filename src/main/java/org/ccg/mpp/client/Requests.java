@@ -212,7 +212,7 @@ public final class Requests {
         return request;
     }
 
-    private static JsonObject onProject(String type, String project) {
+    static JsonObject onProject(String type, String project) {
         final var request = typed(type);
         request.add(PROJECT, new JsonString(project));
         return request;

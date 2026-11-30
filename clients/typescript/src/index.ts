@@ -10,6 +10,7 @@ export {
     FileKind,
     FileWriteMode,
     type DirectoryMade,
+    type DirectoryUploadResult,
     type FileDeleteOptions,
     type FileListOptions,
     type FileMoved,
@@ -21,6 +22,7 @@ export {
     type StaticMountDefinition,
     type StaticMountInfo,
     type StaticMountSaved,
+    type UploadDirectoryOptions,
 } from "./files/types.js";
 export type { ListenHandler, ListenUpdate, Subscription } from "./subscription.js";
 export type { ClientSettings, Credentials, ResolvedSettings, ServerAddress } from "./settings.js";

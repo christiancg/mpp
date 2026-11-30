@@ -1,3 +1,6 @@
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeAll, describe, expect, test } from "vitest";
 import {
     ConflictError,
@@ -136,6 +139,48 @@ describe("project files", () => {
         );
         const names = (await collect(files.list("/clash"))).map((entry) => entry.path);
         expect(names).toEqual(["/clash/target"]);
+    });
+
+    test("a folder upload mirrors a local tree and deleteExtra removes what it lacks", async () => {
+        const local = await mkdtemp(join(tmpdir(), "mpp-it-upload-dir-"));
+        try {
+            const big = new Uint8Array(9 * MB + 777);
+            for (let index = 0; index < big.byteLength; index++) {
+                big[index] = (index * 17 + (index >> 9)) & 0xff;
+            }
+            await mkdir(join(local, "css", "themes"), { recursive: true });
+            await mkdir(join(local, "empty"));
+            await writeFile(join(local, "index.html"), "<h1>shop</h1>");
+            await writeFile(join(local, "css", "app.css"), "body{}");
+            await writeFile(join(local, "css", "themes", "dark.css"), "body{color:#fff}");
+            await writeFile(join(local, "media.bin"), big);
+
+            expect(await files.uploadDirectory(local, "/mirror/")).toEqual({ uploaded: 4, deleted: 0 });
+            const listed = await collect(files.list("/mirror", { recursive: true }));
+            expect(listed.map((entry) => [entry.path, entry.kind])).toEqual([
+                ["/mirror/css", FileKind.DIRECTORY],
+                ["/mirror/css/app.css", FileKind.FILE],
+                ["/mirror/css/themes", FileKind.DIRECTORY],
+                ["/mirror/css/themes/dark.css", FileKind.FILE],
+                ["/mirror/empty", FileKind.DIRECTORY],
+                ["/mirror/index.html", FileKind.FILE],
+                ["/mirror/media.bin", FileKind.FILE],
+            ]);
+            expect(await files.readText("/mirror/css/themes/dark.css")).toBe("body{color:#fff}");
+            expect(Buffer.from(await files.read("/mirror/media.bin")).equals(Buffer.from(big))).toBe(true);
+
+            await files.write("/mirror/extra.txt", "extra");
+            await files.write("/mirror/stale/one.txt", "1");
+            await files.write("/mirror/stale/two/three.txt", "3");
+            expect(await files.uploadDirectory(local, "/mirror", { deleteExtra: true })).toEqual({
+                uploaded: 4,
+                deleted: 5,
+            });
+            const after = (await collect(files.list("/mirror", { recursive: true }))).map((entry) => entry.path);
+            expect(after).toEqual(listed.map((entry) => entry.path));
+        } finally {
+            await rm(local, { recursive: true, force: true });
+        }
     });
 
     test("static mounts are saved, listed with their url, refused on a taken prefix and deleted", async () => {

@@ -151,5 +151,8 @@ entrypoint saved under the same path always wins, so `/shop/api/...` can be the 
 
 ## Backups
 
-A [`--dump`](operations.md#backups) doesn't carry project files yet. Back up `filesPath` beside it: stop the server and
-copy the folder, or snapshot the volume.
+A [`--dump`](operations.md#backups) of a whole project carries its files after its documents and definitions, and
+`--restore` writes them back, each file replaced in one step. `--no-files` leaves them out. Each file is read at one
+version, but the files are read one after another, so a dump taken while files change can hold some old and some new
+ones. To copy a folder without a dump, the jar has `--upload` and `--download` (see the
+[README](../README.md#client-shell-exec-dumprestore-uploaddownload)), and the client libraries `uploadDirectory`.

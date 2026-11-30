@@ -27,6 +27,15 @@ export interface FileMoveOptions {
     readonly createParents?: boolean;
 }
 
+export interface UploadDirectoryOptions {
+    readonly deleteExtra?: boolean;
+}
+
+export interface DirectoryUploadResult {
+    readonly uploaded: number;
+    readonly deleted: number;
+}
+
 export interface FileWritten {
     readonly path: string;
     readonly version: string;

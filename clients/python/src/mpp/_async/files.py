@@ -1,21 +1,35 @@
 from __future__ import annotations
 
+import asyncio
 import contextlib
-from collections.abc import AsyncIterator, Iterable
+import os
+from collections.abc import AsyncGenerator, AsyncIterator, Iterable
 from typing import BinaryIO
 
 from mpp._internal import file_requests as wire
 from mpp._internal.client_context import ClientContext
+from mpp._internal.directory_upload import LocalTree, joined, local_tree, normalised, top_most_extras
 from mpp._internal.file_transfer import (
     CHUNK_BYTES,
     BufferSink,
     Sink,
     StreamSink,
     chunks,
+    file_chunks,
+    iterated,
     read_whole,
     staging_path,
 )
-from mpp.files_types import DirectoryCreated, FileEncoding, FileInfo, FileMoved, FileRange, FileWriteMode, FileWritten
+from mpp.files_types import (
+    DirectoryCreated,
+    DirectoryUploadResult,
+    FileEncoding,
+    FileInfo,
+    FileMoved,
+    FileRange,
+    FileWriteMode,
+    FileWritten,
+)
 
 
 class AsyncProjectFiles:
@@ -39,14 +53,18 @@ class AsyncProjectFiles:
         return await self.write(path, data, mode=FileWriteMode.APPEND, create_parents=create_parents)
 
     async def upload(self, path: str, source: BinaryIO | Iterable[bytes]) -> FileWritten:
+        return await self._upload_chunks(path, iterated(chunks(source, CHUNK_BYTES)))
+
+    async def _upload_chunks(self, path: str, parts: AsyncGenerator[bytes, None]) -> FileWritten:
         staging = staging_path(path)
         size = 0
         try:
             mode = FileWriteMode.CREATE
-            for chunk in chunks(source, CHUNK_BYTES):
-                await self.write(staging, chunk, mode=mode)
-                mode = FileWriteMode.APPEND
-                size += len(chunk)
+            async with contextlib.aclosing(parts):
+                async for chunk in parts:
+                    await self.write(staging, chunk, mode=mode)
+                    mode = FileWriteMode.APPEND
+                    size += len(chunk)
             if mode is FileWriteMode.CREATE:
                 await self.write(staging, b"", mode=mode)
             result = await self.move(staging, path, overwrite=True)
@@ -55,6 +73,26 @@ class AsyncProjectFiles:
                 await self.delete(staging)
             raise
         return FileWritten(result.path, result.version, size)
+
+    async def upload_directory(
+        self, local: str | os.PathLike[str], remote: str, *, delete_extra: bool = False
+    ) -> DirectoryUploadResult:
+        tree = await asyncio.to_thread(local_tree, local)
+        target = normalised(remote)
+        await self.make_directory(target)
+        for folder in tree.folders:
+            await self.make_directory(joined(target, folder))
+        for name in tree.files:
+            await self._upload_chunks(joined(target, name), file_chunks(tree.local_path(name), CHUNK_BYTES))
+        deleted = await self._delete_extras(target, tree) if delete_extra else 0
+        return DirectoryUploadResult(len(tree.files), deleted)
+
+    async def _delete_extras(self, target: str, tree: LocalTree) -> int:
+        entries = [entry async for entry in self.list(target, recursive=True)]
+        deleted = 0
+        for extra in top_most_extras(target, entries, tree):
+            deleted += await self.delete(extra.path, recursive=extra.is_directory)
+        return deleted
 
     async def read_range(
         self, path: str, offset: int = 0, length: int | None = None, *, encoding: FileEncoding = FileEncoding.BASE64

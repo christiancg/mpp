@@ -113,6 +113,41 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
     }
 
     [Fact]
+    public async Task AFolderUploadMirrorsTheLocalTreeAndDeletesTheExtras()
+    {
+        var local = Directory.CreateTempSubdirectory("mpp-it-upload-");
+        try
+        {
+            var big = new byte[9 * 1024 * 1024 + 7];
+            RandomNumberGenerator.Fill(big);
+            Directory.CreateDirectory(Path.Combine(local.FullName, "assets", "img"));
+            Directory.CreateDirectory(Path.Combine(local.FullName, "empty"));
+            await File.WriteAllBytesAsync(Path.Combine(local.FullName, "assets", "img", "big.bin"), big);
+            await File.WriteAllTextAsync(Path.Combine(local.FullName, "assets", "app.js"), "run()");
+            await File.WriteAllTextAsync(Path.Combine(local.FullName, "index.html"), "<h1>hi</h1>");
+            var first = await Files.UploadDirectoryAsync(local.FullName, "/tree");
+            Assert.Equal(new DirectoryUploadResult(3, 0), first);
+            string[] expected = ["/tree/assets", "/tree/assets/app.js", "/tree/assets/img", "/tree/assets/img/big.bin", "/tree/empty", "/tree/index.html"];
+            var listed = await Collect(Files.ListAsync("/tree", new FileListOptions { Recursive = true }));
+            Assert.Equal(expected, listed.Select(entry => entry.Path).Order(StringComparer.Ordinal));
+            Assert.Equal(FileKind.Directory, listed.Single(entry => entry.Path == "/tree/empty").Kind);
+            var read = await Files.ReadAsync("/tree/assets/img/big.bin");
+            Assert.True(big.AsSpan().SequenceEqual(read));
+            await Files.WriteTextAsync("/tree/extra.txt", "extra");
+            await Files.WriteTextAsync("/tree/gone/deep/x.txt", "x");
+            var second = await Files.UploadDirectoryAsync(local.FullName, "tree/", new UploadDirectoryOptions { DeleteExtra = true });
+            Assert.Equal(new DirectoryUploadResult(3, 4), second);
+            var after = await Collect(Files.ListAsync("/tree", new FileListOptions { Recursive = true }));
+            Assert.Equal(expected, after.Select(entry => entry.Path).Order(StringComparer.Ordinal));
+            Assert.Equal("<h1>hi</h1>", await Files.ReadTextAsync("/tree/index.html"));
+        }
+        finally
+        {
+            local.Delete(true);
+        }
+    }
+
+    [Fact]
     public async Task ReadingAMissingFileIsNotFound()
     {
         var missing = await Assert.ThrowsAsync<NotFoundException>(() => Files.ReadAsync("/nowhere/none.bin"));

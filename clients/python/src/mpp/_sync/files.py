@@ -1,11 +1,21 @@
 from __future__ import annotations
 
+import os
 from collections.abc import Iterable, Iterator
 from typing import BinaryIO
 
 from mpp._async.files import AsyncProjectFiles
 from mpp._internal.portal import SyncRuntime
-from mpp.files_types import DirectoryCreated, FileEncoding, FileInfo, FileMoved, FileRange, FileWriteMode, FileWritten
+from mpp.files_types import (
+    DirectoryCreated,
+    DirectoryUploadResult,
+    FileEncoding,
+    FileInfo,
+    FileMoved,
+    FileRange,
+    FileWriteMode,
+    FileWritten,
+)
 
 
 class ProjectFiles:
@@ -31,6 +41,11 @@ class ProjectFiles:
 
     def upload(self, path: str, source: BinaryIO | Iterable[bytes]) -> FileWritten:
         return self._runtime.run(self._inner.upload(path, source))
+
+    def upload_directory(
+        self, local: str | os.PathLike[str], remote: str, *, delete_extra: bool = False
+    ) -> DirectoryUploadResult:
+        return self._runtime.run(self._inner.upload_directory(local, remote, delete_extra=delete_extra))
 
     def read_range(
         self, path: str, offset: int = 0, length: int | None = None, *, encoding: FileEncoding = FileEncoding.BASE64

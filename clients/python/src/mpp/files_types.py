@@ -67,6 +67,12 @@ class DirectoryCreated:
 
 
 @dataclass(frozen=True, slots=True)
+class DirectoryUploadResult:
+    uploaded: int
+    deleted: int
+
+
+@dataclass(frozen=True, slots=True)
 class StaticMountDefinition:
     name: str
     path_prefix: str

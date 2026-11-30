@@ -17,3 +17,8 @@ public sealed record FileListOptions
 
     public string? After { get; init; }
 }
+
+public sealed record UploadDirectoryOptions
+{
+    public bool DeleteExtra { get; init; }
+}

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import asyncio
 import secrets
 import string
-from collections.abc import Awaitable, Callable, Iterable, Iterator
+from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Iterator
 from typing import BinaryIO, Protocol
 
 from mpp.errors import FileChangedError
@@ -67,12 +68,34 @@ def _rebuffered(parts: Iterable[bytes], size: int) -> Iterator[bytes]:
 
 
 def chunks(source: BinaryIO | Iterable[bytes], size: int) -> Iterator[bytes]:
-    reader = getattr(source, "read", None)
+    reader: Callable[[int], bytes] | None = getattr(source, "read", None)
     if not callable(reader):
         yield from _rebuffered(source, size)
         return
     while chunk := reader(size):
         yield bytes(chunk)
+
+
+async def iterated(parts: Iterable[bytes]) -> AsyncGenerator[bytes, None]:
+    for part in parts:
+        yield part
+
+
+def _open_binary(path: str) -> BinaryIO:
+    return open(path, "rb")
+
+
+def _read(handle: BinaryIO, size: int) -> bytes:
+    return handle.read(size)
+
+
+async def file_chunks(path: str, size: int) -> AsyncGenerator[bytes, None]:
+    handle = await asyncio.to_thread(_open_binary, path)
+    try:
+        while chunk := await asyncio.to_thread(_read, handle, size):
+            yield chunk
+    finally:
+        handle.close()
 
 
 async def _read_once(fetch: FetchWindow, sink: Sink) -> bool:

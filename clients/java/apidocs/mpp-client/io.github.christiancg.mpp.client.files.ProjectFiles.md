@@ -167,3 +167,33 @@ Creates a folder and any missing parent. An existing folder is not an error.
 
 @param path the folder
 @return its path and version, and how many folders were created
+
+## uploadDirectory(Path, String)
+
+Uploads a local folder's whole tree under a remote folder, keeping the remote files the local folder doesn't have.
+See `uploadDirectory(Path, String, UploadDirectoryOptions)`.
+
+@param local the local folder
+@param remote the remote folder, `/` for the root
+@return how many files were uploaded
+@throws IOException when the local tree cannot be walked or a file cannot be read
+@throws IllegalArgumentException when `local` is not an existing folder; nothing is sent then
+
+## uploadDirectory(Path, String, UploadDirectoryOptions)
+
+Uploads a local folder's whole tree under a remote folder. It walks `local` first, collecting its folders and regular
+files by their path relative to it, joined with `/` and sorted as plain strings; a symbolic link to a file is uploaded
+as that file and a symbolic link to a folder is skipped, never descended. Then it creates the remote folder and every
+local folder below it, empty ones included, and uploads the files one at a time in that order, each through `upload`,
+so a reader never sees half a file. The first failure stops it and is rethrown, leaving what was already uploaded in
+place. With `UploadDirectoryOptions.deleteExtra` it then lists the remote folder's subtree and deletes every entry
+that is neither a local file nor a local folder, a folder with everything in it.
+
+@param local the local folder
+@param remote the remote folder, `/` or `""` for the root. It is normalised before anything is sent: empty segments and
+`.` are dropped, `..` removes the segment before it and a leading `/` is added, so `site/` means `/site` and
+`a/./b/../c` means `/a/c`; a `..` with nothing before it is kept, and the server refuses it with `400-51`
+@param options whether remote extras are deleted
+@return how many files were uploaded and how many remote entries were deleted
+@throws IOException when the local tree cannot be walked or a file cannot be read
+@throws IllegalArgumentException when `local` is not an existing folder; nothing is sent then

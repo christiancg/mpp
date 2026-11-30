@@ -145,6 +145,21 @@ The stream is read in 4 MB chunks into a hidden sibling, `.{name}.upload-{8 rand
 @exception Mpp.Client.Errors.ConflictException with code `409-21` when the path or one of its parents is of the other kind
 @exception Mpp.Client.Errors.MppException with code `400-51` when the path is not valid, or `413-2` or `413-3` when the file or the project's files would grow past their limit
 
+## UploadDirectoryAsync(string, string, UploadDirectoryOptions, CancellationToken)
+Uploads a local folder, with every file and folder below it, into a remote folder.
+
+The local folder is walked first, and every path is taken relative to it, joined with `/` and sorted by ordinal comparison. A symbolic link to a file is uploaded as that file; a symbolic link to a folder is skipped, never followed, and so is a broken link or anything else that is neither a regular file nor a folder, such as a named pipe. The remote folder is created, then every local folder in order, so empty folders exist remotely too, then every file is uploaded in order, one at a time, as `UploadAsync` does: into a hidden sibling, then moved over the remote file. The first failure stops the upload and is rethrown; the files already uploaded stay. With `DeleteExtra`, the remote folder is then listed and each remote file or folder the local folder does not have is deleted, a folder with what it holds.
+
+@param local the local folder to upload
+@param remote the remote folder, `/` or empty for the project's root; empty and `.` segments are dropped and each `..` removes the segment before it, and it and its missing parents are created
+@param options whether the remote files the local folder does not have are deleted, or null to keep them
+@param ct cancels the upload; the file being uploaded is not replaced, and its sibling is deleted
+@returns how many files were uploaded and how many remote files and folders were deleted
+@exception System.ArgumentException when `local` is not an existing folder
+@exception System.ArgumentNullException when `remote` is null
+@exception Mpp.Client.Errors.ConflictException with code `409-21` when a remote path is of the other kind than the local one, or `409-11` when a remote name differs from the local one only by letter case
+@exception Mpp.Client.Errors.MppException with code `400-51` when a path is not valid, or `413-2` or `413-3` when a file or the project's files would grow past their limit
+
 ## WriteAsync(string, ReadOnlyMemory<Byte>, FileWriteOptions, CancellationToken)
 Writes bytes to a file in one request. For content larger than a few megabytes use `UploadAsync`, since one request must fit the server's `maxRequestSize` once base64-encoded.
 

@@ -161,6 +161,8 @@ String page = files.readText("/public/index.html");
 try (InputStream in = Files.newInputStream(build)) {
     files.upload("/public/app.js", in);
 }
+DirectoryUpload site = files.uploadDirectory(Path.of("dist"), "/public",
+        UploadDirectoryOptions.builder().deleteExtra(true).build());
 for (FileInfo entry : files.list("/public", ListOptions.builder().recursive(true).build())) {
     System.out.println(entry.path() + " " + entry.size());
 }
@@ -169,7 +171,9 @@ files.delete("/www", true);
 ```
 
 `write` and `writeText` send the content in one request. `upload` streams any size in 4 MB chunks to a hidden
-sibling and then moves it over the target, so readers see the old file or the whole new one. `read` pages through the
+sibling and then moves it over the target, so readers see the old file or the whole new one. `uploadDirectory` creates
+every folder of a local tree, empty ones included, and uploads its files one at a time in path order the same way;
+with `deleteExtra` it then deletes the remote files and folders the local tree doesn't have. `read` pages through the
 file and starts over when it changes in between, and `download` writes it to an `OutputStream`. `list` fetches its
 pages as you iterate. A write can be made conditional with `WriteOptions.ifVersion`, using the version a write, `stat`
 or `list` answered.

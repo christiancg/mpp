@@ -1,16 +1,13 @@
 package org.ccg.mpp.simplejs.host;
 
 import java.io.ByteArrayOutputStream;
-import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Base64;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.function.LongConsumer;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
-import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.FileEncoding;
 import org.ccg.mpp.data.FileKind;
 import org.ccg.mpp.data.FileWriteMode;
@@ -30,17 +27,13 @@ import org.ccg.mpp.ops.resp.MakeDirectoryResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.ReadFileResponse;
 import org.ccg.mpp.ops.resp.StatFileResponse;
+import org.ccg.mpp.utils.StagingPaths;
 
 public final class EnforcingFileAccess implements FileAccess {
     static final int READ_RESTARTS = 3;
     static final long ENVELOPE_BYTES = 4096;
     private static final int BASE64_GROUP_BYTES = 3;
     private static final int BASE64_GROUP_CHARS = 4;
-    private static final String UPLOAD_MARKER = ".upload-";
-    private static final int UPLOAD_SUFFIX_BYTES = 4;
-    private static final String SEPARATOR = "/";
-    private static final SecureRandom RANDOM = new SecureRandom();
-    private static final HexFormat HEX = HexFormat.of();
     private final Configuration configuration = Configuration.getInstance();
 
     private final ScriptRequestDispatch requests;
@@ -112,7 +105,7 @@ public final class EnforcingFileAccess implements FileAccess {
     }
 
     private void writeThroughSibling(String path, byte[] content, FileWriteMode mode, int chunk) {
-        final var sibling = uploadSibling(path);
+        final var sibling = StagingPaths.uploadSiblingOf(path);
         var moved = false;
         try {
             writeOnce(sibling, Arrays.copyOfRange(content, 0, chunk), FileWriteMode.CREATE);
@@ -131,21 +124,6 @@ public final class EnforcingFileAccess implements FileAccess {
             writeOnce(path, Arrays.copyOfRange(content, offset, Math.min(content.length, offset + chunk)),
                     FileWriteMode.APPEND);
         }
-    }
-
-    static String uploadSibling(String path) {
-        final var slash = path.lastIndexOf(SEPARATOR);
-        final var folder = path.substring(0, slash + 1);
-        final var name = path.substring(slash + 1);
-        final var suffix = UPLOAD_MARKER + HEX.formatHex(randomBytes());
-        final var room = Globals.FILE_SEGMENT_MAX_CHARS - suffix.length() - 1;
-        return folder + "." + (name.length() > room ? name.substring(0, room) : name) + suffix;
-    }
-
-    private static byte[] randomBytes() {
-        final var bytes = new byte[UPLOAD_SUFFIX_BYTES];
-        RANDOM.nextBytes(bytes);
-        return bytes;
     }
 
     private void deleteQuietly(String path) {

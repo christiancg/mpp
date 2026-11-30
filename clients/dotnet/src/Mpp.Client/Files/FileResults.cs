@@ -13,3 +13,5 @@ public sealed record FileEntry(string Path, FileKind Kind, long Size, string Ver
 public sealed record FileMoved(string Path, string Version, long Moved);
 
 public sealed record DirectoryCreated(string Path, string Version, long Created);
+
+public sealed record DirectoryUploadResult(long Uploaded, long Deleted);

@@ -183,4 +183,33 @@ public class ClientOptionsTest {
             assertEquals(ClientException.USAGE, error.exitCode(), value);
         }
     }
+
+    @Test
+    public void test_upload_and_download_parse_their_transfer() {
+        final var upload = parse("--upload", "./dist", "--project", "shop", "--to", "/public", "--delete-extra");
+        assertEquals(ClientMode.UPLOAD, upload.mode());
+        assertEquals(new ClientOptions.Transfer("./dist", "shop", "/public", true, false), upload.transfer());
+        final var download = parse("--download", "/public", "--project", "shop", "--to", "out", "--force");
+        assertEquals(ClientMode.DOWNLOAD, download.mode());
+        assertEquals(new ClientOptions.Transfer("/public", "shop", "out", false, true), download.transfer());
+        assertNull(parse("--dump").transfer());
+    }
+
+    @Test
+    public void test_transfer_flags_are_checked() {
+        assertUsageError("--upload", "./dist", "--to", "/public");
+        assertUsageError("--download", "/public", "--project", "shop");
+        assertUsageError("--upload");
+        assertUsageError("--upload", "./dist", "--project", "shop", "--to", "/public", "--force");
+        assertUsageError("--download", "/public", "--project", "shop", "--to", "out", "--delete-extra");
+        assertUsageError("--dump", "--project", "shop");
+        assertUsageError("--upload", "a", "--download", "b", "--project", "shop", "--to", "c");
+    }
+
+    @Test
+    public void test_no_files_applies_to_the_dump_only() {
+        assertTrue(parse("--dump").includeFiles());
+        assertFalse(parse("--dump", "--no-files").includeFiles());
+        assertUsageError("--restore", "--no-files");
+    }
 }
