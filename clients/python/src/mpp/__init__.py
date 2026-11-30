@@ -11,6 +11,7 @@ from mpp._async.entrypoints import AsyncEntrypoints
 from mpp._async.files import AsyncProjectFiles
 from mpp._async.indexes import AsyncIndexes
 from mpp._async.middlewares import AsyncMiddlewares
+from mpp._async.mounts import AsyncStaticMounts
 from mpp._async.procedures import AsyncProcedures
 from mpp._async.project import AsyncProject
 from mpp._async.query import AsyncQuery
@@ -26,6 +27,7 @@ from mpp._sync.client import MppClient
 from mpp._sync.collection import Collection
 from mpp._sync.files import ProjectFiles
 from mpp._sync.indexes import Indexes, Schema, Triggers
+from mpp._sync.mounts import StaticMounts
 from mpp._sync.project import Project
 from mpp._sync.query import Query
 from mpp._sync.scripting import Entrypoints, Middlewares, Procedures, Schedules
@@ -73,6 +75,9 @@ from mpp.files_types import (
     FileRange,
     FileWriteMode,
     FileWritten,
+    StaticMountDefinition,
+    StaticMountInfo,
+    StaticMountSaved,
 )
 from mpp.listen import ListenHandler, ListenUpdate
 from mpp.operations import OPERATIONS, Operation, OperationDetails, OperationScope
@@ -174,6 +179,7 @@ __all__ = [
     "AsyncSchedules",
     "AsyncSchema",
     "AsyncScripts",
+    "AsyncStaticMounts",
     "AsyncSubscription",
     "AsyncTransaction",
     "AsyncTransactionCollection",
@@ -278,6 +284,10 @@ __all__ = [
     "ServerAddress",
     "ServerClosedConnectionError",
     "ServerInfo",
+    "StaticMountDefinition",
+    "StaticMountInfo",
+    "StaticMountSaved",
+    "StaticMounts",
     "Status",
     "Subscription",
     "TlsSettings",

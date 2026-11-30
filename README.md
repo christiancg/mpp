@@ -75,7 +75,9 @@ Documents are stored as JSON lines in paged files and queried through an
   `GET /shop/orders/{id}`, on their own port, with ingress and egress [middlewares](docs/protocol.md#middlewares)
   for auth filters, logging, caching and the like
 - [project files](docs/files.md): each project's own file tree, kept on a folder (and Docker volume) separate from
-  the documents, read and written over the wire and replicated to every node of a cluster
+  the documents, read and written over the wire and replicated to every node of a cluster, and
+  [served as a static site](docs/files.md#static-sites) on the HTTP port, with caching, ranges, precompressed files and
+  a host name per project
 - [clustering](docs/clustering.md) with fully replicated nodes and no master
 - [Prometheus metrics](docs/operations.md#metrics), a health check and graceful shutdown
 
@@ -155,7 +157,8 @@ Exit codes are `0` for success, `1` when a request failed, `2` for a usage error
 reached or refused the login.
 
 A dump is just a list of ordinary requests (`CREATE_PROJECT`, `CREATE_COLLECTION`, `BULK_SAVE`, `SAVE_SCHEMA`,
-`CREATE_INDEX`, procedures, triggers, schedules and entrypoints), so restoring is replaying it. Each project is read
+`CREATE_INDEX`, procedures, triggers, schedules, static mounts, entrypoints and middlewares), so restoring is
+replaying it. Each project is read
 from one snapshot while writes go on, so the dump is a consistent cut. Users, permissions and runtime state are not
 dumped.
 

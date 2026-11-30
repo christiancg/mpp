@@ -41,6 +41,10 @@ public interface HostBindings {
         return null;
     }
 
+    default boolean keepsBytes() {
+        return false;
+    }
+
     default MiddlewareDecision middlewareDecision() {
         return null;
     }

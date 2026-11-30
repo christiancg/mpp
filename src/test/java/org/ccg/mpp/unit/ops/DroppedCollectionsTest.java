@@ -98,19 +98,26 @@ public class DroppedCollectionsTest {
     }
 
     @Test
-    public void dropProjectEvictsProceduresLock() throws Exception {
-        final var proceduresKey = Cache.getCollectionIdentifier(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
-        locks.lock(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
-        locks.release(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
+    public void dropProjectEvictsTheDefinitionFolderLocks() throws Exception {
+        final var folders = List.of(Globals.PROCEDURES_FOLDER, Globals.ENTRYPOINTS_FOLDER, Globals.MIDDLEWARES_FOLDER,
+                Globals.MOUNTS_FOLDER);
+        for (final var folder : folders) {
+            locks.lock(TestGlobals.PROJECT, folder);
+            locks.release(TestGlobals.PROJECT, folder);
+        }
         final Map<String, ?> lockMap = TestUtils.getPrivateField(locks, "locks", new ReflectionUtils.TypeToken<>() {
         });
+        final var proceduresKey = Cache.getCollectionIdentifier(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
         assertTrue(lockMap.containsKey(proceduresKey));
         final var remembered = Cache.canonicalNames(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
 
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new DropProjectRequest(TestGlobals.PROJECT)).getStatus());
 
-        assertFalse(lockMap.containsKey(proceduresKey), "the dropped project's procedures lock is evicted");
+        for (final var folder : folders) {
+            assertFalse(lockMap.containsKey(Cache.getCollectionIdentifier(TestGlobals.PROJECT, folder)),
+                    "the dropped project's " + folder + " lock is evicted");
+        }
         assertNotSame(remembered, Cache.canonicalNames(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER),
                 "evicting the lock looks the identifier up again, so the drop forgets it afterwards");
     }

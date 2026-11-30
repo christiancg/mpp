@@ -58,6 +58,11 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     }
 
     @Override
+    public boolean keepsBytes() {
+        return delegate.keepsBytes();
+    }
+
+    @Override
     public MiddlewareDecision middlewareDecision() {
         return decision;
     }

@@ -147,6 +147,45 @@ def test_egress_rewrites_response(conn: Conn):
     cleanup(conn, "egressOne", "egressTwo")
 
 
+def test_ingress_rewrites_a_binary_body(conn: Conn):
+    section("An ingress middleware rewrites a binary request body through next({body})")
+    check_status("expose a byte echo", conn.expose("byteEcho", "POST", "/bytes/echo", (
+        'import args from "args";\nreturn {status: 200, headers: {"x-was-bytes": String(args.body instanceof '
+        'Uint8Array)}, body: args.body};')), "OK")
+    check_status("save a middleware appending a byte", conn.save_middleware("byteAppender", "INGRESS", IMPORTS + (
+        'next({body: Buffer.concat([args.body, Buffer.from([0xff])])});'), match=under("/bytes")), "OK")
+    sent = bytes([0x89, 0x50, 0x4e, 0x47, 0x00, 0xfe, 0x80])
+    reply = request("POST", f"{BASE}/bytes/echo", body=sent, headers={"Content-Type": "application/octet-stream"})
+    check("it answers 200", reply.status == 200, f"got {reply.status} {reply.body!r}")
+    check("the target received the rewritten bytes as a Buffer", reply.headers.get("x-was-bytes") == "true",
+          f"got {reply.headers}")
+    check("and the reply is the body plus the appended byte", reply.body == sent + b"\xff", f"got {reply.body!r}")
+    check("sent as octet-stream", reply.headers.get("content-type") == "application/octet-stream",
+          f"got {reply.headers}")
+    cleanup(conn, "byteAppender")
+
+
+def test_egress_replaces_the_reply_with_bytes(conn: Conn):
+    section("An egress middleware replaces the reply with bytes, and sees a byte reply as a Buffer")
+    check_status("expose a JSON answer", conn.expose("jsonReply", "GET", "/egbytes/json", "return {a: 1};"), "OK")
+    check_status("expose a byte answer", conn.expose("byteReply", "GET", "/egbytes/raw",
+                                                     "return Buffer.from([1, 2, 3]);"), "OK")
+    check_status("replace JSON replies with bytes", conn.save_middleware("byteReplacer", "EGRESS", IMPORTS + (
+        'next(args.response.body instanceof Uint8Array\n'
+        '  ? {body: Buffer.concat([args.response.body, Buffer.from([4])]), headers: {"content-type": "image/png"}}\n'
+        '  : {body: Buffer.from([0, 255, 128])});'), match=under("/egbytes")), "OK")
+    reply = request("GET", f"{BASE}/egbytes/json")
+    check("the JSON reply becomes raw bytes", reply.status == 200 and reply.body == b"\x00\xff\x80",
+          f"got {reply.status} {reply.body!r}")
+    check("as octet-stream", reply.headers.get("content-type") == "application/octet-stream", f"got {reply.headers}")
+    reply = request("GET", f"{BASE}/egbytes/raw")
+    check("a byte reply reaches egress as a Buffer it can extend", reply.status == 200
+          and reply.body == b"\x01\x02\x03\x04", f"got {reply.status} {reply.body!r}")
+    check("with the type the middleware set", reply.headers.get("content-type") == "image/png",
+          f"got {reply.headers}")
+    cleanup(conn, "byteReplacer")
+
+
 def test_bad_change_is_500(conn: Conn, log_path: str):
     section("A typo in next() fails the run loudly")
     check_status("expose a target", conn.expose("typoTarget", "GET", "/typo", "return 1;"), "OK")
@@ -409,6 +448,8 @@ def main():
             setup_data(conn)
             test_ingress_rewrites_request(conn)
             test_egress_rewrites_response(conn)
+            test_ingress_rewrites_a_binary_body(conn)
+            test_egress_replaces_the_reply_with_bytes(conn)
             test_bad_change_is_500(conn, log_path)
             test_auth_filter_rejects_and_passes(conn)
             test_cache_hit_short_circuits(conn)

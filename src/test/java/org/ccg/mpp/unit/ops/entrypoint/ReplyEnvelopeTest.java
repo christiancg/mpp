@@ -1,5 +1,6 @@
 package org.ccg.mpp.unit.ops.entrypoint;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -8,9 +9,11 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import org.ccg.mpp.ejson.EJson;
+import org.ccg.mpp.ejson.elements.JsonBytes;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.http.HttpResponse;
+import org.ccg.mpp.http.MediaTypes;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.entrypoint.InvalidEnvelopeException;
 import org.ccg.mpp.ops.entrypoint.ReplyEnvelope;
@@ -119,5 +122,18 @@ public class ReplyEnvelopeTest {
         assertEquals("plain", body(asText));
         assertEquals(0, ReplyEnvelope.of(200, null, new JsonString("x")).withChanges(json("{\"body\":null}"))
                 .toHttpResponse().body().length);
+    }
+
+    @Test
+    public void test_a_bytes_body_is_written_raw_as_octet_stream() throws Exception {
+        final var raw = new byte[]{0, (byte) 0xFF, 7};
+        final var response = ReplyEnvelope.of(201, null, new JsonBytes(raw)).toHttpResponse();
+
+        assertEquals(201, response.status());
+        assertArrayEquals(raw, response.body());
+        assertEquals(MediaTypes.OCTET_STREAM, response.headers().get(HttpResponse.CONTENT_TYPE));
+        final var typed = ReplyEnvelope.of(200, json("{\"Content-Type\":\"image/png\"}"), new JsonBytes(raw))
+                .toHttpResponse();
+        assertEquals("image/png", typed.headers().get(HttpResponse.CONTENT_TYPE));
     }
 }

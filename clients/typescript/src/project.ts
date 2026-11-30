@@ -1,6 +1,7 @@
 import { Collection } from "./collection.js";
 import type { Document, DocumentCodec, Stored } from "./document.js";
 import { Files } from "./files/files.js";
+import { StaticMounts } from "./files/mounts.js";
 import type { ClientContext } from "./internal/client-context.js";
 import { identityCodec, rowCodec } from "./internal/codecs.js";
 import { CollectionOps, type RowCodec } from "./internal/collection-ops.js";
@@ -85,6 +86,10 @@ export class Project {
 
     files(): Files {
         return new Files(this.#context, this.name);
+    }
+
+    mounts(): StaticMounts {
+        return new StaticMounts(this.#context, this.name);
     }
 
     async listTriggers(): Promise<TriggerInfo[]> {

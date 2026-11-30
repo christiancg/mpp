@@ -209,6 +209,14 @@ unavailable) and the number is sequential.
 
 `400-52`: The file content or its encoding is not valid.
 
+## INVALID_STATIC_MOUNT
+
+`400-53`: The static mount definition is not valid.
+
+## TOO_MANY_STATIC_MOUNTS
+
+`400-54`: The project has the maximum number of static mounts.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.
@@ -417,6 +425,10 @@ unavailable) and the number is sequential.
 
 `409-23`: The file was changed by someone else.
 
+## STATIC_MOUNT_PREFIX_TAKEN
+
+`409-24`: Another static mount of the project already serves this path prefix.
+
 ## LISTEN_ENDED
 
 `410-1`: The listen ended.
@@ -612,6 +624,14 @@ unavailable) and the number is sequential.
 ## ERROR_ACCESSING_FILES
 
 `500-43`: Error while accessing the project's files.
+
+## ERROR_SAVING_STATIC_MOUNT
+
+`500-44`: Error while saving the static mount.
+
+## ERROR_DELETING_STATIC_MOUNT
+
+`500-45`: Error while deleting the static mount.
 
 ## MAX_CONNECTIONS_REACHED
 

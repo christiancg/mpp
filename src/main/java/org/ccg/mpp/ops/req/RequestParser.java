@@ -132,6 +132,9 @@ public final class RequestParser {
                 case SAVE_ENTRYPOINT -> eJson.fromJson(root, SaveEntrypointRequest.class);
                 case DELETE_ENTRYPOINT -> eJson.fromJson(root, DeleteEntrypointRequest.class);
                 case LIST_ENTRYPOINTS -> eJson.fromJson(root, ListEntrypointsRequest.class);
+                case SAVE_STATIC_MOUNT -> eJson.fromJson(root, SaveStaticMountRequest.class);
+                case DELETE_STATIC_MOUNT -> eJson.fromJson(root, DeleteStaticMountRequest.class);
+                case LIST_STATIC_MOUNTS -> eJson.fromJson(root, ListStaticMountsRequest.class);
                 case SAVE_MIDDLEWARE -> parseSaveMiddlewareRequest(root);
                 case DELETE_MIDDLEWARE -> eJson.fromJson(root, DeleteMiddlewareRequest.class);
                 case LIST_MIDDLEWARES -> eJson.fromJson(root, ListMiddlewaresRequest.class);

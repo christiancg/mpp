@@ -486,7 +486,9 @@ The procedure reads the request from `args`:
 ```
 
 `query` values are strings, or arrays for a repeated key. Header names are lower case. `body` is the parsed JSON for a
-JSON `Content-Type`, a string for anything else and `null` when there is none.
+JSON `Content-Type`, a string for a textual one (`text/*`, a form, XML), a [`Buffer`](#buffer-and-path) of the raw bytes
+for any other (`application/octet-stream`, `image/png`...), and `null` when there is none. A body sent without a
+`Content-Type` is a string when it's valid UTF-8 and a `Buffer` otherwise.
 
 What it returns is the response. An object with an integer `status` from 100 to 599 is an envelope, anything else is
 sent as the body with `200`:
@@ -501,7 +503,19 @@ if (order === null) {
 return {status: 200, headers: {"cache-control": "max-age=60"}, body: order};
 ```
 
-- A string body is sent as `text/plain`, anything else as JSON, and `null` as an empty body.
+- A string body is sent as `text/plain`, a `Buffer` or `Uint8Array` as raw bytes (`application/octet-stream` unless
+  the envelope sets a `Content-Type`), anything else as JSON, and `null` as an empty body. Other typed arrays are JSON
+  arrays of numbers.
+- `Buffer` stays bytes only on the way in and out of HTTP. Saved with `db.save` it's stored as an array of numbers,
+  like any `Uint8Array`; keep bytes in the project's files with [`fs`](#the-fs-module) instead.
+
+```js
+import fs from "fs";
+import args from "args";
+fs.writeFileSync(`/uploads/${args.pathParams.name}`, args.body);
+const thumb = fs.readFileSync(`/thumbs/${args.pathParams.name}`);
+return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
+```
 - A run that fails answers `500` with only its `runId`. The message is in the server log and, with `ENTRYPOINT` in
   `scriptRunHistoryKinds`, in the run history. Never put a secret in an error either way.
 - A run isn't a transaction. Open your own `db.transaction(...)` if you need one.
@@ -559,7 +573,7 @@ An ingress `next(changes)` rewrites the request the next middlewares and the tar
 | `headers` | Merged by name, lower-cased. A value is a string, and `null` removes the header |
 | `query` | Merged by key. A value is a string or an array of strings, and `null` removes the key |
 | `pathParams` | Merged by name. Only parameters the route declares, and values are strings |
-| `body` | Replaces the body |
+| `body` | Replaces the body. A `Buffer` reaches the next runs as a `Buffer` |
 | `locals` | Shallow-merged into `args.locals` |
 
 An egress `next(changes)` rewrites the response:
@@ -568,7 +582,7 @@ An egress `next(changes)` rewrites the response:
 |---|---|
 | `status` | Replaces the status, an integer from 100 to 599 |
 | `headers` | Merged by name, case-insensitively. `null` removes a header, and the envelope rules apply |
-| `body` | Replaces the body: a string is sent as text, anything else as JSON, `null` empty |
+| `body` | Replaces the body: a string is sent as text, a `Buffer` as raw bytes, anything else as JSON, `null` empty |
 | `locals` | Shallow-merged, read by the next egress middlewares |
 
 `method`, `path`, `entrypoint` and `remoteAddress` can't be changed: the route is already chosen and the caller's

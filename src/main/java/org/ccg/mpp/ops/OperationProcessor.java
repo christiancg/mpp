@@ -151,6 +151,8 @@ public class OperationProcessor {
                 EntrypointOperationHelper.process(operationRequest, actingUser);
             case SAVE_MIDDLEWARE, DELETE_MIDDLEWARE, LIST_MIDDLEWARES ->
                 MiddlewareOperationHelper.process(operationRequest, actingUser);
+            case SAVE_STATIC_MOUNT, DELETE_STATIC_MOUNT, LIST_STATIC_MOUNTS ->
+                StaticMountOperationHelper.process(operationRequest, actingUser);
             case WRITE_FILE, READ_FILE, STAT_FILE, LIST_FILES, DELETE_FILE, MOVE_FILE, MAKE_DIRECTORY ->
                 FileOperationHelper.process(operationRequest);
             case LIST_SCRIPTS -> processListScripts();

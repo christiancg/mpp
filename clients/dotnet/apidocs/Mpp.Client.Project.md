@@ -57,6 +57,11 @@ Returns the project's HTTP middlewares.
 
 @returns the middlewares facade
 
+## Mounts()
+Returns the project's static mounts.
+
+@returns the static mounts facade
+
 ## Procedures()
 Returns the project's stored procedures.
 

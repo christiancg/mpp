@@ -24,6 +24,20 @@ Protocol version 2, storage format version 2: both moved.
   `db.transaction` throw `EPERM` (see [docs/simplejs.md](docs/simplejs.md#the-fs-module)). No wire operation changed.
 - Scripts get Node's `Buffer` (a `Uint8Array` subclass, as a global and the `buffer` module, with the usual encodings
   and the `read`/`write` number families) and a POSIX `path` module, on every scripting surface.
+- Static sites: operations `SAVE_STATIC_MOUNT`, `DELETE_STATIC_MOUNT` and `LIST_STATIC_MOUNTS` serve a folder of a
+  project's files on the HTTP port under a path prefix, with `ETag` and `Last-Modified` revalidation (`304`), single
+  byte ranges (`206`, `416`), precompressed `.br` and `.gz` siblings, `HEAD`, an index file, a fallback file for
+  single-page apps, a `Cache-Control` per mount and a `308` to a folder's slash. An entrypoint matching the same path
+  wins. A file is streamed in 256 KB windows at one version, and a change mid-stream cuts the connection rather than
+  mixing versions. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
+  written by `--dump`. Error codes `400-53`, `400-54`, `409-24`, `500-44` and `500-45`; config key
+  `maxStaticMountsPerProject` (see [docs/files.md](docs/files.md#static-sites)).
+- Config key `httpHostProjects` maps host names to projects, which the HTTP port then serves from the root path,
+  entrypoints and static mounts alike.
+- Binary HTTP bodies: an entrypoint or middleware request with a non-textual `Content-Type` (or none, and bytes that
+  aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
+  bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer
+  `400`.
 
 ### Changed
 

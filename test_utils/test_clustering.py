@@ -3368,6 +3368,45 @@ def test_middleware_replicates_and_every_node_applies_it():
             "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": name}), "OK")
 
 
+def static_reply(port: int, path: str) -> tuple:
+    connection = http.client.HTTPConnection(HOST, port, timeout=10)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return response.status, response.getheader("ETag"), hashlib.sha256(response.read()).hexdigest()
+    except OSError:
+        return -1, None, None
+    finally:
+        connection.close()
+
+
+def test_a_static_mount_serves_the_same_bytes_on_every_node():
+    section("Static mounts — a mount saved through node-1 serves the same bytes and ETag on every node")
+    port = nodes[1].client_port
+    files = {"/mounted/index.html": b"<h1>clustered</h1>", "/mounted/app.bin": os.urandom(300_000)}
+    for path, data in files.items():
+        check_status(f"write {path} through node-1", op_with_retry(
+            lambda p=path, d=data: write_file(port, PROJECT, p, d)), "OK")
+    check_status("save the mount through node-1", op_with_retry(lambda: op(port, {
+        "type": "SAVE_STATIC_MOUNT", "projectName": PROJECT, "name": "clusterSite", "pathPrefix": "/static",
+        "folder": "/mounted"})), "OK")
+    for path, url in (("/mounted/app.bin", f"/{PROJECT}/static/app.bin"),
+                      ("/mounted/index.html", f"/{PROJECT}/static/")):
+        version = op(port, {"type": "STAT_FILE", "projectName": PROJECT, "path": path}).get("version")
+        expected = (200, f'"{version}"', hashlib.sha256(files[path]).hexdigest())
+        check(f"every node serves {url} with the same bytes and ETag", wait_until(
+            lambda u=url, e=expected: all(static_reply(n.http_port, u) == e for n in nodes if n.alive),
+            timeout_s=30.0), detail=f"expected {expected}, got {[static_reply(n.http_port, url) for n in nodes]}")
+    check_status("delete the mount through node-0", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DELETE_STATIC_MOUNT", "projectName": PROJECT, "name": "clusterSite"})), "OK")
+    url = f"/{PROJECT}/static/app.bin"
+    check("every node stops serving it", wait_until(
+        lambda: all(static_reply(n.http_port, url)[0] == 404 for n in nodes if n.alive), timeout_s=20.0),
+        detail=str([static_reply(n.http_port, url) for n in nodes]))
+    check_status("clean up the files", op_with_retry(lambda: op(port, {
+        "type": "DELETE_FILE", "projectName": PROJECT, "path": "/mounted", "recursive": True})), "OK")
+
+
 def test_a_revoked_definer_is_disabled_on_every_node():
     section("A trigger whose definer loses READ is disabled on every node, not only where it fires")
 
@@ -4671,6 +4710,7 @@ GROUPS = {
         test_a_revoked_definer_is_disabled_on_every_node,
         test_entrypoint_replicates_and_every_node_serves_it,
         test_middleware_replicates_and_every_node_applies_it,
+        test_a_static_mount_serves_the_same_bytes_on_every_node,
         test_script_placement_forwards_runs,
         test_script_run_history_still_reaches_the_collection_owner,
         test_forwarded_script_reads_and_writes,

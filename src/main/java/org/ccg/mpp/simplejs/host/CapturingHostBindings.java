@@ -26,6 +26,11 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
     }
 
     @Override
+    public boolean keepsBytes() {
+        return delegate.keepsBytes();
+    }
+
+    @Override
     public Consumer<String> console() {
         final var hostSink = delegate.console();
         if (hostSink == null) {

@@ -92,6 +92,20 @@ Before you go further:
 - Every query except a lookup by `_id` is an [aggregation pipeline](docs/protocol.md#aggregate) of steps such as `FILTER`,
   `SORT`, `LIMIT` and `GROUP_BY`.
 
+### Serve a web page
+
+A project can host files and serve them over HTTP on port `8990` (publish it with `-p 8990:8990` under Docker):
+
+```bash
+java -jar mpp.jar \
+  --exec '{"type":"WRITE_FILE","projectName":"my_project","path":"/public/index.html","content":"<h1>Hello</h1>","encoding":"utf8"}' \
+  --exec '{"type":"SAVE_STATIC_MOUNT","projectName":"my_project","name":"site","pathPrefix":"/","folder":"/public"}'
+curl http://localhost:8990/my_project/
+```
+
+Upload a whole folder with a client library's `upload`, and see [Static sites](docs/files.md#static-sites) for caching,
+single-page apps and serving a project at its own host name.
+
 ## 3. Use it from your code
 
 There are client libraries for Java, TypeScript/JavaScript, Python and .NET. Each one manages a pool of connections and

@@ -156,6 +156,15 @@ Each project has a folder tree of files beside its collections. `write` sends `b
 `read` and `download` read 4 MB windows and start over when the file changes between two of them, raising
 `FileChangedError` after three restarts. `list` pages through the folder as you iterate.
 
+A static mount serves a folder over the server's HTTP port, at `/{project}{path_prefix}`:
+
+```python
+mounts = client.project("shop").mounts()
+mounts.save(StaticMountDefinition("site", "/", "/public", fallback_file="index.html"))
+for mount in mounts.list():
+    print(mount.name, mount.url)
+```
+
 ## Live queries
 
 ```python

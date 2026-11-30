@@ -1,6 +1,7 @@
 package io.github.christiancg.mpp.client.internal;
 
 import io.github.christiancg.mpp.client.files.ListOptions;
+import io.github.christiancg.mpp.client.files.StaticMountDefinition;
 import io.github.christiancg.mpp.client.files.WriteOptions;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import java.nio.charset.StandardCharsets;
@@ -15,6 +16,8 @@ public final class FileRequestEncoder {
     private static final String ENCODING = "encoding";
     private static final String CREATE_PARENTS = "createParents";
     private static final String RECURSIVE = "recursive";
+    private static final String NAME = "name";
+    private static final String IF_VERSION = "ifVersion";
 
     private FileRequestEncoder() {
     }
@@ -59,6 +62,27 @@ public final class FileRequestEncoder {
         return RequestEncoder.of(Operation.MAKE_DIRECTORY, project).put(PATH, path).put(RECURSIVE, true);
     }
 
+    public static ObjectNode saveMount(String project, StaticMountDefinition mount) {
+        final var request = RequestEncoder.of(Operation.SAVE_STATIC_MOUNT, project).put(NAME, mount.name())
+                .put("pathPrefix", mount.pathPrefix()).put("folder", mount.folder());
+        mount.indexFile().ifPresent(indexFile -> request.put("indexFile", indexFile));
+        mount.fallbackFile().ifPresent(fallbackFile -> request.put("fallbackFile", fallbackFile));
+        mount.cacheControl().ifPresent(cacheControl -> request.put("cacheControl", cacheControl));
+        mount.serveHidden().ifPresent(serveHidden -> request.put("serveHidden", serveHidden));
+        mount.description().ifPresent(description -> request.put("description", description));
+        mount.enabled().ifPresent(enabled -> request.put("enabled", enabled));
+        mount.ifVersion().ifPresent(version -> request.put(IF_VERSION, version));
+        return request;
+    }
+
+    public static ObjectNode deleteMount(String project, String name) {
+        return RequestEncoder.of(Operation.DELETE_STATIC_MOUNT, project).put(NAME, name);
+    }
+
+    public static ObjectNode listMounts(String project) {
+        return RequestEncoder.of(Operation.LIST_STATIC_MOUNTS, project);
+    }
+
     public static byte[] contentOf(ObjectNode reply) {
         final var content = reply.path(CONTENT).asString("");
         if (UTF8.equals(reply.path(ENCODING).asString(BASE64))) {
@@ -72,7 +96,7 @@ public final class FileRequestEncoder {
         final var request = RequestEncoder.of(Operation.WRITE_FILE, project).put(PATH, path).put(CONTENT, content)
                 .put(ENCODING, encoding).put("mode", options.mode().name())
                 .put(CREATE_PARENTS, options.createParents());
-        options.ifVersion().ifPresent(version -> request.put("ifVersion", version));
+        options.ifVersion().ifPresent(version -> request.put(IF_VERSION, version));
         return request;
     }
 }

@@ -68,6 +68,10 @@ Runs a SimpleJS script against the project.
 
 @returns the project's files
 
+## mounts
+
+@returns the project's static mounts, which serve its files over HTTP
+
 ## listTriggers
 
 @returns every trigger on every collection of the project

@@ -26,19 +26,33 @@ public final class HttpResponseWriter {
     }
 
     public static void write(OutputStream out, HttpResponse response, boolean keepAlive) throws IOException {
-        final var body = response.hasNoBody() ? new byte[0] : response.body();
+        write(out, response, keepAlive, false);
+    }
+
+    public static void write(OutputStream out, HttpResponse response, boolean keepAlive, boolean headOnly)
+            throws IOException {
         final var head = new StringBuilder(HEAD_CAPACITY).append("HTTP/1.1 ").append(response.status()).append(' ')
                 .append(reasonOf(response.status())).append("\r\n");
         for (final var header : response.headers().entrySet()) {
             head.append(header.getKey()).append(": ").append(header.getValue()).append("\r\n");
         }
         if (!response.hasNoBody()) {
-            head.append("Content-Length: ").append(body.length).append("\r\n");
+            head.append("Content-Length: ").append(response.contentLength()).append("\r\n");
         }
         head.append("Connection: ").append(keepAlive ? "keep-alive" : "close").append("\r\n\r\n");
         out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
-        out.write(body);
+        if (!headOnly && !response.hasNoBody()) {
+            writeBody(out, response);
+        }
         out.flush();
+    }
+
+    private static void writeBody(OutputStream out, HttpResponse response) throws IOException {
+        if (response.stream() == null) {
+            out.write(response.body());
+        } else {
+            response.stream().writeTo(out);
+        }
     }
 
     public static String reasonOf(int status) {

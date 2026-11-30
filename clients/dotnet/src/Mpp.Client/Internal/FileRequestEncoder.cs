@@ -74,6 +74,35 @@ internal static class FileRequestEncoder
     public static JsonObject MakeDirectory(string project, string path, bool recursive) =>
         With(PathRequest("MAKE_DIRECTORY", project, path), "recursive", recursive);
 
+    public static JsonObject SaveMount(string project, StaticMountDefinition mount)
+    {
+        ArgumentNullException.ThrowIfNull(mount);
+        var frame = Request("SAVE_STATIC_MOUNT", project);
+        frame["name"] = mount.Name;
+        frame["pathPrefix"] = mount.PathPrefix;
+        frame["folder"] = mount.Folder;
+        Optional(frame, "indexFile", mount.IndexFile);
+        Optional(frame, "fallbackFile", mount.FallbackFile);
+        Optional(frame, "cacheControl", mount.CacheControl);
+        Optional(frame, "serveHidden", mount.ServeHidden);
+        Optional(frame, "description", mount.Description);
+        Optional(frame, "enabled", mount.Enabled);
+        Optional(frame, "ifVersion", mount.IfVersion);
+        return frame;
+    }
+
+    public static JsonObject DeleteMount(string project, string name) => With(Request("DELETE_STATIC_MOUNT", project), "name", name);
+
+    public static JsonObject ListMounts(string project) => Request("LIST_STATIC_MOUNTS", project);
+
+    private static void Optional(JsonObject frame, string field, JsonNode? value)
+    {
+        if (value is not null)
+        {
+            frame[field] = value;
+        }
+    }
+
     private static JsonObject PathRequest(string type, string project, string path)
     {
         ArgumentException.ThrowIfNullOrEmpty(path);

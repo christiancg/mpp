@@ -360,7 +360,11 @@ What scripts can do is in [simplejs.md](simplejs.md).
 
 ### HTTP entrypoints
 
-What an entrypoint does is in [protocol.md](protocol.md#http-entrypoints).
+What an entrypoint does is in [protocol.md](protocol.md#http-entrypoints), and what a static mount serves in
+[protocol.md](protocol.md#static-mounts).
+
+Behind a reverse proxy, forward the original `Host` header (nginx `proxy_set_header Host $host;`), or `httpHostProjects`
+never sees the name the browser asked for.
 
 | Key | Default | What it does |
 |---|---|---|
@@ -374,6 +378,8 @@ What an entrypoint does is in [protocol.md](protocol.md#http-entrypoints).
 | `entrypointMaxTimeoutMs` | `300000` | Largest `timeoutMs` an entrypoint may ask for, then `400-48` |
 | `maxEntrypointsPerProject` | `1000` | Entrypoints per project, then `400-47` |
 | `maxMiddlewaresPerProject` | `64` | HTTP middlewares per project, then `400-50` |
+| `maxStaticMountsPerProject` | `64` | Static mounts per project, then `400-54` |
+| `httpHostProjects` | blank | `host=project` pairs separated by commas, like `shop.example.com=shop,admin.example.com=backoffice`. A request whose `Host` names a mapped host is routed inside that project from the root path, entrypoints and static mounts alike. Hosts compare case-insensitively, without a port or a trailing dot; a host that isn't a DNS name, an invalid project name or a host listed twice stops the server at startup. Blank maps none |
 
 ### Project files
 

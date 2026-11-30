@@ -158,6 +158,12 @@ Code `400-51` (`FILE_PATH_INVALID`). The file path is not valid.
 ## FileContentInvalid
 Code `400-52` (`FILE_CONTENT_INVALID`). The file content or its encoding is not valid.
 
+## InvalidStaticMount
+Code `400-53` (`INVALID_STATIC_MOUNT`). The static mount definition is not valid.
+
+## TooManyStaticMounts
+Code `400-54` (`TOO_MANY_STATIC_MOUNTS`). The project has the maximum number of static mounts.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 
@@ -314,6 +320,9 @@ Code `409-22` (`DIRECTORY_NOT_EMPTY`). The folder is not empty.
 ## FileVersionConflict
 Code `409-23` (`FILE_VERSION_CONFLICT`). The file was changed by someone else.
 
+## StaticMountPrefixTaken
+Code `409-24` (`STATIC_MOUNT_PREFIX_TAKEN`). Another static mount of the project already serves this path prefix.
+
 ## ListenEnded
 Code `410-1` (`LISTEN_ENDED`). The listen ended.
 
@@ -460,6 +469,12 @@ Code `500-42` (`FILE_APPLY_PENDING`). The file change was committed but could no
 
 ## ErrorAccessingFiles
 Code `500-43` (`ERROR_ACCESSING_FILES`). Error while accessing the project's files.
+
+## ErrorSavingStaticMount
+Code `500-44` (`ERROR_SAVING_STATIC_MOUNT`). Error while saving the static mount.
+
+## ErrorDeletingStaticMount
+Code `500-45` (`ERROR_DELETING_STATIC_MOUNT`). Error while deleting the static mount.
 
 ## MaxConnectionsReached
 Code `503-1` (`MAX_CONNECTIONS_REACHED`). Max number of connections reached.

@@ -75,7 +75,9 @@ public final class ModuleEvaluator {
     private ResolvedBinding resolveModule(String source, Coroutine coroutine) {
         return switch (source) {
             case "args" -> builtin(interp.cacheBuiltinModule("builtin:args",
-                    () -> host.args() == null ? new JsObject() : EJsonInterop.fromEjson(host.args())));
+                    () -> host.args() == null
+                            ? new JsObject()
+                            : EJsonInterop.fromEjson(host.args(), interp.intrinsics())));
             case "db" -> builtin(interp.cacheBuiltinModule("builtin:db", this::createDbModule));
             case ModuleReferences.SCRIPT_MODULE -> builtin(interp.cacheBuiltinModule("builtin:script",
                     () -> ScriptModule.create(this::importText, host.limits(), interp.intrinsics(), interp.ops())));

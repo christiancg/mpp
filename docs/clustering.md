@@ -198,8 +198,8 @@ collected a tombstone brings the deleted document back.
 
 ## Admin and DDL replication
 
-Projects, collections, indexes, schemas, users, permissions, procedures, triggers, schedules, entrypoints and
-middlewares belong to the whole cluster, not to a collection owner. One node, the admin coordinator, serializes every
+Projects, collections, indexes, schemas, users, permissions, procedures, triggers, schedules, entrypoints,
+middlewares and static mounts belong to the whole cluster, not to a collection owner. One node, the admin coordinator, serializes every
 change to them, and the other nodes forward those requests to it. The coordinator applies the change, sends the changed
 records to every node and waits for a majority, so a node without quorum refuses admin changes with `503-2`, like
 writes.
@@ -276,6 +276,10 @@ the change reaches it.
 [Middlewares](protocol.md#middlewares) replicate the same way, and every node applies them to the requests it serves.
 Until a node applies a new or changed middleware it runs the chain it had, so for that short window an auth filter just
 saved on one node may not guard requests arriving at another yet.
+
+[Static mounts](protocol.md#static-mounts) replicate the same way too, and every node serves the files from its own
+copy of the [project's files](#project-files), without asking the files' owner. A file changed a moment ago can still
+be served at its previous version, with its previous `ETag`, by a node the change hasn't reached yet.
 
 ## Project files
 

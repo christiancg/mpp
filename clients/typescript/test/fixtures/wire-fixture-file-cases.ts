@@ -30,4 +30,23 @@ export function addFileCases(cases: Map<string, FixtureCall>): void {
     cases.set("files.delete_file", (r) => r.shop.files().delete("/public", { recursive: true }));
     cases.set("files.move_file", (r) => r.shop.files().move("/public", "/www"));
     cases.set("files.make_directory", (r) => r.shop.files().makeDirectory("/assets/img"));
+    cases.set("files.save_static_mount", (r) =>
+        r.shop.mounts().save({
+            name: "site",
+            pathPrefix: "/",
+            folder: "/public",
+            indexFile: "index.html",
+            fallbackFile: "index.html",
+            cacheControl: "no-cache",
+            serveHidden: false,
+            description: "The storefront",
+            enabled: true,
+            ifVersion: 3,
+        }),
+    );
+    cases.set("files.save_static_mount_no_index", (r) =>
+        r.shop.mounts().save({ name: "downloads", pathPrefix: "/downloads", folder: "/files", indexFile: "" }),
+    );
+    cases.set("files.delete_static_mount", (r) => r.shop.mounts().delete("site"));
+    cases.set("files.list_static_mounts", (r) => r.shop.mounts().list());
 }

@@ -3,7 +3,7 @@ from __future__ import annotations
 import inspect
 from collections.abc import AsyncIterator, Iterator
 
-from mpp import FileEncoding, FileInfo, FileWriteMode
+from mpp import FileEncoding, FileInfo, FileWriteMode, StaticMountDefinition
 from tests.fixtures.recorder import FixtureCall
 
 
@@ -34,3 +34,22 @@ def add_file_cases(cases: dict[str, FixtureCall]) -> None:
     cases["files.delete_file"] = lambda r: r.shop.files().delete("/public", recursive=True)
     cases["files.move_file"] = lambda r: r.shop.files().move("/public", "/www")
     cases["files.make_directory"] = lambda r: r.shop.files().make_directory("/assets/img")
+    cases["files.save_static_mount"] = lambda r: r.shop.mounts().save(
+        StaticMountDefinition(
+            "site",
+            "/",
+            "/public",
+            index_file="index.html",
+            fallback_file="index.html",
+            cache_control="no-cache",
+            serve_hidden=False,
+            description="The storefront",
+            enabled=True,
+            if_version=3,
+        )
+    )
+    cases["files.save_static_mount_no_index"] = lambda r: r.shop.mounts().save(
+        StaticMountDefinition("downloads", "/downloads", "/files", index_file="")
+    )
+    cases["files.delete_static_mount"] = lambda r: r.shop.mounts().delete("site")
+    cases["files.list_static_mounts"] = lambda r: r.shop.mounts().list()

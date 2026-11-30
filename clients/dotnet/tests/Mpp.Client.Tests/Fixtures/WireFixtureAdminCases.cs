@@ -190,6 +190,25 @@ internal static class WireFixtureAdminCases
         cases["files.delete_file"] = r => r.Shop.Files().DeleteAsync("/public", true);
         cases["files.move_file"] = r => r.Shop.Files().MoveAsync("/public", "/www");
         cases["files.make_directory"] = r => r.Shop.Files().MakeDirectoryAsync("/assets/img");
+        StaticMounts(cases);
+    }
+
+    private static void StaticMounts(Dictionary<string, FixtureCall> cases)
+    {
+        cases["files.save_static_mount"] = r => r.Shop.Mounts().SaveAsync(new StaticMountDefinition("site", "/", "/public")
+        {
+            IndexFile = "index.html",
+            FallbackFile = "index.html",
+            CacheControl = "no-cache",
+            ServeHidden = false,
+            Description = "The storefront",
+            Enabled = true,
+            IfVersion = 3,
+        });
+        cases["files.save_static_mount_no_index"] = r => r.Shop.Mounts().SaveAsync(
+            new StaticMountDefinition("downloads", "/downloads", "/files") { IndexFile = string.Empty });
+        cases["files.delete_static_mount"] = r => r.Shop.Mounts().DeleteAsync("site");
+        cases["files.list_static_mounts"] = r => r.Shop.Mounts().ListAsync();
     }
 
     private static async Task Drain(IAsyncEnumerable<FileEntry> entries)

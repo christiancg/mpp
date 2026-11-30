@@ -144,6 +144,15 @@ Bytes travel base64-encoded and strings as UTF-8. `upload` streams a file of any
 hidden sibling and moves it over the target at the end. `read` fetches a large file window by window and starts again
 when the file changes underneath it, failing with `FileChangedError` after three restarts.
 
+A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+
+```ts
+const mounts = client.project("shop").mounts();
+await mounts.save({ name: "site", pathPrefix: "/", folder: "/public", fallbackFile: "index.html" });
+const [site] = await mounts.list();
+console.log(site?.url);
+```
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:

@@ -19,6 +19,7 @@ from mpp import (
     NotFoundError,
     ProcedureDefinition,
     ScheduleDefinition,
+    StaticMountDefinition,
     TriggerDefinition,
     TriggerEvent,
     collection_key,
@@ -276,6 +277,63 @@ async def test_middleware_replies_carry_every_field() -> None:
     assert (listed.definer, listed.description, listed.disabled_reason) == ("alice", "headers", "definer lost RUN")
     assert listed.raw == row
     assert bare.match == MiddlewareMatch()
+
+
+async def test_static_mount_replies() -> None:
+    mounts = _shop(_replying("ok.save_static_mount", "ok.list_static_mounts")).mounts()
+    saved = await mounts.save(StaticMountDefinition("site", "/", "/public"))
+    assert saved.version == 1
+    listed = (await mounts.list())[0]
+    assert (listed.name, listed.path_prefix, listed.folder, listed.url) == ("site", "/", "/public", "/shop")
+    assert (listed.index_file, listed.fallback_file, listed.cache_control) == ("index.html", None, "no-cache")
+    assert (listed.serve_hidden, listed.enabled, listed.version, listed.definer) == (False, True, 1, "admin")
+    assert (listed.created_at, listed.updated_at) == (1795553577765, 1795553577765)
+    assert (listed.description, listed.updated_by, listed.disabled_reason) == (None, None, None)
+    await mounts.delete("site")
+
+
+async def test_static_mount_replies_carry_every_field() -> None:
+    row = {
+        "name": "docs",
+        "pathPrefix": "/docs",
+        "folder": "/site/docs",
+        "indexFile": None,
+        "fallbackFile": "404.html",
+        "cacheControl": "max-age=60",
+        "serveHidden": True,
+        "enabled": False,
+        "definer": "alice",
+        "description": "manual",
+        "version": 4,
+        "createdAt": 10,
+        "updatedAt": 20,
+        "updatedBy": "bob",
+        "disabledReason": "definer lost READ",
+        "url": "/shop/docs",
+    }
+    channel = RecordingChannel()
+    channel.replies = lambda request: ok(request, mounts=[row, {"name": "bare"}])
+    mounts = _shop(channel).mounts()
+    assert (await mounts.save(StaticMountDefinition("docs", "/docs", "/site/docs"))).version == 0
+    assert channel.last() == {
+        "type": "SAVE_STATIC_MOUNT",
+        "projectName": "shop",
+        "name": "docs",
+        "pathPrefix": "/docs",
+        "folder": "/site/docs",
+    }
+    listed, bare = await mounts.list()
+    assert (listed.index_file, listed.fallback_file, listed.cache_control, listed.serve_hidden) == (
+        None,
+        "404.html",
+        "max-age=60",
+        True,
+    )
+    assert (listed.enabled, listed.version, listed.created_at, listed.updated_at) == (False, 4, 10, 20)
+    assert (listed.definer, listed.description, listed.updated_by) == ("alice", "manual", "bob")
+    assert (listed.disabled_reason, listed.url, listed.raw) == ("definer lost READ", "/shop/docs", row)
+    assert (bare.path_prefix, bare.folder, bare.url, bare.cache_control) == ("", "", "", "")
+    assert (bare.serve_hidden, bare.enabled, bare.version, bare.definer) == (False, True, 0, None)
 
 
 async def test_trigger_replies() -> None:

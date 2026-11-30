@@ -9,7 +9,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 
 public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consumer<String> console,
         ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation, NetworkAccess network,
-        FileAccess files) implements HostBindings {
+        FileAccess files, boolean keepsBytes) implements HostBindings {
     private static final JdkNetworkAccess SHARED_NETWORK = new JdkNetworkAccess();
     private static final Configuration configuration = Configuration.getInstance();
 
@@ -22,7 +22,12 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
             Consumer<String> console, ResourceLimits limits, CancellationToken cancellation) {
         return new ProjectHostBindings(args, project, console, limits, ZoneId.of(configuration.getScriptTimeZone()),
                 Locale.forLanguageTag(configuration.getScriptLocale()), cancellation,
-                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, files);
+                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, files, false);
+    }
+
+    public ProjectHostBindings keepingBytes() {
+        return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, files,
+                true);
     }
 
     @Override

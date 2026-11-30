@@ -1,3 +1,5 @@
+import type { Document } from "../document.js";
+
 export const FileKind = { FILE: "FILE", DIRECTORY: "DIRECTORY" } as const;
 export type FileKind = (typeof FileKind)[keyof typeof FileKind];
 
@@ -58,4 +60,41 @@ export interface DirectoryMade {
     readonly path: string;
     readonly version: string;
     readonly created: number;
+}
+
+export interface StaticMountDefinition {
+    readonly name: string;
+    readonly pathPrefix: string;
+    readonly folder: string;
+    readonly indexFile?: string;
+    readonly fallbackFile?: string;
+    readonly cacheControl?: string;
+    readonly serveHidden?: boolean;
+    readonly description?: string;
+    readonly enabled?: boolean;
+    readonly ifVersion?: number;
+}
+
+export interface StaticMountSaved {
+    readonly version: number;
+}
+
+export interface StaticMountInfo {
+    readonly name: string;
+    readonly pathPrefix: string;
+    readonly folder: string;
+    readonly url: string;
+    readonly indexFile: string | undefined;
+    readonly fallbackFile: string | undefined;
+    readonly cacheControl: string;
+    readonly serveHidden: boolean;
+    readonly enabled: boolean;
+    readonly version: number;
+    readonly definer: string | undefined;
+    readonly description: string | undefined;
+    readonly createdAt: number;
+    readonly updatedAt: number;
+    readonly updatedBy: string | undefined;
+    readonly disabledReason: string | undefined;
+    readonly raw: Document;
 }

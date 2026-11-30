@@ -217,6 +217,9 @@ public final class Dump {
             for (final var schedule : listedOrEmpty(Requests.listSchedules(project, true), "schedules")) {
                 emit(Requests.saveScheduleFrom(project, schedule));
             }
+            for (final var mount : listedOrEmpty(Requests.listStaticMounts(project), "mounts")) {
+                emit(Requests.saveStaticMountFrom(project, mount));
+            }
             if (procedures.isPresent()) {
                 dumpEntrypoints(project);
                 dumpMiddlewares(project);

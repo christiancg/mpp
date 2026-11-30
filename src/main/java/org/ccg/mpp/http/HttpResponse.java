@@ -5,7 +5,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-public record HttpResponse(int status, Map<String, String> headers, byte[] body, boolean closes) {
+public record HttpResponse(int status, Map<String, String> headers, byte[] body, boolean closes, HttpBody stream) {
     public static final String JSON = "application/json";
     public static final String PLAIN_TEXT = "text/plain; charset=utf-8";
     public static final String CONTENT_TYPE = "Content-Type";
@@ -16,6 +16,18 @@ public record HttpResponse(int status, Map<String, String> headers, byte[] body,
         body = body == null ? NO_BODY : body;
     }
 
+    public HttpResponse(int status, Map<String, String> headers, byte[] body, boolean closes) {
+        this(status, headers, body, closes, null);
+    }
+
+    public static HttpResponse streamed(int status, Map<String, String> headers, HttpBody stream) {
+        return new HttpResponse(status, headers, NO_BODY, false, stream);
+    }
+
+    public long contentLength() {
+        return stream == null ? body.length : stream.length();
+    }
+
     public static HttpResponse error(int status, String reason) {
         final var json = "{\"error\":\"" + escaped(reason) + "\"}";
         return new HttpResponse(status, Map.of(CONTENT_TYPE, JSON), json.getBytes(StandardCharsets.UTF_8), false);
@@ -24,11 +36,11 @@ public record HttpResponse(int status, Map<String, String> headers, byte[] body,
     public HttpResponse withHeader(String name, String value) {
         final var copy = new LinkedHashMap<>(headers);
         copy.put(name, value);
-        return new HttpResponse(status, copy, body, closes);
+        return new HttpResponse(status, copy, body, closes, stream);
     }
 
     public HttpResponse closing() {
-        return closes ? this : new HttpResponse(status, headers, body, true);
+        return closes ? this : new HttpResponse(status, headers, body, true, stream);
     }
 
     public boolean hasNoBody() {

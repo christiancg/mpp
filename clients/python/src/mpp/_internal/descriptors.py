@@ -4,6 +4,7 @@ from mpp._internal.response_decoder import boolean_of, strings, text_of
 from mpp._internal.values_codec import JsonObject, decode_value
 from mpp.admin_types import ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo
 from mpp.document import Document
+from mpp.files_types import StaticMountInfo
 from mpp.results import ScriptResult
 from mpp.scripting_types import (
     EntrypointInfo,
@@ -148,6 +149,28 @@ def middleware(row: Document) -> MiddlewareInfo:
         version=_number(row, "version"),
         definer=_optional_text(row, "definer"),
         description=_optional_text(row, "description"),
+        disabled_reason=_optional_text(row, "disabledReason"),
+        raw=row,
+    )
+
+
+def static_mount(row: Document) -> StaticMountInfo:
+    return StaticMountInfo(
+        name=_text(row, "name"),
+        path_prefix=_text(row, "pathPrefix"),
+        folder=_text(row, "folder"),
+        index_file=_optional_text(row, "indexFile"),
+        fallback_file=_optional_text(row, "fallbackFile"),
+        cache_control=_text(row, "cacheControl"),
+        serve_hidden=_flag(row, "serveHidden", fallback=False),
+        enabled=_flag(row, "enabled", fallback=True),
+        url=_text(row, "url"),
+        version=_number(row, "version"),
+        definer=_optional_text(row, "definer"),
+        description=_optional_text(row, "description"),
+        created_at=_number(row, "createdAt"),
+        updated_at=_number(row, "updatedAt"),
+        updated_by=_optional_text(row, "updatedBy"),
         disabled_reason=_optional_text(row, "disabledReason"),
         raw=row,
     )

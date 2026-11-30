@@ -1,11 +1,19 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { ConflictError, FileKind, FileWriteMode, NotFoundError, type Files } from "../../src/index.js";
+import {
+    ConflictError,
+    FileKind,
+    FileWriteMode,
+    NotFoundError,
+    type Files,
+    type StaticMounts,
+} from "../../src/index.js";
 import { serverIt } from "./server-it.js";
 
 const it = serverIt();
 const MB = 1024 * 1024;
 
 let files: Files;
+let mounts: StaticMounts;
 
 async function collect<T>(entries: AsyncIterable<T>): Promise<T[]> {
     const seen: T[] = [];
@@ -26,6 +34,7 @@ beforeAll(async () => {
     const project = it.client.project("files_it");
     await project.create();
     files = project.files();
+    mounts = project.mounts();
 });
 
 describe("project files", () => {
@@ -127,5 +136,48 @@ describe("project files", () => {
         );
         const names = (await collect(files.list("/clash"))).map((entry) => entry.path);
         expect(names).toEqual(["/clash/target"]);
+    });
+
+    test("static mounts are saved, listed with their url, refused on a taken prefix and deleted", async () => {
+        await files.write("/site/index.html", "<h1>shop</h1>");
+        const saved = await mounts.save({ name: "site", pathPrefix: "/", folder: "/site", fallbackFile: "index.html" });
+        expect(saved).toEqual({ version: 1 });
+        const resaved = await mounts.save({
+            name: "site",
+            pathPrefix: "/",
+            folder: "/site",
+            indexFile: "",
+            description: "The storefront",
+            ifVersion: 1,
+        });
+        expect(resaved).toEqual({ version: 2 });
+        const [site, ...others] = await mounts.list();
+        expect(others).toEqual([]);
+        expect(site).toMatchObject({
+            name: "site",
+            pathPrefix: "/",
+            folder: "/site",
+            url: "/files_it",
+            indexFile: undefined,
+            fallbackFile: undefined,
+            cacheControl: "no-cache",
+            serveHidden: false,
+            enabled: true,
+            version: 2,
+            definer: "admin",
+            description: "The storefront",
+        });
+        expect(site?.createdAt).toBeGreaterThan(0);
+        expect(site?.updatedAt).toBeGreaterThanOrEqual(site?.createdAt ?? 0);
+        await expect(mounts.save({ name: "other", pathPrefix: "/", folder: "/site" })).rejects.toMatchObject({
+            rawCode: "409-24",
+        });
+        await expect(mounts.save({ name: "bad", pathPrefix: "/x", folder: "../up" })).rejects.toMatchObject({
+            rawCode: "400-53",
+        });
+        await mounts.delete("site");
+        await mounts.delete("site");
+        expect(await mounts.list()).toEqual([]);
+        expect(await files.readText("/site/index.html")).toBe("<h1>shop</h1>");
     });
 });

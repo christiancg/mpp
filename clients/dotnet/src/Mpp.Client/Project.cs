@@ -66,6 +66,8 @@ public sealed class Project
 
     public ProjectFiles Files() => new(_context, Name);
 
+    public StaticMounts Mounts() => new(_context, Name);
+
     public async Task<IReadOnlyList<TriggerInfo>> ListTriggersAsync(CancellationToken ct = default)
     {
         var reply = await SendAsync(Operation.ListTriggers, ScriptRequestEncoder.ListTriggers(Name, null), ct)

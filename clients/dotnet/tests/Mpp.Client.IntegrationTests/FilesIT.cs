@@ -120,6 +120,40 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         Assert.Equal("READ_FILE", missing.Operation);
     }
 
+    [Fact]
+    public async Task StaticMountsAreSavedListedRefusedAndDeleted()
+    {
+        var mounts = fixture.Client.Project("files_it").Mounts();
+        await Files.WriteTextAsync("/site/index.html", "<h1>hi</h1>");
+        var site = await mounts.SaveAsync(new StaticMountDefinition("site", "/", "/site") { FallbackFile = "index.html", Description = "The storefront" });
+        Assert.Equal(1, site.Version);
+        var downloads = await mounts.SaveAsync(new StaticMountDefinition("downloads", "/downloads", "/files")
+        {
+            IndexFile = string.Empty,
+            CacheControl = "max-age=60",
+        });
+        Assert.Equal(1, downloads.Version);
+        var listed = (await mounts.ListAsync()).OrderBy(mount => mount.Name, StringComparer.Ordinal).ToList();
+        Assert.Equal(["downloads", "site"], listed.Select(mount => mount.Name));
+        var siteInfo = listed[1];
+        Assert.Equal(("/", "/site", "/files_it"), (siteInfo.PathPrefix, siteInfo.Folder, siteInfo.Url));
+        Assert.Equal(("index.html", "index.html", "no-cache"), (siteInfo.IndexFile, siteInfo.FallbackFile, siteInfo.CacheControl));
+        Assert.Equal((false, true, 1L, "The storefront"), (siteInfo.ServeHidden, siteInfo.Enabled, siteInfo.Version, siteInfo.Description));
+        Assert.True(siteInfo.CreatedAt.ToUnixTimeMilliseconds() > 0);
+        var downloadsInfo = listed[0];
+        Assert.Equal(("/files_it/downloads", null, "max-age=60"), (downloadsInfo.Url, downloadsInfo.IndexFile, downloadsInfo.CacheControl));
+        var taken = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("other", "/downloads", "/site")));
+        Assert.True(taken.HasCode(ErrorCode.StaticMountPrefixTaken));
+        var stale = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("site", "/", "/site") { IfVersion = 5 }));
+        Assert.True(stale.HasCode(ErrorCode.ProcedureVersionConflict));
+        var invalid = await Assert.ThrowsAsync<MppException>(() => mounts.SaveAsync(new StaticMountDefinition("bad", "/{id}", "/site")));
+        Assert.True(invalid.HasCode(ErrorCode.InvalidStaticMount));
+        await mounts.DeleteAsync("site");
+        await mounts.DeleteAsync("downloads");
+        Assert.Empty(await mounts.ListAsync());
+        Assert.Equal("<h1>hi</h1>", await Files.ReadTextAsync("/site/index.html"));
+    }
+
     private static async Task<List<FileEntry>> Collect(IAsyncEnumerable<FileEntry> entries)
     {
         var collected = new List<FileEntry>();

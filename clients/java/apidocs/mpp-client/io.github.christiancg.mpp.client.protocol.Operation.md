@@ -205,6 +205,18 @@ Scope project.
 
 Scope project.
 
+## SAVE_STATIC_MOUNT
+
+Scope project.
+
+## DELETE_STATIC_MOUNT
+
+Scope project.
+
+## LIST_STATIC_MOUNTS
+
+Scope project.
+
 ## WRITE_FILE
 
 Scope project.

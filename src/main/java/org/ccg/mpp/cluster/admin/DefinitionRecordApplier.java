@@ -16,6 +16,7 @@ import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.site.MountTable;
 
 final class DefinitionRecordApplier {
     private static final Logger logger = Logger.logFor(DefinitionRecordApplier.class);
@@ -28,6 +29,7 @@ final class DefinitionRecordApplier {
     private static final ScheduleRegistry scheduleRegistry = IocContainer.get(ScheduleRegistry.class);
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
+    private static final MountTable mountTable = IocContainer.get(MountTable.class);
     private static final String NOT_A_DEFINITION = "Not a definition record: ";
 
     private DefinitionRecordApplier() {
@@ -76,6 +78,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> fs.metadataFiles().writeSchedule(key.projectName(), key.name(), json);
             case ENTRYPOINT -> fs.metadataFiles().writeEntrypoint(key.projectName(), key.name(), json);
             case MIDDLEWARE -> fs.metadataFiles().writeMiddleware(key.projectName(), key.name(), json);
+            case STATIC_MOUNT -> fs.metadataFiles().writeMount(key.projectName(), key.name(), json);
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -88,6 +91,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> fs.metadataFiles().deleteSchedule(key.projectName(), key.name());
             case ENTRYPOINT -> fs.metadataFiles().deleteEntrypoint(key.projectName(), key.name());
             case MIDDLEWARE -> fs.metadataFiles().deleteMiddleware(key.projectName(), key.name());
+            case STATIC_MOUNT -> fs.metadataFiles().deleteMount(key.projectName(), key.name());
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -112,6 +116,10 @@ final class DefinitionRecordApplier {
                 cache.removeMiddleware(key.projectName(), key.name());
                 middlewareChains.reload(key.projectName());
             }
+            case STATIC_MOUNT -> {
+                cache.removeMount(key.projectName(), key.name());
+                mountTable.reload(key.projectName());
+            }
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -122,6 +130,7 @@ final class DefinitionRecordApplier {
             case SCHEDULE -> Globals.SCHEDULES_FOLDER;
             case ENTRYPOINT -> Globals.ENTRYPOINTS_FOLDER;
             case MIDDLEWARE -> Globals.MIDDLEWARES_FOLDER;
+            case STATIC_MOUNT -> Globals.MOUNTS_FOLDER;
             default -> key.name();
         };
     }

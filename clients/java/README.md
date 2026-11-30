@@ -174,6 +174,15 @@ file and starts over when it changes in between, and `download` writes it to an 
 pages as you iterate. A write can be made conditional with `WriteOptions.ifVersion`, using the version a write, `stat`
 or `list` answered.
 
+A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+
+```java
+shop.mounts().save(StaticMountDefinition.builder("site", "/", "/public").fallbackFile("index.html").build());
+for (StaticMountInfo mount : shop.mounts().list()) {
+    System.out.println(mount.name() + " " + mount.url());
+}
+```
+
 ## Errors and retries
 
 Every refusal from the server is an `MppException` with the server's error code. There is a subclass per range:

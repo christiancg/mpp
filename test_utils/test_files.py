@@ -3,13 +3,16 @@ import hashlib
 import os
 import sys
 import tempfile
+import socket
 import threading
+import time
 
 import base_utils as bu
 from base_utils import check, check_code, check_field, check_status, section
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("FILES_TEST_PORT", "9461"))
+HTTP_PORT = int(os.environ.get("FILES_HTTP_PORT", "9465"))
 ADMIN_USERNAME = "admin"
 PROJECT = "files_test_project"
 OTHER_PROJECT = "files_other_project"
@@ -22,6 +25,7 @@ MAX_FILE_SIZE = 48 * 1024 * 1024
 MAX_ENTRIES = 200
 CHUNK = 4 * 1024 * 1024
 BIG_SIZE = 40 * 1024 * 1024 + 12345
+SERVED_SIZE = 8 * 1024 * 1024 + 777
 
 bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=bu.PASSWORD)
 
@@ -80,7 +84,7 @@ def user_conn(username: str) -> Conn:
 
 def write_config(work_dir: str, **overrides):
     settings = {"filesMaxFileSize": f"{MAX_FILE_SIZE // (1024 * 1024)}Mb", "filesMaxEntriesPerProject": MAX_ENTRIES,
-                "filesMaxReadBytes": "4Mb"}
+                "filesMaxReadBytes": "4Mb", "httpPort": HTTP_PORT}
     settings.update(overrides)
     bu.write_config(work_dir, PORT, **settings)
 
@@ -292,6 +296,76 @@ def test_large_files(conn: Conn):
     return hashlib.sha256(payload).hexdigest()
 
 
+def slow_get(path: str, started: threading.Event, outcome: dict):
+    sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 16 * 1024)
+    sock.settimeout(30)
+    try:
+        sock.connect((HOST, HTTP_PORT))
+        sock.sendall(f"GET {path} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n".encode())
+        received = b""
+        while b"\r\n\r\n" not in received:
+            chunk = sock.recv(4096)
+            if not chunk:
+                break
+            received += chunk
+        head, _, body = received.partition(b"\r\n\r\n")
+        outcome["head"] = head.decode("latin-1")
+        length = next((int(line.split(":", 1)[1]) for line in outcome["head"].split("\r\n")
+                       if line.lower().startswith("content-length:")), -1)
+        outcome["length"] = length
+        parts = [body]
+        received_bytes = len(body)
+        started.set()
+        while received_bytes < length:
+            try:
+                chunk = sock.recv(4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            parts.append(chunk)
+            received_bytes += len(chunk)
+            time.sleep(0.002)
+        outcome["body"] = b"".join(parts)[:max(length, 0)]
+    finally:
+        started.set()
+        sock.close()
+
+
+def test_a_replace_never_mixes_a_served_file(conn: Conn):
+    section("Replacing a file a mount is streaming never mixes its two versions")
+    old, new = os.urandom(SERVED_SIZE), os.urandom(SERVED_SIZE)
+    check_status("upload the served file", upload(conn, "/served/blob.bin", old), "OK")
+    check_status("mount its folder", conn.send({"type": "SAVE_STATIC_MOUNT", "projectName": PROJECT,
+                                                 "name": "served", "pathPrefix": "/served", "folder": "/served"}),
+                 "OK")
+    for offset in range(0, len(new), CHUNK):
+        check_status(f"stage the new version at {offset}", conn.write(
+            "/staging/blob.bin", new[offset:offset + CHUNK], mode="CREATE" if offset == 0 else "APPEND"), "OK")
+    started = threading.Event()
+    outcome = {}
+    reader = threading.Thread(target=slow_get, args=(f"/{PROJECT}/served/blob.bin", started, outcome), daemon=True)
+    reader.start()
+    check("the GET starts streaming", started.wait(30) and outcome.get("head", "").startswith("HTTP/1.1 200"),
+          f"got {outcome.get('head', '')[:120]!r}")
+    check_status("move the new version over the served file", conn.move("/staging/blob.bin", "/served/blob.bin",
+                                                                        overwrite=True), "OK")
+    reader.join(120)
+    body, length = outcome.get("body", b""), outcome.get("length", -1)
+    whole = length == SERVED_SIZE and body in (old, new)
+    cut = len(body) < length and body in (old[:len(body)], new[:len(body)])
+    print(f"         the GET {'came back whole' if whole else 'was cut short'} after {len(body)} of {length} bytes")
+    check("the GET is whole and one version, or cut short, never mixed", whole or cut,
+          f"{len(body)} of {length} bytes, prefix of old {body == old[:len(body)]}, of new {body == new[:len(body)]}")
+    reply = conn.stat("/served/blob.bin")
+    check("the file is the new version afterwards", reply.get("size") == SERVED_SIZE
+          and hashlib.sha256(download(conn, "/served/blob.bin")).digest() == hashlib.sha256(new).digest(), "")
+    check_status("drop the mount", conn.send({"type": "DELETE_STATIC_MOUNT", "projectName": PROJECT,
+                                               "name": "served"}), "OK")
+    check_status("clean up", conn.delete("/served", recursive=True), "OK")
+
+
 def test_stats(conn: Conn):
     section("GET_PROJECT_STATS counts the files")
     stats = conn.send({"type": "GET_PROJECT_STATS"})
@@ -375,8 +449,8 @@ def test_adoption_and_drop(work_dir: str, log_path: str, proc):
 def main():
     bu.banner("Project files test suite")
     bu.require_jar()
-    if bu.port_open():
-        print(f"port {PORT} is already in use", file=sys.stderr)
+    if bu.port_open() or bu.port_open(HOST, HTTP_PORT):
+        print(f"port {PORT} or {HTTP_PORT} is already in use", file=sys.stderr)
         sys.exit(1)
     work_dir = tempfile.mkdtemp(prefix="mpp-files-test-")
     log_path = os.path.join(work_dir, "server.out")
@@ -396,6 +470,7 @@ def main():
             test_transactions(conn)
             test_scripts_and_the_wire_share_the_tree(conn)
             big_hash = test_large_files(conn)
+            test_a_replace_never_mixes_a_served_file(conn)
             test_stats(conn)
 
         proc = restart(proc, work_dir, log_path)

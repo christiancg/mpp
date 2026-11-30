@@ -58,7 +58,7 @@ include = ["src/mpp", "apidocs", "build_tools", "hatch_build.py", "README.md", "
 target-version = "py311"
 line-length = 120
 src = ["src", "tests", "build_tools", "consumers"]
-extend-exclude = [".venv", "dist", "src/mpp/_catalogue.py"]
+extend-exclude = [".venv", "dist", "src/mpp/_catalogue.py", "src/mpp/_error_catalogue.py"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "N", "UP", "B", "A", "C4", "SIM", "RUF", "PL", "ASYNC", "PT", "PERF", "ANN", "FBT003", "PIE", "RET", "TID"]
@@ -101,7 +101,7 @@ filterwarnings = ["error"]
 [tool.coverage.run]
 branch = true
 source = ["mpp"]
-omit = ["*/mpp/_catalogue.py"]
+omit = ["*/mpp/_catalogue.py", "*/mpp/_error_catalogue.py"]
 
 [tool.coverage.report]
 fail_under = 95

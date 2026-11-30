@@ -99,6 +99,25 @@ public final class MetadataFiles {
         return MetadataFileStore.listNames(paths.middlewaresFolder(projectName), Globals.MIDDLEWARE_FILE_EXTENSION);
     }
 
+    public void writeMount(String projectName, String name, String json) throws IOException {
+        MetadataFileStore.ensureFolder(paths.mountsFolder(projectName), "static mounts", projectName);
+        MetadataFileStore.write(paths.mountFile(projectName, name), json);
+    }
+
+    public String readMount(String projectName, String name) throws IOException {
+        final var file = paths.mountFile(projectName, name);
+        return MetadataFileStore.isListedExactly(file) ? MetadataFileStore.read(file) : null;
+    }
+
+    public boolean deleteMount(String projectName, String name) throws IOException {
+        final var file = paths.mountFile(projectName, name);
+        return MetadataFileStore.isListedExactly(file) && MetadataFileStore.delete(file);
+    }
+
+    public List<String> listMountNames(String projectName) throws IOException {
+        return MetadataFileStore.listNames(paths.mountsFolder(projectName), Globals.MOUNT_FILE_EXTENSION);
+    }
+
     public void writeTriggers(String projectName, String collName, String json) throws IOException {
         MetadataFileStore.write(paths.triggersFile(projectName, collName), json);
     }

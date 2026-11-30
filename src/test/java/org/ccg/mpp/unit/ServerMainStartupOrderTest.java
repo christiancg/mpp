@@ -259,6 +259,8 @@ public class ServerMainStartupOrderTest {
                 positionOf(source, "entrypointRouter.loadAll();") < positionOf(source, "middlewareChains.loadAll();"));
         assertTrue(positionOf(source, "middlewareChains.loadAll();") < positionOf(source, "httpServer.start("),
                 "no request may be served before its middlewares are loaded");
+        assertTrue(positionOf(source, "mountTable.loadAll();") < positionOf(source, "httpServer.start("),
+                "no request may be served before the static mounts are loaded");
         assertTrue(factory < positionOf(source, "new SocketServer(port, config.getBindAddress(), tlsFactory)"));
         assertEquals(source.indexOf("createTlsFactory();"), source.lastIndexOf("createTlsFactory();"),
                 "the keystore must be loaded once");

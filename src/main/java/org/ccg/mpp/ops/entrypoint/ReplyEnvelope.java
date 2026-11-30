@@ -8,11 +8,13 @@ import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
+import org.ccg.mpp.ejson.elements.JsonBytes;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.http.HttpResponse;
+import org.ccg.mpp.http.MediaTypes;
 import org.ccg.mpp.ioc.IocContainer;
 
 public record ReplyEnvelope(int status, Map<String, String> headers, JsonBaseElement body) {
@@ -128,7 +130,10 @@ public record ReplyEnvelope(int status, Map<String, String> headers, JsonBaseEle
         }
         final byte[] bytes;
         final String contentType;
-        if (body.isJsonString()) {
+        if (body instanceof JsonBytes raw) {
+            bytes = raw.bytes();
+            contentType = MediaTypes.OCTET_STREAM;
+        } else if (body.isJsonString()) {
             bytes = body.asJsonString().getValue().getBytes(StandardCharsets.UTF_8);
             contentType = HttpResponse.PLAIN_TEXT;
         } else {

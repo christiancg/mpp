@@ -1,6 +1,12 @@
-import type { FileDeleteOptions, FileListOptions, FileMoveOptions, FileWriteOptions } from "../files/types.js";
+import type {
+    FileDeleteOptions,
+    FileListOptions,
+    FileMoveOptions,
+    FileWriteOptions,
+    StaticMountDefinition,
+} from "../files/types.js";
 import { request } from "./request-encoder.js";
-import type { JsonObject } from "./values-codec.js";
+import type { Json, JsonObject } from "./values-codec.js";
 
 export type FileEncoding = "base64" | "utf8";
 
@@ -74,4 +80,32 @@ export function moveFile(project: string, from: string, to: string, options: Fil
 
 export function makeDirectory(project: string, path: string): JsonObject {
     return { ...request("MAKE_DIRECTORY", project), path, recursive: true };
+}
+
+function optional(field: string, value: Json | undefined): JsonObject {
+    return value === undefined ? {} : { [field]: value };
+}
+
+export function saveStaticMount(project: string, mount: StaticMountDefinition): JsonObject {
+    return {
+        ...request("SAVE_STATIC_MOUNT", project),
+        name: mount.name,
+        pathPrefix: mount.pathPrefix,
+        folder: mount.folder,
+        ...optional("indexFile", mount.indexFile),
+        ...optional("fallbackFile", mount.fallbackFile),
+        ...optional("cacheControl", mount.cacheControl),
+        ...optional("serveHidden", mount.serveHidden),
+        ...optional("description", mount.description),
+        ...optional("enabled", mount.enabled),
+        ...optional("ifVersion", mount.ifVersion),
+    };
+}
+
+export function deleteStaticMount(project: string, name: string): JsonObject {
+    return { ...request("DELETE_STATIC_MOUNT", project), name };
+}
+
+export function listStaticMounts(project: string): JsonObject {
+    return request("LIST_STATIC_MOUNTS", project);
 }

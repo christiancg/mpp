@@ -83,6 +83,8 @@ public final class AdminRecords {
                     .forEach(name -> keys.add(AdminRecordKey.entrypoint(projectName, name)));
             listed(projectName, Globals.MIDDLEWARES_FOLDER, () -> fs.metadataFiles().listMiddlewareNames(projectName))
                     .forEach(name -> keys.add(AdminRecordKey.middleware(projectName, name)));
+            listed(projectName, Globals.MOUNTS_FOLDER, () -> fs.metadataFiles().listMountNames(projectName))
+                    .forEach(name -> keys.add(AdminRecordKey.mount(projectName, name)));
         }
         for (final var user : cache.getAllAdminUserEntries()) {
             keys.add(AdminRecordKey.user(user.get_id()));
@@ -144,6 +146,7 @@ public final class AdminRecords {
                 case SCHEDULE -> stored(key, StoredDefinitions.schedule(key.projectName(), key.name()));
                 case ENTRYPOINT -> stored(key, StoredDefinitions.entrypoint(key.projectName(), key.name()));
                 case MIDDLEWARE -> stored(key, StoredDefinitions.middleware(key.projectName(), key.name()));
+                case STATIC_MOUNT -> stored(key, StoredDefinitions.mount(key.projectName(), key.name()));
             };
         } catch (IOException | RuntimeException unreadable) {
             logger.warning("Leaving " + key.id() + " out of the admin records: it could not be read: "

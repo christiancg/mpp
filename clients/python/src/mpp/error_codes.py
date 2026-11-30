@@ -2,8 +2,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from mpp._catalogue import ERROR_CODES as _CATALOGUE
-from mpp._catalogue import ErrorCode
+from mpp._error_catalogue import ERROR_CODES as _CATALOGUE
+from mpp._error_catalogue import ErrorCode
 from mpp.status import Status
 
 __all__ = ["ERROR_CODES", "RETRYABLE_CODES", "ErrorCode", "ErrorCodeDetails", "error_code_details"]

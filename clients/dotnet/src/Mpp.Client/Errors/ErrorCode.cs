@@ -60,6 +60,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyMiddlewares = new("400-50", "TOO_MANY_MIDDLEWARES", Status.Error, false, "The project has the maximum number of middlewares");
     public static readonly ErrorCode FilePathInvalid = new("400-51", "FILE_PATH_INVALID", Status.Error, false, "The file path is not valid");
     public static readonly ErrorCode FileContentInvalid = new("400-52", "FILE_CONTENT_INVALID", Status.Error, false, "The file content or its encoding is not valid");
+    public static readonly ErrorCode InvalidStaticMount = new("400-53", "INVALID_STATIC_MOUNT", Status.Error, false, "The static mount definition is not valid");
+    public static readonly ErrorCode TooManyStaticMounts = new("400-54", "TOO_MANY_STATIC_MOUNTS", Status.Error, false, "The project has the maximum number of static mounts");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");
@@ -112,6 +114,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode FileKindMismatch = new("409-21", "FILE_KIND_MISMATCH", Status.Error, false, "A folder is where a file is expected, or a file where a folder is");
     public static readonly ErrorCode DirectoryNotEmpty = new("409-22", "DIRECTORY_NOT_EMPTY", Status.Error, false, "The folder is not empty");
     public static readonly ErrorCode FileVersionConflict = new("409-23", "FILE_VERSION_CONFLICT", Status.Error, false, "The file was changed by someone else");
+    public static readonly ErrorCode StaticMountPrefixTaken = new("409-24", "STATIC_MOUNT_PREFIX_TAKEN", Status.Error, false, "Another static mount of the project already serves this path prefix");
     public static readonly ErrorCode ListenEnded = new("410-1", "LISTEN_ENDED", Status.NotFound, false, "The listen ended");
     public static readonly ErrorCode OutboundBacklog = new("413-1", "OUTBOUND_BACKLOG", Status.Error, false, "The connection's outbound buffer overflowed");
     public static readonly ErrorCode FileTooLarge = new("413-2", "FILE_TOO_LARGE", Status.Error, false, "The file would exceed the maximum file size");
@@ -161,6 +164,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorDeletingMiddleware = new("500-41", "ERROR_DELETING_MIDDLEWARE", Status.Error, false, "Error while deleting the middleware");
     public static readonly ErrorCode FileApplyPending = new("500-42", "FILE_APPLY_PENDING", Status.Error, false, "The file change was committed but could not be applied yet; it is applied on the next access to the project's files, or at the next startup");
     public static readonly ErrorCode ErrorAccessingFiles = new("500-43", "ERROR_ACCESSING_FILES", Status.Error, false, "Error while accessing the project's files");
+    public static readonly ErrorCode ErrorSavingStaticMount = new("500-44", "ERROR_SAVING_STATIC_MOUNT", Status.Error, false, "Error while saving the static mount");
+    public static readonly ErrorCode ErrorDeletingStaticMount = new("500-45", "ERROR_DELETING_STATIC_MOUNT", Status.Error, false, "Error while deleting the static mount");
     public static readonly ErrorCode MaxConnectionsReached = new("503-1", "MAX_CONNECTIONS_REACHED", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");

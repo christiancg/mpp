@@ -155,6 +155,15 @@ The `DELETE_MIDDLEWARE` operation. Deletes a middleware.
 ## ListMiddlewares
 The `LIST_MIDDLEWARES` operation. Lists a project's middlewares.
 
+## SaveStaticMount
+The `SAVE_STATIC_MOUNT` operation. Saves a static mount.
+
+## DeleteStaticMount
+The `DELETE_STATIC_MOUNT` operation. Deletes a static mount.
+
+## ListStaticMounts
+The `LIST_STATIC_MOUNTS` operation. Lists a project's static mounts.
+
 ## WriteFile
 The `WRITE_FILE` operation. Writes, creates or appends to a project file.
 

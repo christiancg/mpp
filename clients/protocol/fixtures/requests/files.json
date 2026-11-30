@@ -10,6 +10,10 @@
     {"name":"files.list_files","request":{"type":"LIST_FILES","projectName":"shop","path":"/public","recursive":true,"limit":1000,"after":"/public/app.js"}},
     {"name":"files.delete_file","request":{"type":"DELETE_FILE","projectName":"shop","path":"/public","recursive":true}},
     {"name":"files.move_file","request":{"type":"MOVE_FILE","projectName":"shop","from":"/public","to":"/www","overwrite":false,"createParents":true}},
-    {"name":"files.make_directory","request":{"type":"MAKE_DIRECTORY","projectName":"shop","path":"/assets/img","recursive":true}}
+    {"name":"files.make_directory","request":{"type":"MAKE_DIRECTORY","projectName":"shop","path":"/assets/img","recursive":true}},
+    {"name":"files.save_static_mount","request":{"type":"SAVE_STATIC_MOUNT","projectName":"shop","name":"site","pathPrefix":"/","folder":"/public","indexFile":"index.html","fallbackFile":"index.html","cacheControl":"no-cache","serveHidden":false,"description":"The storefront","enabled":true,"ifVersion":3}},
+    {"name":"files.save_static_mount_no_index","request":{"type":"SAVE_STATIC_MOUNT","projectName":"shop","name":"downloads","pathPrefix":"/downloads","folder":"/files","indexFile":""}},
+    {"name":"files.delete_static_mount","request":{"type":"DELETE_STATIC_MOUNT","projectName":"shop","name":"site"}},
+    {"name":"files.list_static_mounts","request":{"type":"LIST_STATIC_MOUNTS","projectName":"shop"}}
   ]
 }

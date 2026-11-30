@@ -58,6 +58,9 @@ public sealed class Operation
     public static readonly Operation SaveMiddleware = new("SAVE_MIDDLEWARE", OperationScope.Project, false, false);
     public static readonly Operation DeleteMiddleware = new("DELETE_MIDDLEWARE", OperationScope.Project, false, false);
     public static readonly Operation ListMiddlewares = new("LIST_MIDDLEWARES", OperationScope.Project, false, false);
+    public static readonly Operation SaveStaticMount = new("SAVE_STATIC_MOUNT", OperationScope.Project, false, false);
+    public static readonly Operation DeleteStaticMount = new("DELETE_STATIC_MOUNT", OperationScope.Project, false, false);
+    public static readonly Operation ListStaticMounts = new("LIST_STATIC_MOUNTS", OperationScope.Project, false, false);
     public static readonly Operation WriteFile = new("WRITE_FILE", OperationScope.Project, false, false);
     public static readonly Operation ReadFile = new("READ_FILE", OperationScope.Project, false, true);
     public static readonly Operation StatFile = new("STAT_FILE", OperationScope.Project, false, true);

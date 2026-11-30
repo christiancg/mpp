@@ -117,6 +117,38 @@ Every node holds every file. One node, the owner of the ring key `{project}|.fil
 project's files: other nodes forward file requests to it, and it copies each change to every node and answers once a
 majority has it. Anti-entropy repairs nodes that missed changes. See [clustering.md](clustering.md#project-files).
 
+## Static sites
+
+A static mount serves a folder of the tree over HTTP, on the entrypoint listener (`httpPort`), so a project can host its
+own web front end beside its data. The operations are [`SAVE_STATIC_MOUNT`](protocol.md#save_static_mount),
+[`DELETE_STATIC_MOUNT`](protocol.md#delete_static_mount) and [`LIST_STATIC_MOUNTS`](protocol.md#list_static_mounts),
+and the serving rules are in [protocol.md](protocol.md#static-mounts).
+
+```json
+{"type":"SAVE_STATIC_MOUNT","projectName":"shop","name":"site","pathPrefix":"/","folder":"/public",
+ "fallbackFile":"index.html"}
+```
+
+With that mount, `GET /shop/` serves `/public/index.html`, `GET /shop/app.js` serves `/public/app.js`, and a path that
+names no file, like `/shop/orders/42`, serves `index.html` too, so a single-page app's own router handles it. An
+entrypoint saved under the same path always wins, so `/shop/api/...` can be the app's back end.
+
+- **Caching.** The `ETag` is the file's version. With the default `cacheControl` `no-cache`, browsers ask again every
+  time and get `304` while the file is unchanged, so a deploy shows on the next reload. Files whose names change with
+  every build (`app.3f9c1e.js`) can use a mount of their own with `cacheControl` `public, max-age=31536000, immutable`.
+- **Compression.** The server never compresses. Upload `app.js.br` or `app.js.gz` beside `app.js` and it sends them to
+  the browsers that accept them.
+- **Deploying.** Write the new files, then switch: upload a release to `/releases/42`, then save the mount again with
+  `folder` `/releases/42`. Requests already streaming the old files finish, and the old folder can be deleted later. A
+  file replaced in place while a browser is downloading it cuts that download short rather than mixing two versions.
+- **Hosts.** `httpHostProjects` (see [operations.md](operations.md#http-entrypoints)) serves a project at the root of
+  its own host name, `https://shop.example.com/` instead of `https://example.com/shop/`.
+- **Rights.** A mount serves as its definer, who needs `READ` on the project. A definer who loses it, or is deleted,
+  disables the mount, which then answers `404`.
+- **Clustering.** Mounts replicate to every node like entrypoints, and every node serves its own copy of the files, so
+  a site can sit behind a load balancer across the cluster. A file changed a moment ago may still show its previous
+  version on a node that hasn't received the change yet.
+
 ## Backups
 
 A [`--dump`](operations.md#backups) doesn't carry project files yet. Back up `filesPath` beside it: stop the server and

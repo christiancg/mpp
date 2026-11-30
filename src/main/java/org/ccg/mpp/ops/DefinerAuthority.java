@@ -12,6 +12,7 @@ import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
+import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
@@ -54,6 +55,23 @@ public final class DefinerAuthority {
         disable(AdminRecordKey.schedule(projectName, schedule.getName()),
                 "Schedule '" + schedule.getName() + "' in " + projectName, reason,
                 () -> ScheduleOperationHelper.disable(projectName, schedule, reason));
+    }
+
+    public static String mountRefusal(String definer, String projectName) {
+        final var user = definer == null ? null : cache.getAdminUserEntry(definer);
+        if (user == null) {
+            return "definer '" + definer + "' no longer exists";
+        }
+        if (AuthorizationChecker.canReadProjectFiles(user, projectName)) {
+            return null;
+        }
+        return "definer '" + definer + "' no longer holds READ on project '" + projectName + "'";
+    }
+
+    public static void disableMount(String projectName, StaticMountDefinition mount, String reason) {
+        disable(AdminRecordKey.mount(projectName, mount.getName()),
+                "Static mount '" + mount.getName() + "' in " + projectName, reason,
+                () -> StaticMountOperationHelper.disable(projectName, mount, reason));
     }
 
     public static void disableEntrypoint(String projectName, EntrypointDefinition entrypoint, String reason) {

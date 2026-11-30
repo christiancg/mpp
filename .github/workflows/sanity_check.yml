@@ -424,6 +424,11 @@ jobs:
             run: |
               python3 test_utils/test_entrypoints.py
 
+          - name: static-sites
+            start_server: false
+            run: |
+              python3 test_utils/test_static_sites.py
+
           - name: middlewares
             start_server: false
             run: |

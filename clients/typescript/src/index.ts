@@ -5,6 +5,7 @@ export { Transaction, TransactionCollection } from "./transaction.js";
 export { Indexes } from "./indexes.js";
 export { Schema } from "./schema.js";
 export { Files } from "./files/files.js";
+export { StaticMounts } from "./files/mounts.js";
 export {
     FileKind,
     FileWriteMode,
@@ -17,6 +18,9 @@ export {
     type FileStat,
     type FileWriteOptions,
     type FileWritten,
+    type StaticMountDefinition,
+    type StaticMountInfo,
+    type StaticMountSaved,
 } from "./files/types.js";
 export type { ListenHandler, ListenUpdate, Subscription } from "./subscription.js";
 export type { ClientSettings, Credentials, ResolvedSettings, ServerAddress } from "./settings.js";

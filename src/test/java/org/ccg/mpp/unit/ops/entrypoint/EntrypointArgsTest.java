@@ -1,6 +1,8 @@
 package org.ccg.mpp.unit.ops.entrypoint;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -8,6 +10,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import org.ccg.mpp.ejson.elements.JsonBytes;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.http.HttpRequest;
 import org.ccg.mpp.http.HttpRequestHead;
@@ -16,6 +19,7 @@ import org.ccg.mpp.ops.entrypoint.MalformedBodyException;
 import org.junit.jupiter.api.Test;
 
 public class EntrypointArgsTest {
+    private static final byte[] NOT_UTF8 = {(byte) 0xC3, (byte) 0x28};
 
     private static HttpRequest request(String requestLine, String headers) throws IOException {
         final var text = requestLine + " HTTP/1.1\r\n" + headers + "\r\n";
@@ -117,9 +121,33 @@ public class EntrypointArgsTest {
 
     @Test
     public void test_a_text_body_that_is_not_utf8_throws() throws IOException {
-        final var request = request("POST /shop/x", "");
+        final var request = request("POST /shop/x", "Content-Type: text/plain\r\n");
 
-        assertThrows(MalformedBodyException.class,
-                () -> EntrypointArgs.of(request, "e", "/x", Map.of(), new byte[]{(byte) 0xC3, (byte) 0x28}));
+        assertThrows(MalformedBodyException.class, () -> EntrypointArgs.of(request, "e", "/x", Map.of(), NOT_UTF8));
+    }
+
+    @Test
+    public void test_an_untyped_body_that_is_not_utf8_keeps_its_bytes() throws IOException {
+        final var body = EntrypointArgs.of(request("POST /shop/x", ""), "e", "/x", Map.of(), NOT_UTF8).get("body");
+
+        assertArrayEquals(NOT_UTF8, assertInstanceOf(JsonBytes.class, body).bytes());
+    }
+
+    @Test
+    public void test_a_binary_media_type_keeps_its_bytes_even_when_they_are_utf8() throws IOException {
+        final var body = args("POST /shop/x", "Content-Type: image/png\r\n", "abc").get("body");
+
+        assertArrayEquals("abc".getBytes(StandardCharsets.UTF_8), assertInstanceOf(JsonBytes.class, body).bytes());
+        assertInstanceOf(JsonBytes.class,
+                args("POST /shop/x", "Content-Type: application/octet-stream\r\n", "x").get("body"));
+    }
+
+    @Test
+    public void test_textual_media_types_are_decoded() throws IOException {
+        assertEquals("a=b",
+                text(args("POST /shop/x", "Content-Type: application/x-www-form-urlencoded\r\n", "a=b"), "body"));
+        assertEquals("<a/>", text(args("POST /shop/x", "Content-Type: application/xml\r\n", "<a/>"), "body"));
+        assertEquals("<a/>", text(args("POST /shop/x", "Content-Type: image/svg+xml\r\n", "<a/>"), "body"));
+        assertEquals("x", text(args("POST /shop/x", "Content-Type:  \r\n", "x"), "body"));
     }
 }

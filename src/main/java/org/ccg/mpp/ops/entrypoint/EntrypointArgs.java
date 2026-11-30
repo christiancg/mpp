@@ -9,6 +9,7 @@ import java.util.Map;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
+import org.ccg.mpp.ejson.elements.JsonBytes;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -20,6 +21,10 @@ import org.ccg.mpp.http.QueryString;
 public final class EntrypointArgs {
     private static final String JSON_MEDIA_TYPE = "application/json";
     private static final String JSON_SUFFIX = "+json";
+    private static final String TEXT_PREFIX = "text/";
+    private static final String FORM_MEDIA_TYPE = "application/x-www-form-urlencoded";
+    private static final String XML_MEDIA_TYPE = "application/xml";
+    private static final String XML_SUFFIX = "+xml";
     private static final int TOKEN_SLACK = 16;
 
     private EntrypointArgs() {
@@ -67,6 +72,14 @@ public final class EntrypointArgs {
         if (body.length == 0) {
             return JsonNull.INSTANCE;
         }
+        final var mediaType = mediaTypeOf(contentType);
+        if (mediaType == null) {
+            final var text = utf8OrNull(body);
+            return text == null ? new JsonBytes(body) : new JsonString(text);
+        }
+        if (!isTextual(mediaType)) {
+            return new JsonBytes(body);
+        }
         if (isJson(contentType)) {
             try {
                 return JsonParser.parse(body, 0, body.length, Globals.MAX_REQUEST_NESTING_DEPTH,
@@ -79,13 +92,30 @@ public final class EntrypointArgs {
     }
 
     static boolean isJson(String contentType) {
-        if (contentType == null) {
-            return false;
+        final var mediaType = mediaTypeOf(contentType);
+        return mediaType != null && (JSON_MEDIA_TYPE.equals(mediaType) || mediaType.endsWith(JSON_SUFFIX));
+    }
+
+    private static String mediaTypeOf(String contentType) {
+        if (contentType == null || contentType.isBlank()) {
+            return null;
         }
         final var semicolon = contentType.indexOf(';');
-        final var mediaType = (semicolon < 0 ? contentType : contentType.substring(0, semicolon)).trim()
-                .toLowerCase(Locale.ROOT);
-        return JSON_MEDIA_TYPE.equals(mediaType) || mediaType.endsWith(JSON_SUFFIX);
+        return (semicolon < 0 ? contentType : contentType.substring(0, semicolon)).trim().toLowerCase(Locale.ROOT);
+    }
+
+    static boolean isTextual(String mediaType) {
+        return JSON_MEDIA_TYPE.equals(mediaType) || mediaType.endsWith(JSON_SUFFIX) || mediaType.startsWith(TEXT_PREFIX)
+                || FORM_MEDIA_TYPE.equals(mediaType) || XML_MEDIA_TYPE.equals(mediaType)
+                || mediaType.endsWith(XML_SUFFIX);
+    }
+
+    private static String utf8OrNull(byte[] body) {
+        try {
+            return utf8(body);
+        } catch (MalformedBodyException notText) {
+            return null;
+        }
     }
 
     private static String utf8(byte[] body) {

@@ -1,6 +1,7 @@
 package io.github.christiancg.mpp.client;
 
 import io.github.christiancg.mpp.client.files.ListOptions;
+import io.github.christiancg.mpp.client.files.StaticMountDefinition;
 import io.github.christiancg.mpp.client.files.WriteMode;
 import io.github.christiancg.mpp.client.files.WriteOptions;
 import java.nio.charset.StandardCharsets;
@@ -30,5 +31,18 @@ final class WireFixtureFileCases {
         cases.put("files.delete_file", r -> r.shop.files().delete("/public", true));
         cases.put("files.move_file", r -> r.shop.files().move("/public", "/www"));
         cases.put("files.make_directory", r -> r.shop.files().makeDirectory("/assets/img"));
+        mounts(cases);
+    }
+
+    private static void mounts(Map<String, Consumer<Recorder>> cases) {
+        cases.put("files.save_static_mount",
+                r -> r.shop.mounts()
+                        .save(StaticMountDefinition.builder("site", "/", "/public").indexFile("index.html")
+                                .fallbackFile("index.html").cacheControl("no-cache").serveHidden(false)
+                                .description("The storefront").enabled(true).ifVersion(3).build()));
+        cases.put("files.save_static_mount_no_index", r -> r.shop.mounts()
+                .save(StaticMountDefinition.builder("downloads", "/downloads", "/files").noIndexFile().build()));
+        cases.put("files.delete_static_mount", r -> r.shop.mounts().delete("site"));
+        cases.put("files.list_static_mounts", r -> r.shop.mounts().list());
     }
 }

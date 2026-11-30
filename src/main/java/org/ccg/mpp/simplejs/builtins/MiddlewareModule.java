@@ -39,7 +39,7 @@ public final class MiddlewareModule {
         }));
         module.set("reject", new JsNativeFunction("reject", (_, args) -> {
             final var status = statusOf(EJsonInterop.toHostPayload(argument(args, 0), ops), "reject()");
-            final var converted = EJsonInterop.toHostPayload(argument(args, 1), ops);
+            final var converted = EJsonInterop.toHostPayloadKeepingBytes(argument(args, 1), ops);
             final var body = converted == null ? JsonNull.INSTANCE : converted;
             final var headers = optionalObject(EJsonInterop.toHostPayload(argument(args, 2), ops), "reject() headers");
             requireHeaderValues(headers, "reject() headers", false);
@@ -65,7 +65,7 @@ public final class MiddlewareModule {
         if (value instanceof JsUndefined || value instanceof JsNull) {
             return new JsonObject();
         }
-        final var changes = optionalObject(EJsonInterop.toHostPayload(value, ops), "next() changes");
+        final var changes = optionalObject(EJsonInterop.toHostPayloadKeepingBytes(value, ops), "next() changes");
         final var ingress = decision.phase() == MiddlewarePhase.INGRESS;
         final var allowed = ingress ? INGRESS_KEYS : EGRESS_KEYS;
         for (final var entry : changes.entrySet()) {

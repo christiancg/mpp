@@ -15,6 +15,7 @@ from mpp.files_types import (
     FileRange,
     FileWriteMode,
     FileWritten,
+    StaticMountDefinition,
 )
 
 
@@ -84,6 +85,32 @@ def move_file(project: str, source: str, target: str, overwrite: bool, create_pa
 
 def make_directory(project: str, path: str, recursive: bool) -> JsonObject:
     return {**request("MAKE_DIRECTORY", project), "path": path, "recursive": recursive}
+
+
+def save_static_mount(project: str, mount: StaticMountDefinition) -> JsonObject:
+    return {
+        **request("SAVE_STATIC_MOUNT", project),
+        "name": mount.name,
+        "pathPrefix": mount.path_prefix,
+        "folder": mount.folder,
+        **_optional(
+            indexFile=mount.index_file,
+            fallbackFile=mount.fallback_file,
+            cacheControl=mount.cache_control,
+            serveHidden=mount.serve_hidden,
+            description=mount.description,
+            enabled=mount.enabled,
+            ifVersion=mount.if_version,
+        ),
+    }
+
+
+def delete_static_mount(project: str, name: str) -> JsonObject:
+    return {**request("DELETE_STATIC_MOUNT", project), "name": name}
+
+
+def list_static_mounts(project: str) -> JsonObject:
+    return request("LIST_STATIC_MOUNTS", project)
 
 
 def _text(frame: JsonObject, field: str) -> str:

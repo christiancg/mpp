@@ -6,6 +6,7 @@ import io.github.christiancg.mpp.client.admin.ServerInfo;
 import io.github.christiancg.mpp.client.admin.TransactionInfo;
 import io.github.christiancg.mpp.client.admin.TriggerRun;
 import io.github.christiancg.mpp.client.admin.UserInfo;
+import io.github.christiancg.mpp.client.files.StaticMountInfo;
 import io.github.christiancg.mpp.client.scripting.EntrypointInfo;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
@@ -14,6 +15,7 @@ import io.github.christiancg.mpp.client.scripting.MiddlewareMatch;
 import io.github.christiancg.mpp.client.scripting.ProcedureInfo;
 import io.github.christiancg.mpp.client.scripting.ScheduleInfo;
 import io.github.christiancg.mpp.client.scripting.TriggerInfo;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -56,6 +58,14 @@ public final class Descriptors {
                 row.getDocument("match").map(Descriptors::match), text(row, "procedureName"), whole(row, "timeoutMs"),
                 flag(row, "enabled", true), whole(row, "version"), row.getString("definer"),
                 row.getString("description"), row.getString("disabledReason"), row);
+    }
+
+    public static StaticMountInfo staticMount(Document row) {
+        return new StaticMountInfo(text(row, NAME), text(row, "pathPrefix"), text(row, "folder"),
+                row.getString("indexFile"), row.getString("fallbackFile"), text(row, "cacheControl"),
+                flag(row, "serveHidden", false), flag(row, "enabled", true), text(row, "url"), whole(row, "version"),
+                row.getString("definer"), row.getString("description"), instant(row, "createdAt"),
+                instant(row, "updatedAt"), row.getString("updatedBy"), row.getString("disabledReason"), row);
     }
 
     public static UserInfo user(Document row) {
@@ -109,6 +119,10 @@ public final class Descriptors {
 
     private static long whole(Document row, String field) {
         return row.getLong(field).orElse(0);
+    }
+
+    private static Instant instant(Document row, String field) {
+        return Instant.ofEpochMilli(whole(row, field));
     }
 
     private static OptionalLong optionalWhole(Document row, String field) {

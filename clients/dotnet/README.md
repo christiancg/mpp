@@ -173,6 +173,16 @@ A project also stores a tree of files and folders. `WriteAsync` and `WriteTextAs
 sibling and moves it over the file once complete, and `ReadAsync` and `DownloadAsync` read window by window, starting
 over if the file changes in between. `ListAsync` pages through the folder as you enumerate it.
 
+A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+
+```csharp
+await shop.Mounts().SaveAsync(new StaticMountDefinition("site", "/", "/public") { FallbackFile = "index.html" });
+foreach (var mount in await shop.Mounts().ListAsync())
+{
+    Console.WriteLine($"{mount.Name} {mount.Url}");
+}
+```
+
 ## Errors and retries
 
 Every refusal from the server is an `MppException` with the server's error code. There is a subclass per range:
