@@ -9,6 +9,9 @@ import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.builtins.DbModule;
 import org.ccg.mpp.simplejs.builtins.MiddlewareModule;
 import org.ccg.mpp.simplejs.builtins.ScriptModule;
+import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
+import org.ccg.mpp.simplejs.builtins.fs.FsModule;
+import org.ccg.mpp.simplejs.builtins.path.PathModule;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.UnexpectedCharacterException;
@@ -76,6 +79,13 @@ public final class ModuleEvaluator {
             case "db" -> builtin(interp.cacheBuiltinModule("builtin:db", this::createDbModule));
             case ModuleReferences.SCRIPT_MODULE -> builtin(interp.cacheBuiltinModule("builtin:script",
                     () -> ScriptModule.create(this::importText, host.limits(), interp.intrinsics(), interp.ops())));
+            case "fs", "node:fs" -> builtin(fsModule());
+            case "fs/promises", "node:fs/promises" ->
+                builtin(interp.cacheBuiltinModule("builtin:fs/promises", () -> fsModule().get(FsModule.PROMISES)));
+            case "buffer", "node:buffer" -> builtin(interp.cacheBuiltinModule("builtin:buffer", () -> BufferBuiltins
+                    .module(interp.intrinsics().bufferProto.get("constructor"), interp.intrinsics())));
+            case "path", "node:path", "path/posix", "node:path/posix" -> builtin(interp
+                    .cacheBuiltinModule("builtin:path", () -> PathModule.create(interp.ops(), interp.intrinsics())));
             case MIDDLEWARE_MODULE -> host.middlewareDecision() == null
                     ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
                     : builtin(interp.cacheBuiltinModule("builtin:middleware",
@@ -95,6 +105,16 @@ public final class ModuleEvaluator {
         }
         project.useIntrinsics(interp.intrinsics());
         return DbModule.create(project, interp.ops(), interp.intrinsics(), host.limits());
+    }
+
+    private JsObject fsModule() {
+        return (JsObject) interp.cacheBuiltinModule("builtin:fs", () -> {
+            final var files = host.files();
+            if (files == null) {
+                throw new JsThrowException(interp.intrinsics().makeError("Error", "File access is not available here"));
+            }
+            return FsModule.create(files, interp.ops(), interp.intrinsics(), eventLoop);
+        });
     }
 
     private JsValue resolveHostModule(String source, Coroutine coroutine) {

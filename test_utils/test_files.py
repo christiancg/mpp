@@ -230,6 +230,30 @@ def test_transactions(conn: Conn):
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
 
 
+def test_scripts_and_the_wire_share_the_tree(conn: Conn):
+    section("A script's files and the wire's are the same tree")
+    check_status("the wire writes one", conn.write("/shared/from-wire.txt", "wire"), "OK")
+    reply = conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": """
+        import fs from "fs";
+        fs.writeFileSync("/shared/from-script.txt", "script");
+        const wire = fs.statSync("/shared/from-wire.txt");
+        const mine = fs.statSync("/shared/from-script.txt");
+        return { wireText: fs.readFileSync("/shared/from-wire.txt", "utf8"), wireSize: wire.size,
+                 wireModified: wire.mtimeMs, mineModified: mine.mtimeMs, listing: fs.readdirSync("/shared") };
+    """})
+    result = reply.get("result") or {}
+    check("the script reads the wire's file", result.get("wireText") == "wire" and result.get("wireSize") == 4,
+          f"got {reply}")
+    check("and lists both", result.get("listing") == ["from-script.txt", "from-wire.txt"], f"got {reply}")
+    check_field("the wire reads the script's file", conn.read("/shared/from-script.txt", encoding="utf8"), "content",
+                "script")
+    check_field("its stat agrees with the script's", conn.stat("/shared/from-script.txt"), "modifiedAt",
+                result.get("mineModified"))
+    check_field("and the wire file's stat agrees too", conn.stat("/shared/from-wire.txt"), "modifiedAt",
+                result.get("wireModified"))
+    check_status("clean up", conn.delete("/shared", recursive=True), "OK")
+
+
 def upload(conn: Conn, path: str, data: bytes) -> dict:
     staging = path + ".upload-test"
     for offset in range(0, len(data), CHUNK):
@@ -370,6 +394,7 @@ def main():
             test_quotas(conn)
             test_permissions(conn)
             test_transactions(conn)
+            test_scripts_and_the_wire_share_the_tree(conn)
             big_hash = test_large_files(conn)
             test_stats(conn)
 

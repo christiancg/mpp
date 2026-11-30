@@ -4545,6 +4545,35 @@ def test_project_files_replicate_to_every_node():
                                                       timeout_s=30.0), "")
 
 
+def test_a_script_writes_project_files_through_any_node():
+    section("A script's fs writes reach every node, from whichever node runs it")
+    script = ('import fs from "fs";\nimport args from "args";\n'
+              'const bytes = Buffer.alloc(args.size);\n'
+              'for (let i = 0; i < bytes.length; i++) bytes[i] = (i + args.seed) % 251;\n'
+              'fs.mkdirSync("/scripted", { recursive: true });\n'
+              'fs.writeFileSync("/scripted/" + args.name, bytes);\n'
+              'return fs.statSync("/scripted/" + args.name).size;')
+    expected = {}
+    for round_no in range(2):
+        for index, node in enumerate(nodes):
+            name = f"n{index}-r{round_no}.bin"
+            size = 30_000 + index * 1000 + round_no
+            expected[name] = bytes((i + index) % 251 for i in range(size))
+            reply = op_with_retry(lambda: op(node.client_port, {
+                "type": "RUN_SCRIPT", "projectName": PROJECT, "script": script,
+                "args": {"name": name, "size": size, "seed": index}}))
+            check(f"the script on node-{index} wrote {name}", reply.get("status") == "OK"
+                  and reply.get("result") == size, f"got {reply}")
+    for name, data in expected.items():
+        check(f"every node holds {name}", wait_until(lambda: every_node_holds(PROJECT, f"/scripted/{name}", data),
+                                                     timeout_s=30.0), "")
+    reads = [op(n.client_port, {"type": "STAT_FILE", "projectName": PROJECT, "path": "/scripted/n0-r0.bin"})
+             for n in nodes]
+    check("every node answers the same version", len({r.get("version") for r in reads}) == 1, f"got {reads}")
+    check_status("clean up", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DELETE_FILE", "projectName": PROJECT, "path": "/scripted", "recursive": True})), "OK")
+
+
 def test_files_written_while_a_node_is_down_reach_it():
     section("Files written while a node is down reach it through anti-entropy")
     port = nodes[0].client_port
@@ -4653,6 +4682,7 @@ GROUPS = {
         test_script_placement_locality_weight_zero_is_load_only,
         test_script_placement_falls_back_when_the_target_dies,
         test_before_hook_runs_on_the_owner,
+        test_a_script_writes_project_files_through_any_node,
         test_script_control_is_cluster_wide,
     ],
     "failover": [

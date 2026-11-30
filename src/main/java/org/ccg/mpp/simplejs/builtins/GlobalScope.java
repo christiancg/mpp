@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
+import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.DataViewBuiltins;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -98,6 +99,8 @@ public final class GlobalScope {
         constructor(global, "ArrayBuffer", () -> ArrayBufferBuiltins.arrayBuffer(ops), intrinsics.arrayBufferProto);
         constructor(global, "DataView", () -> DataViewBuiltins.dataView(ops), intrinsics.dataViewProto);
         installTypedArrays(global, invoker, iterableToList, ops, intrinsics);
+        constructor(global, BufferBuiltins.NAME, () -> BufferBuiltins.create(ops, intrinsics), intrinsics.bufferProto);
+        intrinsics.bufferProto.deferSetup(proto -> BufferBuiltins.installPrototype(proto, ops, intrinsics));
         constructor(global, "BigInt", () -> {
             final var bigInt = NumberBuiltins.bigIntFunction(ops);
             BigIntBuiltins.installStatics(bigInt, ops);

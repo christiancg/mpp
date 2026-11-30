@@ -53,6 +53,11 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     }
 
     @Override
+    public FileAccess files() {
+        return delegate.files();
+    }
+
+    @Override
     public MiddlewareDecision middlewareDecision() {
         return decision;
     }

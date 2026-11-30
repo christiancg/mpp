@@ -75,6 +75,10 @@ public class ClusterRouter {
         return forwardToOwner(type, rawJson, ownerAddress, actingUser);
     }
 
+    public boolean ownsProjectFiles(String projectName) {
+        return ownershipManager.isOwner(projectName, Globals.FILES_LOCK_NAME);
+    }
+
     private String forwardFileOperation(OperationRequest request, String rawJson, String actingUser) {
         final var projectName = request.getProjectName();
         if (ownershipManager.isOwner(projectName, Globals.FILES_LOCK_NAME)) {

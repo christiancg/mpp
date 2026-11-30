@@ -117,6 +117,21 @@ def test_post_json_body_saves_document_and_returns_201_with_location(conn: Conn)
     check("the document is in the collection", found.get("object", {}).get("qty") == 2, f"got {found}")
 
 
+def test_an_entrypoint_stores_an_uploaded_body_as_a_file(conn: Conn):
+    section("An entrypoint stores an uploaded body as a project file and serves it back")
+    script = ('import fs from "fs";\nimport path from "path";\nimport args from "args";\n'
+              'const target = path.join("/uploads", args.pathParams.name);\n'
+              'fs.mkdirSync("/uploads", { recursive: true });\n'
+              'fs.writeFileSync(target, args.body.text);\n'
+              'return { stored: target, size: fs.statSync(target).size, text: fs.readFileSync(target, "utf8") };')
+    check_status("expose upload", conn.expose("upload", "POST", "/uploads/{name}", script), "OK")
+    reply = request("POST", f"{BASE}/uploads/note.txt", body={"text": "h\u00e9llo from HTTP"})
+    check("it answers with the stored file", reply.status == 200 and reply.json() == {
+        "stored": "/uploads/note.txt", "size": 16, "text": "h\u00e9llo from HTTP"}, f"got {reply.status} {reply.body!r}")
+    stored = conn.send({"type": "READ_FILE", "projectName": PROJECT, "path": "/uploads/note.txt", "encoding": "utf8"})
+    check("a client reads the same file", stored.get("content") == "h\u00e9llo from HTTP", f"got {stored}")
+
+
 def test_query_method_carries_a_body(conn: Conn):
     section("QUERY is routed and hands the procedure its body")
     script = ('import db from "db";\nimport args from "args";\n'
@@ -384,6 +399,7 @@ def main():
             setup_data(conn)
             test_get_with_path_params_query_and_headers(conn)
             test_post_json_body_saves_document_and_returns_201_with_location(conn)
+            test_an_entrypoint_stores_an_uploaded_body_as_a_file(conn)
             test_query_method_carries_a_body(conn)
             test_plain_returns(conn)
             test_failures_are_500(conn, log_path)

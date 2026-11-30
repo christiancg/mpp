@@ -146,7 +146,7 @@ public final class ScriptOperationHelper {
 
     private static ProjectHostBindings hostFor(JsonObject args, EnforcingProjectAccess project, ResourceLimits limits,
             Consumer<String> console, ScriptRun run) {
-        return ProjectHostBindings.of(args, project, console, limits, run::isCancelled);
+        return ProjectHostBindings.of(args, project, project.files(), console, limits, run::isCancelled);
     }
 
     private static void logRun(String logPrefix, String runId, long durationMs, ScriptResult result) {

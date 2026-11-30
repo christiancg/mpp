@@ -12,6 +12,19 @@ storage format means a dump and restore, never just a jar swap. The client libra
 
 Protocol version 2, storage format version 2: both moved.
 
+### Added
+
+- Scripts can read and write their project's files: a Node-shaped `fs` module (`fs`, `node:fs`, and `fs/promises`)
+  with `readFileSync`, `writeFileSync`, `appendFileSync`, `existsSync`, `statSync`, `lstatSync`, `readdirSync`,
+  `mkdirSync`, `rmSync`, `rmdirSync`, `unlinkSync`, `renameSync`, `copyFileSync` and `accessSync`, each also as a
+  promise and a callback. Every call is the same request a client sends, as the user the script runs as, so grants,
+  quotas, versions and replication apply; failures are Node-style errors (`ENOENT`, `EEXIST`, `EACCES`, ...). `/` is
+  the project root, big reads are windowed and charged to `scriptMaxMemoryBytes`, and big writes go up in chunks to a
+  hidden sibling that is moved into place. Before-write hooks and pipeline scripts have no `fs`, and writes inside
+  `db.transaction` throw `EPERM` (see [docs/simplejs.md](docs/simplejs.md#the-fs-module)). No wire operation changed.
+- Scripts get Node's `Buffer` (a `Uint8Array` subclass, as a global and the `buffer` module, with the usual encodings
+  and the `read`/`write` number families) and a POSIX `path` module, on every scripting surface.
+
 ### Changed
 
 - MPP is now the Micro Project Engine, and the unit a collection lives in is a **project**, no longer a database.

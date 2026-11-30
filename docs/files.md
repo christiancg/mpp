@@ -2,7 +2,8 @@
 
 Every project has a file tree of its own: uploads, generated reports, the build of a frontend. Clients read and write it
 over the wire with seven operations ([protocol.md](protocol.md#project-files)), and the [client libraries](../clients/README.md)
-wrap them, chunked uploads included. A project only ever reaches its own files, with the grants it already has.
+wrap them, chunked uploads included. Scripts reach them through the [`fs` module](#scripts). A project only ever
+reaches its own files, with the grants it already has.
 
 ## Two folders, two volumes
 
@@ -59,6 +60,15 @@ an `APPEND` becomes visible only once it is committed, so a reader never sees ha
 
 File operations aren't transactional. Inside a transaction the reads work and the writes answer `409-6`, because a file
 change would not roll back with the transaction.
+
+## Scripts
+
+Procedures, ad-hoc scripts, triggers, schedules, entrypoints and middlewares read and write their project's files with
+a Node-shaped `fs` module (`readFileSync`, `writeFileSync`, `readdirSync`, `mkdirSync`, `rmSync`, `renameSync`,
+`copyFileSync`, their `fs.promises` and callback forms, and `Buffer`). A script's `/` is the project root and its
+requests are the ones above, sent as the user the script runs as, so the same grants, quotas, versions and replication
+apply. Before-write hooks and pipeline scripts have no `fs`. See [simplejs.md](simplejs.md#the-fs-module) for the
+surface, the error codes and how big reads and writes are split.
 
 ## Quotas
 

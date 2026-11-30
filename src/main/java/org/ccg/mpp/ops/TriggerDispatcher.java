@@ -163,8 +163,8 @@ public final class TriggerDispatcher {
         final var committed = new java.util.concurrent.atomic.AtomicBoolean(runId == null);
         final ScriptResult result;
         try {
-            final var host = ProjectHostBindings.of(argsFor(event, definer), project, logger::info, limits(),
-                    scriptRun::isCancelled);
+            final var host = ProjectHostBindings.of(argsFor(event, definer), project, project.files(), logger::info,
+                    limits(), scriptRun::isCancelled);
             result = runId == null
                     ? simpleJs.run(compiled, host)
                     : simpleJs.run(compiled, host,

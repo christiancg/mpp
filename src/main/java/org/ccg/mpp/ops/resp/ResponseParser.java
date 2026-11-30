@@ -2,6 +2,7 @@ package org.ccg.mpp.ops.resp;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.data.FileEncoding;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -16,6 +17,9 @@ public final class ResponseParser {
     }
 
     private static final EJson eJson = IocContainer.get(EJson.class);
+    private static final String PATH = "path";
+    private static final String VERSION = "version";
+    private static final String SIZE = "size";
 
     public static OperationResponse parseResponse(final String json) {
         final var object = eJson.fromJson(json, JsonObject.class);
@@ -37,8 +41,38 @@ public final class ResponseParser {
             case LIST_COLLECTIONS -> new ListCollectionsResponse(message, strings(object, "collections"));
             case LIST_PROJECTS -> new ListProjectsResponse(message, strings(object, "projects"));
             case START_TRANSACTION -> new StartTransactionResponse(message, text(object, "transactionId"));
+            case READ_FILE -> new ReadFileResponse(text(object, PATH), text(object, VERSION), number(object, SIZE),
+                    number(object, "offset"), text(object, "content"), FileEncoding.parse(text(object, "encoding")),
+                    reachesEnd(object));
+            case STAT_FILE -> new StatFileResponse(fileInfo(object));
+            case LIST_FILES -> new ListFilesResponse(fileInfos(object), text(object, "next"));
+            case MAKE_DIRECTORY ->
+                new MakeDirectoryResponse(text(object, PATH), text(object, VERSION), (int) number(object, "created"));
             default -> new OperationResponse(type, status, message);
         };
+    }
+
+    private static FileInfo fileInfo(final JsonObject object) {
+        return new FileInfo(text(object, PATH), text(object, "kind"), number(object, SIZE), text(object, VERSION),
+                number(object, "modifiedAt"));
+    }
+
+    private static List<FileInfo> fileInfos(final JsonObject object) {
+        final var entries = new ArrayList<FileInfo>();
+        for (final var element : array(object, "entries")) {
+            entries.add(fileInfo(element.asJsonObject()));
+        }
+        return entries;
+    }
+
+    private static boolean reachesEnd(final JsonObject object) {
+        final var value = value(object, "eof");
+        return value != null && value.asJsonBoolean().getValue();
+    }
+
+    private static long number(final JsonObject object, final String field) {
+        final var value = value(object, field);
+        return value == null ? 0L : value.asJsonNumber().getValue().longValue();
     }
 
     private static OperationResponse saveResponse(final JsonObject object, final String message) {

@@ -119,6 +119,7 @@ public final class Intrinsics {
     public final JsObject dataViewProto;
     private final Map<JsTypedArray.Kind, JsObject> typedArrayProtos = new EnumMap<>(JsTypedArray.Kind.class);
     public final JsObject typedArrayProto;
+    public final JsObject bufferProto = new JsObject();
     public final JsObject disposableStackProto;
     public final JsObject asyncDisposableStackProto;
     public final JsObject errorProto = new JsObject();
@@ -295,6 +296,7 @@ public final class Intrinsics {
             proto.deferSetup(target -> TypedArrayBuiltins.defineBytesPerElement(target.ownProperties(), kind));
             typedArrayProtos.put(kind, proto);
         }
+        bufferProto.setProto(typedArrayProtos.get(JsTypedArray.Kind.UINT8));
         typedArrayProtos.get(JsTypedArray.Kind.UINT8).deferSetup(proto -> {
             for (final var name : TypedArrayBuiltins.UINT8_NAMES) {
                 define(proto, name, coercion.wrapper(name, "Uint8Array.prototype",

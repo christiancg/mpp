@@ -21,6 +21,11 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
     }
 
     @Override
+    public FileAccess files() {
+        return delegate.files();
+    }
+
+    @Override
     public Consumer<String> console() {
         final var hostSink = delegate.console();
         if (hostSink == null) {

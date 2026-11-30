@@ -1,11 +1,14 @@
 package org.ccg.mpp.simplejs.host;
 
+import java.util.Base64;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Function;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.cluster.ClusterRouter;
 import org.ccg.mpp.conn.ClientTracker;
+import org.ccg.mpp.data.FileEncoding;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ErrorCode;
@@ -16,6 +19,7 @@ import org.ccg.mpp.ops.req.CommitTransactionRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.RollbackTransactionRequest;
 import org.ccg.mpp.ops.req.StartTransactionRequest;
+import org.ccg.mpp.ops.req.WriteFileRequest;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.ResponseParser;
@@ -79,32 +83,41 @@ public final class ScriptRequestDispatch {
     }
 
     OperationResponse dispatch(OperationRequest request, String rawJson) {
+        return send(request, rawJson, refusal -> jsError(refusal.getMessage()));
+    }
+
+    OperationResponse send(OperationRequest request, String rawJson,
+            Function<ScriptRequestRefusal, ? extends RuntimeException> onRefusal) {
+        try {
+            return sendOrRefuse(request, rawJson);
+        } catch (ScriptRequestRefusal refusal) {
+            throw onRefusal.apply(refusal);
+        }
+    }
+
+    private OperationResponse sendOrRefuse(OperationRequest request, String rawJson) {
         session.assertSessionThread();
         operations.incrementAndGet();
         request.setTriggerDepth(triggerDepth);
         if (scopedProject != null) {
             final var targetProject = request.getProjectName();
             if (targetProject != null && !scopedProject.equals(targetProject)) {
-                throw jsError("This script may only access project '" + scopedProject + "'");
+                throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.OUT_OF_SCOPE, null,
+                        "This script may only access project '" + scopedProject + "'");
             }
         }
         final var validation = RequestValidator.validate(request);
         if (!validation.isValid()) {
-            throw jsError(validation.getErrorMessage());
+            throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.INVALID, codeOf(validation.getErrorCode()),
+                    validation.getErrorMessage());
         }
         if (!isTransactionControl(request)) {
-            final var user = cache.getAdminUserEntry(username);
-            if (user == null) {
-                throw jsError("User '" + username + "' not found");
-            }
-            final var authorization = AuthorizationChecker.check(request, user);
-            if (!authorization.isAllowed()) {
-                throw jsError(authorization.getReason());
-            }
+            requirePermitted(request);
         }
         final var schemaError = SchemaValidationHelper.check(request);
         if (schemaError != null) {
-            throw jsError(schemaError.getMessage());
+            throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.SCHEMA, schemaError.getErrorCode(),
+                    schemaError.getMessage());
         }
         final var sessionClientId = session.sessionClientId();
         if (sessionClientId != null) {
@@ -121,6 +134,23 @@ public final class ScriptRequestDispatch {
         }
     }
 
+    void requirePermitted(OperationRequest request) {
+        final var user = cache.getAdminUserEntry(username);
+        if (user == null) {
+            throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.UNKNOWN_USER, null,
+                    "User '" + username + "' not found");
+        }
+        final var authorization = AuthorizationChecker.check(request, user);
+        if (!authorization.isAllowed()) {
+            throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.FORBIDDEN, ErrorCode.NO_PERMISSIONS.getCode(),
+                    authorization.getReason());
+        }
+    }
+
+    private static String codeOf(ErrorCode errorCode) {
+        return errorCode == null ? null : errorCode.getCode();
+    }
+
     private OperationResponse recordClusterAvailability(OperationResponse response) {
         if (ErrorCode.NO_QUORUM.getCode().equals(response.getErrorCode())
                 || ErrorCode.NOT_COLLECTION_OWNER.getCode().equals(response.getErrorCode())) {
@@ -130,18 +160,39 @@ public final class ScriptRequestDispatch {
     }
 
     private OperationResponse routeOrProcess(OperationRequest request, String rawJson, UUID effectiveClientId) {
-        if (clusterConfig.isEnabled()) {
-            final var forwarded = clusterRouter.forward(request, rawJson != null ? rawJson : eJson.toJson(request),
+        if (clusterConfig.isEnabled() && !ownsRawContentLocally(request)) {
+            final var forwarded = clusterRouter.forward(request, rawJson != null ? rawJson : forwardable(request),
                     session.sessionClientId() != null, username, effectiveClientId);
             if (forwarded != null) {
                 try {
                     return ResponseParser.parseResponse(forwarded);
                 } catch (RuntimeException e) {
-                    throw jsError("Unreadable response from the collection's owner: " + e.getMessage());
+                    throw new ScriptRequestRefusal(ScriptRequestRefusal.Reason.UNREADABLE_REPLY, null,
+                            "Unreadable response from the collection's owner: " + e.getMessage());
                 }
             }
         }
         return operationProcessor.processMessage(request, effectiveClientId);
+    }
+
+    private boolean ownsRawContentLocally(OperationRequest request) {
+        return request instanceof WriteFileRequest write && write.getRawContent() != null
+                && clusterRouter.ownsProjectFiles(write.getProjectName());
+    }
+
+    private String forwardable(OperationRequest request) {
+        if (!(request instanceof WriteFileRequest write) || write.getRawContent() == null) {
+            return eJson.toJson(request);
+        }
+        final var copy = new WriteFileRequest(write.getProjectName());
+        copy.setPath(write.getPath());
+        copy.setContent(Base64.getEncoder().encodeToString(write.getRawContent()));
+        copy.setEncoding(FileEncoding.BASE64);
+        copy.setMode(write.getMode());
+        copy.setCreateParents(write.getCreateParents());
+        copy.setIfVersion(write.getIfVersion());
+        copy.setTriggerDepth(write.getTriggerDepth());
+        return eJson.toJson(copy);
     }
 
     private static boolean isTransactionControl(OperationRequest request) {

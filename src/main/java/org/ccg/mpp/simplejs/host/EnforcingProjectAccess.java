@@ -47,6 +47,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     private final EJson eJson = IocContainer.get(EJson.class);
 
     private final ScriptRequestDispatch requests;
+    private EnforcingFileAccess files;
     private UUID sessionClientId;
     private Thread sessionThread;
     private volatile boolean lastCommitFenced;
@@ -61,6 +62,16 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     public EnforcingProjectAccess(String username, UUID clientId, String scopedProject, int triggerDepth) {
         this.requests = new ScriptRequestDispatch(username, clientId, scopedProject, triggerDepth, this);
+    }
+
+    public FileAccess files() {
+        if (requests.scopedProject() == null) {
+            return null;
+        }
+        if (files == null) {
+            files = new EnforcingFileAccess(requests);
+        }
+        return files;
     }
 
     public long operationCount() {
