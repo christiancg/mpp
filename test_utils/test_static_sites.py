@@ -201,7 +201,7 @@ def test_serving_the_site(conn: Conn):
         check(f"{label} is 404", reply.status == 404, f"got {reply.status} {reply.body!r}")
 
 
-def test_folders(conn: Conn):
+def test_folders():
     section("A folder redirects to its slash, then serves its index")
     reply = request("GET", f"{BASE}/guide?from=nav")
     check("a folder without a slash is 308, keeping the query", reply.status == 308
@@ -215,7 +215,7 @@ def test_folders(conn: Conn):
     check("but serves its files", reply.status == 200 and reply.body == APP_JS, f"got {reply.status}")
 
 
-def test_longest_prefix_wins(conn: Conn):
+def test_longest_prefix_wins():
     section("The longest matching prefix serves the path")
     reply = request("GET", f"{BASE}/docs/readme.txt")
     check("/docs serves from its own folder", reply.status == 200 and reply.body == README,
@@ -433,8 +433,8 @@ def main():
             setup_data(conn)
             test_mount_operations(conn)
             test_serving_the_site(conn)
-            test_folders(conn)
-            test_longest_prefix_wins(conn)
+            test_folders()
+            test_longest_prefix_wins()
             test_conditional_requests(conn)
             test_ranges()
             test_large_file()

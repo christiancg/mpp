@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import inspect
 from collections.abc import AsyncIterator, Iterator
 
 from mpp import FileEncoding, FileInfo, FileWriteMode, StaticMountDefinition
@@ -12,7 +11,7 @@ async def _collect(entries: AsyncIterator[FileInfo]) -> list[FileInfo]:
 
 
 def _drain(entries: AsyncIterator[FileInfo] | Iterator[FileInfo]) -> object:
-    if inspect.isasyncgen(entries):
+    if isinstance(entries, AsyncIterator):
         return _collect(entries)
     return list(entries)
 

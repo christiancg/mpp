@@ -20,7 +20,11 @@ from mpp.files_types import (
 
 
 def _optional(**fields: Json) -> JsonObject:
-    return {name: value for name, value in fields.items() if value is not None}
+    present: JsonObject = {}
+    for name, value in fields.items():
+        if value is not None:
+            present[name] = value
+    return present
 
 
 def write_file(

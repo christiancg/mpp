@@ -387,9 +387,9 @@ def test_history_rows_when_kind_enabled(conn: Conn):
     def rows():
         response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
                               "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
-        found = response.get("results") or []
-        kinds = {row.get("kind") for row in found}
-        return found if {"MIDDLEWARE", "ENTRYPOINT"} <= kinds else None
+        results = response.get("results") or []
+        kinds = {row.get("kind") for row in results}
+        return results if {"MIDDLEWARE", "ENTRYPOINT"} <= kinds else None
 
     found = bu.wait_until(rows, 20, 0.3) or []
     middleware_rows = [row for row in found if row.get("kind") == "MIDDLEWARE"]
@@ -404,7 +404,7 @@ def client(cwd: str, *args, stdin: bytes = b""):
     return subprocess.run(command, input=stdin, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
 
 
-def test_dump_restore_round_trip(proc, work_dir: str, log_path: str):
+def test_dump_restore_round_trip(proc, log_path: str):
     section("--dump and --restore carry the middlewares into a fresh server")
     scratch = tempfile.mkdtemp(prefix="mpp-middleware-client-")
     dumped = client(scratch, "--dump", "--projects", PROJECT)
@@ -467,7 +467,7 @@ def main():
         with admin_conn() as conn:
             test_history_rows_when_kind_enabled(conn)
 
-        proc = test_dump_restore_round_trip(proc, work_dir, log_path)
+        proc = test_dump_restore_round_trip(proc, log_path)
     except Exception as exc:  # noqa: BLE001
         print(f"\nunexpected failure: {exc}", file=sys.stderr)
         bu.dump_log(log_path)

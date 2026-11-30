@@ -6,6 +6,7 @@ import tempfile
 import socket
 import threading
 import time
+from typing import Any
 
 import base_utils as bu
 from base_utils import check, check_code, check_field, check_status, section
@@ -209,7 +210,8 @@ def test_permissions(admin: Conn):
              WRITER: {"projectPermissions": {PROJECT: "READ_WRITE"}},
              COLLECTION_ONLY: {"collectionPermissions": {f"{PROJECT}|{COLL}": "READ_WRITE"}}}
     for username, grants in users.items():
-        payload = {"type": "CREATE_USER", "username": username, "password": USER_PASSWORD, "admin": False}
+        payload: dict[str, Any] = {"type": "CREATE_USER", "username": username, "password": USER_PASSWORD,
+                                   "admin": False}
         payload.update(grants)
         check_status(f"create {username}", admin.send(payload), "OK")
     check_status("seed a file", admin.write("/shared.txt", "shared"), "OK")
@@ -296,7 +298,7 @@ def test_large_files(conn: Conn):
     return hashlib.sha256(payload).hexdigest()
 
 
-def slow_get(path: str, started: threading.Event, outcome: dict):
+def slow_get(path: str, started: threading.Event, outcome: dict[str, Any]):
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 16 * 1024)
     sock.settimeout(30)
@@ -344,7 +346,7 @@ def test_a_replace_never_mixes_a_served_file(conn: Conn):
         check_status(f"stage the new version at {offset}", conn.write(
             "/staging/blob.bin", new[offset:offset + CHUNK], mode="CREATE" if offset == 0 else "APPEND"), "OK")
     started = threading.Event()
-    outcome = {}
+    outcome: dict[str, Any] = {}
     reader = threading.Thread(target=slow_get, args=(f"/{PROJECT}/served/blob.bin", started, outcome), daemon=True)
     reader.start()
     check("the GET starts streaming", started.wait(30) and outcome.get("head", "").startswith("HTTP/1.1 200"),
@@ -352,7 +354,8 @@ def test_a_replace_never_mixes_a_served_file(conn: Conn):
     check_status("move the new version over the served file", conn.move("/staging/blob.bin", "/served/blob.bin",
                                                                         overwrite=True), "OK")
     reader.join(120)
-    body, length = outcome.get("body", b""), outcome.get("length", -1)
+    body: bytes = outcome.get("body", b"")
+    length: int = outcome.get("length", -1)
     whole = length == SERVED_SIZE and body in (old, new)
     cut = len(body) < length and body in (old[:len(body)], new[:len(body)])
     print(f"         the GET {'came back whole' if whole else 'was cut short'} after {len(body)} of {length} bytes")
@@ -376,7 +379,7 @@ def test_stats(conn: Conn):
           f"got {files}")
     with user_conn(COLLECTION_ONLY) as limited:
         seen = limited.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
-        listed = next((entry for entry in seen if entry.get("name") == PROJECT), None)
+        listed: dict[str, Any] | None = next((entry for entry in seen if entry.get("name") == PROJECT), None)
         check("a collection-only user sees the project", listed is not None, f"got {seen}")
         check("but not its files", listed is not None and "files" not in listed, f"got {listed}")
 

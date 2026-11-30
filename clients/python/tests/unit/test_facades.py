@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
 
 import pytest
 
@@ -22,6 +21,7 @@ from mpp import (
     StaticMountDefinition,
     TriggerDefinition,
     TriggerEvent,
+    TriggerRunDecision,
     collection_key,
     field,
 )
@@ -34,8 +34,8 @@ FRAMES = {fixture.name: fixture.body["frame"] for fixture in responses()}
 
 def _replying(*frames: str) -> RecordingChannel:
     channel = RecordingChannel()
-    by_type = {FRAMES[name]["type"]: FRAMES[name] for name in frames}
-    channel.replies = lambda request: by_type.get(request["type"], ok(request))
+    by_type = {str(FRAMES[name]["type"]): FRAMES[name] for name in frames}
+    channel.replies = lambda request: by_type.get(str(request["type"]), ok(request))
     return channel
 
 
@@ -61,7 +61,9 @@ async def test_data_replies_decode_to_results() -> None:
     orders = _shop(_replying("ok.save", "ok.bulk_save", "ok.find_by_id")).collection("orders")
     saved = await orders.save({"_id": "o-1"})
     assert (saved.id, saved.inserted) == ("o-1", True)
-    bulk = await orders.save_all([{"_id": "o-1"}, {}])
+    existing: Document = {"_id": "o-1"}
+    fresh: Document = {}
+    bulk = await orders.save_all([existing, fresh])
     assert (bulk.inserted, bulk.updated) == (("o-2",), ("o-1",))
     found = await orders.find_by_id("o-1")
     assert found is not None
@@ -137,7 +139,7 @@ async def test_typed_collections_encode_and_decode_through_their_codec() -> None
     assert channel.last()["object"] == {"name": "ANA"}
     assert await names.find_by_id("n-1") == "ana"
     with pytest.raises(TypeError, match="not both"):
-        shop.collection("x-y", Order, codec=Upper())
+        shop.collection("x-y", Order, codec=Upper())  # type: ignore[call-overload]
 
 
 async def test_ddl_and_project_replies() -> None:
@@ -389,9 +391,9 @@ async def test_admin_replies() -> None:
     channel = _replying(
         "ok.list_users", "ok.list_transactions", "ok.list_scripts", "ok.cancel_script", "ok.list_trigger_runs"
     )
-    by_type: dict[Any, JsonObject] = {"RESOLVE_TRIGGER_RUN": FRAMES["ok.resolve_trigger_run"]}
+    by_type: dict[str, JsonObject] = {"RESOLVE_TRIGGER_RUN": FRAMES["ok.resolve_trigger_run"]}
     replies = channel.replies
-    channel.replies = lambda request: by_type.get(request["type"]) or replies(request)
+    channel.replies = lambda request: by_type.get(str(request["type"])) or replies(request)
     admin = AsyncAdmin(recording_context(channel))
     users = await admin.users().list()
     assert (users[0].username, users[0].admin, users[0].project_permissions) == ("alice", True, {})
@@ -402,7 +404,7 @@ async def test_admin_replies() -> None:
     assert await admin.scripts().cancel("r")
     runs = await admin.trigger_runs().list()
     assert (runs[0].run_id, runs[0].status, runs[0].attempts) == ("8f0e", "DEAD", 0)
-    assert await admin.trigger_runs().resolve("8f0e", "replay")
+    assert await admin.trigger_runs().resolve("8f0e", TriggerRunDecision.REPLAY)
 
 
 @pytest.mark.parametrize("code", ["404-5", "404-3"])

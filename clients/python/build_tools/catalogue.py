@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,7 @@ def _read(name: str) -> dict[str, Any]:
     return loaded
 
 
-def _tuple_block(name: str, rows: list[tuple[object, ...]]) -> list[str]:
+def _tuple_block(name: str, rows: Sequence[tuple[object, ...]]) -> list[str]:
     return [f"{name} = (", *(f"    {row!r}," for row in rows), ")", ""]
 
 
