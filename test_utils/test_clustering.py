@@ -101,6 +101,11 @@ def list_collections(port, project):
     return op(port, {"type": "LIST_COLLECTIONS", "projectName": project})
 
 
+def collection_on_every_node(project, coll, timeout_s=30.0) -> bool:
+    return wait_until(lambda: all(coll in (list_collections(n.client_port, project).get("collections") or [])
+                                  for n in nodes if n.alive), timeout_s=timeout_s)
+
+
 def save(port, project, coll, obj):
     return op(port, {"type": "SAVE", "projectName": project, "collectionName": coll, "object": obj})
 
@@ -1722,6 +1727,7 @@ def test_forwarded_script_reads_and_writes():
     section("Script node selection — a forwarded script still reads and writes correctly")
 
     check_status("CREATE_COLLECTION for the script data", create_coll(nodes[0].client_port, PROJECT, "scripted"), "OK")
+    check("the script data collection reached every node", collection_on_every_node(PROJECT, "scripted"))
     script = ('import db from "db";\n'
               'import args from "args";\n'
               'db.save(db.name, "scripted", { _id: args.id, v: 7 });\n'
@@ -2026,8 +2032,9 @@ def _locality_project_ready():
                  "OK")
     check_status("CREATE_COLLECTION for the locality project",
           create_coll(nodes[0].client_port, LOCALITY_PROJECT, "only"), "OK")
-    check_status("SAVE the locality document",
-          save(nodes[0].client_port, LOCALITY_PROJECT, "only", {"_id": "l1", "v": 9}), "OK")
+    check("the locality collection reached every node", collection_on_every_node(LOCALITY_PROJECT, "only"))
+    check_status("SAVE the locality document", op_with_retry(
+        lambda: save(nodes[0].client_port, LOCALITY_PROJECT, "only", {"_id": "l1", "v": 9})), "OK")
 
 
 def test_script_placement_prefers_the_collection_owner():
@@ -3445,6 +3452,7 @@ def test_a_revoked_definer_is_disabled_on_every_node():
               "eight collections all landed on the coordinator")
         return
     check_status("CREATE_COLLECTION for the audit rows", create_coll(port, PROJECT, "revoke_audit"), "OK")
+    check("the audit collection reached every node", collection_on_every_node(PROJECT, "revoke_audit"))
 
     def grants(source_access):
         return {"type": "CHANGE_PERMISSIONS", "username": definer,
@@ -3510,6 +3518,7 @@ def test_before_hook_runs_on_the_owner():
     section("Before hooks — a write forwarded to the owner still runs the hook")
 
     check_status("CREATE_COLLECTION for the hooked data", create_coll(nodes[0].client_port, PROJECT, "hooked"), "OK")
+    check("the hooked collection reached every node", collection_on_every_node(PROJECT, "hooked"))
 
     conn = authed(nodes[0].client_port)
     try:
