@@ -136,13 +136,19 @@ class Container:
         return False
 
     def copy_data_once(self, dest: str) -> bool:
+        return self.copy_folder_once(DATA, "db", dest)
+
+    def copy_logs(self, dest: str) -> bool:
+        return self.copy_folder_once("/app", "logs", dest, ("--exclude", "ballast"))
+
+    def copy_folder_once(self, parent: str, folder: str, dest: str, options: tuple = ()) -> bool:
         shutil.rmtree(dest, ignore_errors=True)
         os.makedirs(dest, exist_ok=True)
-        tar = subprocess.Popen(["docker", "exec", self.name, "tar", "-C", DATA, "-cf", "-", "db"],
-                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
-        untar = subprocess.run(["tar", "-xf", "-", "-C", dest], stdin=tar.stdout, capture_output=True)
-        tar.stdout.close()
-        return tar.wait() == 0 and untar.returncode == 0
+        tar = subprocess.run(["docker", "exec", self.name, "tar", *options, "-C", parent, "-cf", "-", folder],
+                             capture_output=True)
+        if tar.returncode != 0:
+            return False
+        return subprocess.run(["tar", "-xf", "-", "-C", dest], input=tar.stdout, capture_output=True).returncode == 0
 
     def checksums(self) -> dict:
         listing = self.text(f"cd {DATA} && find db -type f -exec md5sum {{}} + 2>/dev/null")

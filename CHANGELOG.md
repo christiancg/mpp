@@ -67,6 +67,13 @@ Protocol version 2, storage format version 2: both moved.
 - The `admin` metadata keeps its projects in `admin/projects`. A folder written by an earlier release, stamped or not,
   is refused at startup. A dump taken by 0.1.0 still uses the old operation and field names.
 
+### Fixed
+
+- A write that could not be applied or taken back on a full disk (`500-34`) could leave a document whose primary-key
+  row named the blanked copy it replaced, unreadable (`500-8`) and skipped by scans, across restarts. A `pk.idx` heal
+  or compaction that applied the logged write first then rewrote the file from the rows it had read before that
+  write; it now reads them after.
+
 ## [0.1.0] - 2026-11-17
 
 The first release. Protocol version 1, storage format version 1.

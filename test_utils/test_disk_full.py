@@ -48,7 +48,7 @@ def fill_during_workload(run: Run):
     run.note(f"ENOSPC after {steps} MB of ballast, {run.container.free_blocks(DATA)} free blocks; holding "
              f"{HOLD_FULL_S:.0f} s")
     time.sleep(HOLD_FULL_S)
-    run.container.free(DATA_BALLAST)
+    run.free_data()
     history = workload.stop()
     run.note(f"outcomes: {run.outcomes(history)}")
     run.check_stranded()
@@ -64,7 +64,7 @@ def exact_headroom(run: Run):
         before = len(workload.history().entries)
         actual = run.container.fill_to(DATA, DATA_BALLAST, headroom)
         sequence = run.run_sequence(workload.fixed_sequence(coll)).entries[before:]
-        run.container.free(DATA_BALLAST)
+        run.free_data(f"while-full-headroom-{headroom}")
         run.note(f"headroom {headroom} B (free {actual} B) on {coll}: " + ", ".join(
             f"{e.op}={e.outcome}{'/' + e.error_code if e.error_code else ''}" for e in sequence))
         run.check_stranded()
@@ -83,10 +83,10 @@ def background_burst(hot: list, coll: str, chunk: int) -> list:
     return ops
 
 
-def run_bursts(run: Run, coll: str, stop_at: list):
+def run_bursts(run: Run, coll: str, stop_at: list[float | None]):
     hot = run.schema.ids[coll][:D3_HOT_IDS]
     chunk = 0
-    while stop_at[0] is None or time.time() < stop_at[0]:
+    while (deadline := stop_at[0]) is None or time.time() < deadline:
         run.run_sequence(background_burst(hot, coll, chunk))
         chunk += 1
 
@@ -106,7 +106,7 @@ def full_at_background_work(run: Run):
             f"folds are due")
     workload = run.prepare()
     coll = run.schema.collections[0]
-    stop_at = [None]
+    stop_at: list[float | None] = [None]
     run.offset = len(run.container.output())
     burst = threading.Thread(target=run_bursts, args=(run, coll, stop_at))
     burst.start()
@@ -115,7 +115,7 @@ def full_at_background_work(run: Run):
     stop_at[0] = time.time() + 0.5
     burst.join(timeout=300)
     time.sleep(HOLD_FULL_S)
-    run.container.free(DATA_BALLAST)
+    run.free_data()
     history = workload.history()
     run.note(f"outcomes: {run.outcomes(history)}")
     run.note(f"background failures while full: {background_failures(run.since())}")
@@ -155,7 +155,7 @@ def full_at_startup(run: Run):
     run.note(f"the start attempt {'came up' if up else 'exited'}; files it changed: {changed[:30]}")
     run.report("D4 a start on a full disk leaves no partial copy of a file behind",
                partial_copies(run, set(after) - set(before)))
-    run.container.free(DATA_BALLAST)
+    run.free_data()
     run.offset = len(run.container.output())
     if not run.container.start_server():
         run.report("D4 the server starts once space is freed", [Divergence(
@@ -166,7 +166,7 @@ def full_at_startup(run: Run):
     run.recover_and_check(history)
 
 
-def partial_copies(run: Run, created: set) -> list:
+def partial_copies(run: Run, created: set[str]) -> list:
     return [Divergence("D4", run.seed, f"{path} was left behind by a rewrite that could not finish")
             for path in sorted(created) if path.endswith(PARTIAL_COPY_SUFFIXES)]
 
@@ -245,7 +245,7 @@ def listen_while_full(run: Run):
     time.sleep(0.5)
     run.container.fill_to(DATA, DATA_BALLAST, 0)
     time.sleep(HOLD_FULL_S)
-    run.container.free(DATA_BALLAST)
+    run.free_data()
     history = workload.stop()
     run.note(f"outcomes: {run.outcomes(history)}")
     found += listen_converged(run, listener, coll, registered.get("results"))
@@ -302,7 +302,7 @@ def shutdown_while_full(run: Run):
     run.note(f"{refused} page-row write-back(s) could not land while stopping")
     if refused == 0:
         bu.warn("D7 every page-row write-back landed before the disk filled, so the shutdown flush exercised nothing")
-    run.container.free(DATA_BALLAST)
+    run.free_data()
     run.offset = len(run.container.output())
     if not run.container.start_server():
         run.report("D7 the server starts once space is freed", [Divergence(
@@ -411,12 +411,13 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", action="store_true", help="leave the last container running")
     parser.add_argument("--report", help="write the divergences as JSON to this path")
+    parser.add_argument("--evidence", default="", help="keep each failing scenario's data folders and logs here")
     args = parser.parse_args()
     bu.banner("Disk-full harness", "127.0.0.1", PORT)
     summaries = []
     for key in selected(args.scenario or list(SCENARIOS)):
         title, scenario, settings = SCENARIOS[key]
-        with Run(f"{key.upper()} {title}", args.seed, args.keep, settings) as run:
+        with Run(f"{key.upper()} {title}", args.seed, args.keep, settings, evidence=args.evidence) as run:
             try:
                 scenario(run)
             except Exception as error:

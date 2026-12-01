@@ -7,6 +7,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.data.PkIndexEntry;
@@ -142,5 +145,20 @@ public class WalPlanDeferredApplyTest {
 
         assertEquals("not replayed 7", events.getLast());
         assertTrue(DeferredApplies.pending(ID));
+    }
+
+    @Test
+    @RequiresDirectorySync
+    public void aPkIndexHealThatAppliesTheLoggedWritesKeepsTheRowsTheyWrote() throws Exception {
+        failApplyAndTakeBack();
+        assertThrows(LoggedWriteNotAppliedException.class, () -> rf.replace("b", "new-b", 0, PagePlacement.APPEND));
+        freeTheDisk();
+        Files.writeString(rf.fx.paths.pkIndexFile(PROJECT, COLL).toPath(), "torn", StandardCharsets.UTF_8,
+                StandardOpenOption.APPEND);
+        PkIndexStore.forgetState(rf.fx.paths.pkIndexFile(PROJECT, COLL));
+
+        assertEquals(StorageFixture.record("b", "new-b"), rf.fx.readAt(rf.fx.indexed("b")));
+        assertTrue(rf.fx.everyRowReadsItsOwnRecord());
+        assertFalse(DeferredApplies.pending(ID));
     }
 }
