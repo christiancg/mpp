@@ -7,7 +7,7 @@ import time
 
 import base_utils as bu
 from base_utils import check
-from disk_full.container import Container
+from disk_full.container import DATA_BALLAST, Container
 from durability import oracles
 from durability.workload import Divergence, History, Workload
 
@@ -54,7 +54,7 @@ def server_errors(output: str) -> list:
         key = re.sub(r"\d+", "#", text)[:300]
         count = latest[key][1] + 1 if key in latest else 1
         latest[key] = (index, count, line, frames)
-    shown = sorted(latest.values())[-SERVER_ERRORS_SHOWN:]
+    shown = sorted(latest.values(), key=lambda entry: entry[0])[-SERVER_ERRORS_SHOWN:]
     lines = []
     for _, count, line, frames in shown:
         lines.append(f"{count}x {line[:600]}")
@@ -64,10 +64,12 @@ def server_errors(output: str) -> list:
 
 class Run:
 
-    def __init__(self, name: str, seed: int, keep: bool, settings: dict = None, container: Container = None):
+    def __init__(self, name: str, seed: int, keep: bool, settings: dict | None = None, container: Container | None = None,
+                 evidence: str = ""):
         self.name = name
         self.seed = seed
         self.keep = keep
+        self.evidence = evidence
         self.container = container or Container(NAME, PORT, {**SETTINGS, **(settings or {})})
         self.divergences = []
         self.notes = []
@@ -87,11 +89,29 @@ class Run:
         return self
 
     def __exit__(self, *_):
+        if self.evidence and oracles.failures(self.divergences):
+            self.keep_evidence()
         if not self.keep:
             self.container.remove()
             shutil.rmtree(self.scratch, ignore_errors=True)
         else:
             self.note(f"container kept: {self.container.describe()}; snapshots in {self.scratch}")
+
+    def keep_evidence(self):
+        target = os.path.join(self.evidence, f"{re.sub(r'[^A-Za-z0-9]+', '-', self.name).lower()}-seed-{self.seed}")
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(self.scratch, os.path.join(target, "scratch"))
+        with open(os.path.join(target, "server.out"), "w") as fp:
+            fp.write(self.container.output())
+        self.container.copy_logs(os.path.join(target, "logs"))
+        self.container.copy_data_once(os.path.join(target, "final"))
+        print(f"         evidence kept in {target}")
+
+    def free_data(self, label: str = "while-full"):
+        folder = os.path.join(self.scratch, label)
+        if not self.container.copy_data_once(folder):
+            self.note(f"could not copy the data folder before freeing the ballast ({label})")
+        self.container.free(DATA_BALLAST)
 
     def note(self, text: str):
         self.notes.append(text)

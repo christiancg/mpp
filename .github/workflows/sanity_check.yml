@@ -468,7 +468,7 @@ jobs:
             start_server: false
             run: |
               docker build -q -t mpp-disk-full -f test_utils/disk_full/Dockerfile .
-              python3 test_utils/test_disk_full.py
+              python3 test_utils/test_disk_full.py --evidence test-evidence
 
           - name: fuzz
             start_server: false
@@ -536,6 +536,14 @@ jobs:
       - name: Stop server
         if: ${{ always() && matrix.start_server }}
         run: pkill -f mpp.jar || true
+      - name: Upload the failure evidence
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-${{ matrix.name }}
+          path: test-evidence
+          if-no-files-found: ignore
+          retention-days: 14
 
   test262:
     name: test262 Conformance (${{ matrix.shard }}/4)

@@ -119,26 +119,26 @@ final class PkIndexStore {
         if (known != null) {
             return known;
         }
-        final var folded = fold(projectName, collName, indexFile);
+        var folded = fold(projectName, collName, indexFile);
+        if (!folded.unrecognised() && folded.needsRewrite()) {
+            folded = healed(projectName, collName, indexFile);
+        }
         if (folded.unrecognised()) {
             throw new IOException("No line in " + indexFile.getName() + " could be read as a PK index entry, so it is"
                     + " not the file this write expects; refusing to append to it. Rebuild it with REINDEX and"
                     + " \"primaryKey\": true, or repair or restore it");
-        }
-        if (folded.needsRewrite()) {
-            writeRows(projectName, collName, indexFile, folded.live());
         }
         return trusted(indexFile);
     }
 
     private void compact(String projectName, String collName, File indexFile) {
         try {
-            final var folded = fold(projectName, collName, indexFile);
+            final var folded = checkpointedFold(projectName, collName, indexFile);
             if (folded.unrecognised()) {
                 forget(indexFile);
                 return;
             }
-            writeRows(projectName, collName, indexFile, folded.live());
+            writeRows(indexFile, folded.live());
         } catch (IOException e) {
             forget(indexFile);
             logger.warning("Appended to " + indexFile.getName() + " but could not compact it; the rows it holds are"
@@ -152,15 +152,13 @@ final class PkIndexStore {
         final var indexFile = paths.pkIndexFile(projectName, collectionName);
         final var lock = FileLocks.lockWrite(indexFile);
         try {
-            final var folded = indexFile.exists()
-                    ? fold(projectName, collectionName, indexFile)
-                    : new Folded(new ArrayList<>(), 0, false, false);
+            final var folded = checkpointedFold(projectName, collectionName, indexFile);
             if (folded.unrecognised()) {
                 return false;
             }
             final var changed = change.apply(new ArrayList<>(folded.live()));
             changed.sort(Comparator.comparing(PkIndexEntry::getValue));
-            writeRows(projectName, collectionName, indexFile, changed);
+            writeRows(indexFile, changed);
             return true;
         } finally {
             lock.unlock();
@@ -173,16 +171,30 @@ final class PkIndexStore {
         try {
             final var sorted = new ArrayList<>(entries);
             sorted.sort(Comparator.comparing(PkIndexEntry::getValue));
-            writeRows(projectName, collectionName, indexFile, sorted);
+            wal.checkpoint(projectName, collectionName);
+            writeRows(indexFile, sorted);
             wal.checkpoint(projectName, collectionName);
         } finally {
             lock.unlock();
         }
     }
 
-    private void writeRows(String projectName, String collName, File indexFile, List<PkIndexEntry> rows)
-            throws IOException {
+    private Folded checkpointedFold(String projectName, String collName, File indexFile) throws IOException {
         wal.checkpoint(projectName, collName);
+        return indexFile.exists()
+                ? fold(projectName, collName, indexFile)
+                : new Folded(new ArrayList<>(), 0, false, false);
+    }
+
+    private Folded healed(String projectName, String collName, File indexFile) throws IOException {
+        final var refolded = checkpointedFold(projectName, collName, indexFile);
+        if (!refolded.unrecognised() && refolded.needsRewrite()) {
+            writeRows(indexFile, refolded.live());
+        }
+        return refolded;
+    }
+
+    private static void writeRows(File indexFile, List<PkIndexEntry> rows) throws IOException {
         forget(indexFile);
         FileLocks.rewriteFileAtomically(indexFile.toPath(), out -> {
             final var lines = new PkLineWriter(out);
@@ -338,10 +350,10 @@ final class PkIndexStore {
         final var writeLock = FileLocks.lockWrite(indexFile);
         try {
             final var refolded = fold(projectName, collectionName, indexFile);
-            if (!refolded.unrecognised() && refolded.needsRewrite()) {
-                writeRows(projectName, collectionName, indexFile, refolded.live());
+            if (refolded.unrecognised() || !refolded.needsRewrite()) {
+                return refolded;
             }
-            return refolded;
+            return healed(projectName, collectionName, indexFile);
         } catch (RewriteOpenException deferred) {
             logger.info("Left " + indexFile.getName() + " unhealed for now: " + deferred.getMessage());
             return fold(projectName, collectionName, indexFile);
