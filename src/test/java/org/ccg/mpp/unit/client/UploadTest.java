@@ -115,11 +115,11 @@ public class UploadTest {
     @Test
     public void test_a_name_the_grammar_refuses_aborts_before_anything_is_sent() throws IOException {
         write("ok.txt", new byte[]{1});
-        write("bad*name.txt", new byte[]{2});
+        write("bad%name.txt", new byte[]{2});
 
         assertEquals(ClientException.FAILED, upload());
 
-        assertTrue(err().contains("nothing was uploaded: 'bad*name.txt'"), err());
+        assertTrue(err().contains("nothing was uploaded: 'bad%name.txt'"), err());
         assertEquals(List.of("AUTHENTICATE", "CLOSE_CONNECTION"), server.types());
     }
 
