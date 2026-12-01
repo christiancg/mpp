@@ -540,6 +540,9 @@ Beyond that:
   permissions. Anyone who can reach `httpPort` can do through it whatever the procedure does with those grants. Save
   entrypoints as a user that holds only the grants they need, never as an admin or an owner, check what they accept
   inside the procedure, and set `httpPort=0` or `httpBindAddress` when nothing outside should reach them.
+- Give an AI assistant connected through [`--mcp`](mcp.md#choose-the-user-it-acts-as) its own user with the narrowest
+  grants that work, and pass its password through `MPP_PASSWORD`. The triggers, schedules, entrypoints and mounts it
+  installs run as that user afterwards.
 - Remove the admin password from `mpp.cfg` once the first admin exists.
 
 ### TLS / secure connections
@@ -701,7 +704,7 @@ finished the index work the crash interrupted.
 
 ## Backups
 
-A dump is the backup. [`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload) reads each project from one snapshot
+A dump is the backup. [`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp) reads each project from one snapshot
 while writes go on, and writes plain requests that `--restore` replays. The README describes the flags and the format.
 
 ### A scheduled dump

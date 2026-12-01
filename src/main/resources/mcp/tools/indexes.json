@@ -1,0 +1,45 @@
+{
+  "area": "indexes",
+  "tools": [
+    {
+      "name": "create_index", "operation": "CREATE_INDEX", "title": "Create field indexes",
+      "description": "Indexes one field (fieldName) or several (fieldNames); already indexed fields are left alone. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/create_index",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "fieldName": {"type": "string"},
+          "fieldNames": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    {
+      "name": "drop_index", "operation": "DROP_INDEX", "title": "Drop a field index",
+      "description": "Removes one field's index. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/drop_index",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "fieldName"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}, "fieldName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "reindex", "operation": "REINDEX", "title": "Rebuild indexes",
+      "description": "Rebuilds field indexes from the documents, optionally only fieldNames, and with primaryKey the primary-key index first. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/reindex",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "fieldNames": {"type": "array", "items": {"type": "string"}},
+          "primaryKey": {"type": "boolean"}
+        }
+      }
+    }
+  ]
+}

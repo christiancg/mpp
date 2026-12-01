@@ -1,0 +1,201 @@
+{
+  "area": "scripting",
+  "tools": [
+    {
+      "name": "run_script", "operation": "RUN_SCRIPT", "title": "Run a script",
+      "description": "Runs ad-hoc SimpleJS (an ES module subset with the db, fs and args modules) against the project; every db call is checked against this user's grants. Needs script RUN.",
+      "reference": "mpp://protocol/run_script",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "script"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "script": {"type": "string", "description": "SimpleJS source; see mpp://simplejs/ad-hoc-scripts-and-stored-procedures"},
+          "args": {"type": "object", "description": "Handed to the script as the args module"}
+        }
+      }
+    },
+    {
+      "name": "save_procedure", "operation": "SAVE_PROCEDURE", "title": "Save a stored procedure",
+      "description": "Creates or replaces a named SimpleJS procedure that call_procedure, triggers, schedules, entrypoints and middlewares run. Needs script MANAGE.",
+      "reference": "mpp://protocol/save_procedure",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "script"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string"},
+          "script": {"type": "string", "description": "SimpleJS source"},
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer", "description": "Only replace while the procedure is at this version"}
+        }
+      }
+    },
+    {
+      "name": "delete_procedure", "operation": "DELETE_PROCEDURE", "title": "Delete a stored procedure",
+      "description": "Deletes a procedure no trigger, schedule, entrypoint or middleware still uses. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_procedure",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_procedures", "operation": "LIST_PROCEDURES", "title": "List stored procedures",
+      "description": "Lists a project's procedures, with their source when includeSource is true. Needs READ on the project.",
+      "reference": "mpp://protocol/list_procedures",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}, "includeSource": {"type": "boolean"}}
+      }
+    },
+    {
+      "name": "call_procedure", "operation": "CALL_PROCEDURE", "title": "Call a stored procedure",
+      "description": "Runs a stored procedure with args, as this user. Needs script RUN.",
+      "reference": "mpp://protocol/call_procedure",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "procedureName"],
+        "properties": {"projectName": {"type": "string"}, "procedureName": {"type": "string"}, "args": {"type": "object"}}
+      }
+    },
+    {
+      "name": "list_scripts", "operation": "LIST_SCRIPTS", "title": "List running scripts",
+      "description": "Lists the scripts running on the server. Admin only.",
+      "reference": "mpp://protocol/list_scripts-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "cancel_script", "operation": "CANCEL_SCRIPT", "title": "Cancel a running script",
+      "description": "Stops a running script by its runId. Admin only.",
+      "reference": "mpp://protocol/cancel_script-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["runId"],
+        "properties": {"runId": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_trigger_runs", "operation": "LIST_TRIGGER_RUNS", "title": "List trigger runs",
+      "description": "Lists pending and dead trigger runs, optionally only one status. Admin only.",
+      "reference": "mpp://protocol/list_trigger_runs-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object",
+        "properties": {"status": {"type": "string", "enum": ["PENDING", "DEAD"]}}
+      }
+    },
+    {
+      "name": "resolve_trigger_run", "operation": "RESOLVE_TRIGGER_RUN", "title": "Replay or discard a trigger run",
+      "description": "Replays or discards one recorded trigger run. Admin only.",
+      "reference": "mpp://protocol/resolve_trigger_run-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["runId", "decision"],
+        "properties": {"runId": {"type": "string"}, "decision": {"type": "string", "enum": ["replay", "discard"]}}
+      }
+    },
+    {
+      "name": "save_trigger", "operation": "SAVE_TRIGGER", "title": "Save a trigger",
+      "description": "Runs a procedure, as this user, before or after writes to a collection. Needs script MANAGE and READ_WRITE on the collection.",
+      "reference": "mpp://protocol/save_trigger",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "name", "events", "procedureName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "name": {"type": "string"},
+          "events": {"type": "array", "items": {"type": "string", "enum": ["CREATED", "UPDATED", "DELETED"]}},
+          "procedureName": {"type": "string"},
+          "timing": {"type": "string", "enum": ["after", "before"]},
+          "mode": {"type": "string", "enum": ["document", "batch"]},
+          "allowCascade": {"type": "boolean"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer"}
+        }
+      }
+    },
+    {
+      "name": "test_trigger", "operation": "TEST_TRIGGER", "title": "Dry-run a before trigger",
+      "description": "Runs a before trigger on a sample document and returns what it would write, without writing. Needs script MANAGE and READ_WRITE on the collection.",
+      "reference": "mpp://protocol/test_trigger",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "name", "event", "document"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "name": {"type": "string"},
+          "event": {"type": "string", "enum": ["CREATED", "UPDATED", "DELETED"]},
+          "document": {"type": "object"}
+        }
+      }
+    },
+    {
+      "name": "delete_trigger", "operation": "DELETE_TRIGGER", "title": "Delete a trigger",
+      "description": "Removes a trigger from a collection. Needs script MANAGE and READ_WRITE on the collection.",
+      "reference": "mpp://protocol/delete_trigger",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "name"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_triggers", "operation": "LIST_TRIGGERS", "title": "List triggers",
+      "description": "Lists the triggers of one collection, or of the whole project when collectionName is left out. Needs READ.",
+      "reference": "mpp://protocol/list_triggers",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "save_schedule", "operation": "SAVE_SCHEDULE", "title": "Save a schedule",
+      "description": "Runs a procedure, as this user, on a five-field cron or every intervalMs (give exactly one). Needs script MANAGE.",
+      "reference": "mpp://protocol/save_schedule",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "procedureName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string"},
+          "procedureName": {"type": "string"},
+          "cron": {"type": "string"},
+          "intervalMs": {"type": "integer"},
+          "args": {"type": "object"},
+          "timeoutMs": {"type": "integer"},
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer"}
+        }
+      }
+    },
+    {
+      "name": "delete_schedule", "operation": "DELETE_SCHEDULE", "title": "Delete a schedule",
+      "description": "Removes a schedule. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_schedule",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_schedules", "operation": "LIST_SCHEDULES", "title": "List schedules",
+      "description": "Lists a project's schedules, with their args when includeArgs is true. Needs READ on the project.",
+      "reference": "mpp://protocol/list_schedules",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}, "includeArgs": {"type": "boolean"}}
+      }
+    }
+  ]
+}

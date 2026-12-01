@@ -90,4 +90,26 @@ public class LocalTreesTest {
         assertFalse(LocalTrees.isFolder(folder.resolve("f.txt")));
         assertEquals("f", Files.readString(folder.resolve("f.txt"), StandardCharsets.UTF_8));
     }
+
+    @Test
+    public void the_real_path_of_a_missing_path_keeps_its_missing_tail() throws IOException {
+        Files.createDirectories(tmp.resolve("a"));
+        final var real = tmp.toRealPath();
+        assertEquals(real.resolve("a/b/c.txt"), LocalTrees.realPathOfNearestExisting(tmp.resolve("a/b/c.txt")));
+        assertEquals(real.resolve("a"), LocalTrees.realPathOfNearestExisting(tmp.resolve("a/x/../.")));
+        assertEquals(real, LocalTrees.realPathOfNearestExisting(tmp));
+    }
+
+    @Test
+    public void the_real_path_follows_a_symlinked_folder() throws IOException {
+        final var target = Files.createDirectories(tmp.resolve("target"));
+        final Path link;
+        try {
+            link = Files.createSymbolicLink(tmp.resolve("link"), target);
+        } catch (IOException | UnsupportedOperationException e) {
+            assumeTrue(false, "symbolic links are not available: " + e.getMessage());
+            return;
+        }
+        assertEquals(target.toRealPath().resolve("f.txt"), LocalTrees.realPathOfNearestExisting(link.resolve("f.txt")));
+    }
 }

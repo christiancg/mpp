@@ -1,0 +1,81 @@
+{
+  "area": "data",
+  "tools": [
+    {
+      "name": "save", "operation": "SAVE", "title": "Save a document",
+      "description": "Inserts or replaces one document (an existing _id is overwritten), or with a condition merges object into every matching document. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/save-insert-or-update",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "object"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "object": {"type": "object", "description": "The document; _id (1-64 chars of letters, digits, _ and -) is generated when missing"},
+          "condition": {"type": "object", "description": "A filter operator; when given, object is merged into every match"},
+          "failOnUpdate": {"type": "boolean", "description": "Refuse instead of overwriting an existing _id"}
+        }
+      }
+    },
+    {
+      "name": "bulk_save", "operation": "BULK_SAVE", "title": "Save many documents",
+      "description": "Inserts or replaces many documents in one write. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/bulk_save",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "objects"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "objects": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "name": "find_by_id", "operation": "FIND_BY_ID", "title": "Find a document by id",
+      "description": "Reads one document by its exact, case-sensitive _id. Needs READ on the collection.",
+      "reference": "mpp://protocol/find_by_id",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "_id"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "_id": {"type": "string"},
+          "dirtyRead": {"type": "boolean", "description": "Skip the collection read lock"}
+        }
+      }
+    },
+    {
+      "name": "delete", "operation": "DELETE", "title": "Delete documents",
+      "description": "Deletes one document by _id, or every document matching a condition. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/delete",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "_id": {"type": "string"},
+          "condition": {"type": "object", "description": "A filter operator; every match is deleted"}
+        }
+      }
+    },
+    {
+      "name": "aggregate", "operation": "AGGREGATE", "title": "Query a collection",
+      "description": "Runs a pipeline of FILTER, MAP, GROUP_BY, JOIN, COUNT, DISTINCT, SORT, SKIP, LIMIT and REDUCE steps. Needs READ on the collection (and on joined ones), script RUN for script operators.",
+      "reference": "mpp://protocol/aggregate",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "aggregationSteps"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "aggregationSteps": {"type": "array", "items": {"type": "object"}, "description": "The steps in order; see the reference resource for each step's shape"},
+          "analyze": {"type": "boolean", "description": "Also return how the query ran"},
+          "dirtyRead": {"type": "boolean", "description": "Skip the collection read lock"}
+        }
+      }
+    }
+  ]
+}

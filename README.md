@@ -126,9 +126,10 @@ guide and not as a promise.
 - [docs/clustering.md](docs/clustering.md): running several nodes.
 - [docs/files.md](docs/files.md): each project's file tree, its folder, durability and replication.
 - [docs/compatibility.md](docs/compatibility.md): what a new version may change.
+- [docs/mcp.md](docs/mcp.md): connecting an AI assistant (Claude Code, Claude Desktop, other MCP hosts).
 - [clients/](clients/README.md): the client libraries.
 
-## Client (shell, exec, dump/restore, upload/download)
+## Client (shell, exec, dump/restore, upload/download, MCP)
 
 The server jar is also its own client. When the first argument starts with `--`, it connects to a server instead of
 starting one:
@@ -142,6 +143,7 @@ java -jar mpp.jar --restore [connection] < backup.ldump
 java -jar mpp.jar --health [connection]
 java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder> [--delete-extra] [connection]
 java -jar mpp.jar --download <remote folder> --project <name> --to <local folder> [--force] [connection]
+java -jar mpp.jar --mcp [--local-root <folder>] [connection]
 ```
 
 The connection flags are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
@@ -160,6 +162,14 @@ certificate, only for the dev self-signed one).
   `--to` the local folder doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
 - `--download` copies a project folder into a local one, read window by window and started again if a file changes
   meanwhile. It refuses to replace a local file unless `--force` is given.
+- `--mcp` runs a [Model Context Protocol](docs/mcp.md) server on standard input and output, so an AI assistant such as
+  Claude Code or Claude Desktop can create and run projects as `--user`, with the server checking that user's grants on
+  every call. `--local-root` is the only local folder its upload and download tools may touch (default: the working
+  directory). See [docs/mcp.md](docs/mcp.md) for connecting each assistant:
+
+  ```bash
+  claude mcp add --transport stdio --env MPP_PASSWORD="$MPP_PASSWORD" mpp -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
+  ```
 
 Exit codes are `0` for success, `1` when a request failed, `2` for a usage error and `3` when the server can't be
 reached or refused the login.

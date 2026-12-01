@@ -4,6 +4,7 @@ FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27-alpine AS build
 ARG REVISION=1.0-SNAPSHOT
 
 COPY src /app/src
+COPY docs /app/docs
 COPY pom.xml /app
 
 WORKDIR /app

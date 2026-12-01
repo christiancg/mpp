@@ -15,9 +15,9 @@ public final class Download {
     private final ClientOptions.Transfer transfer;
     private final PrintStream err;
 
-    public Download(Connection connection, ClientOptions options, PrintStream err) {
+    public Download(Connection connection, ClientOptions.Transfer transfer, PrintStream err) {
         this.connection = connection;
-        this.transfer = options.transfer();
+        this.transfer = transfer;
         this.err = err;
     }
 
@@ -48,6 +48,24 @@ public final class Download {
         err.println("downloaded " + downloaded + " files (" + bytes + " bytes) from " + transfer.project() + ":"
                 + remote + " to " + local);
         return ClientException.OK;
+    }
+
+    public long downloadFile(String remotePath, Path localFile) {
+        final String remote;
+        try {
+            remote = FilePathGrammar.normalized(remotePath);
+        } catch (IllegalArgumentException e) {
+            throw failure("'" + remotePath + "' is not a valid file path: " + e.getMessage());
+        }
+        if (!transfer.overwrite() && LocalTrees.exists(localFile)) {
+            throw failure(
+                    "nothing was downloaded: '" + localFile + "' already exists; allow overwriting to replace it");
+        }
+        final var written = download(remote, localFile);
+        if (written < 0) {
+            throw failure("there is no file " + remote + " in project " + transfer.project());
+        }
+        return written;
     }
 
     private String remoteRoot() {

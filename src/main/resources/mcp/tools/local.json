@@ -1,0 +1,66 @@
+{
+  "area": "local",
+  "tools": [
+    {
+      "name": "upload_folder", "title": "Upload a local folder",
+      "description": "Copies a local folder (under the local root) into the project's file tree, each file written to a hidden sibling and moved into place; with deleteExtra, deletes remote entries the local folder lacks. Needs READ_WRITE on the project.",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["localPath", "projectName", "remotePath"],
+        "properties": {
+          "localPath": {"type": "string", "description": "A folder, relative to the local root or absolute inside it"},
+          "projectName": {"type": "string"},
+          "remotePath": {"type": "string", "description": "The project folder to copy into, such as /public"},
+          "deleteExtra": {"type": "boolean"}
+        }
+      }
+    },
+    {
+      "name": "download_folder", "title": "Download a project folder",
+      "description": "Copies a folder of the project's file tree into a local folder under the local root, refusing to replace local files unless overwrite is true. Needs READ on the project.",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["remotePath", "projectName", "localPath"],
+        "properties": {
+          "remotePath": {"type": "string"},
+          "projectName": {"type": "string"},
+          "localPath": {"type": "string"},
+          "overwrite": {"type": "boolean"}
+        }
+      }
+    },
+    {
+      "name": "upload_file", "title": "Upload a local file",
+      "description": "Copies one local file (under the local root) to a project path in chunks, so it can be larger than one request. Needs READ_WRITE on the project.",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["localPath", "projectName", "remotePath"],
+        "properties": {
+          "localPath": {"type": "string"},
+          "projectName": {"type": "string"},
+          "remotePath": {"type": "string", "description": "The file's project path, such as /public/app.js"}
+        }
+      }
+    },
+    {
+      "name": "download_file", "title": "Download a project file",
+      "description": "Copies one project file to a local path under the local root, refusing to replace a local file unless overwrite is true. Needs READ on the project.",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "remotePath", "localPath"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "remotePath": {"type": "string"},
+          "localPath": {"type": "string"},
+          "overwrite": {"type": "boolean"}
+        }
+      }
+    },
+    {
+      "name": "session_info", "title": "Describe this session",
+      "description": "Returns the server, user and local root this MCP session uses, whether the user is an admin and whether a transaction is open.",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    }
+  ]
+}

@@ -193,7 +193,8 @@ public final class Connection implements Closeable {
         return millis % 1000 == 0 ? String.valueOf(millis / 1000) : String.valueOf(millis / 1000.0);
     }
 
-    private static ClientException closedByServer() {
+    private ClientException closedByServer() {
+        broken = true;
         return new ClientException("the server closed the connection", ClientException.UNREACHABLE);
     }
 
@@ -232,6 +233,10 @@ public final class Connection implements Closeable {
     public static String stringOf(JsonObject object, String field) {
         final var value = object.get(field);
         return value != null && value.isJsonString() ? value.asJsonString().getValue() : null;
+    }
+
+    public boolean isBroken() {
+        return broken;
     }
 
     @Override

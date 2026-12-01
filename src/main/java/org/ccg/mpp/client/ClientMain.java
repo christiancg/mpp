@@ -7,6 +7,7 @@ import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
 import java.util.Map;
+import org.ccg.mpp.client.mcp.McpServer;
 import org.ccg.mpp.config.ConfigKey;
 
 public final class ClientMain {
@@ -21,7 +22,8 @@ public final class ClientMain {
                     + "  java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder>"
                     + " [--delete-extra] [connection]%n"
                     + "  java -jar mpp.jar --download <remote folder> --project <name> --to <local folder>"
-                    + " [--force] [connection]%n" + "%n" + "Connection:%n" + "  --host <host>          default %s%n"
+                    + " [--force] [connection]%n" + "  java -jar mpp.jar --mcp [--local-root <folder>] [connection]%n"
+                    + "%n" + "Connection:%n" + "  --host <host>          default %s%n"
                     + "  --port <port>          default %s%n" + "  --user <user>          default %s%n"
                     + "  --password <password>  or the %s environment variable; --shell prompts on a terminal%n"
                     + "  --tls [--insecure]     TLS, verified against the JVM trust store unless --insecure%n" + "%n"
@@ -55,7 +57,7 @@ public final class ClientMain {
                 if (password != null) {
                     connection.authenticate(options.user(), password);
                 }
-                return dispatch(options, connection, in, out, err);
+                return dispatch(options, password, connection, in, out, err);
             }
         } catch (ClientException e) {
             err.println(e.getMessage());
@@ -87,16 +89,17 @@ public final class ClientMain {
         throw ClientOptions.usage("a password is required: pass --password or set " + ClientOptions.PASSWORD_ENV);
     }
 
-    private static int dispatch(ClientOptions options, Connection connection, InputStream in, PrintStream out,
-            PrintStream err) {
+    private static int dispatch(ClientOptions options, String password, Connection connection, InputStream in,
+            PrintStream out, PrintStream err) {
         return switch (options.mode()) {
             case SHELL -> new Shell(connection, in, out).run();
             case EXEC -> new CommandRunner(connection, out, true, false).run(commandsOf(options, in));
             case DUMP -> new Dump(connection, options, out, err).run();
             case RESTORE -> new Restore(connection, in, err).run();
             case HEALTH -> Health.check(connection, out);
-            case UPLOAD -> new Upload(connection, options, err).run();
-            case DOWNLOAD -> new Download(connection, options, err).run();
+            case UPLOAD -> new Upload(connection, options.transfer(), err).run();
+            case DOWNLOAD -> new Download(connection, options.transfer(), err).run();
+            case MCP -> McpServer.serve(options, password, connection, in, out, err);
         };
     }
 

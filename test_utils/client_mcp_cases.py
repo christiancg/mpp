@@ -1,0 +1,343 @@
+import json
+import os
+import queue
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+import typing
+import urllib.error
+import urllib.request
+
+import base_utils as bu
+from base_utils import Conn, check, check_status, section
+
+PROJECT = "mcp_app"
+USER_PASSWORD = "Mcp-User-pass-1"
+READER = "mcp_reader"
+RUNNER = "mcp_runner"
+REPLY_TIMEOUT_S = 60
+UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN"}
+LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info"}
+OPERATIONS = os.path.join(bu.REPO_ROOT, "clients", "protocol", "operations.json")
+LIST_TODOS = 'import db from "db";\nreturn db.aggregate(db.name, "todos", []);'
+
+
+class McpProcess:
+    def __init__(self, cwd: str, port: int, user: str = "admin", password: str = bu.PASSWORD,
+                 local_root: str | None = None):
+        command = ["java", "-jar", bu.JAR_PATH, "--mcp", "--port", str(port), "--user", user]
+        if local_root is not None:
+            command += ["--local-root", local_root]
+        env = dict(os.environ, MPP_PASSWORD=password)
+        self.process = subprocess.Popen(command, cwd=cwd, env=env, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                        stderr=subprocess.PIPE)
+        self.stdin = typing.cast(typing.IO[bytes], self.process.stdin)
+        self.stdout = typing.cast(typing.IO[bytes], self.process.stdout)
+        self.stderr = typing.cast(typing.IO[bytes], self.process.stderr)
+        self.lines: queue.Queue = queue.Queue()
+        self.stdout_lines: list = []
+        self.next_id = 0
+        threading.Thread(target=self._pump, daemon=True).start()
+
+    def _pump(self):
+        for raw in self.stdout:
+            line = raw.decode("utf-8").rstrip("\n")
+            self.stdout_lines.append(line)
+            self.lines.put(line)
+        self.lines.put(None)
+
+    def send_line(self, line: str):
+        self.stdin.write((line + "\n").encode("utf-8"))
+        self.stdin.flush()
+
+    def notify(self, method: str, params: dict | None = None):
+        message: dict[str, typing.Any] = {"jsonrpc": "2.0", "method": method}
+        if params is not None:
+            message["params"] = params
+        self.send_line(json.dumps(message))
+
+    def request(self, method: str, params: dict | None = None) -> dict:
+        self.next_id += 1
+        message: dict[str, typing.Any] = {"jsonrpc": "2.0", "id": self.next_id, "method": method}
+        if params is not None:
+            message["params"] = params
+        self.send_line(json.dumps(message))
+        deadline = time.monotonic() + REPLY_TIMEOUT_S
+        while True:
+            line = self.lines.get(timeout=max(0.1, deadline - time.monotonic()))
+            if line is None:
+                raise RuntimeError("the MCP server exited: " + self.stderr_text())
+            reply = json.loads(line)
+            if reply.get("id") == self.next_id:
+                return reply
+
+    def call(self, tool: str, arguments: dict | None = None) -> dict:
+        return self.request("tools/call", {"name": tool, "arguments": arguments or {}})
+
+    def close(self) -> int:
+        self.stdin.close()
+        return self.process.wait(timeout=REPLY_TIMEOUT_S)
+
+    def stderr_text(self) -> str:
+        return self.stderr.read().decode("utf-8", "replace") if self.process.poll() is not None else ""
+
+
+def text(reply: dict) -> str:
+    return reply["result"]["content"][0]["text"]
+
+
+def is_error(reply: dict) -> bool:
+    return reply["result"]["isError"]
+
+
+def wire(reply: dict) -> dict:
+    try:
+        return json.loads(text(reply))
+    except (KeyError, ValueError):
+        return {}
+
+
+def check_tool_ok(label: str, reply: dict) -> bool:
+    return check(label, "result" in reply and not is_error(reply), detail=json.dumps(reply)[:300])
+
+
+def check_tool_refused(label: str, reply: dict, code_prefix: str) -> bool:
+    ok = "result" in reply and is_error(reply) and (wire(reply).get("errorCode") or "").startswith(code_prefix)
+    return check(label, ok, detail=json.dumps(reply)[:300])
+
+
+def http_get(http_port: int, path: str) -> tuple[int, bytes]:
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{http_port}{path}", timeout=10) as response:
+            return response.status, response.read()
+    except urllib.error.HTTPError as error:
+        return error.code, error.read()
+
+
+def expected_tool_names() -> set:
+    with open(OPERATIONS, encoding="utf-8") as fp:
+        operations = json.load(fp)["operations"]
+    return {op["name"].lower() for op in operations if op["name"] not in UNEXPOSED} | LOCAL_TOOLS
+
+
+def tool_names(mcp: McpProcess) -> set:
+    return {tool["name"] for tool in mcp.request("tools/list")["result"]["tools"]}
+
+
+def write_site(root: str) -> dict:
+    files = {"index.html": b"<h1>mcp site</h1>", "css/app.css": b"body { margin: 0 }", "img/dot.bin": os.urandom(4096)}
+    for relative, content in files.items():
+        path = os.path.join(root, *relative.split("/"))
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        with open(path, "wb") as fp:
+            fp.write(content)
+    return files
+
+
+def test_handshake_and_catalogue(cwd: str, port: int):
+    section("MCP: handshake, catalogue and resources")
+    mcp = McpProcess(cwd, port)
+    try:
+        init = mcp.request("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                          "clientInfo": {"name": "suite", "version": "1"}})
+        check("initialize echoes the protocol version", init["result"]["protocolVersion"] == "2025-06-18")
+        check("serverInfo names mpp", init["result"]["serverInfo"]["name"] == "mpp")
+        mcp.notify("notifications/initialized")
+        check("ping answers an empty object", mcp.request("ping")["result"] == {})
+        names = tool_names(mcp)
+        expected = expected_tool_names()
+        check("an admin sees one tool per exposed operation plus the local tools", names == expected,
+              detail=f"missing={sorted(expected - names)} extra={sorted(names - expected)}")
+        resources = mcp.request("resources/list")["result"]["resources"]
+        check("the protocol reference is listed", any(r["uri"] == "mpp://protocol/save_entrypoint" for r in resources))
+        read = mcp.request("resources/read", {"uri": "mpp://protocol/save_entrypoint"})
+        check("a section reads as markdown",
+              read["result"]["contents"][0]["text"].startswith("### `SAVE_ENTRYPOINT`"))
+        missing = mcp.request("resources/read", {"uri": "mpp://protocol/nope"})
+        check("an unknown resource is -32002", missing.get("error", {}).get("code") == -32002)
+        empty = mcp.call("find_by_id", {"projectName": "nope_project", "collectionName": "nope", "_id": "x"})
+        check("a refused read is an error result", is_error(empty))
+    finally:
+        code = mcp.close()
+    check("EOF on stdin exits 0", code == 0, detail=f"exit {code}")
+    every_line_is_rpc = all(json.loads(line).get("jsonrpc") == "2.0" for line in mcp.stdout_lines if line)
+    check("stdout carries only JSON-RPC lines", every_line_is_rpc)
+
+
+def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
+    section("MCP: a new app end to end, as admin")
+    site_root = os.path.join(cwd, "mcp_site")
+    files = write_site(site_root)
+    mcp = McpProcess(cwd, port, local_root=cwd)
+    try:
+        check_tool_ok("create_project", mcp.call("create_project", {"projectName": PROJECT}))
+        check_tool_ok("create_collection", mcp.call("create_collection", {"projectName": PROJECT,
+                                                                          "collectionName": "todos"}))
+        check_tool_ok("save_schema", mcp.call("save_schema", {
+            "projectName": PROJECT, "collectionName": "todos",
+            "schema": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}}))
+        check_tool_ok("create_index", mcp.call("create_index", {"projectName": PROJECT, "collectionName": "todos",
+                                                                "fieldNames": ["title", "done"]}))
+        check_tool_ok("bulk_save", mcp.call("bulk_save", {
+            "projectName": PROJECT, "collectionName": "todos",
+            "objects": [{"_id": "t1", "title": "write", "done": False}, {"_id": "t2", "title": "ship", "done": True}]}))
+        rows = wire(mcp.call("aggregate", {"projectName": PROJECT, "collectionName": "todos", "aggregationSteps": [
+            {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "done", "value": True}}]}))
+        check("aggregate finds the done todo", [r["_id"] for r in rows.get("results", [])] == ["t2"], detail=str(rows))
+        check_tool_refused("the schema refuses a todo without a title",
+                           mcp.call("save", {"projectName": PROJECT, "collectionName": "todos",
+                                             "object": {"_id": "t3"}}), "400-")
+        check_tool_ok("save_procedure", mcp.call("save_procedure", {"projectName": PROJECT, "name": "listTodos",
+                                                                    "script": LIST_TODOS}))
+        check_tool_ok("save_entrypoint", mcp.call("save_entrypoint", {
+            "projectName": PROJECT, "name": "listTodos", "method": "GET", "path": "/todos",
+            "procedureName": "listTodos"}))
+        status, body = http_get(http_port, f"/{PROJECT}/todos")
+        listed = json.loads(body) if status == 200 else []
+        check("GET /todos runs the procedure", status == 200 and sorted(r["_id"] for r in listed) == ["t1", "t2"],
+              detail=f"{status} {body[:200]!r}")
+        check_tool_ok("write_file", mcp.call("write_file", {"projectName": PROJECT, "path": "/notes/readme.txt",
+                                                            "content": "hello", "encoding": "utf8"}))
+        check_tool_ok("upload_folder", mcp.call("upload_folder", {"localPath": "mcp_site", "projectName": PROJECT,
+                                                                  "remotePath": "/public"}))
+        check_tool_ok("save_static_mount", mcp.call("save_static_mount", {
+            "projectName": PROJECT, "name": "site", "pathPrefix": "/", "folder": "/public"}))
+        status, body = http_get(http_port, f"/{PROJECT}/")
+        check("the mount serves index.html", status == 200 and body == files["index.html"], detail=f"{status}")
+        status, body = http_get(http_port, f"/{PROJECT}/img/dot.bin")
+        check("the mount serves a nested binary asset byte for byte", status == 200 and body == files["img/dot.bin"],
+              detail=f"{status}")
+        copy = os.path.join(cwd, "mcp_copy")
+        check_tool_ok("download_folder", mcp.call("download_folder", {"remotePath": "/public", "projectName": PROJECT,
+                                                                      "localPath": "mcp_copy"}))
+        for relative, content in files.items():
+            with open(os.path.join(copy, *relative.split("/")), "rb") as fp:
+                check(f"downloaded {relative} matches", fp.read() == content)
+        check_tool_ok("download_file", mcp.call("download_file", {"projectName": PROJECT,
+                                                                  "remotePath": "/notes/readme.txt",
+                                                                  "localPath": "mcp_readme.txt"}))
+        with open(os.path.join(cwd, "mcp_readme.txt"), "rb") as fp:
+            check("download_file writes the file", fp.read() == b"hello")
+        outside = mcp.call("upload_folder", {"localPath": "../", "projectName": PROJECT, "remotePath": "/x"})
+        check("a path above the local root is refused", is_error(outside) and "local root" in text(outside))
+        if not bu.WINDOWS:
+            secret = tempfile.mkdtemp(prefix="mcp-secret-")
+            with open(os.path.join(secret, "key.txt"), "w") as fp:
+                fp.write("secret")
+            leaky = os.path.join(cwd, "mcp_leaky")
+            os.makedirs(leaky, exist_ok=True)
+            os.symlink(os.path.join(secret, "key.txt"), os.path.join(leaky, "key.txt"))
+            refused = mcp.call("upload_folder", {"localPath": "mcp_leaky", "projectName": PROJECT,
+                                                 "remotePath": "/leak"})
+            check("a symlinked file pointing outside the root is refused", is_error(refused))
+            stat = wire(mcp.call("stat_file", {"projectName": PROJECT, "path": "/leak"}))
+            check("nothing was uploaded from it", stat.get("status") != "OK", detail=str(stat))
+            shutil.rmtree(secret, ignore_errors=True)
+        missing = mcp.call("find_by_id", {"projectName": PROJECT, "collectionName": "todos", "_id": "nope"})
+        check("a missing id is an empty result, not an error", not is_error(missing))
+        check_tool_ok("start_transaction", mcp.call("start_transaction"))
+        check_tool_ok("save inside the transaction", mcp.call("save", {
+            "projectName": PROJECT, "collectionName": "todos", "object": {"_id": "t9", "title": "tx"}}))
+        check_tool_refused("save_procedure inside a transaction is 409-6",
+                           mcp.call("save_procedure", {"projectName": PROJECT, "name": "inTransaction",
+                                                      "script": "return 1;"}),
+                           "409-6")
+        session = json.loads(text(mcp.call("session_info")))
+        check("session_info shows the open transaction", session.get("transactionOpen") is True, detail=str(session))
+        check_tool_ok("commit_transaction", mcp.call("commit_transaction"))
+        with Conn.authenticated(port=port) as conn:
+            check_status("the committed document is visible", conn.send({
+                "type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "todos", "_id": "t9"}), "OK")
+    finally:
+        mcp.close()
+
+
+def create_user(port: int, name: str, project_perms: dict, script_perms: dict):
+    with Conn.authenticated(port=port) as conn:
+        check_status(f"create {name}", conn.send({
+            "type": "CREATE_USER", "username": name, "password": USER_PASSWORD, "admin": False,
+            "globalPermissions": [], "projectPermissions": project_perms, "collectionPermissions": {},
+            "scriptPermissions": script_perms}), "OK")
+
+
+def test_permissions_are_the_servers(cwd: str, port: int):
+    section("MCP: permissions are enforced by the server")
+    create_user(port, READER, {PROJECT: "READ"}, {})
+    create_user(port, RUNNER, {PROJECT: "READ"}, {PROJECT: "RUN"})
+    reader = McpProcess(cwd, port, user=READER, password=USER_PASSWORD, local_root=cwd)
+    try:
+        names = tool_names(reader)
+        check("a non-admin does not see create_user", "create_user" not in names)
+        check("a non-admin still sees the data tools", {"aggregate", "save", "save_entrypoint"} <= names)
+        rows = wire(reader.call("aggregate", {"projectName": PROJECT, "collectionName": "todos",
+                                              "aggregationSteps": [{"type": "COUNT"}]}))
+        check("READ lets the reader aggregate", rows.get("status") == "OK", detail=str(rows))
+        check_tool_refused("READ refuses bulk_save", reader.call("bulk_save", {
+            "projectName": PROJECT, "collectionName": "todos", "objects": [{"_id": "r1", "title": "no"}]}), "403-")
+        check_tool_refused("no script grant refuses save_procedure", reader.call("save_procedure", {
+            "projectName": PROJECT, "name": "sneaky", "script": "return 1;"}), "403-")
+        check_tool_refused("no global grant refuses create_project",
+                           reader.call("create_project", {"projectName": "mcp_forbidden"}), "403-")
+        check_tool_refused("a non-owner cannot drop the project",
+                           reader.call("drop_project", {"projectName": PROJECT}), "403-")
+        check_tool_refused("a hidden admin tool called by name is refused by the server",
+                           reader.call("create_user", {"username": "mcp_sneaky", "password": "Sneaky-pass-1"}),
+                           "403-")
+        check_tool_refused("the reader cannot upload into the project", reader.call("write_file", {
+            "projectName": PROJECT, "path": "/x.txt", "content": "x", "encoding": "utf8"}), "403-")
+    finally:
+        reader.close()
+    with Conn.authenticated(port=port) as conn:
+        check_status("nothing the reader tried was written", conn.send({
+            "type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "todos", "_id": "r1"}), "NOT_FOUND")
+        procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT}).get("procedures") or []
+        check("no procedure was saved by the reader", all(p.get("name") != "sneaky" for p in procedures))
+        projects = conn.send({"type": "LIST_PROJECTS"}).get("projects") or []
+        check("the forbidden project does not exist and the app still does",
+              "mcp_forbidden" not in str(projects) and PROJECT in str(projects), detail=str(projects))
+        check_status("the hidden-tool user was not created", conn.send({
+            "type": "LIST_USERS", "aggregationSteps": [{"type": "FILTER", "operator": {
+                "fieldOperatorType": "EQUALS", "field": "username", "value": "mcp_sneaky"}}]}), "NOT_FOUND")
+    runner = McpProcess(cwd, port, user=RUNNER, password=USER_PASSWORD, local_root=cwd)
+    try:
+        check_tool_ok("script RUN allows call_procedure", runner.call("call_procedure", {
+            "projectName": PROJECT, "procedureName": "listTodos"}))
+        check_tool_refused("script RUN refuses save_entrypoint", runner.call("save_entrypoint", {
+            "projectName": PROJECT, "name": "runnerRoute", "method": "GET", "path": "/runner",
+            "procedureName": "listTodos"}),
+                           "403-")
+    finally:
+        runner.close()
+
+
+def test_login_refused(cwd: str, port: int):
+    section("MCP: a refused login")
+    mcp = McpProcess(cwd, port, user=READER, password="Wrong-pass-123")
+    code = mcp.process.wait(timeout=REPLY_TIMEOUT_S)
+    stderr = mcp.stderr.read().decode("utf-8", "replace")
+    mcp.stdin.close()
+    check("stdout ends", mcp.lines.get(timeout=REPLY_TIMEOUT_S) is None)
+    check("a wrong password exits 3", code == 3, detail=f"exit {code}")
+    check("the refusal goes to stderr", "authentication refused" in stderr, detail=stderr[:200])
+    check("nothing is written to stdout", mcp.stdout_lines == [])
+
+
+def drop_what_the_cases_made(port: int):
+    with Conn.authenticated(port=port) as conn:
+        conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+        for user in (READER, RUNNER):
+            conn.send({"type": "DELETE_USER", "username": user})
+
+
+def test_mcp(port: int, http_port: int):
+    cwd = os.path.realpath(tempfile.mkdtemp(prefix="mpp-mcp-cwd-"))
+    try:
+        test_handshake_and_catalogue(cwd, port)
+        test_new_app_end_to_end(cwd, port, http_port)
+        test_permissions_are_the_servers(cwd, port)
+        test_login_refused(cwd, port)
+    finally:
+        drop_what_the_cases_made(port)
+        shutil.rmtree(cwd, ignore_errors=True)

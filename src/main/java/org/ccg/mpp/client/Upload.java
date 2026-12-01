@@ -16,9 +16,9 @@ public final class Upload {
     private final ClientOptions.Transfer transfer;
     private final PrintStream err;
 
-    public Upload(Connection connection, ClientOptions options, PrintStream err) {
+    public Upload(Connection connection, ClientOptions.Transfer transfer, PrintStream err) {
         this.connection = connection;
-        this.transfer = options.transfer();
+        this.transfer = transfer;
         this.err = err;
     }
 

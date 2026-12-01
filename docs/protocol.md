@@ -1931,7 +1931,7 @@ files](#project-files)) appears only for a caller who can read them: an admin, a
 ### Snapshots (`START_SNAPSHOT`, `READ_SNAPSHOT`, `RELEASE_SNAPSHOT`)
 
 A snapshot is a consistent view of a project that stays readable while writes go on. It's what
-[`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload) uses. Any client may send these, but the
+[`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp) uses. Any client may send these, but the
 [client libraries](../README.md#client-libraries) don't expose them.
 
 `START_SNAPSHOT` needs `READ` on the project and covers the collections the user can read (all of them, or those in

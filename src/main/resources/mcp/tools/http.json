@@ -1,0 +1,130 @@
+{
+  "area": "http",
+  "tools": [
+    {
+      "name": "save_entrypoint", "operation": "SAVE_ENTRYPOINT", "title": "Save an HTTP entrypoint",
+      "description": "Maps an HTTP method and route template on the server's HTTP port to a stored procedure (procedureName) or an inline one (procedure), run as this user. Needs script MANAGE.",
+      "reference": "mpp://protocol/save_entrypoint",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "method", "path"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string"},
+          "method": {"type": "string", "description": "GET, POST, PUT, PATCH, DELETE, OPTIONS or QUERY"},
+          "path": {"type": "string", "description": "A route template such as /orders/{id}; see mpp://protocol/route-templates"},
+          "procedureName": {"type": "string", "description": "An existing procedure; give this or procedure"},
+          "procedure": {"type": "object", "description": "An inline procedure {name, script, description, enabled} saved first; see mpp://protocol/what-the-procedure-gets"},
+          "timeoutMs": {"type": "integer"},
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer"}
+        }
+      }
+    },
+    {
+      "name": "delete_entrypoint", "operation": "DELETE_ENTRYPOINT", "title": "Delete an HTTP entrypoint",
+      "description": "Removes an entrypoint; its procedure stays. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_entrypoint",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_entrypoints", "operation": "LIST_ENTRYPOINTS", "title": "List HTTP entrypoints",
+      "description": "Lists a project's entrypoints. Needs READ on the project.",
+      "reference": "mpp://protocol/list_entrypoints",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "save_middleware", "operation": "SAVE_MIDDLEWARE", "title": "Save an HTTP middleware",
+      "description": "Runs a procedure before (INGRESS) or after (EGRESS) the entrypoints it matches, as this user. Needs script MANAGE.",
+      "reference": "mpp://protocol/save_middleware",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "phase"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string"},
+          "phase": {"type": "string", "enum": ["INGRESS", "EGRESS"]},
+          "order": {"type": "integer"},
+          "match": {"type": "object", "description": "{methods, pathPrefix, entrypoints, exclude}; missing matches every entrypoint"},
+          "procedureName": {"type": "string"},
+          "procedure": {"type": "object", "description": "An inline procedure {name, script, description, enabled}"},
+          "timeoutMs": {"type": "integer"},
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer"}
+        }
+      }
+    },
+    {
+      "name": "delete_middleware", "operation": "DELETE_MIDDLEWARE", "title": "Delete an HTTP middleware",
+      "description": "Removes a middleware; its procedure stays. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_middleware",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_middlewares", "operation": "LIST_MIDDLEWARES", "title": "List HTTP middlewares",
+      "description": "Lists a project's middlewares. Needs READ on the project.",
+      "reference": "mpp://protocol/list_middlewares",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "save_static_mount", "operation": "SAVE_STATIC_MOUNT", "title": "Save a static mount",
+      "description": "Serves a folder of the project's files over HTTP under a path prefix, for static sites and assets. Needs script MANAGE (and file READ for this user).",
+      "reference": "mpp://protocol/save_static_mount",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "pathPrefix", "folder"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string"},
+          "pathPrefix": {"type": "string", "description": "Literal URL prefix such as / or /assets"},
+          "folder": {"type": "string", "description": "A folder of the project's file tree, such as /public"},
+          "indexFile": {"type": "string", "description": "Served for a folder; index.html by default, empty turns it off"},
+          "fallbackFile": {"type": "string", "description": "Served for a missing path, such as index.html for a single-page app"},
+          "cacheControl": {"type": "string"},
+          "serveHidden": {"type": "boolean"},
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer"}
+        }
+      }
+    },
+    {
+      "name": "delete_static_mount", "operation": "DELETE_STATIC_MOUNT", "title": "Delete a static mount",
+      "description": "Stops serving a mount; the files stay. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_static_mount",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_static_mounts", "operation": "LIST_STATIC_MOUNTS", "title": "List static mounts",
+      "description": "Lists a project's static mounts. Needs READ on the project.",
+      "reference": "mpp://protocol/list_static_mounts",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}}
+      }
+    }
+  ]
+}

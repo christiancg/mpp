@@ -88,4 +88,16 @@ public final class LocalTrees {
     public static void deleteIfExists(Path file) throws IOException {
         Files.deleteIfExists(file);
     }
+
+    public static Path realPathOfNearestExisting(Path path) throws IOException {
+        final var absolute = path.toAbsolutePath().normalize();
+        var existing = absolute;
+        while (existing != null && !Files.exists(existing, LinkOption.NOFOLLOW_LINKS)) {
+            existing = existing.getParent();
+        }
+        if (existing == null) {
+            return absolute;
+        }
+        return existing.toRealPath().resolve(existing.relativize(absolute));
+    }
 }

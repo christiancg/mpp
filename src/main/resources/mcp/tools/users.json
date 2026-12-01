@@ -1,0 +1,84 @@
+{
+  "area": "users",
+  "tools": [
+    {
+      "name": "create_user", "operation": "CREATE_USER", "title": "Create a user",
+      "description": "Creates a user with a password and optional grants. Admin only.",
+      "reference": "mpp://protocol/create_user-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["username", "password"],
+        "properties": {
+          "username": {"type": "string"},
+          "password": {"type": "string", "description": "At least 8 characters"},
+          "admin": {"type": "boolean"},
+          "globalPermissions": {"type": "array", "items": {"type": "string"}, "description": "Such as [\"CREATE_PROJECT\"]"},
+          "projectPermissions": {"type": "object", "description": "{project: READ | READ_WRITE}"},
+          "collectionPermissions": {"type": "object", "description": "{\"project|collection\": READ | READ_WRITE}"},
+          "scriptPermissions": {"type": "object", "description": "{project: NONE | RUN | MANAGE}"}
+        }
+      }
+    },
+    {
+      "name": "delete_user", "operation": "DELETE_USER", "title": "Delete a user",
+      "description": "Deletes a user. Admin only.",
+      "reference": "mpp://protocol/delete_user-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["username"],
+        "properties": {"username": {"type": "string"}}
+      }
+    },
+    {
+      "name": "change_permissions", "operation": "CHANGE_PERMISSIONS", "title": "Change a user's grants",
+      "description": "Replaces a user's admin flag and grants. Admin only.",
+      "reference": "mpp://protocol/change_permissions-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["username"],
+        "properties": {
+          "username": {"type": "string"},
+          "admin": {"type": "boolean"},
+          "globalPermissions": {"type": "array", "items": {"type": "string"}},
+          "projectPermissions": {"type": "object"},
+          "collectionPermissions": {"type": "object"},
+          "scriptPermissions": {"type": "object"}
+        }
+      }
+    },
+    {
+      "name": "set_password", "operation": "SET_PASSWORD", "title": "Change a password",
+      "description": "Changes this user's own password (currentPassword required for non-admins), or anyone's as an admin. The session keeps working with the new password.",
+      "reference": "mpp://protocol/set_password",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["username", "newPassword"],
+        "properties": {
+          "username": {"type": "string"},
+          "currentPassword": {"type": "string"},
+          "newPassword": {"type": "string", "description": "At least 8 characters"}
+        }
+      }
+    },
+    {
+      "name": "set_project_owners", "operation": "SET_PROJECT_OWNERS", "title": "Set a project's owners",
+      "description": "Replaces the list of users who own a project. Admin only.",
+      "reference": "mpp://protocol/set_project_owners-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "owners"],
+        "properties": {"projectName": {"type": "string"}, "owners": {"type": "array", "items": {"type": "string"}}}
+      }
+    },
+    {
+      "name": "list_users", "operation": "LIST_USERS", "title": "List users",
+      "description": "Lists users and their grants, optionally through aggregation steps. Admin only.",
+      "reference": "mpp://protocol/list_users-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object",
+        "properties": {"aggregationSteps": {"type": "array", "items": {"type": "object"}}}
+      }
+    }
+  ]
+}

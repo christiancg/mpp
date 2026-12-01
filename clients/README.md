@@ -11,6 +11,9 @@ builder and is published to its language's registry.
 | Python (sync and asyncio) | [`python/`](python/README.md) | PyPI (`mpp-client`) |
 | .NET (C#, with LINQ) | [`dotnet/`](dotnet/README.md) | NuGet (`Mpp.Client`) |
 
+An AI assistant doesn't need a library: the server jar runs as a Model Context Protocol server with `--mcp` (see
+[connecting an AI assistant](../docs/mcp.md)).
+
 ## The shared contract
 
 [`protocol/`](protocol/README.md) is not a client. It holds the contract every client is tested against: the list of

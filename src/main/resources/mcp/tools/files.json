@@ -1,0 +1,101 @@
+{
+  "area": "files",
+  "tools": [
+    {
+      "name": "write_file", "operation": "WRITE_FILE", "title": "Write a project file",
+      "description": "Writes one file of the project's file tree from inline content (one request, so keep it small; use upload_file or upload_folder for local files). Needs READ_WRITE on the project.",
+      "reference": "mpp://protocol/write_file",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "path", "content"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "path": {"type": "string", "description": "A /-separated path such as /public/index.html"},
+          "content": {"type": "string", "description": "The bytes, encoded as encoding says"},
+          "encoding": {"type": "string", "enum": ["base64", "utf8"], "description": "base64 by default"},
+          "mode": {"type": "string", "enum": ["REPLACE", "CREATE", "APPEND"], "description": "REPLACE by default"},
+          "createParents": {"type": "boolean"},
+          "ifVersion": {"type": "string", "description": "Only write while the file is at this version; \"0\" means only if it doesn't exist"}
+        }
+      }
+    },
+    {
+      "name": "read_file", "operation": "READ_FILE", "title": "Read a project file",
+      "description": "Reads a window of a file (offset, length) as base64 or utf8. Needs READ on the project.",
+      "reference": "mpp://protocol/read_file",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "path"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "path": {"type": "string"},
+          "offset": {"type": "integer"},
+          "length": {"type": "integer"},
+          "encoding": {"type": "string", "enum": ["base64", "utf8"]}
+        }
+      }
+    },
+    {
+      "name": "stat_file", "operation": "STAT_FILE", "title": "Describe a project file",
+      "description": "Returns a file's or folder's kind, size and version. Needs READ on the project.",
+      "reference": "mpp://protocol/stat_file",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "path"],
+        "properties": {"projectName": {"type": "string"}, "path": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_files", "operation": "LIST_FILES", "title": "List project files",
+      "description": "Lists a folder of the project's file tree, a page at a time (limit, after). Needs READ on the project.",
+      "reference": "mpp://protocol/list_files",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "path": {"type": "string"},
+          "recursive": {"type": "boolean"},
+          "limit": {"type": "integer"},
+          "after": {"type": "string", "description": "The last path of the previous page"}
+        }
+      }
+    },
+    {
+      "name": "delete_file", "operation": "DELETE_FILE", "title": "Delete a project file",
+      "description": "Deletes a file, or a folder with recursive. Needs READ_WRITE on the project.",
+      "reference": "mpp://protocol/delete_file",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "path"],
+        "properties": {"projectName": {"type": "string"}, "path": {"type": "string"}, "recursive": {"type": "boolean"}}
+      }
+    },
+    {
+      "name": "move_file", "operation": "MOVE_FILE", "title": "Move a project file",
+      "description": "Moves or renames a file or folder in one step. Needs READ_WRITE on the project.",
+      "reference": "mpp://protocol/move_file",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "from", "to"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "from": {"type": "string"},
+          "to": {"type": "string"},
+          "overwrite": {"type": "boolean"},
+          "createParents": {"type": "boolean"}
+        }
+      }
+    },
+    {
+      "name": "make_directory", "operation": "MAKE_DIRECTORY", "title": "Create a project folder",
+      "description": "Creates a folder, with its parents when recursive. Needs READ_WRITE on the project.",
+      "reference": "mpp://protocol/make_directory",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "path"],
+        "properties": {"projectName": {"type": "string"}, "path": {"type": "string"}, "recursive": {"type": "boolean"}}
+      }
+    }
+  ]
+}
