@@ -1,9 +1,9 @@
 import type { Document } from "../document.js";
-import type { ListenEndedError, MppError } from "../errors/errors.js";
+import { ListenEndedError, type MppError } from "../errors/errors.js";
 import type { ListenHandler, Subscription } from "../subscription.js";
 import { isListenEnd } from "./frame-router.js";
 import type { RequestEncoder } from "./request-encoder.js";
-import { check, documents, raise, textOf } from "./response-decoder.js";
+import { check, documents, raiseAs, textOf } from "./response-decoder.js";
 import type { JsonObject } from "./values-codec.js";
 import type { WireConnection } from "./wire-connection.js";
 
@@ -206,7 +206,7 @@ export class ListenChannel {
         if (isListenEnd(frame)) {
             this.#registrations.delete(listenId);
             registration.subscription.markEnded();
-            await registration.ended(raise(frame));
+            await registration.ended(raiseAs(frame, ListenEndedError));
             await this.#release();
             return;
         }

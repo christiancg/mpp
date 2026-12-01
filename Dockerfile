@@ -19,7 +19,7 @@ RUN jlink \
         --compress=zip-9 \
         --output /jre
 
-FROM alpine:3.21
+FROM alpine:3.24
 
 ARG PORT=8989
 ENV PORT=${PORT}
