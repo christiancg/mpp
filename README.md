@@ -168,7 +168,7 @@ certificate, only for the dev self-signed one).
   directory). See [docs/mcp.md](docs/mcp.md) for connecting each assistant:
 
   ```bash
-  claude mcp add --transport stdio --env MPP_PASSWORD="$MPP_PASSWORD" mpp -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
+  claude mcp add --transport stdio mpp --env MPP_PASSWORD="$MPP_PASSWORD" -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
   ```
 
 Exit codes are `0` for success, `1` when a request failed, `2` for a usage error and `3` when the server can't be

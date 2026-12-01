@@ -75,8 +75,10 @@ the process list and end up stored in the host's configuration.
 Register the server once with `claude mcp add`:
 
 ```bash
-claude mcp add --transport stdio --scope user --env MPP_PASSWORD="$MPP_PASSWORD" mpp -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
+claude mcp add --transport stdio --scope user mpp --env MPP_PASSWORD="$MPP_PASSWORD" -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
 ```
+
+Put the server's name before `--env`: `--env` takes several values, so a name after it is read as one more variable.
 
 `--scope` decides where the registration lives:
 
