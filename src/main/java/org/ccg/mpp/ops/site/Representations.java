@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Locale;
 import org.ccg.mpp.data.FileEntry;
 import org.ccg.mpp.data.ProjectFilePath;
-import org.ccg.mpp.fs.ProjectFileStore;
 
 public final class Representations {
     private static final String QUALITY = "q=";
@@ -21,15 +20,20 @@ public final class Representations {
     public record Representation(ProjectFilePath path, FileEntry entry, String contentEncoding) {
     }
 
-    public static Representation select(String acceptEncoding, ProjectFileStore store, String projectName,
-            ProjectFilePath file, FileEntry entry) throws IOException {
+    @FunctionalInterface
+    public interface Lookup {
+        FileEntry stat(ProjectFilePath path) throws IOException;
+    }
+
+    public static Representation select(String acceptEncoding, Lookup lookup, ProjectFilePath file, FileEntry entry)
+            throws IOException {
         if (acceptEncoding != null && !file.isRoot()) {
             for (final var encoding : PREFERRED) {
                 if (!accepts(acceptEncoding, encoding.token())) {
                     continue;
                 }
                 final var sibling = file.parent().child(file.name() + encoding.suffix());
-                final var siblingEntry = store.stat(projectName, sibling);
+                final var siblingEntry = lookup.stat(sibling);
                 if (siblingEntry != null && !siblingEntry.isDirectory()) {
                     return new Representation(sibling, siblingEntry, encoding.token());
                 }

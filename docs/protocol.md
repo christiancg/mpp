@@ -1541,7 +1541,8 @@ Answers `OK` whether or not the mount existed. Only its definer, an owner or an 
 }
 ```
 Needs `READ` on the project. `url` is the path to request on `httpPort`; `indexFile` is `null` when it's turned off. A
-disabled mount also carries `disabledReason`.
+disabled mount also carries `disabledReason`. A dump keeps a mount's `enabled`, so one disabled because its definer lost
+`READ` is restored disabled, by the restoring user and without the reason.
 
 ### `CLOSE_CONNECTION`
 ```json
@@ -1621,8 +1622,8 @@ that carries a request body (IETF draft "The HTTP QUERY Method"), for searches w
 body reaches the procedure as `args.body` like a `POST`'s, and declaring a route `QUERY` documents that it changes
 nothing. The server can't enforce that, so a `QUERY` procedure should only read. `HEAD` isn't routed to an entrypoint,
 because answering it would run the procedure for its side effects and then drop the body; it is served by
-[static mounts](#static-mounts) only. A path that only other methods serve answers `405` with an `Allow` header listing
-them.
+[static mounts](#static-mounts) only, and never on a path a `GET` entrypoint serves, where a mount would answer
+something the `GET` doesn't. A path that only other methods serve answers `405` with an `Allow` header listing them.
 
 ### Route templates
 
@@ -1744,7 +1745,8 @@ X-Content-Type-Options: nosniff
 
 - **Routing.** An entrypoint that matches the method and path always wins. Otherwise a `GET` or `HEAD` goes to the
   mount with the longest `pathPrefix` covering the path, and the rest of the path, after the prefix, names a file inside
-  its `folder`. Any other request keeps the entrypoint table's answer (`404`, or `405` with `Allow`).
+  its `folder`. Any other request keeps the entrypoint table's answer (`404`, or `405` with `Allow`), and so does a
+  `HEAD` on a path a `GET` entrypoint serves, so `HEAD` never disagrees with `GET`.
 - **Paths.** Segments are split on `/` before they're percent-decoded, so a `%2F` inside a segment, a `..`, a name the
   file grammar refuses or a path leaving `folder` answers `404`. So does a segment starting with `.` unless the mount
   has `serveHidden`.
@@ -1765,6 +1767,8 @@ X-Content-Type-Options: nosniff
 - **Streaming.** A file is sent in 256 KB windows, each read at the version the response started with. A file replaced,
   moved or deleted while it is being sent cuts the connection short of `Content-Length`, so a client sees a failed
   download, never a mix of two versions.
+- **Busy.** A request that waits longer than `transactionLockTimeoutMs` for a project operation such as `DROP_PROJECT`,
+  or longer than `httpReadTimeoutMs` for a file write, answers `503` with `Retry-After`.
 - **Hosts.** With `httpHostProjects` (see [operations.md](operations.md#http-entrypoints)), a request whose `Host`
   header names a mapped host is routed inside that project from the root: `GET /app.js` with `Host: shop.example.com`
   is `GET /shop/app.js` for every other host. The host is compared case-insensitively, without its port or a trailing

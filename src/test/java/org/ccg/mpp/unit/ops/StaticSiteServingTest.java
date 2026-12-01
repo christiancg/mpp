@@ -10,12 +10,19 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
+import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.auth.PermissionLevel;
+import org.ccg.mpp.fs.ManifestLockHolder;
+import org.ccg.mpp.fs.ProjectFileStore;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.test.ProjectFilesFixture;
@@ -167,7 +174,10 @@ public class StaticSiteServingTest {
         StaticSiteFixture.expose("api", "GET", "/app.js", "return 'from the entrypoint';");
         StaticSiteFixture.expose("orders", "POST", "/orders", "return 'posted';");
         assertEquals("from the entrypoint", call("GET " + BASE + "/app.js").text());
-        assertEquals(200, call("HEAD " + BASE + "/app.js").status());
+        final var head = call("HEAD " + BASE + "/app.js");
+        assertEquals(405, head.status());
+        assertEquals("GET", head.header("Allow"));
+        assertEquals(200, call("HEAD " + BASE + "/index.html").status());
         assertEquals(404, call("GET " + BASE + "/orders").status());
         final var put = call("PUT " + BASE + "/orders");
         assertEquals(405, put.status());
@@ -213,5 +223,50 @@ public class StaticSiteServingTest {
         } finally {
             StaticSiteFixture.grantReader(PermissionLevel.READ);
         }
+    }
+
+    @Test
+    public void test_a_project_held_exclusively_answers_503_with_retry_after() throws Exception {
+        final var locks = IocContainer.get(ResourceLocking.class);
+        final var timeout = configuration.getTransactionLockTimeoutMs();
+        final var held = new CountDownLatch(1);
+        final var release = new CountDownLatch(1);
+        final var holder = Thread.ofVirtual().start(() -> {
+            try {
+                if (locks.tryLockProjectExclusive(PROJECT, 5000)) {
+                    held.countDown();
+                    release.await();
+                    locks.releaseProjectExclusive(PROJECT);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", 50L);
+        try {
+            assertTrue(held.await(5, TimeUnit.SECONDS));
+            final var busy = call("GET " + BASE + "/index.html");
+            assertEquals(503, busy.status());
+            assertEquals(String.valueOf(Globals.HTTP_RETRY_AFTER_SECONDS), busy.header("Retry-After"));
+        } finally {
+            TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", timeout);
+            release.countDown();
+            holder.join();
+        }
+        assertEquals("<h1>home</h1>", call("GET " + BASE + "/index.html").text());
+    }
+
+    @Test
+    public void test_files_a_writer_holds_past_the_read_timeout_answer_503() throws Exception {
+        final var timeout = configuration.longValue(ConfigKey.HTTP_READ_TIMEOUT_MS);
+        configuration.override(ConfigKey.HTTP_READ_TIMEOUT_MS, "50");
+        try (var _ = ManifestLockHolder.hold(IocContainer.get(ProjectFileStore.class), PROJECT)) {
+            final var busy = call("GET " + BASE + "/index.html");
+            assertEquals(503, busy.status());
+            assertEquals(String.valueOf(Globals.HTTP_RETRY_AFTER_SECONDS), busy.header("Retry-After"));
+        } finally {
+            configuration.override(ConfigKey.HTTP_READ_TIMEOUT_MS, String.valueOf(timeout));
+        }
+        assertEquals("<h1>home</h1>", call("GET " + BASE + "/index.html").text());
     }
 }

@@ -71,11 +71,15 @@ public class ProjectFileStore {
     }
 
     public FileEntry stat(String projectName, ProjectFilePath path) throws IOException {
+        return stat(projectName, path, ManifestLocks.UNBOUNDED);
+    }
+
+    public FileEntry stat(String projectName, ProjectFilePath path, long waitMillis) throws IOException {
         if (path.isRoot()) {
             return FileEntry.directory(0L);
         }
-        final var manifest = manifest(projectName, ManifestLocks.UNBOUNDED);
-        final var lock = ManifestLocks.read(manifest, projectName, ManifestLocks.UNBOUNDED);
+        final var manifest = manifest(projectName, waitMillis);
+        final var lock = ManifestLocks.read(manifest, projectName, waitMillis);
         try {
             return manifest.get(path);
         } finally {
