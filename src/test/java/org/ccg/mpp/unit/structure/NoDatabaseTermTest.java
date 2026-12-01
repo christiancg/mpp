@@ -145,6 +145,6 @@ public class NoDatabaseTermTest {
         assertFalse(scanned("clients/python/.mypy_cache/cache.json"));
         assertFalse(scanned("clients/java/.flattened-pom.xml"));
         assertFalse(scanned(SELF));
-        assertFalse(scanned(ALLOWANCE.toString()));
+        assertFalse(scanned("config/database-term-allowlist.txt"));
     }
 }

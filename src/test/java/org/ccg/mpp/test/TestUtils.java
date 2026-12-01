@@ -99,6 +99,10 @@ public class TestUtils {
         clearBoundedCache(adminCache, "procedures");
         clearBoundedCache(adminCache, "triggers");
         clearBoundedCache(adminCache, "schedules");
+        final var http = adminCache.http();
+        for (final var definitions : List.of(http.entrypoints(), http.middlewares(), http.mounts())) {
+            TestUtils.getPrivateField(definitions, "values", BoundedLruCache.class).clear();
+        }
         TestUtils.getPrivateField(adminCache, "metadataMisses", PartitionedMissCache.class).clear();
         PendingIndexWrites pendingIndexWrites = IocContainer.get(PendingIndexWrites.class);
         TestUtils.setPrivateField(pendingIndexWrites, "pending", new ConcurrentHashMap<>());
