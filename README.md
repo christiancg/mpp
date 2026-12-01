@@ -1,6 +1,6 @@
-# MPP — Micro Project Engine
+# MPP — Micro Project Platform
 
-MPP (Micro Project Engine) hosts small projects: each project holds collections of JSON documents, with the indexes,
+MPP (Micro Project Platform) hosts small projects: each project holds collections of JSON documents, with the indexes,
 schemas, scripts, triggers and schedules that go with them, all on a non-relational storage engine written completely
 in Java. Its main focus is to be lightweight, small, fast and easy to start.
 Raw speed (measured in IOPS) is not paramount.
