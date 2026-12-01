@@ -93,7 +93,9 @@ describe("filters and operations", () => {
     test("refuse what the server would", () => {
         expect(() => and()).toThrow(/AND needs at least one operand/);
         expect(() => distance("f", GeoPoint.of(0, 0), GeoDistanceComparator.EQUALS, -1)).toThrow(RangeError);
-        expect(() => distance("f", { lat: 0, lng: 0 } as GeoPoint, GeoDistanceComparator.EQUALS, 1)).toThrow(TypeError);
+        expect(() => distance("f", { lat: 0, lng: 0 } as unknown as GeoPoint, GeoDistanceComparator.EQUALS, 1)).toThrow(
+            TypeError,
+        );
         expect(() => within("f", GeoPoint.of(0, 0), GeoPoint.of(1, 1))).toThrow(/at least 3 points/);
         expect(() => nearest("f", Vector.of(1), 0)).toThrow(RangeError);
         expect(() => nearest("f", [1] as unknown as Vector, 1)).toThrow(TypeError);

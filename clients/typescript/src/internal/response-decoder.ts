@@ -67,11 +67,17 @@ function errorClassOf(code: string | undefined, status: Status | undefined): Err
 }
 
 export function raise(frame: JsonObject): MppError {
+    return raiseAs(frame, errorClassOf(textOf(frame.errorCode), statusOf(frame)));
+}
+
+export function raiseAs<T extends MppError>(
+    frame: JsonObject,
+    ErrorType: new (message: string, options: MppErrorOptions) => T,
+): T {
     const code = textOf(frame.errorCode);
     const status = statusOf(frame);
     const message = textOf(frame.message) ?? errorCodeDetails(code)?.message ?? "request failed";
     const text = code === undefined ? message : `${message} (${code})`;
-    const ErrorType = errorClassOf(code, status);
     return new ErrorType(text, { code, status, operation: textOf(frame.type) });
 }
 
