@@ -18,8 +18,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentSkipListMap;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.locks.LockSupport;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
 import org.ccg.mpp.bckg_ops.BackgroundLanes;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
@@ -56,6 +58,10 @@ import org.ccg.mpp.utils.ReflectionUtils;
 import org.mockito.Mockito;
 
 public class TestUtils {
+
+    private static final long DELETE_DEADLINE_MS = 5000;
+    private static final long DELETE_RETRY_MS = 50;
+
     public static void standardInitialSetup() throws NoSuchFieldException, IllegalAccessException, IOException {
         final var config = Configuration.getInstance();
         setPrivateField(config, "filePath", TestGlobals.PATH);
@@ -121,16 +127,30 @@ public class TestUtils {
         TestUtils.getPrivateField(adminCache, fieldName, BoundedLruCache.class).clear();
     }
 
-    private static void deleteDir(File file) {
-        File[] contents = file.listFiles();
+    private static void deleteDir(File root) {
+        final long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(DELETE_DEADLINE_MS);
+        var left = undeletedLeaves(root);
+        while (!left.isEmpty()) {
+            if (System.nanoTime() - deadline > 0) {
+                throw new IllegalStateException("The test teardown could not delete " + left);
+            }
+            LockSupport.parkNanos(TimeUnit.MILLISECONDS.toNanos(DELETE_RETRY_MS));
+            left = undeletedLeaves(root);
+        }
+    }
+
+    private static List<File> undeletedLeaves(File file) {
+        final List<File> left = new ArrayList<>();
+        final File[] contents = file.listFiles();
         if (contents != null) {
-            for (File f : contents) {
-                deleteDir(f);
+            for (final File child : contents) {
+                left.addAll(undeletedLeaves(child));
             }
         }
-        if (!file.delete()) {
-            file.deleteOnExit();
+        if (left.isEmpty() && !file.delete() && file.exists()) {
+            left.add(file);
         }
+        return left;
     }
 
     public static void createTestProjectAndCollection() throws IOException, InterruptedException {
