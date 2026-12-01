@@ -47,6 +47,7 @@ public class ManifestLocksTest {
             assertThrows(ProjectFilesBusyException.class, replica::describe);
             assertThrows(ProjectFilesBusyException.class,
                     () -> store.read(PROJECT, ProjectFilePath.parse("/f"), 0, 1, 50L));
+            assertThrows(ProjectFilesBusyException.class, () -> store.stat(PROJECT, ProjectFilePath.parse("/f"), 50L));
             assertThrows(ProjectFilesBusyException.class, () -> store.collectTombstones(PROJECT, 1L, 50L));
         }
         assertTrue(store.replica(PROJECT, 50L).applyFile("/f", 1L, bytes("x")));

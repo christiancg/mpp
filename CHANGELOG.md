@@ -28,9 +28,10 @@ Protocol version 2, storage format version 2: both moved.
   project's files on the HTTP port under a path prefix, with `ETag` and `Last-Modified` revalidation (`304`), single
   byte ranges (`206`, `416`), precompressed `.br` and `.gz` siblings, `HEAD`, an index file, a fallback file for
   single-page apps, a `Cache-Control` per mount and a `308` to a folder's slash. An entrypoint matching the same path
-  wins. A file is streamed in 256 KB windows at one version, and a change mid-stream cuts the connection rather than
-  mixing versions. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
-  written by `--dump`. Error codes `400-53`, `400-54`, `409-24`, `500-44` and `500-45`; config key
+  wins, and a `HEAD` on a `GET` entrypoint's path answers `405` rather than the mount. A file is streamed in 256 KB
+  windows at one version, a change mid-stream cuts the connection rather than mixing versions, and files that stay busy
+  answer `503`. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
+  written by `--dump`, a revoked one restoring disabled. Error codes `400-53`, `400-54`, `409-24`, `500-44` and `500-45`; config key
   `maxStaticMountsPerProject` (see [docs/files.md](docs/files.md#static-sites)).
 - Config key `httpHostProjects` maps host names to projects, which the HTTP port then serves from the root path,
   entrypoints and static mounts alike.

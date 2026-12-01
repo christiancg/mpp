@@ -16,7 +16,9 @@ public final class HttpSiteDispatcher {
     private static final Cache cache = IocContainer.get(Cache.class);
     private static final EntrypointRouter router = IocContainer.get(EntrypointRouter.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
-    private static final Set<String> MOUNT_METHODS = Set.of("GET", "HEAD");
+    private static final String GET = "GET";
+    private static final String HEAD = "HEAD";
+    private static final Set<String> MOUNT_METHODS = Set.of(GET, HEAD);
     private static final int ROUTE_ATTEMPTS = 2;
 
     private HttpSiteDispatcher() {
@@ -35,7 +37,7 @@ public final class HttpSiteDispatcher {
         for (var attempt = 0; attempt < ROUTE_ATTEMPTS; attempt++) {
             final var match = router.table(site.projectName()).match(request.head().method(), site.segments());
             if (!(match instanceof RouteMatch.Found found)) {
-                return mountedOr(request, site, unrouted(match));
+                return mountedOr(request, site, match);
             }
             final var current = cache.getEntrypoint(site.projectName(), found.definition().getName());
             if (current != null && current.getVersion() == found.definition().getVersion()) {
@@ -46,12 +48,17 @@ public final class HttpSiteDispatcher {
         return noRoute();
     }
 
-    private static HttpResponse mountedOr(HttpRequest request, SiteResolver.Site site, HttpResponse unrouted) {
-        if (!MOUNT_METHODS.contains(request.head().method())) {
-            return unrouted;
+    private static HttpResponse mountedOr(HttpRequest request, SiteResolver.Site site, RouteMatch match) {
+        final var method = request.head().method();
+        if (!MOUNT_METHODS.contains(method) || HEAD.equals(method) && servesGet(match)) {
+            return unrouted(match);
         }
         final var mounted = mountTable.match(site.projectName(), site.segments());
-        return mounted == null ? unrouted : StaticFileServer.serve(request, site, mounted);
+        return mounted == null ? unrouted(match) : StaticFileServer.serve(request, site, mounted);
+    }
+
+    private static boolean servesGet(RouteMatch match) {
+        return match instanceof RouteMatch.MethodNotAllowed(var allowed) && allowed.contains(GET);
     }
 
     private static HttpResponse unrouted(RouteMatch match) {

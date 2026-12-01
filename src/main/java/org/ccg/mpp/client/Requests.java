@@ -187,12 +187,9 @@ public final class Requests {
     public static JsonObject saveStaticMountFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_STATIC_MOUNT", project);
         copy(listed, request, NAME, "pathPrefix", "folder", INDEX_FILE, "fallbackFile", "cacheControl", "serveHidden",
-                "description");
+                "description", "enabled");
         if (listed.has(INDEX_FILE) && listed.get(INDEX_FILE).isJsonNull()) {
             request.add(INDEX_FILE, new JsonString(""));
-        }
-        if (!listed.has("disabledReason")) {
-            copy(listed, request, "enabled");
         }
         return request;
     }

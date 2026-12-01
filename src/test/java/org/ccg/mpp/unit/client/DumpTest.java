@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.GZIPInputStream;
@@ -174,7 +175,7 @@ public class DumpTest {
     }
 
     @Test
-    public void test_mounts_restore_without_server_fields_and_keep_a_disabled_index() throws IOException {
+    public void test_mounts_restore_without_server_fields_and_a_revoked_one_stays_off() throws IOException {
         dump();
 
         final var mounts = emitted().stream()
@@ -185,7 +186,7 @@ public class DumpTest {
                 + "\"enabled\":true}", eJson.toJson(mounts.getFirst()));
         assertEquals("{\"type\":\"SAVE_STATIC_MOUNT\",\"projectName\":\"shop\",\"name\":\"downloads\","
                 + "\"pathPrefix\":\"/dl\",\"folder\":\"/files\",\"cacheControl\":\"max-age=60\","
-                + "\"serveHidden\":true,\"indexFile\":\"\"}", eJson.toJson(mounts.get(1)));
+                + "\"serveHidden\":true,\"enabled\":false,\"indexFile\":\"\"}", eJson.toJson(mounts.get(1)));
     }
 
     @Test
@@ -289,13 +290,12 @@ public class DumpTest {
         assertEquals(ClientException.OK, runDump("--projects", "shop"));
 
         final var types = emittedTypes();
-        assertFalse(types.contains("SAVE_PROCEDURE"));
-        assertFalse(types.contains("SAVE_TRIGGER"));
-        assertFalse(types.contains("SAVE_ENTRYPOINT"));
-        assertTrue(types.contains("SAVE_SCHEDULE"));
-        assertTrue(types.contains("SAVE_SCHEMA"));
-        assertTrue(server.types().stream().noneMatch("LIST_TRIGGERS"::equals));
-        assertTrue(server.types().stream().noneMatch("LIST_ENTRYPOINTS"::equals));
+        assertTrue(Collections.disjoint(types,
+                List.of("SAVE_PROCEDURE", "SAVE_TRIGGER", "SAVE_ENTRYPOINT", "SAVE_MIDDLEWARE")));
+        assertTrue(types.containsAll(List.of("SAVE_SCHEDULE", "SAVE_SCHEMA")));
+        assertEquals(2, types.stream().filter("SAVE_STATIC_MOUNT"::equals).count());
+        assertTrue(
+                Collections.disjoint(server.types(), List.of("LIST_TRIGGERS", "LIST_ENTRYPOINTS", "LIST_MIDDLEWARES")));
         assertTrue(errors().contains("note: entrypoints and middlewares of shop were not dumped"), errors());
     }
 

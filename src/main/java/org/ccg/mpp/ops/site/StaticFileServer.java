@@ -4,13 +4,17 @@ import java.io.IOException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.HybridClock;
+import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
+import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.FileEntry;
 import org.ccg.mpp.data.ProjectFilePath;
 import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.ex.InvalidFilePathException;
+import org.ccg.mpp.ex.ProjectFilesBusyException;
 import org.ccg.mpp.fs.ProjectFileStore;
 import org.ccg.mpp.http.HttpRequest;
 import org.ccg.mpp.http.HttpResponse;
@@ -18,9 +22,12 @@ import org.ccg.mpp.http.MediaTypes;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.DefinerAuthority;
+import org.ccg.mpp.ops.OperationLocks;
 
 public final class StaticFileServer {
     private static final ProjectFileStore store = IocContainer.get(ProjectFileStore.class);
+    private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
+    private static final Cache cache = IocContainer.get(Cache.class);
     private static final Configuration configuration = Configuration.getInstance();
     private static final Logger logger = Logger.logFor(StaticFileServer.class);
     private static final String SEPARATOR = "/";
@@ -30,11 +37,19 @@ public final class StaticFileServer {
     private static final int NOT_MODIFIED = 304;
     private static final int PARTIAL_CONTENT = 206;
     private static final int RANGE_NOT_SATISFIABLE = 416;
+    private static final int UNAVAILABLE = 503;
 
     private StaticFileServer() {
     }
 
     private record Located(ProjectFilePath path, FileEntry entry) {
+    }
+
+    private record Lookup(String projectName, long waitMillis) implements Representations.Lookup {
+        @Override
+        public FileEntry stat(ProjectFilePath path) throws IOException {
+            return store.stat(projectName, path, waitMillis);
+        }
     }
 
     public static HttpResponse serve(HttpRequest request, SiteResolver.Site site, StaticMountMatch match) {
@@ -46,38 +61,53 @@ public final class StaticFileServer {
             return notFound();
         }
         try {
-            return serveMounted(request, site, match);
+            if (!locks.tryLockProjectShared(projectName, OperationLocks.lockBudgetMillis(false))) {
+                return busy();
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return busy();
+        }
+        try {
+            if (cache.getAdminProjectEntry(projectName) == null) {
+                return notFound();
+            }
+            return serveMounted(request, site, match,
+                    new Lookup(projectName, configuration.longValue(ConfigKey.HTTP_READ_TIMEOUT_MS)));
+        } catch (ProjectFilesBusyException e) {
+            return busy();
         } catch (IOException e) {
             logger.warning("Static mount '" + mount.getName() + "' in project '" + projectName + "' could not serve "
                     + site.path() + ": " + e.getMessage());
             return HttpResponse.error(500, "Internal Server Error");
+        } finally {
+            locks.releaseProjectShared(projectName);
         }
     }
 
-    private static HttpResponse serveMounted(HttpRequest request, SiteResolver.Site site, StaticMountMatch match)
-            throws IOException {
+    private static HttpResponse serveMounted(HttpRequest request, SiteResolver.Site site, StaticMountMatch match,
+            Lookup lookup) throws IOException {
         final var serving = match.mount().getServing();
         final var target = targetOf(serving, match.remainder());
         if (target == null) {
             return notFound();
         }
-        final var projectName = site.projectName();
-        final var entry = store.stat(projectName, target);
+        final var entry = lookup.stat(target);
         if (entry != null && entry.isDirectory()) {
             if (!site.trailingSlash()) {
                 return redirectWithSlash(request);
             }
             final var index = serving.indexFile() == null ? null : childFile(target, serving.indexFile());
-            final var indexEntry = index == null ? null : store.stat(projectName, index);
+            final var indexEntry = index == null ? null : lookup.stat(index);
             return indexEntry == null || indexEntry.isDirectory()
                     ? notFound()
-                    : file(request, match.mount(), projectName, new Located(index, indexEntry));
+                    : file(request, match.mount(), lookup, new Located(index, indexEntry));
         }
         if (entry != null) {
-            return file(request, match.mount(), projectName, new Located(target, entry));
+            return file(request, match.mount(), lookup, new Located(target, entry));
         }
-        final var fallback = fallbackOf(serving, projectName);
-        return fallback == null ? notFound() : file(request, match.mount(), projectName, fallback);
+        final var fallback = fallbackOf(serving, lookup);
+        return fallback == null ? notFound() : file(request, match.mount(), lookup, fallback);
     }
 
     static ProjectFilePath targetOf(StaticMountDefinition.Serving serving, List<String> remainder) {
@@ -106,7 +136,7 @@ public final class StaticFileServer {
         }
     }
 
-    private static Located fallbackOf(StaticMountDefinition.Serving serving, String projectName) throws IOException {
+    private static Located fallbackOf(StaticMountDefinition.Serving serving, Lookup lookup) throws IOException {
         if (serving.fallbackFile() == null) {
             return null;
         }
@@ -116,7 +146,7 @@ public final class StaticFileServer {
         } catch (InvalidFilePathException unreachable) {
             return null;
         }
-        final var entry = fallback == null ? null : store.stat(projectName, fallback);
+        final var entry = fallback == null ? null : lookup.stat(fallback);
         return entry == null || entry.isDirectory() ? null : new Located(fallback, entry);
     }
 
@@ -126,10 +156,11 @@ public final class StaticFileServer {
         return new HttpResponse(PERMANENT_REDIRECT, Map.of("Location", location), null, false);
     }
 
-    private static HttpResponse file(HttpRequest request, StaticMountDefinition mount, String projectName,
-            Located located) throws IOException {
+    private static HttpResponse file(HttpRequest request, StaticMountDefinition mount, Lookup lookup, Located located)
+            throws IOException {
         final var head = request.head();
-        final var chosen = Representations.select(head.header("Accept-Encoding"), store, projectName, located.path(),
+        final var projectName = lookup.projectName();
+        final var chosen = Representations.select(head.header("Accept-Encoding"), lookup, located.path(),
                 located.entry());
         final var entry = chosen.entry();
         final var etag = "\"" + entry.version() + "\"";
@@ -149,7 +180,7 @@ public final class StaticFileServer {
             return new HttpResponse(NOT_MODIFIED, headers, null, false);
         }
         final var size = entry.size();
-        final var waitMillis = configuration.longValue(ConfigKey.HTTP_READ_TIMEOUT_MS);
+        final var waitMillis = lookup.waitMillis();
         return switch (ByteRanges.parse(head.header("Range"), head.header("If-Range"), etag, size)) {
             case ByteRanges.Whole ignored -> HttpResponse.streamed(200, headers, new ProjectFileBody(store, projectName,
                     chosen.path(), entry.version(), new ProjectFileBody.Window(0, size), waitMillis));
@@ -168,5 +199,10 @@ public final class StaticFileServer {
 
     private static HttpResponse notFound() {
         return HttpResponse.error(404, NOT_FOUND);
+    }
+
+    private static HttpResponse busy() {
+        return HttpResponse.error(UNAVAILABLE, "The project's files are busy, retry shortly").withHeader("Retry-After",
+                String.valueOf(Globals.HTTP_RETRY_AFTER_SECONDS));
     }
 }

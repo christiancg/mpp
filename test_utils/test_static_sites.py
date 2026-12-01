@@ -1,7 +1,9 @@
 import base64
 import hashlib
+import json
 import os
 import struct
+import subprocess
 import sys
 import tempfile
 import zlib
@@ -17,6 +19,7 @@ ADMIN_USERNAME = "admin"
 PROJECT = "ss_site_project"
 TEAM = "ss_team_project"
 USER_PASSWORD = "password123"
+CLIENT_TIMEOUT_S = 120
 DEFINER = "ss_mount_definer"
 SITE_HOST = "site.example.test"
 TEAM_HOST = "team.example.test"
@@ -320,6 +323,10 @@ def test_entrypoint_wins(conn: Conn):
     reply = request("POST", f"{BASE}/api/hello")
     check("another method keeps the entrypoint table's 405", reply.status == 405
           and reply.headers.get("allow") == "GET", f"got {reply.status} {reply.headers}")
+    head, rest = first_response_of(f"HEAD {BASE}/api/hello", f"GET {BASE}/empty.txt")
+    check("HEAD on the GET entrypoint's path is that 405 too, not the mount's fallback",
+          head.startswith("HTTP/1.1 405") and header_of(head, "Allow") == "GET"
+          and rest.startswith(b"HTTP/1.1 200"), f"got {head!r}")
 
 
 def test_binary_entrypoint_bodies(conn: Conn):
@@ -401,6 +408,29 @@ def test_host_mapping():
     check("the other mapped project's disabled mount stays 404", reply.status == 404, f"got {reply.status}")
 
 
+def jar_client(*args, stdin: bytes = b"") -> subprocess.CompletedProcess:
+    command = ["java", "-jar", bu.JAR_PATH, *args, "--port", str(PORT), "--user", ADMIN_USERNAME,
+               "--password", bu.PASSWORD]
+    return subprocess.run(command, check=False, input=stdin, capture_output=True, timeout=CLIENT_TIMEOUT_S)
+
+
+def test_a_restored_revoked_mount_stays_disabled(admin: Conn):
+    section("A dump and restore keeps a revoked mount disabled")
+    dumped = jar_client("--dump", "--projects", TEAM, "--no-files")
+    check("--dump exits 0", dumped.returncode == 0, dumped.stderr.decode())
+    saves = [line for line in map(json.loads, dumped.stdout.decode().splitlines())
+             if line.get("type") == "SAVE_STATIC_MOUNT" and line.get("name") == "team"]
+    check("the revoked mount is dumped with enabled false", len(saves) == 1 and saves[0].get("enabled") is False,
+          f"got {saves}")
+    restored = jar_client("--restore", stdin=dumped.stdout)
+    check("--restore exits 0", restored.returncode == 0, restored.stderr.decode())
+    stored = admin.mount("team", TEAM)
+    check("the restored mount is disabled, by its saver rather than a revocation",
+          stored.get("enabled") is False and stored.get("disabledReason") is None
+          and stored.get("definer") == ADMIN_USERNAME, f"got {stored}")
+    check("and still answers 404", request("GET", f"/{TEAM}/team/").status == 404, "")
+
+
 def test_delete_stops_serving(conn: Conn):
     section("DELETE_STATIC_MOUNT stops serving")
     check_status("delete the raw mount", conn.delete_mount("raw"), "OK")
@@ -443,6 +473,7 @@ def main():
             test_entrypoint_wins(conn)
             test_binary_entrypoint_bodies(conn)
             test_definer_losing_read(conn)
+            test_a_restored_revoked_mount_stays_disabled(conn)
 
         proc = restart(proc, work_dir, log_path, httpHostProjects=f"{SITE_HOST}={PROJECT},{TEAM_HOST}={TEAM}")
         test_host_mapping()
