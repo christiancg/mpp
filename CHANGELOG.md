@@ -12,6 +12,40 @@ storage format means a dump and restore, never just a jar swap. The client libra
 
 Protocol version 2, storage format version 2: both moved.
 
+### Added
+
+- Scripts can read and write their project's files: a Node-shaped `fs` module (`fs`, `node:fs`, and `fs/promises`)
+  with `readFileSync`, `writeFileSync`, `appendFileSync`, `existsSync`, `statSync`, `lstatSync`, `readdirSync`,
+  `mkdirSync`, `rmSync`, `rmdirSync`, `unlinkSync`, `renameSync`, `copyFileSync` and `accessSync`, each also as a
+  promise and a callback. Every call is the same request a client sends, as the user the script runs as, so grants,
+  quotas, versions and replication apply; failures are Node-style errors (`ENOENT`, `EEXIST`, `EACCES`, ...). `/` is
+  the project root, big reads are windowed and charged to `scriptMaxMemoryBytes`, and big writes go up in chunks to a
+  hidden sibling that is moved into place. Before-write hooks and pipeline scripts have no `fs`, and writes inside
+  `db.transaction` throw `EPERM` (see [docs/simplejs.md](docs/simplejs.md#the-fs-module)). No wire operation changed.
+- Scripts get Node's `Buffer` (a `Uint8Array` subclass, as a global and the `buffer` module, with the usual encodings
+  and the `read`/`write` number families) and a POSIX `path` module, on every scripting surface.
+- Static sites: operations `SAVE_STATIC_MOUNT`, `DELETE_STATIC_MOUNT` and `LIST_STATIC_MOUNTS` serve a folder of a
+  project's files on the HTTP port under a path prefix, with `ETag` and `Last-Modified` revalidation (`304`), single
+  byte ranges (`206`, `416`), precompressed `.br` and `.gz` siblings, `HEAD`, an index file, a fallback file for
+  single-page apps, a `Cache-Control` per mount and a `308` to a folder's slash. An entrypoint matching the same path
+  wins. A file is streamed in 256 KB windows at one version, and a change mid-stream cuts the connection rather than
+  mixing versions. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
+  written by `--dump`. Error codes `400-53`, `400-54`, `409-24`, `500-44` and `500-45`; config key
+  `maxStaticMountsPerProject` (see [docs/files.md](docs/files.md#static-sites)).
+- Config key `httpHostProjects` maps host names to projects, which the HTTP port then serves from the root path,
+  entrypoints and static mounts alike.
+- The jar client copies folders: `--upload <local> --project p --to /remote [--delete-extra]` writes every file to a
+  hidden sibling and moves it into place, refusing the whole upload when a name breaks the file path grammar, and
+  `--download /remote --project p --to <local> [--force]` reads them back window by window. `--dump` now carries each
+  whole project's files after its definitions (`MAKE_DIRECTORY`, then `WRITE_FILE` to a sibling and `MOVE_FILE`), so
+  `--restore` replaces them in one step; `--no-files` leaves them out.
+- The client libraries gain `uploadDirectory` (`upload_directory` in Python, `UploadDirectoryAsync` in .NET): a local
+  tree uploaded file by file, empty folders included, with an option that deletes the remote extras.
+- Binary HTTP bodies: an entrypoint or middleware request with a non-textual `Content-Type` (or none, and bytes that
+  aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
+  bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer
+  `400`.
+
 ### Changed
 
 - MPP is now the Micro Project Engine, and the unit a collection lives in is a **project**, no longer a database.
@@ -39,6 +73,15 @@ The first release. Protocol version 1, storage format version 1.
 
 ### Added
 
+- Project files: every project has a file tree of its own in `filesPath` (default `files`, the `/app/files` volume in
+  Docker), kept apart from the data folder (`filePath`). Operations `WRITE_FILE` (replace, create or append, conditional on a
+  version), `READ_FILE` (windowed), `STAT_FILE`, `LIST_FILES` (paged), `DELETE_FILE`, `MOVE_FILE` and
+  `MAKE_DIRECTORY`, gated by the project's `READ` and `READ_WRITE` grants; error codes `400-51`, `400-52`, `404-14`,
+  `409-20` to `409-23`, `413-2`, `413-3`, `500-42` and `500-43`; config keys `filesPath`, `filesMaxFileSize`,
+  `filesMaxReadBytes`, `filesMaxBytesPerProject` and `filesMaxEntriesPerProject`; `files` in `GET_PROJECT_STATS`.
+  Each project's manifest is its commit log, so a crash never leaves half a file. Under clustering one node per
+  project coordinates its file changes and replicates them to a majority, and file anti-entropy repairs the rest
+  (see [docs/files.md](docs/files.md)).
 - Storage: documents as newline-delimited JSON in paged files that reuse freed space and vacuum in place, a
   write-ahead log per collection with group commit, and durable writes (`syncWrites=true`) synced before they are
   acknowledged. Startup replays the log and finishes interrupted work, so a crash or a power loss never needs a manual

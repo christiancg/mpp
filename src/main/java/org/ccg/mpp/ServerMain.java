@@ -18,6 +18,7 @@ import org.ccg.mpp.cluster.AdminAntiEntropyService;
 import org.ccg.mpp.cluster.AntiEntropyService;
 import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.cluster.ClusterServer;
+import org.ccg.mpp.cluster.FileAntiEntropyService;
 import org.ccg.mpp.cluster.HybridClock;
 import org.ccg.mpp.cluster.MetadataCachePruner;
 import org.ccg.mpp.cluster.TransactionSessionReaper;
@@ -37,7 +38,9 @@ import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.GlobalPermissionType;
 import org.ccg.mpp.data.auth.PasswordHasher;
 import org.ccg.mpp.ex.InvalidPortException;
+import org.ccg.mpp.fs.DurableShadows;
 import org.ccg.mpp.fs.FileSystem;
+import org.ccg.mpp.fs.ProjectFileStore;
 import org.ccg.mpp.http.HttpLimits;
 import org.ccg.mpp.http.HttpServer;
 import org.ccg.mpp.ioc.IocContainer;
@@ -45,7 +48,7 @@ import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.log.LogWriter;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.AdminOperationHelper;
-import org.ccg.mpp.ops.EntrypointDispatcher;
+import org.ccg.mpp.ops.HttpSiteDispatcher;
 import org.ccg.mpp.ops.ScheduleDispatcher;
 import org.ccg.mpp.ops.ScriptRunHistory;
 import org.ccg.mpp.ops.TransactionOperationHelper;
@@ -56,6 +59,7 @@ import org.ccg.mpp.ops.admin.DeferredWrites;
 import org.ccg.mpp.ops.admin.PageOccupancyReconciler;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.ops.snapshot.SnapshotSweeper;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
@@ -81,10 +85,13 @@ public class ServerMain {
     private static final HttpServer httpServer = IocContainer.get(HttpServer.class);
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
+    private static final MountTable mountTable = IocContainer.get(MountTable.class);
     private static final SnapshotRegistry snapshotRegistry = IocContainer.get(SnapshotRegistry.class);
     private static final SnapshotSweeper snapshotSweeper = IocContainer.get(SnapshotSweeper.class);
     private static ClusterServer clusterServer;
     private static final AntiEntropyService antiEntropyService = IocContainer.get(AntiEntropyService.class);
+    private static final FileAntiEntropyService fileAntiEntropyService = IocContainer.get(FileAntiEntropyService.class);
+    private static final ProjectFileStore projectFiles = IocContainer.get(ProjectFileStore.class);
     private static final AdminAntiEntropyService adminAntiEntropyService = IocContainer
             .get(AdminAntiEntropyService.class);
     private static final TransactionSessionReaper transactionSessionReaper = IocContainer
@@ -112,7 +119,7 @@ public class ServerMain {
     private static void installDurableShadowIfConfigured() throws IOException {
         final var shadow = config.getPowerLossShadowPath();
         if (config.isFaultInjectionEnabled() && !shadow.isBlank()) {
-            fs.installDurableShadow(Path.of(shadow));
+            DurableShadows.install(Path.of(config.getFilePath()), projectFiles.root(), Path.of(shadow));
         }
     }
 
@@ -149,6 +156,7 @@ public class ServerMain {
         StorageFormatGuard.refuseIncompatibleFolder(fs);
         clearSnapshotsOfAPreviousProcess();
         DeviceSyncGuard.fallBackWhenUnsyncable(fs);
+        prepareProjectFiles();
         installDurableShadowIfConfigured();
         StorageFormatGuard.stampIfUnstamped(fs);
         fs.createAdminProject();
@@ -215,11 +223,12 @@ public class ServerMain {
             logger.error("Failed to load the entrypoint routes; the listener starts with the ones that loaded", e);
         }
         middlewareChains.loadAll();
+        mountTable.loadAll();
         final var limits = new HttpLimits(config.intValue(ConfigKey.HTTP_MAX_CONNECTIONS),
                 config.sizeValue(ConfigKey.HTTP_MAX_REQUEST_BYTES), config.longValue(ConfigKey.HTTP_READ_TIMEOUT_MS),
                 config.longValue(ConfigKey.HTTP_IDLE_TIMEOUT_MS));
         httpServer.start(httpPort, config.stringValue(ConfigKey.HTTP_BIND_ADDRESS).trim(), tlsFactory,
-                List.of(TlsContextFactory.enabledProtocols()), limits, EntrypointDispatcher::handle);
+                List.of(TlsContextFactory.enabledProtocols()), limits, HttpSiteDispatcher::handle);
     }
 
     private static void startMetricsIfEnabled() throws IOException {
@@ -268,18 +277,32 @@ public class ServerMain {
             // Admin listener before the document one: structure must conform before documents repopulate it.
             membershipService.addListener(adminAntiEntropyService);
             membershipService.addListener(antiEntropyService);
+            membershipService.addListener(fileAntiEntropyService);
             membershipService.addListener(transactionSessionReaper);
             membershipService.addListener(tx2pcRecovery);
             membershipService.start();
             ownershipManager.setSelfNodeId(membershipService.getSelf().getNodeId());
             adminAntiEntropyService.start();
             antiEntropyService.start();
+            fileAntiEntropyService.start();
             recoverTransactionsAtStartup();
             tx2pcRecovery.start();
         } catch (IOException e) {
             logger.fatal("Failed to start the cluster server", e);
             throw new RuntimeException("Failed to start the cluster server", e);
         }
+    }
+
+    private static void prepareProjectFiles() throws IOException {
+        projectFiles.useConfiguredRoot();
+        StorageFormatGuard.refuseIncompatibleFiles(projectFiles);
+        projectFiles.createRoot();
+        projectFiles.useClock(hybridClock::next, hybridClock::observe);
+        projectFiles.useIncarnations(projectName -> {
+            final var project = cache.getAdminProjectEntry(projectName);
+            return project == null ? 0L : project.getIncarnation();
+        });
+        StorageFormatGuard.stampFilesIfUnstamped(projectFiles);
     }
 
     private static void recoverTransactionsAtStartup() {

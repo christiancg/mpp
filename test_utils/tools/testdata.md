@@ -3565,6 +3565,167 @@ Delete — idempotent, and the procedure stays
 {"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "cors"}
 ```
 
+Project files
+
+Each project has its own file tree in `filesPath`. Write a file (`content` is base64 unless `encoding` is `utf8`); the
+missing folders are created on the way
+
+```json
+{"type": "WRITE_FILE", "projectName": "test", "path": "/public/index.html", "content": "<h1>hi</h1>", "encoding": "utf8"}
+```
+
+```json
+{"path": "/public/index.html", "version": "117673399272407040", "size": 11, "type": "WRITE_FILE", "status": "OK", "message": "File written", "errorCode": null}
+```
+
+Append to it (base64 of ` more`)
+
+```json
+{"type": "WRITE_FILE", "projectName": "test", "path": "/public/index.html", "content": "IG1vcmU=", "mode": "APPEND"}
+```
+
+Read it back, stat it, list the tree
+
+```json
+{"type": "READ_FILE", "projectName": "test", "path": "public/index.html", "encoding": "utf8"}
+```
+
+```json
+{"path": "/public/index.html", "version": "117673399274242048", "size": 16, "offset": 0, "content": "<h1>hi</h1> more", "encoding": "utf8", "eof": true, "type": "READ_FILE", "status": "OK", "message": "File read", "errorCode": null}
+```
+
+```json
+{"type": "STAT_FILE", "projectName": "test", "path": "/public"}
+```
+
+```json
+{"type": "LIST_FILES", "projectName": "test", "recursive": true}
+```
+
+Move the folder, make another, delete recursively
+
+```json
+{"type": "MOVE_FILE", "projectName": "test", "from": "/public", "to": "/www"}
+```
+
+```json
+{"path": "/www", "version": "117673399275159552", "moved": 2, "type": "MOVE_FILE", "status": "OK", "message": "Moved", "errorCode": null}
+```
+
+```json
+{"type": "MAKE_DIRECTORY", "projectName": "test", "path": "/a/b/c"}
+```
+
+```json
+{"type": "DELETE_FILE", "projectName": "test", "path": "/www", "recursive": true}
+```
+
+Refusals:
+
+- `CREATE` on an existing path, or `MOVE_FILE` onto one without `overwrite` → `409-20`
+- writing where a folder is, or under a file → `409-21`
+- `DELETE_FILE` of a non-empty folder without `recursive` → `409-22`
+- `ifVersion` that doesn't match → `409-23` (`"0"` means "must not exist")
+- a name differing only by case from a sibling (`/WWW/x` beside `/www`) → `409-11`
+- `/../x`, `a%b`, `CON`, a name ending with a dot, or moving a folder into itself → `400-51`
+- content that isn't valid base64, an unknown `encoding` or `mode`, or a `utf8` read of bytes that aren't UTF-8 → `400-52`
+- a missing file, folder or (with `createParents: false`) parent → `404-14`
+- a file over `filesMaxFileSize` → `413-2`; a project over `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` → `413-3`
+- any file write inside a transaction → `409-6` (the reads are allowed)
+- `500-42`: the change is committed but a rename or delete on the files volume failed; it is finished on the next access
+  or at startup. `500-43`: the project's files could not be read, for example a damaged manifest.
+
+Static sites
+
+A static mount serves a folder of the project's files on `httpPort` at `/{project}{pathPrefix}/...`, for `GET` and
+`HEAD` only. It runs no script, needs script `MANAGE` to save or delete (listing needs `READ`) and serves as its
+definer, who must keep `READ` on the project. These use `/public/index.html` from the files section above, so write it
+again first.
+
+A single-page app at the project root: `curl -i http://localhost:8990/test/` serves `index.html`, a deep link such as
+`/test/products/42` serves the `fallbackFile` with `200`, `/test/public` answers `308` to `/test/public/`
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "projectName": "test", "name": "site", "pathPrefix": "/", "folder": "/public", "fallbackFile": "index.html", "description": "the storefront"}
+```
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "status": "OK", "message": "Static mount saved successfully", "version": 1}
+```
+
+A downloads area with a long cache and no index file (`""` disables it, so `/test/downloads/` is `404`; there are
+never directory listings). The longest matching prefix wins, and an entrypoint that matches the path always wins over
+a mount
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "projectName": "test", "name": "downloads", "pathPrefix": "/downloads", "folder": "/public", "indexFile": "", "cacheControl": "public, max-age=3600"}
+```
+
+```json
+{"type": "LIST_STATIC_MOUNTS", "projectName": "test"}
+```
+
+```json
+{"type": "LIST_STATIC_MOUNTS", "status": "OK", "message": "Ok", "mounts": [{"name": "downloads", "pathPrefix": "/downloads", "folder": "/public", "indexFile": null, "fallbackFile": null, "cacheControl": "public, max-age=3600", "serveHidden": false, "enabled": true, "definer": "admin", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test/downloads"}, {"name": "site", "pathPrefix": "/", "folder": "/public", "indexFile": "index.html", "fallbackFile": "index.html", "cacheControl": "no-cache", "serveHidden": false, "enabled": true, "definer": "admin", "description": "the storefront", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test"}]}
+```
+
+What a served file answers, from `curl`:
+
+- `ETag: "<version>"`, `Last-Modified`, the mount's `Cache-Control`, `Accept-Ranges: bytes`,
+  `X-Content-Type-Options: nosniff`, `Vary: Accept-Encoding`
+- `-H 'If-None-Match: "<version>"'` or `-H 'If-Modified-Since: <its Last-Modified>'` → `304`
+- `-r 0-9` → `206` with `Content-Range: bytes 0-9/<size>`; a start past the end → `416` with `Content-Range: bytes */<size>`
+- `-H 'Accept-Encoding: br'` with an `app.js.br` beside `app.js` → the `.br` bytes, `Content-Encoding: br` (`.gz` likewise)
+- `-I` → the same headers, no body
+- a segment starting with `.` (unless `serveHidden: true`), an encoded `%2F` inside a segment, or a `..` climb → `404`
+- with `httpHostProjects=shop.example.com=test`, `curl -H 'Host: shop.example.com' http://localhost:8990/` serves the
+  same site at the root (case, port and a trailing dot of the host are ignored)
+- a mount whose definer lost `READ` answers `404` and is stored with `enabled: false` and a `disabledReason`
+
+A second mount on a prefix already served (`/downloads/` is `/downloads`) → `409-24`
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "projectName": "test", "name": "files", "pathPrefix": "/downloads/", "folder": "/public"}
+```
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "status": "ERROR", "message": "Another static mount of the project already serves this path prefix: 'downloads'", "errorCode": "409-24"}
+```
+
+A prefix without a leading `/` or with a `{parameter}`, a `folder` outside the path grammar, an `indexFile` or
+`fallbackFile` naming the folder itself, or an empty or non-ASCII `cacheControl` → `400-53`
+
+```json
+{"type": "SAVE_STATIC_MOUNT", "projectName": "test", "name": "bad", "pathPrefix": "/{id}", "folder": "/public"}
+```
+
+More mounts than `maxStaticMountsPerProject` (64) → `400-54`. `500-44` and `500-45` are a save or delete that failed
+on disk, like `500-38` and `500-39` for entrypoints.
+
+Delete — idempotent; the files stay
+
+```json
+{"type": "DELETE_STATIC_MOUNT", "projectName": "test", "name": "downloads"}
+```
+
+```json
+{"type": "DELETE_STATIC_MOUNT", "status": "OK", "message": "Static mount deleted successfully"}
+```
+
+```json
+{"type": "DELETE_STATIC_MOUNT", "projectName": "test", "name": "site"}
+```
+
+Binary entrypoint bodies: a request body whose `Content-Type` is not JSON, text, form or XML (or that has none and is
+not UTF-8) reaches the procedure as a `Buffer` in `args.body`, and a returned `Buffer`/`Uint8Array` (directly or as an
+envelope's `body`) is sent raw as `application/octet-stream` unless the envelope sets a `Content-Type`. An upload that
+stores the bytes and sends them back: `curl --data-binary @logo.png -H 'Content-Type: application/octet-stream'
+http://localhost:8990/test/uploads/logo.png -o back.png`
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "uploadFile", "method": "POST", "path": "/uploads/{name}", "procedure": {"name": "uploadFile", "script": "import fs from \"fs\";\nimport args from \"args\";\nfs.mkdirSync('/uploads', { recursive: true });\nfs.writeFileSync('/uploads/' + args.pathParams.name, args.body);\nreturn {status: 201, headers: {'content-type': 'image/png'}, body: fs.readFileSync('/uploads/' + args.pathParams.name)};"}}
+```
+
 Answers only a cluster gives
 
 These need `clusterEnabled=true` and at least three nodes. A client may connect to any node: writes and
@@ -3680,8 +3841,8 @@ force failed answers a `500-*` and is not acknowledged
 Every `500-*` answer is a failure inside the server — a disk that is full or unwritable, a file that could not
 be read — and cannot be provoked from this playbook; the server log names the cause. That includes a
 `DELETE_PROCEDURE`, `DELETE_SCHEDULE`, `DELETE_TRIGGER`, `DELETE_ENTRYPOINT` or `DELETE_SCHEMA` whose file could not
-be removed (`500-28`, `500-32`, `500-30`, `500-39`, `500-26`), and a `SAVE_ENTRYPOINT` whose file could not be written
-(`500-38`): the definition is still in force, where it used to answer `OK` and come
+be removed (`500-28`, `500-32`, `500-30`, `500-39`, `500-26`), a `DELETE_STATIC_MOUNT` whose file could not be removed
+(`500-45`), and a `SAVE_ENTRYPOINT` or `SAVE_STATIC_MOUNT` whose file could not be written (`500-38`, `500-44`): the definition is still in force, where it used to answer `OK` and come
 back on the next load. One of them changes what a
 client does next: `500-33` is a commit that failed after its commit point. The transaction stays open and keeps
 its locks, and re-sending `COMMIT_TRANSACTION` finishes it once the fault is gone. Until then a `SAVE`,

@@ -132,7 +132,9 @@ public final class MemberEvaluator {
         }
 
         void advance() {
-            final var next = link.getProto();
+            final var next = link instanceof JsNativeFunction nativeFunction && nativeFunction.getOwnProto() != null
+                    ? nativeFunction.getOwnProto()
+                    : link.getProto();
             if (next == null && !synthesised && !(link instanceof JsObject)) {
                 link = interp.intrinsics().protoFor(link);
                 synthesised = true;

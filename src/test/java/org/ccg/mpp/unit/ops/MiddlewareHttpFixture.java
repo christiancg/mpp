@@ -21,8 +21,8 @@ import org.ccg.mpp.http.HttpRequestHead;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
-import org.ccg.mpp.ops.EntrypointDispatcher;
 import org.ccg.mpp.ops.EntrypointOperationHelper;
+import org.ccg.mpp.ops.HttpSiteDispatcher;
 import org.ccg.mpp.ops.MiddlewareOperationHelper;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
@@ -116,7 +116,7 @@ abstract class MiddlewareHttpFixture {
         final var head = HttpRequestHead.read(new ByteArrayInputStream(text.getBytes(StandardCharsets.ISO_8859_1)),
                 4096);
         final var bytes = body.getBytes(StandardCharsets.UTF_8);
-        return EntrypointDispatcher.handle(new HttpRequest(head, "127.0.0.1", bytes.length, () -> bytes));
+        return HttpSiteDispatcher.handle(new HttpRequest(head, "127.0.0.1", bytes.length, () -> bytes));
     }
 
     static HttpResponse call(String requestLine) throws IOException {

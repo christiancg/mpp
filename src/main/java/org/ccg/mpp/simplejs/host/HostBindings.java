@@ -37,6 +37,14 @@ public interface HostBindings {
         return java.util.Locale.getDefault();
     }
 
+    default FileAccess files() {
+        return null;
+    }
+
+    default boolean keepsBytes() {
+        return false;
+    }
+
     default MiddlewareDecision middlewareDecision() {
         return null;
     }

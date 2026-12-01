@@ -20,6 +20,7 @@ least 8 characters and avoid common passwords and the username, because the serv
 docker run -d --name mpp -p 8989:8989 -p 8990:8990 \
   -e MPP_ADMIN_PASSWORD=<choose-a-strong-password> \
   -v mpp-data:/app/db \
+  -v mpp-files:/app/files \
   ghcr.io/christiancg/mpp:latest
 ```
 
@@ -34,6 +35,7 @@ docker build -t mpp .
 docker run -d --name mpp -p 8989:8989 -p 8990:8990 \
   -e MPP_ADMIN_PASSWORD=<choose-a-strong-password> \
   -v mpp-data:/app/db \
+  -v mpp-files:/app/files \
   mpp
 ```
 
@@ -80,7 +82,7 @@ With Docker the client is already in the container, so replace `java -jar mpp.ja
 `docker exec -e MPP_PASSWORD=<the-password-you-chose> mpp java -jar app.jar`.
 
 Each `--exec` sends one request and prints its reply on its own line. The client stops at the first reply that is not
-`OK`. For an interactive prompt use `--shell` instead (see [Client](README.md#client-shell-exec-dumprestore)).
+`OK`. For an interactive prompt use `--shell` instead (see [Client](README.md#client-shell-exec-dumprestore-uploaddownload)).
 
 Before you go further:
 
@@ -89,6 +91,20 @@ Before you go further:
 - An `_id` is a string of 1 to 64 letters, digits, `_` or `-`. Leave it out and the server generates one.
 - Every query except a lookup by `_id` is an [aggregation pipeline](docs/protocol.md#aggregate) of steps such as `FILTER`,
   `SORT`, `LIMIT` and `GROUP_BY`.
+
+### Serve a web page
+
+A project can host files and serve them over HTTP on port `8990` (publish it with `-p 8990:8990` under Docker):
+
+```bash
+java -jar mpp.jar \
+  --exec '{"type":"WRITE_FILE","projectName":"my_project","path":"/public/index.html","content":"<h1>Hello</h1>","encoding":"utf8"}' \
+  --exec '{"type":"SAVE_STATIC_MOUNT","projectName":"my_project","name":"site","pathPrefix":"/","folder":"/public"}'
+curl http://localhost:8990/my_project/
+```
+
+Upload a whole folder with a client library's `upload`, and see [Static sites](docs/files.md#static-sites) for caching,
+single-page apps and serving a project at its own host name.
 
 ## 3. Use it from your code
 
@@ -143,7 +159,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 - [Indexes](docs/protocol.md#create_index): queries scan the collection until the fields they filter on are indexed.
 - [Users and permissions](docs/protocol.md#users--permissions): create a user for your application instead of using `admin`.
 - [TLS](docs/operations.md#tls--secure-connections): encrypt connections before exposing the server beyond your machine.
-- [Backups](README.md#client-shell-exec-dumprestore): `--dump` and `--restore`. A dump reads each project from one
+- [Backups](README.md#client-shell-exec-dumprestore-uploaddownload): `--dump` and `--restore`. A dump reads each project from one
   consistent snapshot, so you can take it while your application keeps writing.
 - [Guarantees](README.md#guarantees): what survives a crash or a power loss, and what doesn't.
 - [Upgrading](docs/compatibility.md): when a new release can use your data folder as it is, and when it needs a dump
@@ -154,7 +170,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 
 ```bash
 docker stop mpp && docker rm mpp
-docker volume rm mpp-data
+docker volume rm mpp-data mpp-files
 ```
 
 The second line deletes your data. With the jar, stop the server with `Ctrl+C` (it shuts down cleanly) and delete the

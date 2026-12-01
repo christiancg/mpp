@@ -1,4 +1,5 @@
 import argparse
+import base64
 import bisect
 import hashlib
 import http.client
@@ -13,6 +14,7 @@ import threading
 import time
 import uuid
 from collections.abc import Callable
+from pathlib import Path
 
 import base_utils as bu
 from base_utils import (
@@ -237,11 +239,11 @@ def stays_converged(project, coll, expected: dict, seconds: float) -> set:
 def _folder_contains(folder: str, token: str, suffixes: tuple) -> bool:
     if not os.path.isdir(folder):
         return False
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(suffixes):
+    for path in sorted(Path(folder).iterdir()):
+        if not path.name.endswith(suffixes):
             continue
         try:
-            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as fp:
+            with open(path, encoding="utf-8", errors="replace") as fp:
                 if token in fp.read():
                     return True
         except OSError:
@@ -261,14 +263,12 @@ def commit_in_background(conn: Conn, node, tx_id, marker, timeout_s, interval_s)
 
 def stored_documents(node, project, coll) -> dict:
     result = {}
-    folder = os.path.join(node.work_dir, "db", project, coll)
-    if not os.path.isdir(folder):
+    folder = Path(node.work_dir, "db", project, coll)
+    if not folder.is_dir():
         return result
-    for name in sorted(os.listdir(folder)):
-        if not name.endswith(".dat"):
-            continue
+    for page in sorted(folder.glob("*.dat")):
         try:
-            with open(os.path.join(folder, name), encoding="utf-8", errors="replace") as fp:
+            with open(page, encoding="utf-8", errors="replace") as fp:
                 for line in fp:
                     line = line.strip()
                     if not line:
@@ -303,7 +303,7 @@ def indexes_of(port, project, coll):
     return None
 
 
-def fresh_project(port, project, seed_value=1, label_prefix=""):
+def fresh_project(port, project, seed_value: int | None = 1, label_prefix=""):
     check_status(f"{label_prefix}CREATE_PROJECT", op_with_retry(lambda: create_project(port, project)), "OK")
     check_status(f"{label_prefix}CREATE_COLLECTION", op_with_retry(lambda: create_coll(port, project, "docs")), "OK")
     if seed_value is not None:
@@ -605,8 +605,8 @@ def test_write_replication_and_read_routing():
 
     for i in range(NODE_COUNT):
         _id = f"w{i}"
-        r = op_with_retry(lambda port=nodes[i].client_port, doc={"_id": _id, "v": i * 10}:
-                          save(port, PROJECT, "routed", doc))
+        r = op_with_retry(lambda port=nodes[i].client_port, doc_id=_id, number=i * 10:
+                          save(port, PROJECT, "routed", {"_id": doc_id, "v": number}))
         check_status(f"SAVE via node-{i} commits", r, "OK")
         check(f"doc written via node-{i} is visible on every node",
                    all_nodes_see(PROJECT, "routed", _id, i * 10),
@@ -757,11 +757,12 @@ def test_concurrent_writers_on_one_owner_share_replication_and_replicas_converge
     check("the collection's owner is known", owner is not None)
     if owner is None:
         return
+    owner_port = owner.client_port
     writers, saves_each, deletes_each = 8, 15, 5
     failures = []
 
     def writer(number: int):
-        conn = authed(owner.client_port)
+        conn = authed(owner_port)
         try:
             for i in range(saves_each):
                 reply = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": coll,
@@ -888,13 +889,15 @@ def test_a_snapshot_on_a_replica_keeps_the_versions_replicated_writes_replace():
     coll = "snapshotted"
     create_coll(nodes[0].client_port, PROJECT, coll)
     for _id, value in (("s1", 1), ("s2", 2)):
-        check_status(f"SAVE {_id}", op_with_retry(lambda d={"_id": _id, "v": value}:
-                                                  save(nodes[0].client_port, PROJECT, coll, d)), "OK")
+        check_status(f"SAVE {_id}", op_with_retry(lambda doc_id=_id, number=value:
+                                                  save(nodes[0].client_port, PROJECT, coll,
+                                                       {"_id": doc_id, "v": number})), "OK")
     check("the seed is on every node", all_nodes_see(PROJECT, coll, "s1", 1) and all_nodes_see(PROJECT, coll, "s2", 2))
     owner = owner_of(nodes[0].client_port, PROJECT, coll)
     check("the collection's owner is known", owner is not None)
     if owner is None:
         return
+    owner_port = owner.client_port
     replica = next(n for n in nodes if n is not owner)
     conn = authed(replica.client_port)
     try:
@@ -902,10 +905,10 @@ def test_a_snapshot_on_a_replica_keeps_the_versions_replicated_writes_replace():
         check_status("START_SNAPSHOT on the replica", started, "OK")
         snapshot_id = started.get("snapshotId")
         check_status("update s1 through the owner", op_with_retry(
-            lambda: save(owner.client_port, PROJECT, coll, {"_id": "s1", "v": 100})), "OK")
+            lambda: save(owner_port, PROJECT, coll, {"_id": "s1", "v": 100})), "OK")
         check_status("delete s2 through the owner", delete(owner.client_port, PROJECT, coll, "s2"), "OK")
         check_status("insert s3 through the owner", op_with_retry(
-            lambda: save(owner.client_port, PROJECT, coll, {"_id": "s3", "v": 3})), "OK")
+            lambda: save(owner_port, PROJECT, coll, {"_id": "s3", "v": 3})), "OK")
         check("the writes reached the replica",
               all_nodes_see(PROJECT, coll, "s1", 100) and all_nodes_see(PROJECT, coll, "s3", 3))
         page = conn.send({"type": "READ_SNAPSHOT", "projectName": PROJECT, "collectionName": coll,
@@ -1111,8 +1114,8 @@ def test_a_client_cannot_advance_the_write_clock_through_an_incarnation():
     def stored_incarnations():
         found = []
         for node in nodes:
-            entry = stored_documents(node, "admin", "collections").get(f"{forged_project}|docs")
-            found.append(None if entry is None else entry.get("incarnation"))
+            entry = stored_documents(node, "admin", "collections").get(f"{forged_project}|docs") or {}
+            found.append(entry.get("incarnation"))
         return found
 
     check("every node registered the collection", wait_until(
@@ -1168,8 +1171,8 @@ def test_a_forged_stamp_is_ignored_and_a_real_one_still_replicates():
         lambda: all(trigger_on(p) is not None for p in all_ports()), timeout_s=15.0))
     check("the schedule reaches every node", wait_until(
         lambda: all(schedule_on(p) is not None for p in all_ports()), timeout_s=15.0))
-    triggers = [trigger_on(p) for p in all_ports()]
-    schedules = [schedule_on(p) for p in all_ports()]
+    triggers = [trigger_on(p) or {} for p in all_ports()]
+    schedules = [schedule_on(p) or {} for p in all_ports()]
     check("every node holds the trigger with the saving user as definer",
           all(t and t.get("definer") == manager and t.get("updatedBy") == manager for t in triggers),
           f"got {triggers}")
@@ -1641,7 +1644,7 @@ def test_script_placement_forwards_runs():
     after = script_stats(nodes[0].client_port)
 
     check("every placed run returned OK", all(r.get("status") == "OK" for r in results),
-               detail=f"statuses={sorted({r.get('status') for r in results})}")
+               detail=f"statuses={sorted({r.get('status') for r in results}, key=str)}")
     check("every placed run returned the script's value",
                all(r.get("result") == 2 for r in results),
                detail=f"results={sorted({repr(r.get('result')) for r in results})}")
@@ -1666,12 +1669,13 @@ def test_script_run_history_still_reaches_the_collection_owner():
     calls = []
 
     def _batch(_round):
-        conn = authed(port)
+        batch_conn = authed(port)
         try:
-            batch = [conn.send({"type": "CALL_PROCEDURE", "projectName": hist_project, "procedureName": "histproc"})
+            batch = [batch_conn.send({"type": "CALL_PROCEDURE", "projectName": hist_project,
+                                      "procedureName": "histproc"})
                      for _ in range(20)]
         finally:
-            conn.close()
+            batch_conn.close()
         calls.extend(batch)
         return batch
 
@@ -1686,8 +1690,8 @@ def test_script_run_history_still_reaches_the_collection_owner():
     deadline = time.time() + 40.0
     while time.time() < deadline and len(runners()) < 2:
         until_forwarded(port, _batch)
-    check("every call answered OK", calls and all(c.get("status") == "OK" for c in calls),
-          f"statuses={sorted({c.get('status') for c in calls})}")
+    check("every call answered OK", bool(calls) and all(c.get("status") == "OK" for c in calls),
+          f"statuses={sorted({c.get('status') for c in calls}, key=str)}")
     check("every call left a history row", wait_until(lambda: len(history_rows()) >= len(calls), timeout_s=60.0),
           f"rows={len(history_rows())} calls={len(calls)}")
     lost_marker = f"Could not record the run of CALL_PROCEDURE 'histproc' in {hist_project}"
@@ -1699,12 +1703,12 @@ def test_script_run_history_still_reaches_the_collection_owner():
     burst_before = len(history_rows())
     conn = authed(port)
     try:
-        burst = [conn.send({"type": "CALL_PROCEDURE", "projectName": hist_project, "procedureName": "histproc"})
-                 for _ in range(200)]
+        replies = [conn.send({"type": "CALL_PROCEDURE", "projectName": hist_project, "procedureName": "histproc"})
+                   for _ in range(200)]
     finally:
         conn.close()
-    check("a burst of 200 calls answered OK", all(c.get("status") == "OK" for c in burst),
-          f"statuses={sorted({c.get('status') for c in burst})}")
+    check("a burst of 200 calls answered OK", all(c.get("status") == "OK" for c in replies),
+          f"statuses={sorted({c.get('status') for c in replies}, key=str)}")
     check("the burst left 200 more rows, written in forwarded batches",
           wait_until(lambda: len(history_rows()) >= burst_before + 200, timeout_s=60.0),
           f"rows={len(history_rows())} expected>={burst_before + 200}")
@@ -1875,19 +1879,20 @@ def test_script_control_is_cluster_wide():
 
     expected_node = f"{HOST}:{runner_node.cluster_port}"
 
-    def _row_on_the_runner(client_port):
+    def _row_on_the_runner(client_port) -> dict | None:
         for candidate in list_scripts(client_port):
             if candidate.get("node") == expected_node and candidate.get("kind") == "RUN_SCRIPT":
                 return candidate
         return None
 
-    row = wait_until(lambda: _row_on_the_runner(nodes[0].client_port) is not None, timeout_s=15.0) \
-        and _row_on_the_runner(nodes[0].client_port)
-    check("node-0 sees a run it is not executing", bool(row),
+    wait_until(lambda: _row_on_the_runner(nodes[0].client_port) is not None, timeout_s=15.0)
+    row = _row_on_the_runner(nodes[0].client_port)
+    check("node-0 sees a run it is not executing", row is not None,
                detail=f"node-0 listing={list_scripts(nodes[0].client_port)!r}")
-    if not row:
+    if row is None:
         background.join(30.0)
         return
+    run_id = row["runId"]
     check("the row names the node actually executing the run",
                row.get("node") == expected_node,
                detail=f"expected node={expected_node!r} got={row.get('node')!r}")
@@ -1899,10 +1904,10 @@ def test_script_control_is_cluster_wide():
     for port in observer_ports:
         rows = list_scripts(port)
         check(f"the run is visible from the node on port {port}",
-                   any(r.get("runId") == row["runId"] and r.get("node") == expected_node for r in rows),
+                   any(r.get("runId") == run_id and r.get("node") == expected_node for r in rows),
                    detail=f"got {rows!r}")
 
-    response = cancel_script(nodes[0].client_port, row["runId"])
+    response = cancel_script(nodes[0].client_port, run_id)
     check_status("CANCEL_SCRIPT from another node succeeds", response, "OK")
     check_field("it reports the run as cancelled", response, "cancelled", True)
 
@@ -1910,11 +1915,11 @@ def test_script_control_is_cluster_wide():
     check_code("the caller on the executing node receives 408-2",
                background.response or {}, "ERROR", "408-2")
     check_field("the caller's runId is the one the other node listed",
-                background.response or {}, "runId", row["runId"])
+                background.response or {}, "runId", run_id)
 
     for port in all_ports():
         check(f"the cancelled run leaves the listing on port {port}",
-                   wait_until(lambda p=port: not any(r.get("runId") == row["runId"]
+                   wait_until(lambda p=port: not any(r.get("runId") == run_id
                                                      for r in list_scripts(p)), timeout_s=30.0),
                    detail=f"still listed: {list_scripts(port)!r}")
 
@@ -2009,7 +2014,7 @@ def test_script_routing_disabled_stays_local():
 
     check("every run on the routing-disabled node returned OK",
                all(r.get("status") == "OK" and r.get("result") == 2 for r in results),
-               detail=f"statuses={sorted({r.get('status') for r in results})}")
+               detail=f"statuses={sorted({r.get('status') for r in results}, key=str)}")
     check("nothing was forwarded", after.get("forwarded", 0) == before.get("forwarded", 0),
                detail=f"forwarded {before.get('forwarded')} -> {after.get('forwarded')}")
     check("nothing fell back either (no forward was attempted)",
@@ -2049,7 +2054,7 @@ def test_script_placement_prefers_the_collection_owner():
     after = script_stats(nodes[0].client_port)
 
     check("every placed run returned OK", all(r.get("status") == "OK" for r in results),
-               detail=f"statuses={sorted({r.get('status') for r in results})}")
+               detail=f"statuses={sorted({r.get('status') for r in results}, key=str)}")
     check("every placed run returned the script's value", all(r.get("result") == 9 for r in results),
                detail=f"results={sorted({repr(r.get('result')) for r in results})}")
     check("the ownership share changed placement decisions", preferred > 0,
@@ -2081,7 +2086,7 @@ def test_script_placement_locality_weight_zero_is_load_only():
     after = script_stats(nodes[1].client_port)
 
     check("every placed run returned OK", all(r.get("status") == "OK" for r in results),
-               detail=f"statuses={sorted({r.get('status') for r in results})}")
+               detail=f"statuses={sorted({r.get('status') for r in results}, key=str)}")
     check("every placed run returned the script's value", all(r.get("result") == 9 for r in results),
                detail=f"results={sorted({repr(r.get('result')) for r in results})}")
     check("routing is still fully active at weight 0", forwarded > 0,
@@ -2141,8 +2146,10 @@ STALE_GRANT_KEY = f"{PROJECT}|{STALE_GRANT_COLL}"
 
 def _collection_grants_on(node, username):
     users = op(node.client_port, {"type": "LIST_USERS"}).get("users") or []
-    entry = next((user for user in users if user.get("_id") == username), None)
-    return None if entry is None else (entry.get("collectionPermissions") or {})
+    entry: dict | None = next((user for user in users if user.get("_id") == username), None)
+    if entry is None:
+        return None
+    return entry.get("collectionPermissions") or {}
 
 
 def _admin(payload: dict) -> dict:
@@ -2396,7 +2403,8 @@ def check_a_mid_commit_restart_keeps_the_newer_values():
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "midcommit")
     victim = next((nodes[i] for i in (1, 2) if i in owners), None)
-    if not check("found a collection owned by a node that can rejoin", victim is not None, f"owners={owners}"):
+    check("found a collection owned by a node that can rejoin", victim is not None, f"owners={owners}")
+    if victim is None:
         return
     coll = owners[victim.index][0]
     ids = [f"mc{i}" for i in range(8)]
@@ -2610,8 +2618,10 @@ def test_a_rejoining_node_repairs_one_change_among_many_documents():
 
     owner = owner_of(nodes[0].client_port, PROJECT, coll)
     absent = next((n for n in nodes if n is not owner), None)
-    if not check("the collection has a live owner", owner is not None and absent is not None):
+    check("the collection has a live owner", owner is not None and absent is not None)
+    if owner is None or absent is None:
         return
+    rejoining = absent
     writer = next(n for n in nodes if n is not absent)
     print(f"  Stopping node-{absent.index} ...")
     absent.stop()
@@ -2622,14 +2632,15 @@ def test_a_rejoining_node_repairs_one_change_among_many_documents():
     absent.start()
 
     check("the rejoined node repairs the document it missed", wait_until(
-        lambda: stored_documents(absent, PROJECT, coll).get("d0", {}).get("v") == 2, timeout_s=60.0, interval_s=1.0))
+        lambda: stored_documents(rejoining, PROJECT, coll).get("d0", {}).get("v") == 2, timeout_s=60.0,
+        interval_s=1.0))
     held = stored_documents(absent, PROJECT, coll)
     check("and still holds every other document unchanged",
           len(held) == total and all(held[f"d{i}"].get("v") == 1 for i in range(1, total)),
           f"holds {len(held)} documents")
     converged = f"Anti-entropy converged on {PROJECT}|{coll}: every peer's summary matches"
     check("a later sweep finds every peer's summary matching, so converged nodes stop exchanging digests",
-          wait_until(lambda: converged in bu.read_log(absent.log_path),
+          wait_until(lambda: converged in bu.read_log(rejoining.log_path),
                      timeout_s=ANTI_ENTROPY_INTERVAL_S * 10, interval_s=1.0))
 
 
@@ -2659,20 +2670,22 @@ def test_replica_with_refused_pk_applies_batches():
     port = nodes[0].client_port
     check_status("CREATE_COLLECTION", op_with_retry(lambda: create_coll(port, PROJECT, REFUSED_PK_COLL)), "OK")
     owner = owner_of(port, PROJECT, REFUSED_PK_COLL)
-    if not check("the collection has a live owner", owner is not None):
+    check("the collection has a live owner", owner is not None)
+    if owner is None:
         return
+    owner_port = owner.client_port
     replica = next(n for n in nodes if n is not owner)
     print(f"  Restarting replica node-{replica.index} with maxMemory=1mb ...")
     replica.restart_with(maxMemory="1mb")
     try:
         check("the cluster is healthy with the small-cache replica", wait_until_cluster_is_healthy())
         docs = [{"_id": f"rp{i:06d}", "v": 1} for i in range(REFUSED_PK_DOCS)]
-        loaded = all(bulk_save(owner.client_port, PROJECT, REFUSED_PK_COLL,
+        loaded = all(bulk_save(owner_port, PROJECT, REFUSED_PK_COLL,
                                docs[at:at + REFUSED_PK_BATCH]).get("status") == "OK"
                      for at in range(0, REFUSED_PK_DOCS, REFUSED_PK_BATCH))
         check(f"{REFUSED_PK_DOCS} documents are written through the owner", loaded)
         started = time.time()
-        updated = all(bulk_save(owner.client_port, PROJECT, REFUSED_PK_COLL,
+        updated = all(bulk_save(owner_port, PROJECT, REFUSED_PK_COLL,
                                 [dict(d, v=2) for d in docs[at:at + REFUSED_PK_BATCH]]).get("status") == "OK"
                       for at in range(0, REFUSED_PK_DOCS, REFUSED_PK_BATCH))
         check(f"every {REFUSED_PK_BATCH}-document update batch is acknowledged", updated)
@@ -2700,7 +2713,8 @@ def test_replicated_saves_stay_fast_with_many_tombstones():
     check("the collection exists on every node",
           wait_until(lambda: create_coll(nodes[0].client_port, PROJECT, coll).get("status") == "OK", timeout_s=30.0))
     owner = owner_of(nodes[0].client_port, PROJECT, coll)
-    if not check("the collection has a live owner", owner is not None):
+    check("the collection has a live owner", owner is not None)
+    if owner is None:
         return
     conn = authed(owner.client_port)
     try:
@@ -2927,8 +2941,9 @@ def test_a_trigger_fires_once_despite_a_replication_timeout():
     section("A trigger runs exactly once when its commit's replication quorum times out")
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "repltimeout")
-    host_index = next((index for index, names in owners.items() if len(names) >= 2), None)
-    if not check("found two collections owned by one node", host_index is not None, f"owners={owners}"):
+    host_index: int | None = next((index for index, names in owners.items() if len(names) >= 2), None)
+    check("found two collections owned by one node", host_index is not None, f"owners={owners}")
+    if host_index is None:
         return
     host = nodes[host_index]
     watched, marks = owners[host_index][0], owners[host_index][1]
@@ -2971,9 +2986,10 @@ def test_a_trigger_fires_once_despite_a_replication_timeout():
 
 def exec_client(port: int, request: dict) -> subprocess.CompletedProcess:
     with tempfile.TemporaryDirectory() as cwd:
-        return subprocess.run(["java", "-jar", bu.JAR_PATH, "--exec", json.dumps(request), "--host", HOST, "--port",
-                               str(port), "--user", ADMIN_USERNAME], cwd=cwd, capture_output=True, timeout=300,
-                              env={**os.environ, "MPP_PASSWORD": ADMIN_PASSWORD}, check=False)
+        completed = subprocess.run(["java", "-jar", bu.JAR_PATH, "--exec", json.dumps(request), "--host", HOST,
+                                    "--port", str(port), "--user", ADMIN_USERNAME], cwd=cwd, capture_output=True,
+                                   timeout=300, env={**os.environ, "MPP_PASSWORD": ADMIN_PASSWORD}, check=False)
+    return completed
 
 
 def test_the_client_does_not_resend_a_replication_timeout():
@@ -3034,15 +3050,17 @@ def test_cluster_delete_batch_forces_once():
     coll = "delete_batches"
     check_status("create the collection", op_with_retry(lambda: create_coll(nodes[0].client_port, PROJECT, coll)), "OK")
     owner = owner_of(nodes[0].client_port, PROJECT, coll)
-    if not check("the collection's owner is known", owner is not None):
+    check("the collection's owner is known", owner is not None)
+    if owner is None:
         return
+    owner_port = owner.client_port
     documents = [{"_id": f"del{i:04d}", "v": i} for i in range(CLUSTER_DELETE_DOCUMENTS)]
-    check_status("BULK_SAVE the documents to delete", bulk_save(owner.client_port, PROJECT, coll, documents), "OK")
+    check_status("BULK_SAVE the documents to delete", bulk_save(owner_port, PROJECT, coll, documents), "OK")
     check("the documents reached every node", all_nodes_see(PROJECT, coll, documents[-1]["_id"], documents[-1]["v"]))
     failures = []
 
     def deleter(number: int):
-        conn = authed(owner.client_port)
+        conn = authed(owner_port)
         try:
             for document in documents[number::CLUSTER_DELETE_WRITERS]:
                 reply = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": coll,
@@ -3117,7 +3135,8 @@ def test_a_trigger_writing_only_to_another_owner_consumes_its_run():
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "remotebody")
     pair = next(((host, other) for host in owners for other in owners if host != other), None)
-    if not check("found collections owned by two different nodes", pair is not None, f"owners={owners}"):
+    check("found collections owned by two different nodes", pair is not None, f"owners={owners}")
+    if pair is None:
         return
     host = nodes[pair[0]]
     watched, marks = owners[pair[0]][0], owners[pair[1]][0]
@@ -3174,8 +3193,9 @@ def test_an_escaped_trigger_depth_does_not_suppress_the_owners_trigger():
     section("An escaped triggerDepth key does not survive forwarding to suppress the owner's trigger")
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "escdepth")
-    host_index = next((index for index, names in owners.items() if len(names) >= 2), None)
-    if not check("found two collections owned by one node", host_index is not None, f"owners={owners}"):
+    host_index: int | None = next((index for index, names in owners.items() if len(names) >= 2), None)
+    check("found two collections owned by one node", host_index is not None, f"owners={owners}")
+    if host_index is None:
         return
     host = nodes[host_index]
     watched, marks = owners[host_index][0], owners[host_index][1]
@@ -3193,7 +3213,7 @@ def test_an_escaped_trigger_depth_does_not_suppress_the_owners_trigger():
         finally:
             conn.close()
         check(f"the owner's trigger still ran for {doc_id}",
-              wait_until(lambda doc_id=doc_id: runs_marked(host, marks, doc_id) >= 1, timeout_s=30.0))
+              wait_until(lambda marked=doc_id: runs_marked(host, marks, marked) >= 1, timeout_s=30.0))
 
 
 SCHEDULE_PROJECT = PROJECT
@@ -3339,6 +3359,11 @@ def test_entrypoint_replicates_and_every_node_serves_it():
         "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "clusterEcho"}), "OK")
 
 
+def middleware_names(port: int) -> list:
+    listed = op(port, {"type": "LIST_MIDDLEWARES", "projectName": PROJECT}).get("middlewares") or []
+    return [entry.get("name") for entry in listed]
+
+
 def test_middleware_replicates_and_every_node_applies_it():
     section("HTTP middlewares — an inline middleware replicates and every node applies it")
     path = f"/{PROJECT}/guarded/x"
@@ -3347,10 +3372,14 @@ def test_middleware_replicates_and_every_node_applies_it():
         "path": "/guarded/{id}", "procedure": {"name": "clusterGuarded", "script": "return 1;"}}), "OK")
     check("every node serves it", wait_until(lambda: entrypoint_answers_everywhere(path, 200), timeout_s=20.0),
           detail=str([http_status(node.http_port, path) for node in nodes if node.alive]))
-    check_status("save an inline auth middleware via node-0", op(nodes[0].client_port, {
-        "type": "SAVE_MIDDLEWARE", "projectName": PROJECT, "name": "clusterAuth", "phase": "INGRESS",
-        "match": {"pathPrefix": "/guarded"}, "procedure": {"name": "clusterAuth", "script": (
-            'import { reject } from "middleware";\nreject(401, {error: "unauthorized"});')}}), "OK")
+    edge = next(node for node in nodes if node.alive and node is not admin_coordinator_node())
+    check_status("save an inline auth middleware via a non-coordinator node", op_with_retry(lambda: op(
+        edge.client_port, {
+            "type": "SAVE_MIDDLEWARE", "projectName": PROJECT, "name": "clusterAuth", "phase": "INGRESS",
+            "match": {"pathPrefix": "/guarded"}, "procedure": {"name": "clusterAuth", "script": (
+                'import { reject } from "middleware";\nreject(401, {error: "unauthorized"});')}})), "OK")
+    holders = [node.index for node in nodes if node.alive and "clusterAuth" in middleware_names(node.client_port)]
+    check("the acknowledged save is already on a majority", len(holders) * 2 > len(nodes), detail=str(holders))
     check("every node answers 401", wait_until(lambda: entrypoint_answers_everywhere(path, 401), timeout_s=20.0),
           detail=str([http_status(node.http_port, path) for node in nodes if node.alive]))
     check_status("delete the middleware via node-1", op(nodes[1].client_port, {
@@ -3363,6 +3392,45 @@ def test_middleware_replicates_and_every_node_applies_it():
     for name in ("clusterAuth", "clusterGuarded"):
         check_status(f"delete the procedure {name}", op(nodes[0].client_port, {
             "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": name}), "OK")
+
+
+def static_reply(port: int, path: str) -> tuple:
+    connection = http.client.HTTPConnection(HOST, port, timeout=10)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        return response.status, response.getheader("ETag"), hashlib.sha256(response.read()).hexdigest()
+    except OSError:
+        return -1, None, None
+    finally:
+        connection.close()
+
+
+def test_a_static_mount_serves_the_same_bytes_on_every_node():
+    section("Static mounts — a mount saved through node-1 serves the same bytes and ETag on every node")
+    port = nodes[1].client_port
+    files = {"/mounted/index.html": b"<h1>clustered</h1>", "/mounted/app.bin": os.urandom(300_000)}
+    for path, data in files.items():
+        check_status(f"write {path} through node-1", op_with_retry(
+            lambda p=path, d=data: write_file(port, PROJECT, p, d)), "OK")
+    check_status("save the mount through node-1", op_with_retry(lambda: op(port, {
+        "type": "SAVE_STATIC_MOUNT", "projectName": PROJECT, "name": "clusterSite", "pathPrefix": "/static",
+        "folder": "/mounted"})), "OK")
+    for path, url in (("/mounted/app.bin", f"/{PROJECT}/static/app.bin"),
+                      ("/mounted/index.html", f"/{PROJECT}/static/")):
+        version = op(port, {"type": "STAT_FILE", "projectName": PROJECT, "path": path}).get("version")
+        expected = (200, f'"{version}"', hashlib.sha256(files[path]).hexdigest())
+        check(f"every node serves {url} with the same bytes and ETag", wait_until(
+            lambda u=url, e=expected: all(static_reply(n.http_port, u) == e for n in nodes if n.alive),
+            timeout_s=30.0), detail=f"expected {expected}, got {[static_reply(n.http_port, url) for n in nodes]}")
+    check_status("delete the mount through node-0", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DELETE_STATIC_MOUNT", "projectName": PROJECT, "name": "clusterSite"})), "OK")
+    url = f"/{PROJECT}/static/app.bin"
+    check("every node stops serving it", wait_until(
+        lambda: all(static_reply(n.http_port, url)[0] == 404 for n in nodes if n.alive), timeout_s=20.0),
+        detail=str([static_reply(n.http_port, url) for n in nodes]))
+    check_status("clean up the files", op_with_retry(lambda: op(port, {
+        "type": "DELETE_FILE", "projectName": PROJECT, "path": "/mounted", "recursive": True})), "OK")
 
 
 def test_a_revoked_definer_is_disabled_on_every_node():
@@ -3524,7 +3592,7 @@ def test_admin_ops_replicate_in_commit_order():
             if not node.alive:
                 continue
             listed = op(node.client_port, {"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
-            row = next((p for p in listed.get("procedures", []) if p.get("name") == "burst"), None)
+            row: dict | None = next((p for p in listed.get("procedures", []) if p.get("name") == "burst"), None)
             if row is None or row.get("version") != 5 or "=> 4;" not in (row.get("source") or ""):
                 return False
         return True
@@ -4123,10 +4191,12 @@ def test_a_write_paused_while_its_ownership_moves_is_not_reported_unapplied():
         if not check("the ring settles without it", wait_until_cluster_is_healthy()):
             return
         interim = owner_of(nodes[0].client_port, PROJECT, coll)
-        if not check("a survivor took the collection over", interim is not None and interim is not returning):
+        check("a survivor took the collection over", interim is not None and interim.index != returning.index)
+        if interim is None or interim.index == returning.index:
             return
+        interim_port = interim.client_port
         if not check("the survivor's own view makes it the owner",
-                     wait_until(lambda: owner_of(interim.client_port, PROJECT, coll, attempts=1) is interim,
+                     wait_until(lambda: owner_of(interim_port, PROJECT, coll, attempts=1) is interim,
                                 timeout_s=30.0, interval_s=0.5)):
             return
         check_status("ARM_FAULT pauses the write after its ownership re-check",
@@ -4141,7 +4211,7 @@ def test_a_write_paused_while_its_ownership_moves_is_not_reported_unapplied():
             print(f"  Restarting node-{returning.index} while the write is parked ...")
             returning.start()
             check("the interim owner hands the collection back",
-                  wait_until(lambda: owner_of(interim.client_port, PROJECT, probe, attempts=1) is returning,
+                  wait_until(lambda: owner_of(interim_port, PROJECT, probe, attempts=1) is returning,
                              timeout_s=60.0, interval_s=1.0))
             check_status("RELEASE_FAULT lets the parked write go on", release_fault(interim, point), "OK")
             pending.join(60.0)
@@ -4198,8 +4268,9 @@ def test_a_replica_parked_on_one_collection_still_acks_another():
     section("Fault seam: a replica parked applying one collection still acknowledges another")
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "faultlane")
-    host_index = next((index for index, names in owners.items() if len(names) >= 2), None)
-    if not check("found two collections owned by one node", host_index is not None, f"owners={owners}"):
+    host_index: int | None = next((index for index, names in owners.items() if len(names) >= 2), None)
+    check("found two collections owned by one node", host_index is not None, f"owners={owners}")
+    if host_index is None:
         return
     host = nodes[host_index]
     parked_coll, other_coll = owners[host_index][0], owners[host_index][1]
@@ -4233,8 +4304,9 @@ def test_a_replica_halted_between_its_batch_tombstones_and_deletes_converges():
     section("Fault seam: a replica halted between a replicated delete's tombstones and the deletes")
 
     owners = collections_by_owner(nodes[0].client_port, PROJECT, "faultrdel")
-    host_index = next((index for index, names in owners.items() if names), None)
-    if not check("found a collection with an owner", host_index is not None, f"owners={owners}"):
+    host_index: int | None = next((index for index, names in owners.items() if names), None)
+    check("found a collection with an owner", host_index is not None, f"owners={owners}")
+    if host_index is None:
         return
     host = nodes[host_index]
     coll = owners[host_index][0]
@@ -4486,6 +4558,147 @@ def test_a_write_inside_an_anti_entropy_round_trip_is_not_undone():
         restore_after_fault_test()
 
 
+FILES_PROJECT = "cluster_files_project"
+FILES_LIFE_PROJECT = "cluster_files_life"
+
+
+def write_file(port, project, path, data: bytes, **extra) -> dict:
+    payload = {"type": "WRITE_FILE", "projectName": project, "path": path,
+               "content": base64.b64encode(data).decode()}
+    payload.update(extra)
+    return op(port, payload)
+
+
+def file_on_disk(node, project, path):
+    physical = os.path.join(node.work_dir, "files", project, *path.strip("/").split("/"))
+    if not os.path.isfile(physical):
+        return None
+    with open(physical, "rb") as handle:
+        data = handle.read()
+    return data
+
+
+def every_node_holds(project, path, data) -> bool:
+    return all(file_on_disk(n, project, path) == data for n in nodes)
+
+
+def no_node_holds(project, path) -> bool:
+    return all(file_on_disk(n, project, path) is None for n in nodes)
+
+
+def test_project_files_replicate_to_every_node():
+    section("Project files written through any node reach every node")
+    p0, p1, p2 = (n.client_port for n in nodes)
+    check_status("create the files project", op_with_retry(lambda: create_project(p0, FILES_PROJECT)), "OK")
+    payload = os.urandom(200_000)
+    check_status("write through node-1", op_with_retry(
+        lambda: write_file(p1, FILES_PROJECT, "/site/app.js", payload)), "OK")
+    check("every node holds the file", wait_until(lambda: every_node_holds(FILES_PROJECT, "/site/app.js", payload),
+                                                  timeout_s=30.0), "")
+    reads = [op(port, {"type": "STAT_FILE", "projectName": FILES_PROJECT, "path": "/site/app.js"}) for port in
+             (p0, p1, p2)]
+    check("every node answers the same version", len({r.get("version") for r in reads}) == 1
+          and reads[0].get("size") == len(payload), f"got {reads}")
+    check_status("append through node-2", op_with_retry(
+        lambda: write_file(p2, FILES_PROJECT, "/site/app.js", b"tail", mode="APPEND")), "OK")
+    check("the append reaches every node", wait_until(
+        lambda: every_node_holds(FILES_PROJECT, "/site/app.js", payload + b"tail"), timeout_s=30.0), "")
+    check_status("move the folder through node-0", op_with_retry(lambda: op(p0, {
+        "type": "MOVE_FILE", "projectName": FILES_PROJECT, "from": "/site", "to": "/www"})), "OK")
+    check("the move reaches every node", wait_until(
+        lambda: every_node_holds(FILES_PROJECT, "/www/app.js", payload + b"tail")
+        and no_node_holds(FILES_PROJECT, "/site/app.js"), timeout_s=30.0), "")
+    check_status("delete through node-1", op_with_retry(lambda: op(p1, {
+        "type": "DELETE_FILE", "projectName": FILES_PROJECT, "path": "/www", "recursive": True})), "OK")
+    check("the delete reaches every node", wait_until(lambda: no_node_holds(FILES_PROJECT, "/www/app.js"),
+                                                      timeout_s=30.0), "")
+
+
+def test_a_script_writes_project_files_through_any_node():
+    section("A script's fs writes reach every node, from whichever node runs it")
+    script = ('import fs from "fs";\nimport args from "args";\n'
+              'const bytes = Buffer.alloc(args.size);\n'
+              'for (let i = 0; i < bytes.length; i++) bytes[i] = (i + args.seed) % 251;\n'
+              'fs.mkdirSync("/scripted", { recursive: true });\n'
+              'fs.writeFileSync("/scripted/" + args.name, bytes);\n'
+              'return fs.statSync("/scripted/" + args.name).size;')
+    expected = {}
+    for round_no in range(2):
+        for index, node in enumerate(nodes):
+            name = f"n{index}-r{round_no}.bin"
+            size = 30_000 + index * 1000 + round_no
+            expected[name] = bytes((i + index) % 251 for i in range(size))
+            reply = op_with_retry(lambda port=node.client_port, n=name, s=size, seed=index: op(port, {
+                "type": "RUN_SCRIPT", "projectName": PROJECT, "script": script,
+                "args": {"name": n, "size": s, "seed": seed}}))
+            check(f"the script on node-{index} wrote {name}", reply.get("status") == "OK"
+                  and reply.get("result") == size, f"got {reply}")
+    for name, data in expected.items():
+        check(f"every node holds {name}", wait_until(lambda n=name, d=data: every_node_holds(PROJECT, f"/scripted/{n}", d),
+                                                     timeout_s=30.0), "")
+    reads = [op(n.client_port, {"type": "STAT_FILE", "projectName": PROJECT, "path": "/scripted/n0-r0.bin"})
+             for n in nodes]
+    check("every node answers the same version", len({r.get("version") for r in reads}) == 1, f"got {reads}")
+    check_status("clean up", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DELETE_FILE", "projectName": PROJECT, "path": "/scripted", "recursive": True})), "OK")
+
+
+def test_files_written_while_a_node_is_down_reach_it():
+    section("Files written while a node is down reach it through anti-entropy")
+    port = nodes[0].client_port
+    check_status("create the files project", op_with_retry(lambda: create_project(port, FILES_PROJECT)), "OK")
+    victim = nodes[2]
+    print(f"  Killing node-{victim.index} ...")
+    victim.kill()
+    check("the ring settles without it", wait_until_cluster_is_healthy())
+    payloads = {f"/missed/f{i}.bin": os.urandom(50_000 + i) for i in range(5)}
+    for path, data in payloads.items():
+        check(f"write {path} without node-{victim.index}", wait_until(
+            lambda p=path, d=data: write_file(port, FILES_PROJECT, p, d).get("status") == "OK", timeout_s=60.0,
+            interval_s=1.0))
+    big = os.urandom(9 * 1024 * 1024)
+    check("and a file larger than one fetch window", wait_until(
+        lambda: write_file(port, FILES_PROJECT, "/missed/big.bin", big).get("status") == "OK", timeout_s=60.0,
+        interval_s=1.0))
+    print(f"  Restarting node-{victim.index} ...")
+    victim.start()
+    check("the restarted node fetches every missed file", wait_until(
+        lambda: all(file_on_disk(victim, FILES_PROJECT, p) == d for p, d in payloads.items())
+        and file_on_disk(victim, FILES_PROJECT, "/missed/big.bin") == big, timeout_s=90.0, interval_s=1.0), "")
+
+
+def test_a_recreated_project_never_gets_its_old_files_back():
+    section("A project dropped and created again while a node was down never gets the old files back")
+    port = nodes[0].client_port
+    check_status("create the project", op_with_retry(lambda: create_project(port, FILES_LIFE_PROJECT)), "OK")
+    old = b"from the first life"
+    check_status("write a file in its first life", op_with_retry(
+        lambda: write_file(port, FILES_LIFE_PROJECT, "/old.txt", old)), "OK")
+    check("every node holds it", wait_until(lambda: every_node_holds(FILES_LIFE_PROJECT, "/old.txt", old),
+                                            timeout_s=30.0), "")
+    victim = nodes[2]
+    print(f"  Killing node-{victim.index} ...")
+    victim.kill()
+    check("the ring settles without it", wait_until_cluster_is_healthy())
+    check("drop the project without it", wait_until(
+        lambda: drop_project(port, FILES_LIFE_PROJECT).get("status") == "OK", timeout_s=60.0, interval_s=1.0))
+    check("create it again", wait_until(
+        lambda: create_project(port, FILES_LIFE_PROJECT).get("status") == "OK", timeout_s=60.0, interval_s=1.0))
+    new = b"from the second life"
+    check("write a file in its second life", wait_until(
+        lambda: write_file(port, FILES_LIFE_PROJECT, "/new.txt", new).get("status") == "OK", timeout_s=60.0,
+        interval_s=1.0))
+    print(f"  Restarting node-{victim.index} ...")
+    victim.start()
+    check("the restarted node takes the second life's file", wait_until(
+        lambda: file_on_disk(victim, FILES_LIFE_PROJECT, "/new.txt") == new, timeout_s=90.0, interval_s=1.0), "")
+    check("and no node serves the first life's file", holds_throughout(
+        lambda: no_node_holds(FILES_LIFE_PROJECT, "/old.txt"), seconds=2 * ANTI_ENTROPY_INTERVAL_S), "")
+    listed = op(port, {"type": "LIST_FILES", "projectName": FILES_LIFE_PROJECT, "recursive": True})
+    check("the project lists only the new file", [e["path"] for e in listed.get("entries") or []] == ["/new.txt"],
+          f"got {listed}")
+
+
 GROUPS = {
     "replication": [
         test_formation_and_quorum_writes,
@@ -4519,6 +4732,7 @@ GROUPS = {
         test_forwarded_write_ignores_a_client_supplied_trigger_depth,
         test_an_escaped_trigger_depth_does_not_suppress_the_owners_trigger,
         test_replica_with_refused_pk_applies_batches,
+        test_project_files_replicate_to_every_node,
     ],
     "scripts": [
         test_formation_and_quorum_writes,
@@ -4526,6 +4740,7 @@ GROUPS = {
         test_a_revoked_definer_is_disabled_on_every_node,
         test_entrypoint_replicates_and_every_node_serves_it,
         test_middleware_replicates_and_every_node_applies_it,
+        test_a_static_mount_serves_the_same_bytes_on_every_node,
         test_script_placement_forwards_runs,
         test_script_run_history_still_reaches_the_collection_owner,
         test_forwarded_script_reads_and_writes,
@@ -4537,6 +4752,7 @@ GROUPS = {
         test_script_placement_locality_weight_zero_is_load_only,
         test_script_placement_falls_back_when_the_target_dies,
         test_before_hook_runs_on_the_owner,
+        test_a_script_writes_project_files_through_any_node,
         test_script_control_is_cluster_wide,
     ],
     "failover": [
@@ -4561,6 +4777,7 @@ GROUPS = {
         test_delete_of_an_unreplicated_id_does_not_destroy_it,
         test_a_rejoining_node_repairs_one_change_among_many_documents,
         test_replicated_saves_stay_fast_with_many_tombstones,
+        test_files_written_while_a_node_is_down_reach_it,
     ],
     "faults": [
         test_formation_and_quorum_writes,
@@ -4591,6 +4808,7 @@ GROUPS = {
         test_drop_project_then_rejoin_then_recreate_does_not_resurrect_documents,
         test_rapid_collection_creates_are_not_quarantined,
         test_recreating_an_existing_collection_keeps_its_documents,
+        test_a_recreated_project_never_gets_its_old_files_back,
         test_admin_tombstone_snapshot_ships_differences,
         test_a_node_that_missed_the_last_project_drop_converges,
         test_a_populated_standalone_node_keeps_its_data_when_a_fresh_node_joins,

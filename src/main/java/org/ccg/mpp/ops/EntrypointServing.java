@@ -1,8 +1,6 @@
 package org.ccg.mpp.ops;
 
 import java.io.IOException;
-import java.util.ArrayList;
-import java.util.List;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
@@ -12,88 +10,28 @@ import org.ccg.mpp.data.ProcedureDefinition;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.http.HttpRequest;
 import org.ccg.mpp.http.HttpResponse;
-import org.ccg.mpp.http.MalformedEncodingException;
-import org.ccg.mpp.http.PercentDecoding;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.entrypoint.EntrypointArgs;
-import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.entrypoint.MalformedBodyException;
 import org.ccg.mpp.ops.entrypoint.ReplyEnvelope;
 import org.ccg.mpp.ops.entrypoint.RouteMatch;
 import org.ccg.mpp.ops.middleware.MiddlewareChain;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.site.SiteResolver;
 
-public final class EntrypointDispatcher {
+public final class EntrypointServing {
     private static final Cache cache = IocContainer.get(Cache.class);
-    private static final EntrypointRouter router = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains chains = IocContainer.get(MiddlewareChains.class);
     private static final ScriptAdmission admission = IocContainer.get(ScriptAdmission.class);
     private static final Configuration configuration = Configuration.getInstance();
-    private static final Logger logger = Logger.logFor(EntrypointDispatcher.class);
-    private static final String SEPARATOR = "/";
-    private static final String NO_ROUTE = "No entrypoint serves this path";
-    private static final int ROUTE_ATTEMPTS = 2;
+    private static final Logger logger = Logger.logFor(EntrypointServing.class);
+    static final String NO_ROUTE = "No entrypoint serves this path";
 
-    private record Target(String projectName, String path, List<String> segments) {
+    private EntrypointServing() {
     }
 
-    private EntrypointDispatcher() {
-    }
-
-    public static HttpResponse handle(HttpRequest request) {
-        final Target target;
-        try {
-            target = targetOf(request.head().path());
-        } catch (MalformedEncodingException e) {
-            return HttpResponse.error(400, "The path is not valid: " + e.getMessage());
-        }
-        if (target == null || cache.getAdminProjectEntry(target.projectName()) == null) {
-            return HttpResponse.error(404, NO_ROUTE);
-        }
-        for (var attempt = 0; attempt < ROUTE_ATTEMPTS; attempt++) {
-            final var match = router.table(target.projectName()).match(request.head().method(), target.segments());
-            switch (match) {
-                case RouteMatch.NoRoute ignored -> {
-                    return HttpResponse.error(404, NO_ROUTE);
-                }
-                case RouteMatch.MethodNotAllowed refused -> {
-                    return HttpResponse.error(405, "Method not allowed").withHeader("Allow",
-                            String.join(", ", refused.allowed()));
-                }
-                case RouteMatch.Found found -> {
-                    final var current = cache.getEntrypoint(target.projectName(), found.definition().getName());
-                    if (current != null && current.getVersion() == found.definition().getVersion()) {
-                        return serve(request, target, found);
-                    }
-                    router.reload(target.projectName());
-                }
-            }
-        }
-        return HttpResponse.error(404, NO_ROUTE);
-    }
-
-    private static Target targetOf(String rawPath) {
-        final var parts = new ArrayList<>(List.of(rawPath.substring(1).split(SEPARATOR, -1)));
-        if (parts.getFirst().isEmpty()) {
-            return null;
-        }
-        final var projectName = PercentDecoding.decode(parts.removeFirst(), false);
-        if (!parts.isEmpty() && parts.getLast().isEmpty()) {
-            parts.removeLast();
-        }
-        final var segments = new ArrayList<String>(parts.size());
-        for (final var part : parts) {
-            if (part.isEmpty()) {
-                return null;
-            }
-            segments.add(PercentDecoding.decode(part, false));
-        }
-        final var path = SEPARATOR + String.join(SEPARATOR, parts);
-        return new Target(projectName, path, List.copyOf(segments));
-    }
-
-    private static HttpResponse serve(HttpRequest request, Target target, RouteMatch.Found found) {
+    static HttpResponse serve(HttpRequest request, SiteResolver.Site target, RouteMatch.Found found) {
         final var definition = found.definition();
         final var projectName = target.projectName();
         if (!definition.isEnabled()) {
@@ -134,7 +72,7 @@ public final class EntrypointDispatcher {
     private record Admitted(ProcedureDefinition procedure, MiddlewareChain chain) {
     }
 
-    private static HttpResponse runAdmitted(HttpRequest request, Target target, RouteMatch.Found found,
+    private static HttpResponse runAdmitted(HttpRequest request, SiteResolver.Site target, RouteMatch.Found found,
             Admitted admitted) {
         final var definition = found.definition();
         final byte[] body;

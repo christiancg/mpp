@@ -79,6 +79,14 @@ Runs a SimpleJS program scoped to this project.
 
 @return the project's HTTP middlewares
 
+## files()
+
+@return the project's files: a tree of folders and files read and written over the wire
+
+## mounts()
+
+@return the project's static mounts: folders of its files served as they are over the HTTP listener
+
 ## listTriggers()
 
 @return every trigger of every collection in the project

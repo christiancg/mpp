@@ -1,8 +1,8 @@
 # MPP Python client
 
 The Python client for [MPP](https://github.com/christiancg/mpp). It keeps a pool of authenticated connections
-and gives you a fluent query builder, transactions, live queries and the server's custom value types, both
-synchronous and with asyncio. It needs Python 3.11 or newer and has no runtime dependencies.
+and gives you a fluent query builder, transactions, live queries, project files and the server's custom value types,
+both synchronous and with asyncio. It needs Python 3.11 or newer and has no runtime dependencies.
 
 ## Installation
 
@@ -138,6 +138,36 @@ with client.transaction() as tx:
 
 The block commits when it ends normally and rolls back when it raises. A transaction holds one connection, its writes
 lock their collections until the commit, and the server rolls it back after `transactionIdleTimeoutMs` idle.
+
+## Project files
+
+```python
+files = client.project("shop").files()
+files.write("/public/index.html", "<h1>hi</h1>")
+html = files.read_text("/public/index.html")
+with open("backup.tar", "rb") as source:
+    files.upload("/backups/backup.tar", source)
+for entry in files.list("/public", recursive=True):
+    print(entry.path, entry.kind, entry.size)
+result = files.upload_directory("./dist", "/public", delete_extra=True)
+print(result.uploaded, result.deleted)
+```
+
+Each project has a folder tree of files beside its collections. `write` sends `bytes` as base64 and a `str` as UTF-8;
+`upload` writes 4 MB chunks to a hidden sibling and moves it onto the target, so readers never see a half-written file.
+`read` and `download` read 4 MB windows and start over when the file changes between two of them, raising
+`FileChangedError` after three restarts. `list` pages through the folder as you iterate. `upload_directory` makes every
+local folder remotely and uploads each file the way `upload` does, one at a time in path order; with `delete_extra` it
+then deletes whatever is below the remote folder that the local tree does not have.
+
+A static mount serves a folder over the server's HTTP port, at `/{project}{path_prefix}`:
+
+```python
+mounts = client.project("shop").mounts()
+mounts.save(StaticMountDefinition("site", "/", "/public", fallback_file="index.html"))
+for mount in mounts.list():
+    print(mount.name, mount.url)
+```
 
 ## Live queries
 

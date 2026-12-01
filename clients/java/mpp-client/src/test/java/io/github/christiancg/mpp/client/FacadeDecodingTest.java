@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.admin.TriggerRunStatus;
 import io.github.christiancg.mpp.client.error.ConflictException;
+import io.github.christiancg.mpp.client.files.StaticMountDefinition;
 import io.github.christiancg.mpp.client.internal.Descriptors;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.query.Filters;
@@ -21,6 +22,7 @@ import io.github.christiancg.mpp.client.scripting.ScheduleDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerEvent;
 import io.github.christiancg.mpp.testsupport.ProtocolFixtures;
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -240,6 +242,58 @@ public class FacadeDecodingTest {
         assertTrue(match.include().methods().isEmpty());
         assertTrue(match.include().entrypoints().isEmpty());
         assertTrue(match.exclude().isEmpty());
+    }
+
+    @Test
+    public void test_static_mount_replies_decode() {
+        final var saved = recorder.shop.mounts().save(StaticMountDefinition.builder("site", "/", "/public").build());
+        assertEquals(1, saved.version());
+        final var mount = recorder.shop.mounts().list().get(0);
+        assertEquals("site", mount.name());
+        assertEquals("/", mount.pathPrefix());
+        assertEquals("/public", mount.folder());
+        assertEquals("index.html", mount.indexFile().orElseThrow());
+        assertTrue(mount.fallbackFile().isEmpty());
+        assertEquals("no-cache", mount.cacheControl());
+        assertFalse(mount.serveHidden());
+        assertTrue(mount.enabled());
+        assertEquals("/shop", mount.url());
+        assertEquals(1, mount.version());
+        assertEquals("admin", mount.definer().orElseThrow());
+        assertTrue(mount.description().isEmpty());
+        assertEquals(Instant.ofEpochMilli(1795553577765L), mount.createdAt());
+        assertEquals(Instant.ofEpochMilli(1795553577765L), mount.updatedAt());
+        assertTrue(mount.updatedBy().isEmpty());
+        assertTrue(mount.disabledReason().isEmpty());
+    }
+
+    @Test
+    public void test_a_static_mount_row_decodes_every_field_and_defaults_the_missing_ones() {
+        final var row = Document.parse("""
+                {"name":"docs","pathPrefix":"/docs","folder":"/site","indexFile":null,"fallbackFile":"404.html",
+                "cacheControl":"max-age=60","serveHidden":true,"enabled":false,"definer":"alice","description":"d",
+                "version":4,"createdAt":1000,"updatedAt":2000,"updatedBy":"bob","disabledReason":"definer deleted",
+                "url":"/shop/docs"}""");
+        final var mount = Descriptors.staticMount(row);
+        assertTrue(mount.indexFile().isEmpty());
+        assertEquals("404.html", mount.fallbackFile().orElseThrow());
+        assertEquals("max-age=60", mount.cacheControl());
+        assertTrue(mount.serveHidden());
+        assertFalse(mount.enabled());
+        assertEquals("/shop/docs", mount.url());
+        assertEquals(4, mount.version());
+        assertEquals("d", mount.description().orElseThrow());
+        assertEquals(Instant.ofEpochMilli(1000), mount.createdAt());
+        assertEquals(Instant.ofEpochMilli(2000), mount.updatedAt());
+        assertEquals("bob", mount.updatedBy().orElseThrow());
+        assertEquals("definer deleted", mount.disabledReason().orElseThrow());
+        assertEquals(row, mount.raw());
+        final var bare = Descriptors.staticMount(Document.parse("{\"name\":\"m\"}"));
+        assertEquals("", bare.pathPrefix());
+        assertTrue(bare.enabled());
+        assertFalse(bare.serveHidden());
+        assertEquals(Instant.EPOCH, bare.createdAt());
+        assertTrue(bare.definer().isEmpty());
     }
 
     @Test

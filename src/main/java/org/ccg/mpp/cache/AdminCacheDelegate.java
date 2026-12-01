@@ -12,6 +12,7 @@ import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.data.ProcedureDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
+import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
 import org.ccg.mpp.data.admin.AdminCollEntry;
 import org.ccg.mpp.data.admin.AdminPageEntry;
@@ -205,6 +206,18 @@ interface AdminCacheDelegate {
 
     default void removeEntrypointsForProject(String projectName) {
         adminCache().http().entrypoints().removeForProject(projectName);
+    }
+
+    default StaticMountDefinition getMount(String projectName, String name) {
+        return adminCache().http().mounts().get(projectName, name);
+    }
+
+    default void putMount(String projectName, StaticMountDefinition definition) {
+        adminCache().http().mounts().put(projectName, definition);
+    }
+
+    default void removeMount(String projectName, String name) {
+        adminCache().http().mounts().remove(projectName, name);
     }
 
     default MiddlewareDefinition getMiddleware(String projectName, String name) {

@@ -6,6 +6,8 @@ from typing import Any, TypeVar, overload
 from mpp._async.project import AsyncProject
 from mpp._internal.portal import SyncRuntime
 from mpp._sync.collection import Collection
+from mpp._sync.files import ProjectFiles
+from mpp._sync.mounts import StaticMounts
 from mpp._sync.scripting import Entrypoints, Middlewares, Procedures, Schedules
 from mpp.document import Document, DocumentCodec
 from mpp.results import ScriptResult
@@ -72,6 +74,12 @@ class Project:
 
     def middlewares(self) -> Middlewares:
         return Middlewares(self._runtime, self._inner.middlewares())
+
+    def files(self) -> ProjectFiles:
+        return ProjectFiles(self._runtime, self._inner.files())
+
+    def mounts(self) -> StaticMounts:
+        return StaticMounts(self._runtime, self._inner.mounts())
 
     def list_triggers(self) -> list[TriggerInfo]:
         return self._runtime.run(self._inner.list_triggers())

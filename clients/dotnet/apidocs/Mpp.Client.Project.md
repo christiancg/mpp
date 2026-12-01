@@ -35,6 +35,11 @@ Returns the project's HTTP entrypoints.
 
 @returns the entrypoints facade
 
+## Files()
+Returns the project's files.
+
+@returns the files facade
+
 ## ListCollectionsAsync(CancellationToken)
 Lists the project's collections.
 
@@ -51,6 +56,11 @@ Lists the triggers of every collection in the project.
 Returns the project's HTTP middlewares.
 
 @returns the middlewares facade
+
+## Mounts()
+Returns the project's static mounts.
+
+@returns the static mounts facade
 
 ## Procedures()
 Returns the project's stored procedures.

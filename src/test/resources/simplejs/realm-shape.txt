@@ -58,6 +58,7 @@
   Float64Array w-c function -> globalThis.Float64Array
   BigInt64Array w-c function -> globalThis.BigInt64Array
   BigUint64Array w-c function -> globalThis.BigUint64Array
+  Buffer w-c function -> globalThis.Buffer
   BigInt w-c function -> globalThis.BigInt
   parseInt w-c function -> globalThis.parseInt
   parseFloat w-c function -> globalThis.parseFloat
@@ -515,6 +516,21 @@
   name --c string BigUint64Array
   prototype --- object -> globalThis.BigUint64Array.prototype
   BYTES_PER_ELEMENT --- number 8
+== globalThis.Buffer : function proto=function -> globalThis.Uint8Array
+  length --c number 2
+  name --c string Buffer
+  prototype --- object -> globalThis.Buffer.prototype
+  from w-c function -> globalThis.Buffer.from
+  alloc w-c function -> globalThis.Buffer.alloc
+  allocUnsafe w-c function -> globalThis.Buffer.allocUnsafe
+  allocUnsafeSlow w-c function -> globalThis.Buffer.allocUnsafeSlow
+  concat w-c function -> globalThis.Buffer.concat
+  byteLength w-c function -> globalThis.Buffer.byteLength
+  isBuffer w-c function -> globalThis.Buffer.isBuffer
+  isEncoding w-c function -> globalThis.Buffer.isEncoding
+  compare w-c function -> globalThis.Buffer.compare
+  poolSize w-c number 8192
+  [Symbol(Symbol.species)] a-c get=function -> globalThis.Buffer.[Symbol(Symbol.species)][get] set=undefined undefined
 == globalThis.BigInt : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string BigInt
@@ -1564,6 +1580,113 @@
 == globalThis.BigUint64Array.prototype : object proto=object -> %TypedArray%.prototype
   BYTES_PER_ELEMENT --- number 8
   constructor w-c function -> globalThis.BigUint64Array
+== globalThis.Buffer.prototype : object proto=object -> globalThis.Uint8Array.prototype
+  constructor w-c function -> globalThis.Buffer
+  toString w-c function -> globalThis.Buffer.prototype.toString
+  toLocaleString w-c function -> globalThis.Buffer.prototype.toLocaleString
+  toJSON w-c function -> globalThis.Buffer.prototype.toJSON
+  equals w-c function -> globalThis.Buffer.prototype.equals
+  compare w-c function -> globalThis.Buffer.prototype.compare
+  subarray w-c function -> globalThis.Buffer.prototype.subarray
+  slice w-c function -> globalThis.Buffer.prototype.slice
+  copy w-c function -> globalThis.Buffer.prototype.copy
+  fill w-c function -> globalThis.Buffer.prototype.fill
+  write w-c function -> globalThis.Buffer.prototype.write
+  readUInt8 w-c function -> globalThis.Buffer.prototype.readUInt8
+  readUint8 w-c function -> globalThis.Buffer.prototype.readUInt8
+  writeUInt8 w-c function -> globalThis.Buffer.prototype.writeUInt8
+  writeUint8 w-c function -> globalThis.Buffer.prototype.writeUInt8
+  readInt8 w-c function -> globalThis.Buffer.prototype.readInt8
+  writeInt8 w-c function -> globalThis.Buffer.prototype.writeInt8
+  readUInt16LE w-c function -> globalThis.Buffer.prototype.readUInt16LE
+  readUint16LE w-c function -> globalThis.Buffer.prototype.readUInt16LE
+  writeUInt16LE w-c function -> globalThis.Buffer.prototype.writeUInt16LE
+  writeUint16LE w-c function -> globalThis.Buffer.prototype.writeUInt16LE
+  readInt16LE w-c function -> globalThis.Buffer.prototype.readInt16LE
+  writeInt16LE w-c function -> globalThis.Buffer.prototype.writeInt16LE
+  readUInt32LE w-c function -> globalThis.Buffer.prototype.readUInt32LE
+  readUint32LE w-c function -> globalThis.Buffer.prototype.readUInt32LE
+  writeUInt32LE w-c function -> globalThis.Buffer.prototype.writeUInt32LE
+  writeUint32LE w-c function -> globalThis.Buffer.prototype.writeUInt32LE
+  readInt32LE w-c function -> globalThis.Buffer.prototype.readInt32LE
+  writeInt32LE w-c function -> globalThis.Buffer.prototype.writeInt32LE
+  readFloatLE w-c function -> globalThis.Buffer.prototype.readFloatLE
+  writeFloatLE w-c function -> globalThis.Buffer.prototype.writeFloatLE
+  readDoubleLE w-c function -> globalThis.Buffer.prototype.readDoubleLE
+  writeDoubleLE w-c function -> globalThis.Buffer.prototype.writeDoubleLE
+  readBigUInt64LE w-c function -> globalThis.Buffer.prototype.readBigUInt64LE
+  readBigUint64LE w-c function -> globalThis.Buffer.prototype.readBigUInt64LE
+  writeBigUInt64LE w-c function -> globalThis.Buffer.prototype.writeBigUInt64LE
+  writeBigUint64LE w-c function -> globalThis.Buffer.prototype.writeBigUInt64LE
+  readBigInt64LE w-c function -> globalThis.Buffer.prototype.readBigInt64LE
+  writeBigInt64LE w-c function -> globalThis.Buffer.prototype.writeBigInt64LE
+  readUIntLE w-c function -> globalThis.Buffer.prototype.readUIntLE
+  readUintLE w-c function -> globalThis.Buffer.prototype.readUIntLE
+  writeUIntLE w-c function -> globalThis.Buffer.prototype.writeUIntLE
+  writeUintLE w-c function -> globalThis.Buffer.prototype.writeUIntLE
+  readIntLE w-c function -> globalThis.Buffer.prototype.readIntLE
+  writeIntLE w-c function -> globalThis.Buffer.prototype.writeIntLE
+  readUInt16BE w-c function -> globalThis.Buffer.prototype.readUInt16BE
+  readUint16BE w-c function -> globalThis.Buffer.prototype.readUInt16BE
+  writeUInt16BE w-c function -> globalThis.Buffer.prototype.writeUInt16BE
+  writeUint16BE w-c function -> globalThis.Buffer.prototype.writeUInt16BE
+  readInt16BE w-c function -> globalThis.Buffer.prototype.readInt16BE
+  writeInt16BE w-c function -> globalThis.Buffer.prototype.writeInt16BE
+  readUInt32BE w-c function -> globalThis.Buffer.prototype.readUInt32BE
+  readUint32BE w-c function -> globalThis.Buffer.prototype.readUInt32BE
+  writeUInt32BE w-c function -> globalThis.Buffer.prototype.writeUInt32BE
+  writeUint32BE w-c function -> globalThis.Buffer.prototype.writeUInt32BE
+  readInt32BE w-c function -> globalThis.Buffer.prototype.readInt32BE
+  writeInt32BE w-c function -> globalThis.Buffer.prototype.writeInt32BE
+  readFloatBE w-c function -> globalThis.Buffer.prototype.readFloatBE
+  writeFloatBE w-c function -> globalThis.Buffer.prototype.writeFloatBE
+  readDoubleBE w-c function -> globalThis.Buffer.prototype.readDoubleBE
+  writeDoubleBE w-c function -> globalThis.Buffer.prototype.writeDoubleBE
+  readBigUInt64BE w-c function -> globalThis.Buffer.prototype.readBigUInt64BE
+  readBigUint64BE w-c function -> globalThis.Buffer.prototype.readBigUInt64BE
+  writeBigUInt64BE w-c function -> globalThis.Buffer.prototype.writeBigUInt64BE
+  writeBigUint64BE w-c function -> globalThis.Buffer.prototype.writeBigUInt64BE
+  readBigInt64BE w-c function -> globalThis.Buffer.prototype.readBigInt64BE
+  writeBigInt64BE w-c function -> globalThis.Buffer.prototype.writeBigInt64BE
+  readUIntBE w-c function -> globalThis.Buffer.prototype.readUIntBE
+  readUintBE w-c function -> globalThis.Buffer.prototype.readUIntBE
+  writeUIntBE w-c function -> globalThis.Buffer.prototype.writeUIntBE
+  writeUintBE w-c function -> globalThis.Buffer.prototype.writeUIntBE
+  readIntBE w-c function -> globalThis.Buffer.prototype.readIntBE
+  writeIntBE w-c function -> globalThis.Buffer.prototype.writeIntBE
+  indexOf w-c function -> globalThis.Buffer.prototype.indexOf
+  lastIndexOf w-c function -> globalThis.Buffer.prototype.lastIndexOf
+  includes w-c function -> globalThis.Buffer.prototype.includes
+== globalThis.Buffer.from : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string from
+== globalThis.Buffer.alloc : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string alloc
+== globalThis.Buffer.allocUnsafe : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string allocUnsafe
+== globalThis.Buffer.allocUnsafeSlow : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string allocUnsafeSlow
+== globalThis.Buffer.concat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string concat
+== globalThis.Buffer.byteLength : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string byteLength
+== globalThis.Buffer.isBuffer : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string isBuffer
+== globalThis.Buffer.isEncoding : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string isEncoding
+== globalThis.Buffer.compare : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string compare
+== globalThis.Buffer.[Symbol(Symbol.species)][get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get [Symbol.species]
 == globalThis.BigInt.prototype : object proto=object -> globalThis.[[Prototype]]
   toString w-c function -> globalThis.BigInt.prototype.toString
   valueOf w-c function -> globalThis.BigInt.prototype.valueOf
@@ -2940,6 +3063,177 @@
 == globalThis.Uint8Array.prototype.setFromHex : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string setFromHex
+== globalThis.Buffer.prototype.toString : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string toString
+== globalThis.Buffer.prototype.toLocaleString : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string toLocaleString
+== globalThis.Buffer.prototype.toJSON : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string toJSON
+== globalThis.Buffer.prototype.equals : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string equals
+== globalThis.Buffer.prototype.compare : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string compare
+== globalThis.Buffer.prototype.subarray : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string subarray
+== globalThis.Buffer.prototype.slice : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string slice
+== globalThis.Buffer.prototype.copy : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string copy
+== globalThis.Buffer.prototype.fill : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string fill
+== globalThis.Buffer.prototype.write : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string write
+== globalThis.Buffer.prototype.readUInt8 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readUInt8
+== globalThis.Buffer.prototype.writeUInt8 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeUInt8
+== globalThis.Buffer.prototype.readInt8 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readInt8
+== globalThis.Buffer.prototype.writeInt8 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeInt8
+== globalThis.Buffer.prototype.readUInt16LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readUInt16LE
+== globalThis.Buffer.prototype.writeUInt16LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeUInt16LE
+== globalThis.Buffer.prototype.readInt16LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readInt16LE
+== globalThis.Buffer.prototype.writeInt16LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeInt16LE
+== globalThis.Buffer.prototype.readUInt32LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readUInt32LE
+== globalThis.Buffer.prototype.writeUInt32LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeUInt32LE
+== globalThis.Buffer.prototype.readInt32LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readInt32LE
+== globalThis.Buffer.prototype.writeInt32LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeInt32LE
+== globalThis.Buffer.prototype.readFloatLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readFloatLE
+== globalThis.Buffer.prototype.writeFloatLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeFloatLE
+== globalThis.Buffer.prototype.readDoubleLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readDoubleLE
+== globalThis.Buffer.prototype.writeDoubleLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeDoubleLE
+== globalThis.Buffer.prototype.readBigUInt64LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readBigUInt64LE
+== globalThis.Buffer.prototype.writeBigUInt64LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeBigUInt64LE
+== globalThis.Buffer.prototype.readBigInt64LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readBigInt64LE
+== globalThis.Buffer.prototype.writeBigInt64LE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeBigInt64LE
+== globalThis.Buffer.prototype.readUIntLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string readUIntLE
+== globalThis.Buffer.prototype.writeUIntLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string writeUIntLE
+== globalThis.Buffer.prototype.readIntLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string readIntLE
+== globalThis.Buffer.prototype.writeIntLE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string writeIntLE
+== globalThis.Buffer.prototype.readUInt16BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readUInt16BE
+== globalThis.Buffer.prototype.writeUInt16BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeUInt16BE
+== globalThis.Buffer.prototype.readInt16BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readInt16BE
+== globalThis.Buffer.prototype.writeInt16BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeInt16BE
+== globalThis.Buffer.prototype.readUInt32BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readUInt32BE
+== globalThis.Buffer.prototype.writeUInt32BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeUInt32BE
+== globalThis.Buffer.prototype.readInt32BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readInt32BE
+== globalThis.Buffer.prototype.writeInt32BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeInt32BE
+== globalThis.Buffer.prototype.readFloatBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readFloatBE
+== globalThis.Buffer.prototype.writeFloatBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeFloatBE
+== globalThis.Buffer.prototype.readDoubleBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readDoubleBE
+== globalThis.Buffer.prototype.writeDoubleBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeDoubleBE
+== globalThis.Buffer.prototype.readBigUInt64BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readBigUInt64BE
+== globalThis.Buffer.prototype.writeBigUInt64BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeBigUInt64BE
+== globalThis.Buffer.prototype.readBigInt64BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string readBigInt64BE
+== globalThis.Buffer.prototype.writeBigInt64BE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string writeBigInt64BE
+== globalThis.Buffer.prototype.readUIntBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string readUIntBE
+== globalThis.Buffer.prototype.writeUIntBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string writeUIntBE
+== globalThis.Buffer.prototype.readIntBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string readIntBE
+== globalThis.Buffer.prototype.writeIntBE : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string writeIntBE
+== globalThis.Buffer.prototype.indexOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string indexOf
+== globalThis.Buffer.prototype.lastIndexOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string lastIndexOf
+== globalThis.Buffer.prototype.includes : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string includes
 == globalThis.BigInt.prototype.toString : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string toString

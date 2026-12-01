@@ -15,15 +15,18 @@ public final class ClientMain {
                     + "  java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]%n"
                     + "  java -jar mpp.jar --exec [connection]                          < commands%n"
                     + "  java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress]"
-                    + " [connection] > backup.ldump%n"
+                    + " [--no-files] [connection] > backup.ldump%n"
                     + "  java -jar mpp.jar --restore [connection]                       < backup.ldump%n"
-                    + "  java -jar mpp.jar --health [connection]%n" + "%n" + "Connection:%n"
-                    + "  --host <host>          default %s%n" + "  --port <port>          default %s%n"
-                    + "  --user <user>          default %s%n"
+                    + "  java -jar mpp.jar --health [connection]%n"
+                    + "  java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder>"
+                    + " [--delete-extra] [connection]%n"
+                    + "  java -jar mpp.jar --download <remote folder> --project <name> --to <local folder>"
+                    + " [--force] [connection]%n" + "%n" + "Connection:%n" + "  --host <host>          default %s%n"
+                    + "  --port <port>          default %s%n" + "  --user <user>          default %s%n"
                     + "  --password <password>  or the %s environment variable; --shell prompts on a terminal%n"
                     + "  --tls [--insecure]     TLS, verified against the JVM trust store unless --insecure%n" + "%n"
-                    + "Exit codes: 0 success, 1 a command or the dump/restore failed or the server is not READY,"
-                    + " 2 usage error," + " 3 cannot connect or authenticate%n",
+                    + "Exit codes: 0 success, 1 a command, the dump/restore or the transfer failed or the server is not"
+                    + " READY," + " 2 usage error," + " 3 cannot connect or authenticate%n",
             ClientOptions.DEFAULT_HOST, ConfigKey.PORT.defaultValue(), ClientOptions.DEFAULT_USER,
             ClientOptions.PASSWORD_ENV);
 
@@ -92,6 +95,8 @@ public final class ClientMain {
             case DUMP -> new Dump(connection, options, out, err).run();
             case RESTORE -> new Restore(connection, in, err).run();
             case HEALTH -> Health.check(connection, out);
+            case UPLOAD -> new Upload(connection, options, err).run();
+            case DOWNLOAD -> new Download(connection, options, err).run();
         };
     }
 

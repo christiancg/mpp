@@ -29,6 +29,10 @@ public final class StoredDefinitions {
         return parsed(fs.metadataFiles().readMiddleware(projectName, name));
     }
 
+    public static JsonObject mount(String projectName, String name) throws IOException {
+        return parsed(fs.metadataFiles().readMount(projectName, name));
+    }
+
     public static JsonObject triggers(String projectName, String collName) throws IOException {
         return parsed(fs.metadataFiles().readTriggers(projectName, collName));
     }
@@ -55,6 +59,11 @@ public final class StoredDefinitions {
     public static void writeMiddleware(String projectName, String name, JsonObject definition) throws IOException {
         fs.metadataFiles().writeMiddleware(projectName, name,
                 eJson.toJson(restamped(definition, middlewareVersion(projectName, name))));
+    }
+
+    public static void writeMount(String projectName, String name, JsonObject definition) throws IOException {
+        fs.metadataFiles().writeMount(projectName, name,
+                eJson.toJson(restamped(definition, versionOrZero(() -> mount(projectName, name)))));
     }
 
     public static void writeTriggers(String projectName, String collName, JsonObject file) throws IOException {

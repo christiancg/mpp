@@ -15,6 +15,7 @@ import org.ccg.mpp.ops.req.DeleteMiddlewareRequest;
 import org.ccg.mpp.ops.req.DeleteProcedureRequest;
 import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.DeleteScheduleRequest;
+import org.ccg.mpp.ops.req.DeleteStaticMountRequest;
 import org.ccg.mpp.ops.req.DeleteTriggerRequest;
 import org.ccg.mpp.ops.req.DeleteUserRequest;
 import org.ccg.mpp.ops.req.DropIndexRequest;
@@ -37,6 +38,7 @@ import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.SaveScheduleRequest;
 import org.ccg.mpp.ops.req.SaveSchemaRequest;
+import org.ccg.mpp.ops.req.SaveStaticMountRequest;
 import org.ccg.mpp.ops.req.SaveTriggerRequest;
 import org.ccg.mpp.ops.req.SetPasswordRequest;
 import org.ccg.mpp.ops.req.SetProjectOwnersRequest;
@@ -85,7 +87,7 @@ public class RequestValidator {
             case RUN_SCRIPT -> ScriptRequestValidator.validateRunScript((RunScriptRequest) request);
             case SAVE_PROCEDURE -> ScriptRequestValidator.validateSaveProcedure((SaveProcedureRequest) request);
             case DELETE_PROCEDURE -> ScriptRequestValidator.validateDeleteProcedure((DeleteProcedureRequest) request);
-            case LIST_PROCEDURES, LIST_SCHEDULES, LIST_ENTRYPOINTS, LIST_MIDDLEWARES ->
+            case LIST_PROCEDURES, LIST_SCHEDULES, LIST_ENTRYPOINTS, LIST_MIDDLEWARES, LIST_STATIC_MOUNTS ->
                 NameValidations.validateProjectNameOnly(request.getProjectName());
             case CALL_PROCEDURE -> ScriptRequestValidator.validateCallProcedure((CallProcedureRequest) request);
             case SAVE_TRIGGER -> ScriptRequestValidator.validateSaveTrigger((SaveTriggerRequest) request);
@@ -100,6 +102,8 @@ public class RequestValidator {
             case SAVE_MIDDLEWARE -> ScriptRequestValidator.validateSaveMiddleware((SaveMiddlewareRequest) request);
             case DELETE_MIDDLEWARE ->
                 ScriptRequestValidator.validateDeleteMiddleware((DeleteMiddlewareRequest) request);
+            case SAVE_STATIC_MOUNT -> MountRequestValidator.validateSave((SaveStaticMountRequest) request);
+            case DELETE_STATIC_MOUNT -> MountRequestValidator.validateDelete((DeleteStaticMountRequest) request);
             case CANCEL_SCRIPT -> ControlRequestValidator.validateCancelScript((CancelScriptRequest) request);
             case LIST_TRIGGER_RUNS -> ControlRequestValidator.validateListTriggerRuns((ListTriggerRunsRequest) request);
             case RESOLVE_TRIGGER_RUN ->
@@ -107,6 +111,8 @@ public class RequestValidator {
             case START_SNAPSHOT -> SnapshotRequestValidator.validateStart((StartSnapshotRequest) request);
             case READ_SNAPSHOT -> SnapshotRequestValidator.validateRead((ReadSnapshotRequest) request);
             case RELEASE_SNAPSHOT -> SnapshotRequestValidator.validateRelease((ReleaseSnapshotRequest) request);
+            case WRITE_FILE, READ_FILE, STAT_FILE, LIST_FILES, DELETE_FILE, MOVE_FILE, MAKE_DIRECTORY ->
+                FileRequestValidator.validate(request);
             case ARM_FAULT -> ControlRequestValidator.validateArmFault((ArmFaultRequest) request);
             case AWAIT_FAULT -> ControlRequestValidator.validateAwaitFault((AwaitFaultRequest) request);
             case RELEASE_FAULT -> ControlRequestValidator.validateReleaseFault((ReleaseFaultRequest) request);

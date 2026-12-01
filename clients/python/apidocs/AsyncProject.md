@@ -17,7 +17,7 @@ Raises:
 
 ## drop
 
-Drops the project with every collection, procedure, schedule, entrypoint and middleware in it.
+Drops the project with every collection, procedure, schedule, entrypoint, middleware, static mount and file in it.
 
 ## list_collections
 
@@ -72,6 +72,14 @@ Returns the HTTP entrypoints of this project.
 ## middlewares
 
 Returns the HTTP middlewares of this project.
+
+## files
+
+Returns the files of this project.
+
+## mounts
+
+Returns the static mounts of this project.
 
 ## list_triggers
 

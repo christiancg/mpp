@@ -62,24 +62,29 @@ single-threaded run.
 - `Intl`, and with it the non-ISO `Temporal` calendars.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
-- Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Real
-  npm packages need a Node runtime (sockets, `Buffer`, streams), which is not what this is. To reach another project,
-  put HTTP in front of it and use `fetch`.
-- `Symbol.species`, the `with` statement, proper tail calls and leap seconds.
+- Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
+  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), but most npm packages need more of
+  a Node runtime (sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`), which is not what this
+  is. To reach another project, put HTTP in front of it and use `fetch`.
+- `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
+  `with` statement, proper tail calls and leap seconds.
 - Proposals that missed ES2026, such as decorators, `Iterator.zip` and `JSON.rawJSON`.
 
 ## Where scripts run
 
-| Surface | Runs as | `db` and `fetch` | Budgets | Console |
-|---|---|---|---|---|
-| `RUN_SCRIPT` | the caller | yes | `script*` | returned |
-| `CALL_PROCEDURE` | the caller | yes | `script*` | returned |
-| After trigger | the trigger's definer | yes | `script*`, `triggerTimeoutMs` | logged |
-| Before-write hook | no one, it can't touch stored data | no | `beforeHook*` | discarded |
-| Scheduled procedure | the schedule's definer | yes | `script*`, `scheduleTimeoutMs` | logged |
-| HTTP entrypoint | the entrypoint's definer | yes | `script*`, `entrypointTimeoutMs` | not returned |
-| HTTP middleware | the middleware's definer | yes | `script*`, the entrypoint's deadline | not returned |
-| Pipeline script | the query's caller | no | `aggregationScript*` | discarded |
+| Surface | Runs as | `db` and `fetch` | `fs` | Budgets | Console |
+|---|---|---|---|---|---|
+| `RUN_SCRIPT` | the caller | yes | yes | `script*` | returned |
+| `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
+| After trigger | the trigger's definer | yes | yes | `script*`, `triggerTimeoutMs` | logged |
+| Before-write hook | no one, it can't touch stored data | no | no | `beforeHook*` | discarded |
+| Scheduled procedure | the schedule's definer | yes | yes | `script*`, `scheduleTimeoutMs` | logged |
+| HTTP entrypoint | the entrypoint's definer | yes | yes | `script*`, `entrypointTimeoutMs` | not returned |
+| HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
+| Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
+
+`Buffer` and `path` work everywhere, before-write hooks and pipeline scripts included, since they touch nothing but
+the script's own values.
 
 ### Ad-hoc scripts and stored procedures
 
@@ -238,6 +243,100 @@ return db.transaction(() => {
 });
 ```
 
+### The `fs` module
+
+`fs` reads and writes the run's own [project files](files.md), as the user the run runs as: the same requests a client
+sends, with the same `READ`/`READ_WRITE` grants, quotas, versions and replication. `import fs from "fs"` (or
+`"node:fs"`) gives the Node-shaped module; `fs.promises` and `import fsp from "fs/promises"` are one object. A run with
+no project (an unscoped `RUN_SCRIPT`), a before-write hook and a pipeline script get `Error: File access is not
+available here`, since the last two hold locks.
+
+```js
+import fs from "fs";
+import path from "path";
+import args from "args";
+const report = path.join("/reports", `${args.day}.csv`);
+fs.mkdirSync(path.dirname(report), { recursive: true });
+fs.writeFileSync(report, args.rows.join("\n"));
+return fs.readdirSync("/reports");
+```
+
+| Function | Notes |
+|---|---|
+| `readFileSync(path, options)` | a `Buffer`, or a string when an `encoding` is given; flag `r` only |
+| `writeFileSync(path, data, options)`, `appendFileSync` | `data` a string, a `Buffer`, any typed array or a `DataView`; flags `w`, `wx`, `a`, `ax` (anything else is `EINVAL`); parent folders are not created |
+| `existsSync(path)` | `false` on any error, as in Node |
+| `statSync(path, options)`, `lstatSync` | a `Stats` with `isFile()`, `isDirectory()`, `size`, `mtimeMs`, `mtime` (and the `a`/`c`/`birth` twins), `mode` `0o100644` or `0o40755`; `throwIfNoEntry: false` answers `undefined` |
+| `readdirSync(path, options)` | names in the listing's order; `recursive` gives paths relative to `path`, `withFileTypes` gives `Dirent`s (`name`, `parentPath`, `isFile()`, `isDirectory()`) |
+| `mkdirSync(path, options)` | `recursive` returns the first folder it created, or `undefined` |
+| `rmSync(path, options)` | a folder needs `recursive`; `force` ignores a missing path |
+| `rmdirSync(path, options)`, `unlinkSync(path)` | a folder, a file |
+| `renameSync(from, to)` | replaces an existing file at `to` |
+| `copyFileSync(src, dest, mode)` | a read and a write; `fs.constants.COPYFILE_EXCL` refuses an existing `dest` |
+| `accessSync(path, mode)` | `F_OK`, `R_OK`, `W_OK` check the path and the caller's grants; `X_OK` passes for folders only |
+
+Each also comes as `fs.promises.x` (a promise that is already settled when it returns) and as `fs.x(..., callback)`
+(the callback runs on a later turn of the event loop with `(err)` or `(null, value)`). Every call is one synchronous
+request underneath; nothing runs in parallel. File descriptors, streams, `watch`, `chmod`, `chown`, `utimes`, links,
+`realpath`, `mkdtemp` and `cp` throw `Error: fs.<name> is not supported` (code `ENOSYS`).
+
+`/` is the project root. A script has no working directory, so a relative path resolves against `/`, and `..` stops at
+`/` (`/a/../b` is `/b`, `/../x` is `/x`): a path can't name anything outside the project. Names follow the
+[file path rules](files.md#paths-and-names); a name they refuse is `EINVAL`.
+
+A failure throws an `Error` shaped like Node's: `code`, `errno`, `syscall`, `path` (and `dest` for a rename or a
+copy), and the message `ENOENT: no such file or directory, open '/x'`. It is catchable with `try`/`catch` and
+`.catch`.
+
+| Server answer | `code` |
+|---|---|
+| `404-14` | `ENOENT` |
+| `409-20`, `409-11` (a sibling that differs only by case) | `EEXIST` |
+| `409-21` | `EISDIR` for `open`, `unlink`, `copyfile`, `rm` and `rename`; `ENOTDIR` otherwise |
+| `409-22` | `ENOTEMPTY` |
+| `409-23`, or a file that kept changing while it was read | `EBUSY` |
+| `413-2`, or `data` bigger than `filesMaxFileSize` (refused before anything is sent) | `EFBIG` |
+| `413-3` | `ENOSPC` |
+| `400-1`, `400-51`, `400-52` | `EINVAL` |
+| `403-1`, or a user who doesn't exist | `EACCES` |
+| `409-6` (a write inside `db.transaction`) | `EPERM` |
+| anything else (`500-*`, cluster `503-*`) | `EIO`, with the MPP `code` and message on `cause` |
+
+A read asks `filesMaxReadBytes` at a time and checks the file's version stays the same between windows; if it moves it
+starts over, three times at most, then throws `EBUSY`. Each window is charged to `scriptMaxMemoryBytes` before the next
+is asked for, so a read past the budget stops the run like any other allocation. A write bigger than one request
+(`maxRequestSize`) goes up in chunks to a hidden sibling (`.name.upload-xxxxxxxx`) and is then moved over the target,
+so a reader never sees half of it; a chunk that fails deletes the sibling.
+
+File access isn't transactional. Inside `db.transaction` the reads work and the writes throw `EPERM`, as `409-6` does
+on the wire. A trigger retry or a replayed procedure repeats its writes, so write idempotently: `writeFileSync`
+(replace), or `{ flag: "wx" }` with `EEXIST` handled.
+
+### `Buffer` and `path`
+
+`Buffer` is a global, and also `import { Buffer } from "buffer"` (or `"node:buffer"`, which also has `constants`,
+`kMaxLength` and `kStringMaxLength`). It is a `Uint8Array` subclass, so every typed-array method works on it and
+`instanceof Uint8Array` holds.
+
+| Area | Supported |
+|---|---|
+| Making one | `Buffer.from(string, encoding)`, `from(array)`, `from(arrayBuffer, offset, length)` (shares its memory), `from(buffer)`, `from({ type: "Buffer", data })`, `alloc(size, fill, encoding)`, `allocUnsafe`, `allocUnsafeSlow` (both zero-filled), `concat(list, totalLength)`, `new Buffer(x)` |
+| Statics | `byteLength`, `isBuffer`, `isEncoding`, `compare`, `of` and `poolSize` |
+| Instances | `toString(encoding, start, end)`, `toJSON`, `equals`, `compare`, `slice` and `subarray` (shared views, as in Node), `copy`, `fill`, `write`, `indexOf`, `lastIndexOf`, `includes` |
+| Numbers | `read`/`write` `UInt8`, `Int8`, `UInt16`, `Int16`, `UInt32`, `Int32`, `Float`, `Double`, `BigInt64`, `BigUInt64` in `LE` and `BE`, the variable-width `UIntLE`/`UIntBE`/`IntLE`/`IntBE`, and the lower-case `Uint` aliases |
+| Encodings | `utf8` (`utf-8`), `base64`, `base64url`, `hex`, `latin1` (`binary`), `ascii`, `utf16le` (`ucs2`) |
+
+Decoding follows Node: invalid UTF-8 becomes U+FFFD, a lone surrogate encodes as U+FFFD, base64 skips characters it
+doesn't know, hex stops at the first bad pair, and `utf16le` drops an odd last byte. Errors carry Node's codes
+(`ERR_UNKNOWN_ENCODING`, `ERR_OUT_OF_RANGE`, `ERR_BUFFER_OUT_OF_BOUNDS`, `ERR_INVALID_ARG_TYPE`). A `Buffer` counts
+against `scriptMaxMemoryBytes` like any typed array, and `Buffer.from` of an array or an array-like also against
+`scriptMaxArrayLength`. `buffer.transcode` and `Blob` throw.
+
+`path` is `import path from "path"` (also `"node:path"`, `"path/posix"`, `"node:path/posix"`): `join`, `resolve`,
+`normalize`, `basename`, `dirname`, `extname`, `parse`, `format`, `isAbsolute`, `relative`, `toNamespacedPath`, `sep`
+(`/`), `delimiter` (`:`) and `posix`. It is Node's POSIX path, with `/` as the working directory: `path.resolve()` is
+`/`, and `path.join` output feeds `fs` unchanged. `path.win32` doesn't exist.
+
 ### Triggers
 
 A trigger binds a stored procedure to the writes on a collection. An after trigger runs once the write has committed,
@@ -387,7 +486,9 @@ The procedure reads the request from `args`:
 ```
 
 `query` values are strings, or arrays for a repeated key. Header names are lower case. `body` is the parsed JSON for a
-JSON `Content-Type`, a string for anything else and `null` when there is none.
+JSON `Content-Type`, a string for a textual one (`text/*`, a form, XML), a [`Buffer`](#buffer-and-path) of the raw bytes
+for any other (`application/octet-stream`, `image/png`...), and `null` when there is none. A body sent without a
+`Content-Type` is a string when it's valid UTF-8 and a `Buffer` otherwise.
 
 What it returns is the response. An object with an integer `status` from 100 to 599 is an envelope, anything else is
 sent as the body with `200`:
@@ -402,7 +503,19 @@ if (order === null) {
 return {status: 200, headers: {"cache-control": "max-age=60"}, body: order};
 ```
 
-- A string body is sent as `text/plain`, anything else as JSON, and `null` as an empty body.
+- A string body is sent as `text/plain`, a `Buffer` or `Uint8Array` as raw bytes (`application/octet-stream` unless
+  the envelope sets a `Content-Type`), anything else as JSON, and `null` as an empty body. Other typed arrays are JSON
+  arrays of numbers.
+- `Buffer` stays bytes only on the way in and out of HTTP. Saved with `db.save` it's stored as an array of numbers,
+  like any `Uint8Array`; keep bytes in the project's files with [`fs`](#the-fs-module) instead.
+
+```js
+import fs from "fs";
+import args from "args";
+fs.writeFileSync(`/uploads/${args.pathParams.name}`, args.body);
+const thumb = fs.readFileSync(`/thumbs/${args.pathParams.name}`);
+return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
+```
 - A run that fails answers `500` with only its `runId`. The message is in the server log and, with `ENTRYPOINT` in
   `scriptRunHistoryKinds`, in the run history. Never put a secret in an error either way.
 - A run isn't a transaction. Open your own `db.transaction(...)` if you need one.
@@ -460,7 +573,7 @@ An ingress `next(changes)` rewrites the request the next middlewares and the tar
 | `headers` | Merged by name, lower-cased. A value is a string, and `null` removes the header |
 | `query` | Merged by key. A value is a string or an array of strings, and `null` removes the key |
 | `pathParams` | Merged by name. Only parameters the route declares, and values are strings |
-| `body` | Replaces the body |
+| `body` | Replaces the body. A `Buffer` reaches the next runs as a `Buffer` |
 | `locals` | Shallow-merged into `args.locals` |
 
 An egress `next(changes)` rewrites the response:
@@ -469,7 +582,7 @@ An egress `next(changes)` rewrites the response:
 |---|---|
 | `status` | Replaces the status, an integer from 100 to 599 |
 | `headers` | Merged by name, case-insensitively. `null` removes a header, and the envelope rules apply |
-| `body` | Replaces the body: a string is sent as text, anything else as JSON, `null` empty |
+| `body` | Replaces the body: a string is sent as text, a `Buffer` as raw bytes, anything else as JSON, `null` empty |
 | `locals` | Shallow-merged, read by the next egress middlewares |
 
 `method`, `path`, `entrypoint` and `remoteAddress` can't be changed: the route is already chosen and the caller's

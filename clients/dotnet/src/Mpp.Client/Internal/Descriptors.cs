@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using Mpp.Client.Admin;
+using Mpp.Client.Files;
 using Mpp.Client.Scripting;
 
 namespace Mpp.Client.Internal;
@@ -65,6 +66,25 @@ internal static class Descriptors
         Whole(row, "version"),
         row.GetString("definer"),
         row.GetString("description"),
+        row.GetString("disabledReason"),
+        row);
+
+    public static StaticMountInfo StaticMount(Document row) => new(
+        Text(row, "name"),
+        Text(row, "pathPrefix"),
+        Text(row, "folder"),
+        row.GetString("indexFile"),
+        row.GetString("fallbackFile"),
+        Text(row, "cacheControl"),
+        row.GetBoolean("serveHidden") ?? false,
+        row.GetBoolean("enabled") ?? true,
+        Whole(row, "version"),
+        Text(row, "url"),
+        row.GetString("definer"),
+        row.GetString("description"),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "createdAt")),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "updatedAt")),
+        row.GetString("updatedBy"),
         row.GetString("disabledReason"),
         row);
 

@@ -84,6 +84,17 @@ public record Rule(Function<String, String> check) {
         return new Rule(value -> HeapShares.isAuto(value) ? null : rule.check().apply(value));
     }
 
+    public static Rule hostProjects() {
+        return new Rule(value -> {
+            try {
+                HostProjects.parse(value);
+                return null;
+            } catch (IllegalArgumentException e) {
+                return e.getMessage();
+            }
+        });
+    }
+
     public static Rule bindAddress() {
         return new Rule(value -> {
             final var trimmed = value == null ? "" : value.trim();

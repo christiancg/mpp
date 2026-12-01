@@ -13,6 +13,7 @@ public final class Requests {
     public static final String COLLECTION = "collectionName";
     public static final String NAME = "name";
     public static final String PROCEDURE_NAME = "procedureName";
+    private static final String INDEX_FILE = "indexFile";
     public static final String CRON = "cron";
     public static final String INTERVAL_MS = "intervalMs";
     public static final String SNAPSHOT_ID = "snapshotId";
@@ -105,6 +106,10 @@ public final class Requests {
         return onProject("LIST_MIDDLEWARES", project);
     }
 
+    public static JsonObject listStaticMounts(String project) {
+        return onProject("LIST_STATIC_MOUNTS", project);
+    }
+
     public static JsonObject createProject(String project) {
         return onProject("CREATE_PROJECT", project);
     }
@@ -179,6 +184,19 @@ public final class Requests {
         return request;
     }
 
+    public static JsonObject saveStaticMountFrom(String project, JsonObject listed) {
+        final var request = onProject("SAVE_STATIC_MOUNT", project);
+        copy(listed, request, NAME, "pathPrefix", "folder", INDEX_FILE, "fallbackFile", "cacheControl", "serveHidden",
+                "description");
+        if (listed.has(INDEX_FILE) && listed.get(INDEX_FILE).isJsonNull()) {
+            request.add(INDEX_FILE, new JsonString(""));
+        }
+        if (!listed.has("disabledReason")) {
+            copy(listed, request, "enabled");
+        }
+        return request;
+    }
+
     private static void copy(JsonObject from, JsonObject to, String... fields) {
         for (final var field : fields) {
             final var value = from.get(field);
@@ -194,7 +212,7 @@ public final class Requests {
         return request;
     }
 
-    private static JsonObject onProject(String type, String project) {
+    static JsonObject onProject(String type, String project) {
         final var request = typed(type);
         request.add(PROJECT, new JsonString(project));
         return request;

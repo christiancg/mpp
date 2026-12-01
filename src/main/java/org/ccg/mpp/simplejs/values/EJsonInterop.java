@@ -13,6 +13,7 @@ import org.ccg.mpp.ejson.custom_types.JsonVector;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonBoolean;
+import org.ccg.mpp.ejson.elements.JsonBytes;
 import org.ccg.mpp.ejson.elements.JsonCustom;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonNumber;
@@ -23,7 +24,9 @@ import org.ccg.mpp.ejson.exceptions.NonRegisteredCustomTypeException;
 import org.ccg.mpp.ejson.internal.KeyTable;
 import org.ccg.mpp.ejson.internal.NumberFormatter;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
+import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.JsonBuiltins;
+import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -52,9 +55,25 @@ public final class EJsonInterop {
         return converted;
     }
 
+    public static JsonBaseElement toHostEjsonKeepingBytes(JsValue value, InterpreterOps ops) {
+        final var converted = convert(value,
+                new Conversion(true, new IdentityHashMap<>(), ops, null, new Depth(), true), "");
+        InterpreterOps.release(ops, nodeCount(converted) * InterpreterOps.BYTES_PER_ELEMENT);
+        return converted;
+    }
+
+    public static JsonBaseElement toHostPayloadKeepingBytes(JsValue value, InterpreterOps ops) {
+        return payload(value, ops, true);
+    }
+
     public static JsonBaseElement toHostPayload(JsValue value, InterpreterOps ops) {
+        return payload(value, ops, false);
+    }
+
+    private static JsonBaseElement payload(JsValue value, InterpreterOps ops, boolean keepsBytes) {
         final var tally = new CharTally();
-        final var converted = convert(value, new Conversion(true, new IdentityHashMap<>(), ops, tally), "");
+        final var converted = convert(value,
+                new Conversion(true, new IdentityHashMap<>(), ops, tally, new Depth(), keepsBytes), "");
         InterpreterOps.release(ops, nodeCount(converted) * InterpreterOps.BYTES_PER_ELEMENT
                 + tally.chars * InterpreterOps.STRING_BYTES_PER_CHAR);
         return converted;
@@ -71,9 +90,9 @@ public final class EJsonInterop {
     }
 
     private record Conversion(boolean hostMode, Map<JsValue, Boolean> visited, InterpreterOps ops, CharTally tally,
-            Depth depth) {
+            Depth depth, boolean keepsBytes) {
         Conversion(boolean hostMode, Map<JsValue, Boolean> visited, InterpreterOps ops, CharTally tally) {
-            this(hostMode, visited, ops, tally, new Depth());
+            this(hostMode, visited, ops, tally, new Depth(), false);
         }
 
         void chargeChars(String text) {
@@ -203,6 +222,9 @@ public final class EJsonInterop {
     }
 
     private static JsonBaseElement typedArrayToEjson(JsTypedArray typed, Conversion mode, String path) {
+        if (mode.keepsBytes() && typed.kind() == JsTypedArray.Kind.UINT8) {
+            return new JsonBytes(BufferBuiltins.bytes(typed).copy());
+        }
         final var result = new JsonArray();
         for (var i = 0; i < typed.length(); i++) {
             final var converted = convert(typed.getElement(i), mode, indexPath(path, i));
@@ -353,21 +375,39 @@ public final class EJsonInterop {
     }
 
     public static JsValue fromEjson(JsonBaseElement element) {
-        if (element == null) {
-            return JsNull.getInstance();
-        }
-        if (element instanceof JsonCustom<?> custom) {
-            return customFromEjson(custom);
-        }
+        return fromEjson(element, (JsObject) null);
+    }
+
+    public static JsValue fromEjson(JsonBaseElement element, Intrinsics intrinsics) {
+        return fromEjson(element, intrinsics == null ? null : intrinsics.bufferProto);
+    }
+
+    private static JsValue fromEjson(JsonBaseElement element, JsObject bytesProto) {
+        return switch (element) {
+            case null -> JsNull.getInstance();
+            case JsonCustom<?> custom -> customFromEjson(custom);
+            case JsonBytes bytes -> bytesFromEjson(bytes, bytesProto);
+            default -> fromPlainEjson(element, bytesProto);
+        };
+    }
+
+    private static JsValue fromPlainEjson(JsonBaseElement element, JsObject bytesProto) {
         return switch (element.getJsonType()) {
             case NUMBER -> new JsNumber(element.asJsonNumber().doubleValue());
             case STRING -> new JsString(element.asJsonString().getValue());
             case BOOLEAN -> JsBoolean.of(element.asJsonBoolean().getValue());
             case NULL -> JsNull.getInstance();
-            case ARRAY -> arrayFromEjson(element.asJsonArray());
-            case OBJECT -> objectFromEjson(element.asJsonObject());
+            case ARRAY -> arrayFromEjson(element.asJsonArray(), bytesProto);
+            case OBJECT -> objectFromEjson(element.asJsonObject(), bytesProto);
             default -> JsUndefined.getInstance();
         };
+    }
+
+    private static JsValue bytesFromEjson(JsonBytes element, JsObject bytesProto) {
+        final var bytes = element.bytes();
+        final var typed = new JsTypedArray(JsTypedArray.Kind.UINT8, new JsArrayBuffer(bytes), 0, bytes.length);
+        typed.setProto(bytesProto);
+        return typed;
     }
 
     private static JsValue customFromEjson(JsonCustom<?> element) {
@@ -380,10 +420,10 @@ public final class EJsonInterop {
         };
     }
 
-    private static JsValue arrayFromEjson(JsonArray array) {
+    private static JsValue arrayFromEjson(JsonArray array, JsObject bytesProto) {
         final var result = new JsArray();
         for (final var element : array) {
-            result.push(fromEjson(element));
+            result.push(fromEjson(element, bytesProto));
         }
         return result;
     }
@@ -406,10 +446,10 @@ public final class EJsonInterop {
         return result;
     }
 
-    private static JsValue objectFromEjson(JsonObject object) {
+    private static JsValue objectFromEjson(JsonObject object, JsObject bytesProto) {
         final var result = new JsObject();
         for (final var entry : object.entrySet()) {
-            result.set(entry.getKey(), fromEjson(entry.getValue()));
+            result.set(entry.getKey(), fromEjson(entry.getValue(), bytesProto));
         }
         return result;
     }

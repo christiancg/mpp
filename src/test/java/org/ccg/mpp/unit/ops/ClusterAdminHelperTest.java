@@ -14,6 +14,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.io.File;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -313,6 +314,18 @@ public class ClusterAdminHelperTest {
         for (final var type : List.of(OperationType.CALL_PROCEDURE, OperationType.LIST_PROCEDURES,
                 OperationType.LIST_TRIGGERS, OperationType.RUN_SCRIPT)) {
             assertFalse(ClusterAdminHelper.isCoordinatedAdminOp(type), type.name());
+        }
+    }
+
+    @Test
+    public void test_every_operation_that_writes_a_definition_is_coordinated() {
+        final var writes = Arrays.stream(OperationType.values())
+                .filter(type -> type.name().matches("(CREATE|DROP|SAVE|DELETE|SET)_.+"))
+                .filter(type -> type != OperationType.DELETE_FILE).toList();
+        assertTrue(writes.containsAll(List.of(OperationType.SAVE_MIDDLEWARE, OperationType.DELETE_MIDDLEWARE)),
+                writes.toString());
+        for (final var type : writes) {
+            assertTrue(ClusterAdminHelper.isCoordinatedAdminOp(type), type.name());
         }
     }
 }

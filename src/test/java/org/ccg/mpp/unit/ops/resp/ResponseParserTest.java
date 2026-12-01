@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import org.ccg.mpp.data.FileEncoding;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -17,14 +18,19 @@ import org.ccg.mpp.ops.resp.AggregateResponse;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
 import org.ccg.mpp.ops.resp.DeleteManyResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
+import org.ccg.mpp.ops.resp.FileInfo;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.ListCollectionsResponse;
+import org.ccg.mpp.ops.resp.ListFilesResponse;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
+import org.ccg.mpp.ops.resp.MakeDirectoryResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.ops.resp.ReadFileResponse;
 import org.ccg.mpp.ops.resp.ResponseParser;
 import org.ccg.mpp.ops.resp.SaveResponse;
 import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.ops.resp.StartTransactionResponse;
+import org.ccg.mpp.ops.resp.StatFileResponse;
 import org.junit.jupiter.api.Test;
 
 public class ResponseParserTest {
@@ -165,5 +171,32 @@ public class ResponseParserTest {
         final var json = "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"message\":\"ok\",\"object\":null}";
         final var parsed = assertInstanceOf(FindByIdResponse.class, ResponseParser.parseResponse(json));
         assertNull(parsed.getObject());
+    }
+
+    @Test
+    public void test_parses_the_file_responses_a_script_reads() {
+        final var read = assertInstanceOf(ReadFileResponse.class,
+                roundTrip(new ReadFileResponse("/a.bin", "42", 9, 3, "AQID", FileEncoding.BASE64, true)));
+        assertEquals("/a.bin", read.getPath());
+        assertEquals("42", read.getVersion());
+        assertEquals(9, read.getSize());
+        assertEquals(3, read.getOffset());
+        assertEquals("AQID", read.getContent());
+        assertEquals(FileEncoding.BASE64, read.getEncoding());
+        assertTrue(read.isEof());
+        final var info = new FileInfo("/d", "DIRECTORY", 0, "7", 1_700_000_000_000L);
+        final var stat = assertInstanceOf(StatFileResponse.class, roundTrip(new StatFileResponse(info)));
+        assertEquals("DIRECTORY", stat.getKind());
+        assertEquals(1_700_000_000_000L, stat.getModifiedAt());
+        final var list = assertInstanceOf(ListFilesResponse.class,
+                roundTrip(new ListFilesResponse(List.of(info, new FileInfo("/d/f", "FILE", 5, "8", 2L)), "/d/f")));
+        assertEquals(2, list.getEntries().size());
+        assertEquals("/d/f", list.getEntries().get(1).getPath());
+        assertEquals(5, list.getEntries().get(1).getSize());
+        assertEquals("/d/f", list.getNext());
+        final var made = assertInstanceOf(MakeDirectoryResponse.class,
+                roundTrip(new MakeDirectoryResponse("/x/y", "9", 2)));
+        assertEquals(2, made.getCreated());
+        assertEquals("9", made.getVersion());
     }
 }

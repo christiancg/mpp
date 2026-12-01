@@ -5,7 +5,9 @@ from typing import Any, TypeVar, overload
 
 from mpp._async.collection import AsyncCollection
 from mpp._async.entrypoints import AsyncEntrypoints
+from mpp._async.files import AsyncProjectFiles
 from mpp._async.middlewares import AsyncMiddlewares
+from mpp._async.mounts import AsyncStaticMounts
 from mpp._async.procedures import AsyncProcedures
 from mpp._async.schedules import AsyncSchedules
 from mpp._internal.client_context import ClientContext
@@ -90,6 +92,12 @@ class AsyncProject:
 
     def middlewares(self) -> AsyncMiddlewares:
         return AsyncMiddlewares(self._context, self._name)
+
+    def files(self) -> AsyncProjectFiles:
+        return AsyncProjectFiles(self._context, self._name)
+
+    def mounts(self) -> AsyncStaticMounts:
+        return AsyncStaticMounts(self._context, self._name)
 
     async def list_triggers(self) -> list[TriggerInfo]:
         reply = await self._context.channel.send("LIST_TRIGGERS", self._context.scripts.list_triggers(self._name, None))

@@ -176,6 +176,15 @@ final class FilePaths {
                 + Globals.MIDDLEWARE_FILE_EXTENSION);
     }
 
+    File mountsFolder(String projectName) {
+        return new File(projectFolder(projectName).getPath() + Globals.FILE_SEPARATOR + Globals.MOUNTS_FOLDER);
+    }
+
+    File mountFile(String projectName, String name) {
+        return new File(mountsFolder(projectName).getPath() + Globals.FILE_SEPARATOR + segment(name)
+                + Globals.MOUNT_FILE_EXTENSION);
+    }
+
     private String collectionPrefix(String projectName, String collectionName) {
         final var hit = prefixes.get(projectName, collectionName);
         if (hit != null) {

@@ -6,7 +6,9 @@ import sys
 import tempfile
 
 import base_utils as bu
+import client_dump_file_cases as dump_file_cases
 import client_snapshot_cases as snapshots
+import client_upload_cases as upload_cases
 import format_version_cases as formats
 from base_utils import Conn, check, check_status, section
 
@@ -43,11 +45,11 @@ def write_config(work_dir: str, port: int, **extra):
                     scriptRunHistoryKinds="RUN_SCRIPT,CALL_PROCEDURE,TRIGGER,SCHEDULE", **extra)
 
 
-def client(cwd: str, *args, port: int = SOURCE_PORT, stdin: bytes = b"", password=bu.PASSWORD):
+def client(cwd: str, *args, port: int = SOURCE_PORT, stdin: bytes = b"", password: str | None = bu.PASSWORD):
     command = ["java", "-jar", bu.JAR_PATH, *args, "--port", str(port)]
     if password is not None:
         command += ["--password", password]
-    return subprocess.run(command, input=stdin, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
+    return subprocess.run(command, check=False, input=stdin, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
 
 
 def admin(port: int) -> Conn:
@@ -113,7 +115,8 @@ def user_view(state: dict) -> dict:
 
 
 def order(i: int) -> dict:
-    return {"_id": f"o{i}", "qty": i % 17, "customer": f"c{i % 40}", "at": f"#datetime(2026-01-{i % 28 + 1:02d}T10:00:00)",
+    return {"_id": f"o{i}", "qty": i % 17, "customer": f"c{i % 40}",
+            "at": f"#datetime(2026-01-{i % 28 + 1:02d}T10:00:00)",
             "where": f"#geo({i % 80}.5,{i % 170}.25)", "embedding": f"#vector(0.{i % 9 + 1},0.5,0.25)",
             "nested": {"tags": ["a", str(i)], "meta": {"n": i}}}
 
@@ -217,8 +220,8 @@ def test_shell(cwd: str):
     out = result.stdout.decode()
     check("the shell exits 0", result.returncode == 0, result.stderr.decode())
     check("replies are pretty-printed", '\n  "status": "OK"' in out, out[:300])
-    check("the project exists afterwards", "client_shell_project" in (send(SOURCE_PORT, {"type": "LIST_PROJECTS"})
-                                                                  .get("projects") or []))
+    projects = send(SOURCE_PORT, {"type": "LIST_PROJECTS"}).get("projects") or []
+    check("the project exists afterwards", "client_shell_project" in projects)
     send(SOURCE_PORT, {"type": "DROP_PROJECT", "projectName": "client_shell_project"})
 
 
@@ -325,7 +328,7 @@ def create_user(port: int, name: str, project_perms=None, script_perms=None):
     check_status(f"create {name} on {port}", send(port, {
         "type": "CREATE_USER", "username": name, "password": USER_PASSWORD, "admin": False, "globalPermissions": [],
         "projectPermissions": project_perms or {}, "collectionPermissions": {},
-                                                         "scriptPermissions": script_perms or {}}),
+        "scriptPermissions": script_perms or {}}),
                  "OK")
 
 
@@ -341,7 +344,7 @@ def dumped_types(dump: bytes) -> list:
     return [json.loads(line)["type"] for line in dump.decode().splitlines()]
 
 
-def document_of(port: int, project: str, coll: str, doc_id: str) -> dict:
+def document_of(port: int, project: str, coll: str, doc_id: str) -> dict | None:
     return send(port, {"type": "FIND_BY_ID", "projectName": project, "collectionName": coll,
                        "_id": doc_id}).get("object")
 
@@ -410,8 +413,8 @@ def test_non_admin_dump_and_restore(cwd: str):
     reader_types = dumped_types(reader_dump.stdout)
     check("a READ user dumps data", reader_dump.returncode == 0 and "BULK_SAVE" in reader_types,
           reader_dump.stderr.decode())
-    check("without definitions", not {"SAVE_PROCEDURE", "SAVE_TRIGGER", "SAVE_SCHEDULE", "SAVE_ENTRYPOINT"} & set(reader_types),
-          str(reader_types))
+    definitions = {"SAVE_PROCEDURE", "SAVE_TRIGGER", "SAVE_SCHEDULE", "SAVE_ENTRYPOINT"}
+    check("without definitions", not definitions & set(reader_types), str(reader_types))
     check("and notes what it skipped", f"note: procedures of {CRM} were not dumped" in reader_dump.stderr.decode(),
           reader_dump.stderr.decode())
     reader_restore = as_user(cwd, "client_reader", "--restore", port=TARGET_PORT, stdin=reader_dump.stdout)
@@ -481,7 +484,7 @@ def test_dump_restore_multi_field_index_round_trip(cwd: str):
     create_index_lines = [json.loads(line) for line in dumped.stdout.decode().splitlines()
                           if json.loads(line).get("type") == "CREATE_INDEX"]
     check("the dump holds one CREATE_INDEX for the collection", len(create_index_lines) == 1, str(create_index_lines))
-    check("naming every indexed field", create_index_lines and sorted(create_index_lines[0].get("fieldNames") or [])
+    check("naming every indexed field", bool(create_index_lines) and sorted(create_index_lines[0].get("fieldNames") or [])
           == ["color", "price", "sku", "tags"], str(create_index_lines))
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
     check("--restore exits 0", restored.returncode == 0, restored.stderr.decode())
@@ -506,7 +509,7 @@ def test_exec_large_result_small_client_heap(cwd: str):
     section("--exec relays a large result through a small client heap")
     with admin(SOURCE_PORT) as c:
         check_status(f"create {CRM}.{BIG}", c.send({"type": "CREATE_COLLECTION", "projectName": CRM,
-                                                     "collectionName": BIG}), "OK")
+                                                    "collectionName": BIG}), "OK")
         for start in range(0, BIG_ROWS, 40):
             check_status(f"save big rows {start}..", c.send({
                 "type": "BULK_SAVE", "projectName": CRM, "collectionName": BIG,
@@ -515,7 +518,7 @@ def test_exec_large_result_small_client_heap(cwd: str):
     request = json.dumps({"type": "AGGREGATE", "projectName": CRM, "collectionName": BIG, "aggregationSteps": []})
     command = ["java", SMALL_CLIENT_HEAP, "-jar", bu.JAR_PATH, "--exec", request, "--port", str(SOURCE_PORT),
                "--password", bu.PASSWORD]
-    result = subprocess.run(command, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
+    result = subprocess.run(command, check=False, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
     check(f"--exec with {SMALL_CLIENT_HEAP} exits 0", result.returncode == 0, result.stderr.decode()[-500:])
     lines = result.stdout.decode().splitlines()
     check("it prints one line", len(lines) == 1, f"{len(lines)} lines")
@@ -648,6 +651,8 @@ def main():
         test_dump_restore_of_multi_megabyte_lines(client_dir)
         test_dump_halves_a_page_past_the_reply_cap(client_dir)
         snapshots.test_dump_is_a_point_in_time_cut_under_writes(client_dir, client, SOURCE_PORT, TARGET_PORT)
+        upload_cases.test_upload_and_download(client_dir, client, SOURCE_PORT)
+        dump_file_cases.test_files_ride_the_dump(client_dir, client, SOURCE_PORT, TARGET_PORT)
         test_hygiene(client_dir, plain_dump)
         bu.stop_server(source, port=SOURCE_PORT)
         source = None

@@ -21,6 +21,7 @@ import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewareMatch;
 import org.ccg.mpp.data.MiddlewarePhase;
 import org.ccg.mpp.data.ScheduleDefinition;
+import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
@@ -39,6 +40,7 @@ import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
 import org.ccg.mpp.ops.req.DeleteUserRequest;
 import org.ccg.mpp.ops.req.SetProjectOwnersRequest;
+import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.ccg.mpp.test.TriggerTestSupport;
@@ -345,6 +347,31 @@ public class DefinerRevocationTest {
             fs.metadataFiles().deleteMiddleware(TestGlobals.PROJECT, "auth");
             cache.removeMiddleware(TestGlobals.PROJECT, "auth");
             IocContainer.get(MiddlewareChains.class).forgetProject(TestGlobals.PROJECT);
+        }
+    }
+
+    @Test
+    public void test_a_definer_who_lost_read_has_their_mount_disabled_and_restamped() throws Exception {
+        final var serving = new StaticMountDefinition.Serving("/site", "/public", "index.html", null, "no-cache",
+                false);
+        final var definition = new StaticMountDefinition("site", serving, true, DEFINER, null, 1L, 1L, 1L, DEFINER);
+        fs.metadataFiles().writeMount(TestGlobals.PROJECT, "site", eJson.toJson(definition.toJsonObject()));
+        cache.removeMount(TestGlobals.PROJECT, "site");
+        AdminOperationHelper
+                .saveUserEntry(new AdminUserEntry(DEFINER, "h", false, Set.of(), new HashMap<>(), new HashMap<>()));
+        final var restamped = new RestampedRecords();
+
+        try {
+            DefinerRevocation.forDefiner(DEFINER, restamped);
+
+            final var stored = cache.getMount(TestGlobals.PROJECT, "site");
+            assertFalse(stored.isEnabled());
+            assertTrue(stored.getDisabledReason().contains("READ on project"), stored.getDisabledReason());
+            assertEquals(List.of(AdminRecordKey.mount(TestGlobals.PROJECT, "site")), restamped.keys());
+        } finally {
+            fs.metadataFiles().deleteMount(TestGlobals.PROJECT, "site");
+            cache.removeMount(TestGlobals.PROJECT, "site");
+            IocContainer.get(MountTable.class).forgetProject(TestGlobals.PROJECT);
         }
     }
 }

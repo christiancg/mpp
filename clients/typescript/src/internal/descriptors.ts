@@ -1,5 +1,6 @@
 import type { ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo } from "../admin/types.js";
 import type { Document } from "../document.js";
+import type { StaticMountInfo } from "../files/types.js";
 import type { ScriptResult } from "../results.js";
 import type {
     EntrypointInfo,
@@ -146,6 +147,28 @@ export function middleware(row: Document): MiddlewareInfo {
         version: whole(row, "version"),
         definer: optionalText(row, "definer"),
         description: optionalText(row, "description"),
+        disabledReason: optionalText(row, "disabledReason"),
+        raw: row,
+    };
+}
+
+export function staticMount(row: Document): StaticMountInfo {
+    return {
+        name: text(row, "name"),
+        pathPrefix: text(row, "pathPrefix"),
+        folder: text(row, "folder"),
+        url: text(row, "url"),
+        indexFile: optionalText(row, "indexFile"),
+        fallbackFile: optionalText(row, "fallbackFile"),
+        cacheControl: text(row, "cacheControl"),
+        serveHidden: flag(row, "serveHidden", false),
+        enabled: flag(row, "enabled", true),
+        version: whole(row, "version"),
+        definer: optionalText(row, "definer"),
+        description: optionalText(row, "description"),
+        createdAt: whole(row, "createdAt"),
+        updatedAt: whole(row, "updatedAt"),
+        updatedBy: optionalText(row, "updatedBy"),
         disabledReason: optionalText(row, "disabledReason"),
         raw: row,
     };

@@ -6,7 +6,8 @@ import socket
 import subprocess
 import sys
 import time
-from typing import Callable, Optional
+from pathlib import Path
+from typing import Callable, Optional, Self
 
 
 if hasattr(sys.stdout, "reconfigure"):
@@ -267,16 +268,17 @@ def section(title: str) -> None:
 
 
 def summary(on_failure: Optional[Callable] = None, suffix: str = "") -> None:
+    failures = failure_count()
     print("\n" + "═" * WIDTH)
-    if _failures == 0:
+    if failures == 0:
         print(f"  {GREEN}All checks passed.{RESET}{suffix}")
     else:
-        print(f"  {RED}{_failures} check(s) FAILED.{RESET}{suffix}")
+        print(f"  {RED}{failures} check(s) FAILED.{RESET}{suffix}")
         if on_failure is not None:
             on_failure()
     print("═" * WIDTH + "\n")
 
-    sys.exit(0 if _failures == 0 else 1)
+    sys.exit(0 if failures == 0 else 1)
 
 
 def non_reading_conn(receive_buffer: int = 8192) -> "Conn":
@@ -389,7 +391,7 @@ class Conn:
 
     @classmethod
     def authenticated(cls, username: Optional[str] = None, password: Optional[str] = None,
-                      **conn_kwargs) -> "Conn":
+                      **conn_kwargs) -> Self:
         conn = cls(**conn_kwargs)
         conn.authenticate(username, password)
         return conn
@@ -407,7 +409,7 @@ class Conn:
             except OSError:
                 pass
 
-    def __enter__(self) -> "Conn":
+    def __enter__(self) -> Self:
         return self
 
     def __exit__(self, *_) -> None:
@@ -502,14 +504,13 @@ def unescape_index_token(token: str) -> str:
 
 
 def local_commit_markers(work_dir: str) -> int:
-    folder = os.path.join(work_dir, "db", "admin", "transactions")
-    if not os.path.isdir(folder):
+    folder = Path(work_dir, "db", "admin", "transactions")
+    if not folder.is_dir():
         return 0
     total = 0
-    for name in sorted(os.listdir(folder)):
-        if name.endswith(".dat"):
-            with open(os.path.join(folder, name), "r", encoding="utf-8", errors="replace") as fp:
-                total += sum(1 for line in fp if "|localcommit" in line)
+    for page in sorted(folder.glob("*.dat")):
+        with page.open("r", encoding="utf-8", errors="replace") as fp:
+            total += sum(1 for line in fp if "|localcommit" in line)
     return total
 
 

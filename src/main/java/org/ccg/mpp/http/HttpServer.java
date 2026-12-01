@@ -26,6 +26,7 @@ import org.ccg.mpp.log.Logger;
 
 public class HttpServer {
     private static final int BACKLOG = 128;
+    private static final String HEAD = "HEAD";
     private static final int LINGER_MS = 1000;
     private static final int LINGER_MAX_BYTES = 64 * 1024;
     private static final int LINGER_BUFFER_BYTES = 8192;
@@ -237,7 +238,7 @@ public class HttpServer {
             final var response = stopping ? HttpResponse.error(503, "The server is shutting down") : answer(request);
             final var keepAlive = !response.closes() && !stopping && request.leavesTheStreamAligned()
                     && !head.wantsClose();
-            HttpResponseWriter.write(out, response, keepAlive);
+            HttpResponseWriter.write(out, response, keepAlive, HEAD.equals(head.method()));
             return keepAlive;
         } finally {
             finishedOne();

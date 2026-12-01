@@ -1361,6 +1361,188 @@ Answers `OK` whether or not the middleware existed. Only its definer, an owner o
 Needs `READ` on the project. The list is in execution order: `INGRESS` before `EGRESS`, then by `order`, then by name.
 A middleware disabled because its definer lost its rights also carries `disabledReason`.
 
+### Project files
+
+Every project has a file tree of its own, kept beside the documents in `filesPath` (see [files.md](files.md)). The seven
+operations below read and change it. Paths are `/`-separated, a leading `/` is optional, and `.` and `..` are resolved
+before anything is touched; a path that climbs above the root, holds a character outside printable ASCII or one of
+`\ : * ? " < > | % #`, ends a name with a dot or a space, uses a Windows device name (`CON`, `NUL`, `COM1`...), is longer
+than 1024 characters, has more than 32 segments or a name longer than 255 characters is `400-51`. Two names in one
+folder that differ only by letter case are refused with `409-11`.
+
+Reading (`READ_FILE`, `STAT_FILE`, `LIST_FILES`) needs `READ` on the project and writing (`WRITE_FILE`, `DELETE_FILE`,
+`MOVE_FILE`, `MAKE_DIRECTORY`) needs `READ_WRITE` on the project; owners and admins can do both. A `collectionPermissions`
+entry never reaches a file, because files are not a collection. The reads are allowed inside a transaction, the writes
+answer `409-6` there, because a file change would not roll back with it.
+
+Every change gets a `version`, a string, from the same clock as documents. Under clustering one node coordinates the
+file changes of a project and copies them to the others (see [clustering.md](clustering.md#project-files)).
+
+### `WRITE_FILE`
+```json
+{"type":"WRITE_FILE","projectName":"shop","path":"/public/index.html","content":"PGgxPmhpPC9oMT4=",
+ "encoding":"base64","mode":"REPLACE","createParents":true,"ifVersion":"117673399272407040"}
+```
+```json
+{"type":"WRITE_FILE","status":"OK","message":"File written","path":"/public/index.html","version":"117673399274242048","size":11}
+```
+- `content` is the file's bytes, encoded as `encoding` says: `base64` (the default) or `utf8`. Send `""` for an empty
+  file. Content that doesn't decode is `400-52`.
+- `mode` is `REPLACE` (the default: the file is replaced in one step, a reader sees the old content or the new one),
+  `CREATE` (`409-20` when the path already exists) or `APPEND` (adds to the end, creating the file when it's missing).
+- `createParents` (default `true`) creates the missing folders on the way. With `false` a missing folder is `404-14`.
+- `ifVersion` makes the write conditional: it applies only while the file is at that version, and `"0"` means "only
+  if it doesn't exist". Otherwise the answer is `409-23`.
+- A folder at `path`, or a file where a parent folder should be, is `409-21`. A file larger than `filesMaxFileSize`
+  (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` is
+  `413-3`. A request is bounded by `maxRequestSize`, so send a large file in chunks: a first `CREATE` and then
+  `APPEND`s, to a hidden name, then `MOVE_FILE` it onto the real one so readers never see half of it. The client
+  libraries' `upload` does exactly that.
+
+### `READ_FILE`
+```json
+{"type":"READ_FILE","projectName":"shop","path":"/public/index.html","offset":0,"length":1048576,"encoding":"base64"}
+```
+```json
+{"type":"READ_FILE","status":"OK","message":"File read","path":"/public/index.html","version":"117673399274242048",
+ "size":11,"offset":0,"content":"PGgxPmhpPC9oMT4=","encoding":"base64","eof":true}
+```
+Answers at most `length` bytes from `offset` (default `0`), and never more than `filesMaxReadBytes` (16 MB by default),
+so a large file is read window by window; check that `version` stays the same between windows. `size` is the whole
+file's size and `eof` says whether this window reaches its end. An `offset` past the end answers an empty window. With
+`encoding` `utf8`, bytes that aren't valid UTF-8 (a binary file, or a window that cuts a character) are `400-52`.
+`404-14` when there is no such file, `409-21` for a folder.
+
+### `STAT_FILE`
+```json
+{"type":"STAT_FILE","projectName":"shop","path":"/public"}
+```
+```json
+{"type":"STAT_FILE","status":"OK","message":"File found","path":"/public","kind":"DIRECTORY","size":0,
+ "version":"117673399272407040","modifiedAt":1795553577765}
+```
+`kind` is `FILE` or `DIRECTORY` and `modifiedAt` is the time of the change that made `version`, in epoch milliseconds.
+`404-14` when nothing is there.
+
+### `LIST_FILES`
+```json
+{"type":"LIST_FILES","projectName":"shop","path":"/public","recursive":true,"limit":1000,"after":"/public/app.js"}
+```
+```json
+{"type":"LIST_FILES","status":"OK","message":"Files listed","entries":[
+  {"path":"/public/index.html","kind":"FILE","size":11,"version":"117673399274242048","modifiedAt":1795553577793}],
+ "next":null}
+```
+Lists the folder `path` (the root when missing), only its children unless `recursive`, in path order. At most `limit`
+entries (1 to 10000, 10000 by default) come back; when there are more, `next` names the last one, to send as `after`
+for the next page. `404-14` for a missing folder, `409-21` for a file.
+
+### `DELETE_FILE`
+```json
+{"type":"DELETE_FILE","projectName":"shop","path":"/public","recursive":true}
+```
+```json
+{"type":"DELETE_FILE","status":"OK","message":"Files deleted","deleted":2}
+```
+Answers `OK` whether or not the path existed; `deleted` counts the files and folders removed. A folder that isn't empty
+needs `recursive` (`409-22`). Deleting `/` with `recursive` empties the project's tree.
+
+### `MOVE_FILE`
+```json
+{"type":"MOVE_FILE","projectName":"shop","from":"/public","to":"/www","overwrite":false,"createParents":true}
+```
+```json
+{"type":"MOVE_FILE","status":"OK","message":"Moved","path":"/www","version":"117673399275159552","moved":2}
+```
+Moves or renames a file or a whole folder; `moved` counts the entries it moved. An existing `to` is `409-20` unless
+`overwrite` is set, and then it must be the same kind and, for a folder, empty (`409-21`, `409-22`). Moving the root or
+a folder into itself is `400-51`. `createParents` works as in `WRITE_FILE`.
+
+### `MAKE_DIRECTORY`
+```json
+{"type":"MAKE_DIRECTORY","projectName":"shop","path":"/assets/img","recursive":true}
+```
+```json
+{"type":"MAKE_DIRECTORY","status":"OK","message":"Folder created","path":"/assets/img","version":"117673399276470272","created":2}
+```
+Creates the folder and, with `recursive` (the default), its missing parents; `created` counts the folders made, and an
+existing folder answers `OK` with `created` `0`. Without `recursive` an existing path is `409-20` and a missing parent
+`404-14`.
+
+### `SAVE_STATIC_MOUNT`
+Serves a folder of the project's file tree over HTTP, under a path prefix of the project (see
+[Static mounts](#static-mounts)). Needs admin, ownership or script `MANAGE`, like an entrypoint, since it publishes
+files to the internet. Saving an existing name replaces it and raises its
+`version`.
+
+```json
+{
+  "type": "SAVE_STATIC_MOUNT",
+  "projectName": "shop",
+  "name": "site",
+  "pathPrefix": "/",
+  "folder": "/public",
+  "indexFile": "index.html",
+  "fallbackFile": "index.html",
+  "cacheControl": "no-cache",
+  "serveHidden": false,
+  "description": "optional",
+  "enabled": true,
+  "ifVersion": 2
+}
+```
+```json
+{"type":"SAVE_STATIC_MOUNT","status":"OK","message":"Static mount saved successfully","version":1}
+```
+
+- `pathPrefix` holds literal segments only, like a middleware's: printable ASCII without `%`, `?`, `#`, `{`, `}` or
+  `\`, no empty, `.` or `..` segment, at most 256 characters and 16 segments. A trailing `/` is dropped, and `/` is the
+  project's root. It covers whole segments: `/docs` serves `/docs/a.html` but not `/docs-old/a.html`. Two mounts of a
+  project can't share a prefix (`409-24`); nested ones can (`/` and `/docs`), and the longest prefix serves.
+- `folder` is a path of the project's tree, with the grammar of [Project files](#project-files). It doesn't need to
+  exist yet: until it does every request under the prefix answers `404`.
+- `indexFile` (default `index.html`) is what a request for a folder serves; `""` turns it off, so a folder answers
+  `404`. `fallbackFile` (none by default) is served, with `200`, for any path under the prefix that names no file, which
+  is what a single-page app's client-side routes need. Both are paths relative to `folder`, never `folder` itself.
+- `cacheControl` (default `no-cache`) is sent as `Cache-Control` with every file, 1 to 256 printable ASCII characters.
+  `no-cache` makes browsers revalidate every time, and a file that didn't change answers `304`, so an edit shows on the
+  next reload.
+- `serveHidden` (default `false`) serves names starting with `.`; otherwise any path with such a segment is `404`.
+- The mount serves with its definer's rights: saving one makes you its definer, only the definer, an owner or an admin
+  can replace or delete it (`403-5`), and if the definer is deleted or loses `READ` on the project the mount is disabled
+  with a `disabledReason` and answers `404` until it's saved again.
+- `enabled` defaults to `true`. `ifVersion` works as in `SAVE_PROCEDURE`.
+
+Errors: `403-1` not allowed, `403-5` replacing another user's mount, `404-4` unknown project, `400-1` an invalid name,
+`400-53` a bad `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl`, `400-54` more than
+`maxStaticMountsPerProject`, `409-8` version conflict, `409-11` a name that differs only by case, `409-24` a prefix
+another mount of the project already serves.
+
+### `DELETE_STATIC_MOUNT`
+```json
+{"type":"DELETE_STATIC_MOUNT","projectName":"shop","name":"site"}
+```
+Answers `OK` whether or not the mount existed. Only its definer, an owner or an admin can delete someone else's
+(`403-5`). It never deletes the files.
+
+### `LIST_STATIC_MOUNTS`
+```json
+{"type":"LIST_STATIC_MOUNTS","projectName":"shop"}
+```
+```json
+{
+  "type": "LIST_STATIC_MOUNTS",
+  "status": "OK",
+  "mounts": [
+    {"name":"site","pathPrefix":"/","folder":"/public","indexFile":"index.html","fallbackFile":"index.html",
+     "cacheControl":"no-cache","serveHidden":false,"enabled":true,"definer":"alice","version":1,
+     "createdAt":1763700000000,"updatedAt":1763700000000,"updatedBy":"alice","url":"/shop"}
+  ]
+}
+```
+Needs `READ` on the project. `url` is the path to request on `httpPort`; `indexFile` is `null` when it's turned off. A
+disabled mount also carries `disabledReason`.
+
 ### `CLOSE_CONNECTION`
 ```json
 {"type":"CLOSE_CONNECTION"}
@@ -1437,9 +1619,10 @@ crosses projects.
 The methods are `GET`, `POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS` and `QUERY`. `QUERY` is the safe, idempotent method
 that carries a request body (IETF draft "The HTTP QUERY Method"), for searches whose criteria don't fit in a URL: its
 body reaches the procedure as `args.body` like a `POST`'s, and declaring a route `QUERY` documents that it changes
-nothing. The server can't enforce that, so a `QUERY` procedure should only read. `HEAD` isn't routed, because answering
-it would run the procedure for its side effects and then drop the body. A path that only other methods serve answers `405` with
-an `Allow` header listing them.
+nothing. The server can't enforce that, so a `QUERY` procedure should only read. `HEAD` isn't routed to an entrypoint,
+because answering it would run the procedure for its side effects and then drop the body; it is served by
+[static mounts](#static-mounts) only. A path that only other methods serve answers `405` with an `Allow` header listing
+them.
 
 ### Route templates
 
@@ -1485,8 +1668,10 @@ The procedure reads the request from the `args` module (`import args from "args"
 - `body` is `null` when the request has none. With a `Content-Type` of `application/json` or `*/*+json` it is the
   parsed JSON object or array, and a body that doesn't parse (a bare scalar such as `42` included) answers `400`
   without running the procedure. As on the wire protocol, a
-  string shaped like a custom type (`"#geo(1,2)"`) parses as that type. Any other body is a UTF-8 string, and one that
-  isn't UTF-8 answers `400`.
+  string shaped like a custom type (`"#geo(1,2)"`) parses as that type. A textual `Content-Type` (`text/*`,
+  `application/x-www-form-urlencoded`, `application/xml` or `*/*+xml`) makes it a UTF-8 string, and one that isn't
+  UTF-8 answers `400`. Any other `Content-Type` (`application/octet-stream`, `image/png`...) makes it a `Buffer` of the
+  raw bytes. With no `Content-Type` it is a string when the bytes are valid UTF-8 and a `Buffer` otherwise.
 
 ### What the procedure returns
 
@@ -1502,7 +1687,9 @@ return {status: 201, headers: {location: `/shop/orders/${saved._id}`}, body: sav
 ```
 
 - A body that is `null` or missing is sent empty. A string is sent as is with `Content-Type: text/plain; charset=utf-8`,
-  and anything else as JSON with `Content-Type: application/json`, unless the envelope sets its own `Content-Type`.
+  a `Buffer` or `Uint8Array` as its raw bytes with `Content-Type: application/octet-stream`, and anything else as JSON
+  with `Content-Type: application/json`, unless the envelope sets its own `Content-Type`. Other typed arrays
+  (`Float32Array`...) are sent as JSON arrays of numbers.
 - Envelope `headers` is an object whose values are strings, numbers or booleans. A name must be an HTTP token and a
   value must not hold control characters, or the reply is `500`. `Content-Length`, `Transfer-Encoding`, `Connection`
   and `Keep-Alive` belong to the server and are dropped.
@@ -1518,7 +1705,7 @@ The replies the server writes itself have a JSON body, `{"error":"<reason>"}`:
 | Code | When |
 |---|---|
 | `400` | A malformed request head, path or query, or a body that isn't valid JSON or UTF-8 |
-| `404` | Unknown project, no route, a disabled entrypoint, or a definer who lost their rights |
+| `404` | Unknown project, no route and no file, a disabled entrypoint or mount, or a definer who lost their rights |
 | `405` | The path matches only other methods. `Allow` lists them |
 | `408` | The head or the body took longer than `httpReadTimeoutMs` |
 | `411` | The request has a `Transfer-Encoding`. Chunked bodies aren't supported, send a `Content-Length` |
@@ -1531,6 +1718,57 @@ Runs share the script limits of [`RUN_SCRIPT`](#run_script): `maxConcurrentScrip
 definer, `maxConcurrentScriptsPerProject` and `maxConcurrentScripts`. Past them the request answers `503` with
 `Retry-After: 1` and nothing ran. The body is read only once the run has a script slot. A request refused before that
 (`404`, `405`, `413`, `503`) is answered without reading its body, and when it has one the connection is closed.
+
+### Static mounts
+
+A static mount serves a folder of the project's [file tree](#project-files) over HTTP, on the same listener as the
+entrypoints. Mounts are managed with [`SAVE_STATIC_MOUNT`](#save_static_mount),
+[`DELETE_STATIC_MOUNT`](#delete_static_mount) and [`LIST_STATIC_MOUNTS`](#list_static_mounts). Like entrypoints they
+are public. The files and their caching are described in [files.md](files.md#static-sites).
+
+```
+GET /shop/app.js HTTP/1.1
+Accept-Encoding: br, gzip
+
+HTTP/1.1 200 OK
+Content-Type: text/javascript; charset=utf-8
+Content-Encoding: br
+Content-Length: 1834
+ETag: "117673399274242048"
+Last-Modified: Thu, 26 Nov 2026 10:12:57 GMT
+Cache-Control: no-cache
+Accept-Ranges: bytes
+Vary: Accept-Encoding
+X-Content-Type-Options: nosniff
+```
+
+- **Routing.** An entrypoint that matches the method and path always wins. Otherwise a `GET` or `HEAD` goes to the
+  mount with the longest `pathPrefix` covering the path, and the rest of the path, after the prefix, names a file inside
+  its `folder`. Any other request keeps the entrypoint table's answer (`404`, or `405` with `Allow`).
+- **Paths.** Segments are split on `/` before they're percent-decoded, so a `%2F` inside a segment, a `..`, a name the
+  file grammar refuses or a path leaving `folder` answers `404`. So does a segment starting with `.` unless the mount
+  has `serveHidden`.
+- **Folders.** A folder requested without its trailing `/` answers `308` to the same path with it, query kept. With the
+  `/` it serves the mount's `indexFile`, and `404` when that's turned off or missing.
+- **Missing files.** A path that names nothing serves the mount's `fallbackFile` with `200` when it has one, and `404`
+  otherwise.
+- **Headers.** `Content-Type` comes from the file name's extension (`application/octet-stream` when unknown, text
+  types with `charset=utf-8`). `ETag` is the file's version and `Last-Modified` the time of that change.
+- **Revalidation.** `If-None-Match` (a list of tags or `*`) answers `304` when the file is still at that version, and
+  `If-Modified-Since` when it hasn't changed since; `If-None-Match` wins when both are sent.
+- **Ranges.** A single `bytes=` range answers `206` with `Content-Range`, a range that starts past the end `416` with
+  `Content-Range: bytes */size`, and a range list, a malformed header or an `If-Range` naming another version the whole
+  file with `200`.
+- **Compression.** When `app.js.br` or `app.js.gz` sits beside `app.js` and `Accept-Encoding` allows it (`br` first,
+  `q=0` refuses), that file is sent with `Content-Encoding`, the `Content-Type` of `app.js`, and its own `ETag`. The
+  server never compresses anything itself.
+- **Streaming.** A file is sent in 256 KB windows, each read at the version the response started with. A file replaced,
+  moved or deleted while it is being sent cuts the connection short of `Content-Length`, so a client sees a failed
+  download, never a mix of two versions.
+- **Hosts.** With `httpHostProjects` (see [operations.md](operations.md#http-entrypoints)), a request whose `Host`
+  header names a mapped host is routed inside that project from the root: `GET /app.js` with `Host: shop.example.com`
+  is `GET /shop/app.js` for every other host. The host is compared case-insensitively, without its port or a trailing
+  dot. It applies to entrypoints too.
 
 ### Middlewares
 
@@ -1683,12 +1921,13 @@ Returns memory use, totals, and a breakdown per project and collection.
 Any authenticated user can send it, and the answer only covers what they can see. An admin gets everything. Anyone
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
 and `totals` over that, without `userCount`. The node-wide sections (`memory`, `inDoubtTransactions`, `triggers`,
-`schedules`, `scripts`) are for admins only.
+`schedules`, `scripts`) are for admins only. A project's `files` (`{"entries","bytes"}`, its [project
+files](#project-files)) appears only for a caller who can read them: an admin, an owner, or `READ` on the project.
 
 ### Snapshots (`START_SNAPSHOT`, `READ_SNAPSHOT`, `RELEASE_SNAPSHOT`)
 
 A snapshot is a consistent view of a project that stays readable while writes go on. It's what
-[`--dump`](../README.md#client-shell-exec-dumprestore) uses. Any client may send these, but the
+[`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload) uses. Any client may send these, but the
 [client libraries](../README.md#client-libraries) don't expose them.
 
 `START_SNAPSHOT` needs `READ` on the project and covers the collections the user can read (all of them, or those in
@@ -1780,8 +2019,8 @@ deny reads on a single collection.
 
 | Needs | Operations |
 |---|---|
-| `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `START_SNAPSHOT` |
-| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX` |
+| `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
+| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
 | Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
 | Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS` (both filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password |
 
@@ -1796,13 +2035,13 @@ also stops the user from creating it.
 |---|---|
 | `NONE` (or missing) | Nothing |
 | `RUN` | [`RUN_SCRIPT`](#run_script), [`CALL_PROCEDURE`](#call_procedure) and script operators in a pipeline |
-| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint) and [`DELETE_ENTRYPOINT`](#delete_entrypoint). The trigger operations also need `READ_WRITE` on the collection |
+| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount) and [`DELETE_STATIC_MOUNT`](#delete_static_mount). The trigger operations also need `READ_WRITE` on the collection |
 
 Admins and owners have `MANAGE` on the projects they reach. `true` is read as `RUN` and `false` as `NONE`; any other
 value is `400-1`.
 
 Installing code is its own level, separate from `READ_WRITE`, because triggers, schedules and entrypoints run with
-their installer's permissions, and a procedure runs with the permissions of whoever calls it, admins included. Starting
+their installer's permissions (a static mount runs no code, but it publishes files to anyone who can reach `httpPort`), and a procedure runs with the permissions of whoever calls it, admins included. Starting
 a script doesn't grant anything by itself either: every operation it sends is checked against the caller's data grants.
 Triggers, schedules and entrypoints are the exception, they run as their definer.
 
@@ -1925,6 +2164,10 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-48` | `ERROR` |  | The entrypoint timeout exceeds `entrypointMaxTimeoutMs` |
 | `400-49` | `ERROR` |  | The middleware definition isn't valid, or a middleware still uses the procedure |
 | `400-50` | `ERROR` |  | The project has the maximum number of middlewares |
+| `400-51` | `ERROR` |  | A file path isn't valid, climbs above the project's root, or moves a folder into itself |
+| `400-52` | `ERROR` |  | File content or its encoding isn't valid, or the bytes read aren't UTF-8 |
+| `400-53` | `ERROR` |  | The static mount's `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl` isn't valid |
+| `400-54` | `ERROR` |  | The project has the maximum number of static mounts |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |
@@ -1947,6 +2190,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `404-11` | `NOT_FOUND` |  | Collection not found (a clustered node answers `503-10` instead) |
 | `404-12` | `NOT_FOUND` |  | The collection has no schema |
 | `404-13` | `NOT_FOUND` |  | Snapshot not found: released, expired or another connection's |
+| `404-14` | `NOT_FOUND` |  | No such file or folder, or a missing parent folder |
 | `408-1` | `ERROR` |  | Script exceeded its time budget |
 | `408-2` | `ERROR` |  | Script was cancelled |
 | `408-3` | `ERROR` |  | The armed fault point wasn't reached in time |
@@ -1972,8 +2216,15 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-17` | `ERROR` |  | The snapshot was aborted; the message says why |
 | `409-18` | `ERROR` |  | A document with this `_id` already exists (`failOnUpdate`) |
 | `409-19` | `ERROR` |  | Another entrypoint of the project already serves the same method and path shape |
+| `409-20` | `ERROR` |  | The file or folder already exists |
+| `409-21` | `ERROR` |  | A folder where a file is expected, or a file where a folder is |
+| `409-22` | `ERROR` |  | The folder isn't empty |
+| `409-23` | `ERROR` |  | The file isn't at the `ifVersion` the write named |
+| `409-24` | `ERROR` |  | Another static mount of the project already serves this path prefix |
 | `410-1` | `NOT_FOUND` |  | The listen ended; pushed once on its connection |
 | `413-1` | `ERROR` |  | Too many unread responses; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |
+| `413-2` | `ERROR` |  | The file would be larger than `filesMaxFileSize` |
+| `413-3` | `ERROR` |  | The project's files would pass `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` |
 | `421-1` | `ERROR` |  | This node doesn't own the collection |
 | `421-3` | `ERROR` |  | This read joins collections the transaction wrote on different nodes |
 | `500-1` | `ERROR` |  | Error during authentication |
@@ -2017,6 +2268,10 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-39` | `ERROR` |  | Error deleting the entrypoint |
 | `500-40` | `ERROR` |  | Error saving the middleware. An inline procedure saved before the failure stays saved |
 | `500-41` | `ERROR` |  | Error deleting the middleware |
+| `500-42` | `ERROR` |  | A file change was committed but not applied yet; it is applied on the next access or at startup |
+| `500-43` | `ERROR` |  | Error while accessing the project's files |
+| `500-44` | `ERROR` |  | Error saving the static mount |
+| `500-45` | `ERROR` |  | Error deleting the static mount |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |

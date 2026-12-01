@@ -8,16 +8,26 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
 
 public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consumer<String> console,
-        ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation,
-        NetworkAccess network) implements HostBindings {
+        ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation, NetworkAccess network,
+        FileAccess files, boolean keepsBytes) implements HostBindings {
     private static final JdkNetworkAccess SHARED_NETWORK = new JdkNetworkAccess();
     private static final Configuration configuration = Configuration.getInstance();
 
     public static ProjectHostBindings of(JsonObject args, ProjectAccess project, Consumer<String> console,
             ResourceLimits limits, CancellationToken cancellation) {
+        return of(args, project, null, console, limits, cancellation);
+    }
+
+    public static ProjectHostBindings of(JsonObject args, ProjectAccess project, FileAccess files,
+            Consumer<String> console, ResourceLimits limits, CancellationToken cancellation) {
         return new ProjectHostBindings(args, project, console, limits, ZoneId.of(configuration.getScriptTimeZone()),
                 Locale.forLanguageTag(configuration.getScriptLocale()), cancellation,
-                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null);
+                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, files, false);
+    }
+
+    public ProjectHostBindings keepingBytes() {
+        return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, files,
+                true);
     }
 
     @Override

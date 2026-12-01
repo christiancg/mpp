@@ -69,4 +69,46 @@ public class HttpResponseWriterTest {
         assertEquals("1", response.withHeader("Retry-After", "1").headers().get("Retry-After"));
         assertFalse(response.headers().containsKey("Retry-After"));
     }
+
+    private static HttpBody helloBody() {
+        final var bytes = "hello".getBytes(StandardCharsets.UTF_8);
+        return new HttpBody() {
+            @Override
+            public long length() {
+                return bytes.length;
+            }
+
+            @Override
+            public void writeTo(java.io.OutputStream out) throws IOException {
+                out.write(bytes);
+            }
+        };
+    }
+
+    @Test
+    public void test_a_streamed_body_writes_its_length_and_its_bytes() throws IOException {
+        final var response = HttpResponse.streamed(200, Map.of("ETag", "\"7\""), helloBody()).withHeader("A", "b")
+                .closing();
+        assertEquals(String.join("\r\n", "HTTP/1.1 200 OK", "ETag: \"7\"", "A: b", "Content-Length: 5",
+                "Connection: close", "", "hello"), written(response, false));
+        assertEquals(5, response.contentLength());
+    }
+
+    @Test
+    public void test_head_writes_the_headers_get_would_and_no_body() throws IOException {
+        final var out = new ByteArrayOutputStream();
+        HttpResponseWriter.write(out, HttpResponse.streamed(200, Map.of(), helloBody()), true, true);
+        assertEquals(String.join("\r\n", "HTTP/1.1 200 OK", "Content-Length: 5", "Connection: keep-alive", ""),
+                out.toString(StandardCharsets.UTF_8).stripTrailing() + "\r\n");
+        final var plain = new ByteArrayOutputStream();
+        HttpResponseWriter.write(plain, HttpResponse.error(404, "nope"), false, true);
+        assertFalse(plain.toString(StandardCharsets.UTF_8).contains("nope"));
+    }
+
+    @Test
+    public void test_a_not_modified_reply_has_no_length_and_no_body() throws IOException {
+        final var text = written(new HttpResponse(304, Map.of("ETag", "\"1\""), null, false), true);
+        assertFalse(text.contains("Content-Length"));
+        assertTrue(text.endsWith("\r\n\r\n"));
+    }
 }

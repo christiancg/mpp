@@ -16,7 +16,6 @@ import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.log.Logger;
-import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
@@ -101,7 +100,7 @@ public final class SimpleJs {
         final var metrics = new Interpreter.RunMetrics();
         try {
             final var program = Parser.parse(Lexer.lexWithPositions(source), capturing.strictScriptGoal());
-            return resultOf(Interpreter.run(program, capturing, null, this::convertResult, metrics), capture, limits)
+            return resultOf(Interpreter.run(program, capturing, null, resultConverter(host), metrics), capture, limits)
                     .withMetrics(measured(metrics));
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
             final var error = describe(failure, maxErrorChars(limits));
@@ -135,8 +134,8 @@ public final class SimpleJs {
             final var program = compiled.strictScriptGoal() == capturing.strictScriptGoal()
                     ? compiled.program()
                     : Parser.parse(Lexer.lexWithPositions(compiled.source()), capturing.strictScriptGoal());
-            return resultOf(Interpreter.run(program, capturing, around, this::convertResult, metrics), capture, limits)
-                    .withMetrics(measured(metrics));
+            return resultOf(Interpreter.run(program, capturing, around, resultConverter(host), metrics), capture,
+                    limits).withMetrics(measured(metrics));
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
             final var error = describe(failure, maxErrorChars(limits));
             if (error == null) {
@@ -366,8 +365,10 @@ public final class SimpleJs {
         return ScriptResult.error(name, message, stack, capture.lines(), capture.isTruncated());
     }
 
-    private JsonBaseElement convertResult(Interpreter.ProgramOutcome outcome, InterpreterOps ops) {
-        return EJsonInterop.toHostEjson(contractResult(outcome), ops);
+    private Interpreter.ResultFinisher<JsonBaseElement> resultConverter(HostBindings host) {
+        return host.keepsBytes()
+                ? (outcome, ops) -> EJsonInterop.toHostEjsonKeepingBytes(contractResult(outcome), ops)
+                : (outcome, ops) -> EJsonInterop.toHostEjson(contractResult(outcome), ops);
     }
 
     private JsValue contractResult(Interpreter.ProgramOutcome outcome) {

@@ -92,6 +92,9 @@ public final class Dump {
             }
         }
         dumpDefinitions(plan);
+        if (plan.whole() && options.includeFiles()) {
+            new DumpedFiles(connection, this::emit, err).dump(project);
+        }
     }
 
     private List<String> dumpCollections(String project, DumpScope.ProjectPlan plan) throws IOException {
@@ -216,6 +219,9 @@ public final class Dump {
         if (plan.whole()) {
             for (final var schedule : listedOrEmpty(Requests.listSchedules(project, true), "schedules")) {
                 emit(Requests.saveScheduleFrom(project, schedule));
+            }
+            for (final var mount : listedOrEmpty(Requests.listStaticMounts(project), "mounts")) {
+                emit(Requests.saveStaticMountFrom(project, mount));
             }
             if (procedures.isPresent()) {
                 dumpEntrypoints(project);

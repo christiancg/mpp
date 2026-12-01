@@ -24,8 +24,8 @@ import org.ccg.mpp.http.HttpRequestHead;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
-import org.ccg.mpp.ops.EntrypointDispatcher;
 import org.ccg.mpp.ops.EntrypointOperationHelper;
+import org.ccg.mpp.ops.HttpSiteDispatcher;
 import org.ccg.mpp.ops.ScriptAdmission;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
@@ -102,7 +102,7 @@ public class EntrypointDispatcherTest {
         final var head = HttpRequestHead.read(new ByteArrayInputStream(text.getBytes(StandardCharsets.ISO_8859_1)),
                 4096);
         final var bytes = body.getBytes(StandardCharsets.UTF_8);
-        return EntrypointDispatcher.handle(new HttpRequest(head, "127.0.0.1", bytes.length, () -> bytes));
+        return HttpSiteDispatcher.handle(new HttpRequest(head, "127.0.0.1", bytes.length, () -> bytes));
     }
 
     private static HttpResponse call(String requestLine) throws IOException {
@@ -237,7 +237,7 @@ public class EntrypointDispatcherTest {
         final var text = "POST " + BASE + "/docs HTTP/1.1\r\nContent-Length: 5\r\n\r\n";
         final var head = HttpRequestHead.read(new ByteArrayInputStream(text.getBytes(StandardCharsets.ISO_8859_1)),
                 4096);
-        final var response = EntrypointDispatcher.handle(new HttpRequest(head, "127.0.0.1", 5, () -> {
+        final var response = HttpSiteDispatcher.handle(new HttpRequest(head, "127.0.0.1", 5, () -> {
             throw new EOFException("gone");
         }));
 

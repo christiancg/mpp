@@ -41,6 +41,8 @@ public final class ScriptOperationHelper {
     private static final CompiledScriptCache compiledScripts = IocContainer.get(CompiledScriptCache.class);
     private static final Configuration configuration = Configuration.getInstance();
     private static final Logger logger = Logger.logFor(ScriptOperationHelper.class);
+    private static final Set<ScriptRunKind> BINARY_KINDS = EnumSet.of(ScriptRunKind.ENTRYPOINT,
+            ScriptRunKind.MIDDLEWARE);
     private static final Set<ScriptRunKind> SELF_RECORDED_KINDS = EnumSet.of(ScriptRunKind.TRIGGER,
             ScriptRunKind.SCHEDULE, ScriptRunKind.ENTRYPOINT, ScriptRunKind.MIDDLEWARE);
 
@@ -128,7 +130,8 @@ public final class ScriptOperationHelper {
         final var run = registry.register(kind, projectName, name, username, clientId);
         try {
             final var project = new EnforcingProjectAccess(username, clientId, projectName);
-            final var host = hostDecorator.apply(hostFor(args, project, limits, console, run));
+            final var bindings = hostFor(args, project, limits, console, run);
+            final var host = hostDecorator.apply(BINARY_KINDS.contains(kind) ? bindings.keepingBytes() : bindings);
             final var start = System.currentTimeMillis();
             final var raw = simpleJs.run(compiled, host);
             final var elapsed = System.currentTimeMillis() - start;
@@ -146,7 +149,7 @@ public final class ScriptOperationHelper {
 
     private static ProjectHostBindings hostFor(JsonObject args, EnforcingProjectAccess project, ResourceLimits limits,
             Consumer<String> console, ScriptRun run) {
-        return ProjectHostBindings.of(args, project, console, limits, run::isCancelled);
+        return ProjectHostBindings.of(args, project, project.files(), console, limits, run::isCancelled);
     }
 
     private static void logRun(String logPrefix, String runId, long durationMs, ScriptResult result) {
