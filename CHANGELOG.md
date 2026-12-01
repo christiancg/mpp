@@ -48,7 +48,7 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
-- MPP is now the Micro Project Engine, and the unit a collection lives in is a **project**, no longer a database.
+- MPP is now the Micro Project Platform, and the unit a collection lives in is a **project**, no longer a database.
   Everything that named a database names a project:
   - operations `CREATE_PROJECT`, `DROP_PROJECT`, `LIST_PROJECTS`, `SET_PROJECT_OWNERS` and `GET_PROJECT_STATS`, and
     the `projectName` field on every request;
