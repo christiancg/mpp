@@ -155,4 +155,4 @@ A [`--dump`](operations.md#backups) of a whole project carries its files after i
 `--restore` writes them back, each file replaced in one step. `--no-files` leaves them out. Each file is read at one
 version, but the files are read one after another, so a dump taken while files change can hold some old and some new
 ones. To copy a folder without a dump, the jar has `--upload` and `--download` (see the
-[README](../README.md#client-shell-exec-dumprestore-uploaddownload)), and the client libraries `uploadDirectory`.
+[README](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp)), and the client libraries `uploadDirectory`.

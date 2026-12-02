@@ -82,7 +82,7 @@ With Docker the client is already in the container, so replace `java -jar mpp.ja
 `docker exec -e MPP_PASSWORD=<the-password-you-chose> mpp java -jar app.jar`.
 
 Each `--exec` sends one request and prints its reply on its own line. The client stops at the first reply that is not
-`OK`. For an interactive prompt use `--shell` instead (see [Client](README.md#client-shell-exec-dumprestore-uploaddownload)).
+`OK`. For an interactive prompt use `--shell` instead (see [Client](README.md#client-shell-exec-dumprestore-uploaddownload-mcp)).
 
 Before you go further:
 
@@ -159,7 +159,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 - [Indexes](docs/protocol.md#create_index): queries scan the collection until the fields they filter on are indexed.
 - [Users and permissions](docs/protocol.md#users--permissions): create a user for your application instead of using `admin`.
 - [TLS](docs/operations.md#tls--secure-connections): encrypt connections before exposing the server beyond your machine.
-- [Backups](README.md#client-shell-exec-dumprestore-uploaddownload): `--dump` and `--restore`. A dump reads each project from one
+- [Backups](README.md#client-shell-exec-dumprestore-uploaddownload-mcp): `--dump` and `--restore`. A dump reads each project from one
   consistent snapshot, so you can take it while your application keeps writing.
 - [Guarantees](README.md#guarantees): what survives a crash or a power loss, and what doesn't.
 - [Upgrading](docs/compatibility.md): when a new release can use your data folder as it is, and when it needs a dump

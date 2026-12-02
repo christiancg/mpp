@@ -1,0 +1,22 @@
+{
+  "area": "info",
+  "tools": [
+    {
+      "name": "server_info", "operation": "SERVER_INFO", "title": "Describe the server",
+      "description": "Returns the server's state, version and protocol version (and node details for admins). Anyone.",
+      "reference": "mpp://protocol/server_info",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "get_project_stats", "operation": "GET_PROJECT_STATS", "title": "Project statistics",
+      "description": "Returns document, index and storage statistics for one project, or every project this user can see. Any authenticated user.",
+      "reference": "mpp://protocol/get_project_stats",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object",
+        "properties": {"projectName": {"type": "string"}}
+      }
+    }
+  ]
+}

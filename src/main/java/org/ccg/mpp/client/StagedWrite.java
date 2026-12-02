@@ -5,13 +5,13 @@ import java.io.InputStream;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.utils.StagingPaths;
 
-final class StagedWrite {
+public final class StagedWrite {
     static final int CHUNK_BYTES = 3 * 1024 * 1024;
     private static final String CREATE = "CREATE";
     private static final String APPEND = "APPEND";
 
     @FunctionalInterface
-    interface RequestSink {
+    public interface RequestSink {
         void accept(JsonObject request) throws IOException;
     }
 
@@ -22,7 +22,7 @@ final class StagedWrite {
     private boolean started;
     private long written;
 
-    StagedWrite(String project, String path, RequestSink sink) {
+    public StagedWrite(String project, String path, RequestSink sink) {
         this.project = project;
         this.path = path;
         this.sibling = StagingPaths.uploadSiblingOf(path);
@@ -43,13 +43,13 @@ final class StagedWrite {
         return written;
     }
 
-    void abandon() throws IOException {
+    public void abandon() throws IOException {
         if (started) {
             sink.accept(FileRequests.deleteFile(project, sibling));
         }
     }
 
-    long copy(InputStream content) throws IOException {
+    public long copy(InputStream content) throws IOException {
         while (true) {
             final var chunk = content.readNBytes(CHUNK_BYTES);
             if (chunk.length == 0 && started) {

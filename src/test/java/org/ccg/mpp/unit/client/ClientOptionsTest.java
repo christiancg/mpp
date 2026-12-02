@@ -212,4 +212,25 @@ public class ClientOptionsTest {
         assertFalse(parse("--dump", "--no-files").includeFiles());
         assertUsageError("--restore", "--no-files");
     }
+
+    @Test
+    public void test_mcp_mode() {
+        final var options = parse("--mcp", "--user", "alice");
+        assertEquals(ClientMode.MCP, options.mode());
+        assertNull(options.localRoot());
+        assertEquals("/work", parse("--mcp", "--local-root", "/work").localRoot());
+    }
+
+    @Test
+    public void test_mcp_with_another_mode_is_usage_error() {
+        assertUsageError("--mcp", "--exec", "{}");
+        assertUsageError("--shell", "--mcp");
+    }
+
+    @Test
+    public void test_local_root_needs_value_and_only_applies_to_mcp() {
+        assertUsageError("--mcp", "--local-root");
+        assertUsageError("--mcp", "--local-root", "--tls");
+        assertUsageError("--shell", "--local-root", "/work");
+    }
 }

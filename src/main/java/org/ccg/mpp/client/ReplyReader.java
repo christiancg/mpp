@@ -7,7 +7,7 @@ import java.io.OutputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 
-final class ReplyReader {
+public final class ReplyReader {
     private static final int BUFFER_BYTES = 64 * 1024;
 
     private final InputStream in;
@@ -16,12 +16,12 @@ final class ReplyReader {
     private int position;
     private int limit;
 
-    ReplyReader(InputStream in, int maxLineBytes) {
+    public ReplyReader(InputStream in, int maxLineBytes) {
         this.in = in;
         this.maxLineBytes = maxLineBytes;
     }
 
-    static final class ReplyTooLongException extends IOException {
+    public static final class ReplyTooLongException extends IOException {
         ReplyTooLongException(int maxLineBytes) {
             super("the server's reply is longer than " + maxLineBytes + " bytes");
         }
@@ -52,7 +52,7 @@ final class ReplyReader {
         }
     }
 
-    String readLine() throws IOException {
+    public String readLine() throws IOException {
         final var line = new BoundedLine(maxLineBytes);
         final boolean ended;
         try {

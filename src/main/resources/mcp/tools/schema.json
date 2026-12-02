@@ -1,0 +1,39 @@
+{
+  "area": "schema",
+  "tools": [
+    {
+      "name": "save_schema", "operation": "SAVE_SCHEMA", "title": "Save a collection schema",
+      "description": "Sets the JSON Schema (draft 2020-12) every write to the collection must satisfy. Needs admin or project ownership.",
+      "reference": "mpp://protocol/save_schema",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName", "schema"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string"},
+          "schema": {"type": "object", "description": "A JSON Schema object"}
+        }
+      }
+    },
+    {
+      "name": "delete_schema", "operation": "DELETE_SCHEMA", "title": "Delete a collection schema",
+      "description": "Removes the collection's schema. Needs admin or project ownership.",
+      "reference": "mpp://protocol/delete_schema",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "get_schema", "operation": "GET_SCHEMA", "title": "Get a collection schema",
+      "description": "Reads the collection's schema. Needs READ on the collection.",
+      "reference": "mpp://protocol/get_schema",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+      }
+    }
+  ]
+}

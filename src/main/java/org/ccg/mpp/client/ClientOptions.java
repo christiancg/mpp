@@ -9,7 +9,7 @@ import org.ccg.mpp.config.ConfigKey;
 
 public record ClientOptions(ClientMode mode, String host, int port, String user, String password, boolean tls,
         boolean insecure, boolean compress, List<String> commands, List<String> projects,
-        List<CollectionRef> collections, int maxReplyBytes, Transfer transfer, boolean includeFiles) {
+        List<CollectionRef> collections, int maxReplyBytes, Transfer transfer, boolean includeFiles, String localRoot) {
     public static final String PASSWORD_ENV = "MPP_PASSWORD";
     public static final String DEFAULT_HOST = "127.0.0.1";
     public static final String DEFAULT_USER = "admin";
@@ -64,6 +64,7 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
         private boolean deleteExtra;
         private boolean force;
         private boolean noFiles;
+        private String localRoot;
 
         int accept(String[] args, int index) {
             final var flag = args[index];
@@ -72,6 +73,8 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
                 case "--dump" -> selectMode(ClientMode.DUMP);
                 case "--restore" -> selectMode(ClientMode.RESTORE);
                 case "--health" -> selectMode(ClientMode.HEALTH);
+                case "--mcp" -> selectMode(ClientMode.MCP);
+                case "--local-root" -> localRoot = valueOf(args, index);
                 case "--upload" -> {
                     selectMode(ClientMode.UPLOAD);
                     source = valueOf(args, index);
@@ -118,7 +121,7 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
         private static boolean takesValue(String flag) {
             return switch (flag) {
                 case "--host", "--port", "--user", "--password", "--projects", "--collections", "--max-reply-bytes",
-                        "--upload", "--download", "--project", "--to" ->
+                        "--upload", "--download", "--project", "--to", "--local-root" ->
                     true;
                 default -> false;
             };
@@ -126,8 +129,9 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
 
         private void selectMode(ClientMode selected) {
             if (mode != null && (mode != selected || selected != ClientMode.EXEC)) {
-                throw usage("only one of --shell, --exec, --dump, --restore, --health, --upload and --download may be"
-                        + " given");
+                throw usage(
+                        "only one of --shell, --exec, --dump, --restore, --health, --upload, --download and --mcp may"
+                                + " be given");
             }
             mode = selected;
         }
@@ -172,7 +176,8 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
 
         ClientOptions build(Map<String, String> env) {
             if (mode == null) {
-                throw usage("one of --shell, --exec, --dump, --restore, --health, --upload or --download is required");
+                throw usage("one of --shell, --exec, --dump, --restore, --health, --upload, --download or --mcp is"
+                        + " required");
             }
             if (insecure && !tls) {
                 throw usage("--insecure only applies together with --tls");
@@ -183,10 +188,13 @@ public record ClientOptions(ClientMode mode, String host, int port, String user,
             if (mode != ClientMode.DUMP && (projectsGiven || collectionsGiven || compress || noFiles)) {
                 throw usage("--projects, --collections, --compress and --no-files only apply to --dump");
             }
+            if (localRoot != null && mode != ClientMode.MCP) {
+                throw usage("--local-root only applies to --mcp");
+            }
             final var resolvedPassword = password != null ? password : env.get(PASSWORD_ENV);
             return new ClientOptions(mode, host, port, user, resolvedPassword, tls, insecure, compress,
                     List.copyOf(commands), List.copyOf(projects), List.copyOf(collections), maxReplyBytes, transfer(),
-                    !noFiles);
+                    !noFiles, localRoot);
         }
 
         private Transfer transfer() {

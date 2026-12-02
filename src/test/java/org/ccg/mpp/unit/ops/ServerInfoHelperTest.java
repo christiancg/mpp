@@ -68,6 +68,8 @@ public class ServerInfoHelperTest {
         TestUtils.setPrivateField(adminAntiEntropyService, "started", false);
         TestUtils.setPrivateField(membershipService, "self", null);
         members().remove(NODE_ID);
+        configuration.override(ConfigKey.HTTP_PORT, ConfigKey.HTTP_PORT.defaultValue());
+        configuration.override(ConfigKey.TLS_ENABLED, ConfigKey.TLS_ENABLED.defaultValue());
     }
 
     private Map<String, NodeInfo> members() throws NoSuchFieldException, IllegalAccessException {
@@ -111,6 +113,7 @@ public class ServerInfoHelperTest {
 
     @Test
     public void test_an_authenticated_user_sees_the_build_but_no_node() {
+        configuration.override(ConfigKey.HTTP_PORT, "0");
         final var server = serverAs(READER);
 
         assertEquals(Set.of("state", "version", "protocolVersion", "storageFormatVersion", "startedAtMs", "uptimeMs"),
@@ -121,6 +124,33 @@ public class ServerInfoHelperTest {
                 server.get("storageFormatVersion").asJsonNumber().getValue().intValue());
         assertTrue(server.get("startedAtMs").asJsonNumber().getValue().longValue() > 0);
         assertTrue(server.get("uptimeMs").asJsonNumber().getValue().longValue() >= 0);
+    }
+
+    @Test
+    public void test_an_authenticated_user_sees_the_http_listener() {
+        configuration.override(ConfigKey.HTTP_PORT, "9123");
+        configuration.override(ConfigKey.TLS_ENABLED, "false");
+
+        final var http = serverAs(READER).get("http").asJsonObject();
+
+        assertEquals(Set.of("port", "tls"), keysOf(http));
+        assertEquals(9123, http.get("port").asJsonNumber().getValue().intValue());
+        assertFalse(http.get("tls").asJsonBoolean().getValue());
+    }
+
+    @Test
+    public void test_the_http_listener_reports_tls_when_the_server_speaks_it() {
+        configuration.override(ConfigKey.HTTP_PORT, "9123");
+        configuration.override(ConfigKey.TLS_ENABLED, "true");
+
+        assertTrue(serverAs(READER).get("http").asJsonObject().get("tls").asJsonBoolean().getValue());
+    }
+
+    @Test
+    public void test_an_anonymous_caller_never_sees_the_http_listener() {
+        configuration.override(ConfigKey.HTTP_PORT, "9123");
+
+        assertFalse(((ServerInfoResponse) processor.processMessage(new ServerInfoRequest())).getServer().has("http"));
     }
 
     @Test

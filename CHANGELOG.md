@@ -46,6 +46,17 @@ Protocol version 2, storage format version 2: both moved.
   aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
   bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer
   `400`.
+- An MCP server in the jar: `java -jar mpp.jar --mcp --host ... --user ...` (password from `MPP_PASSWORD`) speaks the
+  Model Context Protocol on stdin/stdout, so Claude Code, Claude Desktop and other MCP hosts can build and run projects
+  as that one user, every call checked against its grants by the server. It has a tool per client-facing operation
+  except `AUTHENTICATE`, `CLOSE_CONNECTION`, `LISTEN` and `STOP_LISTEN` (admin-only ones hidden from other users),
+  plus local tools confined to `--local-root`: `upload_folder`, `download_folder`, `upload_file`, `download_file`,
+  `session_info`, and `http_request`, which sends one request to the server's HTTP listener to check an entrypoint or
+  a static mount. The protocol, scripting and project-files references are served as `mpp://` resources, one per
+  heading. A reply over 100,000 characters is cut, and a call whose connection broke is reported as of unknown outcome,
+  never resent. It runs from the Docker image too (see [docs/mcp.md](docs/mcp.md)). No wire operation changed.
+- `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and whether it speaks
+  `tls`, and is left out while `httpPort=0`. Anonymous callers still see only `state`.
 
 ### Changed
 

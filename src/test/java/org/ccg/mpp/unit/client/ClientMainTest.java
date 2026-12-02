@@ -236,4 +236,26 @@ public class ClientMainTest {
 
         assertEquals(ClientException.UNREACHABLE, run("", Map.of(), "--health", "--port", String.valueOf(closedPort)));
     }
+
+    @Test
+    public void test_mcp_dispatch_serves_until_eof() {
+        final var ping = "{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"}\n";
+        assertEquals(ClientException.OK, runAgainstServer(ping, "--mcp"));
+        assertEquals("{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n", out());
+        assertEquals(List.of("AUTHENTICATE", "SERVER_INFO", "CLOSE_CONNECTION"), server.types());
+    }
+
+    @Test
+    public void test_mcp_bad_password_exits_3_with_nothing_on_stdout() {
+        server.reply("AUTHENTICATE", FakeLineServer.error("AUTHENTICATE", "ERROR", "401-3"));
+        assertEquals(ClientException.UNREACHABLE, runAgainstServer("", "--mcp"));
+        assertEquals("", out());
+        assertTrue(err().contains("authentication refused"));
+    }
+
+    @Test
+    public void test_mcp_without_password_is_usage_error() {
+        assertEquals(ClientException.USAGE, run("", Map.of(), "--mcp", "--port", String.valueOf(server.port())));
+        assertEquals("", out());
+    }
 }

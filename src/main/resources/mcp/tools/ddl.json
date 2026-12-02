@@ -1,0 +1,65 @@
+{
+  "area": "ddl",
+  "tools": [
+    {
+      "name": "list_projects", "operation": "LIST_PROJECTS", "title": "List projects",
+      "description": "Lists the projects this user can see. Any authenticated user.",
+      "reference": "mpp://protocol/list_projects",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "create_project", "operation": "CREATE_PROJECT", "title": "Create a project",
+      "description": "Creates a project; its creator owns it. Needs the CREATE_PROJECT global permission.",
+      "reference": "mpp://protocol/create_project",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"}}
+      }
+    },
+    {
+      "name": "drop_project", "operation": "DROP_PROJECT", "title": "Drop a project",
+      "description": "Deletes a project with all its collections, scripts, definitions and files. Needs admin or project ownership.",
+      "reference": "mpp://protocol/drop_project",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_collections", "operation": "LIST_COLLECTIONS", "title": "List collections",
+      "description": "Lists a project's collections. Needs READ on the project.",
+      "reference": "mpp://protocol/list_collections",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "create_collection", "operation": "CREATE_COLLECTION", "title": "Create a collection",
+      "description": "Creates a collection in a project. Needs READ_WRITE on the collection name.",
+      "reference": "mpp://protocol/create_collection",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "collectionName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"}
+        }
+      }
+    },
+    {
+      "name": "drop_collection", "operation": "DROP_COLLECTION", "title": "Drop a collection",
+      "description": "Deletes a collection with its documents, indexes, schema and triggers. Needs READ_WRITE on the collection.",
+      "reference": "mpp://protocol/drop_collection",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "collectionName"],
+        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+      }
+    }
+  ]
+}

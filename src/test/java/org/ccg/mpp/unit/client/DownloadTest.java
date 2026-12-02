@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.client;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -17,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import org.ccg.mpp.client.ClientException;
 import org.ccg.mpp.client.ClientMain;
+import org.ccg.mpp.client.ClientOptions;
+import org.ccg.mpp.client.Download;
 import org.ccg.mpp.unit.client.support.FakeFileTree;
 import org.ccg.mpp.unit.client.support.FakeLineServer;
 import org.junit.jupiter.api.AfterEach;
@@ -124,5 +127,24 @@ public class DownloadTest {
         assertEquals(ClientException.FAILED, download("/nothing"));
         assertTrue(err().contains("there is no folder /nothing in project shop"), err());
         assertEquals(ClientException.FAILED, download("/bad*name"));
+    }
+
+    @Test
+    public void test_download_file_restarts_on_change_and_refuses_to_replace() throws IOException {
+        final var content = pattern(CHUNK * 2);
+        tree.file("/site/moving.bin", content).changingAfterFirstRead("/site/moving.bin", 1);
+        final var target = local.resolve("one/moving.bin");
+        try (var connection = server.connect()) {
+            final var transfer = new ClientOptions.Transfer("/site/moving.bin", "shop", target.toString(), false,
+                    false);
+            final var download = new Download(connection, transfer,
+                    new PrintStream(stderr, true, StandardCharsets.UTF_8));
+            assertEquals(content.length, download.downloadFile("/site/moving.bin", target));
+            assertArrayEquals(content, Files.readAllBytes(target));
+            assertTrue(err().contains("starting it again"), err());
+            final var refusal = assertThrows(ClientException.class,
+                    () -> download.downloadFile("/site/moving.bin", target));
+            assertTrue(refusal.getMessage().contains("already exists"));
+        }
     }
 }

@@ -2,6 +2,7 @@ import os
 import statistics
 import sys
 import time
+from typing import Optional
 
 import base_utils as bu
 from base_utils import Conn, check, check_code, check_status, section
@@ -46,7 +47,7 @@ def set_project_owners(c, project_name: str, owners: list) -> dict:
     return c.send({"type": "SET_PROJECT_OWNERS", "projectName": project_name, "owners": owners})
 
 
-def set_password(c, username: str, new_password: str, current_password: str = None) -> dict:
+def set_password(c, username: str, new_password: str, current_password: Optional[str] = None) -> dict:
     payload = {"type": "SET_PASSWORD", "username": username, "newPassword": new_password}
     if current_password is not None:
         payload["currentPassword"] = current_password
@@ -145,7 +146,9 @@ def test_server_info_tiers():
         check_status("AUTHENTICATE as no_perms", session.authenticate("no_perms", "no_perms1234"), "OK")
         server = session.send({"type": "SERVER_INFO"}).get("server", {})
     check("a user without grants sees the build", {"state", "version", "protocolVersion", "storageFormatVersion",
-                                                   "startedAtMs", "uptimeMs"} == set(server), str(server))
+                                                   "startedAtMs", "uptimeMs"} == set(server) - {"http"}, str(server))
+    check("and the HTTP listener, when it is on, as its port and TLS flag",
+          "http" not in server or set(server["http"]) == {"port", "tls"}, str(server))
 
     with Conn() as session:
         check_status("AUTHENTICATE as admin", session.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD), "OK")
@@ -309,14 +312,14 @@ def test_failures_do_not_slow_a_different_username():
         delete_user(cleanup, BRUTE_BYSTANDER)
 
 
-def timed_wrong_attempts(username, attempts=3):
+def timed_wrong_attempts(username: str, attempts: int = 3) -> float:
     timings = []
     for _ in range(attempts):
         with Conn() as session:
             started = time.monotonic()
             session.authenticate(username, "definitely_wrong")
             timings.append(time.monotonic() - started)
-    return statistics.median(timings)
+    return float(statistics.median(timings))
 
 
 def test_unknown_user_costs_like_a_known_user(c):
@@ -565,7 +568,7 @@ def create_script_managers(c):
 
 
 def trigger_request(op_type: str, coll: str, name: str) -> dict:
-    request = {"type": op_type, "projectName": "auth_project", "collectionName": coll, "name": name}
+    request: dict[str, object] = {"type": op_type, "projectName": "auth_project", "collectionName": coll, "name": name}
     if op_type == "TEST_TRIGGER":
         request.update({"event": "CREATED", "document": {"_id": "probe"}})
     return request

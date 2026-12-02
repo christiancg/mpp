@@ -7,7 +7,7 @@ import time
 
 import base_utils as bu
 import http_utils as hu
-from base_utils import check, check_code, check_status, section
+from base_utils import check, check_code, check_field, check_status, section
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("ENTRYPOINT_TEST_PORT", "8996"))
@@ -328,6 +328,21 @@ def test_auth_of_the_operations(admin: Conn):
         check_status("a READ user can list", reader.list_entrypoints(), "OK")
 
 
+def check_reported_listener(conn: Conn, tls: bool):
+    http = conn.send({"type": "SERVER_INFO"}).get("server", {}).get("http", {})
+    check_field("http.port is the listener's port", http, "port", HTTP_PORT)
+    check_field(f"http.tls is {str(tls).lower()}", http, "tls", tls)
+
+
+def test_server_info_reports_the_listener():
+    section("SERVER_INFO tells an authenticated user where the HTTP listener is")
+    with user_conn(READER) as reader:
+        check_reported_listener(reader, False)
+    with Conn() as anonymous:
+        check("an anonymous caller does not see it",
+              "http" not in anonymous.send({"type": "SERVER_INFO"}).get("server", {}), "")
+
+
 def test_history_rows_when_kind_enabled(conn: Conn):
     section("An entrypoint run is recorded when ENTRYPOINT is a history kind")
     request("GET", f"{BASE}/plain/text")
@@ -393,6 +408,9 @@ def main():
         proc = bu.start_server(work_dir, log_path)
         section("httpPort=0 turns the listener off")
         check("the HTTP port is closed", not http_port_open(), "")
+        with admin_conn() as conn:
+            check("SERVER_INFO reports no http while it is off",
+                  "http" not in conn.send({"type": "SERVER_INFO"}).get("server", {}), "")
 
         proc = restart(proc, work_dir, log_path)
         with admin_conn() as conn:
@@ -412,6 +430,7 @@ def main():
             test_keep_alive_and_idle_close()
             test_connection_cap_is_503()
             test_auth_of_the_operations(conn)
+        test_server_info_reports_the_listener()
 
         proc = restart(proc, work_dir, log_path, scriptRunHistoryKinds="ENTRYPOINT")
         test_entrypoints_survive_restart()
@@ -423,6 +442,7 @@ def main():
         test_https()
         with tls_admin_conn() as conn:
             check_status("the operations port speaks TLS too", conn.list_entrypoints(), "OK")
+            check_reported_listener(conn, True)
 
         bu.stop_server(proc)
         proc = None

@@ -58,16 +58,23 @@ public final class Connection implements Closeable {
     }
 
     private static Socket connect(ClientOptions options) {
+        try {
+            return openSocket(options.host(), options.port(), options.tls(), options.insecure());
+        } catch (IOException e) {
+            throw unreachable(options, e);
+        }
+    }
+
+    public static Socket openSocket(String host, int port, boolean tls, boolean insecure) throws IOException {
         final var plain = new Socket();
         try {
-            plain.connect(new InetSocketAddress(options.host(), options.port()), CONNECT_TIMEOUT_MS);
+            plain.connect(new InetSocketAddress(host, port), CONNECT_TIMEOUT_MS);
             plain.setSoTimeout(CONNECT_TIMEOUT_MS);
-            if (!options.tls()) {
+            if (!tls) {
                 return plain;
             }
-            final var secure = (SSLSocket) TlsSockets.factory(options.insecure()).createSocket(plain, options.host(),
-                    options.port(), true);
-            if (!options.insecure()) {
+            final var secure = (SSLSocket) TlsSockets.factory(insecure).createSocket(plain, host, port, true);
+            if (!insecure) {
                 final var parameters = secure.getSSLParameters();
                 parameters.setEndpointIdentificationAlgorithm("HTTPS");
                 secure.setSSLParameters(parameters);
@@ -76,7 +83,7 @@ public final class Connection implements Closeable {
             return secure;
         } catch (IOException e) {
             closeQuietly(plain);
-            throw unreachable(options, e);
+            throw e;
         }
     }
 
@@ -193,7 +200,8 @@ public final class Connection implements Closeable {
         return millis % 1000 == 0 ? String.valueOf(millis / 1000) : String.valueOf(millis / 1000.0);
     }
 
-    private static ClientException closedByServer() {
+    private ClientException closedByServer() {
+        broken = true;
         return new ClientException("the server closed the connection", ClientException.UNREACHABLE);
     }
 
@@ -232,6 +240,10 @@ public final class Connection implements Closeable {
     public static String stringOf(JsonObject object, String field) {
         final var value = object.get(field);
         return value != null && value.isJsonString() ? value.asJsonString().getValue() : null;
+    }
+
+    public boolean isBroken() {
+        return broken;
     }
 
     @Override

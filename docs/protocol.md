@@ -1931,7 +1931,7 @@ files](#project-files)) appears only for a caller who can read them: an admin, a
 ### Snapshots (`START_SNAPSHOT`, `READ_SNAPSHOT`, `RELEASE_SNAPSHOT`)
 
 A snapshot is a consistent view of a project that stays readable while writes go on. It's what
-[`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload) uses. Any client may send these, but the
+[`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp) uses. Any client may send these, but the
 [client libraries](../README.md#client-libraries) don't expose them.
 
 `START_SNAPSHOT` needs `READ` on the project and covers the collections the user can read (all of them, or those in
@@ -1971,12 +1971,21 @@ How much comes back depends on who asks:
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY"}}
   ```
 - An authenticated user also gets `version` (`dev` when not run from a packaged jar), `protocolVersion`,
-  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAtMs` and `uptimeMs`.
+  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAtMs` and `uptimeMs`, and `http`
+  while the [HTTP listener](#http-entrypoints) is on (`httpPort` isn't `0`): its `port` and whether it speaks `tls`,
+  which is where a project's entrypoints and static mounts answer, at `http(s)://<host>:<port>/<project>`. It is the
+  port the server listens on, so a proxy or a container's port mapping in front of it can move it.
+  ```json
+  {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
+    "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "http":{"port":8990,"tls":false}}}
+  ```
 - An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
     "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "http":{"port":8990,"tls":false},
     "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```
 

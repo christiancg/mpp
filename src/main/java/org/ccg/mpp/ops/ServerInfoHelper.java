@@ -5,6 +5,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.AdminAntiEntropyService;
 import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.cluster.membership.MembershipService;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.config.ServerVersion;
@@ -46,6 +47,7 @@ public final class ServerInfoHelper {
             return server;
         }
         addBuild(server);
+        addHttp(server);
         if (user.isAdmin()) {
             server.add("node", buildNode());
         }
@@ -69,6 +71,17 @@ public final class ServerInfoHelper {
         server.addProperty("storageFormatVersion", Globals.STORAGE_FORMAT_VERSION);
         server.addProperty("startedAtMs", runtime.getStartTime());
         server.addProperty("uptimeMs", runtime.getUptime());
+    }
+
+    private static void addHttp(JsonObject server) {
+        final var port = configuration.intValue(ConfigKey.HTTP_PORT);
+        if (port == 0) {
+            return;
+        }
+        final var http = new JsonObject();
+        http.addProperty("port", port);
+        http.addProperty("tls", configuration.isTlsEnabled());
+        server.add("http", http);
     }
 
     private static JsonObject buildNode() {

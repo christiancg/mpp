@@ -1,0 +1,43 @@
+{
+  "area": "transactions",
+  "tools": [
+    {
+      "name": "start_transaction", "operation": "START_TRANSACTION", "title": "Start a transaction",
+      "description": "Buffers this session's following save, bulk_save and delete until commit_transaction. The server rolls it back after transactionIdleTimeoutMs (30 s by default) without a request, so keep the calls close together.",
+      "reference": "mpp://protocol/transactions",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "commit_transaction", "operation": "COMMIT_TRANSACTION", "title": "Commit the transaction",
+      "description": "Applies every write buffered since start_transaction, re-checking the user's grants. Any authenticated user.",
+      "reference": "mpp://protocol/transactions",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "rollback_transaction", "operation": "ROLLBACK_TRANSACTION", "title": "Roll back the transaction",
+      "description": "Discards every write buffered since start_transaction. Any authenticated user.",
+      "reference": "mpp://protocol/transactions",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "list_transactions", "operation": "LIST_TRANSACTIONS", "title": "List transactions",
+      "description": "Lists the server's open and unresolved transactions. Admin only.",
+      "reference": "mpp://protocol/transactions", "adminOnly": true,
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "resolve_transaction", "operation": "RESOLVE_TRANSACTION", "title": "Resolve a distributed transaction",
+      "description": "Commits or aborts a stuck distributed transaction by its dtxId. Admin only.",
+      "reference": "mpp://protocol/transactions", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["dtxId", "decision"],
+        "properties": {"dtxId": {"type": "string"}, "decision": {"type": "string", "enum": ["commit", "abort"]}}
+      }
+    }
+  ]
+}

@@ -2206,17 +2206,18 @@ Before authenticating, only the state
 {"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY"}}
 ```
 
-As any authenticated user, the build too (`version` is `dev` when the server does not run from a packaged jar)
+As any authenticated user, the build too (`version` is `dev` when the server does not run from a packaged jar), and
+`http` with the HTTP listener's port and whether it speaks TLS, left out when `httpPort=0`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 2, "startedAtMs": 1762790400000, "uptimeMs": 5231}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 2, "startedAtMs": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}}}
 ```
 
 As an admin, the node as well (`nodeId`, `aliveMembers` and `expectedSize` only when clustering is on); an internal
 failure answers `500-35`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 2, "startedAtMs": 1762790400000, "uptimeMs": 5231, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 2, "startedAtMs": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
 ```
 
 Snapshots, what `--dump` reads a project through. Open one, change the collection from a second connection, and the
