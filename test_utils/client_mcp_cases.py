@@ -19,7 +19,7 @@ READER = "mcp_reader"
 RUNNER = "mcp_runner"
 REPLY_TIMEOUT_S = 60
 UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN"}
-LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info"}
+LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info", "http_request"}
 OPERATIONS = os.path.join(bu.REPO_ROOT, "clients", "protocol", "operations.json")
 LIST_TODOS = 'import db from "db";\nreturn db.aggregate(db.name, "todos", []);'
 
@@ -116,6 +116,23 @@ def http_get(http_port: int, path: str) -> tuple[int, bytes]:
         return error.code, error.read()
 
 
+def check_http_request_tool(mcp: McpProcess, http_port: int):
+    reply = mcp.call("http_request", {"path": f"/{PROJECT}/todos"})
+    transcript = text(reply)
+    head, _, body = transcript.partition("\n\n")
+    listed = json.loads(body) if body.startswith("[") else []
+    check("http_request reaches the reported HTTP port",
+          not is_error(reply) and transcript.startswith(f"GET http://127.0.0.1:{http_port}/{PROJECT}/todos\nHTTP 200 OK"),
+          detail=transcript[:300])
+    check("http_request shows the entrypoint's JSON body", sorted(r["_id"] for r in listed) == ["t1", "t2"],
+          detail=transcript[:300])
+    missing = mcp.call("http_request", {"path": f"/{PROJECT}/nope", "method": "DELETE"})
+    check("an HTTP error status is a result, not a tool failure",
+          not is_error(missing) and "\nHTTP 404 Not Found\n" in text(missing), detail=text(missing)[:300])
+    refused = mcp.call("http_request", {"path": "ftp://example.com/"})
+    check("a path that isn't an origin path is refused", "error" in refused, detail=json.dumps(refused)[:300])
+
+
 def expected_tool_names() -> set:
     with open(OPERATIONS, encoding="utf-8") as fp:
         operations = json.load(fp)["operations"]
@@ -198,6 +215,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         listed = json.loads(body) if status == 200 else []
         check("GET /todos runs the procedure", status == 200 and sorted(r["_id"] for r in listed) == ["t1", "t2"],
               detail=f"{status} {body[:200]!r}")
+        check_http_request_tool(mcp, http_port)
         check_tool_ok("write_file", mcp.call("write_file", {"projectName": PROJECT, "path": "/notes/readme.txt",
                                                             "content": "hello", "encoding": "utf8"}))
         check_tool_ok("upload_folder", mcp.call("upload_folder", {"localPath": "mcp_site", "projectName": PROJECT,

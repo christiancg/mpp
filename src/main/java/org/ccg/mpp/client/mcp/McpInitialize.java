@@ -50,7 +50,7 @@ final class McpInitialize {
                 + " save_schema, create_index, save_procedure, save_entrypoint, upload_folder, save_static_mount."
                 + " Entrypoints and static mounts answer at http(s)://<host>:<port>/<project>, with the port and TLS"
                 + " flag in server_info's http field (absent when the HTTP listener is off). Anyone who can reach"
-                + " that port can call them. Local paths are confined to the session's local root (see session_info).";
+                + " that port can call them; check them with http_request. Local paths are confined to the session's local root (see session_info).";
     }
 
     private static JsonObject capabilities() {

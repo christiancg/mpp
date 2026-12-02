@@ -61,6 +61,21 @@
       "description": "Returns the server, user and local root this MCP session uses, whether the user is an admin and whether a transaction is open.",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {"type": "object", "properties": {}}
+    },
+    {
+      "name": "http_request", "title": "Call the server's HTTP listener",
+      "description": "Sends one HTTP request to this MPP server's HTTP listener (the port and TLS flag server_info reports), the way a browser or any HTTP client would, to check an entrypoint, a middleware or a static mount. The request is anonymous like every HTTP caller's, and it runs the entrypoint as its definer, so a POST, PUT or DELETE changes data. Returns the status line, the response headers and the body: text as is, anything else as base64.",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["path"],
+        "properties": {
+          "path": {"type": "string", "description": "The URL path and query, starting with the project: /shop/orders/o1?expand=lines. Percent-encode anything that isn't visible ASCII"},
+          "method": {"type": "string", "enum": ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS", "QUERY"], "description": "GET by default"},
+          "headers": {"type": "object", "additionalProperties": {"type": "string"}, "description": "Request headers; a Host header tests httpHostProjects routing. Content-Length, Transfer-Encoding and Connection are set by the tool"},
+          "body": {"description": "A string is sent as text/plain, any other JSON value as application/json, unless headers names a Content-Type"},
+          "bodyBase64": {"type": "string", "description": "Raw body bytes in base64, sent as application/octet-stream unless headers names a Content-Type; give this or body"}
+        }
+      }
     }
   ]
 }

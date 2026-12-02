@@ -26,6 +26,7 @@ public final class McpServer {
     private final McpToolCatalogue catalogue;
     private final DocSections docs;
     private final LocalFileTools localTools;
+    private final HttpRequestTool httpTool;
     private final ReplyReader input;
     private final int maxMessageBytes;
     private final PrintStream out;
@@ -41,6 +42,7 @@ public final class McpServer {
         this.catalogue = McpToolCatalogue.load();
         this.docs = DocSections.load();
         this.localTools = new LocalFileTools(session, root);
+        this.httpTool = new HttpRequestTool(session);
         this.input = new ReplyReader(in, maxMessageBytes);
         this.maxMessageBytes = maxMessageBytes;
         this.out = out;
@@ -143,7 +145,10 @@ public final class McpServer {
         final var name = ToolArguments.string(params, "name");
         final var tool = catalogue.byName(name).orElseThrow(() -> McpError.invalidParams("Unknown tool: " + name));
         final var arguments = argumentsOf(params.get("arguments"));
-        return tool.isWire() ? WireToolCall.call(tool, arguments, session) : localTools.call(name, arguments);
+        if (tool.isWire()) {
+            return WireToolCall.call(tool, arguments, session);
+        }
+        return HttpRequestTool.NAME.equals(name) ? httpTool.call(arguments) : localTools.call(name, arguments);
     }
 
     private static JsonObject argumentsOf(JsonBaseElement arguments) {

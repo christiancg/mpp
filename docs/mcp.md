@@ -271,12 +271,21 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Project files | `write_file`, `read_file`, `stat_file`, `list_files`, `delete_file`, `move_file`, `make_directory` |
 | Users | `create_user`, `delete_user`, `change_permissions`, `set_password`, `set_project_owners`, `list_users` |
 | Server | `server_info`, `get_project_stats` |
-| Local files and the session | `upload_folder`, `download_folder`, `upload_file`, `download_file`, `session_info` |
+| Local files, HTTP and the session | `upload_folder`, `download_folder`, `upload_file`, `download_file`, `http_request`, `session_info` |
 
 The local tools work on the machine running the assistant, inside the local root: `upload_folder` copies a folder into
 a project's files the way `--upload` does (each file written to a hidden sibling and moved into place), `upload_file`
 copies one file in chunks, so it can be larger than one request, and the two downloads copy the other way, refusing to
 replace a local file unless told to.
+
+`http_request` checks what the assistant built the way a browser would: it sends one request to the server's
+[HTTP listener](protocol.md#http-entrypoints) and returns the status line, the response headers and the body (text as
+is, anything else as base64). It connects to the `--host` the session uses, at the port and with the TLS that
+[`SERVER_INFO`](protocol.md#server_info) reports, so a proxy or a container's port mapping that moves the port defeats
+it, and with the listener off (`httpPort=0`) it answers an error. The `path` starts with the project
+(`/todo/todos?done=true`), a string `body` goes out as `text/plain` and any other JSON value as `application/json`,
+`bodyBase64` carries raw bytes, and a `Host` header tests `httpHostProjects` routing. The request is anonymous, like any
+HTTP caller's, and the entrypoint runs as its definer, so a `POST` or a `DELETE` changes data.
 
 The server also hands the assistant the protocol, scripting and project-files references as MCP resources, one per
 heading (`mpp://protocol/save_entrypoint`, `mpp://simplejs/the-db-module`, `mpp://files/static-sites`), so it can look
@@ -285,7 +294,8 @@ up a field instead of guessing. Every tool's description names the resource that
 A first prompt that builds a small app:
 
 > Create a project `todo`, with a `todos` collection whose documents need a `title`. Add a stored procedure that lists
-> the todos, serve it at `GET /todos`, then upload the `./site` folder to `/public` and serve it at `/`.
+> the todos, serve it at `GET /todos`, then upload the `./site` folder to `/public`, serve it at `/` and check both over
+> HTTP.
 
 ### Operations without a tool
 
@@ -301,6 +311,8 @@ Four operations have no tool:
 - A reply longer than 100,000 characters is cut, and the assistant is told how long it was and to narrow the request
   (a `LIMIT` step, a `MAP` that keeps fewer fields, a `READ_FILE` length).
 - A session runs one call at a time, in order.
+- `http_request` reads a response body of at most 16 MB and waits at most 310 seconds for it, a little over the longest
+  entrypoint timeout (`entrypointMaxTimeoutMs`).
 - A [transaction](protocol.md#transactions) is rolled back by the server after `transactionIdleTimeoutMs` (30 s by
   default) without a request, and a slow model turn can take that long. The next call then answers `409-16`.
 - If the connection drops during a call, that call reports that its outcome is unknown, because a write may have

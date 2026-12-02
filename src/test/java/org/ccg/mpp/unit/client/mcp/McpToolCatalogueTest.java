@@ -152,7 +152,7 @@ public class McpToolCatalogueTest {
                 assertEquals(tool.operation().toLowerCase(java.util.Locale.ROOT), tool.name());
             }
         }
-        assertEquals(67, names.size());
+        assertEquals(68, names.size());
     }
 
     @Test
