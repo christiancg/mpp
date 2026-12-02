@@ -297,6 +297,21 @@ A first prompt that builds a small app:
 > the todos, serve it at `GET /todos`, then upload the `./site` folder to `/public`, serve it at `/` and check both over
 > HTTP.
 
+### What an app exposes
+
+Everything an app serves over HTTP is public: the HTTP listener asks for no credentials. An entrypoint runs its
+procedure as its definer, the user the session acts as, for anyone who can reach the port, so a `DELETE` route deletes
+for everyone; a static mount serves every file under its folder. The tool descriptions and the session's instructions
+tell the assistant this, but it builds what it's asked for. Before an app is reachable by anyone but you:
+
+- Let the assistant act as a user with only the grants the app needs (see [Choose the user it acts as](#choose-the-user-it-acts-as)):
+  that is the most an entrypoint it saves can do.
+- Ask for an `INGRESS` [middleware](protocol.md#middlewares) that rejects requests without a valid token in front of the
+  routes that write, or all of them.
+- Keep private files out of a mounted folder.
+- Keep the HTTP port off the network until then: `httpBindAddress` (see
+  [HTTP entrypoints](operations.md#http-entrypoints)) binds it to one interface, such as `127.0.0.1`.
+
 ### Operations without a tool
 
 Four operations have no tool:

@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "save_entrypoint", "operation": "SAVE_ENTRYPOINT", "title": "Save an HTTP entrypoint",
-      "description": "Maps an HTTP method and route template on the server's HTTP port to a stored procedure (procedureName) or an inline one (procedure), run as this user. Needs script MANAGE.",
+      "description": "Maps an HTTP method and route template on the server's HTTP port to a stored procedure (procedureName) or an inline one (procedure), run as this user. Entrypoints are public: the HTTP port asks for no credentials, so anyone who can reach it runs the procedure with this user's grants on the project. When that isn't meant to be open, put an INGRESS middleware (save_middleware) in front that checks a token. Needs script MANAGE.",
       "reference": "mpp://protocol/save_entrypoint",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
@@ -44,7 +44,7 @@
     },
     {
       "name": "save_middleware", "operation": "SAVE_MIDDLEWARE", "title": "Save an HTTP middleware",
-      "description": "Runs a procedure before (INGRESS) or after (EGRESS) the entrypoints it matches, as this user. Needs script MANAGE.",
+      "description": "Runs a procedure before (INGRESS) or after (EGRESS) the entrypoints it matches, as this user. An INGRESS middleware that rejects a request without a valid token or API key is how public entrypoints get authentication. Needs script MANAGE.",
       "reference": "mpp://protocol/save_middleware",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
@@ -86,7 +86,7 @@
     },
     {
       "name": "save_static_mount", "operation": "SAVE_STATIC_MOUNT", "title": "Save a static mount",
-      "description": "Serves a folder of the project's files over HTTP under a path prefix, for static sites and assets. Needs script MANAGE (and file READ for this user).",
+      "description": "Serves a folder of the project's files over HTTP under a path prefix, for static sites and assets. Mounts are public: anyone who can reach the HTTP port can read every file under the folder, so keep secrets and private data out of it. Needs script MANAGE (and file READ for this user).",
       "reference": "mpp://protocol/save_static_mount",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {

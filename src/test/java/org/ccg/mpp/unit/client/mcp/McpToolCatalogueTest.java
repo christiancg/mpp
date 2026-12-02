@@ -156,6 +156,16 @@ public class McpToolCatalogueTest {
     }
 
     @Test
+    public void test_tools_that_publish_over_http_say_it_is_public() {
+        for (final var name : List.of("save_entrypoint", "save_static_mount")) {
+            final var description = catalogue.byName(name).orElseThrow().description();
+            assertTrue(description.contains(" are public: ") && description.contains("anyone who can reach"),
+                    name + ": " + description);
+        }
+        assertTrue(catalogue.byName("save_middleware").orElseThrow().description().contains("authentication"));
+    }
+
+    @Test
     public void test_hidden_tools_are_exactly_the_admin_only_ones() {
         final var hidden = new HashSet<>(catalogue.tools());
         catalogue.visibleTo(false).forEach(hidden::remove);
