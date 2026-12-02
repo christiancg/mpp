@@ -116,7 +116,20 @@ public class McpDocsTest {
         return words;
     }
 
-    private static List<String> afterTheJar(List<String> words) {
+    private static List<String> unwrappingShells(List<String> words) {
+        final var unwrapped = new ArrayList<String>();
+        for (final var word : words) {
+            if (word.contains(MCP_FLAG) && word.strip().contains(" ")) {
+                unwrapped.addAll(words(word));
+            } else {
+                unwrapped.add(word);
+            }
+        }
+        return unwrapped;
+    }
+
+    private static List<String> afterTheJar(List<String> commandWords) {
+        final var words = unwrappingShells(commandWords);
         final var jar = words.indexOf("-jar");
         assertTrue(jar >= 0 && jar + 1 < words.size(), "no -jar in " + words);
         return words.subList(jar + 2, words.size());
@@ -134,7 +147,7 @@ public class McpDocsTest {
             if (args != null && args.isJsonArray()) {
                 final var list = new ArrayList<String>();
                 args.asJsonArray().forEach(arg -> list.add(arg.asJsonString().getValue()));
-                if (list.contains(MCP_FLAG)) {
+                if (unwrappingShells(list).contains(MCP_FLAG)) {
                     found.add(list);
                 }
             }

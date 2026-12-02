@@ -195,7 +195,34 @@ docker run -i --rm -e MPP_PASSWORD -v "$PWD":/work -w /work mpp java -jar /app/a
 - `host.docker.internal` reaches a server on the same machine with Docker Desktop. On Linux add
   `--add-host=host.docker.internal:host-gateway`, or give the server's address.
 
-As the host's `command`, use `docker` with the rest as `args`.
+A host starts its servers without a shell, so `"$PWD"` in an `args` array reaches Docker as the literal text `$PWD` and
+the mount fails. Either mount a fixed folder (`-v /Users/alice/sites:/work`, with `docker` as the `command` and the rest
+as `args`), or run the command through `sh -c`, which expands `$PWD` to the folder the host started the server in:
+
+```json
+{
+  "mcpServers": {
+    "mpp": {
+      "command": "sh",
+      "args": ["-c", "exec docker run -i --rm -e MPP_PASSWORD -v \"$PWD\":/work -w /work mpp java -jar /app/app.jar --mcp --host host.docker.internal --user assistant --local-root /work"],
+      "env": {"MPP_PASSWORD": "${MPP_PASSWORD}"}
+    }
+  }
+}
+```
+
+In Claude Code the same registration, for every project, is:
+
+```bash
+claude mcp add --transport stdio --scope user mpp --env MPP_PASSWORD="$MPP_PASSWORD" -- sh -c 'exec docker run -i --rm -e MPP_PASSWORD -v "$PWD":/work -w /work mpp java -jar /app/app.jar --mcp --host host.docker.internal --user assistant --local-root /work'
+```
+
+- The single quotes keep your shell from expanding `$PWD` when you register the server, so it is expanded each time a
+  session starts, and every project's folder becomes that session's `/work`.
+- `exec` replaces the shell with `docker`, so stopping the server stops the container too.
+- Use the `sh -c` form only with a host that starts servers in your project folder, like Claude Code. Claude Desktop
+  may start them in `/`, which would mount your whole disk as `/work`: give it a fixed folder instead. Windows has no
+  `sh`, so it takes a fixed folder too.
 
 ## Connection options
 
