@@ -50,6 +50,7 @@ public class McpServerTest {
         assertTrue(reply.get("capabilities").asJsonObject().has("tools"));
         assertTrue(reply.get("capabilities").asJsonObject().has("resources"));
         assertTrue(reply.get("instructions").asJsonString().getValue().contains("'alice'"));
+        assertTrue(reply.get("instructions").asJsonString().getValue().contains("server_info's http field"));
     }
 
     @Test

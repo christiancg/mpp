@@ -48,7 +48,9 @@ final class McpInitialize {
                 + " bug. Field details are in the mpp://protocol/<heading> resources, scripting in mpp://simplejs/...,"
                 + " project files in mpp://files/.... A new app usually goes create_project, create_collection,"
                 + " save_schema, create_index, save_procedure, save_entrypoint, upload_folder, save_static_mount."
-                + " Local paths are confined to the session's local root (see session_info).";
+                + " Entrypoints and static mounts answer at http(s)://<host>:<port>/<project>, with the port and TLS"
+                + " flag in server_info's http field (absent when the HTTP listener is off). Anyone who can reach"
+                + " that port can call them. Local paths are confined to the session's local root (see session_info).";
     }
 
     private static JsonObject capabilities() {

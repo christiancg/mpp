@@ -46,6 +46,8 @@ Protocol version 2, storage format version 2: both moved.
   aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
   bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer
   `400`.
+- `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and whether it speaks
+  `tls`, and is left out while `httpPort=0`. Anonymous callers still see only `state`.
 
 ### Changed
 

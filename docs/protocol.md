@@ -1971,12 +1971,21 @@ How much comes back depends on who asks:
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY"}}
   ```
 - An authenticated user also gets `version` (`dev` when not run from a packaged jar), `protocolVersion`,
-  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAtMs` and `uptimeMs`.
+  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAtMs` and `uptimeMs`, and `http`
+  while the [HTTP listener](#http-entrypoints) is on (`httpPort` isn't `0`): its `port` and whether it speaks `tls`,
+  which is where a project's entrypoints and static mounts answer, at `http(s)://<host>:<port>/<project>`. It is the
+  port the server listens on, so a proxy or a container's port mapping in front of it can move it.
+  ```json
+  {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
+    "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "http":{"port":8990,"tls":false}}}
+  ```
 - An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
     "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "http":{"port":8990,"tls":false},
     "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```
 
