@@ -134,7 +134,8 @@ export class Feedback implements vscode.Disposable {
     }
 
     #refused(uri: vscode.Uri, outcome: Extract<PushOutcome, { kind: "refused" }>): void {
-        const code = outcome.code === undefined ? "" : ` (${outcome.code})`;
+        const code =
+            outcome.code === undefined || outcome.message.includes(`(${outcome.code})`) ? "" : ` (${outcome.code})`;
         this.#output.channel.error(`refused ${outcome.path}${code}: ${outcome.message}`);
         const line = Math.max((outcome.line ?? 1) - 1, 0);
         const column = Math.max((outcome.column ?? 1) - 1, 0);
