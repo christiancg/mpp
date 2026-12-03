@@ -1,6 +1,6 @@
 import { AuthenticationError, ConnectionLostError, MppError } from "mpp-client";
 import { describe, expect, test } from "vitest";
-import { parseProfiles, settingsFor, type ConnectionProfile } from "../../src/core/connections.js";
+import { changedProfiles, parseProfiles, settingsFor, type ConnectionProfile } from "../../src/core/connections.js";
 import { SerialQueue } from "../../src/core/serial-queue.js";
 import { Sessions } from "../../src/core/sessions.js";
 
@@ -63,6 +63,23 @@ describe("parseProfiles", () => {
 
     test("no setting at all is no connection and no problem", () => {
         expect(parseProfiles(undefined)).toEqual({ profiles: [], problems: [] });
+    });
+});
+
+describe("changedProfiles", () => {
+    test("names only the connections that were edited or removed", () => {
+        const before = parseProfiles([
+            { name: "docker", host: "localhost" },
+            { name: "staging", host: "mpp.staging" },
+            { name: "old", host: "old.host" },
+        ]).profiles;
+        const after = parseProfiles([
+            { name: "docker", host: "localhost" },
+            { name: "staging", host: "mpp.staging", port: 9000 },
+            { name: "new", host: "new.host" },
+        ]).profiles;
+        expect(changedProfiles(before, after)).toEqual(["staging", "old"]);
+        expect(changedProfiles(after, after)).toEqual([]);
     });
 });
 

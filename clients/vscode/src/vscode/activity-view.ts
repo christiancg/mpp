@@ -1,6 +1,8 @@
 import {
+    ConnectionLostError,
     ForbiddenError,
     NotFoundError,
+    ServerClosedConnectionError,
     Order,
     TriggerRunDecision,
     TriggerRunStatus,
@@ -179,7 +181,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                     },
                     onEnded: (reason) => this.#ended(reason),
                     onError: (failure) => {
-                        this.#output.fail("Activity", failure);
+                        this.#lost(failure);
                     },
                 });
             });
@@ -188,11 +190,25 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
             if (failure instanceof NotFoundError) {
                 this.#status = "No runs yet.";
                 this.#retry = setTimeout(() => void this.#subscribe(), RETRY_MS);
+            } else if (failure instanceof ConnectionLostError || failure instanceof ServerClosedConnectionError) {
+                this.#status = `Reconnecting: ${failure.message}`;
+                this.#retry = setTimeout(() => void this.#subscribe(), RETRY_MS);
             } else {
                 this.#status = (failure as Error).message;
             }
             this.refresh();
         }
+    }
+
+    #lost(failure: unknown): void {
+        const message = failure instanceof Error ? failure.message : String(failure);
+        this.#output.channel.warn(`Activity: ${message}, reconnecting`);
+        this.#subscription = undefined;
+        this.#rows = [];
+        this.#status = `Reconnecting: ${message}`;
+        clearTimeout(this.#retry);
+        this.#retry = setTimeout(() => void this.#subscribe(), RETRY_MS);
+        this.refresh();
     }
 
     async #ended(reason: ListenEndedError): Promise<void> {

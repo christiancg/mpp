@@ -86,3 +86,8 @@ export function settingsFor(
         : {};
     return { ...settings, ...credentials, ...tls };
 }
+
+export function changedProfiles(before: readonly ConnectionProfile[], after: readonly ConnectionProfile[]): string[] {
+    const now = new Map(after.map((profile) => [profile.name, JSON.stringify(profile)]));
+    return before.filter((profile) => now.get(profile.name) !== JSON.stringify(profile)).map((profile) => profile.name);
+}

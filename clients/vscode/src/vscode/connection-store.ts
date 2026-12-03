@@ -2,7 +2,13 @@ import { readFile } from "node:fs/promises";
 import { isAbsolute, join } from "node:path";
 import { AuthenticationError, MppClient, type ServerInfo } from "mpp-client";
 import * as vscode from "vscode";
-import { DEFAULT_PORT, parseProfiles, settingsFor, type ConnectionProfile } from "../core/connections.js";
+import {
+    changedProfiles,
+    DEFAULT_PORT,
+    parseProfiles,
+    settingsFor,
+    type ConnectionProfile,
+} from "../core/connections.js";
 import { Sessions } from "../core/sessions.js";
 
 const SECTION = "mpp";
@@ -14,12 +20,17 @@ export class ConnectionStore implements vscode.Disposable {
     readonly #changed = new vscode.EventEmitter<void>();
     readonly onDidChange = this.#changed.event;
     readonly #configurationListener: vscode.Disposable;
+    #known: readonly ConnectionProfile[];
 
     constructor(secrets: vscode.SecretStorage) {
         this.#secrets = secrets;
+        this.#known = this.profiles();
         this.#configurationListener = vscode.workspace.onDidChangeConfiguration((change) => {
             if (change.affectsConfiguration(`${SECTION}.connections`)) {
-                void this.#sessions.closeAll().then(() => {
+                const current = this.profiles();
+                const changed = changedProfiles(this.#known, current);
+                this.#known = current;
+                void Promise.all(changed.map((name) => this.#sessions.drop(name))).then(() => {
                     this.#changed.fire();
                 });
             }

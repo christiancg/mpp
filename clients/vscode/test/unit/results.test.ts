@@ -82,7 +82,7 @@ describe("activity rows", () => {
             kind: "TRIGGER",
             name: "audit",
             outcome: "error",
-            startedAt: Date.UTC(2026, 0, 2, 3, 4, 5),
+            startedAt: new Date(2026, 0, 2, 3, 4, 5).getTime(),
             durationMs: 12,
             collection: "orders",
             event: "CREATED",

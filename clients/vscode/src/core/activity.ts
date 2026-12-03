@@ -57,7 +57,7 @@ export function runLabel(row: RunRow): string {
 }
 
 export function runDescription(row: RunRow): string {
-    const time = row.startedAt > 0 ? new Date(row.startedAt).toISOString().slice(11, 19) : "";
+    const time = row.startedAt > 0 ? new Date(row.startedAt).toTimeString().slice(0, 8) : "";
     return [row.outcome, `${row.durationMs} ms`, time].filter((part) => part !== "").join(" · ");
 }
 
