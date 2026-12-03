@@ -128,7 +128,7 @@ public sealed class FacadeTests
     [Fact]
     public async Task DescriptorsFillDefaultsForMissingFields()
     {
-        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "before", ["mode"] = "batch", ["enabled"] = false, ["collection"] = "orders" }));
+        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "before", ["mode"] = "batch", ["enabled"] = false, ["collectionName"] = "orders" }));
         var trigger = (await _recorder.Shop.ListTriggersAsync()).Single();
         Assert.Equal(("before", "batch", false, "orders"), (trigger.Timing, trigger.Mode, trigger.Enabled, trigger.Collection));
         Assert.Equal(string.Empty, trigger.ProcedureName);

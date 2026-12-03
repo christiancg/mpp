@@ -26,7 +26,7 @@
     {"name":"ok.save_procedure","frame":{"type":"SAVE_PROCEDURE","status":"OK","message":"Procedure saved successfully","version":4},"expect":"ok"},
     {"name":"ok.list_procedures","frame":{"type":"LIST_PROCEDURES","status":"OK","message":"Ok","procedures":[{"name":"recalc","version":4,"enabled":true}]},"expect":"ok"},
     {"name":"ok.save_trigger","frame":{"type":"SAVE_TRIGGER","status":"OK","message":"Trigger saved successfully","version":2,"definer":"alice"},"expect":"ok"},
-    {"name":"ok.list_triggers","frame":{"type":"LIST_TRIGGERS","status":"OK","message":"Ok","triggers":[{"name":"audit"}]},"expect":"ok"},
+    {"name":"ok.list_triggers","frame":{"type":"LIST_TRIGGERS","status":"OK","message":"Ok","triggers":[{"name":"audit","collectionName":"orders"}]},"expect":"ok"},
     {"name":"ok.test_trigger","frame":{"type":"TEST_TRIGGER","status":"OK","message":"Trigger tested successfully","decision":"replace","document":{"_id":"o-1"},"logs":[],"logsTruncated":false},"expect":"ok"},
     {"name":"ok.save_schedule","frame":{"type":"SAVE_SCHEDULE","status":"OK","message":"Schedule saved successfully","version":3},"expect":"ok"},
     {"name":"ok.list_schedules","frame":{"type":"LIST_SCHEDULES","status":"OK","message":"Ok","schedules":[{"name":"nightly"}]},"expect":"ok"},

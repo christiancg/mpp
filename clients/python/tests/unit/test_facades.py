@@ -149,7 +149,7 @@ async def test_ddl_and_project_replies() -> None:
     assert await shop.stats() == {"memory": {"userCacheBytes": 1}}
     result = await shop.run_script("return 1;")
     assert (result.value, result.logs, result.logs_truncated) == ({"n": 1}, ("x",), False)
-    assert [trigger.name for trigger in await shop.list_triggers()] == ["audit"]
+    assert [(trigger.name, trigger.collection) for trigger in await shop.list_triggers()] == [("audit", "orders")]
     empty = _shop(RecordingChannel())
     assert await empty.stats() == {}
 

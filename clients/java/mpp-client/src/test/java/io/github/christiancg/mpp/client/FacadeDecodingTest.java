@@ -135,6 +135,7 @@ public class FacadeDecodingTest {
         assertEquals("alice", saved.definer());
         assertEquals("audit", recorder.orders.triggers().list().get(0).name());
         assertEquals("after", recorder.shop.listTriggers().get(0).timing());
+        assertEquals("orders", recorder.shop.listTriggers().get(0).collection().orElseThrow());
         final var tested = recorder.orders.triggers().test("t", TriggerEvent.CREATED, Document.of("_id", "o-1"));
         assertEquals("replace", tested.decision());
         assertTrue(tested.document().isPresent());
