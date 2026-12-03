@@ -3,7 +3,15 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { localPaths, readLocal, removeLocal, scanLocal, writeLocal } from "../../src/core/local.js";
-import { readState, sha256, StateError, statePath, updateState, writeState } from "../../src/core/state.js";
+import {
+    readState,
+    replaceFile,
+    sha256,
+    StateError,
+    statePath,
+    updateState,
+    writeState,
+} from "../../src/core/state.js";
 
 let root: string;
 
@@ -118,5 +126,50 @@ describe("updateState", () => {
             new Map([["x/y", undefined]]),
         );
         expect(updated.items).toEqual({});
+    });
+});
+
+describe("replaceFile", () => {
+    const busy = (code: string) => Object.assign(new Error(`${code}: busy`), { code });
+
+    test("retries while another process holds the file, as Windows reports it", async () => {
+        const from = join(root, "a.tmp");
+        writeFileSync(from, "x");
+        let calls = 0;
+        await replaceFile(from, join(root, "a"), (source, target) => {
+            calls += 1;
+            if (calls <= 3) {
+                return Promise.reject(busy(["EPERM", "EBUSY", "EACCES"][calls - 1] ?? "EPERM"));
+            }
+            return import("node:fs/promises").then((fs) => fs.rename(source, target));
+        });
+        expect(calls).toBe(4);
+        expect(readFileSync(join(root, "a"), "utf8")).toBe("x");
+    });
+
+    test("gives up after its attempts and removes the temporary file", async () => {
+        const from = join(root, "b.tmp");
+        writeFileSync(from, "x");
+        let calls = 0;
+        const failing = () => {
+            calls += 1;
+            return Promise.reject(busy("EPERM"));
+        };
+        await expect(replaceFile(from, join(root, "b"), failing)).rejects.toThrow(/EPERM/);
+        expect(calls).toBe(20);
+        expect(readdirSync(root)).not.toContain("b.tmp");
+    });
+
+    test("any other failure is not retried", async () => {
+        const from = join(root, "c.tmp");
+        writeFileSync(from, "x");
+        let calls = 0;
+        const failing = () => {
+            calls += 1;
+            return Promise.reject(busy("ENOSPC"));
+        };
+        await expect(replaceFile(from, join(root, "c"), failing)).rejects.toThrow(/ENOSPC/);
+        expect(calls).toBe(1);
+        expect(readdirSync(root)).not.toContain("c.tmp");
     });
 });

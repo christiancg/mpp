@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { STATE_FOLDER } from "./layout.js";
 
@@ -85,7 +85,31 @@ export async function writeState(root: string, state: MirrorState): Promise<void
     const path = statePath(root);
     const temporary = `${path}.${process.pid}.tmp`;
     await writeFile(temporary, `${JSON.stringify({ ...state, items: sorted }, undefined, 4)}\n`);
-    await rename(temporary, path);
+    await replaceFile(temporary, path);
+}
+
+const BUSY_CODES = new Set(["EPERM", "EBUSY", "EACCES"]);
+const REPLACE_ATTEMPTS = 20;
+const REPLACE_BACKOFF_MS = 10;
+
+export async function replaceFile(
+    from: string,
+    to: string,
+    move: (from: string, to: string) => Promise<void> = rename,
+): Promise<void> {
+    for (let attempt = 1; ; attempt += 1) {
+        try {
+            await move(from, to);
+            return;
+        } catch (failure) {
+            const code = (failure as NodeJS.ErrnoException).code ?? "";
+            if (!BUSY_CODES.has(code) || attempt >= REPLACE_ATTEMPTS) {
+                await rm(from, { force: true });
+                throw failure;
+            }
+            await new Promise((resolve) => setTimeout(resolve, Math.min(REPLACE_BACKOFF_MS * attempt, 100)));
+        }
+    }
 }
 
 export async function updateState(
