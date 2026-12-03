@@ -36,7 +36,7 @@ function profileOf(raw: unknown, index: number): ConnectionProfile | string {
     if (host === undefined) {
         return `connection "${name}" has no host`;
     }
-    const port = fields.port ?? DEFAULT_PORT;
+    const port = fields.port === undefined ? DEFAULT_PORT : fields.port;
     if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > MAX_PORT) {
         return `connection "${name}" has an invalid port: ${JSON.stringify(port)}`;
     }
@@ -90,4 +90,25 @@ export function settingsFor(
 export function changedProfiles(before: readonly ConnectionProfile[], after: readonly ConnectionProfile[]): string[] {
     const now = new Map(after.map((profile) => [profile.name, JSON.stringify(profile)]));
     return before.filter((profile) => now.get(profile.name) !== JSON.stringify(profile)).map((profile) => profile.name);
+}
+
+export function portProblem(text: string): string | undefined {
+    const port = Number(text.trim());
+    return /^\d+$/.test(text.trim()) && port >= 1 && port <= MAX_PORT
+        ? undefined
+        : `the port must be a whole number from 1 to ${MAX_PORT}`;
+}
+
+export function nameProblem(text: string, existing: readonly ConnectionProfile[]): string | undefined {
+    const name = text.trim();
+    if (name === "") {
+        return "the connection needs a name";
+    }
+    return existing.some((profile) => profile.name === name)
+        ? `there is already a connection named "${name}"`
+        : undefined;
+}
+
+export function hostProblem(text: string): string | undefined {
+    return text.trim() === "" ? "the connection needs a host" : undefined;
 }

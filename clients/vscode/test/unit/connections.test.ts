@@ -1,6 +1,14 @@
 import { AuthenticationError, ConnectionLostError, MppError } from "mpp-client";
 import { describe, expect, test } from "vitest";
-import { changedProfiles, parseProfiles, settingsFor, type ConnectionProfile } from "../../src/core/connections.js";
+import {
+    changedProfiles,
+    hostProblem,
+    nameProblem,
+    parseProfiles,
+    portProblem,
+    settingsFor,
+    type ConnectionProfile,
+} from "../../src/core/connections.js";
 import { SerialQueue } from "../../src/core/serial-queue.js";
 import { Sessions } from "../../src/core/sessions.js";
 
@@ -63,6 +71,31 @@ describe("parseProfiles", () => {
 
     test("no setting at all is no connection and no problem", () => {
         expect(parseProfiles(undefined)).toEqual({ profiles: [], problems: [] });
+    });
+});
+
+describe("Add Connection input checks", () => {
+    test.each(["abc", "", "0", "65536", "89.5", "-1", " 80x"])("port %j is refused", (text) => {
+        expect(portProblem(text)).toMatch(/whole number from 1 to 65535/);
+    });
+
+    test.each(["1", "8989", " 9591 ", "65535"])("port %j is accepted", (text) => {
+        expect(portProblem(text)).toBeUndefined();
+    });
+
+    test("a name must be new and not blank, a host not blank", () => {
+        const existing = parseProfiles([{ name: "docker", host: "localhost" }]).profiles;
+        expect(nameProblem("  ", existing)).toMatch(/needs a name/);
+        expect(nameProblem(" docker ", existing)).toMatch(/already a connection named "docker"/);
+        expect(nameProblem("staging", existing)).toBeUndefined();
+        expect(hostProblem(" ")).toMatch(/needs a host/);
+        expect(hostProblem("mpp.local")).toBeUndefined();
+    });
+
+    test("a null port is invalid rather than the default", () => {
+        expect(parseProfiles([{ name: "x", host: "h", port: null }]).problems).toEqual([
+            'connection "x" has an invalid port: null',
+        ]);
     });
 });
 

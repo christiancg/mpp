@@ -5,7 +5,10 @@ import * as vscode from "vscode";
 import {
     changedProfiles,
     DEFAULT_PORT,
+    hostProblem,
+    nameProblem,
     parseProfiles,
+    portProblem,
     settingsFor,
     type ConnectionProfile,
 } from "../core/connections.js";
@@ -77,22 +80,33 @@ export class ConnectionStore implements vscode.Disposable {
     }
 
     async add(): Promise<string | undefined> {
-        const name = await vscode.window.showInputBox({ prompt: "A name for the connection", value: "local" });
+        const known = this.profiles();
+        const name = await vscode.window.showInputBox({
+            prompt: "A name for the connection",
+            value: "local",
+            validateInput: (text) => nameProblem(text, known),
+        });
         const host =
-            name === undefined ? undefined : await vscode.window.showInputBox({ prompt: "Host", value: "localhost" });
+            name === undefined
+                ? undefined
+                : await vscode.window.showInputBox({ prompt: "Host", value: "localhost", validateInput: hostProblem });
         const port =
             host === undefined
                 ? undefined
-                : await vscode.window.showInputBox({ prompt: "Port", value: String(DEFAULT_PORT) });
+                : await vscode.window.showInputBox({
+                      prompt: "Port",
+                      value: String(DEFAULT_PORT),
+                      validateInput: portProblem,
+                  });
         const username =
             port === undefined ? undefined : await vscode.window.showInputBox({ prompt: "Username", value: "admin" });
         if (name === undefined || host === undefined || port === undefined || username === undefined) {
             return undefined;
         }
-        await this.#askPassword(name);
+        await this.#askPassword(name.trim());
         const configuration = vscode.workspace.getConfiguration(SECTION);
         const existing = configuration.get<unknown[]>("connections", []);
-        const entry = { name, host, port: Number(port), username, tls: false };
+        const entry = { name: name.trim(), host: host.trim(), port: Number(port.trim()), username, tls: false };
         await configuration.update("connections", [...existing, entry], vscode.ConfigurationTarget.Global);
         return name;
     }
@@ -124,9 +138,10 @@ export class ConnectionStore implements vscode.Disposable {
             prompt: `Password for the MPP connection "${name}"`,
             password: true,
             ignoreFocusOut: true,
+            validateInput: (text) => (text === "" ? "the password can't be empty" : undefined),
         });
-        if (password !== undefined) {
-            await this.rememberPassword(name, password);
+        if (password !== undefined && password !== "") {
+            await this.#secrets.store(PASSWORD_KEY + name, password);
         }
         return password;
     }

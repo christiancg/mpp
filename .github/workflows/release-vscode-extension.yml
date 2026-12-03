@@ -69,19 +69,19 @@ jobs:
           TAGGED="${VERSION#vscode-extension-v}"
           echo "EXTENSION_VERSION=${TAGGED%%-*}" >> "$GITHUB_ENV"
           case "$TAGGED" in
-            *-*) echo "PRERELEASE=--pre-release" >> "$GITHUB_ENV"; echo "GH_PRERELEASE=--prerelease" >> "$GITHUB_ENV" ;;
-            *) echo "PRERELEASE=" >> "$GITHUB_ENV"; echo "GH_PRERELEASE=" >> "$GITHUB_ENV" ;;
+            *-*) echo "PRERELEASE=true" >> "$GITHUB_ENV" ;;
+            *) echo "PRERELEASE=" >> "$GITHUB_ENV" ;;
           esac
       - name: Set the version
         run: npm version "${EXTENSION_VERSION}" --no-git-tag-version
       - name: Package
         run: |
           npm run build
-          npx vsce package --no-dependencies ${PRERELEASE} --out "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
+          npx vsce package --no-dependencies ${PRERELEASE:+--pre-release} --out "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
       - name: Publish to the VS Code Marketplace
         run: npx vsce publish --packagePath "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
       - name: Publish to Open VSX
         run: npx ovsx publish "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
       - name: GitHub release
         run: |
-          gh release create "${VERSION}" "dist/mpp-vscode-${EXTENSION_VERSION}.vsix" --title "VS Code extension ${VERSION#vscode-extension-v}" --notes "$(cat "$RUNNER_TEMP/compatibility.md")" --generate-notes --latest=false ${GH_PRERELEASE}
+          gh release create "${VERSION}" "dist/mpp-vscode-${EXTENSION_VERSION}.vsix" --title "VS Code extension ${VERSION#vscode-extension-v}" --notes "$(cat "$RUNNER_TEMP/compatibility.md")" --generate-notes --latest=false ${PRERELEASE:+--prerelease}

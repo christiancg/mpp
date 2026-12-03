@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
@@ -158,10 +159,14 @@ export class MirrorCommands implements vscode.Disposable {
         if (kind === ItemKind.TRIGGER && (collection === undefined || !isName(collection))) {
             return;
         }
-        const procedureName =
-            kind === ItemKind.PROCEDURE || kind === ItemKind.MOUNT ? name : await this.#procedureFor(mirror, name);
         const item: MirrorItem = collection === undefined ? { kind, name } : { kind, name, collection };
         const uri = this.#mirrors.uriOf(mirror, pathOf(item));
+        if (existsSync(uri.fsPath)) {
+            await vscode.window.showTextDocument(uri);
+            throw new Error(`${pathOf(item)} already exists, so it was opened instead`);
+        }
+        const procedureName =
+            kind === ItemKind.PROCEDURE || kind === ItemKind.MOUNT ? name : await this.#procedureFor(mirror, name);
         await writeLocal(mirror.root, pathOf(item), Buffer.from(templateFor(item, procedureName)));
         await vscode.window.showTextDocument(uri);
     }

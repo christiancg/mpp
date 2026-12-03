@@ -125,6 +125,28 @@ suite("MPP extension", () => {
         assert.equal(await source("hello"), "return 'hello from the editor';");
     });
 
+    test("a connection with no stored password asks for it instead of hanging", async () => {
+        await api.connections.forgetPassword(CONNECTION);
+        const connecting = api.connections.use(CONNECTION, (connected) => connected.listProjects());
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        await vscode.commands.executeCommand("workbench.action.closeQuickOpen");
+        const outcome = await Promise.race([
+            connecting.then(
+                () => "connected",
+                (failure: unknown) => failure,
+            ),
+            new Promise((resolve) => {
+                setTimeout(() => {
+                    resolve("hung");
+                }, 15_000);
+            }),
+        ]);
+        assert.ok(outcome instanceof Error, String(outcome));
+        assert.match(outcome.message, /no password given/);
+        await api.connections.rememberPassword(CONNECTION, PASSWORD);
+        assert.ok((await api.connections.use(CONNECTION, (connected) => connected.listProjects())).includes(PROJECT));
+    });
+
     test("the Call lens command calls the procedure", async () => {
         const procedure = vscode.Uri.file(join(root, "procedures", "hello.js"));
         await replaceText(procedure, "return 'called';");
