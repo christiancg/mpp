@@ -6,8 +6,8 @@ a project into a folder, edit it with the normal editor, push it back when you s
 calling the procedure, sending a request to the entrypoint or opening the mount in a browser.
 
 It speaks the wire protocol of the server built from the same commit (it is built on the TypeScript client in
-[`clients/typescript`](../typescript/README.md)). Each release's notes name the lowest server release it works with (see
-[compatibility](../../docs/compatibility.md#client-libraries)).
+[`clients/typescript`](https://github.com/christiancg/mpp/blob/main/clients/typescript/README.md)). Each release's notes name the lowest server release it works with (see
+[compatibility](https://github.com/christiancg/mpp/blob/main/docs/compatibility.md#client-libraries)).
 
 ## Getting started
 

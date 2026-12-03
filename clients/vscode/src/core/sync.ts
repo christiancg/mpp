@@ -5,7 +5,7 @@ import { ItemKind, itemOf, type MirrorItem } from "./layout.js";
 import { localPaths, readLocal, removeLocal, scanLocal, writeLocal } from "./local.js";
 import { statusesOf, type Entry, type PullPlan, type PushPlan } from "./plans.js";
 import { procedureOrder, sortForDelete, sortForWrite } from "./push-order.js";
-import { sha256, writeState, type BaseEntry, type MirrorState } from "./state.js";
+import { sha256, updateState, type BaseEntry, type MirrorState } from "./state.js";
 
 export type PushOutcome =
     | { readonly path: string; readonly kind: "pushed"; readonly version: number | string }
@@ -89,24 +89,33 @@ function refusal(path: string, failure: unknown): PushOutcome | undefined {
 }
 
 class Session {
-    readonly items: Map<string, BaseEntry>;
+    readonly #items: Map<string, BaseEntry>;
+    readonly #changes = new Map<string, BaseEntry | undefined>();
     readonly #root: string;
     readonly #state: MirrorState;
 
     constructor(root: string, state: MirrorState) {
         this.#root = root;
         this.#state = state;
-        this.items = new Map(Object.entries(state.items));
+        this.#items = new Map(Object.entries(state.items));
     }
 
     get state(): MirrorState {
-        return { ...this.#state, items: Object.fromEntries(this.items) };
+        return { ...this.#state, items: Object.fromEntries(this.#items) };
     }
 
-    async save(): Promise<MirrorState> {
-        const state = this.state;
-        await writeState(this.#root, state);
-        return state;
+    set(path: string, entry: BaseEntry): void {
+        this.#items.set(path, entry);
+        this.#changes.set(path, entry);
+    }
+
+    delete(path: string): void {
+        this.#items.delete(path);
+        this.#changes.set(path, undefined);
+    }
+
+    save(): Promise<MirrorState> {
+        return updateState(this.#root, this.#state, this.#changes);
     }
 }
 
@@ -126,7 +135,7 @@ export async function pull(
                     await removeLocal(root, entry.path);
                     removed.push(entry.path);
                 }
-                session.items.delete(entry.path);
+                session.delete(entry.path);
                 continue;
             }
             const content = entry.remote.content ?? (await gateway.read(entry.item));
@@ -134,7 +143,7 @@ export async function pull(
                 continue;
             }
             await writeLocal(root, entry.path, content);
-            session.items.set(entry.path, { version: entry.remote.version, hash: sha256(content) });
+            session.set(entry.path, { version: entry.remote.version, hash: sha256(content) });
             pulled.push(entry.path);
         }
     } finally {
@@ -162,7 +171,7 @@ async function writeOne(
     try {
         const content = await readLocal(root, entry.path);
         const version = await gateway.write(entry.item, content, base, entry.remote?.info);
-        session.items.set(entry.path, { version, hash: sha256(content) });
+        session.set(entry.path, { version, hash: sha256(content) });
         return { path: entry.path, kind: "pushed", version };
     } catch (failure) {
         const outcome = refusal(entry.path, failure);
@@ -176,7 +185,7 @@ async function writeOne(
 async function deleteOne(session: Session, gateway: ProjectGateway, entry: Entry): Promise<PushOutcome> {
     try {
         await gateway.remove(entry.item);
-        session.items.delete(entry.path);
+        session.delete(entry.path);
         return { path: entry.path, kind: "deleted" };
     } catch (failure) {
         const outcome = refusal(entry.path, failure);

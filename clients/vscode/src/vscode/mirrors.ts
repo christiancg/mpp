@@ -7,7 +7,7 @@ import { normalizePath } from "../core/layout.js";
 import { pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
 import { SerialQueue } from "../core/serial-queue.js";
 import { readLocal, writeLocal } from "../core/local.js";
-import { readState, sha256, writeState, type MirrorState, type Version } from "../core/state.js";
+import { readState, sha256, updateState, writeState, type MirrorState, type Version } from "../core/state.js";
 import {
     inspect,
     inspectOne,
@@ -172,16 +172,17 @@ export class Mirrors implements vscode.Disposable {
     track(mirror: Mirror, path: string, content: Uint8Array, version: Version): Promise<void> {
         return this.#queue.run(mirror.root, async () => {
             await writeLocal(mirror.root, path, content);
-            mirror.state = {
-                ...mirror.state,
-                items: { ...mirror.state.items, [path]: { version, hash: sha256(content) } },
-            };
-            await writeState(mirror.root, mirror.state);
+            mirror.state = await updateState(
+                mirror.root,
+                mirror.state,
+                new Map([[path, { version, hash: sha256(content) }]]),
+            );
             this.#changed.fire(mirror);
         });
     }
 
     async isSynced(mirror: Mirror, path: string): Promise<boolean> {
+        mirror.state = (await readState(mirror.root)) ?? mirror.state;
         const base = mirror.state.items[path];
         const content = await readLocal(mirror.root, path).catch(() => undefined);
         return base !== undefined && content !== undefined && sha256(content) === base.hash;
@@ -203,11 +204,12 @@ export class Mirrors implements vscode.Disposable {
     }
 
     #run<V>(mirror: Mirror, action: (gateway: ProjectGateway) => Promise<V>): Promise<V> {
-        return this.#queue.run(mirror.root, () =>
-            this.#connections.use(mirror.state.connection, (client) =>
+        return this.#queue.run(mirror.root, async () => {
+            mirror.state = (await readState(mirror.root)) ?? mirror.state;
+            return this.#connections.use(mirror.state.connection, (client) =>
                 action(new ClientGateway(client.project(mirror.state.project))),
-            ),
-        );
+            );
+        });
     }
 
     static async #adopt(found: Map<string, Mirror>, problems: string[], root: string): Promise<void> {

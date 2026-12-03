@@ -279,3 +279,40 @@ describe("single items and conflict resolution", () => {
         );
     });
 });
+
+describe("two editors on one mirror", () => {
+    test("pushes from two stale copies of the state both survive in the state file", async () => {
+        const windowA = state;
+        const windowB = state;
+        await edit("procedures/app.js", "return 'from A';");
+        await edit("procedures/lib.js", "export default 2;");
+        const only = async (from: MirrorState, path: string) => {
+            const entry = await inspectOne(root, from, gateway, path);
+            return pushPlan(entry === undefined ? [] : [entry]);
+        };
+        const fromA = await push(root, windowA, gateway, await only(windowA, "procedures/app.js"));
+        const fromB = await push(root, windowB, gateway, await only(windowB, "procedures/lib.js"));
+        const saved = await readState(root);
+        expect(saved?.items["procedures/app.js"]?.version).toBe(2);
+        expect(saved?.items["procedures/lib.js"]?.version).toBe(2);
+        expect(fromA.state.items["procedures/app.js"]?.version).toBe(2);
+        expect(fromB.state.items["procedures/app.js"]?.version).toBe(2);
+        const statuses = await inspect(root, saved ?? state, gateway);
+        expect(statuses.every((entry) => entry.status === ItemStatus.UNCHANGED)).toBe(true);
+    });
+
+    test("a pull from a stale copy keeps what the other editor pushed meanwhile", async () => {
+        const stale = state;
+        await edit("procedures/app.js", "return 'pushed by the other window';");
+        await pushAll();
+        remote.putFile("/public/index.html", "<h1>changed</h1>");
+        const pulled = await pull(
+            root,
+            stale,
+            gateway,
+            pullPlan(await inspect(root, stale, gateway), { only: new Set(["files/public/index.html"]) }),
+        );
+        expect(pulled.state.items["procedures/app.js"]?.version).toBe(2);
+        expect((await readState(root))?.items["procedures/app.js"]?.version).toBe(2);
+    });
+});

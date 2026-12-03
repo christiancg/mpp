@@ -87,3 +87,22 @@ export async function writeState(root: string, state: MirrorState): Promise<void
     await writeFile(temporary, `${JSON.stringify({ ...state, items: sorted }, undefined, 4)}\n`);
     await rename(temporary, path);
 }
+
+export async function updateState(
+    root: string,
+    fallback: MirrorState,
+    changes: ReadonlyMap<string, BaseEntry | undefined>,
+): Promise<MirrorState> {
+    const current = (await readState(root)) ?? fallback;
+    const items = { ...current.items };
+    for (const [path, entry] of changes) {
+        if (entry === undefined) {
+            Reflect.deleteProperty(items, path);
+        } else {
+            items[path] = entry;
+        }
+    }
+    const state = { ...current, items };
+    await writeState(root, state);
+    return state;
+}

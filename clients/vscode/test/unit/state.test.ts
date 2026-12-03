@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { localPaths, readLocal, removeLocal, scanLocal, writeLocal } from "../../src/core/local.js";
-import { readState, sha256, StateError, statePath, writeState } from "../../src/core/state.js";
+import { readState, sha256, StateError, statePath, updateState, writeState } from "../../src/core/state.js";
 
 let root: string;
 
@@ -85,5 +85,38 @@ describe("local files", () => {
     test("an unreadable mirrored folder is an error", async () => {
         writeFileSync(join(root, "procedures"), "not a folder");
         await expect(localPaths(root)).rejects.toThrow(/ENOTDIR/);
+    });
+});
+
+describe("updateState", () => {
+    test("applies only the given changes on top of what is on disk", async () => {
+        await writeState(root, {
+            connection: "c",
+            project: "p",
+            items: { "procedures/a.js": { version: 1, hash: "a1" }, "procedures/b.js": { version: 1, hash: "b1" } },
+        });
+        const stale = { connection: "c", project: "p", items: { "procedures/a.js": { version: 1, hash: "a1" } } };
+        const updated = await updateState(
+            root,
+            stale,
+            new Map([
+                ["procedures/a.js", { version: 2, hash: "a2" }],
+                ["procedures/gone.js", undefined],
+            ]),
+        );
+        expect(updated.items).toEqual({
+            "procedures/a.js": { version: 2, hash: "a2" },
+            "procedures/b.js": { version: 1, hash: "b1" },
+        });
+        expect(await readState(root)).toEqual(updated);
+    });
+
+    test("with no state on disk it starts from the given one", async () => {
+        const updated = await updateState(
+            root,
+            { connection: "c", project: "p", items: { "x/y": { version: 1, hash: "h" } } },
+            new Map([["x/y", undefined]]),
+        );
+        expect(updated.items).toEqual({});
     });
 });
