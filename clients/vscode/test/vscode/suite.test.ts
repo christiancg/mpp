@@ -127,14 +127,16 @@ suite("MPP extension", () => {
 
     test("a connection with no stored password asks for it instead of hanging", async () => {
         await api.connections.forgetPassword(CONNECTION);
-        const connecting = api.connections.use(CONNECTION, (connected) => connected.listProjects());
+        const connecting = api.connections
+            .use(CONNECTION, (connected) => connected.listProjects())
+            .then(
+                () => "connected",
+                (failure: unknown) => failure,
+            );
         await new Promise((resolve) => setTimeout(resolve, 500));
         await vscode.commands.executeCommand("workbench.action.closeQuickOpen");
         const outcome = await Promise.race([
-            connecting.then(
-                () => "connected",
-                (failure: unknown) => failure,
-            ),
+            connecting,
             new Promise((resolve) => {
                 setTimeout(() => {
                     resolve("hung");
