@@ -70,7 +70,7 @@ def procedure(row: Document) -> ProcedureInfo:
 def trigger(row: Document) -> TriggerInfo:
     return TriggerInfo(
         name=_text(row, "name"),
-        collection=_optional_text(row, "collection"),
+        collection=_optional_text(row, "collectionName"),
         events=_list(row, "events"),
         procedure_name=_text(row, "procedureName"),
         timing=_optional_text(row, "timing") or "after",

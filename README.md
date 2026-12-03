@@ -196,7 +196,9 @@ docker run --rm mpp java -jar app.jar --dump --compress --host db.internal --pas
 ## Client libraries
 
 There are official clients for Java (with Spring Data and Spring Boot), TypeScript, Python and .NET under
-[`clients/`](clients/README.md). All of them are tested against the same protocol fixtures.
+[`clients/`](clients/README.md). All of them are tested against the same protocol fixtures. A
+[VS Code extension](clients/vscode/README.md) built on the TypeScript client browses a server and edits a project's
+procedures, definitions, files and documents from a local mirror folder.
 
 ```java
 try (MppClient client = MppClient.connect(ClientSettings.builder()

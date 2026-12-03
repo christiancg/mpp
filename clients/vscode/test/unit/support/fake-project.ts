@@ -1,0 +1,282 @@
+import { ConflictError, ForbiddenError, NotFoundError, type Document, type FileStat, type Project } from "mpp-client";
+
+interface Versioned {
+    version: number;
+    raw: Document;
+}
+
+class Definitions {
+    readonly rows = new Map<string, Versioned>();
+    forbidden = false;
+    readonly saved: Document[] = [];
+
+    constructor(readonly extra: (name: string) => Document = () => ({})) {}
+
+    put(name: string, raw: Document, version = 1): void {
+        this.rows.set(name, { version, raw: { ...raw, name, version, ...this.extra(name) } });
+    }
+
+    list(): Promise<{ name: string; version: number; collection?: string; raw: Document; source?: string }[]> {
+        if (this.forbidden) {
+            return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
+        }
+        return Promise.resolve(
+            [...this.rows.entries()].map(([name, row]) => ({
+                name,
+                version: row.version,
+                raw: row.raw,
+                ...(typeof row.raw.collection === "string" ? { collection: row.raw.collection } : {}),
+                ...(typeof row.raw.source === "string" ? { source: row.raw.source } : {}),
+            })),
+        );
+    }
+
+    save(definition: Record<string, unknown>): number {
+        const name = String(definition.name);
+        const current = this.rows.get(name);
+        const expected = definition.ifVersion;
+        if (typeof expected === "number" && expected !== (current?.version ?? 0)) {
+            throw new ConflictError("modified by someone else", { code: "409-8" });
+        }
+        const version = (current?.version ?? 0) + 1;
+        const stored: Record<string, unknown> = { ...definition };
+        delete stored.ifVersion;
+        this.saved.push(definition as Document);
+        this.rows.set(name, { version, raw: { ...(stored as Document), version } });
+        return version;
+    }
+
+    delete(name: string): Promise<void> {
+        this.rows.delete(name);
+        return Promise.resolve();
+    }
+}
+
+interface StoredFile {
+    content: Uint8Array;
+    version: string;
+}
+
+export class FakeProject {
+    readonly name: string;
+    readonly procedures$ = new Definitions();
+    readonly entrypoints$ = new Definitions();
+    readonly middlewares$ = new Definitions();
+    readonly mounts$ = new Definitions();
+    readonly schedules$ = new Definitions();
+    readonly triggers$ = new Definitions();
+    readonly schemas = new Map<string, Document>();
+    readonly documents = new Map<string, Map<string, Document>>();
+    readonly files$ = new Map<string, StoredFile>();
+    readonly collections = new Set<string>();
+    readonly calls: string[] = [];
+    schemasForbidden = false;
+    failNextWrite: Error | undefined;
+    #fileClock = 100;
+
+    constructor(name = "shop") {
+        this.name = name;
+    }
+
+    asProject(): Project {
+        return this as unknown as Project;
+    }
+
+    putFile(path: string, text: string): string {
+        this.#fileClock += 1;
+        const version = String(this.#fileClock);
+        this.files$.set(path, { content: new TextEncoder().encode(text), version });
+        return version;
+    }
+
+    procedures(): unknown {
+        const store = this.procedures$;
+        return {
+            list: async (includeSource?: boolean) => {
+                this.calls.push(`LIST_PROCEDURES ${String(includeSource)}`);
+                const rows = await store.list();
+                return rows.map((row) => ({
+                    ...row,
+                    enabled: row.raw.enabled !== false,
+                    description: row.raw.description,
+                    source: includeSource === true ? row.source : undefined,
+                }));
+            },
+            save: (definition: Record<string, unknown>) =>
+                this.#write(() => store.save({ ...definition, source: definition.script })),
+            delete: (name: string) => store.delete(name),
+        };
+    }
+
+    entrypoints(): unknown {
+        return this.#definitions(this.entrypoints$);
+    }
+
+    middlewares(): unknown {
+        return this.#definitions(this.middlewares$);
+    }
+
+    mounts(): unknown {
+        return this.#definitions(this.mounts$);
+    }
+
+    schedules(): unknown {
+        const store = this.schedules$;
+        return {
+            list: () => store.list(),
+            save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
+            delete: (name: string) => store.delete(name),
+        };
+    }
+
+    listTriggers(): unknown {
+        return this.triggers$.list();
+    }
+
+    listCollections(): Promise<string[]> {
+        if (this.schemasForbidden) {
+            return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
+        }
+        return Promise.resolve([...this.collections].sort());
+    }
+
+    collection(collection: string): unknown {
+        const documents = this.documents.get(collection) ?? new Map<string, Document>();
+        this.documents.set(collection, documents);
+        const triggers = this.triggers$;
+        return {
+            triggers: () => ({
+                list: async () => (await triggers.list()).filter((row) => row.raw.collection === collection),
+                save: (definition: Record<string, unknown>) =>
+                    this.#write(() => ({ version: triggers.save({ ...definition, collection }), definer: "admin" })),
+                delete: (name: string) => triggers.delete(name),
+            }),
+            schema: () => ({
+                get: () => Promise.resolve(this.schemas.get(collection)),
+                save: (schema: Document) =>
+                    this.#write(() => {
+                        this.schemas.set(collection, schema);
+                        return [];
+                    }),
+                delete: () => Promise.resolve(void this.schemas.delete(collection)),
+            }),
+            findById: (id: string) => Promise.resolve(documents.get(id)),
+            insert: (document: Document) =>
+                this.#write(() => {
+                    const id = document._id as string;
+                    if (documents.has(id)) {
+                        throw new ConflictError("exists", { code: "409-18" });
+                    }
+                    documents.set(id, document);
+                    return { id, inserted: true };
+                }),
+            save: (document: Document) =>
+                this.#write(() => {
+                    documents.set(document._id as string, document);
+                    return { id: document._id, inserted: false };
+                }),
+            delete: (id: string) => Promise.resolve(void documents.delete(id)),
+        };
+    }
+
+    files(): unknown {
+        const files = this.files$;
+        const statOf = (path: string, file: StoredFile): FileStat => ({
+            path,
+            kind: "FILE",
+            size: file.content.length,
+            version: file.version,
+            modifiedAt: 1,
+        });
+        return {
+            list: async function* (folder: string, options: { recursive?: boolean } = {}) {
+                await Promise.resolve();
+                const seen = new Set<string>();
+                for (const [path, file] of [...files.entries()].sort()) {
+                    const relative = path.slice(folder === "/" ? 1 : folder.length + 1);
+                    if (!path.startsWith(folder === "/" ? "/" : `${folder}/`)) {
+                        continue;
+                    }
+                    const [head, ...rest] = relative.split("/");
+                    if (rest.length > 0 && options.recursive !== true) {
+                        const directory = `${folder === "/" ? "" : folder}/${head ?? ""}`;
+                        if (!seen.has(directory)) {
+                            seen.add(directory);
+                            yield {
+                                path: directory,
+                                kind: "DIRECTORY",
+                                size: 0,
+                                version: "1",
+                                modifiedAt: 1,
+                            } as FileStat;
+                        }
+                        continue;
+                    }
+                    if (rest.length > 0) {
+                        yield {
+                            path: path.slice(0, path.lastIndexOf("/")),
+                            kind: "DIRECTORY",
+                            size: 0,
+                            version: "1",
+                            modifiedAt: 1,
+                        } as FileStat;
+                    }
+                    yield statOf(path, file);
+                }
+            },
+            read: (path: string) => {
+                const file = files.get(path);
+                return file === undefined
+                    ? Promise.reject(new NotFoundError("no file", { code: "404-13" }))
+                    : Promise.resolve(file.content);
+            },
+            stat: (path: string) => {
+                const file = files.get(path);
+                return file === undefined
+                    ? Promise.reject(new NotFoundError("no file", { code: "404-13" }))
+                    : Promise.resolve(statOf(path, file));
+            },
+            write: (path: string, content: Uint8Array, options: { ifVersion?: string }) =>
+                this.#write(() => {
+                    const current = files.get(path)?.version ?? "0";
+                    if (options.ifVersion !== undefined && options.ifVersion !== current) {
+                        throw new ConflictError("changed", { code: "409-23" });
+                    }
+                    const version = this.putFile(path, new TextDecoder().decode(content));
+                    return { path, version, size: content.length };
+                }),
+            upload: async (path: string, source: AsyncIterable<Uint8Array>) => {
+                const chunks: Uint8Array[] = [];
+                for await (const chunk of source) {
+                    chunks.push(chunk);
+                }
+                this.calls.push(`UPLOAD ${path}`);
+                const version = this.putFile(path, new TextDecoder().decode(Buffer.concat(chunks)));
+                return { path, version, size: 0 };
+            },
+            delete: (path: string) => Promise.resolve(Number(files.delete(path))),
+        };
+    }
+
+    #definitions(store: Definitions): unknown {
+        return {
+            list: () => store.list(),
+            save: (definition: Record<string, unknown>) =>
+                this.#write(() => ({ version: store.save(definition), procedureVersion: 0 })),
+            delete: (name: string) => store.delete(name),
+        };
+    }
+
+    #write<V>(action: () => V): Promise<V> {
+        const failure = this.failNextWrite;
+        if (failure !== undefined) {
+            this.failNextWrite = undefined;
+            return Promise.reject(failure);
+        }
+        try {
+            return Promise.resolve(action());
+        } catch (thrown) {
+            return Promise.reject(thrown instanceof Error ? thrown : new Error(String(thrown)));
+        }
+    }
+}

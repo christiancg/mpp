@@ -20,7 +20,7 @@ internal static class Descriptors
 
     public static TriggerInfo Trigger(Document row) => new(
         Text(row, "name"),
-        row.GetString("collection"),
+        row.GetString("collectionName"),
         List(row, "events"),
         Text(row, "procedureName"),
         row.GetString("timing") ?? "after",

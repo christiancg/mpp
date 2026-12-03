@@ -1,0 +1,87 @@
+import { describe, expect, test } from "vitest";
+import { ItemKind, type MirrorItem } from "../../src/core/layout.js";
+import { importsOf, procedureOrder, sortForDelete, sortForWrite } from "../../src/core/push-order.js";
+
+function names(entries: readonly { item: MirrorItem }[]): string[] {
+    return entries.map(
+        ({ item }) => `${item.kind}:${item.collection === undefined ? "" : `${item.collection}/`}${item.name}`,
+    );
+}
+
+describe("procedureOrder", () => {
+    test("finds the imports", () => {
+        expect([
+            ...importsOf(`import a from "procedures/lib";\nimport b from 'procedures/other';\nimport db from "db";`),
+        ]).toEqual(["lib", "other"]);
+    });
+
+    test("a library goes before its importer", () => {
+        expect(
+            procedureOrder(
+                new Map([
+                    ["app", 'import l from "procedures/lib";'],
+                    ["lib", "export default 1;"],
+                ]),
+            ),
+        ).toEqual(["lib", "app"]);
+    });
+
+    test("a chain of three", () => {
+        const sources = new Map([
+            ["a", 'import b from "procedures/b";'],
+            ["b", 'import c from "procedures/c";'],
+            ["c", ""],
+        ]);
+        expect(procedureOrder(sources)).toEqual(["c", "b", "a"]);
+    });
+
+    test("a cycle keeps name order and imports of absent or self procedures do not block", () => {
+        const cycle = new Map([
+            ["x", 'import y from "procedures/y";'],
+            ["y", 'import x from "procedures/x";'],
+        ]);
+        expect(procedureOrder(cycle)).toEqual(["x", "y"]);
+        expect(
+            procedureOrder(new Map([["s", 'import s from "procedures/s"; import g from "procedures/gone";']])),
+        ).toEqual(["s"]);
+    });
+});
+
+describe("sortForWrite and sortForDelete", () => {
+    const entries = [
+        { item: { kind: ItemKind.DOCUMENT, name: "d1", collection: "orders" } },
+        { item: { kind: ItemKind.FILE, name: "/b" } },
+        { item: { kind: ItemKind.FILE, name: "/a" } },
+        { item: { kind: ItemKind.MOUNT, name: "site" } },
+        { item: { kind: ItemKind.MIDDLEWARE, name: "auth" } },
+        { item: { kind: ItemKind.ENTRYPOINT, name: "get" } },
+        { item: { kind: ItemKind.SCHEDULE, name: "nightly" } },
+        { item: { kind: ItemKind.TRIGGER, name: "t", collection: "users" } },
+        { item: { kind: ItemKind.TRIGGER, name: "t", collection: "orders" } },
+        { item: { kind: ItemKind.SCHEMA, name: "schema", collection: "orders" } },
+        { item: { kind: ItemKind.PROCEDURE, name: "app" } },
+        { item: { kind: ItemKind.PROCEDURE, name: "lib" } },
+    ];
+
+    test("procedures first in import order, then the definitions that bind them, then files and documents", () => {
+        expect(names(sortForWrite(entries, ["lib", "app"]))).toEqual([
+            "procedure:lib",
+            "procedure:app",
+            "schema:orders/schema",
+            "trigger:orders/t",
+            "trigger:users/t",
+            "schedule:nightly",
+            "entrypoint:get",
+            "middleware:auth",
+            "mount:site",
+            "file:/a",
+            "file:/b",
+            "document:orders/d1",
+        ]);
+    });
+
+    test("deletes run in the reverse order", () => {
+        expect(names(sortForDelete(entries, ["lib", "app"]))[0]).toBe("document:orders/d1");
+        expect(names(sortForDelete(entries, ["lib", "app"])).slice(-2)).toEqual(["procedure:app", "procedure:lib"]);
+    });
+});

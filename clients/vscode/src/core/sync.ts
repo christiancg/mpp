@@ -1,0 +1,246 @@
+import { ConflictError, MppError } from "mpp-client";
+import { CodecError, textOf } from "./codecs.js";
+import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
+import { ItemKind, itemOf, type MirrorItem } from "./layout.js";
+import { localPaths, readLocal, removeLocal, scanLocal, writeLocal } from "./local.js";
+import { statusesOf, type Entry, type PullPlan, type PushPlan } from "./plans.js";
+import { procedureOrder, sortForDelete, sortForWrite } from "./push-order.js";
+import { sha256, updateState, type BaseEntry, type MirrorState } from "./state.js";
+
+export type PushOutcome =
+    | { readonly path: string; readonly kind: "pushed"; readonly version: number | string }
+    | { readonly path: string; readonly kind: "deleted" }
+    | { readonly path: string; readonly kind: "conflict"; readonly message: string }
+    | {
+          readonly path: string;
+          readonly kind: "refused";
+          readonly message: string;
+          readonly code: string | undefined;
+          readonly line: number | undefined;
+          readonly column: number | undefined;
+      };
+
+export interface PullResult {
+    readonly state: MirrorState;
+    readonly pulled: readonly string[];
+    readonly removed: readonly string[];
+}
+
+export interface PushResult {
+    readonly state: MirrorState;
+    readonly outcomes: readonly PushOutcome[];
+}
+
+const PARSE_POSITION = /at line: (\d+), column: (\d+)/;
+const CLIENT_ERROR_PREFIX = "4";
+
+export async function trackedDocuments(root: string, state: MirrorState): Promise<MirrorItem[]> {
+    const paths = new Set([...Object.keys(state.items), ...(await localPaths(root))]);
+    return [...paths]
+        .map((path) => itemOf(path))
+        .filter((item): item is MirrorItem => item?.kind === ItemKind.DOCUMENT);
+}
+
+export async function inspect(root: string, state: MirrorState, gateway: ProjectGateway): Promise<Entry[]> {
+    const listing = await gateway.listing(await trackedDocuments(root, state));
+    return statusesOf(await scanLocal(root), state, listing);
+}
+
+export async function inspectOne(
+    root: string,
+    state: MirrorState,
+    gateway: ProjectGateway,
+    path: string,
+): Promise<Entry | undefined> {
+    const item = itemOf(path);
+    if (item === undefined) {
+        return undefined;
+    }
+    const local = new Map<string, string>();
+    const content = await readLocal(root, path).catch(() => undefined);
+    if (content !== undefined) {
+        local.set(path, sha256(content));
+    }
+    const remote = await gateway.entry(item);
+    const entries = new Map(remote === undefined ? [] : [[path, remote]]);
+    const only = { ...state, items: state.items[path] === undefined ? {} : { [path]: state.items[path] } };
+    return statusesOf(local, only, { entries, forbidden: new Set() })[0];
+}
+
+function refusal(path: string, failure: unknown): PushOutcome | undefined {
+    if (failure instanceof ConflictError || failure instanceof RemoteChangedError) {
+        return { path, kind: "conflict", message: failure.message };
+    }
+    if (failure instanceof CodecError) {
+        return { path, kind: "refused", message: failure.message, code: undefined, line: undefined, column: undefined };
+    }
+    if (failure instanceof MppError && failure.rawCode?.startsWith(CLIENT_ERROR_PREFIX) === true) {
+        const position = PARSE_POSITION.exec(failure.message);
+        return {
+            path,
+            kind: "refused",
+            message: failure.message,
+            code: failure.rawCode,
+            line: position === null ? undefined : Number(position[1]),
+            column: position === null ? undefined : Number(position[2]),
+        };
+    }
+    return undefined;
+}
+
+class Session {
+    readonly #items: Map<string, BaseEntry>;
+    readonly #changes = new Map<string, BaseEntry | undefined>();
+    readonly #root: string;
+    readonly #state: MirrorState;
+
+    constructor(root: string, state: MirrorState) {
+        this.#root = root;
+        this.#state = state;
+        this.#items = new Map(Object.entries(state.items));
+    }
+
+    get state(): MirrorState {
+        return { ...this.#state, items: Object.fromEntries(this.#items) };
+    }
+
+    set(path: string, entry: BaseEntry): void {
+        this.#items.set(path, entry);
+        this.#changes.set(path, entry);
+    }
+
+    delete(path: string): void {
+        this.#items.delete(path);
+        this.#changes.set(path, undefined);
+    }
+
+    save(): Promise<MirrorState> {
+        return updateState(this.#root, this.#state, this.#changes);
+    }
+}
+
+export async function pull(
+    root: string,
+    state: MirrorState,
+    gateway: ProjectGateway,
+    plan: PullPlan,
+): Promise<PullResult> {
+    const session = new Session(root, state);
+    const pulled: string[] = [];
+    const removed: string[] = [];
+    try {
+        for (const entry of plan.apply) {
+            if (entry.remote === undefined) {
+                if (entry.localHash !== undefined) {
+                    await removeLocal(root, entry.path);
+                    removed.push(entry.path);
+                }
+                session.delete(entry.path);
+                continue;
+            }
+            const content = entry.remote.content ?? (await gateway.read(entry.item));
+            if (content === undefined) {
+                continue;
+            }
+            await writeLocal(root, entry.path, content);
+            session.set(entry.path, { version: entry.remote.version, hash: sha256(content) });
+            pulled.push(entry.path);
+        }
+    } finally {
+        state = await session.save();
+    }
+    return { state, pulled, removed };
+}
+
+async function procedureSources(root: string, entries: readonly Entry[], local: boolean): Promise<Map<string, string>> {
+    const sources = new Map<string, string>();
+    for (const entry of entries.filter((candidate) => candidate.item.kind === ItemKind.PROCEDURE)) {
+        const content = local ? await readLocal(root, entry.path) : entry.remote?.content;
+        sources.set(entry.item.name, content === undefined ? "" : textOf(entry.path, content));
+    }
+    return sources;
+}
+
+async function writeOne(
+    root: string,
+    session: Session,
+    gateway: ProjectGateway,
+    entry: Entry,
+    base: BaseEntry | undefined,
+): Promise<PushOutcome> {
+    try {
+        const content = await readLocal(root, entry.path);
+        const version = await gateway.write(entry.item, content, base, entry.remote?.info);
+        session.set(entry.path, { version, hash: sha256(content) });
+        return { path: entry.path, kind: "pushed", version };
+    } catch (failure) {
+        const outcome = refusal(entry.path, failure);
+        if (outcome === undefined) {
+            throw failure;
+        }
+        return outcome;
+    }
+}
+
+async function deleteOne(session: Session, gateway: ProjectGateway, entry: Entry): Promise<PushOutcome> {
+    try {
+        await gateway.remove(entry.item);
+        session.delete(entry.path);
+        return { path: entry.path, kind: "deleted" };
+    } catch (failure) {
+        const outcome = refusal(entry.path, failure);
+        if (outcome === undefined) {
+            throw failure;
+        }
+        return outcome;
+    }
+}
+
+export async function push(
+    root: string,
+    state: MirrorState,
+    gateway: ProjectGateway,
+    plan: PushPlan,
+): Promise<PushResult> {
+    const session = new Session(root, state);
+    const outcomes: PushOutcome[] = [];
+    try {
+        const writeOrder = procedureOrder(await procedureSources(root, plan.writes, true));
+        for (const entry of sortForWrite(plan.writes, writeOrder)) {
+            outcomes.push(await writeOne(root, session, gateway, entry, entry.base));
+        }
+        const deleteOrder = procedureOrder(await procedureSources(root, plan.deletes, false));
+        for (const entry of sortForDelete(plan.deletes, deleteOrder)) {
+            outcomes.push(await deleteOne(session, gateway, entry));
+        }
+    } finally {
+        state = await session.save();
+    }
+    return { state, outcomes };
+}
+
+export async function overwrite(
+    root: string,
+    state: MirrorState,
+    gateway: ProjectGateway,
+    entry: Entry,
+): Promise<PushResult> {
+    const session = new Session(root, state);
+    const base = entry.remote === undefined ? undefined : { version: entry.remote.version, hash: "" };
+    let outcome: PushOutcome;
+    try {
+        outcome = await writeOne(root, session, gateway, entry, base);
+    } finally {
+        state = await session.save();
+    }
+    return { state, outcomes: [outcome] };
+}
+
+export async function takeServerVersion(
+    root: string,
+    state: MirrorState,
+    gateway: ProjectGateway,
+    entry: Entry,
+): Promise<PullResult> {
+    return pull(root, state, gateway, { apply: [entry], conflicts: [], collisions: [] });
+}

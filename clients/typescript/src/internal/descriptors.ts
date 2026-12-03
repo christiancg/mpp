@@ -92,7 +92,7 @@ export function procedure(row: Document): ProcedureInfo {
 export function trigger(row: Document): TriggerInfo {
     return {
         name: text(row, "name"),
-        collection: optionalText(row, "collection"),
+        collection: optionalText(row, "collectionName"),
         events: list(row, "events"),
         procedureName: text(row, "procedureName"),
         timing: optionalText(row, "timing") ?? "after",

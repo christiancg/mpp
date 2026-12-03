@@ -1,0 +1,214 @@
+import type { Document, Value } from "mpp-client";
+import { formatCustom, isCustomValue, looksCustom, parseCustom } from "mpp-client/internal/custom-values.js";
+import { ItemKind, pathOf, type MirrorItem } from "./layout.js";
+
+export class CodecError extends Error {
+    constructor(path: string, problem: string) {
+        super(`${path}: ${problem}`);
+        this.name = "CodecError";
+    }
+}
+
+type FieldType = "string" | "number" | "boolean" | "object" | "stringArray";
+
+interface FieldSpec {
+    readonly key: string;
+    readonly type: FieldType;
+    readonly required?: boolean;
+}
+
+export type DefinitionKind = "entrypoint" | "middleware" | "mount" | "schedule" | "trigger";
+
+const NAME_FIELD: FieldSpec = { key: "name", type: "string" };
+const DESCRIPTION: FieldSpec = { key: "description", type: "string" };
+const ENABLED: FieldSpec = { key: "enabled", type: "boolean" };
+const PROCEDURE_NAME: FieldSpec = { key: "procedureName", type: "string", required: true };
+const TIMEOUT: FieldSpec = { key: "timeoutMs", type: "number" };
+
+const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
+    entrypoint: [
+        NAME_FIELD,
+        { key: "method", type: "string", required: true },
+        { key: "path", type: "string", required: true },
+        PROCEDURE_NAME,
+        TIMEOUT,
+        DESCRIPTION,
+        ENABLED,
+    ],
+    middleware: [
+        NAME_FIELD,
+        { key: "phase", type: "string", required: true },
+        { key: "order", type: "number" },
+        { key: "match", type: "object" },
+        PROCEDURE_NAME,
+        TIMEOUT,
+        DESCRIPTION,
+        ENABLED,
+    ],
+    mount: [
+        NAME_FIELD,
+        { key: "pathPrefix", type: "string", required: true },
+        { key: "folder", type: "string", required: true },
+        { key: "indexFile", type: "string" },
+        { key: "fallbackFile", type: "string" },
+        { key: "cacheControl", type: "string" },
+        { key: "serveHidden", type: "boolean" },
+        DESCRIPTION,
+        ENABLED,
+    ],
+    schedule: [
+        NAME_FIELD,
+        PROCEDURE_NAME,
+        { key: "cron", type: "string" },
+        { key: "intervalMs", type: "number" },
+        { key: "args", type: "object" },
+        TIMEOUT,
+        DESCRIPTION,
+        ENABLED,
+    ],
+    trigger: [
+        NAME_FIELD,
+        PROCEDURE_NAME,
+        { key: "events", type: "stringArray", required: true },
+        { key: "timing", type: "string" },
+        { key: "mode", type: "string" },
+        { key: "allowCascade", type: "boolean" },
+        ENABLED,
+    ],
+};
+
+const encoder = new TextEncoder();
+const decoder = new TextDecoder("utf-8", { fatal: true });
+
+export function bytesOf(text: string): Uint8Array {
+    return encoder.encode(text);
+}
+
+export function textOf(path: string, bytes: Uint8Array): string {
+    try {
+        return decoder.decode(bytes);
+    } catch {
+        throw new CodecError(path, "is not valid UTF-8");
+    }
+}
+
+export function isDefinitionKind(kind: ItemKind): kind is DefinitionKind {
+    return kind in SPECS;
+}
+
+export function toPlain(value: unknown): unknown {
+    if (isCustomValue(value)) {
+        return formatCustom(value);
+    }
+    if (Array.isArray(value)) {
+        return value.map(toPlain);
+    }
+    if (typeof value === "object" && value !== null) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, toPlain(item)]));
+    }
+    return value;
+}
+
+export function fromPlain(value: unknown): Value {
+    if (typeof value === "string" && looksCustom(value)) {
+        return parseCustom(value);
+    }
+    if (Array.isArray(value)) {
+        return value.map(fromPlain);
+    }
+    if (typeof value === "object" && value !== null) {
+        return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fromPlain(item)]));
+    }
+    return value as Value;
+}
+
+export function prettyJson(value: unknown): string {
+    return `${JSON.stringify(toPlain(value), undefined, 4)}\n`;
+}
+
+function parseObject(path: string, text: string): Record<string, unknown> {
+    let parsed: unknown;
+    try {
+        parsed = JSON.parse(text);
+    } catch (failure) {
+        throw new CodecError(path, `is not valid JSON (${(failure as Error).message})`);
+    }
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+        throw new CodecError(path, "must hold a JSON object");
+    }
+    return parsed as Record<string, unknown>;
+}
+
+function hasType(value: unknown, type: FieldType): boolean {
+    switch (type) {
+        case "stringArray":
+            return Array.isArray(value) && value.every((item) => typeof item === "string");
+        case "object":
+            return typeof value === "object" && value !== null && !Array.isArray(value);
+        default:
+            return typeof value === type;
+    }
+}
+
+function adoptName(path: string, fields: Record<string, unknown>, key: string, expected: string): void {
+    const named = fields[key];
+    if (named === undefined) {
+        fields[key] = expected;
+    } else if (named !== expected) {
+        throw new CodecError(path, `"${key}" is ${JSON.stringify(named)} but the file name says "${expected}"`);
+    }
+}
+
+export function encodeDefinition(kind: DefinitionKind, raw: Document): string {
+    const picked: Record<string, unknown> = {};
+    for (const { key } of SPECS[kind]) {
+        const value = raw[key];
+        if (value !== undefined && value !== null) {
+            picked[key] = value;
+        }
+    }
+    return prettyJson(picked);
+}
+
+export function decodeDefinition(kind: DefinitionKind, item: MirrorItem, text: string): Record<string, unknown> {
+    const path = pathOf(item);
+    const fields = parseObject(path, text);
+    const specs = SPECS[kind];
+    const unknown = Object.keys(fields).filter((key) => !specs.some((spec) => spec.key === key));
+    if (unknown.length > 0) {
+        throw new CodecError(path, `unknown field(s) ${unknown.map((key) => `"${key}"`).join(", ")}`);
+    }
+    adoptName(path, fields, "name", item.name);
+    const decoded: Record<string, unknown> = {};
+    for (const { key, type, required } of specs) {
+        const value = fields[key];
+        if (value === undefined || value === null) {
+            if (required === true) {
+                throw new CodecError(path, `"${key}" is required`);
+            }
+        } else if (!hasType(value, type)) {
+            throw new CodecError(
+                path,
+                `"${key}" must be ${type === "stringArray" ? "an array of strings" : `a ${type}`}`,
+            );
+        } else {
+            decoded[key] = value;
+        }
+    }
+    return fromPlain(decoded) as Record<string, unknown>;
+}
+
+export function encodeDocument(document: Document): string {
+    return prettyJson(document);
+}
+
+export function decodeDocument(item: MirrorItem, text: string): Document {
+    const path = pathOf(item);
+    const fields = parseObject(path, text);
+    adoptName(path, fields, "_id", item.name);
+    return fromPlain(fields) as Document;
+}
+
+export function decodeSchema(item: MirrorItem, text: string): Document {
+    return fromPlain(parseObject(pathOf(item), text)) as Document;
+}

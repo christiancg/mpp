@@ -14,6 +14,11 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- A VS Code extension, [`clients/vscode`](clients/vscode/README.md), released on its own like the client libraries: it
+  browses a server's projects, pulls one into a local mirror folder (procedures, entrypoints, middlewares, static
+  mounts, schedules, triggers, schemas, files and chosen documents), pushes saved edits with `ifVersion` so a concurrent
+  change is a conflict rather than an overwrite, and calls procedures, sends requests to entrypoints, opens mounts and
+  follows the run history live.
 - Scripts can read and write their project's files: a Node-shaped `fs` module (`fs`, `node:fs`, and `fs/promises`)
   with `readFileSync`, `writeFileSync`, `appendFileSync`, `existsSync`, `statSync`, `lstatSync`, `readdirSync`,
   `mkdirSync`, `rmSync`, `rmdirSync`, `unlinkSync`, `renameSync`, `copyFileSync` and `accessSync`, each also as a
@@ -81,6 +86,8 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The client libraries (released on their own) read a project-wide `LIST_TRIGGERS` entry's collection from
+  `collection`, but the server sends `collectionName`, so every trigger's collection came back empty.
 - A write that could not be applied or taken back on a full disk (`500-34`) could leave a document whose primary-key
   row named the blanked copy it replaced, unreadable (`500-8`) and skipped by scans, across restarts. A `pk.idx` heal
   or compaction that applied the logged write first then rewrote the file from the rows it had read before that

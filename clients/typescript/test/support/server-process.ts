@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -80,6 +80,7 @@ export class ServerProcess {
             cwd: workDir,
             stdio: ["ignore", output, output],
         });
+        closeSync(output);
         const server = new ServerProcess(port, workDir, child);
         await server.#awaitPort();
         return server;

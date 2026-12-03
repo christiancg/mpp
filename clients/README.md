@@ -10,6 +10,7 @@ builder and is published to its language's registry.
 | TypeScript and JavaScript (Node.js) | [`typescript/`](typescript/README.md) | npm (`mpp-client`) |
 | Python (sync and asyncio) | [`python/`](python/README.md) | PyPI (`mpp-client`) |
 | .NET (C#, with LINQ) | [`dotnet/`](dotnet/README.md) | NuGet (`Mpp.Client`) |
+| VS Code extension (built on the TypeScript client) | [`vscode/`](vscode/README.md) | VS Code Marketplace and Open VSX (`christiancg.mpp-vscode`) |
 
 An AI assistant doesn't need a library: the server jar runs as a Model Context Protocol server with `--mcp` (see
 [connecting an AI assistant](../docs/mcp.md)).
@@ -28,4 +29,6 @@ The protocol itself, and what a new client has to get right, is in the [wire pro
 Each client is versioned and released on its own, from a `<language>-client-vX.Y.Z` tag. Its release notes name the
 `protocolVersion` it speaks and the lowest server release that speaks it, the first `vX.Y.Z` tag whose server has that
 `protocolVersion` (see [compatibility](../docs/compatibility.md#client-libraries)). A client release refuses to publish
-until such a server release exists, so a server that raises `protocolVersion` is released before its clients.
+until such a server release exists, so a server that raises `protocolVersion` is released before its clients. The VS Code
+extension is released the same way from a `vscode-extension-vX.Y.Z` tag; a tag with a `-suffix` publishes `X.Y.Z` as a
+Marketplace pre-release.

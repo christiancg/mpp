@@ -200,7 +200,7 @@ describe("scripting replies", () => {
                 case "RUN_SCRIPT":
                     return { result: { at: "#time(09:30)" }, logs: ["l"], runId: "r1" };
                 case "LIST_TRIGGERS":
-                    return { triggers: [{ name: "t", collection: "orders" }] };
+                    return { triggers: [{ name: "t", collectionName: "orders" }] };
                 case "LIST_COLLECTIONS":
                     return { collections: ["orders"] };
                 case "GET_PROJECT_STATS":

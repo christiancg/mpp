@@ -1,0 +1,137 @@
+import * as vscode from "vscode";
+import type { RunRow } from "./core/activity.js";
+import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
+import { ConnectionStore } from "./vscode/connection-store.js";
+import { Feedback } from "./vscode/feedback.js";
+import { MirrorCommands } from "./vscode/mirror-commands.js";
+import { Mirrors } from "./vscode/mirrors.js";
+import { guarded, Output } from "./vscode/output.js";
+import { RemoteDocuments } from "./vscode/remote-documents.js";
+import { RunCommands } from "./vscode/run-commands.js";
+import { MirrorScm } from "./vscode/scm.js";
+import { ServerTree, type TreeNode } from "./vscode/server-tree.js";
+import { pickProject } from "./vscode/targets.js";
+
+type Handler = (...args: never[]) => Promise<void> | void;
+
+function scmRoot(argument: unknown): vscode.Uri | undefined {
+    if (argument instanceof vscode.Uri) {
+        return argument;
+    }
+    const root = (argument as { rootUri?: unknown } | undefined)?.rootUri;
+    return root instanceof vscode.Uri ? root : undefined;
+}
+
+export interface MppApi {
+    readonly mirrors: Mirrors;
+    readonly connections: ConnectionStore;
+    readonly tree: ServerTree;
+}
+
+export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
+    const output = new Output();
+    const connections = new ConnectionStore(context.secrets);
+    const remote = new RemoteDocuments(connections);
+    const mirrors = new Mirrors(connections);
+    const feedback = new Feedback(mirrors, output, remote);
+    const tree = new ServerTree(connections);
+    const activity = new ActivityView(connections, output);
+    const mirrorCommands = new MirrorCommands(connections, mirrors, feedback, output);
+    const run = new RunCommands(connections, mirrors, output, context.workspaceState);
+    const scm = new MirrorScm(mirrors, output);
+    context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
+    context.subscriptions.push(
+        vscode.window.registerTreeDataProvider("mppServers", tree),
+        vscode.window.registerTreeDataProvider("mppActivity", activity),
+        vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
+        vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
+        vscode.window.onDidChangeActiveTextEditor((editor) => {
+            feedback.idle(editor === undefined ? undefined : mirrors.mirrorOf(editor.document.uri));
+        }),
+    );
+
+    const commands: Readonly<Record<string, Handler>> = {
+        "mpp.addConnection": async () => {
+            if ((await connections.add()) !== undefined) {
+                tree.refresh();
+            }
+        },
+        "mpp.editConnections": async () => {
+            await vscode.commands.executeCommand("workbench.action.openSettings", "mpp.connections");
+        },
+        "mpp.forgetPassword": (node: Extract<TreeNode, { type: "connection" }>) =>
+            connections.forgetPassword(node.connection),
+        "mpp.refresh": async () => {
+            await Promise.all(connections.profiles().map((profile) => connections.reset(profile.name)));
+            tree.refresh();
+            activity.refresh();
+            remote.refreshAll();
+            await scm.refresh();
+        },
+        "mpp.loadMore": (node: Extract<TreeNode, { type: "documents" }>) => {
+            tree.loadMore(node);
+        },
+        "mpp.pullProject": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
+            const target = node ?? (await pickProject(connections));
+            if (target !== undefined) {
+                await mirrorCommands.pullProject(target);
+            }
+        },
+        "mpp.pull": (argument: unknown) => mirrorCommands.pull(scmRoot(argument)),
+        "mpp.push": (argument: unknown) => mirrorCommands.push(scmRoot(argument)),
+        "mpp.pushFile": (uri: vscode.Uri | undefined) => mirrorCommands.pushFile(uri),
+        "mpp.compareWithServer": (uri: vscode.Uri | undefined) => mirrorCommands.compareWithServer(uri),
+        "mpp.deleteOnServer": async (node: Extract<TreeNode, { type: "item" }>) => {
+            await mirrorCommands.deleteOnServer(node);
+            tree.refresh();
+        },
+        "mpp.newProcedure": () => mirrorCommands.newItem("procedure"),
+        "mpp.newEntrypoint": () => mirrorCommands.newItem("entrypoint"),
+        "mpp.newMiddleware": () => mirrorCommands.newItem("middleware"),
+        "mpp.newMount": () => mirrorCommands.newItem("mount"),
+        "mpp.newSchedule": () => mirrorCommands.newItem("schedule"),
+        "mpp.newTrigger": () => mirrorCommands.newItem("trigger"),
+        "mpp.callProcedure": (argument: unknown) => run.callProcedure(argument),
+        "mpp.sendRequest": (argument: unknown) => run.sendRequest(argument),
+        "mpp.openMount": (argument: unknown) => run.openMount(argument),
+        "mpp.runScript": (argument: unknown) => run.runScript(argument),
+        "mpp.runQuery": (argument: unknown) => run.runQuery(argument),
+        "mpp.showOutput": () => {
+            output.channel.show();
+        },
+        "mpp.editDocument": (node: Extract<TreeNode, { type: "item" }>) => mirrorCommands.editDocument(node),
+        "mpp.watchActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
+            const target = node ?? (await pickProject(connections));
+            if (target !== undefined) {
+                await activity.watch(target.connection, target.project);
+            }
+        },
+        "mpp.showRun": (row: RunRow) => activity.showRun(row),
+        "mpp.cancelScript": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
+        "mpp.retryTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
+        "mpp.discardTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, false),
+    };
+    for (const [id, handler] of Object.entries(commands)) {
+        context.subscriptions.push(
+            vscode.commands.registerCommand(id, (...args: never[]) =>
+                guarded(output, id, async () => handler(...args)),
+            ),
+        );
+    }
+
+    async function discover(): Promise<void> {
+        const problems = await mirrors.discover();
+        problems.forEach((problem) => {
+            output.fail("Reading a mirror", new Error(problem));
+        });
+        await scm.refresh();
+    }
+
+    await discover();
+    return { mirrors, connections, tree };
+}
+
+export function deactivate(): void {
+    return undefined;
+}

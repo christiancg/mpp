@@ -35,7 +35,7 @@ public final class Descriptors {
     }
 
     public static TriggerInfo trigger(Document row) {
-        return new TriggerInfo(text(row, NAME), row.getString("collection"), strings(row, "events"),
+        return new TriggerInfo(text(row, NAME), row.getString("collectionName"), strings(row, "events"),
                 text(row, "procedureName"), row.getString("timing").orElse("after"),
                 row.getString("mode").orElse("document"), flag(row, "enabled", true), whole(row, "version"),
                 row.getString("definer"), row);
