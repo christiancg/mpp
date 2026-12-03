@@ -1,0 +1,419 @@
+{
+    "name": "mpp-vscode",
+    "displayName": "MPP",
+    "description": "Browse an MPP server and work on its projects from a local mirror: procedures, entrypoints, middlewares, static mounts, files and documents",
+    "version": "0.0.0-dev",
+    "publisher": "christiancg",
+    "license": "MIT",
+    "private": true,
+    "type": "module",
+    "icon": "media/mpp.png",
+    "repository": {
+        "type": "git",
+        "url": "https://github.com/christiancg/mpp.git",
+        "directory": "clients/vscode"
+    },
+    "engines": {
+        "vscode": "^1.101.0",
+        "node": ">=22.12"
+    },
+    "categories": [
+        "Other"
+    ],
+    "keywords": [
+        "mpp",
+        "database",
+        "serverless",
+        "javascript"
+    ],
+    "main": "./dist/extension.cjs",
+    "activationEvents": [
+        "workspaceContains:**/.mpp/state.json"
+    ],
+    "contributes": {
+        "viewsContainers": {
+            "activitybar": [
+                {
+                    "id": "mpp",
+                    "title": "MPP",
+                    "icon": "media/mpp.svg"
+                }
+            ]
+        },
+        "views": {
+            "mpp": [
+                {
+                    "id": "mppServers",
+                    "name": "Servers"
+                },
+                {
+                    "id": "mppActivity",
+                    "name": "Activity"
+                }
+            ]
+        },
+        "viewsWelcome": [
+            {
+                "view": "mppServers",
+                "contents": "No MPP connection yet.\n[Add Connection](command:mpp.addConnection)"
+            }
+        ],
+        "commands": [
+            {
+                "command": "mpp.addConnection",
+                "title": "Add Connection",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.editConnections",
+                "title": "Edit Connections",
+                "category": "MPP",
+                "icon": "$(gear)"
+            },
+            {
+                "command": "mpp.forgetPassword",
+                "title": "Forget Password",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.refresh",
+                "title": "Refresh",
+                "category": "MPP",
+                "icon": "$(refresh)"
+            },
+            {
+                "command": "mpp.pullProject",
+                "title": "Pull Project into Folder...",
+                "category": "MPP",
+                "icon": "$(cloud-download)"
+            },
+            {
+                "command": "mpp.pull",
+                "title": "Pull",
+                "category": "MPP",
+                "icon": "$(cloud-download)"
+            },
+            {
+                "command": "mpp.push",
+                "title": "Push",
+                "category": "MPP",
+                "icon": "$(cloud-upload)"
+            },
+            {
+                "command": "mpp.pushFile",
+                "title": "Push This File",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.deleteOnServer",
+                "title": "Delete on Server",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newProcedure",
+                "title": "New Procedure",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newEntrypoint",
+                "title": "New Entrypoint",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newMiddleware",
+                "title": "New Middleware",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newMount",
+                "title": "New Static Mount",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newSchedule",
+                "title": "New Schedule",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newTrigger",
+                "title": "New Trigger",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.callProcedure",
+                "title": "Call Procedure",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.sendRequest",
+                "title": "Send Request",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.openMount",
+                "title": "Open in Browser",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.runScript",
+                "title": "Run as Script",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.compareWithServer",
+                "title": "Compare with Server",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.showOutput",
+                "title": "Show Output",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.editDocument",
+                "title": "Edit in Mirror",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.runQuery",
+                "title": "Run as Query",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.watchActivity",
+                "title": "Show Activity of Project",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.cancelScript",
+                "title": "Cancel Script",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.retryTriggerRun",
+                "title": "Retry Trigger Run",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.discardTriggerRun",
+                "title": "Discard Trigger Run",
+                "category": "MPP"
+            }
+        ],
+        "menus": {
+            "view/title": [
+                {
+                    "command": "mpp.addConnection",
+                    "when": "view == mppServers",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "mpp.refresh",
+                    "when": "view == mppServers",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "mpp.editConnections",
+                    "when": "view == mppServers",
+                    "group": "navigation@3"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "mpp.pullProject",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.pullProject",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "mirror@1"
+                },
+                {
+                    "command": "mpp.watchActivity",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "mirror@2"
+                },
+                {
+                    "command": "mpp.forgetPassword",
+                    "when": "view == mppServers && viewItem == connection"
+                },
+                {
+                    "command": "mpp.deleteOnServer",
+                    "when": "view == mppServers && viewItem =~ /^item/"
+                },
+                {
+                    "command": "mpp.editDocument",
+                    "when": "view == mppServers && viewItem == item.document"
+                },
+                {
+                    "command": "mpp.callProcedure",
+                    "when": "view == mppServers && viewItem == item.procedure"
+                },
+                {
+                    "command": "mpp.cancelScript",
+                    "when": "view == mppActivity && viewItem == runningScript"
+                },
+                {
+                    "command": "mpp.retryTriggerRun",
+                    "when": "view == mppActivity && viewItem == deadTriggerRun"
+                },
+                {
+                    "command": "mpp.discardTriggerRun",
+                    "when": "view == mppActivity && viewItem == deadTriggerRun"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "mpp.pushFile",
+                    "when": "mpp.inMirror",
+                    "group": "mpp@1"
+                },
+                {
+                    "command": "mpp.compareWithServer",
+                    "when": "mpp.inMirror",
+                    "group": "mpp@2"
+                }
+            ],
+            "editor/context": [
+                {
+                    "command": "mpp.runScript",
+                    "when": "editorLangId == javascript",
+                    "group": "mpp@1"
+                },
+                {
+                    "command": "mpp.runQuery",
+                    "when": "editorLangId == json",
+                    "group": "mpp@2"
+                }
+            ],
+            "commandPalette": [
+                {
+                    "command": "mpp.forgetPassword",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.deleteOnServer",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.editDocument",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.cancelScript",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.retryTriggerRun",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.discardTriggerRun",
+                    "when": "false"
+                }
+            ]
+        },
+        "configuration": {
+            "title": "MPP",
+            "properties": {
+                "mpp.connections": {
+                    "type": "array",
+                    "default": [],
+                    "description": "The MPP servers to connect to. Passwords are kept in the editor's secret storage, never here.",
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "name",
+                            "host"
+                        ],
+                        "properties": {
+                            "name": {
+                                "type": "string",
+                                "description": "A unique name for the connection"
+                            },
+                            "host": {
+                                "type": "string"
+                            },
+                            "port": {
+                                "type": "integer",
+                                "default": 8989,
+                                "minimum": 1,
+                                "maximum": 65535
+                            },
+                            "username": {
+                                "type": "string"
+                            },
+                            "tls": {
+                                "type": "boolean",
+                                "default": false
+                            },
+                            "caFile": {
+                                "type": "string",
+                                "description": "A PEM file trusted for this server's certificate"
+                            },
+                            "insecure": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Skip certificate verification (development only)"
+                            }
+                        }
+                    }
+                },
+                "mpp.pushOnSave": {
+                    "type": "boolean",
+                    "default": true,
+                    "description": "Push a mirrored item to the server when it is saved"
+                },
+                "mpp.documentPageSize": {
+                    "type": "integer",
+                    "default": 50,
+                    "minimum": 1,
+                    "maximum": 1000,
+                    "description": "How many documents a collection shows at a time"
+                },
+                "mpp.remotePollSeconds": {
+                    "type": "integer",
+                    "default": 30,
+                    "minimum": 0,
+                    "description": "How often open mirrors check the server for changes (0 turns it off)"
+                },
+                "mpp.requestTimeoutMs": {
+                    "type": "integer",
+                    "default": 60000,
+                    "minimum": 1000,
+                    "description": "How long a request to the server may take"
+                }
+            }
+        }
+    },
+    "scripts": {
+        "build": "node scripts/build.ts",
+        "lint": "eslint .",
+        "format": "prettier --write .",
+        "format:check": "prettier --check .",
+        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "test": "vitest run --coverage",
+        "test:it": "vitest run -c vitest.integration.config.ts",
+        "test:vscode": "node scripts/build.ts --tests && vscode-test",
+        "package": "node scripts/build.ts && vsce package --no-dependencies --out dist/mpp-vscode.vsix",
+        "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    },
+    "devDependencies": {
+        "@eslint/js": "10.0.1",
+        "@types/node": "22.20.5",
+        "@types/vscode": "1.101.0",
+        "@vitest/coverage-v8": "5.1.0",
+        "@vscode/test-cli": "0.0.15",
+        "@vscode/test-electron": "3.1.0",
+        "@vscode/vsce": "4.1.1",
+        "esbuild": "0.28.2",
+        "eslint": "10.16.0",
+        "ovsx": "1.4.0",
+        "prettier": "3.9.10",
+        "typescript": "6.0.3",
+        "typescript-eslint": "8.74.0",
+        "vitest": "5.1.0"
+    }
+}

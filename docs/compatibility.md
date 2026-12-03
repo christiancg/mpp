@@ -100,4 +100,6 @@ release understands every request in the dump.
 ## Client libraries
 
 A client works with any server that speaks the same `protocolVersion`, whatever the release. When a server raises
-`protocolVersion`, client releases that speak it come with it.
+`protocolVersion`, client releases that speak it come with it. The VS Code extension in `clients/vscode` follows the
+same rule: it is built from the TypeScript client of its commit, and its release notes name the lowest server release
+that speaks its `protocolVersion`.

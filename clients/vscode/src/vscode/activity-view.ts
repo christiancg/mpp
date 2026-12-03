@@ -1,0 +1,216 @@
+import {
+    ForbiddenError,
+    NotFoundError,
+    Order,
+    TriggerRunDecision,
+    TriggerRunStatus,
+    type ListenEndedError,
+    type MppClient,
+    type ScriptRun,
+    type Subscription,
+    type TriggerRun,
+} from "mpp-client";
+import * as vscode from "vscode";
+import {
+    ACTIVITY_LIMIT,
+    RUN_STARTED_FIELD,
+    runDescription,
+    runDetails,
+    runFailed,
+    runLabel,
+    runRowOf,
+    type RunRow,
+} from "../core/activity.js";
+import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import type { ConnectionStore } from "./connection-store.js";
+import type { Output } from "./output.js";
+
+export type ActivityNode =
+    | { readonly type: "run"; readonly row: RunRow }
+    | { readonly type: "section"; readonly label: string; readonly nodes: readonly ActivityNode[] }
+    | { readonly type: "running"; readonly run: ScriptRun }
+    | { readonly type: "dead"; readonly run: TriggerRun }
+    | { readonly type: "message"; readonly text: string };
+
+const RETRY_MS = 10_000;
+
+export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vscode.Disposable {
+    readonly #connections: ConnectionStore;
+    readonly #output: Output;
+    readonly #changed = new vscode.EventEmitter<ActivityNode | undefined>();
+    readonly onDidChangeTreeData = this.#changed.event;
+    #target: { connection: string; project: string } | undefined;
+    #subscription: Subscription | undefined;
+    #rows: readonly RunRow[] = [];
+    #status = "Pick a project in Servers and choose “Show Activity of Project”.";
+    #retry: NodeJS.Timeout | undefined;
+    #resubscribed = false;
+
+    constructor(connections: ConnectionStore, output: Output) {
+        this.#connections = connections;
+        this.#output = output;
+    }
+
+    async watch(connection: string, project: string): Promise<void> {
+        await this.#stop();
+        this.#target = { connection, project };
+        this.#resubscribed = false;
+        await this.#subscribe();
+    }
+
+    refresh(): void {
+        this.#changed.fire(undefined);
+    }
+
+    getTreeItem(node: ActivityNode): vscode.TreeItem {
+        switch (node.type) {
+            case "run": {
+                const item = new vscode.TreeItem(runLabel(node.row));
+                item.description = runDescription(node.row);
+                item.iconPath = new vscode.ThemeIcon(runFailed(node.row) ? "error" : "pass");
+                item.tooltip = runDetails(node.row);
+                item.command = { command: "mpp.showRun", title: "Show run", arguments: [node.row] };
+                return item;
+            }
+            case "section":
+                return new vscode.TreeItem(node.label, vscode.TreeItemCollapsibleState.Expanded);
+            case "running":
+                return Object.assign(new vscode.TreeItem(`${node.run.kind} ${node.run.name ?? ""}`), {
+                    description: `${node.run.username ?? ""} · ${Math.round(node.run.ageMs / 1000)} s`,
+                    contextValue: "runningScript",
+                    iconPath: new vscode.ThemeIcon("loading~spin"),
+                });
+            case "dead":
+                return Object.assign(new vscode.TreeItem(`${node.run.trigger ?? ""} on ${node.run.collection ?? ""}`), {
+                    description: node.run.lastError,
+                    contextValue: "deadTriggerRun",
+                    iconPath: new vscode.ThemeIcon("warning"),
+                });
+            case "message":
+                return new vscode.TreeItem(node.text);
+        }
+    }
+
+    async getChildren(node?: ActivityNode): Promise<ActivityNode[]> {
+        if (node?.type === "section") {
+            return [...node.nodes];
+        }
+        if (node !== undefined) {
+            return [];
+        }
+        const target = this.#target;
+        if (target === undefined) {
+            return [{ type: "message", text: this.#status }];
+        }
+        const runs: ActivityNode[] = this.#rows.map((row) => ({ type: "run", row }));
+        const recent: ActivityNode = {
+            type: "section",
+            label: `Recent runs of ${target.project}`,
+            nodes: runs.length > 0 ? runs : [{ type: "message", text: this.#status }],
+        };
+        return [recent, ...(await this.#adminSections(target.connection, target.project))];
+    }
+
+    async cancel(node: Extract<ActivityNode, { type: "running" }>): Promise<void> {
+        await this.#admin((client) => client.admin().scripts().cancel(node.run.runId));
+        this.refresh();
+    }
+
+    async resolve(node: Extract<ActivityNode, { type: "dead" }>, replay: boolean): Promise<void> {
+        const decision = replay ? TriggerRunDecision.REPLAY : TriggerRunDecision.DISCARD;
+        await this.#admin((client) => client.admin().triggerRuns().resolve(node.run.runId, decision));
+        this.refresh();
+    }
+
+    async showRun(row: RunRow): Promise<void> {
+        await this.#output.openReadOnly(`${row.name}-${row.runId}.log`, runDetails(row), "log");
+    }
+
+    dispose(): void {
+        void this.#stop();
+        this.#changed.dispose();
+    }
+
+    async #admin<V>(action: (client: MppClient) => Promise<V>): Promise<V | undefined> {
+        return this.#target === undefined ? undefined : this.#connections.use(this.#target.connection, action);
+    }
+
+    async #adminSections(connection: string, project: string): Promise<ActivityNode[]> {
+        try {
+            return await this.#connections.use(connection, async (client) => {
+                const running = (await client.admin().scripts().list()).filter((run) => run.project === project);
+                const dead = (await client.admin().triggerRuns().list(TriggerRunStatus.DEAD)).filter(
+                    (run) => run.project === project,
+                );
+                return [
+                    {
+                        type: "section",
+                        label: `Running scripts (${running.length})`,
+                        nodes: running.map((run) => ({ type: "running", run }) as const),
+                    },
+                    {
+                        type: "section",
+                        label: `Dead trigger runs (${dead.length})`,
+                        nodes: dead.map((run) => ({ type: "dead", run }) as const),
+                    },
+                ];
+            });
+        } catch (failure) {
+            if (failure instanceof ForbiddenError) {
+                return [];
+            }
+            return [{ type: "message", text: (failure as Error).message }];
+        }
+    }
+
+    async #subscribe(): Promise<void> {
+        const target = this.#target;
+        if (target === undefined) {
+            return;
+        }
+        try {
+            this.#subscription = await this.#connections.use(target.connection, (client) => {
+                const runs = client.project(target.project).collection(RUN_HISTORY_COLLECTION);
+                return runs.listen(runs.query().sort(RUN_STARTED_FIELD, Order.DESC).limit(ACTIVITY_LIMIT), {
+                    onUpdate: (update) => {
+                        this.#rows = update.results.map(runRowOf);
+                        this.#status = "No runs yet.";
+                        this.refresh();
+                    },
+                    onEnded: (reason) => this.#ended(reason),
+                    onError: (failure) => {
+                        this.#output.fail("Activity", failure);
+                    },
+                });
+            });
+        } catch (failure) {
+            this.#rows = [];
+            if (failure instanceof NotFoundError) {
+                this.#status = "No runs yet.";
+                this.#retry = setTimeout(() => void this.#subscribe(), RETRY_MS);
+            } else {
+                this.#status = (failure as Error).message;
+            }
+            this.refresh();
+        }
+    }
+
+    async #ended(reason: ListenEndedError): Promise<void> {
+        this.#subscription = undefined;
+        if (!this.#resubscribed) {
+            this.#resubscribed = true;
+            await this.#subscribe();
+            return;
+        }
+        this.#status = reason.message;
+        this.refresh();
+    }
+
+    async #stop(): Promise<void> {
+        clearTimeout(this.#retry);
+        const subscription = this.#subscription;
+        this.#subscription = undefined;
+        this.#rows = [];
+        await subscription?.close().catch(() => undefined);
+    }
+}

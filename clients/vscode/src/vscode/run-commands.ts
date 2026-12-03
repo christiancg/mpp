@@ -1,0 +1,168 @@
+import type { Document } from "mpp-client";
+import * as vscode from "vscode";
+import { ClientGateway } from "../core/catalogue.js";
+import { decodeDefinition, fromPlain } from "../core/codecs.js";
+import { baseUrlOf, fillPath, listenerOf, parametersOf, send } from "../core/http-probe.js";
+import { ItemKind, type MirrorItem } from "../core/layout.js";
+import { QUERY_SCRIPT, queryArguments } from "../core/query.js";
+import { describeValue, formatProbeResult, formatScriptResult, languageOf } from "../core/results.js";
+import type { ConnectionStore } from "./connection-store.js";
+import type { Mirrors } from "./mirrors.js";
+import type { Output } from "./output.js";
+import { targetOf, textOfTarget, type Target } from "./targets.js";
+
+const BODY_METHODS = new Set(["POST", "PUT", "PATCH", "QUERY"]);
+
+export class RunCommands {
+    readonly #connections: ConnectionStore;
+    readonly #mirrors: Mirrors;
+    readonly #output: Output;
+    readonly #memory: vscode.Memento;
+
+    constructor(connections: ConnectionStore, mirrors: Mirrors, output: Output, memory: vscode.Memento) {
+        this.#connections = connections;
+        this.#mirrors = mirrors;
+        this.#output = output;
+        this.#memory = memory;
+    }
+
+    async callProcedure(argument: unknown): Promise<void> {
+        const target = await this.#target(argument, ItemKind.PROCEDURE);
+        if (target?.item === undefined) {
+            return;
+        }
+        const name = target.item.name;
+        const key = `mpp.args/${target.connection}/${target.project}/${name}`;
+        const typed = await vscode.window.showInputBox({
+            prompt: `Arguments for ${name} (a JSON object)`,
+            value: this.#memory.get<string>(key, "{}"),
+            validateInput: (value) =>
+                RunCommands.#argumentsOf(value) === undefined ? "must be a JSON object" : undefined,
+        });
+        const args = typed === undefined ? undefined : RunCommands.#argumentsOf(typed);
+        if (typed === undefined || args === undefined) {
+            return;
+        }
+        await this.#memory.update(key, typed);
+        const started = Date.now();
+        const result = await this.#connections.use(target.connection, (client) =>
+            client.project(target.project).procedures().call(name, args),
+        );
+        this.#output.show(formatScriptResult(`${target.project}: ${name}`, result, Date.now() - started));
+    }
+
+    async runScript(argument: unknown): Promise<void> {
+        const editor = vscode.window.activeTextEditor;
+        const target = await targetOf(argument, this.#mirrors, this.#connections);
+        if (editor === undefined || target === undefined) {
+            return;
+        }
+        const selected = editor.document.getText(editor.selection);
+        const script = selected.trim() === "" ? editor.document.getText() : selected;
+        const started = Date.now();
+        const result = await this.#connections.use(target.connection, (client) =>
+            client.project(target.project).runScript(script),
+        );
+        this.#output.show(formatScriptResult(`${target.project}: script`, result, Date.now() - started));
+    }
+
+    async runQuery(argument: unknown): Promise<void> {
+        const editor = vscode.window.activeTextEditor;
+        const target = await targetOf(argument, this.#mirrors, this.#connections);
+        if (editor === undefined || target === undefined) {
+            return;
+        }
+        const args = queryArguments(editor.document.getText());
+        const result = await this.#connections.use(target.connection, (client) =>
+            client.project(target.project).runScript(QUERY_SCRIPT, args),
+        );
+        await this.#output.openReadOnly(`${args.collection}.json`, describeValue(result.value), "json");
+    }
+
+    async sendRequest(argument: unknown): Promise<void> {
+        const target = await this.#target(argument, ItemKind.ENTRYPOINT);
+        if (target?.item === undefined) {
+            return;
+        }
+        const definition = await this.#definition(target, target.item);
+        const method = String(definition.method);
+        const template = `/${target.project}${String(definition.path)}`;
+        const values: Record<string, string> = {};
+        for (const parameter of parametersOf(template)) {
+            const value = await vscode.window.showInputBox({ prompt: `Value of {${parameter}}` });
+            if (value === undefined) {
+                return;
+            }
+            values[parameter] = value;
+        }
+        const body = BODY_METHODS.has(method)
+            ? await vscode.window.showInputBox({ prompt: `${method} body (JSON)`, value: "{}" })
+            : undefined;
+        if (BODY_METHODS.has(method) && body === undefined) {
+            return;
+        }
+        const baseUrl = await this.#baseUrl(target.connection);
+        const path = fillPath(template, values);
+        const ca = await this.#connections.caOf(target.connection);
+        const result = await send({
+            baseUrl,
+            method,
+            path,
+            ...(body === undefined ? {} : { body, headers: { "content-type": "application/json" } }),
+            ...(ca === undefined ? {} : { ca }),
+            insecure: this.#connections.profile(target.connection).insecure,
+        });
+        this.#output.show(formatProbeResult(method, `${baseUrl}${path}`, { ...result, body: new Uint8Array() }));
+        await this.#output.openReadOnly(
+            `${target.item.name} ${result.status}`,
+            Buffer.from(result.body).toString("utf8"),
+            languageOf(result.headers["content-type"]),
+        );
+    }
+
+    async openMount(argument: unknown): Promise<void> {
+        const target = await this.#target(argument, ItemKind.MOUNT);
+        if (target?.item === undefined) {
+            return;
+        }
+        const definition = await this.#definition(target, target.item);
+        const url = `${await this.#baseUrl(target.connection)}/${target.project}${String(definition.pathPrefix)}`;
+        await vscode.env.openExternal(vscode.Uri.parse(url));
+    }
+
+    async #target(argument: unknown, kind: ItemKind): Promise<Target | undefined> {
+        const target = await targetOf(argument, this.#mirrors, this.#connections);
+        if (target !== undefined && target.item?.kind !== kind) {
+            throw new Error(`this is not a ${kind}`);
+        }
+        return target;
+    }
+
+    async #definition(target: Target, item: MirrorItem): Promise<Record<string, unknown>> {
+        const text = await textOfTarget(target, () =>
+            this.#connections.use(target.connection, (client) =>
+                new ClientGateway(client.project(target.project)).read(item),
+            ),
+        );
+        if (item.kind !== ItemKind.ENTRYPOINT && item.kind !== ItemKind.MOUNT) {
+            throw new Error(`${item.name} is not an entrypoint or a mount`);
+        }
+        return decodeDefinition(item.kind, item, text);
+    }
+
+    async #baseUrl(connection: string): Promise<string> {
+        const info = await this.#connections.serverInfo(connection);
+        return baseUrlOf(this.#connections.profile(connection).host, listenerOf(info.raw));
+    }
+
+    static #argumentsOf(text: string): Document | undefined {
+        try {
+            const parsed: unknown = JSON.parse(text);
+            return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
+                ? (fromPlain(parsed) as Document)
+                : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+}

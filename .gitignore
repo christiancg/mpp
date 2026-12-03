@@ -46,6 +46,12 @@ node_modules/
 clients/typescript/dist/
 clients/typescript/coverage/
 clients/typescript/*.tgz
+clients/vscode/dist/
+clients/vscode/out/
+clients/vscode/coverage/
+clients/vscode/.vscode-test/
+clients/vscode/*.vsix
+clients/vscode/LICENSE
 
 ### Plans (local-only, not tracked) ###
 plans/

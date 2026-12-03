@@ -1,0 +1,89 @@
+import { createHash } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { STATE_FOLDER } from "./layout.js";
+
+export type Version = number | string;
+
+export interface BaseEntry {
+    readonly version: Version;
+    readonly hash: string;
+}
+
+export interface MirrorState {
+    readonly connection: string;
+    readonly project: string;
+    readonly items: Readonly<Record<string, BaseEntry>>;
+}
+
+export class StateError extends Error {
+    constructor(path: string, problem: string) {
+        super(`${path}: ${problem}`);
+        this.name = "StateError";
+    }
+}
+
+const STATE_FILE = "state.json";
+const IGNORE_FILE = ".gitignore";
+
+export function statePath(root: string): string {
+    return join(root, STATE_FOLDER, STATE_FILE);
+}
+
+export function sha256(content: Uint8Array): string {
+    return createHash("sha256").update(content).digest("hex");
+}
+
+function isBaseEntry(value: unknown): value is BaseEntry {
+    if (typeof value !== "object" || value === null) {
+        return false;
+    }
+    const { version, hash } = value as Record<string, unknown>;
+    return (typeof version === "number" || typeof version === "string") && typeof hash === "string";
+}
+
+function validated(path: string, parsed: unknown): MirrorState {
+    if (typeof parsed !== "object" || parsed === null) {
+        throw new StateError(path, "is not a JSON object");
+    }
+    const { connection, project, items } = parsed as Record<string, unknown>;
+    if (typeof connection !== "string" || typeof project !== "string") {
+        throw new StateError(path, "has no connection or project");
+    }
+    if (typeof items !== "object" || items === null || !Object.values(items).every(isBaseEntry)) {
+        throw new StateError(path, "has a malformed items table");
+    }
+    return { connection, project, items: items as Record<string, BaseEntry> };
+}
+
+export async function readState(root: string): Promise<MirrorState | undefined> {
+    const path = statePath(root);
+    let text: string;
+    try {
+        text = await readFile(path, "utf8");
+    } catch (failure) {
+        if ((failure as NodeJS.ErrnoException).code === "ENOENT") {
+            return undefined;
+        }
+        throw failure;
+    }
+    try {
+        return validated(path, JSON.parse(text));
+    } catch (failure) {
+        if (failure instanceof StateError) {
+            throw failure;
+        }
+        throw new StateError(path, `is not valid JSON (${(failure as Error).message})`);
+    }
+}
+
+export async function writeState(root: string, state: MirrorState): Promise<void> {
+    const folder = join(root, STATE_FOLDER);
+    await mkdir(folder, { recursive: true });
+    await writeFile(join(folder, IGNORE_FILE), "*\n");
+    const sorted = Object.fromEntries(Object.entries(state.items).sort(([left], [right]) => left.localeCompare(right)));
+    const path = statePath(root);
+    const temporary = `${path}.${process.pid}.tmp`;
+    await writeFile(temporary, `${JSON.stringify({ ...state, items: sorted }, undefined, 4)}\n`);
+    await rename(temporary, path);
+}
