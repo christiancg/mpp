@@ -19,6 +19,16 @@ export interface ServerIt {
     settings(overrides?: ClientSettings): ClientSettings;
 }
 
+export async function eventually<V>(attempt: () => Promise<V>, done: (value: V) => boolean): Promise<V> {
+    const deadline = Date.now() + 20_000;
+    let last = await attempt();
+    while (!done(last) && Date.now() < deadline) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        last = await attempt();
+    }
+    return last;
+}
+
 export function freePort(): Promise<number> {
     return new Promise((resolve, reject) => {
         const probe = createServer();

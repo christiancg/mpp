@@ -7,8 +7,7 @@ import { contentVersion } from "../../src/core/gateway.js";
 import { removeLocal } from "../../src/core/local.js";
 import { QUERY_SCRIPT, queryArguments } from "../../src/core/query.js";
 import { sha256 } from "../../src/core/state.js";
-import { eventually } from "../../../typescript/test/it/server-it.js";
-import { MirrorHarness, serverIt } from "./support.js";
+import { eventually, MirrorHarness, serverIt } from "./support.js";
 
 const it = serverIt();
 const PROJECT = "docs_shop";
