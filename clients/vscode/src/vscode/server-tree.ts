@@ -31,7 +31,7 @@ export type TreeNode =
 type Group = "collections" | "procedures" | "entrypoints" | "middlewares" | "mounts" | "schedules" | "files";
 
 const GROUPS: readonly { group: Group; label: string; icon: string }[] = [
-    { group: "collections", label: "Collections", icon: "database" },
+    { group: "collections", label: "Collections", icon: "table" },
     { group: "procedures", label: "Procedures", icon: "symbol-function" },
     { group: "entrypoints", label: "Entrypoints", icon: "globe" },
     { group: "middlewares", label: "Middlewares", icon: "filter" },
