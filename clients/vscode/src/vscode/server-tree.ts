@@ -126,18 +126,22 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                 return GROUPS.map(({ group }) => ({ type: "group", connection, project: node.project, group }));
             case "group":
                 return this.#groupChildren(client.project(node.project), node);
-            case "collection":
+            case "collection": {
+                const documents: TreeNode = {
+                    type: "documents",
+                    connection,
+                    project: node.project,
+                    collection: node.collection,
+                };
+                if (node.collection === RUN_HISTORY_COLLECTION) {
+                    return [documents];
+                }
                 return [
-                    {
-                        type: "item",
-                        connection,
-                        project: node.project,
-                        item: { kind: ItemKind.SCHEMA, name: SCHEMA_NAME, collection: node.collection },
-                        info: undefined,
-                    },
+                    await ServerTree.#schemaNode(client, connection, node.project, node.collection),
                     { type: "triggers", connection, project: node.project, collection: node.collection },
-                    { type: "documents", connection, project: node.project, collection: node.collection },
+                    documents,
                 ];
+            }
             case "triggers": {
                 const triggers = await client.project(node.project).collection(node.collection).triggers().list();
                 return ServerTree.#items(node, triggers, (name) => ({
@@ -235,6 +239,25 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
 
     #pageSizeOf(key: string): number {
         return this.#loaded.get(key) ?? ServerTree.#pageSize();
+    }
+
+    static async #schemaNode(
+        client: MppClient,
+        connection: string,
+        project: string,
+        collection: string,
+    ): Promise<TreeNode> {
+        try {
+            if ((await client.project(project).collection(collection).schema().get()) === undefined) {
+                return { type: "message", text: "no schema", icon: "circle-slash" };
+            }
+        } catch (failure) {
+            return failure instanceof ForbiddenError
+                ? { type: "message", text: "schema not allowed", icon: "lock" }
+                : { type: "message", text: `schema: ${(failure as Error).message}`, icon: "error" };
+        }
+        const item = { kind: ItemKind.SCHEMA, name: SCHEMA_NAME, collection };
+        return { type: "item", connection, project, item, info: undefined };
     }
 
     static #pageSize(): number {

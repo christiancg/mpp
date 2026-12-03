@@ -4,6 +4,7 @@ import { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { ADMIN, PASSWORD, ServerProcess } from "../../../typescript/test/support/server-process.js";
 import type { MppApi } from "../../src/extension.js";
+import type { TreeNode } from "../../src/vscode/server-tree.js";
 
 interface MochaGlobals {
     readonly suite: (name: string, body: () => void) => void;
@@ -167,5 +168,25 @@ suite("MPP extension", () => {
             "the call to be recorded",
         );
         assert.ok(runs);
+    });
+
+    test("a collection shows its schema only when it has one, and the run history shows only its documents", async () => {
+        const project = client.project(PROJECT);
+        await project.collection("typed").create();
+        await project.collection("typed").schema().save({ type: "object" });
+        await project.collection("plain").create();
+        const childrenOf = async (collection: string): Promise<string[]> => {
+            const node: TreeNode = { type: "collection", connection: CONNECTION, project: PROJECT, collection };
+            return (await api.tree.getChildren(node)).map((child) =>
+                child.type === "message"
+                    ? `message:${child.text}`
+                    : child.type === "item"
+                      ? `item:${child.item.kind}`
+                      : child.type,
+            );
+        };
+        assert.deepEqual(await childrenOf("typed"), ["item:schema", "triggers", "documents"]);
+        assert.deepEqual(await childrenOf("plain"), ["message:no schema", "triggers", "documents"]);
+        assert.deepEqual(await childrenOf("script_runs"), ["documents"]);
     });
 });

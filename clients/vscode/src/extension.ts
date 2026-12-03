@@ -26,6 +26,7 @@ function scmRoot(argument: unknown): vscode.Uri | undefined {
 export interface MppApi {
     readonly mirrors: Mirrors;
     readonly connections: ConnectionStore;
+    readonly tree: ServerTree;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -128,7 +129,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     }
 
     await discover();
-    return { mirrors, connections };
+    return { mirrors, connections, tree };
 }
 
 export function deactivate(): void {
