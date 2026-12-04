@@ -1,0 +1,177 @@
+declare namespace mpp {
+    interface Document {
+        _id: string;
+        [field: string]: any;
+    }
+    interface NewDocument {
+        _id?: string;
+        [field: string]: unknown;
+    }
+    type FieldOperatorType =
+        | "EQUALS"
+        | "NOT_EQUALS"
+        | "GREATER_THAN"
+        | "GREATER_THAN_EQUALS"
+        | "SMALLER_THAN"
+        | "SMALLER_THAN_EQUALS"
+        | "IN"
+        | "NOT_IN"
+        | "CONTAINS";
+    type ConjunctionType = "AND" | "OR" | "NOR" | "XOR" | "NAND";
+    interface FieldCondition {
+        fieldOperatorType: FieldOperatorType;
+        field: string;
+        value: unknown;
+    }
+    interface ConjunctionCondition {
+        conjunctionType: ConjunctionType;
+        operators: Condition[];
+    }
+    interface ScriptCondition {
+        script: string;
+    }
+    type Condition = FieldCondition | ConjunctionCondition | ScriptCondition | Record<string, unknown>;
+    type MapOperatorType =
+        | "SUM"
+        | "SUBS"
+        | "MULTIPLY"
+        | "DIVIDE"
+        | "POW"
+        | "ROOT"
+        | "AVG"
+        | "MAX"
+        | "MIN"
+        | "ABS"
+        | "SIZE"
+        | "CONCAT"
+        | "CAST"
+        | "SCRIPT";
+    interface MapOperator {
+        fieldName: string;
+        operator?: {
+            type: MapOperatorType;
+            operands?: unknown[];
+            operand?: unknown;
+            fieldName?: string;
+            toType?: "NUMBER" | "STRING" | "BOOLEAN" | "JSON_CUSTOM";
+            customTypeName?: string;
+            script?: string;
+        };
+        condition?: Condition;
+    }
+    type PipelineStep =
+        | { type: "FILTER"; operator: Condition }
+        | { type: "MAP"; operators: MapOperator[] }
+        | { type: "GROUP_BY"; fieldName: string }
+        | { type: "JOIN"; joinCollection: string; localField: string; remoteField: string; asField: string }
+        | { type: "COUNT" }
+        | { type: "DISTINCT"; fieldName?: string }
+        | { type: "LIMIT"; limit: number }
+        | { type: "SKIP"; skip: number }
+        | { type: "SORT"; fieldName: string; ascending: boolean }
+        | { type: "REDUCE"; script: string; initialValue?: unknown; resultField?: string };
+    type Headers = Record<string, string>;
+    type Query = Record<string, string | string[]>;
+    interface HttpArgs {
+        entrypoint: string;
+        method: string;
+        path: string;
+        pathParams: Record<string, string>;
+        query: Query;
+        headers: Headers;
+        body: any;
+        remoteAddress: string;
+        locals?: Record<string, any>;
+    }
+    interface MiddlewareArgs extends HttpArgs {
+        locals: Record<string, any>;
+        middleware: { name: string; phase: "INGRESS" | "EGRESS"; order: number };
+        response?: { status: number; headers: Headers; body: any };
+    }
+    interface TriggerArgs {
+        event: "CREATED" | "UPDATED" | "DELETED";
+        project: string;
+        collection: string;
+        id?: string;
+        document?: Document | null;
+        documents?: Document[];
+        trigger: string;
+        actingUser: string;
+        definer: string;
+        firedAt: number;
+        depth: number;
+    }
+    interface IngressChanges {
+        headers?: Record<string, string | null>;
+        query?: Record<string, string | string[] | null>;
+        pathParams?: Record<string, string>;
+        body?: unknown;
+        locals?: Record<string, unknown>;
+    }
+    interface EgressChanges {
+        status?: number;
+        headers?: Record<string, string | null>;
+        body?: unknown;
+        locals?: Record<string, unknown>;
+    }
+}
+
+declare module "db" {
+    namespace db {
+        type Document = mpp.Document;
+        type Condition = mpp.Condition;
+        type PipelineStep = mpp.PipelineStep;
+        const name: string;
+        function findById(project: string, collection: string, id: string): mpp.Document | null;
+        function aggregate(project: string, collection: string, pipeline: mpp.PipelineStep[]): any[];
+        function cursor(
+            project: string,
+            collection: string,
+            pipeline: mpp.PipelineStep[],
+            options?: { batchSize?: number },
+        ): IterableIterator<any>;
+        function save(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        function insert(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        function bulkSave(
+            project: string,
+            collection: string,
+            documents: mpp.NewDocument[],
+        ): { inserted: string[]; updated: string[] };
+        function updateWhere(
+            project: string,
+            collection: string,
+            condition: mpp.Condition,
+            fields: Record<string, unknown>,
+        ): number;
+        function deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
+        function listCollections(project: string): string[];
+        function listProjects(): string[];
+        function transaction<T>(fn: () => T): T;
+    }
+    export = db;
+}
+
+declare module "args" {
+    namespace args {
+        type HttpArgs = mpp.HttpArgs;
+        type MiddlewareArgs = mpp.MiddlewareArgs;
+        type TriggerArgs = mpp.TriggerArgs;
+    }
+    const args: any;
+    export = args;
+}
+
+declare module "script" {
+    namespace script {
+        function importText(source: string, moduleId?: string): Record<string, any>;
+    }
+    export = script;
+}
+
+declare module "middleware" {
+    namespace middleware {
+        function next(changes?: mpp.IngressChanges | mpp.EgressChanges): void;
+        function reject(status: number, body?: unknown, headers?: Record<string, string>): void;
+    }
+    export = middleware;
+}

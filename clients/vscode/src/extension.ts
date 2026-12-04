@@ -34,7 +34,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const output = new Output();
     const connections = new ConnectionStore(context.secrets);
     const remote = new RemoteDocuments(connections);
-    const mirrors = new Mirrors(connections);
+    const mirrors = new Mirrors(connections, context.asAbsolutePath("media/mpp-modules.d.ts"));
     const feedback = new Feedback(mirrors, output, remote);
     const tree = new ServerTree(connections);
     const activity = new ActivityView(connections, output);

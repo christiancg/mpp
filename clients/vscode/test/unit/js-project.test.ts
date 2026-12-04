@@ -1,9 +1,14 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { ensureJsConfig, JS_CONFIG_FILE } from "../../src/core/js-project.js";
+import { ensureJsConfig, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
 import { itemOf } from "../../src/core/layout.js";
+import { localPaths } from "../../src/core/local.js";
+
+const TOP_LEVEL_RETURN = 1108;
+const DECLARATIONS = join(import.meta.dirname, "..", "..", "media", "mpp-modules.d.ts");
 
 let root: string;
 
@@ -15,15 +20,101 @@ afterEach(() => {
     rmSync(root, { recursive: true, force: true });
 });
 
+function procedure(name: string, source: string): void {
+    mkdirSync(join(root, "procedures"), { recursive: true });
+    writeFileSync(join(root, "procedures", `${name}.js`), source);
+}
+
+function diagnostics(): string[] {
+    const configPath = join(root, JS_CONFIG_FILE);
+    const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path)) as { config: object };
+    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, { checkJs: true, strict: true }, configPath);
+    const program = ts.createProgram(parsed.fileNames, parsed.options);
+    return ts
+        .getPreEmitDiagnostics(program)
+        .filter((diagnostic) => diagnostic.code !== TOP_LEVEL_RETURN)
+        .map((diagnostic) => {
+            const where = diagnostic.file === undefined ? "" : `${diagnostic.file.fileName.slice(root.length)}: `;
+            return `${where}${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`;
+        });
+}
+
 describe("js project", () => {
     test("maps procedures/<name> imports onto the mirrored procedure files", async () => {
-        expect(await ensureJsConfig(root)).toBe(true);
-        const config = JSON.parse(readFileSync(join(root, JS_CONFIG_FILE), "utf8")) as {
-            compilerOptions: { paths: Record<string, string[]> };
-            include: string[];
-        };
-        expect(config.compilerOptions.paths).toEqual({ "procedures/*": ["./procedures/*.js"] });
-        expect(config.include).toEqual(["procedures/*.js"]);
+        await prepareJsProject(root, DECLARATIONS);
+        procedure("lib", "export function double(n = 0) { return n * 2; }\n");
+        procedure(
+            "main",
+            [
+                'import { double } from "procedures/lib";',
+                "/** @type {number} */",
+                "const four = double(2);",
+                "return four;",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toEqual([]);
+    });
+
+    test("types every built-in module, by default and by named import", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import db from "db";',
+                'import { aggregate } from "db";',
+                'import args from "args";',
+                'import script from "script";',
+                'import { next, reject } from "middleware";',
+                'const order = db.findById(db.name, args.id, "o1");',
+                "/** @type {string | undefined} */",
+                "const id = order?._id;",
+                'const rows = aggregate(db.name, "orders", [',
+                '    { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "open" } },',
+                '    { type: "SORT", fieldName: "name", ascending: true },',
+                "]);",
+                "/** @type {number} */",
+                'const updated = db.updateWhere(db.name, "orders", { conjunctionType: "AND", operators: [] }, { a: 1 });',
+                "/** @type {string[]} */",
+                'const ids = db.bulkSave(db.name, "orders", [{ a: 1 }]).inserted;',
+                "const total = db.transaction(() => 3) + 1;",
+                'for (const row of db.cursor(db.name, "orders", [], { batchSize: 10 })) { rows.push(row); }',
+                'const lib = script.importText("export const x = 1;");',
+                "/** @type {import('args').HttpArgs} */",
+                "const http = args;",
+                'if (http.headers["x"] === undefined) { reject(401, { error: "no" }, { "www-authenticate": "Bearer" }); }',
+                "next({ locals: { user: lib.x } });",
+                "return { id, rows, updated, ids, total, path: http.path };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toEqual([]);
+    });
+
+    test("the declarations are real types, so a misuse is reported", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import db from "db";',
+                "/** @type {string} */",
+                'const count = db.deleteWhere(db.name, "orders", { script: "" });',
+                'db.findById(db.name, "orders", 5);',
+                "db.nope();",
+                "return count;",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(3);
+    });
+
+    test("rewrites the declarations only when they changed", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
+        const written = statSync(path).mtimeMs;
+        await prepareJsProject(root, DECLARATIONS);
+        expect(statSync(path).mtimeMs).toBe(written);
+        writeFileSync(path, "stale");
+        await prepareJsProject(root, DECLARATIONS);
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
     });
 
     test("never overwrites a config the user already has", async () => {
@@ -32,8 +123,10 @@ describe("js project", () => {
         expect(readFileSync(join(root, JS_CONFIG_FILE), "utf8")).toBe("{}\n");
     });
 
-    test("is not a mirror item, so it is never pushed", () => {
+    test("neither file is a mirror item, so neither is ever pushed", async () => {
+        await prepareJsProject(root, DECLARATIONS);
         expect(itemOf(JS_CONFIG_FILE)).toBeUndefined();
+        expect(await localPaths(root)).toEqual([]);
     });
 
     test("a write failure other than an existing file is reported", async () => {

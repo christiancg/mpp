@@ -3,7 +3,7 @@ import { join, relative, sep } from "node:path";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import type { ProjectGateway } from "../core/gateway.js";
-import { ensureJsConfig } from "../core/js-project.js";
+import { prepareJsProject } from "../core/js-project.js";
 import { normalizePath } from "../core/layout.js";
 import { pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
 import { SerialQueue } from "../core/serial-queue.js";
@@ -38,13 +38,15 @@ const CASE_INSENSITIVE = process.platform === "darwin" || process.platform === "
 
 export class Mirrors implements vscode.Disposable {
     readonly #connections: ConnectionStore;
+    readonly #declarations: string;
     readonly #mirrors = new Map<string, Mirror>();
     readonly #queue = new SerialQueue();
     readonly #changed = new vscode.EventEmitter<Mirror | undefined>();
     readonly onDidChange = this.#changed.event;
 
-    constructor(connections: ConnectionStore) {
+    constructor(connections: ConnectionStore, declarations: string) {
         this.#connections = connections;
+        this.#declarations = declarations;
     }
 
     all(): readonly Mirror[] {
@@ -56,10 +58,10 @@ export class Mirrors implements vscode.Disposable {
         const problems: string[] = [];
         for (const folder of vscode.workspace.workspaceFolders ?? []) {
             const root = folder.uri.fsPath;
-            await Mirrors.#adopt(found, problems, root);
+            await this.#adopt(found, problems, root);
             const children = await readdir(root, { withFileTypes: true }).catch(() => []);
             for (const child of children.filter((entry) => entry.isDirectory() && !entry.name.startsWith("."))) {
-                await Mirrors.#adopt(found, problems, join(root, child.name));
+                await this.#adopt(found, problems, join(root, child.name));
             }
         }
         this.#mirrors.clear();
@@ -111,7 +113,7 @@ export class Mirrors implements vscode.Disposable {
         }
         const state = existing ?? { connection, project, items: {} };
         await writeState(root, state);
-        await ensureJsConfig(root);
+        await prepareJsProject(root, this.#declarations);
         const mirror = { root, state };
         this.#mirrors.set(root, mirror);
         await vscode.commands.executeCommand("setContext", "mpp.hasMirror", true);
@@ -214,14 +216,14 @@ export class Mirrors implements vscode.Disposable {
         });
     }
 
-    static async #adopt(found: Map<string, Mirror>, problems: string[], root: string): Promise<void> {
+    async #adopt(found: Map<string, Mirror>, problems: string[], root: string): Promise<void> {
         try {
             const state = await readState(root);
             if (state === undefined) {
                 return;
             }
             found.set(root, { root, state });
-            await ensureJsConfig(root);
+            await prepareJsProject(root, this.#declarations);
         } catch (failure) {
             problems.push(failure instanceof Error ? failure.message : String(failure));
         }
