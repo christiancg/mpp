@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import type { ProjectGateway } from "../core/gateway.js";
+import { ensureJsConfig } from "../core/js-project.js";
 import { normalizePath } from "../core/layout.js";
 import { pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
 import { SerialQueue } from "../core/serial-queue.js";
@@ -110,6 +111,7 @@ export class Mirrors implements vscode.Disposable {
         }
         const state = existing ?? { connection, project, items: {} };
         await writeState(root, state);
+        await ensureJsConfig(root);
         const mirror = { root, state };
         this.#mirrors.set(root, mirror);
         await vscode.commands.executeCommand("setContext", "mpp.hasMirror", true);
@@ -215,9 +217,11 @@ export class Mirrors implements vscode.Disposable {
     static async #adopt(found: Map<string, Mirror>, problems: string[], root: string): Promise<void> {
         try {
             const state = await readState(root);
-            if (state !== undefined) {
-                found.set(root, { root, state });
+            if (state === undefined) {
+                return;
             }
+            found.set(root, { root, state });
+            await ensureJsConfig(root);
         } catch (failure) {
             problems.push(failure instanceof Error ? failure.message : String(failure));
         }
