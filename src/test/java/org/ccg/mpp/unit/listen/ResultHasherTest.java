@@ -8,6 +8,8 @@ import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 import org.ccg.mpp.ejson.EJson;
+import org.ccg.mpp.ejson.custom_types.CustomTypeFactory;
+import org.ccg.mpp.ejson.custom_types.JsonVector;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -28,9 +30,14 @@ import org.ccg.mpp.ops.req.agg.step.ReduceAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SkipAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.SortAggregationStep;
 import org.ccg.mpp.ops.resp.ListenResponse;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class ResultHasherTest {
+    @BeforeAll
+    public static void registerTheVectorType() {
+        CustomTypeFactory.registerCustomType(JsonVector.class);
+    }
 
     @Test
     public void hash_sameResults_returnsSameHash() {

@@ -4625,21 +4625,18 @@ def test_a_write_inside_an_anti_entropy_round_trip_is_not_undone():
         check_status("a create lands inside the round", save(owner.client_port, PROJECT, coll, {"_id": "ae3", "v": 1}),
                      "OK")
 
-        def _replica_has_the_writes():
-            held = stored_documents(replica, PROJECT, coll)
-            return held.get("ae1", {}).get("v") == 2 and "ae2" not in held and "ae3" in held
-
-        check("replication reached the replica while its round was parked",
-              wait_until(_replica_has_the_writes, timeout_s=15.0))
-        check_status("RELEASE_FAULT lets the round repair from its stale snapshot", release_fault(replica, point),
-                     "OK")
-
         def _every_node_has_the_writes():
             for n in nodes:
                 held = stored_documents(n, PROJECT, coll)
                 if held.get("ae1", {}).get("v") != 2 or "ae2" in held or "ae3" not in held:
                     return False
             return True
+
+        check("replication reached every node while the replica's round was parked",
+              wait_until(_every_node_has_the_writes, timeout_s=15.0),
+              f"held={[sorted(stored_documents(n, PROJECT, coll)) for n in nodes]}")
+        check_status("RELEASE_FAULT lets the round repair from its stale snapshot", release_fault(replica, point),
+                     "OK")
 
         check("no write is undone across the next anti-entropy rounds",
               holds_throughout(_every_node_has_the_writes, seconds=ANTI_ENTROPY_INTERVAL_S * 3),

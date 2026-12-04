@@ -18,7 +18,9 @@ USER_PASSWORD = "Mcp-User-pass-1"
 READER = "mcp_reader"
 RUNNER = "mcp_runner"
 REPLY_TIMEOUT_S = 60
-UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN"}
+UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN", "DEBUG_ATTACH", "DEBUG_CONFIGURE",
+             "DEBUG_SET_BREAKPOINTS", "DEBUG_CONTROL", "DEBUG_STACK_TRACE", "DEBUG_SCOPES", "DEBUG_VARIABLES",
+             "DEBUG_EVALUATE", "DEBUG_SOURCE", "DEBUG_DETACH"}
 LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info", "http_request"}
 OPERATIONS = os.path.join(bu.REPO_ROOT, "clients", "protocol", "operations.json")
 LIST_TODOS = 'import db from "db";\nreturn db.aggregate(db.name, "todos", []);'
