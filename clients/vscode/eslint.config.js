@@ -10,7 +10,7 @@ export default defineConfig(
     {
         languageOptions: {
             parserOptions: {
-                projectService: { allowDefaultProject: ["eslint.config.js", ".vscode-test.mjs"] },
+                projectService: { allowDefaultProject: ["eslint.config.js", ".vscode-test.mjs", "media/*.d.ts"] },
                 tsconfigRootDir: import.meta.dirname,
             },
         },
@@ -21,6 +21,10 @@ export default defineConfig(
             "@typescript-eslint/no-floating-promises": "error",
             "@typescript-eslint/restrict-template-expressions": ["error", { allowNumber: true, allowBoolean: true }],
         },
+    },
+    {
+        files: ["media/*.d.ts"],
+        rules: { "@typescript-eslint/no-explicit-any": "off" },
     },
     {
         files: ["eslint.config.js", ".vscode-test.mjs"],
