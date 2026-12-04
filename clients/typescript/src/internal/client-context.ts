@@ -1,3 +1,4 @@
+import type { Debuggers } from "./debuggers.js";
 import type { Listens } from "./listens.js";
 import type { RequestChannel } from "./request-channel.js";
 import type { RequestEncoder } from "./request-encoder.js";
@@ -8,6 +9,7 @@ export interface ClientContext {
     readonly encoder: RequestEncoder;
     readonly scripts: ScriptRequestEncoder;
     readonly listens: Listens | undefined;
+    readonly debuggers: Debuggers | undefined;
     readonly username: string | undefined;
     readonly requestTimeoutMs: number;
 }

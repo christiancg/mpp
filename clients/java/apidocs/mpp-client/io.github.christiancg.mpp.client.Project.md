@@ -87,6 +87,23 @@ Runs a SimpleJS program scoped to this project.
 
 @return the project's static mounts: folders of its files served as they are over the HTTP listener
 
+## debug(DebugListener)
+
+Attaches a remote debugger that pauses every kind of run of the project's procedures. See `debug(DebugOptions,
+DebugListener)`.
+
+@param listener receives the session's events
+@return the session, on its own connection
+
+## debug(DebugOptions, DebugListener)
+
+Attaches a remote debugger to the project's procedures on a dedicated connection. Runs as this client's user pause
+at the session's breakpoints; a project owner or admin pauses every user's runs.
+
+@param options the run kinds to pause and whether a thrown exception pauses
+@param listener receives the session's events
+@return the session, on its own connection
+
 ## listTriggers()
 
 @return every trigger of every collection in the project

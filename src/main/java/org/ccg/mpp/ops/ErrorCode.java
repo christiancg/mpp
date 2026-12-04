@@ -64,6 +64,7 @@ public enum ErrorCode {
     FILE_CONTENT_INVALID("400-52", "The file content or its encoding is not valid", OperationStatus.ERROR),
     INVALID_STATIC_MOUNT("400-53", "The static mount definition is not valid", OperationStatus.ERROR),
     TOO_MANY_STATIC_MOUNTS("400-54", "The project has the maximum number of static mounts", OperationStatus.ERROR),
+    DEBUG_EVALUATION_FAILED("400-55", "The expression could not be evaluated", OperationStatus.ERROR),
     MUST_AUTHENTICATE_FIRST("401-1", "Must authenticate first", OperationStatus.UNAUTHENTICATED),
     USER_NO_LONGER_EXISTS("401-2", "User no longer exists", OperationStatus.UNAUTHENTICATED),
     WRONG_CREDENTIALS("401-3", "The user doesn't exist or the wrong credentials have been provided", OperationStatus.ERROR),
@@ -79,6 +80,7 @@ public enum ErrorCode {
                     + " admin may change it",
             OperationStatus.FORBIDDEN),
     SOURCE_REQUIRES_MANAGE("403-6", "Procedure source requires script MANAGE", OperationStatus.FORBIDDEN),
+    DEBUGGING_DISABLED("403-7", "Script debugging is disabled on this server", OperationStatus.FORBIDDEN),
     USER_NOT_FOUND("404-1", "User not found", OperationStatus.NOT_FOUND),
     ENTRY_NOT_FOUND("404-2", "Entry not found", OperationStatus.NOT_FOUND),
     NO_RESULTS("404-3", "No results", OperationStatus.NOT_FOUND),
@@ -93,6 +95,7 @@ public enum ErrorCode {
     SNAPSHOT_NOT_FOUND("404-13", "The snapshot does not exist: it was released or expired, or it belongs to another"
             + " connection", OperationStatus.NOT_FOUND),
     FILE_NOT_FOUND("404-14", "No such file or folder", OperationStatus.NOT_FOUND),
+    DEBUG_SESSION_NOT_FOUND("404-15", "No debug session with this id on this connection", OperationStatus.NOT_FOUND),
     SCRIPT_TIMEOUT("408-1", "Script exceeded its time budget", OperationStatus.ERROR),
     SCRIPT_CANCELLED("408-2", "Script was cancelled", OperationStatus.ERROR),
     FAULT_NOT_REACHED("408-3", "The armed fault point was not reached in time", OperationStatus.ERROR),
@@ -140,7 +143,9 @@ public enum ErrorCode {
     FILE_VERSION_CONFLICT("409-23", "The file was changed by someone else", OperationStatus.ERROR),
     STATIC_MOUNT_PREFIX_TAKEN("409-24", "Another static mount of the project already serves this path prefix",
             OperationStatus.ERROR),
+    DEBUG_RUN_NOT_PAUSED("409-25", "The run is not paused in this debug session", OperationStatus.ERROR),
     LISTEN_ENDED("410-1", "The listen ended", OperationStatus.NOT_FOUND),
+    DEBUG_SESSION_ENDED("410-2", "The debug session ended", OperationStatus.NOT_FOUND),
     OUTBOUND_BACKLOG("413-1", "The connection's outbound buffer overflowed", OperationStatus.ERROR),
     FILE_TOO_LARGE("413-2", "The file would exceed the maximum file size", OperationStatus.ERROR),
     FILE_QUOTA_EXCEEDED("413-3", "The project's files would exceed their quota", OperationStatus.ERROR),
@@ -233,6 +238,8 @@ public enum ErrorCode {
     TRANSACTION_BUDGET_EXHAUSTED("503-21", "The server holds the maximum bytes of buffered transactions; the write was"
             + " not buffered, retry shortly", OperationStatus.ERROR),
     SNAPSHOT_LIMIT_REACHED("503-22", "The server holds the maximum number of open snapshots; retry shortly",
+            OperationStatus.ERROR),
+    DEBUG_SESSION_LIMIT("503-23", "The server holds the maximum number of debug sessions; retry shortly",
             OperationStatus.ERROR);
     // @formatter:on
 

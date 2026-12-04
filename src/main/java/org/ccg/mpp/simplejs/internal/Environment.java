@@ -44,6 +44,26 @@ public final class Environment implements GlobalSink {
         this.functionScope = functionScope;
     }
 
+    Environment parent() {
+        return parent;
+    }
+
+    boolean isFunctionScope() {
+        return functionScope;
+    }
+
+    BindingTable ownBindings() {
+        return bindings;
+    }
+
+    BindingTable globalLexicals() {
+        return globalLexicalBindings;
+    }
+
+    JsValue ownThis() {
+        return hasThis && thisInitialized ? thisValue : null;
+    }
+
     public static Environment global() {
         return new Environment(null, true);
     }

@@ -1,5 +1,5 @@
 import { build, type BuildOptions } from "esbuild";
-import { copyFile } from "node:fs/promises";
+import { copyFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -26,10 +26,13 @@ await build({
 });
 
 if (withTests) {
+    const suites = join(ROOT, "test", "vscode");
+    const entries = (await readdir(suites)).filter((name) => name.endsWith(".test.ts"));
     await build({
         ...shared,
-        entryPoints: [join(ROOT, "test", "vscode", "suite.test.ts")],
-        outfile: join(ROOT, "out", "suite.test.cjs"),
+        entryPoints: entries.map((name) => join(suites, name)),
+        outdir: join(ROOT, "out"),
+        outExtension: { ".js": ".cjs" },
         define: { "import.meta.dirname": "__dirname" },
     });
 }

@@ -84,3 +84,12 @@ Returns the static mounts of this project.
 ## list_triggers
 
 Lists the triggers of every collection in this project.
+
+## debug
+
+Attaches a script debug session to this project on a connection of its own. Runs of the project's scripts that reach
+the session's breakpoints pause until the session resumes them. `kinds` limits the run kinds that can pause (all when
+omitted) and `pause_on_throw` pauses a run where it throws. `on_event` receives each `DebugEvent` in order and
+`on_ended` receives the reason when the session ends without `detach`: a `DebugSessionEndedError` when the server ended
+it, or a `ConnectionLostError` when its connection was lost. Either callback may be a coroutine function; with the sync
+client they run on the listen thread.

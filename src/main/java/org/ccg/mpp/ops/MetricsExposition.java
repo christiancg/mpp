@@ -1,6 +1,7 @@
 package org.ccg.mpp.ops;
 
 import java.lang.management.ManagementFactory;
+import java.util.Locale;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.ScheduleExecutor;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
@@ -15,6 +16,9 @@ import org.ccg.mpp.conn.ResponseBudget;
 import org.ccg.mpp.fs.ForceMetrics;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.metrics.PrometheusText;
+import org.ccg.mpp.ops.debug.DebugMetrics;
+import org.ccg.mpp.ops.debug.DebugSessions;
+import org.ccg.mpp.simplejs.debug.StopKind;
 
 public final class MetricsExposition {
     private static final double MILLIS_PER_SECOND = 1000d;
@@ -31,6 +35,8 @@ public final class MetricsExposition {
     private static final ScriptLoad scriptLoad = IocContainer.get(ScriptLoad.class);
     private static final ScriptAdmission scriptAdmission = IocContainer.get(ScriptAdmission.class);
     private static final Configuration configuration = Configuration.getInstance();
+    private static final DebugSessions debugSessions = IocContainer.get(DebugSessions.class);
+    private static final DebugMetrics debugMetrics = IocContainer.get(DebugMetrics.class);
 
     private MetricsExposition() {
     }
@@ -152,6 +158,20 @@ public final class MetricsExposition {
                 scriptAdmission.getRejected());
         gauge(text, "in_doubt_transactions", "Distributed transactions prepared on this node and not yet resolved.",
                 Tx2pcLog.preparedDtxIds().size());
+        renderDebugging(text);
+    }
+
+    private static void renderDebugging(PrometheusText text) {
+        gauge(text, "script_debug_sessions", "Debug sessions attached through this node.",
+                debugSessions.sessionCount());
+        gauge(text, "script_debug_paused_runs", "Script runs a debugger keeps paused on this node.",
+                debugSessions.pausedRunCount());
+        final var pauses = name("script_debug_pauses_total");
+        final var family = text.family(pauses, PrometheusText.COUNTER,
+                "Times a debugger paused a script run on this node, by what paused it.");
+        for (final var kind : StopKind.values()) {
+            family.sample(pauses, debugMetrics.pauses(kind), "reason", kind.name().toLowerCase(Locale.ROOT));
+        }
     }
 
     private static void renderStorage(PrometheusText text) {

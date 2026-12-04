@@ -6,6 +6,7 @@ from datetime import datetime, time
 import pytest
 
 from mpp import (
+    DebugSessionEndedError,
     GeoPoint,
     ListenEndedError,
     MppError,
@@ -13,8 +14,10 @@ from mpp import (
     UnknownOutcomeError,
     Vector,
 )
-from mpp._internal.frame_router import Route, is_listen_end, route
+from mpp._internal.debug_descriptors import debug_event
+from mpp._internal.frame_router import Route, is_debug_session_end, is_listen_end, route
 from mpp._internal.response_decoder import check, document, raise_for
+from mpp._internal.values_codec import JsonObject
 from mpp.error_codes import RETRYABLE_CODES
 from tests.support.protocol_fixtures import FixtureCase, responses
 
@@ -26,7 +29,7 @@ def _fixture(name: str) -> FixtureCase:
     return next(fixture for fixture in FIXTURES if fixture.name == name)
 
 
-def _expect_error(frame: dict[str, object], code: str) -> None:
+def _expect_error(frame: JsonObject, code: str) -> None:
     assert route(frame, awaiting_close=False) is Route.RESPONSE
     with pytest.raises(MppError) as caught:
         check(frame)
@@ -52,6 +55,13 @@ def test_every_response_decodes_as_expected(fixture: FixtureCase) -> None:
     elif expectation == "listenEnded":
         assert route(frame, awaiting_close=False) is Route.PUSH
         assert isinstance(raise_for(frame), ListenEndedError)
+    elif expectation == "debugEvent":
+        assert route(frame, awaiting_close=False) is Route.PUSH
+        assert not is_debug_session_end(frame)
+        assert debug_event(frame) is not None
+    elif expectation == "debugSessionEnded":
+        assert route(frame, awaiting_close=False) is Route.PUSH
+        assert isinstance(raise_for(frame), DebugSessionEndedError)
     elif expectation == "serverClosed":
         assert route(frame, awaiting_close=False) is Route.SERVER_CLOSE
     else:

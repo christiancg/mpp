@@ -24,6 +24,7 @@ import org.ccg.mpp.ex.MetadataReadException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.LogRateLimiter;
 import org.ccg.mpp.log.Logger;
+import org.ccg.mpp.ops.debug.DebugTargets;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
@@ -158,17 +159,21 @@ public final class TriggerDispatcher {
         final var project = new EnforcingProjectAccess(definer, null, event.getProjectName(), event.getDepth() + 1);
         final var scriptRun = runRegistry.register(ScriptRunKind.TRIGGER, event.getProjectName(), trigger.getName(),
                 definer, null);
+        scriptRun.reportsLocksFrom(project::holdsTransactionLocks);
         final var start = System.currentTimeMillis();
         final var runId = event.getRunId();
         final var committed = new java.util.concurrent.atomic.AtomicBoolean(runId == null);
         final ScriptResult result;
         try {
-            final var host = ProjectHostBindings.of(argsFor(event, definer), project, project.files(), logger::info,
-                    limits(), scriptRun::isCancelled);
+            final var host = ProjectHostBindings
+                    .of(argsFor(event, definer), project, project.files(),
+                            DebugTargets.teeConsole(scriptRun, logger::info), limits(), scriptRun::isCancelled)
+                    .debugging(DebugTargets.forProcedure(scriptRun, trigger.getProcedureName(), source));
             result = runId == null
                     ? simpleJs.run(compiled, host)
                     : simpleJs.run(compiled, host,
                             body -> runInTransaction(project, runId, trigger.getName(), body, committed));
+            scriptRun.noteFailure(result.isError());
         } finally {
             runRegistry.unregister(scriptRun.runId());
         }

@@ -15,10 +15,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
+import org.ccg.mpp.conn.ClientSubscriptions;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.conn.MessageProcessor;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -112,9 +112,9 @@ public class MessageProcessorCleanupTest {
     public void test_a_failing_teardown_still_removes_the_client_and_releases_its_departure() throws Exception {
         final var processor = new MessageProcessor(
                 TestUtils.clientSocket(new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream()));
-        final var failingListens = mock(ListenManager.class);
-        doThrow(new IllegalStateException("listen teardown failed")).when(failingListens).unregisterAllForClient(any());
-        TestUtils.setPrivateField(processor, "listenManager", failingListens);
+        final var failingListens = mock(ClientSubscriptions.class);
+        doThrow(new IllegalStateException("listen teardown failed")).when(failingListens).endAllFor(any());
+        TestUtils.setPrivateField(processor, "subscriptions", failingListens);
         final var clientId = TestUtils.getPrivateField(processor, "clientId", UUID.class);
         final var clientTracker = IocContainer.get(ClientTracker.class);
         final var departure = clientTracker.signalDisconnect(clientId);

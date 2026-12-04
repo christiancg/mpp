@@ -126,6 +126,24 @@ suite("MPP extension", () => {
         assert.equal(await source("hello"), "return 'hello from the editor';");
     });
 
+    test("every mirror gets its own quick diff provider", async () => {
+        const other = "suite_other";
+        await client.project(other).create();
+        await client.project(other).procedures().save({ name: "hello", script: "return 'other';" });
+        await api.mirrors.create(join(root, "..", other), CONNECTION, other);
+        await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(join(root, "..", other)));
+        const toggles = await until(
+            async () =>
+                (await vscode.commands.getCommands(true)).filter((command) =>
+                    command.startsWith("workbench.scm.action.toggleQuickDiffVisibility.mpp"),
+                ),
+            (found) => found.length >= 2,
+            "a quick diff toggle for each mirror",
+        );
+        assert.equal(new Set(toggles).size, toggles.length);
+        await client.project(other).drop();
+    });
+
     test("a connection with no stored password asks for it instead of hanging", async () => {
         await api.connections.forgetPassword(CONNECTION);
         const connecting = api.connections

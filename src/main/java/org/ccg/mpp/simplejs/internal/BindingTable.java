@@ -54,6 +54,10 @@ final class BindingTable {
             return value;
         }
 
+        boolean isLazy() {
+            return lazy != null;
+        }
+
         void assign(JsValue next) {
             value = next;
             lazy = null;

@@ -8,7 +8,6 @@ import java.io.ByteArrayOutputStream;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -37,21 +36,21 @@ public class MessageProcessorDepartureTest {
                 TestUtils.clientSocket(new ByteArrayInputStream(new byte[0]), new ByteArrayOutputStream()));
         final var clientId = TestUtils.getPrivateField(processor, "clientId", UUID.class);
         final var slots = TestUtils.getPrivateField(clientTracker, "socketClients", AtomicInteger.class);
-        final var listens = Mockito.mock(ListenManager.class);
+        final var listens = Mockito.mock(ClientSubscriptions.class);
         final var reaper = Mockito.mock(IdleTransactionReaper.class);
         final var slotsDuringRedrive = new int[]{-1};
         Mockito.doAnswer(_ -> {
             slotsDuringRedrive[0] = slots.get();
             return null;
         }).when(reaper).redriveUntilFinished();
-        TestUtils.setPrivateField(processor, "listenManager", listens);
+        TestUtils.setPrivateField(processor, "subscriptions", listens);
         TestUtils.setPrivateField(processor, "reaper", reaper);
         final var slotsBefore = slots.get();
 
         processor.run();
 
         final var order = Mockito.inOrder(listens, reaper);
-        order.verify(listens).unregisterAllForClient(clientId);
+        order.verify(listens).endAllFor(clientId);
         order.verify(reaper).redriveUntilFinished();
         assertEquals(slotsBefore - 1, slotsDuringRedrive[0], "a redriven commit must not hold a connection slot");
         assertEquals(slotsBefore - 1, slots.get(), "the slot is freed once");

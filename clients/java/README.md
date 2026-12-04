@@ -147,6 +147,38 @@ subscription.close();
 The handler gets the whole result right away, then again every time a write changes it. Live queries use their own
 connections, not the pool.
 
+## Debugging procedures
+
+`Project.debug` attaches a remote debugger to the project's stored procedures. Runs of this client's user (every
+user's, for a project owner or admin) pause at the session's breakpoints, whatever started them: `CALL_PROCEDURE`, an
+HTTP entrypoint or middleware, a trigger, a before hook or a schedule.
+
+```java
+try (DebugSession session = shop.debug(
+        DebugOptions.builder().kinds(DebugKind.CALL_PROCEDURE, DebugKind.ENTRYPOINT).build(),
+        event -> {
+            if (event instanceof StoppedEvent stopped) {
+                paused.add(stopped.runId());
+            }
+        })) {
+    session.setBreakpoints("getOrder", List.of(Breakpoint.at(12), Breakpoint.at(20).withCondition("total > 100")));
+    String runId = paused.take();
+    StackTrace trace = session.stackTrace(runId);
+    int frame = trace.frames().get(0).id();
+    for (DebugScope scope : session.scopes(runId, frame)) {
+        List<DebugVariable> variables = session.variables(runId, scope.variablesReference());
+    }
+    Evaluation total = session.evaluate(runId, frame, "order.total * 2");
+    session.control(runId, DebugAction.STEP_INTO);
+    session.control(runId, DebugAction.CONTINUE);
+}
+```
+
+The listener gets a `StoppedEvent`, `ContinuedEvent`, `OutputEvent` (console output and logpoints), `RunEndedEvent`
+or `ReleasedEvent` on the session's dispatcher thread, and `onEnded` when the server ends the session (`410-2`). A
+session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused runs. The wire
+operations are described in [Debugging stored procedures](../../docs/protocol.md#debugging-stored-procedures).
+
 ## Files
 
 Each project has a tree of folders and files beside its collections. `Project.files()` reads and writes it.
@@ -191,7 +223,8 @@ for (StaticMountInfo mount : shop.mounts().list()) {
 
 Every refusal from the server is an `MppException` with the server's error code. There is a subclass per range:
 `AuthenticationException` (401), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409),
-`ListenEndedException` (410), `UnavailableException` (503) and `UnknownOutcomeException` (`500-33`, `500-34`).
+`ListenEndedException` (`410-1`), `DebugSessionEndedException` (`410-2`), `UnavailableException` (503) and
+`UnknownOutcomeException` (`500-33`, `500-34`).
 
 The client retries [retryable](../../docs/protocol.md#error-codes) codes and reads that lost their connection. It
 never retries a write that lost its connection (`ConnectionLostException`), an unknown outcome, or anything inside a

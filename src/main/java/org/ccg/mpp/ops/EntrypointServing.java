@@ -1,6 +1,7 @@
 package org.ccg.mpp.ops;
 
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
@@ -89,7 +90,7 @@ public final class EntrypointServing {
         }
         final var chainRequest = new MiddlewareChainRunner.ChainRequest(target.projectName(), definition,
                 request.head().method(), target.path(), found.pathParams().keySet(),
-                System.currentTimeMillis() + timeoutMillis(definition));
+                new AtomicLong(System.currentTimeMillis() + timeoutMillis(definition)));
         return MiddlewareChainRunner.run(chainRequest, args, admitted.chain(), admitted.procedure()).toHttpResponse();
     }
 

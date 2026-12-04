@@ -11,6 +11,7 @@ import org.ccg.mpp.ops.admin.ProjectOperationHelper;
 import org.ccg.mpp.ops.admin.ReadPathHelper;
 import org.ccg.mpp.ops.admin.RestampedRecords;
 import org.ccg.mpp.ops.admin.RunDirectoryHelper;
+import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.files.FileOperationHelper;
 import org.ccg.mpp.ops.index.IndexOperationHelper;
 import org.ccg.mpp.ops.req.AggregateRequest;
@@ -111,9 +112,9 @@ public class OperationProcessor {
             case CREATE_INDEX -> processCreateIndex((CreateIndexRequest) operationRequest);
             case DROP_INDEX -> processDropIndex((DropIndexRequest) operationRequest);
             case REINDEX -> processReindex((ReindexRequest) operationRequest);
-            case SAVE_SCHEMA -> processSaveSchema((SaveSchemaRequest) operationRequest);
-            case DELETE_SCHEMA -> processDeleteSchema((DeleteSchemaRequest) operationRequest);
-            case GET_SCHEMA -> processGetSchema((GetSchemaRequest) operationRequest);
+            case SAVE_SCHEMA -> SchemaOperationHelper.processSaveSchema((SaveSchemaRequest) operationRequest);
+            case DELETE_SCHEMA -> SchemaOperationHelper.processDeleteSchema((DeleteSchemaRequest) operationRequest);
+            case GET_SCHEMA -> SchemaOperationHelper.processGetSchema((GetSchemaRequest) operationRequest);
             case CLOSE_CONNECTION -> new CloseConnectionResponse();
             case SERVER_INFO -> processServerInfo((ServerInfoRequest) operationRequest, actingUser);
             case AUTHENTICATE ->
@@ -155,6 +156,9 @@ public class OperationProcessor {
                 StaticMountOperationHelper.process(operationRequest, actingUser);
             case WRITE_FILE, READ_FILE, STAT_FILE, LIST_FILES, DELETE_FILE, MOVE_FILE, MAKE_DIRECTORY ->
                 FileOperationHelper.process(operationRequest);
+            case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
+                    DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->
+                DebugOperationHelper.process(operationRequest, clientId, actingUser);
             case LIST_SCRIPTS -> processListScripts();
             case CANCEL_SCRIPT -> processCancelScript((CancelScriptRequest) operationRequest);
             case LIST_TRIGGER_RUNS -> processListTriggerRuns((ListTriggerRunsRequest) operationRequest);
@@ -481,18 +485,6 @@ public class OperationProcessor {
 
     private OperationResponse processListUsers(ListUsersRequest request) {
         return UserOperationHelper.processListUsers(request);
-    }
-
-    private OperationResponse processSaveSchema(SaveSchemaRequest request) {
-        return SchemaOperationHelper.processSaveSchema(request);
-    }
-
-    private OperationResponse processDeleteSchema(DeleteSchemaRequest request) {
-        return SchemaOperationHelper.processDeleteSchema(request);
-    }
-
-    private OperationResponse processGetSchema(GetSchemaRequest request) {
-        return SchemaOperationHelper.processGetSchema(request);
     }
 
 }

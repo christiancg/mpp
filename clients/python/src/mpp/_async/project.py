@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar, overload
 
 from mpp._async.collection import AsyncCollection
+from mpp._async.debug import AsyncDebugSession
 from mpp._async.entrypoints import AsyncEntrypoints
 from mpp._async.files import AsyncProjectFiles
 from mpp._async.middlewares import AsyncMiddlewares
@@ -14,9 +15,12 @@ from mpp._internal.client_context import ClientContext
 from mpp._internal.codecs import codec_for
 from mpp._internal.collection_ops import CollectionOps
 from mpp._internal.descriptors import script_result, trigger
+from mpp._internal.handler_adapter import DebugCallbacks, async_debug_callbacks
 from mpp._internal.names import project_name
 from mpp._internal.response_decoder import document, documents, strings
+from mpp.debug_types import DebugEvent, DebugRunKind
 from mpp.document import Document, DocumentCodec
+from mpp.errors import MppError
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -102,3 +106,21 @@ class AsyncProject:
     async def list_triggers(self) -> list[TriggerInfo]:
         reply = await self._context.channel.send("LIST_TRIGGERS", self._context.scripts.list_triggers(self._name, None))
         return [trigger(row) for row in documents(reply, "triggers")]
+
+    async def debug(
+        self,
+        *,
+        kinds: Sequence[DebugRunKind] | None = None,
+        pause_on_throw: bool | None = None,
+        on_event: Callable[[DebugEvent], object] | None = None,
+        on_ended: Callable[[MppError], object] | None = None,
+    ) -> AsyncDebugSession:
+        return await self._debug(kinds, pause_on_throw, async_debug_callbacks(on_event, on_ended))
+
+    async def _debug(
+        self, kinds: Sequence[DebugRunKind] | None, pause_on_throw: bool | None, callbacks: DebugCallbacks
+    ) -> AsyncDebugSession:
+        debuggers = self._context.debuggers
+        if debuggers is None:
+            raise MppError("debug sessions are not available here")
+        return await debuggers.attach(self._name, kinds, pause_on_throw, callbacks)

@@ -33,4 +33,29 @@ public sealed class FrameRouterTests
     [Fact]
     public void EverythingElseIsAResponse() =>
         Assert.Equal(Route.Response, FrameRouter.Of(new JsonObject { ["type"] = "SAVE", ["isUpdate"] = true }, false));
+
+    [Fact]
+    public void ADebugEventIsAPush() =>
+        Assert.Equal(Route.Push, FrameRouter.Of(new JsonObject { ["type"] = "DEBUG_ATTACH", ["isEvent"] = true }, false));
+
+    [Fact]
+    public void ADebugSessionEndIsAPush()
+    {
+        var frame = new JsonObject { ["type"] = "DEBUG_ATTACH", ["status"] = "NOT_FOUND", ["errorCode"] = "410-2" };
+        Assert.Equal(Route.Push, FrameRouter.Of(frame, false));
+        Assert.True(FrameRouter.IsDebugSessionEnd(frame));
+        Assert.False(FrameRouter.IsListenEnd(frame));
+    }
+
+    [Fact]
+    public void TheDebugAttachReplyIsAResponse()
+    {
+        Assert.Equal(Route.Response, FrameRouter.Of(new JsonObject { ["type"] = "DEBUG_ATTACH", ["sessionId"] = "s" }, false));
+        Assert.Equal(Route.Response, FrameRouter.Of(new JsonObject { ["type"] = "DEBUG_ATTACH", ["isEvent"] = false }, false));
+        Assert.Equal(Route.Response, FrameRouter.Of(new JsonObject { ["type"] = "DEBUG_ATTACH", ["errorCode"] = "403-7" }, false));
+    }
+
+    [Fact]
+    public void AnEventFlagOnAnotherTypeIsAResponse() =>
+        Assert.Equal(Route.Response, FrameRouter.Of(new JsonObject { ["type"] = "DEBUG_CONTROL", ["isEvent"] = true }, false));
 }

@@ -330,6 +330,11 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         return sessionClientId != null;
     }
 
+    public boolean holdsTransactionLocks() {
+        final var transaction = sessionClientId == null ? null : clientTracker.getActiveTransaction(sessionClientId);
+        return transaction != null && !transaction.getHeldLocks().isEmpty();
+    }
+
     public boolean transactionBufferedNoWrites() {
         final var transaction = sessionClientId == null ? null : clientTracker.getActiveTransaction(sessionClientId);
         return transaction != null && transaction.getPendingOps().isEmpty() && transaction.getHeldLocks().isEmpty()

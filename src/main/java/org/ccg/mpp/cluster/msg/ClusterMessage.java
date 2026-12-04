@@ -32,6 +32,9 @@ public class ClusterMessage {
     private AdminSnapshotPayload adminSnapshot;
     private FilePayload files;
     private String errorMessage;
+    private DebugSessionDescriptor debugSession;
+    private String debugSessionId;
+    private boolean debugSessionKnown;
 
     public List<TriggerRunRow> getTriggerRuns() {
         return triggerRuns;
@@ -251,5 +254,29 @@ public class ClusterMessage {
 
     public void setFiles(FilePayload files) {
         this.files = files;
+    }
+
+    public DebugSessionDescriptor getDebugSession() {
+        return debugSession;
+    }
+
+    public void setDebugSession(DebugSessionDescriptor debugSession) {
+        this.debugSession = debugSession;
+    }
+
+    public String getDebugSessionId() {
+        return debugSessionId;
+    }
+
+    public void setDebugSessionId(String debugSessionId) {
+        this.debugSessionId = debugSessionId;
+    }
+
+    public boolean isDebugSessionKnown() {
+        return debugSessionKnown;
+    }
+
+    public void setDebugSessionKnown(boolean debugSessionKnown) {
+        this.debugSessionKnown = debugSessionKnown;
     }
 }

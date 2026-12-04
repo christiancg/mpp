@@ -6,6 +6,7 @@ import io.github.christiancg.mpp.client.internal.Backoff;
 import io.github.christiancg.mpp.client.internal.ClientContext;
 import io.github.christiancg.mpp.client.internal.ConnectionFactory;
 import io.github.christiancg.mpp.client.internal.ConnectionPool;
+import io.github.christiancg.mpp.client.internal.DebugConnections;
 import io.github.christiancg.mpp.client.internal.Descriptors;
 import io.github.christiancg.mpp.client.internal.Json;
 import io.github.christiancg.mpp.client.internal.Listens;
@@ -22,6 +23,7 @@ public final class MppClient implements AutoCloseable {
     private final ClientSettings settings;
     private final ConnectionPool pool;
     private final Listens listens;
+    private final DebugConnections debuggers;
     private final ClientContext context;
 
     private MppClient(ClientSettings settings, Backoff backoff) {
@@ -31,9 +33,10 @@ public final class MppClient implements AutoCloseable {
         final var factory = new ConnectionFactory(settings, json, encoder);
         this.pool = new ConnectionPool(factory);
         this.listens = new Listens(factory, encoder, settings.requestTimeout());
+        this.debuggers = new DebugConnections(factory, settings.requestTimeout());
         this.context = new ClientContext(
                 new PooledChannel(pool, settings.retryPolicy(), settings.requestTimeout(), backoff), encoder,
-                new ScriptRequestEncoder(encoder.pipeline()), json, listens, settings.username(),
+                new ScriptRequestEncoder(encoder.pipeline()), json, listens, debuggers, settings.username(),
                 settings.requestTimeout());
     }
 
@@ -105,6 +108,7 @@ public final class MppClient implements AutoCloseable {
 
     @Override
     public void close() {
+        debuggers.close();
         listens.close();
         pool.close();
     }

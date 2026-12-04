@@ -46,7 +46,7 @@ public record ModuleLifecycle(Interpreter interp) {
             return JsUndefined.getInstance();
         });
         markContractPromiseHandled(result);
-        interp.eventLoop.drain(interp.deadlineNanos);
+        interp.eventLoop.drain();
         return new Interpreter.ProgramOutcome(result.last, result.hasReturn, result.returnValue, result.exportDefault,
                 result.namedExports);
     }
@@ -149,7 +149,7 @@ public record ModuleLifecycle(Interpreter interp) {
             }
             return JsUndefined.getInstance();
         });
-        interp.eventLoop.drainUntil(coroutine::isDone, interp.deadlineNanos);
+        interp.eventLoop.drainUntil(coroutine::isDone);
         if (evaluation.failure != null) {
             throw evaluation.failure;
         }

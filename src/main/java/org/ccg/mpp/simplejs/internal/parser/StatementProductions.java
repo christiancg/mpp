@@ -2,6 +2,7 @@ package org.ccg.mpp.simplejs.internal.parser;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.IntConsumer;
 import org.ccg.mpp.simplejs.elements.JsBaseElement;
 import org.ccg.mpp.simplejs.elements.JsBaseElement.JsType;
 import org.ccg.mpp.simplejs.elements.JsKeyword;
@@ -13,6 +14,7 @@ import org.ccg.mpp.simplejs.nodes.BlockStatement;
 import org.ccg.mpp.simplejs.nodes.BreakStatement;
 import org.ccg.mpp.simplejs.nodes.CatchClause;
 import org.ccg.mpp.simplejs.nodes.ContinueStatement;
+import org.ccg.mpp.simplejs.nodes.DebuggerStatement;
 import org.ccg.mpp.simplejs.nodes.EmptyStatement;
 import org.ccg.mpp.simplejs.nodes.Expression;
 import org.ccg.mpp.simplejs.nodes.ExpressionStatement;
@@ -43,10 +45,15 @@ abstract class StatementProductions extends LoopProductions {
         }
     }
 
+    protected IntConsumer statementLineSink;
+
     private Statement positioned(SourcePosition position) {
         final var statement = parseStatementBody();
         if (statement.getPosition() == null) {
             statement.setPosition(position);
+        }
+        if (statementLineSink != null && statement.getPosition() != null) {
+            statementLineSink.accept(statement.getPosition().line());
         }
         return statement;
     }
@@ -127,7 +134,7 @@ abstract class StatementProductions extends LoopProductions {
         if (isContextualKeyword("debugger")) {
             advance();
             consumeSemicolon();
-            return new EmptyStatement();
+            return new DebuggerStatement();
         }
         if (isUsingDeclarationStart()) {
             return parseUsingDeclaration();

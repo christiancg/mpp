@@ -39,9 +39,10 @@ internal static class ResponseDecoder
         var message = TextOf(frame["message"]) ?? ErrorCode.Of(code)?.Message ?? "request failed";
         var text = code is null ? message : $"{message} ({code})";
         var operation = TextOf(frame["type"]);
-        return (code is "500-33" or "500-34" ? "UNKNOWN" : code?.Split('-')[0]) switch
+        return Category(code) switch
         {
             "UNKNOWN" => new UnknownOutcomeException(text, code, status, operation),
+            "DEBUG_ENDED" => new DebugSessionEndedException(text, code, status, operation),
             "401" => new AuthenticationException(text, code, status, operation),
             "403" => new ForbiddenException(text, code, status, operation),
             "404" => new NotFoundException(text, code, status, operation),
@@ -69,4 +70,11 @@ internal static class ResponseDecoder
 
     public static bool IsEmptyAnswer(Exception error, params string[] codes) =>
         error is NotFoundException notFound && codes.Any(notFound.HasCode);
+
+    private static string? Category(string? code) => code switch
+    {
+        "500-33" or "500-34" => "UNKNOWN",
+        FrameRouter.DebugSessionEndedCode => "DEBUG_ENDED",
+        _ => code?.Split('-')[0],
+    };
 }

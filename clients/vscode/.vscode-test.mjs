@@ -7,7 +7,7 @@ import { defineConfig } from "@vscode/test-cli";
 const jar = resolve(process.env.MPP_JAR ?? join(import.meta.dirname, "..", "..", "target", "mpp.jar"));
 
 export default defineConfig({
-    files: "out/suite.test.cjs",
+    files: "out/*.test.cjs",
     version: process.env.VSCODE_TEST_VERSION ?? "stable",
     workspaceFolder: mkdtempSync(join(tmpdir(), "mpp-vscode-workspace-")),
     launchArgs: ["--disable-extensions"],

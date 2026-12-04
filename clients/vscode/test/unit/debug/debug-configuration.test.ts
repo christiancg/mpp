@@ -1,0 +1,93 @@
+import { GeoPoint } from "mpp-client";
+import { describe, expect, test } from "vitest";
+import {
+    argumentsOf,
+    attachConfiguration,
+    completeConfiguration,
+    launchConfiguration,
+    type MirrorRef,
+} from "../../../src/core/debug/debug-configuration.js";
+
+const SHOP: MirrorRef = { root: "/work/shop", connection: "local", project: "shop" };
+const BLOG: MirrorRef = { root: "/work/blog", connection: "prod", project: "blog" };
+
+describe("debug configurations", () => {
+    test("attach and launch configurations name the mirror", () => {
+        expect(attachConfiguration(SHOP)).toEqual({
+            type: "mpp",
+            request: "attach",
+            name: "Attach to shop",
+            connection: "local",
+            project: "shop",
+            root: "/work/shop",
+        });
+        expect(launchConfiguration(SHOP, "quote", { n: 1 })).toMatchObject({
+            request: "launch",
+            name: "Debug quote",
+            procedure: "quote",
+            args: { n: 1 },
+        });
+    });
+
+    test("an empty configuration launches the open procedure, or attaches to the open or first mirror", () => {
+        expect(completeConfiguration({}, [SHOP], { mirror: SHOP, procedure: "quote" })).toMatchObject({
+            request: "launch",
+            procedure: "quote",
+            args: {},
+        });
+        expect(completeConfiguration({}, [SHOP, BLOG], { mirror: BLOG, procedure: undefined })).toMatchObject({
+            request: "attach",
+            project: "blog",
+        });
+        expect(completeConfiguration({}, [SHOP], undefined)).toMatchObject({ request: "attach", project: "shop" });
+        expect(completeConfiguration({}, [], undefined)).toMatch(/open a file of an MPP mirror/);
+    });
+
+    test("missing fields are taken from the matching mirror", () => {
+        const byProject = completeConfiguration({ type: "mpp", request: "attach", project: "blog" }, [SHOP, BLOG], {
+            mirror: SHOP,
+            procedure: undefined,
+        });
+        expect(byProject).toMatchObject({ connection: "prod", root: "/work/blog" });
+        const byRoot = completeConfiguration(
+            { type: "mpp", request: "attach", root: "/work/shop" },
+            [SHOP, BLOG],
+            undefined,
+        );
+        expect(byRoot).toMatchObject({ connection: "local", project: "shop" });
+        const byActive = completeConfiguration({ type: "mpp", request: "attach" }, [SHOP, BLOG], {
+            mirror: BLOG,
+            procedure: undefined,
+        });
+        expect(byActive).toMatchObject({ project: "blog" });
+        const single = completeConfiguration({ type: "mpp", request: "attach", connection: "" }, [SHOP], undefined);
+        expect(single).toMatchObject({ connection: "local", project: "shop", root: "/work/shop" });
+        const explicit = completeConfiguration(
+            { type: "mpp", request: "attach", connection: "other", project: "shop" },
+            [SHOP],
+            undefined,
+        );
+        expect(explicit).toEqual({ type: "mpp", request: "attach", connection: "other", project: "shop" });
+    });
+
+    test("a configuration nothing can complete is refused", () => {
+        expect(completeConfiguration({ type: "mpp", request: "attach" }, [SHOP, BLOG], undefined)).toMatch(
+            /needs a connection and a project/,
+        );
+        expect(completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], undefined)).toMatch(
+            /needs the procedure/,
+        );
+        expect(
+            completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], { mirror: SHOP, procedure: "quote" }),
+        ).toMatchObject({ procedure: "quote" });
+    });
+
+    test("arguments are a JSON object, text or not, with custom values decoded", () => {
+        expect(argumentsOf('{"n": 2}')).toEqual({ n: 2 });
+        expect(argumentsOf({ at: "#geo(1,2)" })).toEqual({ at: GeoPoint.of(1, 2) });
+        expect(argumentsOf(undefined)).toEqual({});
+        expect(argumentsOf("[1]")).toBeUndefined();
+        expect(argumentsOf("{")).toBeUndefined();
+        expect(argumentsOf(null)).toBeUndefined();
+    });
+});

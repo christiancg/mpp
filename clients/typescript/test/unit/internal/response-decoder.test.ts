@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
     AuthenticationError,
     ConflictError,
+    DebugSessionEndedError,
     ForbiddenError,
     ListenEndedError,
     MppError,
@@ -26,6 +27,7 @@ describe("raise", () => {
         ["404-11", NotFoundError],
         ["409-16", ConflictError],
         ["410-1", ListenEndedError],
+        ["410-2", DebugSessionEndedError],
         ["503-2", UnavailableError],
         ["500-33", UnknownOutcomeError],
         ["500-34", UnknownOutcomeError],

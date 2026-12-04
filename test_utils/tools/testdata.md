@@ -2105,6 +2105,100 @@ Both operations are admin-only: any non-admin — even a project owner holding a
 gets `403-1`. The counters `running` and `cancelled` in `GET_PROJECT_STATS` report the same numbers per
 node.
 
+Debugging stored procedures
+
+A debug session pauses the runs of a project's procedures at breakpoints, whatever started them. Like the
+cancellation examples above this needs **two connections**: connection D attaches the session and receives
+its event frames, connection A calls the procedure. Every `DEBUG_*` request after the attach goes on
+connection D, since the session belongs to the connection that attached it. First install two procedures
+on connection A:
+
+```json
+{"type": "SAVE_PROCEDURE", "projectName": "test", "name": "dbglib", "script": "export function double(x) {\n    const y = x * 2;\n    return y;\n}\n"}
+```
+
+```json
+{"type": "SAVE_PROCEDURE", "projectName": "test", "name": "dbgmain", "script": "import { double } from \"procedures/dbglib\";\nimport args from \"args\";\nconst start = args.n;\nconst value = double(start);\nreturn value + 1;\n"}
+```
+
+On connection D, attach — the answer carries the `sessionId` the other requests name, and `nodes`
+(`["local"]` on a standalone server)
+
+```json
+{"type": "DEBUG_ATTACH", "projectName": "test"}
+```
+
+Set a breakpoint on line 4 of `dbgmain` (the `double` call). A line with no statement moves to the next one;
+line 99 answers `verified: false`. `sourceHash` is the same value `LIST_PROCEDURES` reports.
+
+```json
+{"type": "DEBUG_SET_BREAKPOINTS", "sessionId": "00000000-0000-0000-0000-000000000000", "procedureName": "dbgmain", "breakpoints": [{"line": 4}, {"line": 99}]}
+```
+
+On connection A, call it (leave it waiting)
+
+```json
+{"type": "CALL_PROCEDURE", "projectName": "test", "procedureName": "dbgmain", "args": {"n": 5}}
+```
+
+Connection D receives an event frame (not a reply: `"isEvent": true`) with `event: "stopped"`, the
+`runId`, `kind: "CALL_PROCEDURE"`, `reason: "breakpoint"`, `module: "procedures/dbgmain"` and `line: 4`.
+Inspect the paused run with that `runId`:
+
+```json
+{"type": "DEBUG_STACK_TRACE", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "startFrame": 0, "levels": 0}
+```
+
+```json
+{"type": "DEBUG_SCOPES", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "frameId": 0}
+```
+
+```json
+{"type": "DEBUG_VARIABLES", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "variablesReference": 1}
+```
+
+```json
+{"type": "DEBUG_EVALUATE", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "frameId": 0, "expression": "start * 10"}
+```
+
+An expression that throws → `400-55`, with `TypeError: …` as the message
+
+```json
+{"type": "DEBUG_EVALUATE", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "frameId": 0, "expression": "null.boom"}
+```
+
+Step into `double`: the answer is `Resumed`, then D receives `continued` and a new `stopped` with
+`reason: "step"` and `module: "procedures/dbglib"`. `DEBUG_SOURCE` shows that module's source.
+
+```json
+{"type": "DEBUG_CONTROL", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "action": "STEP_INTO"}
+```
+
+```json
+{"type": "DEBUG_SOURCE", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "module": "procedures/dbglib"}
+```
+
+Continue: connection A's `CALL_PROCEDURE` answers `11`, and D receives `continued` and `ended`
+(`outcome: "ok"`). Asking about the run now → `409-25`.
+
+```json
+{"type": "DEBUG_CONTROL", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "action": "CONTINUE"}
+```
+
+A `sessionId` this connection did not attach (from connection A, say) → `404-15`
+
+```json
+{"type": "DEBUG_DETACH", "sessionId": "00000000-0000-0000-0000-000000000000"}
+```
+
+`DEBUG_ATTACH` needs script `MANAGE` on the project (`403-1` otherwise). With `scriptDebugEnabled=false`
+every `DEBUG_*` answers `403-7`, and with `scriptDebugMaxSessions=1` a second attach on the node answers
+`503-23` (retryable). Closing connection D, or detaching, resumes every run it paused.
+
+```json
+{"type": "DEBUG_DETACH", "sessionId": "00000000-0000-0000-0000-000000000000"}
+```
+
 Recorded trigger runs: listing and resolving (admin only)
 
 A failed after-trigger is retried up to `triggerMaxAttempts` with a doubling backoff, and then

@@ -7,6 +7,7 @@ import type { ClientContext } from "./internal/client-context.js";
 import { ConnectionFactory, openSocket, type SocketOpener } from "./internal/connection-factory.js";
 import { ConnectionPool } from "./internal/connection-pool.js";
 import { server } from "./internal/descriptors.js";
+import { Debuggers } from "./internal/debuggers.js";
 import { Listens } from "./internal/listens.js";
 import { jitteredBackoff, PooledChannel, type Backoff } from "./internal/request-channel.js";
 import { RequestEncoder } from "./internal/request-encoder.js";
@@ -32,6 +33,7 @@ export class MppClient implements AsyncDisposable {
     readonly settings: ResolvedSettings;
     readonly #pool: ConnectionPool;
     readonly #listens: Listens;
+    readonly #debuggers: Debuggers;
     readonly #context: ClientContext;
 
     private constructor(settings: ResolvedSettings, dependencies: ClientDependencies) {
@@ -40,6 +42,7 @@ export class MppClient implements AsyncDisposable {
         const factory = new ConnectionFactory(settings, encoder, dependencies.opener ?? openSocket);
         this.#pool = new ConnectionPool(factory);
         this.#listens = new Listens(factory, encoder, settings.requestTimeoutMs);
+        this.#debuggers = new Debuggers(factory, settings.requestTimeoutMs);
         this.#context = {
             channel: new PooledChannel(
                 this.#pool,
@@ -50,6 +53,7 @@ export class MppClient implements AsyncDisposable {
             encoder,
             scripts: new ScriptRequestEncoder(encoder),
             listens: this.#listens,
+            debuggers: this.#debuggers,
             username: settings.credentials?.username,
             requestTimeoutMs: settings.requestTimeoutMs,
         };
@@ -127,6 +131,7 @@ export class MppClient implements AsyncDisposable {
     }
 
     async close(): Promise<void> {
+        await this.#debuggers.close();
         await this.#listens.close();
         await this.#pool.close();
     }

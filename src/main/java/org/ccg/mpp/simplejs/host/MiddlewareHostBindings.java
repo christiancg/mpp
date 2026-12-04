@@ -4,6 +4,7 @@ import java.time.ZoneId;
 import java.util.Locale;
 import java.util.function.Consumer;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.simplejs.debug.DebugTarget;
 
 public record MiddlewareHostBindings(ProjectHostBindings delegate,
         MiddlewareDecision decision) implements HostBindings {
@@ -65,5 +66,10 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     @Override
     public MiddlewareDecision middlewareDecision() {
         return decision;
+    }
+
+    @Override
+    public DebugTarget debugTarget() {
+        return delegate.debugTarget();
     }
 }

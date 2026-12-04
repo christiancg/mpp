@@ -314,12 +314,16 @@ tell the assistant this, but it builds what it's asked for. Before an app is rea
 
 ### Operations without a tool
 
-Four operations have no tool:
+Fourteen operations have no tool:
 
 - `AUTHENTICATE`: the session's user is fixed when it starts, so the assistant can't switch identity.
 - `CLOSE_CONNECTION`: the session owns its connection, and closes it when the host stops the server.
 - `LISTEN` and `STOP_LISTEN`: their updates arrive unasked on the connection, which the request-and-reply tools can't
   carry.
+- `DEBUG_ATTACH`, `DEBUG_CONFIGURE`, `DEBUG_SET_BREAKPOINTS`, `DEBUG_CONTROL`, `DEBUG_STACK_TRACE`, `DEBUG_SCOPES`,
+  `DEBUG_VARIABLES`, `DEBUG_EVALUATE`, `DEBUG_SOURCE` and `DEBUG_DETACH`: a debug session lives on the connection that
+  attached it and reports pauses unasked, and stepping through a run is interactive, so it belongs in an editor's
+  debugger, not in one-shot tools.
 
 ## Limits
 

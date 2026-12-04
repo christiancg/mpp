@@ -3,6 +3,7 @@ import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
+import { MppDebugging } from "./vscode/debug-adapter.js";
 import { Feedback } from "./vscode/feedback.js";
 import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
@@ -40,8 +41,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const mirrorCommands = new MirrorCommands(connections, mirrors, feedback, output);
     const run = new RunCommands(connections, mirrors, output, context.workspaceState);
     const scm = new MirrorScm(mirrors, output);
+    const debugging = new MppDebugging(connections, mirrors, context.workspaceState);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
     context.subscriptions.push(
+        ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppServers", tree),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
@@ -97,6 +100,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.openMount": (argument: unknown) => run.openMount(argument),
         "mpp.runScript": (argument: unknown) => run.runScript(argument),
         "mpp.runQuery": (argument: unknown) => run.runQuery(argument),
+        "mpp.debugProcedure": (argument: unknown) => debugging.debugProcedure(argument),
+        "mpp.attachDebugger": (node: Extract<TreeNode, { type: "project" }> | undefined) =>
+            debugging.attachDebugger(node),
         "mpp.showOutput": () => {
             output.channel.show();
         },

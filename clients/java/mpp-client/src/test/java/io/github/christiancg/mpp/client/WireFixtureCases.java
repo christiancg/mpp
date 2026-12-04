@@ -44,6 +44,7 @@ final class WireFixtureCases {
         customTypes(cases);
         WireFixtureAdminCases.add(cases);
         WireFixtureFileCases.add(cases);
+        WireFixtureDebugCases.add(cases);
         return cases;
     }
 

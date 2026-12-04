@@ -14,6 +14,20 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- A debugger for stored procedures. A user with script `MANAGE` attaches a debug session to a project
+  (`DEBUG_ATTACH`) and every run of its procedures pauses at the session's breakpoints, whatever started it:
+  `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. A
+  paused run shows its call stack, scopes and variables (read without running script code), evaluates expressions in
+  any frame, steps over, into and out of calls, and supports conditional breakpoints, hit counts, logpoints,
+  `debugger;` statements and pausing on thrown errors. Sessions span the cluster, a pause doesn't count against the
+  run's timeout, and every pause is bounded (`scriptDebugMaxPauseMs`, `scriptDebugMaxPausedRunsPerSession`). New
+  operations `DEBUG_ATTACH`, `DEBUG_CONFIGURE`, `DEBUG_SET_BREAKPOINTS`, `DEBUG_CONTROL`, `DEBUG_STACK_TRACE`,
+  `DEBUG_SCOPES`, `DEBUG_VARIABLES`, `DEBUG_EVALUATE`, `DEBUG_SOURCE` and `DEBUG_DETACH`, pushed debug event frames,
+  error codes `400-55`, `403-7`, `404-15`, `409-25`, `410-2` and `503-23`, configuration keys `scriptDebugEnabled`,
+  `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession` and `scriptDebugMaxPauseMs`, and metrics
+  `script_debug_sessions`, `script_debug_paused_runs` and `script_debug_pauses_total` (see
+  [docs/simplejs.md](docs/simplejs.md#debugging)). The VS Code extension debugs procedures through an `mpp` debugger,
+  and every client library has a debug API.
 - A VS Code extension, [`clients/vscode`](clients/vscode/README.md), released on its own like the client libraries: it
   browses a server's projects, pulls one into a local mirror folder (procedures, entrypoints, middlewares, static
   mounts, schedules, triggers, schemas, files and chosen documents), pushes saved edits with `ifVersion` so a concurrent

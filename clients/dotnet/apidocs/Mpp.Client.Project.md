@@ -24,6 +24,15 @@ Creates the project.
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @exception Mpp.Client.Errors.ConflictException with code `409-2` when it already exists
 
+## DebugAsync(DebugOptions, CancellationToken)
+Attaches a remote debugger to the project's scripts on a dedicated connection. Runs that reach one of its breakpoints pause and are reported to `DebugOptions.OnEvent` as `DebugStopped`.
+
+@param options the kinds of run to stop and the event callbacks, or null to stop every kind and report nothing
+@param ct cancels the attach
+@returns the session; dispose it to detach
+@exception Mpp.Client.Errors.ForbiddenException with code `403-7` when debugging is disabled on the server, or `403-1` without the script permission
+@exception Mpp.Client.Errors.UnavailableException with code `503-23` when the server holds the maximum number of sessions
+
 ## DropAsync(CancellationToken)
 Drops the project with every collection, index, schema, procedure, trigger and schedule in it.
 

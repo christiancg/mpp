@@ -105,6 +105,9 @@ public class RequestValidator {
             case SAVE_STATIC_MOUNT -> MountRequestValidator.validateSave((SaveStaticMountRequest) request);
             case DELETE_STATIC_MOUNT -> MountRequestValidator.validateDelete((DeleteStaticMountRequest) request);
             case CANCEL_SCRIPT -> ControlRequestValidator.validateCancelScript((CancelScriptRequest) request);
+            case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
+                    DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->
+                DebugRequestValidator.validate(request);
             case LIST_TRIGGER_RUNS -> ControlRequestValidator.validateListTriggerRuns((ListTriggerRunsRequest) request);
             case RESOLVE_TRIGGER_RUN ->
                 ControlRequestValidator.validateResolveTriggerRun((ResolveTriggerRunRequest) request);

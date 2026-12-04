@@ -161,6 +161,11 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
     }
 
     @Override
+    public long deadlineNanos() {
+        return interp.deadlineNanos;
+    }
+
+    @Override
     public int maxArrayLength() {
         return interp.host.limits().maxArrayLength();
     }

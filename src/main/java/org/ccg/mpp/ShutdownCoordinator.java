@@ -25,6 +25,7 @@ import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.ScriptRunHistory;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.admin.PageRowWriteBack;
+import org.ccg.mpp.ops.debug.DebugSessions;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.ops.snapshot.SnapshotSweeper;
 
@@ -54,6 +55,7 @@ public class ShutdownCoordinator {
     private final WriteStallWatchdog writeStallWatchdog = IocContainer.get(WriteStallWatchdog.class);
     private final MetricsServer metricsServer = IocContainer.get(MetricsServer.class);
     private final HttpServer httpServer = IocContainer.get(HttpServer.class);
+    private final DebugSessions debugSessions = IocContainer.get(DebugSessions.class);
 
     private volatile boolean alreadyRun;
 
@@ -76,6 +78,7 @@ public class ShutdownCoordinator {
                 clusterServer.refuseWrites();
             }
         });
+        step("end debug sessions", debugSessions::endAll);
         step("stop background sweeps", () -> {
             memoryManagement.stopSweepThread();
             scriptRunHistory.stopSweep();

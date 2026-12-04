@@ -297,6 +297,10 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `maxConcurrentScripts` | `64` | Client script runs at once on the node, then `503-6` |
 | `maxConcurrentScriptsPerUser` | `32` | Script runs at once per user, triggers, schedules and entrypoints included |
 | `maxConcurrentScriptsPerProject` | `48` | Script runs at once per project. The last slot is kept for owners and admins |
+| `scriptDebugEnabled` | `true` | Allow [debug sessions](simplejs.md#debugging) (`DEBUG_ATTACH`); off answers `403-7` |
+| `scriptDebugMaxSessions` | `16` | Debug sessions attached through a node at once (`503-23` past it); `0` lifts it |
+| `scriptDebugMaxPausedRunsPerSession` | `8` | Runs one debug session keeps paused at once; a further run reaching a breakpoint runs on |
+| `scriptDebugMaxPauseMs` | `600000` | Longest single pause; past it the run is released and runs to its end |
 | `scriptQueueWaitMs` | `250` | How long a run waits for a free slot before `503-6` |
 
 ### Script fetch
@@ -485,6 +489,15 @@ bodies in memory are bounded by `maxConcurrentScripts x httpMaxRequestBytes`, no
 Each open connection holds a file descriptor. `httpMaxConnections=10000` needs a limit above it (`ulimit -n`) plus room
 for the client port and the data files. Docker's default is usually enough, a bare Linux login shell's 1024 is not.
 
+### Debugging
+
+A paused run keeps everything a running one holds: its script slots (so paused runs count against the three
+concurrency keys), a trigger thread for a trigger run, the collection's write lock for a before hook, and the locks of
+an open `db.transaction`. A paused schedule run makes the schedule skip its next occurrence. Each pause is bounded by
+`scriptDebugMaxPauseMs` and each session by `scriptDebugMaxPausedRunsPerSession`, and a session ends with its
+connection, so a forgotten debugger releases everything it paused. `script_debug_paused_runs` above zero for long is a
+debugger left attached to a busy project.
+
 ### Disk
 
 Besides the documents, each collection takes:
@@ -611,6 +624,8 @@ user projects, never one collection.
 | `trigger_queue`, `schedule_queue` | gauge | | Trigger and schedule runs waiting |
 | `schedules_total` | counter | `outcome` (`fired`, `failed`, `skipped`, `dropped`) | Scheduled runs |
 | `scripts_running`, `scripts_rejected_total` | gauge, counter | | Scripts running, and scripts refused for lack of a slot |
+| `script_debug_sessions`, `script_debug_paused_runs` | gauge | | Debug sessions attached through this node, and runs a debugger keeps paused here |
+| `script_debug_pauses_total` | counter | `reason` | Times a debugger paused a run here: `breakpoint`, `step`, `pause`, `debugger`, `exception` |
 | `in_doubt_transactions` | gauge | | Distributed transactions prepared here and not resolved yet |
 | `fsync_total`, `fsync_failures_total` | counter | | Forces to disk, and the ones that failed |
 | `fsync_duration_seconds` | histogram | | Time of one force |

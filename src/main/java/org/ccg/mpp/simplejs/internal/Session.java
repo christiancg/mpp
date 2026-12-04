@@ -27,7 +27,7 @@ public final class Session implements AutoCloseable {
         }
         try {
             final var value = interpreter.callValue(fn, JsUndefined.getInstance(), args);
-            interpreter.eventLoop.drain(interpreter.deadlineNanos);
+            interpreter.eventLoop.drain();
             return value;
         } catch (SimpleJsRuntimeException error) {
             throw interpreter.callStack.stamp(error);
@@ -60,7 +60,7 @@ public final class Session implements AutoCloseable {
         }
         closed = true;
         try {
-            interpreter.eventLoop.drain(interpreter.deadlineNanos);
+            interpreter.eventLoop.drain();
             interpreter.reportUnhandledRejections();
         } catch (RuntimeException | Error ignored) {
         } finally {

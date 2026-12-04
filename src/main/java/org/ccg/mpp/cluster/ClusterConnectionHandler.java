@@ -240,6 +240,7 @@ public class ClusterConnectionHandler implements Runnable {
             case LIST_TX -> ClusterTxMessageHandler.handleListTx();
             case LIST_SCRIPTS -> handleListScripts();
             case CANCEL_SCRIPT -> handleCancelScript(request);
+            case DEBUG_SYNC, DEBUG_EVENT, DEBUG_COMMAND -> DebugPeerHandler.handle(request);
             case LIST_TRIGGER_RUNS -> handleListTriggerRuns(request);
             case RESOLVE_TRIGGER_RUN -> handleResolveTriggerRun(request);
             case ADMIN_SNAPSHOT -> handleAdminSnapshot(request);

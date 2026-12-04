@@ -125,6 +125,10 @@ public final class ModuleEvaluator {
         if (resolved == null) {
             throw new JsThrowException(interp.intrinsics().makeError("Error", "Cannot find module '" + source + "'"));
         }
+        final var stepper = interp.stepper;
+        if (stepper != null) {
+            stepper.recordSource(resolved.displayName(), resolved.source());
+        }
         if (resolved.sourceHidden()) {
             return interp.importModule(resolved.moduleId(), resolved.displayName(),
                     () -> parseWithoutSourceText(resolved.source()), coroutine);
@@ -136,6 +140,10 @@ public final class ModuleEvaluator {
     }
 
     private JsValue importText(String moduleId, String source, Coroutine coroutine) {
+        final var stepper = interp.stepper;
+        if (stepper != null) {
+            stepper.recordSource(moduleId, source);
+        }
         return interp.importModule(moduleId, moduleId, () -> parse(source), coroutine);
     }
 

@@ -2,6 +2,7 @@ package org.ccg.mpp.simplejs.host;
 
 import java.util.function.Consumer;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.simplejs.debug.DebugTarget;
 
 public interface HostBindings {
     JsonObject args();
@@ -46,6 +47,10 @@ public interface HostBindings {
     }
 
     default MiddlewareDecision middlewareDecision() {
+        return null;
+    }
+
+    default DebugTarget debugTarget() {
         return null;
     }
 }

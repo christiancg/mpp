@@ -164,6 +164,9 @@ Code `400-53` (`INVALID_STATIC_MOUNT`). The static mount definition is not valid
 ## TooManyStaticMounts
 Code `400-54` (`TOO_MANY_STATIC_MOUNTS`). The project has the maximum number of static mounts.
 
+## DebugEvaluationFailed
+Code `400-55` (`DEBUG_EVALUATION_FAILED`). The expression could not be evaluated.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 
@@ -193,6 +196,9 @@ Code `403-5` (`DEFINITION_OWNED_BY_OTHER_DEFINER`). The trigger, schedule, entry
 
 ## SourceRequiresManage
 Code `403-6` (`SOURCE_REQUIRES_MANAGE`). Procedure source requires script MANAGE.
+
+## DebuggingDisabled
+Code `403-7` (`DEBUGGING_DISABLED`). Script debugging is disabled on this server.
 
 ## UserNotFound
 Code `404-1` (`USER_NOT_FOUND`). User not found.
@@ -232,6 +238,9 @@ Code `404-13` (`SNAPSHOT_NOT_FOUND`). The snapshot does not exist: it was releas
 
 ## FileNotFound
 Code `404-14` (`FILE_NOT_FOUND`). No such file or folder.
+
+## DebugSessionNotFound
+Code `404-15` (`DEBUG_SESSION_NOT_FOUND`). No debug session with this id on this connection.
 
 ## ScriptTimeout
 Code `408-1` (`SCRIPT_TIMEOUT`). Script exceeded its time budget.
@@ -323,8 +332,14 @@ Code `409-23` (`FILE_VERSION_CONFLICT`). The file was changed by someone else.
 ## StaticMountPrefixTaken
 Code `409-24` (`STATIC_MOUNT_PREFIX_TAKEN`). Another static mount of the project already serves this path prefix.
 
+## DebugRunNotPaused
+Code `409-25` (`DEBUG_RUN_NOT_PAUSED`). The run is not paused in this debug session.
+
 ## ListenEnded
 Code `410-1` (`LISTEN_ENDED`). The listen ended.
+
+## DebugSessionEnded
+Code `410-2` (`DEBUG_SESSION_ENDED`). The debug session ended.
 
 ## OutboundBacklog
 Code `413-1` (`OUTBOUND_BACKLOG`). The connection's outbound buffer overflowed.
@@ -538,6 +553,9 @@ Code `503-21` (`TRANSACTION_BUDGET_EXHAUSTED`). The server holds the maximum byt
 
 ## SnapshotLimitReached
 Code `503-22` (`SNAPSHOT_LIMIT_REACHED`). The server holds the maximum number of open snapshots; retry shortly. Safe to retry.
+
+## DebugSessionLimit
+Code `503-23` (`DEBUG_SESSION_LIMIT`). The server holds the maximum number of debug sessions; retry shortly. Safe to retry.
 
 ## Of(string)
 Looks a code up in the catalogue.

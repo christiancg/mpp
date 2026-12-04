@@ -7,6 +7,7 @@ from mpp._async.admin import (
 )
 from mpp._async.client import AsyncMppClient
 from mpp._async.collection import AsyncCollection
+from mpp._async.debug import AsyncDebugSession
 from mpp._async.entrypoints import AsyncEntrypoints
 from mpp._async.files import AsyncProjectFiles
 from mpp._async.indexes import AsyncIndexes
@@ -25,6 +26,7 @@ from mpp._internal.dataclass_mapping import DataclassCodec
 from mpp._sync.admin import Admin, DistributedTransactions, Scripts, TriggerRuns, Users
 from mpp._sync.client import MppClient
 from mpp._sync.collection import Collection
+from mpp._sync.debug import DebugSession
 from mpp._sync.files import ProjectFiles
 from mpp._sync.indexes import Indexes, Schema, Triggers
 from mpp._sync.mounts import StaticMounts
@@ -48,12 +50,33 @@ from mpp.admin_types import (
     UserInfo,
     collection_key,
 )
+from mpp.debug_types import (
+    Breakpoint,
+    BreakpointsSet,
+    DebugAction,
+    DebugContinued,
+    DebugEvaluation,
+    DebugEvent,
+    DebugOutput,
+    DebugReleased,
+    DebugRunEnded,
+    DebugRunKind,
+    DebugScope,
+    DebugSource,
+    DebugStopped,
+    DebugVariable,
+    PlacedBreakpoint,
+    StackFrame,
+    StackTrace,
+    VariablesFilter,
+)
 from mpp.document import AsVector, Document, DocumentCodec, Value
 from mpp.error_codes import ERROR_CODES, ErrorCode, ErrorCodeDetails
 from mpp.errors import (
     AuthenticationError,
     ConflictError,
     ConnectionLostError,
+    DebugSessionEndedError,
     FileChangedError,
     ForbiddenError,
     ListenEndedError,
@@ -168,6 +191,7 @@ __all__ = [
     "AsVector",
     "AsyncAdmin",
     "AsyncCollection",
+    "AsyncDebugSession",
     "AsyncDistributedTransactions",
     "AsyncEntrypoints",
     "AsyncIndexes",
@@ -188,6 +212,8 @@ __all__ = [
     "AsyncTriggers",
     "AsyncUsers",
     "AuthenticationError",
+    "Breakpoint",
+    "BreakpointsSet",
     "BulkSaveResult",
     "CastOperation",
     "CastType",
@@ -201,6 +227,20 @@ __all__ = [
     "CustomType",
     "DataPermission",
     "DataclassCodec",
+    "DebugAction",
+    "DebugContinued",
+    "DebugEvaluation",
+    "DebugEvent",
+    "DebugOutput",
+    "DebugReleased",
+    "DebugRunEnded",
+    "DebugRunKind",
+    "DebugScope",
+    "DebugSession",
+    "DebugSessionEndedError",
+    "DebugSource",
+    "DebugStopped",
+    "DebugVariable",
     "DirectoryCreated",
     "DirectoryUploadResult",
     "DistanceFilter",
@@ -261,6 +301,7 @@ __all__ = [
     "Order",
     "Permissions",
     "PipelineStep",
+    "PlacedBreakpoint",
     "PoolExhaustedError",
     "ProcedureDefinition",
     "ProcedureInfo",
@@ -286,6 +327,8 @@ __all__ = [
     "ServerAddress",
     "ServerClosedConnectionError",
     "ServerInfo",
+    "StackFrame",
+    "StackTrace",
     "StaticMountDefinition",
     "StaticMountInfo",
     "StaticMountSaved",
@@ -314,6 +357,7 @@ __all__ = [
     "UserInfo",
     "Users",
     "Value",
+    "VariablesFilter",
     "Vector",
     "WithinFilter",
     "and_",

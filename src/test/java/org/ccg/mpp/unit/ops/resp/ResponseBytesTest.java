@@ -14,6 +14,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 import org.ccg.mpp.analyze.AnalyzeResult;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.OutboundQueue;
@@ -109,6 +110,10 @@ public class ResponseBytesTest {
     }
 
     private static List<OperationResponse> fixture() {
+        return Stream.concat(coreResponses().stream(), DebugResponseSamples.all().stream()).toList();
+    }
+
+    private static List<OperationResponse> coreResponses() {
         final var doc = document("doc-1");
         final var rows = List.of(doc, document("doc-2"), new JsonObject());
         final var logs = List.of("log 界", "😀");

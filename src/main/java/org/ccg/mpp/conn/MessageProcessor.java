@@ -27,7 +27,6 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ex.InvalidCommandException;
 import org.ccg.mpp.ex.RequestTooLargeException;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationProcessor;
@@ -38,7 +37,7 @@ import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.ServerInfoRequest;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
-import org.ccg.mpp.ops.resp.ListenResponse;
+import org.ccg.mpp.ops.resp.DeliveryTracked;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 
@@ -51,7 +50,7 @@ public class MessageProcessor implements Runnable {
     private final InFlightRequests inFlightRequests = IocContainer.get(InFlightRequests.class);
     private final RequestMetrics requestMetrics = IocContainer.get(RequestMetrics.class);
     private final BackgroundBacklogGate backlogGate = IocContainer.get(BackgroundBacklogGate.class);
-    private final ListenManager listenManager = IocContainer.get(ListenManager.class);
+    private final ClientSubscriptions subscriptions = IocContainer.get(ClientSubscriptions.class);
     private final SnapshotRegistry snapshotRegistry = IocContainer.get(SnapshotRegistry.class);
     private final Cache cache = IocContainer.get(Cache.class);
     private final ClusterRouter clusterRouter = IocContainer.get(ClusterRouter.class);
@@ -138,7 +137,7 @@ public class MessageProcessor implements Runnable {
 
     private void depart() {
         try {
-            listenManager.unregisterAllForClient(clientId);
+            subscriptions.endAllFor(clientId);
             snapshotRegistry.releaseAllOf(clientId);
         } finally {
             clientTracker.releaseSocketSlot(clientId);
@@ -175,7 +174,7 @@ public class MessageProcessor implements Runnable {
     }
 
     private void outboundOverflowed() {
-        listenManager.unregisterAllForClient(clientId);
+        subscriptions.endAllFor(clientId);
         logger.warning("Closing the connection from " + remoteAddress() + ": its unread responses exceeded "
                 + ConfigKey.CLIENT_OUTBOUND_QUEUE_MAX_BYTES.key() + " (" + ErrorCode.OUTBOUND_BACKLOG.getCode() + ")");
     }
@@ -341,7 +340,7 @@ public class MessageProcessor implements Runnable {
             write = enqueue(response);
             requestMetrics.record(requestType, response, System.nanoTime() - startedAt);
             if (deliveredListen != null) {
-                listenManager.markDelivered(deliveredListen);
+                subscriptions.markDelivered(deliveredListen);
             }
         } finally {
             inFlightRequests.exit();
@@ -495,6 +494,6 @@ public class MessageProcessor implements Runnable {
                 () -> operationProcessor.processMessage(parsedMessage, clientId));
         return new Handled(ResponseFrames.encode(parsedMessage.getType(), responseObj),
                 responseObj.getType() == OperationType.CLOSE_CONNECTION,
-                responseObj instanceof ListenResponse listen ? listen.deliveredListenId() : null);
+                responseObj instanceof DeliveryTracked tracked ? tracked.deliveredSubscriptionId() : null);
     }
 }

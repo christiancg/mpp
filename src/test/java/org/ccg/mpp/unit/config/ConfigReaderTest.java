@@ -146,6 +146,10 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptQueueWaitMs", "250");
         expectedConfig.put("maxConcurrentScriptsPerUser", "32");
         expectedConfig.put("maxConcurrentScriptsPerProject", "48");
+        expectedConfig.put("scriptDebugEnabled", "true");
+        expectedConfig.put("scriptDebugMaxSessions", "16");
+        expectedConfig.put("scriptDebugMaxPausedRunsPerSession", "8");
+        expectedConfig.put("scriptDebugMaxPauseMs", "600000");
         expectedConfig.put("scriptRunHistoryEnabled", "true");
         expectedConfig.put("scriptRunHistoryKinds", "CALL_PROCEDURE,TRIGGER,SCHEDULE");
         expectedConfig.put("scriptRunHistoryRetentionMs", "604800000");

@@ -70,6 +70,16 @@ public sealed class Operation
     public static readonly Operation MakeDirectory = new("MAKE_DIRECTORY", OperationScope.Project, false, false);
     public static readonly Operation ListScripts = new("LIST_SCRIPTS", OperationScope.None, true, false);
     public static readonly Operation CancelScript = new("CANCEL_SCRIPT", OperationScope.None, true, false);
+    public static readonly Operation DebugAttach = new("DEBUG_ATTACH", OperationScope.Project, false, false);
+    public static readonly Operation DebugConfigure = new("DEBUG_CONFIGURE", OperationScope.None, false, false);
+    public static readonly Operation DebugSetBreakpoints = new("DEBUG_SET_BREAKPOINTS", OperationScope.None, false, false);
+    public static readonly Operation DebugControl = new("DEBUG_CONTROL", OperationScope.None, false, false);
+    public static readonly Operation DebugStackTrace = new("DEBUG_STACK_TRACE", OperationScope.None, false, false);
+    public static readonly Operation DebugScopes = new("DEBUG_SCOPES", OperationScope.None, false, false);
+    public static readonly Operation DebugVariables = new("DEBUG_VARIABLES", OperationScope.None, false, false);
+    public static readonly Operation DebugEvaluate = new("DEBUG_EVALUATE", OperationScope.None, false, false);
+    public static readonly Operation DebugSource = new("DEBUG_SOURCE", OperationScope.None, false, false);
+    public static readonly Operation DebugDetach = new("DEBUG_DETACH", OperationScope.None, false, false);
     public static readonly Operation TestTrigger = new("TEST_TRIGGER", OperationScope.Collection, false, false);
     public static readonly Operation ListTriggerRuns = new("LIST_TRIGGER_RUNS", OperationScope.None, true, false);
     public static readonly Operation ResolveTriggerRun = new("RESOLVE_TRIGGER_RUN", OperationScope.None, true, false);

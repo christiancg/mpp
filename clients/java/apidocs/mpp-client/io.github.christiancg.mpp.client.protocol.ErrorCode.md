@@ -217,6 +217,10 @@ unavailable) and the number is sequential.
 
 `400-54`: The project has the maximum number of static mounts.
 
+## DEBUG_EVALUATION_FAILED
+
+`400-55`: The expression could not be evaluated.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.
@@ -256,6 +260,10 @@ unavailable) and the number is sequential.
 ## SOURCE_REQUIRES_MANAGE
 
 `403-6`: Procedure source requires script MANAGE.
+
+## DEBUGGING_DISABLED
+
+`403-7`: Script debugging is disabled on this server.
 
 ## USER_NOT_FOUND
 
@@ -308,6 +316,10 @@ unavailable) and the number is sequential.
 ## FILE_NOT_FOUND
 
 `404-14`: No such file or folder.
+
+## DEBUG_SESSION_NOT_FOUND
+
+`404-15`: No debug session with this id on this connection.
 
 ## SCRIPT_TIMEOUT
 
@@ -429,9 +441,17 @@ unavailable) and the number is sequential.
 
 `409-24`: Another static mount of the project already serves this path prefix.
 
+## DEBUG_RUN_NOT_PAUSED
+
+`409-25`: The run is not paused in this debug session.
+
 ## LISTEN_ENDED
 
 `410-1`: The listen ended.
+
+## DEBUG_SESSION_ENDED
+
+`410-2`: The debug session ended.
 
 ## OUTBOUND_BACKLOG
 
@@ -716,6 +736,10 @@ unavailable) and the number is sequential.
 ## SNAPSHOT_LIMIT_REACHED
 
 `503-22`: The server holds the maximum number of open snapshots; retry shortly. Retryable.
+
+## DEBUG_SESSION_LIMIT
+
+`503-23`: The server holds the maximum number of debug sessions; retry shortly. Retryable.
 
 ## code()
 

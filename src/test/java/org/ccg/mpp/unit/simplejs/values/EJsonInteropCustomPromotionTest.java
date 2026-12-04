@@ -10,6 +10,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Objects;
 import org.ccg.mpp.ejson.EJson;
+import org.ccg.mpp.ejson.custom_types.CustomTypeFactory;
 import org.ccg.mpp.ejson.custom_types.JsonDateTime;
 import org.ccg.mpp.ejson.custom_types.JsonGeo;
 import org.ccg.mpp.ejson.custom_types.JsonTime;
@@ -29,11 +30,20 @@ import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsVector;
 import org.ccg.mpp.utils.GeoPoint;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 public class EJsonInteropCustomPromotionTest {
+    @BeforeAll
+    public static void registerTheBuiltInTypes() {
+        CustomTypeFactory.registerCustomType(JsonTime.class);
+        CustomTypeFactory.registerCustomType(JsonDateTime.class);
+        CustomTypeFactory.registerCustomType(JsonGeo.class);
+        CustomTypeFactory.registerCustomType(JsonVector.class);
+    }
+
     private static JsonBaseElement hostValueOf(String source) {
         return EJsonInterop.toHostEjson(new JsString(source));
     }

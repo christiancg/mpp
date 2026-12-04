@@ -107,9 +107,17 @@ final class EvalDispatch {
 
     Completion evalStatement(Statement statement, Environment env) {
         interpreter.callStack.setPosition(statement.getPosition());
+        final var stepper = interpreter.stepper;
+        if (stepper != null) {
+            stepper.beforeStatement(statement, env);
+        }
         try {
             return dispatchStatement(statement, env);
         } catch (SimpleJsRuntimeException error) {
+            final var current = interpreter.stepper;
+            if (current != null) {
+                current.onThrow(error);
+            }
             throw interpreter.callStack.stamp(error);
         }
     }
@@ -118,6 +126,13 @@ final class EvalDispatch {
         return switch (statement.getType()) {
             case BLOCK_STATEMENT -> interpreter.statements.evalBlock((BlockStatement) statement, env);
             case EMPTY_STATEMENT, FUNCTION_DECLARATION, EXPORT_ALL_DECLARATION -> Completion.empty();
+            case DEBUGGER_STATEMENT -> {
+                final var stepper = interpreter.stepper;
+                if (stepper != null) {
+                    stepper.debuggerStatement();
+                }
+                yield Completion.empty();
+            }
             case EXPRESSION_STATEMENT ->
                 Completion.normal(eval(((ExpressionStatement) statement).getExpression(), env));
             case VARIABLE_DECLARATION -> interpreter.evalVariableDeclaration((VariableDeclaration) statement, env);

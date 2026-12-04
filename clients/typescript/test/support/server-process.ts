@@ -90,6 +90,10 @@ export class ServerProcess {
         return readFileSync(join(this.workDir, "server.out"), "utf8");
     }
 
+    kill(): void {
+        this.#process.kill("SIGKILL");
+    }
+
     async stop(): Promise<void> {
         if (!this.#exited) {
             const exited = new Promise((resolveExit) => this.#process.once("exit", resolveExit));

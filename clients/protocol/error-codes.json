@@ -54,6 +54,7 @@
     {"code":"400-52","name":"FILE_CONTENT_INVALID","status":"ERROR","message":"The file content or its encoding is not valid","retryable":false},
     {"code":"400-53","name":"INVALID_STATIC_MOUNT","status":"ERROR","message":"The static mount definition is not valid","retryable":false},
     {"code":"400-54","name":"TOO_MANY_STATIC_MOUNTS","status":"ERROR","message":"The project has the maximum number of static mounts","retryable":false},
+    {"code":"400-55","name":"DEBUG_EVALUATION_FAILED","status":"ERROR","message":"The expression could not be evaluated","retryable":false},
     {"code":"401-1","name":"MUST_AUTHENTICATE_FIRST","status":"UNAUTHENTICATED","message":"Must authenticate first","retryable":false},
     {"code":"401-2","name":"USER_NO_LONGER_EXISTS","status":"UNAUTHENTICATED","message":"User no longer exists","retryable":false},
     {"code":"401-3","name":"WRONG_CREDENTIALS","status":"ERROR","message":"The user doesn't exist or the wrong credentials have been provided","retryable":false},
@@ -64,6 +65,7 @@
     {"code":"403-4","name":"PROCEDURE_BOUND_BY_OTHER_DEFINER","status":"FORBIDDEN","message":"Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user","retryable":false},
     {"code":"403-5","name":"DEFINITION_OWNED_BY_OTHER_DEFINER","status":"FORBIDDEN","message":"The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it","retryable":false},
     {"code":"403-6","name":"SOURCE_REQUIRES_MANAGE","status":"FORBIDDEN","message":"Procedure source requires script MANAGE","retryable":false},
+    {"code":"403-7","name":"DEBUGGING_DISABLED","status":"FORBIDDEN","message":"Script debugging is disabled on this server","retryable":false},
     {"code":"404-1","name":"USER_NOT_FOUND","status":"NOT_FOUND","message":"User not found","retryable":false},
     {"code":"404-2","name":"ENTRY_NOT_FOUND","status":"NOT_FOUND","message":"Entry not found","retryable":false},
     {"code":"404-3","name":"NO_RESULTS","status":"NOT_FOUND","message":"No results","retryable":false},
@@ -77,6 +79,7 @@
     {"code":"404-12","name":"SCHEMA_NOT_FOUND","status":"NOT_FOUND","message":"The collection has no schema","retryable":false},
     {"code":"404-13","name":"SNAPSHOT_NOT_FOUND","status":"NOT_FOUND","message":"The snapshot does not exist: it was released or expired, or it belongs to another connection","retryable":false},
     {"code":"404-14","name":"FILE_NOT_FOUND","status":"NOT_FOUND","message":"No such file or folder","retryable":false},
+    {"code":"404-15","name":"DEBUG_SESSION_NOT_FOUND","status":"NOT_FOUND","message":"No debug session with this id on this connection","retryable":false},
     {"code":"408-1","name":"SCRIPT_TIMEOUT","status":"ERROR","message":"Script exceeded its time budget","retryable":false},
     {"code":"408-2","name":"SCRIPT_CANCELLED","status":"ERROR","message":"Script was cancelled","retryable":false},
     {"code":"408-3","name":"FAULT_NOT_REACHED","status":"ERROR","message":"The armed fault point was not reached in time","retryable":false},
@@ -107,7 +110,9 @@
     {"code":"409-22","name":"DIRECTORY_NOT_EMPTY","status":"ERROR","message":"The folder is not empty","retryable":false},
     {"code":"409-23","name":"FILE_VERSION_CONFLICT","status":"ERROR","message":"The file was changed by someone else","retryable":false},
     {"code":"409-24","name":"STATIC_MOUNT_PREFIX_TAKEN","status":"ERROR","message":"Another static mount of the project already serves this path prefix","retryable":false},
+    {"code":"409-25","name":"DEBUG_RUN_NOT_PAUSED","status":"ERROR","message":"The run is not paused in this debug session","retryable":false},
     {"code":"410-1","name":"LISTEN_ENDED","status":"NOT_FOUND","message":"The listen ended","retryable":false},
+    {"code":"410-2","name":"DEBUG_SESSION_ENDED","status":"NOT_FOUND","message":"The debug session ended","retryable":false},
     {"code":"413-1","name":"OUTBOUND_BACKLOG","status":"ERROR","message":"The connection's outbound buffer overflowed","retryable":false},
     {"code":"413-2","name":"FILE_TOO_LARGE","status":"ERROR","message":"The file would exceed the maximum file size","retryable":false},
     {"code":"413-3","name":"FILE_QUOTA_EXCEEDED","status":"ERROR","message":"The project's files would exceed their quota","retryable":false},
@@ -178,6 +183,7 @@
     {"code":"503-19","name":"WRITES_NOT_APPLIED","status":"ERROR","message":"The collection holds logged writes that could not be applied yet, so it cannot be read consistently; retry shortly","retryable":true},
     {"code":"503-20","name":"AGGREGATE_BUDGET_EXHAUSTED","status":"ERROR","message":"The server holds the maximum bytes of running aggregations; retry shortly","retryable":true},
     {"code":"503-21","name":"TRANSACTION_BUDGET_EXHAUSTED","status":"ERROR","message":"The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly","retryable":true},
-    {"code":"503-22","name":"SNAPSHOT_LIMIT_REACHED","status":"ERROR","message":"The server holds the maximum number of open snapshots; retry shortly","retryable":true}
+    {"code":"503-22","name":"SNAPSHOT_LIMIT_REACHED","status":"ERROR","message":"The server holds the maximum number of open snapshots; retry shortly","retryable":true},
+    {"code":"503-23","name":"DEBUG_SESSION_LIMIT","status":"ERROR","message":"The server holds the maximum number of debug sessions; retry shortly","retryable":true}
   ]
 }

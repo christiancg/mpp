@@ -3,6 +3,7 @@ package io.github.christiancg.mpp.client.internal;
 import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.error.AuthenticationException;
 import io.github.christiancg.mpp.client.error.ConflictException;
+import io.github.christiancg.mpp.client.error.DebugSessionEndedException;
 import io.github.christiancg.mpp.client.error.ForbiddenException;
 import io.github.christiancg.mpp.client.error.ListenEndedException;
 import io.github.christiancg.mpp.client.error.MppException;
@@ -44,6 +45,9 @@ public final class ResponseDecoder {
         final var range = code == null || code.length() < 3 ? "" : code.substring(0, 3);
         if (code != null && UNKNOWN_OUTCOME.contains(code)) {
             return new UnknownOutcomeException(text, code, status);
+        }
+        if (ErrorCode.DEBUG_SESSION_ENDED.code().equals(code)) {
+            return new DebugSessionEndedException(text, code, status);
         }
         return switch (range) {
             case "401" -> new AuthenticationException(text, code, status);

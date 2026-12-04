@@ -72,6 +72,15 @@ Runs a SimpleJS script against the project.
 
 @returns the project's static mounts, which serve its files over HTTP
 
+## debug
+
+Attaches a debugger to the project on a connection of its own.
+
+@param options the run kinds to stop, `pauseOnThrow`, and the `onEvent` and `onEnded` handlers
+@returns the attached session
+@throws ForbiddenError (`403-7`) when debugging is disabled on the server
+@throws UnavailableError (`503-23`) when the server holds the maximum number of sessions
+
 ## listTriggers
 
 @returns every trigger on every collection of the project

@@ -7,7 +7,7 @@ import org.ccg.mpp.ejson.internal.JsonSizeEstimator;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
-public class ListenResponse extends OperationResponse {
+public class ListenResponse extends OperationResponse implements DeliveryTracked {
     public String listenId;
     public List<JsonObject> results;
     public String resultHash;
@@ -55,6 +55,11 @@ public class ListenResponse extends OperationResponse {
 
     public UUID deliveredListenId() {
         return isUpdate || listenId == null ? null : UUID.fromString(listenId);
+    }
+
+    @Override
+    public UUID deliveredSubscriptionId() {
+        return deliveredListenId();
     }
 
     @Override

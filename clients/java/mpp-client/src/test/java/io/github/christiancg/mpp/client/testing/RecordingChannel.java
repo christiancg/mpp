@@ -33,4 +33,13 @@ public final class RecordingChannel implements RequestChannel {
         }
         return requests.get(requests.size() - 1);
     }
+
+    public ObjectNode lastOfType(String type) {
+        for (int index = requests.size() - 1; index >= 0; index--) {
+            if (type.equals(requests.get(index).path("type").asString())) {
+                return requests.get(index);
+            }
+        }
+        throw new AssertionError("no " + type + " request was sent");
+    }
 }

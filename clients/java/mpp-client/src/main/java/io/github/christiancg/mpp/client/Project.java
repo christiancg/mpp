@@ -1,5 +1,8 @@
 package io.github.christiancg.mpp.client;
 
+import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugOptions;
+import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.files.ProjectFiles;
 import io.github.christiancg.mpp.client.files.StaticMounts;
 import io.github.christiancg.mpp.client.internal.ClientContext;
@@ -16,6 +19,7 @@ import io.github.christiancg.mpp.client.scripting.Procedures;
 import io.github.christiancg.mpp.client.scripting.Schedules;
 import io.github.christiancg.mpp.client.scripting.TriggerInfo;
 import java.util.List;
+import java.util.Objects;
 import tools.jackson.databind.node.ObjectNode;
 
 public final class Project {
@@ -95,6 +99,15 @@ public final class Project {
 
     public StaticMounts mounts() {
         return new StaticMounts(context, name);
+    }
+
+    public DebugSession debug(DebugListener listener) {
+        return debug(DebugOptions.defaults(), listener);
+    }
+
+    public DebugSession debug(DebugOptions options, DebugListener listener) {
+        return context.debuggers().attach(name, Objects.requireNonNull(options, "options"),
+                Objects.requireNonNull(listener, "listener"));
     }
 
     public List<TriggerInfo> listTriggers() {

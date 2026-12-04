@@ -639,7 +639,8 @@ A script sees the cluster the way a client does. Each `db` call is routed to the
 `db.transaction` can span owners through the same two-phase commit the wire protocol uses. The owner checks the user's
 permissions against its own copy, so a grant made a moment before the run can still answer `403-1` once.
 
-Where the run itself executes is chosen by script load and locality (`scriptRoutingEnabled`, on by default). If the
+A [debug session](#debugging) pauses a run on whichever node it executes. Where the run itself executes is chosen by
+script load and locality (`scriptRoutingEnabled`, on by default). If the
 chosen node never reports back, `RUN_SCRIPT` answers `503-7` and does not run it again, because it may already have run
 there. A before hook runs on the collection's owner. More in [clustering.md](clustering.md#scripts).
 
@@ -673,6 +674,92 @@ A running script can be listed with [`LIST_SCRIPTS`](protocol.md#list_scripts-ad
 [`CANCEL_SCRIPT`](protocol.md#cancel_script-admin-only). Cancelling is checked at the same points as the other limits,
 so a run blocked in a `db` call stops when that call returns. It answers `408-2`.
 
+## Debugging
+
+A debugger can pause any stored procedure while it runs, step through it and look at its variables, whatever started
+the run: `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule, or another
+procedure importing it. The VS Code extension does this through its `mpp` debugger (see
+[its README](../clients/vscode/README.md#debugging)), and every client has a debug API. The wire operations are in
+[protocol.md](protocol.md#debugging-stored-procedures).
+
+### Attaching
+
+A debug session is attached to one project by a user with script `MANAGE` on it. While it is attached, a run of that
+project pauses at its breakpoints if the session may see it:
+
+- an admin or an owner of the project sees every run;
+- any other user sees the runs that run as them: their own calls, and the triggers, schedules, entrypoints and
+  middlewares they defined (a before hook runs as the user who wrote).
+
+Anything else would let a `MANAGE` user read another user's `args` (an HTTP request's headers, a document being
+written) or evaluate `db` calls with a definer's authority. A run the session may not see just runs.
+
+A breakpoint names a procedure and a line, so it pauses the procedure however it was reached, imported ones included.
+Each line moves to the first statement at or after it. A `debugger;` statement pauses too, with no breakpoint set,
+including in an ad-hoc `RUN_SCRIPT` (whose own lines can't hold breakpoints, since it has no name).
+
+Breakpoints take a `condition` (pause only when the expression is truthy; one that throws pauses and reports the error),
+a hit count (`3` means from the third hit on, `== 3` only the third, `% 2` every other one) and a log message: a
+logpoint never pauses and prints its text, with each `{expression}` replaced by its value. A session can also pause on
+every thrown error, caught or not, at the statement that threw it.
+
+A session attached while a run is already going (a schedule stuck in a loop) takes that run over within a few
+instructions, so it can be paused.
+
+### What a pause shows
+
+- The call stack of the paused run, innermost first, with each frame's procedure and line. Frames of an async function
+  show the function's own callers up to its first `await`, like an error's stack.
+- Each frame's scopes: `Block`, `Local` (with `this`), `Closure` and `Module`. A `let` or `const` not reached yet shows
+  as `<uninitialized>`, and the built-in globals are left out.
+- Values without running any of your code: a getter shows as `get` and isn't called, a proxy shows its target and
+  handler without a trap firing, strings are cut at 1,024 characters, and arrays, maps and sets list their elements
+  500 at a time.
+- The source each frame runs, as that run compiled it, so a procedure saved again while a run is paused still shows
+  the lines it is paused on.
+
+Evaluating an expression (a watch, a hover, the debug console) runs it in the selected frame, on the paused run, with
+its authority. It is real code: `x = 5` changes `x`, a `db.save` writes, and the instructions count against the run's
+budget, so a run that exhausts it while you evaluate ends. Breakpoints don't fire inside an evaluation. `await` and
+`yield` are refused.
+
+### Stepping
+
+`Step over` stops at the next line of the same function, `step into` at the next line anywhere (inside the function
+being called), `step out` at the next line of the caller. Stepping over an `await` stops on the next line of the same
+async function once it resumes, and other code may run in between. Stepping works by line: several statements on one
+line are one step, and a breakpoint on a line pauses once each time execution reaches it. `Release` continues and never
+pauses that run again.
+
+### What a pause costs
+
+The run's deadline (`scriptTimeoutMs`, `triggerTimeoutMs`, `scheduleTimeoutMs`, an entrypoint's or a before hook's
+timeout) stops while it is paused, so a pause doesn't time the run out. Everything else a running script holds stays
+held while it is paused:
+
+- its script slots, so paused runs count against `maxConcurrentScripts*`;
+- a before hook's collection write lock and an open `db.transaction`'s locks, so other writers to those collections
+  wait (the `stopped` event's `holdsLocks` is true for a before hook, and for any other run while its transaction holds
+  locks);
+- a trigger thread, for an after trigger;
+- for a schedule, its next occurrence, which is skipped while the run is still going.
+
+Whoever is waiting for the run keeps waiting too: the client that sent `CALL_PROCEDURE` (its own request timeout
+applies) and the HTTP caller of an entrypoint (its timeout too).
+
+So every pause is bounded. One pause lasts at most `scriptDebugMaxPauseMs` (10 minutes), after which the run is released
+and runs to its end. A session keeps at most `scriptDebugMaxPausedRunsPerSession` runs paused at once (8), and any
+other run reaching a breakpoint just runs on, so a breakpoint on a busy entrypoint pauses a few requests, not all of
+them. A paused run resumes when its session detaches, when the debugger's connection closes, when the server shuts
+down, and, in a cluster, when the debugger's node stops renewing the session. `CANCEL_SCRIPT` stops a paused run like
+any other.
+
+### Under clustering
+
+A session attached through one node pauses runs on every node. The pause, the stack, the variables and the stepping
+are relayed between the node the run is on and the one the debugger is connected to. More in
+[clustering.md](clustering.md#debug-sessions).
+
 ## Value types
 
 The project's custom types come into a script as real values, so a geo or vector field can be read, changed and
@@ -699,6 +786,7 @@ such as `'#geo(1,2)'`, becomes that type when it is saved, exactly as if it came
 Every limit comes from the server's configuration, never from the request.
 
 The instruction budget, the timeout, the call depth and cancellation are checked at loop iterations and function calls.
+Time a run spends paused in a [debugger](#debugging) doesn't count against its timeout.
 Native work counts too: a built-in that walks a big array, a regular expression that backtracks, a large string search
 are all charged against the same budget and deadline. Going past one of them stops the run with `400-11`, `408-1` or
 `408-2`, and a script can't catch it: `try`/`catch` doesn't see it and `finally` blocks don't run, so a script can't
@@ -757,6 +845,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
 | `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
+| Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |
 | Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |
 | Locale | `scriptTimeZone`, `scriptLocale` |
 | Triggers | `triggerThreads`, `triggerQueueSize`, `triggerQueueMaxBytes`, `triggerMaxPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `triggerDeadLetterMaxRuns` |

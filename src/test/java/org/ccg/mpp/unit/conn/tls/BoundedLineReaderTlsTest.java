@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import java.net.InetAddress;
 import java.net.Socket;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
@@ -34,7 +35,8 @@ public class BoundedLineReaderTlsTest {
         final var config = mock(Configuration.class);
         when(config.getTlsKeystorePath()).thenReturn(keystorePath.toString());
         when(config.getTlsKeystorePassword()).thenReturn("change_it");
-        return (SSLServerSocket) TlsContextFactory.createServerSocketFactory(config).createServerSocket(0);
+        return (SSLServerSocket) TlsContextFactory.createServerSocketFactory(config).createServerSocket(0, 50,
+                InetAddress.getLoopbackAddress());
     }
 
     private static SSLSocket trustingClient(int port) throws Exception {
@@ -54,7 +56,7 @@ public class BoundedLineReaderTlsTest {
         };
         final var context = SSLContext.getInstance("TLS");
         context.init(null, new TrustManager[]{trustAll}, null);
-        return (SSLSocket) context.getSocketFactory().createSocket("localhost", port);
+        return (SSLSocket) context.getSocketFactory().createSocket(InetAddress.getLoopbackAddress(), port);
     }
 
     @Test
@@ -91,7 +93,7 @@ public class BoundedLineReaderTlsTest {
     @Test
     public void test_a_handshake_that_never_starts_times_out(@TempDir Path tempDir) throws Exception {
         try (var server = serverSocket(tempDir.resolve("mpp.p12"));
-                var plain = new Socket("localhost", server.getLocalPort());
+                var plain = new Socket(InetAddress.getLoopbackAddress(), server.getLocalPort());
                 var accepted = (SSLSocket) server.accept()) {
             final var reader = new BoundedLineReader(accepted.getInputStream(), accepted::setSoTimeout);
 

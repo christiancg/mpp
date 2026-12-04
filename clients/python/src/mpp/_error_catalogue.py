@@ -56,6 +56,7 @@ class ErrorCode(StrEnum):
     FILE_CONTENT_INVALID = '400-52'
     INVALID_STATIC_MOUNT = '400-53'
     TOO_MANY_STATIC_MOUNTS = '400-54'
+    DEBUG_EVALUATION_FAILED = '400-55'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -66,6 +67,7 @@ class ErrorCode(StrEnum):
     PROCEDURE_BOUND_BY_OTHER_DEFINER = '403-4'
     DEFINITION_OWNED_BY_OTHER_DEFINER = '403-5'
     SOURCE_REQUIRES_MANAGE = '403-6'
+    DEBUGGING_DISABLED = '403-7'
     USER_NOT_FOUND = '404-1'
     ENTRY_NOT_FOUND = '404-2'
     NO_RESULTS = '404-3'
@@ -79,6 +81,7 @@ class ErrorCode(StrEnum):
     SCHEMA_NOT_FOUND = '404-12'
     SNAPSHOT_NOT_FOUND = '404-13'
     FILE_NOT_FOUND = '404-14'
+    DEBUG_SESSION_NOT_FOUND = '404-15'
     SCRIPT_TIMEOUT = '408-1'
     SCRIPT_CANCELLED = '408-2'
     FAULT_NOT_REACHED = '408-3'
@@ -109,7 +112,9 @@ class ErrorCode(StrEnum):
     DIRECTORY_NOT_EMPTY = '409-22'
     FILE_VERSION_CONFLICT = '409-23'
     STATIC_MOUNT_PREFIX_TAKEN = '409-24'
+    DEBUG_RUN_NOT_PAUSED = '409-25'
     LISTEN_ENDED = '410-1'
+    DEBUG_SESSION_ENDED = '410-2'
     OUTBOUND_BACKLOG = '413-1'
     FILE_TOO_LARGE = '413-2'
     FILE_QUOTA_EXCEEDED = '413-3'
@@ -181,6 +186,7 @@ class ErrorCode(StrEnum):
     AGGREGATE_BUDGET_EXHAUSTED = '503-20'
     TRANSACTION_BUDGET_EXHAUSTED = '503-21'
     SNAPSHOT_LIMIT_REACHED = '503-22'
+    DEBUG_SESSION_LIMIT = '503-23'
 
 
 ERROR_CODES = (
@@ -238,6 +244,7 @@ ERROR_CODES = (
     ('FILE_CONTENT_INVALID', '400-52', 'ERROR', False, 'The file content or its encoding is not valid'),
     ('INVALID_STATIC_MOUNT', '400-53', 'ERROR', False, 'The static mount definition is not valid'),
     ('TOO_MANY_STATIC_MOUNTS', '400-54', 'ERROR', False, 'The project has the maximum number of static mounts'),
+    ('DEBUG_EVALUATION_FAILED', '400-55', 'ERROR', False, 'The expression could not be evaluated'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),
@@ -248,6 +255,7 @@ ERROR_CODES = (
     ('PROCEDURE_BOUND_BY_OTHER_DEFINER', '403-4', 'FORBIDDEN', False, 'Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user'),
     ('DEFINITION_OWNED_BY_OTHER_DEFINER', '403-5', 'FORBIDDEN', False, 'The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it'),
     ('SOURCE_REQUIRES_MANAGE', '403-6', 'FORBIDDEN', False, 'Procedure source requires script MANAGE'),
+    ('DEBUGGING_DISABLED', '403-7', 'FORBIDDEN', False, 'Script debugging is disabled on this server'),
     ('USER_NOT_FOUND', '404-1', 'NOT_FOUND', False, 'User not found'),
     ('ENTRY_NOT_FOUND', '404-2', 'NOT_FOUND', False, 'Entry not found'),
     ('NO_RESULTS', '404-3', 'NOT_FOUND', False, 'No results'),
@@ -261,6 +269,7 @@ ERROR_CODES = (
     ('SCHEMA_NOT_FOUND', '404-12', 'NOT_FOUND', False, 'The collection has no schema'),
     ('SNAPSHOT_NOT_FOUND', '404-13', 'NOT_FOUND', False, 'The snapshot does not exist: it was released or expired, or it belongs to another connection'),
     ('FILE_NOT_FOUND', '404-14', 'NOT_FOUND', False, 'No such file or folder'),
+    ('DEBUG_SESSION_NOT_FOUND', '404-15', 'NOT_FOUND', False, 'No debug session with this id on this connection'),
     ('SCRIPT_TIMEOUT', '408-1', 'ERROR', False, 'Script exceeded its time budget'),
     ('SCRIPT_CANCELLED', '408-2', 'ERROR', False, 'Script was cancelled'),
     ('FAULT_NOT_REACHED', '408-3', 'ERROR', False, 'The armed fault point was not reached in time'),
@@ -291,7 +300,9 @@ ERROR_CODES = (
     ('DIRECTORY_NOT_EMPTY', '409-22', 'ERROR', False, 'The folder is not empty'),
     ('FILE_VERSION_CONFLICT', '409-23', 'ERROR', False, 'The file was changed by someone else'),
     ('STATIC_MOUNT_PREFIX_TAKEN', '409-24', 'ERROR', False, 'Another static mount of the project already serves this path prefix'),
+    ('DEBUG_RUN_NOT_PAUSED', '409-25', 'ERROR', False, 'The run is not paused in this debug session'),
     ('LISTEN_ENDED', '410-1', 'NOT_FOUND', False, 'The listen ended'),
+    ('DEBUG_SESSION_ENDED', '410-2', 'NOT_FOUND', False, 'The debug session ended'),
     ('OUTBOUND_BACKLOG', '413-1', 'ERROR', False, "The connection's outbound buffer overflowed"),
     ('FILE_TOO_LARGE', '413-2', 'ERROR', False, 'The file would exceed the maximum file size'),
     ('FILE_QUOTA_EXCEEDED', '413-3', 'ERROR', False, "The project's files would exceed their quota"),
@@ -363,4 +374,5 @@ ERROR_CODES = (
     ('AGGREGATE_BUDGET_EXHAUSTED', '503-20', 'ERROR', True, 'The server holds the maximum bytes of running aggregations; retry shortly'),
     ('TRANSACTION_BUDGET_EXHAUSTED', '503-21', 'ERROR', True, 'The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly'),
     ('SNAPSHOT_LIMIT_REACHED', '503-22', 'ERROR', True, 'The server holds the maximum number of open snapshots; retry shortly'),
+    ('DEBUG_SESSION_LIMIT', '503-23', 'ERROR', True, 'The server holds the maximum number of debug sessions; retry shortly'),
 )

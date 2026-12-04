@@ -62,6 +62,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode FileContentInvalid = new("400-52", "FILE_CONTENT_INVALID", Status.Error, false, "The file content or its encoding is not valid");
     public static readonly ErrorCode InvalidStaticMount = new("400-53", "INVALID_STATIC_MOUNT", Status.Error, false, "The static mount definition is not valid");
     public static readonly ErrorCode TooManyStaticMounts = new("400-54", "TOO_MANY_STATIC_MOUNTS", Status.Error, false, "The project has the maximum number of static mounts");
+    public static readonly ErrorCode DebugEvaluationFailed = new("400-55", "DEBUG_EVALUATION_FAILED", Status.Error, false, "The expression could not be evaluated");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");
@@ -72,6 +73,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode ProcedureBoundByOtherDefiner = new("403-4", "PROCEDURE_BOUND_BY_OTHER_DEFINER", Status.Forbidden, false, "Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user");
     public static readonly ErrorCode DefinitionOwnedByOtherDefiner = new("403-5", "DEFINITION_OWNED_BY_OTHER_DEFINER", Status.Forbidden, false, "The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it");
     public static readonly ErrorCode SourceRequiresManage = new("403-6", "SOURCE_REQUIRES_MANAGE", Status.Forbidden, false, "Procedure source requires script MANAGE");
+    public static readonly ErrorCode DebuggingDisabled = new("403-7", "DEBUGGING_DISABLED", Status.Forbidden, false, "Script debugging is disabled on this server");
     public static readonly ErrorCode UserNotFound = new("404-1", "USER_NOT_FOUND", Status.NotFound, false, "User not found");
     public static readonly ErrorCode EntryNotFound = new("404-2", "ENTRY_NOT_FOUND", Status.NotFound, false, "Entry not found");
     public static readonly ErrorCode NoResults = new("404-3", "NO_RESULTS", Status.NotFound, false, "No results");
@@ -85,6 +87,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode SchemaNotFound = new("404-12", "SCHEMA_NOT_FOUND", Status.NotFound, false, "The collection has no schema");
     public static readonly ErrorCode SnapshotNotFound = new("404-13", "SNAPSHOT_NOT_FOUND", Status.NotFound, false, "The snapshot does not exist: it was released or expired, or it belongs to another connection");
     public static readonly ErrorCode FileNotFound = new("404-14", "FILE_NOT_FOUND", Status.NotFound, false, "No such file or folder");
+    public static readonly ErrorCode DebugSessionNotFound = new("404-15", "DEBUG_SESSION_NOT_FOUND", Status.NotFound, false, "No debug session with this id on this connection");
     public static readonly ErrorCode ScriptTimeout = new("408-1", "SCRIPT_TIMEOUT", Status.Error, false, "Script exceeded its time budget");
     public static readonly ErrorCode ScriptCancelled = new("408-2", "SCRIPT_CANCELLED", Status.Error, false, "Script was cancelled");
     public static readonly ErrorCode FaultNotReached = new("408-3", "FAULT_NOT_REACHED", Status.Error, false, "The armed fault point was not reached in time");
@@ -115,7 +118,9 @@ public sealed class ErrorCode
     public static readonly ErrorCode DirectoryNotEmpty = new("409-22", "DIRECTORY_NOT_EMPTY", Status.Error, false, "The folder is not empty");
     public static readonly ErrorCode FileVersionConflict = new("409-23", "FILE_VERSION_CONFLICT", Status.Error, false, "The file was changed by someone else");
     public static readonly ErrorCode StaticMountPrefixTaken = new("409-24", "STATIC_MOUNT_PREFIX_TAKEN", Status.Error, false, "Another static mount of the project already serves this path prefix");
+    public static readonly ErrorCode DebugRunNotPaused = new("409-25", "DEBUG_RUN_NOT_PAUSED", Status.Error, false, "The run is not paused in this debug session");
     public static readonly ErrorCode ListenEnded = new("410-1", "LISTEN_ENDED", Status.NotFound, false, "The listen ended");
+    public static readonly ErrorCode DebugSessionEnded = new("410-2", "DEBUG_SESSION_ENDED", Status.NotFound, false, "The debug session ended");
     public static readonly ErrorCode OutboundBacklog = new("413-1", "OUTBOUND_BACKLOG", Status.Error, false, "The connection's outbound buffer overflowed");
     public static readonly ErrorCode FileTooLarge = new("413-2", "FILE_TOO_LARGE", Status.Error, false, "The file would exceed the maximum file size");
     public static readonly ErrorCode FileQuotaExceeded = new("413-3", "FILE_QUOTA_EXCEEDED", Status.Error, false, "The project's files would exceed their quota");
@@ -187,6 +192,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode AggregateBudgetExhausted = new("503-20", "AGGREGATE_BUDGET_EXHAUSTED", Status.Error, true, "The server holds the maximum bytes of running aggregations; retry shortly");
     public static readonly ErrorCode TransactionBudgetExhausted = new("503-21", "TRANSACTION_BUDGET_EXHAUSTED", Status.Error, true, "The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly");
     public static readonly ErrorCode SnapshotLimitReached = new("503-22", "SNAPSHOT_LIMIT_REACHED", Status.Error, true, "The server holds the maximum number of open snapshots; retry shortly");
+    public static readonly ErrorCode DebugSessionLimit = new("503-23", "DEBUG_SESSION_LIMIT", Status.Error, true, "The server holds the maximum number of debug sessions; retry shortly");
 
     private static readonly FrozenDictionary<string, ErrorCode> ByCode = typeof(ErrorCode)
         .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

@@ -40,6 +40,8 @@ export class ConflictError extends MppError {}
 
 export class ListenEndedError extends MppError {}
 
+export class DebugSessionEndedError extends MppError {}
+
 export class UnavailableError extends MppError {}
 
 export class UnknownOutcomeError extends MppError {}

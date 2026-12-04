@@ -29,6 +29,7 @@ PAIRS: list[tuple[type, type]] = [
     (mpp.AsyncTriggerRuns, mpp.TriggerRuns),
     (mpp.AsyncDistributedTransactions, mpp.DistributedTransactions),
     (mpp.AsyncSubscription, mpp.Subscription),
+    (mpp.AsyncDebugSession, mpp.DebugSession),
 ]
 
 CONTEXT_MANAGERS = {"__aenter__": "__enter__", "__aexit__": "__exit__"}

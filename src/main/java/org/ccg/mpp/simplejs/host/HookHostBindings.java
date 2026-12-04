@@ -7,9 +7,11 @@ import java.util.function.Consumer;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.simplejs.debug.DebugTarget;
 
 public record HookHostBindings(ResourceLimits limits, ZoneId timeZone, Locale locale, Consumer<String> console,
-        ModuleResolver moduleResolver, CancellationToken cancellation) implements HostBindings {
+        ModuleResolver moduleResolver, CancellationToken cancellation,
+        DebugTarget debugTarget) implements HostBindings {
     private static final Configuration configuration = Configuration.getInstance();
 
     public static HookHostBindings live(String scopedProject, ResourceLimits limits, CancellationToken cancellation) {
@@ -28,7 +30,11 @@ public record HookHostBindings(ResourceLimits limits, ZoneId timeZone, Locale lo
                 ? new ProcedureModuleResolver(scopedProject)
                 : null;
         return new HookHostBindings(limits, ZoneId.of(configuration.getScriptTimeZone()),
-                Locale.forLanguageTag(configuration.getScriptLocale()), sink, resolver, cancellation);
+                Locale.forLanguageTag(configuration.getScriptLocale()), sink, resolver, cancellation, null);
+    }
+
+    public HookHostBindings debugging(DebugTarget target) {
+        return new HookHostBindings(limits, timeZone, locale, console, moduleResolver, cancellation, target);
     }
 
     @Override

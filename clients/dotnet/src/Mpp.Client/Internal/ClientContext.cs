@@ -8,11 +8,12 @@ internal sealed record ClientContext(
     RequestEncoder Encoder,
     ScriptRequestEncoder Scripts,
     Listens? Listens,
+    Debuggers? Debuggers,
     string? Username,
     TimeSpan RequestTimeout,
     JsonSerializerOptions Json)
 {
     public TimeZoneInfo? TemporalZone => Encoder.TemporalZone;
 
-    public ClientContext WithChannel(IRequestChannel channel) => this with { Channel = channel, Listens = null };
+    public ClientContext WithChannel(IRequestChannel channel) => this with { Channel = channel, Listens = null, Debuggers = null };
 }

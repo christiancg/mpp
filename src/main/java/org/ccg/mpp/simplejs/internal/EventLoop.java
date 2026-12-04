@@ -129,24 +129,24 @@ public final class EventLoop {
     }
 
     public void drain() {
-        drain(-1);
+        drainUntil(() -> false);
     }
 
-    public void drain(long deadlineNanos) {
-        drainUntil(() -> false, deadlineNanos);
-    }
-
-    public void drainUntil(BooleanSupplier done, long deadlineNanos) {
+    public void drainUntil(BooleanSupplier done) {
         final var outer = drainThread;
         drainThread = Thread.currentThread();
         try {
-            drainLoop(done, deadlineNanos);
+            drainLoop(done);
         } finally {
             drainThread = outer;
         }
     }
 
-    private void drainLoop(BooleanSupplier done, long deadlineNanos) {
+    private long deadlineNanos() {
+        return ops == null ? -1 : ops.deadlineNanos();
+    }
+
+    private void drainLoop(BooleanSupplier done) {
         while (!done.getAsBoolean()) {
             runMicrotasks(done);
             if (done.getAsBoolean()) {
@@ -160,7 +160,7 @@ public final class EventLoop {
             final var timer = pollNextLiveTimer();
             if (timer == null) {
                 if (pendingAsyncJobs.get() > 0) {
-                    awaitAsyncCompletion(deadlineNanos);
+                    awaitAsyncCompletion();
                     continue;
                 }
                 if (!asyncCompletions.isEmpty()) {
@@ -168,7 +168,7 @@ public final class EventLoop {
                 }
                 return;
             }
-            if (!awaitUntil(timer.dueNanos, deadlineNanos)) {
+            if (!awaitUntil(timer.dueNanos)) {
                 timers.add(timer);
                 continue;
             }
@@ -198,9 +198,10 @@ public final class EventLoop {
         }
     }
 
-    private void awaitAsyncCompletion(long deadlineNanos) {
+    private void awaitAsyncCompletion() {
         while (asyncCompletions.isEmpty()) {
             checkCancelled();
+            final var deadlineNanos = deadlineNanos();
             if (deadlineNanos >= 0) {
                 final var remaining = deadlineNanos - System.nanoTime();
                 if (remaining <= 0) {
@@ -228,7 +229,8 @@ public final class EventLoop {
         return timer;
     }
 
-    private boolean awaitUntil(long dueNanos, long deadlineNanos) {
+    private boolean awaitUntil(long dueNanos) {
+        final var deadlineNanos = deadlineNanos();
         final var target = deadlineNanos >= 0 ? Math.min(dueNanos, deadlineNanos) : dueNanos;
         long now;
         while ((now = System.nanoTime()) < target) {
