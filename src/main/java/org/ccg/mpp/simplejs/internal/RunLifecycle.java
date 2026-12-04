@@ -7,6 +7,7 @@ import org.ccg.mpp.simplejs.exceptions.ScriptLimitException;
 import org.ccg.mpp.simplejs.exceptions.ScriptMemoryException;
 import org.ccg.mpp.simplejs.exceptions.ScriptTimeoutException;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
+import org.ccg.mpp.simplejs.internal.debug.Stepper;
 import org.ccg.mpp.simplejs.nodes.Program;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -34,6 +35,7 @@ final class RunLifecycle {
         }
         if ((interpreter.instructionsUsed & DEADLINE_CHECK_MASK) == 0) {
             checkDeadline();
+            pollDebugAttach();
             if ((interpreter.instructionsUsed & HEAP_CHECK_MASK) == 0) {
                 ScriptHeapGuard.check(0L);
             }
@@ -53,6 +55,12 @@ final class RunLifecycle {
             throw new ScriptCancelledException("Script was cancelled");
         }
         checkDeadline();
+    }
+
+    private void pollDebugAttach() {
+        if (interpreter.stepper == null && interpreter.debugTarget != null) {
+            interpreter.stepper = Stepper.attach(interpreter, interpreter.debugTarget);
+        }
     }
 
     void checkDeadline() {

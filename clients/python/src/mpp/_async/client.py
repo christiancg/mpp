@@ -12,6 +12,7 @@ from mpp._async.transaction import AsyncTransaction
 from mpp._internal.client_context import ClientContext
 from mpp._internal.connection_factory import ConnectionFactory, Opener, open_streams
 from mpp._internal.connection_pool import ConnectionPool
+from mpp._internal.debuggers import Debuggers
 from mpp._internal.descriptors import server
 from mpp._internal.listens import Listens
 from mpp._internal.request_channel import Backoff, PooledChannel, jittered_backoff
@@ -33,11 +34,13 @@ class AsyncMppClient:
         factory = ConnectionFactory(settings, encoder, opener)
         self._pool = ConnectionPool(factory)
         self._listens = Listens(factory, encoder, settings.request_timeout)
+        self._debuggers = Debuggers(factory, settings.request_timeout)
         self._context = ClientContext(
             channel=PooledChannel(self._pool, settings.retry_policy, settings.request_timeout, backoff),
             encoder=encoder,
             scripts=ScriptRequestEncoder(encoder),
             listens=self._listens,
+            debuggers=self._debuggers,
             username=None if settings.credentials is None else settings.credentials.username,
             request_timeout=settings.request_timeout,
         )
@@ -107,6 +110,7 @@ class AsyncMppClient:
             await transaction.commit()
 
     async def close(self) -> None:
+        await self._debuggers.close()
         await self._listens.close()
         await self._pool.close()
 

@@ -191,6 +191,36 @@ The `LIST_SCRIPTS` operation. Lists the running scripts.
 ## CancelScript
 The `CANCEL_SCRIPT` operation. Cancels a running script.
 
+## DebugAttach
+The `DEBUG_ATTACH` operation. Attaches a debug session to a project.
+
+## DebugConfigure
+The `DEBUG_CONFIGURE` operation. Changes which runs a debug session stops.
+
+## DebugSetBreakpoints
+The `DEBUG_SET_BREAKPOINTS` operation. Replaces a procedure's breakpoints.
+
+## DebugControl
+The `DEBUG_CONTROL` operation. Resumes, steps, pauses or releases a run.
+
+## DebugStackTrace
+The `DEBUG_STACK_TRACE` operation. Reads a paused run's stack.
+
+## DebugScopes
+The `DEBUG_SCOPES` operation. Lists the scopes of a paused frame.
+
+## DebugVariables
+The `DEBUG_VARIABLES` operation. Lists variables of a paused run.
+
+## DebugEvaluate
+The `DEBUG_EVALUATE` operation. Evaluates an expression in a paused frame.
+
+## DebugSource
+The `DEBUG_SOURCE` operation. Reads the source of a module a paused run executes.
+
+## DebugDetach
+The `DEBUG_DETACH` operation. Detaches a debug session.
+
 ## TestTrigger
 The `TEST_TRIGGER` operation. Runs a trigger against a sample document without writing it.
 

@@ -27,12 +27,16 @@ public final class AuthorizationChecker {
     private static final Set<OperationType> ALWAYS_ALLOWED_OPERATIONS = Set.of(OperationType.LIST_PROJECTS,
             OperationType.GET_PROJECT_STATS, OperationType.CLOSE_CONNECTION, OperationType.SET_PASSWORD,
             OperationType.STOP_LISTEN, OperationType.START_TRANSACTION, OperationType.COMMIT_TRANSACTION,
-            OperationType.ROLLBACK_TRANSACTION);
+            OperationType.ROLLBACK_TRANSACTION, OperationType.DEBUG_CONFIGURE, OperationType.DEBUG_SET_BREAKPOINTS,
+            OperationType.DEBUG_CONTROL, OperationType.DEBUG_STACK_TRACE, OperationType.DEBUG_SCOPES,
+            OperationType.DEBUG_VARIABLES, OperationType.DEBUG_EVALUATE, OperationType.DEBUG_SOURCE,
+            OperationType.DEBUG_DETACH);
     private static final Set<OperationType> SCRIPT_MANAGEMENT_OPERATIONS = Set.of(OperationType.SAVE_PROCEDURE,
             OperationType.DELETE_PROCEDURE, OperationType.SAVE_TRIGGER, OperationType.DELETE_TRIGGER,
             OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE, OperationType.TEST_TRIGGER,
             OperationType.SAVE_ENTRYPOINT, OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE,
-            OperationType.DELETE_MIDDLEWARE, OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT);
+            OperationType.DELETE_MIDDLEWARE, OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT,
+            OperationType.DEBUG_ATTACH);
     private static final Set<OperationType> TRIGGER_OPERATIONS = Set.of(OperationType.SAVE_TRIGGER,
             OperationType.DELETE_TRIGGER, OperationType.TEST_TRIGGER);
 

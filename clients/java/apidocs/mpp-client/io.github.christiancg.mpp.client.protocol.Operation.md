@@ -253,6 +253,46 @@ Scope none; admin only.
 
 Scope none; admin only.
 
+## DEBUG_ATTACH
+
+Scope project.
+
+## DEBUG_CONFIGURE
+
+Scope none.
+
+## DEBUG_SET_BREAKPOINTS
+
+Scope none.
+
+## DEBUG_CONTROL
+
+Scope none.
+
+## DEBUG_STACK_TRACE
+
+Scope none.
+
+## DEBUG_SCOPES
+
+Scope none.
+
+## DEBUG_VARIABLES
+
+Scope none.
+
+## DEBUG_EVALUATE
+
+Scope none.
+
+## DEBUG_SOURCE
+
+Scope none.
+
+## DEBUG_DETACH
+
+Scope none.
+
 ## TEST_TRIGGER
 
 Scope collection.

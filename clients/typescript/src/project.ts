@@ -1,5 +1,8 @@
 import { Collection } from "./collection.js";
+import type { DebugSession } from "./debug/debug-session.js";
+import type { DebugOptions } from "./debug/types.js";
 import type { Document, DocumentCodec, Stored } from "./document.js";
+import { MppError } from "./errors/errors.js";
 import { Files } from "./files/files.js";
 import { StaticMounts } from "./files/mounts.js";
 import type { ClientContext } from "./internal/client-context.js";
@@ -90,6 +93,14 @@ export class Project {
 
     mounts(): StaticMounts {
         return new StaticMounts(this.#context, this.name);
+    }
+
+    async debug(options: DebugOptions = {}): Promise<DebugSession> {
+        const debuggers = this.#context.debuggers;
+        if (debuggers === undefined) {
+            throw new MppError("debugging is not available here");
+        }
+        return debuggers.attach(this.name, options);
     }
 
     async listTriggers(): Promise<TriggerInfo[]> {

@@ -127,6 +127,38 @@ await subscription.close();
 The handler gets the whole result right away, then again every time a write changes it, one update at a time. Live
 queries use their own connections, which keep the process alive until you close the subscriptions.
 
+## Debugging scripts
+
+```ts
+const session = await client.project("shop").debug({
+    kinds: ["CALL_PROCEDURE", "ENTRYPOINT"],
+    onEvent: async (event, session) => {
+        if (event.event !== "stopped") {
+            return;
+        }
+        const { frames } = await session.stackTrace(event.runId);
+        const [local] = await session.scopes(event.runId, frames[0]?.id ?? 0);
+        console.log(await session.variables(event.runId, local?.variablesReference ?? 0));
+        console.log(await session.evaluate(event.runId, 0, "order.total * 2"));
+        await session.control(event.runId, "STEP_OVER");
+    },
+    onEnded: (reason) => console.log("debugging ended", reason),
+});
+const placed = await session.setBreakpoints("getOrder", [{ line: 12 }, { line: 20, condition: "x > 1" }]);
+
+await session.detach();
+```
+
+`project.debug` attaches a debugger to every run of the project's scripts that runs as your user (any run, for a
+project owner or an admin): stored procedures, entrypoints, middlewares, triggers, before-write hooks, schedules and
+the procedures they import. A run stops at a breakpoint and pushes a `stopped` event; `stackTrace`, `scopes`,
+`variables`, `evaluate` and `source` inspect it while it is paused, and `control` resumes or steps it (`CONTINUE`,
+`STEP_OVER`, `STEP_INTO`, `STEP_OUT`, `PAUSE`, `RELEASE`). `pause()` stops the next run that reaches a statement. A
+breakpoint with a `logMessage` sends an `output` event instead of stopping. The session has its own connection, which
+keeps the process alive until `detach`; the server ends the session, releasing its paused runs, when that connection
+closes. A paused before-write hook, or a run whose `db.transaction` has written, holds collection locks, which the
+`stopped` event's `holdsLocks` tells you.
+
 ## Project files
 
 ```ts
@@ -164,7 +196,7 @@ console.log(site?.url);
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:
 `AuthenticationError` (401), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409), `ListenEndedError`
-(410), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`, `500-34`).
+(410), `DebugSessionEndedError` (`410-2`), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`, `500-34`).
 
 The client retries [retryable](../../docs/protocol.md#error-codes) codes and reads that lost their connection. It
 never retries a write that lost its connection (`ConnectionLostError`), an unknown outcome, or anything inside a

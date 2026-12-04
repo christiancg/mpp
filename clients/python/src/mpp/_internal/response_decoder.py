@@ -8,6 +8,7 @@ from mpp.error_codes import error_code_details
 from mpp.errors import (
     AuthenticationError,
     ConflictError,
+    DebugSessionEndedError,
     ForbiddenError,
     ListenEndedError,
     MppError,
@@ -20,6 +21,8 @@ from mpp.status import Status
 _FAILURES = frozenset({Status.ERROR, Status.NOT_FOUND, Status.UNAUTHENTICATED, Status.FORBIDDEN})
 _UNKNOWN_OUTCOME = frozenset({"500-33", "500-34"})
 _KNOWN_STATUSES = frozenset(status.value for status in Status)
+
+_BY_CODE: dict[str, type[MppError]] = {"410-2": DebugSessionEndedError}
 
 _BY_RANGE: dict[str, type[MppError]] = {
     "401": AuthenticationError,
@@ -64,6 +67,9 @@ def check(frame: JsonObject) -> JsonObject:
 def _error_class(code: str | None, status: Status | None) -> type[MppError]:
     if code is not None and code in _UNKNOWN_OUTCOME:
         return UnknownOutcomeError
+    by_code = None if code is None else _BY_CODE.get(code)
+    if by_code is not None:
+        return by_code
     by_range = None if code is None else _BY_RANGE.get(code[:3])
     if by_range is not None:
         return by_range

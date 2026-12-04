@@ -6,6 +6,7 @@ from collections.abc import Callable
 from typing import Optional
 
 import base_utils as bu
+import script_debug_cases as debugging
 from base_utils import check, check_code, check_status, section
 
 HOST = "127.0.0.1"
@@ -63,7 +64,7 @@ class Conn(bu.Conn):
         response = self.send({"type": "GET_PROJECT_STATS"})
         return (response.get("stats") or {}).get("triggers") or {}
 
-def admin_conn(timeout=60) -> Conn:
+def admin_conn(timeout: float = 60) -> Conn:
     conn = Conn(timeout=timeout)
     r = conn.authenticate()
     if r.get("status") != "OK":
@@ -110,15 +111,17 @@ def check_row_shape(label: str, row: Optional[dict], kind: str, name: Optional[s
     if not row:
         check(label, False, "no run was listed")
         return
+    age = row.get("ageMs")
     ok = (isinstance(row.get("runId"), str) and row.get("kind") == kind
           and row.get("project") == PROJECT and row.get("name") == name
-          and row.get("username") == username and isinstance(row.get("ageMs"), int)
-          and row.get("ageMs") >= 0 and isinstance(row.get("node"), str))
+          and row.get("username") == username and isinstance(age, int)
+          and age >= 0 and isinstance(row.get("node"), str))
     check(label, ok, f"got {row!r}")
 
 
-def write_config(work_dir: str):
-    bu.write_config(work_dir, PORT, maxMemory="256mb", scriptsEnabled=True,
+def write_config(work_dir: str, debug_enabled: bool = True):
+    bu.write_config(work_dir, PORT, **debugging.config_settings(debug_enabled), maxMemory="256mb",
+                    scriptsEnabled=True,
                     scriptInstructionBudget=INSTRUCTION_BUDGET, scriptTimeoutMs=TIMEOUT_MS,
                     scriptMaxDepth=64, scriptMaxSourceBytes=8192, scriptMaxLogLines=50,
                     scriptMaxLogLineChars=500, scriptMaxMemoryBytes=16777216,
@@ -458,6 +461,7 @@ def main():
             test_request_validation(conn)
             test_the_run_id_is_logged(conn, log_path)
             test_permissions(conn)
+            debugging.run_all(conn)
 
         bu.stop_server(proc)
         proc = None
@@ -466,7 +470,15 @@ def main():
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             test_cancelled_trigger_run_is_not_replayed(conn)
+            debugging.cleanup(conn)
             cleanup(conn)
+        bu.stop_server(proc)
+        proc = None
+
+        print(f"\n  Restarting server on {HOST}:{PORT} (debugging disabled) ...")
+        write_config(work_dir, debug_enabled=False)
+        proc = bu.start_server(work_dir, log_path)
+        debugging.test_disabled()
     finally:
         bu.stop_server(proc)
 

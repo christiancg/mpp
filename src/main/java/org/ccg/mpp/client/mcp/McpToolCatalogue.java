@@ -12,7 +12,8 @@ import org.ccg.mpp.ioc.IocContainer;
 
 public final class McpToolCatalogue {
     public static final Set<String> UNEXPOSED_OPERATIONS = Set.of("AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN",
-            "STOP_LISTEN");
+            "STOP_LISTEN", "DEBUG_ATTACH", "DEBUG_CONFIGURE", "DEBUG_SET_BREAKPOINTS", "DEBUG_CONTROL",
+            "DEBUG_STACK_TRACE", "DEBUG_SCOPES", "DEBUG_VARIABLES", "DEBUG_EVALUATE", "DEBUG_SOURCE", "DEBUG_DETACH");
     public static final List<String> AREAS = List.of("data", "ddl", "indexes", "schema", "transactions", "scripting",
             "http", "files", "users", "info", "local");
     private static final String FOLDER = "/mcp/tools/";

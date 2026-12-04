@@ -34,9 +34,10 @@ def _method(handler: object, name: str) -> Callable[[Any], object] | None:
 def _awaiting(method: Callable[[Any], object] | None) -> Step:
     if method is None:
         return _nothing
+    target = method
 
     async def call(argument: object) -> None:
-        result = method(argument)
+        result = target(argument)
         if inspect.isawaitable(result):
             await result
 
@@ -46,9 +47,10 @@ def _awaiting(method: Callable[[Any], object] | None) -> Step:
 def _threaded(method: Callable[[Any], object] | None, executor: Executor) -> Step:
     if method is None:
         return _nothing
+    target = method
 
     async def call(argument: object) -> None:
-        await asyncio.get_running_loop().run_in_executor(executor, method, argument)
+        await asyncio.get_running_loop().run_in_executor(executor, target, argument)
 
     return call
 
@@ -74,3 +76,21 @@ def threaded_callbacks(handler: object, executor: Executor) -> Callbacks:
         _threaded(_method(handler, "on_ended"), executor),
         _threaded(_method(handler, "on_error"), executor),
     )
+
+
+@dataclass(frozen=True, slots=True)
+class DebugCallbacks:
+    on_event: Step
+    on_ended: Step
+
+
+def async_debug_callbacks(
+    on_event: Callable[[Any], object] | None, on_ended: Callable[[Any], object] | None
+) -> DebugCallbacks:
+    return DebugCallbacks(_awaiting(on_event), _awaiting(on_ended))
+
+
+def threaded_debug_callbacks(
+    on_event: Callable[[Any], object] | None, on_ended: Callable[[Any], object] | None, executor: Executor
+) -> DebugCallbacks:
+    return DebugCallbacks(_threaded(on_event, executor), _threaded(on_ended, executor))

@@ -7,6 +7,7 @@ import java.util.List;
 import org.ccg.mpp.simplejs.elements.SourcePosition;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
+import org.ccg.mpp.simplejs.internal.Environment;
 
 public final class CallStack {
     public static final String TOP_LEVEL_MODULE = "main";
@@ -20,6 +21,24 @@ public final class CallStack {
         private String module = TOP_LEVEL_MODULE;
         private int line;
         private int column;
+        private DebugTrail trail;
+        private boolean finished;
+
+        private DebugTrail trail() {
+            var existing = trail;
+            if (existing == null) {
+                existing = new DebugTrail();
+                trail = existing;
+            }
+            return existing;
+        }
+
+        public boolean isFinished() {
+            return finished;
+        }
+    }
+
+    public record FramePosition(String function, String module, int line, int column) {
     }
 
     private Segment current = new Segment();
@@ -37,6 +56,13 @@ public final class CallStack {
         final var previous = current;
         current = segment;
         return previous;
+    }
+
+    public void leave(Segment left, Segment restored, boolean finished) {
+        current = restored;
+        if (finished) {
+            left.finished = true;
+        }
     }
 
     public void push(String functionName, String moduleName) {
@@ -65,6 +91,36 @@ public final class CallStack {
             current.line = position.line();
             current.column = position.column();
         }
+    }
+
+    public Segment currentSegment() {
+        return current;
+    }
+
+    public int depth() {
+        return current.frames.size();
+    }
+
+    public boolean noteStatement(Environment environment, int line) {
+        return current.trail().note(current.frames.size(), environment, line);
+    }
+
+    public void noteFrameEntered(Environment environment) {
+        current.trail().enter(current.frames.size(), environment);
+    }
+
+    public Environment environmentOfFrame(int frameIndex) {
+        return current.trail == null ? null : current.trail.environmentAt(current.frames.size() - frameIndex);
+    }
+
+    public List<FramePosition> framePositions() {
+        final var positions = new ArrayList<FramePosition>();
+        positions.add(new FramePosition(current.function, current.module, current.line, current.column));
+        for (final var frame : current.frames) {
+            positions.add(new FramePosition(frame.callerFunction(), frame.callerModule(), frame.callerLine(),
+                    frame.callerColumn()));
+        }
+        return positions;
     }
 
     public String currentModule() {

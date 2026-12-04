@@ -241,8 +241,27 @@ Placement spreads the interpreter's CPU, it doesn't bring the script to its data
 routed to its collection's owner like any other request. Scripts inside a pipeline (`SCRIPT` operators and `REDUCE`)
 are different: they run on the collection's owner together with the `AGGREGATE`.
 
-`LIST_SCRIPTS` and `CANCEL_SCRIPT` cover every live node. A run on a node that can't be reached is missing from the
-list until that node is back. `GET_PROJECT_STATS` shows each node's placement counters under `scripts`.
+`LIST_SCRIPTS` and `CANCEL_SCRIPT` cover every live node, and so do [debug sessions](#debug-sessions). A run on a node
+that can't be reached is missing from the list until that node is back. `GET_PROJECT_STATS` shows each node's placement counters under `scripts`.
+
+## Debug sessions
+
+A [debug session](simplejs.md#debugging) lives on the node its client attached to (its origin), but a run pauses
+wherever it runs: an entrypoint where its HTTP request arrived, a trigger on its collection's owner, a schedule on its
+ring owner, a `CALL_PROCEDURE` where placement sent it.
+
+- The origin sends the session (its user, project, kinds and breakpoints) to every live node with `DEBUG_SYNC` when it
+  is attached or changed, and the replies list the nodes that acknowledged it. It sends it again every 5 seconds, which
+  is also how a node that joins later learns about it.
+- A node keeps a copy for 15 seconds after the last one it received. When the origin dies or the copy expires, the runs
+  it paused resume and run to their end.
+- A run that stops on another node reports the event to the origin with `DEBUG_EVENT`, and the origin pushes it to the
+  client. If the origin no longer knows the session, the node drops its copy and releases the run.
+- A request about a run on another node (stack, scopes, variables, evaluate, source, step) is forwarded there with
+  `DEBUG_COMMAND` and answered by that node. A session-wide `PAUSE` is sent to every node.
+- Each node checks who may debug a run against its own copy of the users and grants, like every other request it
+  serves. A copy that breaks the session limits (more than 1,000 breakpoints, an expression over 4,096 characters) is
+  refused.
 
 ## Stored procedures and triggers
 

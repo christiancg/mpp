@@ -9,7 +9,7 @@ public final class Globals {
     }
     public static final String PK_FIELD = "_id";
     public static final Set<String> RETRYABLE_ERROR_CODES = Set.of("503-2", "503-4", "503-5", "503-9", "503-10",
-            "503-16", "503-17", "503-18", "503-19", "503-20", "503-21", "503-22");
+            "503-16", "503-17", "503-18", "503-19", "503-20", "503-21", "503-22", "503-23");
     public static final String TRIGGER_DEPTH_FIELD = "triggerDepth";
     public static final String INDEX_TYPE_NUMBER = "Number";
     public static final String INDEX_TYPE_STRING = "String";
@@ -133,6 +133,9 @@ public final class Globals {
     public static final int CLUSTER_MAX_UNAUTHENTICATED_CONNECTIONS = 64;
     public static final int CLUSTER_MAX_UNAUTHENTICATED_PER_ADDRESS = 8;
     public static final long FAULT_PAUSE_LIMIT_MS = 120_000L;
+    public static final long DEBUG_SESSION_LEASE_MS = 15_000L;
+    public static final int DEBUG_MAX_BREAKPOINTS = 1000;
+    public static final long DEBUG_COMMAND_POLL_MS = 50L;
     public static final long HANDSHAKE_DEADLINE_GRACE_MS = 1000L;
     public static final long PAGE_ROWS_WRITE_BACK_MS = 1000L;
     public static final long BACKGROUND_STEAL_AFTER_MS = 50L;

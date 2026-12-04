@@ -47,6 +47,7 @@ export function recordingContext(channel: RequestChannel, temporalZone?: string)
         encoder,
         scripts: new ScriptRequestEncoder(encoder),
         listens: undefined,
+        debuggers: undefined,
         username: "alice",
         requestTimeoutMs: 5000,
     };

@@ -2,6 +2,7 @@ package org.ccg.mpp.ops;
 
 import java.util.Locale;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
@@ -29,7 +30,7 @@ final class MiddlewareChainRunner {
     private static final String RESPONSE_ARG = "response";
 
     record ChainRequest(String projectName, EntrypointDefinition entrypoint, String method, String path,
-            Set<String> declaredPathParams, long deadlineMillis) {
+            Set<String> declaredPathParams, AtomicLong deadlineMillis) {
         String describe() {
             return "entrypoint '" + entrypoint.getName() + "' in project '" + projectName + "' (" + method + " " + path
                     + ")";
@@ -107,7 +108,7 @@ final class MiddlewareChainRunner {
     }
 
     private static ReplyEnvelope runTarget(ChainRequest request, JsonObject targetArgs, ProcedureDefinition target) {
-        final var timeout = request.deadlineMillis() - System.currentTimeMillis();
+        final var timeout = request.deadlineMillis().get() - System.currentTimeMillis();
         if (timeout <= 0) {
             logger.warning("The " + request.describe() + " ran out of its timeout before its procedure started");
             return null;
@@ -121,8 +122,9 @@ final class MiddlewareChainRunner {
                 + " path=" + request.path();
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, targetArgs, request.projectName(), definer,
-                null, logPrefix, ScriptRunKind.ENTRYPOINT, entrypoint.getName(),
+                null, logPrefix, ScriptRunKind.ENTRYPOINT, entrypoint.getName(), entrypoint.getProcedureName(),
                 ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null);
+        request.deadlineMillis().addAndGet(outcome.pausedMillis());
         ChainRunHistory.record(ScriptRunKind.ENTRYPOINT, request.projectName(), entrypoint.getName(),
                 entrypoint.getProcedureName(), definer, start, outcome);
         return EntrypointReply.envelopeOf(outcome.result(), outcome.runId());
@@ -136,7 +138,7 @@ final class MiddlewareChainRunner {
                     + preflight.refusal() + "; answering 500");
             return new Step.Abort(ReplyEnvelope.failure(null));
         }
-        final var remaining = request.deadlineMillis() - System.currentTimeMillis();
+        final var remaining = request.deadlineMillis().get() - System.currentTimeMillis();
         if (remaining <= 0) {
             logger.warning("The " + request.describe() + " ran out of its timeout before middleware '"
                     + middleware.getName() + "' started");
@@ -154,8 +156,10 @@ final class MiddlewareChainRunner {
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, runArgs, request.projectName(),
                 middleware.getDefiner(), null, logPrefix, ScriptRunKind.MIDDLEWARE, middleware.getName(),
+                middleware.getProcedureName(),
                 ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null,
                 host -> new MiddlewareHostBindings(host, decision));
+        request.deadlineMillis().addAndGet(outcome.pausedMillis());
         ChainRunHistory.record(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),
                 middleware.getProcedureName(), middleware.getDefiner(), start, outcome);
         if (outcome.result().isError()) {

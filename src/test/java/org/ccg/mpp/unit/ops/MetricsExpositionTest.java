@@ -35,8 +35,9 @@ public class MetricsExpositionTest {
             "unsent_response_bytes", "unsent_response_limit_bytes", "cache_bytes", "cache_limit_bytes",
             "heap_used_bytes", "heap_max_bytes", "gc_collections_total", "gc_seconds_total", "background_queued",
             "triggers_total", "trigger_queue", "schedules_total", "schedule_queue", "scripts_running",
-            "scripts_rejected_total", "in_doubt_transactions", "fsync_total", "fsync_failures_total",
-            "fsync_duration_seconds", "projects", "collections", "documents", "live_bytes");
+            "scripts_rejected_total", "in_doubt_transactions", "script_debug_sessions", "script_debug_paused_runs",
+            "script_debug_pauses_total", "fsync_total", "fsync_failures_total", "fsync_duration_seconds", "projects",
+            "collections", "documents", "live_bytes");
     private static final String ADMIN = "metrics_exposition_admin";
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
 

@@ -47,6 +47,11 @@
     {"name":"errors.413_2","frame":{"type":"WRITE_FILE","status":"ERROR","message":"refused","errorCode":"413-2"},"expect":"error:413-2"},
     {"name":"errors.413_3","frame":{"type":"MAKE_DIRECTORY","status":"ERROR","message":"refused","errorCode":"413-3"},"expect":"error:413-3"},
     {"name":"errors.500_42","frame":{"type":"MOVE_FILE","status":"ERROR","message":"refused","errorCode":"500-42"},"expect":"error:500-42"},
-    {"name":"errors.500_43","frame":{"type":"STAT_FILE","status":"ERROR","message":"refused","errorCode":"500-43"},"expect":"error:500-43"}
+    {"name":"errors.500_43","frame":{"type":"STAT_FILE","status":"ERROR","message":"refused","errorCode":"500-43"},"expect":"error:500-43"},
+    {"name":"errors.400_55","frame":{"type":"DEBUG_EVALUATE","status":"ERROR","message":"TypeError: Cannot read properties of null (reading 'boom')","errorCode":"400-55"},"expect":"error:400-55"},
+    {"name":"errors.403_7","frame":{"type":"DEBUG_ATTACH","status":"FORBIDDEN","message":"refused","errorCode":"403-7"},"expect":"error:403-7"},
+    {"name":"errors.404_15","frame":{"type":"DEBUG_STACK_TRACE","status":"NOT_FOUND","message":"refused","errorCode":"404-15"},"expect":"error:404-15"},
+    {"name":"errors.409_25","frame":{"type":"DEBUG_VARIABLES","status":"ERROR","message":"refused","errorCode":"409-25"},"expect":"error:409-25"},
+    {"name":"errors.503_23","frame":{"type":"DEBUG_ATTACH","status":"ERROR","message":"refused","errorCode":"503-23"},"expect":"error:503-23"}
   ]
 }

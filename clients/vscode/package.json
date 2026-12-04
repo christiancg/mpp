@@ -28,7 +28,9 @@
     ],
     "main": "./dist/extension.cjs",
     "activationEvents": [
-        "workspaceContains:**/.mpp/state.json"
+        "workspaceContains:**/.mpp/state.json",
+        "onDebugResolve:mpp",
+        "onDebugDynamicConfigurations:mpp"
     ],
     "contributes": {
         "viewsContainers": {
@@ -199,6 +201,18 @@
                 "command": "mpp.discardTriggerRun",
                 "title": "Discard Trigger Run",
                 "category": "MPP"
+            },
+            {
+                "command": "mpp.debugProcedure",
+                "title": "Debug Procedure",
+                "category": "MPP",
+                "icon": "$(debug-alt)"
+            },
+            {
+                "command": "mpp.attachDebugger",
+                "title": "Attach Debugger",
+                "category": "MPP",
+                "icon": "$(debug)"
             }
         ],
         "menus": {
@@ -229,6 +243,11 @@
                     "command": "mpp.pullProject",
                     "when": "view == mppServers && viewItem == project",
                     "group": "mirror@1"
+                },
+                {
+                    "command": "mpp.attachDebugger",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "mirror@3"
                 },
                 {
                     "command": "mpp.watchActivity",
@@ -283,6 +302,11 @@
                     "group": "mpp@1"
                 },
                 {
+                    "command": "mpp.debugProcedure",
+                    "when": "resourceScheme == file && resourceExtname == .js && resourceDirname =~ /[\\\\/]procedures$/ && mpp.hasMirror",
+                    "group": "mpp@1"
+                },
+                {
                     "command": "mpp.runQuery",
                     "when": "editorLangId == json",
                     "group": "mpp@2"
@@ -312,6 +336,13 @@
                 {
                     "command": "mpp.discardTriggerRun",
                     "when": "false"
+                }
+            ],
+            "editor/title": [
+                {
+                    "command": "mpp.debugProcedure",
+                    "when": "resourceScheme == file && resourceExtname == .js && resourceDirname =~ /[\\\\/]procedures$/ && mpp.hasMirror",
+                    "group": "navigation"
                 }
             ]
         },
@@ -386,7 +417,139 @@
                     "description": "How long a request to the server may take"
                 }
             }
-        }
+        },
+        "breakpoints": [
+            {
+                "language": "javascript"
+            }
+        ],
+        "debuggers": [
+            {
+                "type": "mpp",
+                "label": "MPP SimpleJS",
+                "languages": [
+                    "javascript"
+                ],
+                "configurationAttributes": {
+                    "attach": {
+                        "properties": {
+                            "connection": {
+                                "type": "string",
+                                "description": "The MPP connection, from the mpp.connections setting; defaults to the workspace mirror's"
+                            },
+                            "project": {
+                                "type": "string",
+                                "description": "The project to debug; defaults to the workspace mirror's"
+                            },
+                            "root": {
+                                "type": "string",
+                                "description": "The mirror folder whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
+                            },
+                            "kinds": {
+                                "type": "array",
+                                "description": "The kinds of runs to stop; all of them when omitted",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "RUN_SCRIPT",
+                                        "CALL_PROCEDURE",
+                                        "TRIGGER",
+                                        "SCHEDULE",
+                                        "BEFORE_HOOK",
+                                        "ENTRYPOINT",
+                                        "MIDDLEWARE"
+                                    ]
+                                }
+                            },
+                            "pauseOnThrow": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Pause a run when it throws"
+                            }
+                        }
+                    },
+                    "launch": {
+                        "required": [
+                            "procedure"
+                        ],
+                        "properties": {
+                            "connection": {
+                                "type": "string",
+                                "description": "The MPP connection, from the mpp.connections setting; defaults to the workspace mirror's"
+                            },
+                            "project": {
+                                "type": "string",
+                                "description": "The project to debug; defaults to the workspace mirror's"
+                            },
+                            "root": {
+                                "type": "string",
+                                "description": "The mirror folder whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
+                            },
+                            "kinds": {
+                                "type": "array",
+                                "description": "The kinds of runs to stop; all of them when omitted",
+                                "items": {
+                                    "type": "string",
+                                    "enum": [
+                                        "RUN_SCRIPT",
+                                        "CALL_PROCEDURE",
+                                        "TRIGGER",
+                                        "SCHEDULE",
+                                        "BEFORE_HOOK",
+                                        "ENTRYPOINT",
+                                        "MIDDLEWARE"
+                                    ]
+                                }
+                            },
+                            "pauseOnThrow": {
+                                "type": "boolean",
+                                "default": false,
+                                "description": "Pause a run when it throws"
+                            },
+                            "procedure": {
+                                "type": "string",
+                                "description": "The procedure to call"
+                            },
+                            "args": {
+                                "type": "object",
+                                "default": {},
+                                "description": "The arguments the procedure is called with"
+                            }
+                        }
+                    }
+                },
+                "initialConfigurations": [
+                    {
+                        "type": "mpp",
+                        "request": "attach",
+                        "name": "Attach to the MPP project"
+                    }
+                ],
+                "configurationSnippets": [
+                    {
+                        "label": "MPP: Attach to a project",
+                        "description": "Stop the project's script runs at breakpoints",
+                        "body": {
+                            "type": "mpp",
+                            "request": "attach",
+                            "name": "Attach to ${1:project}",
+                            "project": "${1:project}"
+                        }
+                    },
+                    {
+                        "label": "MPP: Debug a procedure",
+                        "description": "Call a procedure under the debugger",
+                        "body": {
+                            "type": "mpp",
+                            "request": "launch",
+                            "name": "Debug ${1:procedure}",
+                            "procedure": "${1:procedure}",
+                            "args": {}
+                        }
+                    }
+                ]
+            }
+        ]
     },
     "scripts": {
         "build": "node scripts/build.ts",

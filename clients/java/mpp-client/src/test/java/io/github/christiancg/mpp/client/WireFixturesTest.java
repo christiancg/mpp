@@ -24,7 +24,7 @@ public class WireFixturesTest {
             final var recorder = new Recorder();
             call.accept(recorder);
             final var expected = fixture.body().get("request");
-            final var actual = recorder.channel.last();
+            final var actual = recorder.channel.lastOfType(expected.path("type").asString());
             assertTrue(JsonTrees.equivalent(expected, actual),
                     fixture.name() + "\nexpected " + expected + "\nactual   " + actual);
         }));

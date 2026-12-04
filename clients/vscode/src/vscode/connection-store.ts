@@ -75,6 +75,17 @@ export class ConnectionStore implements vscode.Disposable {
         }
     }
 
+    async open(name: string, requestTimeoutMs?: number): Promise<MppClient> {
+        try {
+            return await this.#connect(name, requestTimeoutMs);
+        } catch (failure) {
+            if (failure instanceof AuthenticationError) {
+                await this.#secrets.delete(PASSWORD_KEY + name);
+            }
+            throw failure;
+        }
+    }
+
     serverInfo(name: string): Promise<ServerInfo> {
         return this.use(name, (client) => client.serverInfo());
     }
@@ -146,7 +157,7 @@ export class ConnectionStore implements vscode.Disposable {
         return password;
     }
 
-    async #connect(name: string): Promise<MppClient> {
+    async #connect(name: string, requestTimeoutMs?: number): Promise<MppClient> {
         const profile = this.profile(name);
         let password: string | undefined;
         if (profile.username !== undefined) {
@@ -157,7 +168,7 @@ export class ConnectionStore implements vscode.Disposable {
         }
         const ca =
             profile.caFile === undefined ? undefined : await readFile(ConnectionStore.#resolve(profile.caFile), "utf8");
-        const timeout = ConnectionStore.number("requestTimeoutMs", 60_000);
+        const timeout = requestTimeoutMs ?? ConnectionStore.number("requestTimeoutMs", 60_000);
         return MppClient.connect(settingsFor(profile, password, ca, timeout));
     }
 

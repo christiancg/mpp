@@ -75,6 +75,58 @@ shows changes against the server, and the Explorer badges changed files. Mirrors
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
   also see the scripts running now, with **Cancel Script**, and the dead trigger runs, with **Retry** and **Discard**.
 
+## Debugging
+
+The extension is a debugger for the project's SimpleJS scripts. Set breakpoints in a mirror's `procedures/<name>.js`
+files and start one of two configurations of type `mpp`:
+
+- **Attach** stops every run of the project's scripts that runs as your user (any run, for a project owner or an admin):
+  procedures called by any client, entrypoints, middlewares, triggers, before-write hooks, schedules and the procedures
+  they import. **Attach Debugger** on a project in the tree starts one.
+- **Launch** attaches, applies the breakpoints, calls one procedure with the arguments you give and prints its result in
+  the Debug Console; the session ends when the call returns. **Debug Procedure** in a procedure's editor title or
+  context menu asks for the arguments and starts one.
+
+While a run is paused you get its call stack, its scopes and variables, hover values, watches and the Debug Console,
+and you can continue, step over, into and out. A stack frame in a procedure whose server source equals the local file
+opens that file; any other frame, such as an imported procedure you changed locally, opens the server's source
+read-only. A breakpoint stays unverified, with _the local file differs from the server's version; push it first_, until
+the file you set it in matches the server, since the lines would not line up. Conditional breakpoints, hit counts and
+logpoints work, and the **Thrown errors** exception breakpoint pauses a run where it throws. A paused trigger or
+before-write hook holds its collection's locks, and the Debug Console says so.
+
+`connection`, `project` and `root` (the mirror folder) default to the workspace mirror, so a `launch.json` can be as
+short as this:
+
+```json
+{
+    "version": "0.2.0",
+    "configurations": [
+        { "type": "mpp", "request": "attach", "name": "Attach to the shop" },
+        {
+            "type": "mpp",
+            "request": "attach",
+            "name": "Debug the HTTP API",
+            "connection": "local",
+            "project": "shop",
+            "kinds": ["ENTRYPOINT", "MIDDLEWARE"],
+            "pauseOnThrow": true
+        },
+        {
+            "type": "mpp",
+            "request": "launch",
+            "name": "Debug getOrder",
+            "procedure": "getOrder",
+            "args": { "pathParams": { "id": "o-1" } }
+        }
+    ]
+}
+```
+
+`kinds` limits which runs stop (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_HOOK`, `ENTRYPOINT`,
+`MIDDLEWARE`; all of them when omitted). The server must have `scriptDebugEnabled` on (the default), and it releases a
+run that stays paused longer than `scriptDebugMaxPauseMs`.
+
 ## Settings
 
 | Setting                 | Default |                                                                                                                      |

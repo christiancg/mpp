@@ -36,6 +36,15 @@ public sealed class ResponseFixtureTests
                 Assert.Equal(Route.Push, FrameRouter.Of(frame, false));
                 Assert.IsType<ListenEndedException>(ResponseDecoder.Raise(frame));
                 break;
+            case "debugEvent":
+                Assert.Equal(Route.Push, FrameRouter.Of(frame, false));
+                Assert.Equal(frame["event"]!.GetValue<string>(), DebugDecoder.Event(frame).Name);
+                break;
+            case "debugSessionEnded":
+                Assert.Equal(Route.Push, FrameRouter.Of(frame, false));
+                Assert.True(FrameRouter.IsDebugSessionEnd(frame));
+                Assert.IsType<DebugSessionEndedException>(ResponseDecoder.Raise(frame));
+                break;
             case "serverClosed":
                 Assert.Equal(Route.ServerClose, FrameRouter.Of(frame, false));
                 Assert.Equal(Route.Response, FrameRouter.Of(frame, true));

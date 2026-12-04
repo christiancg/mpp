@@ -22,6 +22,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.auth.AuthorizationChecker;
+import org.ccg.mpp.ops.debug.DebugTargets;
 import org.ccg.mpp.ops.req.RunScriptRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.RunScriptResponse;
@@ -78,7 +79,7 @@ public final class ScriptOperationHelper {
                 final var compilation = compiledScripts.get(source);
                 final var project = new EnforcingProjectAccess(username, clientId, projectName);
                 final var host = hostFor(request.getArgs(), project, ProjectHostBindings.limitsFromConfiguration(),
-                        null, run);
+                        null, run).debugging(DebugTargets.adHoc(run));
                 final var start = System.currentTimeMillis();
                 final var raw = compilation.failure() == null
                         ? simpleJs.run(compilation.compiled(), host)
@@ -86,6 +87,7 @@ public final class ScriptOperationHelper {
                 final var elapsed = System.currentTimeMillis() - start;
                 final var result = raw
                         .withMetrics(raw.getMetrics().withHostCounters(project.operationCount(), elapsed));
+                run.noteFailure(result.isError());
                 logRun("RUN_SCRIPT user=" + username + " project=" + projectName, run.runId(), elapsed, result);
                 ScriptRunHistory.record(historyOf(run.runId(), ScriptRunKind.RUN_SCRIPT, projectName, null, username,
                         start, elapsed, result));
@@ -108,40 +110,43 @@ public final class ScriptOperationHelper {
                 ErrorCode.SCRIPT_CONCURRENCY_LIMIT);
     }
 
-    public record RunOutcome(String runId, ScriptResult result) {
+    public record RunOutcome(String runId, ScriptResult result, long pausedMillis) {
     }
 
     static RunOutcome runProcedure(CompiledScript compiled, JsonObject args, String projectName, String username,
             UUID clientId, String logPrefix, String name) {
         return runCompiled(compiled, args, projectName, username, clientId, logPrefix, ScriptRunKind.CALL_PROCEDURE,
-                name, ProjectHostBindings.limitsFromConfiguration(), null);
+                name, name, ProjectHostBindings.limitsFromConfiguration(), null);
     }
 
     static RunOutcome runCompiled(CompiledScript compiled, JsonObject args, String projectName, String username,
-            UUID clientId, String logPrefix, ScriptRunKind kind, String name, ResourceLimits limits,
-            Consumer<String> console) {
-        return runCompiled(compiled, args, projectName, username, clientId, logPrefix, kind, name, limits, console,
-                host -> host);
+            UUID clientId, String logPrefix, ScriptRunKind kind, String name, String procedureName,
+            ResourceLimits limits, Consumer<String> console) {
+        return runCompiled(compiled, args, projectName, username, clientId, logPrefix, kind, name, procedureName,
+                limits, console, host -> host);
     }
 
     static RunOutcome runCompiled(CompiledScript compiled, JsonObject args, String projectName, String username,
-            UUID clientId, String logPrefix, ScriptRunKind kind, String name, ResourceLimits limits,
-            Consumer<String> console, Function<ProjectHostBindings, HostBindings> hostDecorator) {
+            UUID clientId, String logPrefix, ScriptRunKind kind, String name, String procedureName,
+            ResourceLimits limits, Consumer<String> console,
+            Function<ProjectHostBindings, HostBindings> hostDecorator) {
         final var run = registry.register(kind, projectName, name, username, clientId);
         try {
             final var project = new EnforcingProjectAccess(username, clientId, projectName);
-            final var bindings = hostFor(args, project, limits, console, run);
+            final var bindings = hostFor(args, project, limits, console, run)
+                    .debugging(DebugTargets.forProcedure(run, procedureName, compiled.source()));
             final var host = hostDecorator.apply(BINARY_KINDS.contains(kind) ? bindings.keepingBytes() : bindings);
             final var start = System.currentTimeMillis();
             final var raw = simpleJs.run(compiled, host);
             final var elapsed = System.currentTimeMillis() - start;
             final var result = raw.withMetrics(raw.getMetrics().withHostCounters(project.operationCount(), elapsed));
+            run.noteFailure(result.isError());
             logRun(logPrefix, run.runId(), elapsed, result);
             if (!SELF_RECORDED_KINDS.contains(kind)) {
                 ScriptRunHistory
                         .record(historyOf(run.runId(), kind, projectName, name, username, start, elapsed, result));
             }
-            return new RunOutcome(run.runId(), result);
+            return new RunOutcome(run.runId(), result, run.debugPort().pausedMillis());
         } finally {
             registry.unregister(run.runId());
         }
@@ -149,7 +154,9 @@ public final class ScriptOperationHelper {
 
     private static ProjectHostBindings hostFor(JsonObject args, EnforcingProjectAccess project, ResourceLimits limits,
             Consumer<String> console, ScriptRun run) {
-        return ProjectHostBindings.of(args, project, project.files(), console, limits, run::isCancelled);
+        run.reportsLocksFrom(project::holdsTransactionLocks);
+        return ProjectHostBindings.of(args, project, project.files(), DebugTargets.teeConsole(run, console), limits,
+                run::isCancelled);
     }
 
     private static void logRun(String logPrefix, String runId, long durationMs, ScriptResult result) {

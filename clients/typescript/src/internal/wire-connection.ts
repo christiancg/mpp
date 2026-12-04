@@ -172,6 +172,7 @@ export class WireConnection {
     #dispatch(frame: JsonObject): void {
         switch (route(frame, this.#pending[0]?.awaitsClose ?? false)) {
             case Route.PUSH:
+            case Route.DEBUG_PUSH:
                 this.#pushSink(frame);
                 return;
             case Route.SERVER_CLOSE:

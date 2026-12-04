@@ -22,6 +22,7 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ejson.exceptions.SchemaBudgetExceededException;
 import org.ccg.mpp.ejson.validate.SchemaBudget;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.debug.DebugTargets;
 import org.ccg.mpp.ops.req.validations.DataRequestValidator;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.simplejs.ScriptCallable;
@@ -209,14 +210,15 @@ public final class BeforeHookContext implements AutoCloseable {
         if (existing != null) {
             return existing;
         }
-        final var remaining = deadline - System.currentTimeMillis();
+        final var remaining = deadline + scriptRun.debugPort().pausedMillis() - System.currentTimeMillis();
         if (remaining <= 0) {
             throw new ScriptCallableException(TIMEOUT, TIMED_OUT_MESSAGE);
         }
         final var compiled = compiledProcedures.get(projectName, hook.getProcedureName(), version, source);
-        final var bindings = logs == null
+        final var bindings = (logs == null
                 ? HookHostBindings.live(projectName, limits(remaining), this::isCancelled)
-                : HookHostBindings.capturing(projectName, limits(remaining), logs::add, this::isCancelled);
+                : HookHostBindings.capturing(projectName, limits(remaining), logs::add, this::isCancelled))
+                .debugging(DebugTargets.forProcedure(scriptRun, hook.getProcedureName(), source));
         final var opened = simpleJs.openCallable(compiled, bindings);
         callables.put(key, opened);
         return opened;

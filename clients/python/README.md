@@ -191,11 +191,37 @@ A handler is a callable or an object with `on_update` and, optionally, `on_ended
 result right away, then again every time a write changes it, one update at a time. Live queries use their own
 connections, not the pool.
 
+## Debugging scripts
+
+```python
+stops = queue.Queue()
+
+with client.project("shop").debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=stops.put) as session:
+    session.set_breakpoints("quote", [Breakpoint(4), Breakpoint(9, condition="order.qty > 10")])
+    stopped = stops.get()
+    if isinstance(stopped, DebugStopped):
+        top = session.stack_trace(stopped.run_id).frames[0]
+        for scope in session.scopes(stopped.run_id, top.id):
+            print(scope.name, session.variables(stopped.run_id, scope.variables_reference))
+        print(session.evaluate(stopped.run_id, top.id, "order.qty * order.price").value)
+        session.control(stopped.run_id, DebugAction.STEP_INTO)
+```
+
+`debug` attaches a debug session to a project's stored procedures on a connection of its own. Every run of the
+project's procedures that runs as the client's user (or any run, for a project owner or an admin) pauses at the
+session's breakpoints, including the libraries it imports. `on_event` receives `DebugStopped`, `DebugContinued`,
+`DebugOutput`, `DebugRunEnded` and `DebugReleased` in order, on the listen thread for the sync client; `on_ended`
+receives a `DebugSessionEndedError` when the server ends the session, or a `ConnectionLostError`. While a run is paused,
+`stack_trace`, `scopes`, `variables`, `evaluate` and `source` inspect it and `control` resumes or steps it. `pause()`
+pauses the next run that reaches a statement. Detaching, or leaving the `with` block, releases the paused runs and
+closes the connection.
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:
 `AuthenticationError` (401), `ForbiddenError` (403), `NotFoundError` (404), `ConflictError` (409), `ListenEndedError`
-(410), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`, `500-34`).
+(`410-1`), `DebugSessionEndedError` (`410-2`), `UnavailableError` (503) and `UnknownOutcomeError` (`500-33`,
+`500-34`).
 
 The client retries [retryable](../../docs/protocol.md#error-codes) codes and reads that lost their connection. It
 never retries a write that lost its connection (`ConnectionLostError`), an unknown outcome, or anything inside a

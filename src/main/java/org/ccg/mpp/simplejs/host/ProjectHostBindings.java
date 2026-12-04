@@ -6,10 +6,11 @@ import java.util.function.Consumer;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.simplejs.debug.DebugTarget;
 
 public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consumer<String> console,
         ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation, NetworkAccess network,
-        FileAccess files, boolean keepsBytes) implements HostBindings {
+        FileAccess files, boolean keepsBytes, DebugTarget debugTarget) implements HostBindings {
     private static final JdkNetworkAccess SHARED_NETWORK = new JdkNetworkAccess();
     private static final Configuration configuration = Configuration.getInstance();
 
@@ -22,12 +23,17 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
             Consumer<String> console, ResourceLimits limits, CancellationToken cancellation) {
         return new ProjectHostBindings(args, project, console, limits, ZoneId.of(configuration.getScriptTimeZone()),
                 Locale.forLanguageTag(configuration.getScriptLocale()), cancellation,
-                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, files, false);
+                configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, files, false, null);
     }
 
     public ProjectHostBindings keepingBytes() {
         return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, files,
-                true);
+                true, debugTarget);
+    }
+
+    public ProjectHostBindings debugging(DebugTarget target) {
+        return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, files,
+                keepsBytes, target);
     }
 
     @Override

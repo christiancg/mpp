@@ -3,6 +3,7 @@ import { errorCodeDetails } from "../errors/error-codes.js";
 import {
     AuthenticationError,
     ConflictError,
+    DebugSessionEndedError,
     ForbiddenError,
     ListenEndedError,
     MppError,
@@ -15,10 +16,15 @@ import { Status } from "../protocol/status.js";
 import { decodeDocument, type Json, type JsonObject } from "./values-codec.js";
 
 const FAILURES = new Set<Status>([Status.ERROR, Status.NOT_FOUND, Status.UNAUTHENTICATED, Status.FORBIDDEN]);
-const UNKNOWN_OUTCOME = new Set(["500-33", "500-34"]);
 const KNOWN_STATUSES = new Set<string>(Object.values(Status));
 
 type ErrorClass = new (message: string, options: MppErrorOptions) => MppError;
+
+const BY_CODE = new Map<string, ErrorClass>([
+    ["500-33", UnknownOutcomeError],
+    ["500-34", UnknownOutcomeError],
+    ["410-2", DebugSessionEndedError],
+]);
 
 const BY_RANGE = new Map<string, ErrorClass>([
     ["401", AuthenticationError],
@@ -59,11 +65,8 @@ export function check(frame: JsonObject): JsonObject {
 }
 
 function errorClassOf(code: string | undefined, status: Status | undefined): ErrorClass {
-    if (code !== undefined && UNKNOWN_OUTCOME.has(code)) {
-        return UnknownOutcomeError;
-    }
-    const byRange = code === undefined ? undefined : BY_RANGE.get(code.slice(0, 3));
-    return byRange ?? (status === undefined ? undefined : BY_STATUS.get(status)) ?? MppError;
+    const byCode = code === undefined ? undefined : (BY_CODE.get(code) ?? BY_RANGE.get(code.slice(0, 3)));
+    return byCode ?? (status === undefined ? undefined : BY_STATUS.get(status)) ?? MppError;
 }
 
 export function raise(frame: JsonObject): MppError {

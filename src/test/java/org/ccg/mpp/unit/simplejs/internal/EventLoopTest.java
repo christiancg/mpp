@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
 import java.util.Map;
@@ -43,7 +44,7 @@ public class EventLoopTest {
     @Test
     public void test_drain_empty() {
         final var loop = new EventLoop();
-        assertDoesNotThrow(() -> loop.drain()); // NOPMD - overloaded drain() makes the method ref ambiguous
+        assertDoesNotThrow(loop::drain);
     }
 
     @Test
@@ -122,7 +123,7 @@ public class EventLoopTest {
         loop.setTimer(() -> {
         }, 20, false);
         final var startNanos = System.nanoTime();
-        loop.drain(-1);
+        loop.drain();
         final var elapsedMillis = (System.nanoTime() - startNanos) / 1_000_000L;
         assertTrue(elapsedMillis >= 15, "expected at least ~15ms elapsed, got " + elapsedMillis);
     }
@@ -132,8 +133,8 @@ public class EventLoopTest {
         final var loop = new EventLoop();
         loop.setTimer(() -> {
         }, 10_000, false);
-        final var deadline = System.nanoTime() + 20_000_000L;
-        assertThrows(ScriptTimeoutException.class, () -> loop.drain(deadline));
+        withDeadline(loop, System.nanoTime() + 20_000_000L);
+        assertThrows(ScriptTimeoutException.class, loop::drain);
     }
 
     @Test
@@ -141,9 +142,15 @@ public class EventLoopTest {
         final var loop = new EventLoop();
         final var order = new ArrayList<Integer>();
         loop.setTimer(() -> order.add(1), 0, false);
-        final var deadline = System.nanoTime() + 5_000_000_000L;
-        assertDoesNotThrow(() -> loop.drain(deadline));
+        withDeadline(loop, System.nanoTime() + 5_000_000_000L);
+        assertDoesNotThrow(loop::drain);
         assertEquals(java.util.List.of(1), order);
+    }
+
+    private static void withDeadline(EventLoop loop, long deadlineNanos) {
+        final var ops = mock(InterpreterOps.class);
+        when(ops.deadlineNanos()).thenReturn(deadlineNanos);
+        loop.wireInterpreter(ops, null);
     }
 
     private static Map<?, ?> liveTimers(EventLoop loop) throws Exception {

@@ -71,7 +71,8 @@ public final class ScheduleDispatcher {
                 + definition.getProcedureName() + " definer=" + definer;
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, definition.getArgs(), projectName, definer,
-                null, logPrefix, ScriptRunKind.SCHEDULE, definition.getName(), limits(definition), logger::info);
+                null, logPrefix, ScriptRunKind.SCHEDULE, definition.getName(), definition.getProcedureName(),
+                limits(definition), logger::info);
         final var result = outcome.result();
         ScriptRunHistory.record(new ScriptRunRecord(outcome.runId(), ScriptRunKind.SCHEDULE, projectName,
                 definition.getName(), definition.getProcedureName(), null, null, definer, definer, start,

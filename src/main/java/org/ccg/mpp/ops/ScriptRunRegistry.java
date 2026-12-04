@@ -5,23 +5,36 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Consumer;
 
 public class ScriptRunRegistry {
     private final ConcurrentHashMap<String, ScriptRun> runs = new ConcurrentHashMap<>();
     private final AtomicInteger active = new AtomicInteger();
     private final AtomicLong cancelled = new AtomicLong();
+    private volatile Consumer<ScriptRun> registrations = _ -> {
+    };
+    private volatile Consumer<ScriptRun> departures = _ -> {
+    };
+
+    public void observe(Consumer<ScriptRun> onRegister, Consumer<ScriptRun> onUnregister) {
+        registrations = onRegister;
+        departures = onUnregister;
+    }
 
     public ScriptRun register(ScriptRunKind kind, String project, String name, String username, UUID clientId) {
         final var run = new ScriptRun(kind, project, name, username, clientId);
         runs.put(run.runId(), run);
         active.incrementAndGet();
+        registrations.accept(run);
         return run;
     }
 
     public void unregister(String runId) {
         if (runId != null) {
-            if (runs.remove(runId) != null) {
+            final var removed = runs.remove(runId);
+            if (removed != null) {
                 active.decrementAndGet();
+                departures.accept(removed);
             }
         }
     }

@@ -1,7 +1,9 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Mpp.Client.Debugging;
 using Mpp.Client.Files;
 using Mpp.Client.Internal;
 using Mpp.Client.Mapping;
@@ -67,6 +69,12 @@ public sealed class Project
     public ProjectFiles Files() => new(_context, Name);
 
     public StaticMounts Mounts() => new(_context, Name);
+
+    public Task<DebugSession> DebugAsync(DebugOptions? options = null, CancellationToken ct = default)
+    {
+        var debuggers = _context.Debuggers ?? throw new InvalidOperationException("debugging is not available here");
+        return debuggers.AttachAsync(Name, options ?? new DebugOptions(), ct);
+    }
 
     public async Task<IReadOnlyList<TriggerInfo>> ListTriggersAsync(CancellationToken ct = default)
     {

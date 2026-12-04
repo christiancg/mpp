@@ -35,6 +35,7 @@ internal static class WireFixtureCases
         MapCases(cases);
         CustomTypes(cases);
         WireFixtureAdminCases.Add(cases);
+        WireFixtureDebugCases.Add(cases);
         return cases;
     }
 

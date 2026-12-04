@@ -9,10 +9,10 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import org.ccg.mpp.conn.ClientSubscriptions;
 import org.ccg.mpp.conn.MessageProcessor;
 import org.ccg.mpp.conn.OutboundQueue;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -123,7 +123,7 @@ public class MessageProcessorListenTest {
         final var out = new ByteArrayOutputStream();
         final var deliveredIds = new ArrayList<UUID>();
         final var processorRef = new AtomicReference<MessageProcessor>();
-        final var recording = new ListenManager() {
+        final var recording = new ClientSubscriptions() {
             @Override
             public void markDelivered(UUID listenId) {
                 deliveredIds.add(listenId);
@@ -135,18 +135,18 @@ public class MessageProcessorListenTest {
                 + TestGlobals.COLL + "\",\"aggregationSteps\":[]}\n";
         final var socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 out);
-        final var original = swapListenManager(recording);
+        final var original = swapSubscriptions(recording);
         final MessageProcessor processor;
         try {
             processor = new MessageProcessor(socket);
         } finally {
-            swapListenManager(original);
+            swapSubscriptions(original);
         }
         processorRef.set(processor);
         final var thread = new Thread(processor);
         thread.start();
         thread.join(3000);
-        original.unregisterAllForClient(TestUtils.getPrivateField(processor, "clientId", UUID.class));
+        original.endAllFor(TestUtils.getPrivateField(processor, "clientId", UUID.class));
 
         assertEquals(1, deliveredIds.size(), "only the LISTEN response delivers a listen");
         final var lines = out.toString(StandardCharsets.UTF_8).lines().toList();
@@ -165,13 +165,13 @@ public class MessageProcessorListenTest {
     }
 
     @SuppressWarnings("unchecked")
-    private static ListenManager swapListenManager(ListenManager replacement) throws Exception {
+    private static ClientSubscriptions swapSubscriptions(ClientSubscriptions replacement) throws Exception {
         final var instanceField = IocContainer.class.getDeclaredField("instance");
         instanceField.setAccessible(true);
         final var instance = instanceField.get(null);
         final var dependenciesField = instance.getClass().getDeclaredField("dependencies");
         dependenciesField.setAccessible(true);
         final var dependencies = (Map<String, Object>) dependenciesField.get(instance);
-        return (ListenManager) dependencies.put(ListenManager.class.getName(), replacement);
+        return (ClientSubscriptions) dependencies.put(ClientSubscriptions.class.getName(), replacement);
     }
 }

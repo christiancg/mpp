@@ -1,0 +1,72 @@
+A run paused. While it stays paused, `StackTraceAsync`, `ScopesAsync`, `VariablesAsync`, `EvaluateAsync` and `SourceAsync` inspect it and `ControlAsync` resumes it.
+
+@param SessionId the session's id
+@param RunId the run, which every inspection and control call takes
+@param Node the cluster node the run is on
+@param Kind the kind of run, such as `CALL_PROCEDURE` or `ENTRYPOINT`
+@param Procedure the procedure the run started from
+@param Reason `breakpoint`, `step`, `pause`, `debugger` or `exception`
+@param BreakpointIds the breakpoints that were hit
+@param Module the module it stopped in, such as `procedures/pricing`
+@param Line the 1-based line
+@param Column the 1-based column
+@param HoldsLocks whether the run holds collection locks while paused
+@param ExceptionName the thrown error's name, when the reason is `exception`
+@param ExceptionMessage the thrown error's message, when the reason is `exception`
+@param ConditionError the error a breakpoint condition threw, or null
+@param Raw the frame as the server sent it
+
+## DebugStopped(string, string, string, string, string, string, IReadOnlyList<int>, string, int, int, bool, string, string, string, Document)
+Creates the event.
+
+@param SessionId the session's id
+@param RunId the run
+@param Node the cluster node the run is on
+@param Kind the kind of run
+@param Procedure the procedure the run started from
+@param Reason why it stopped
+@param BreakpointIds the breakpoints that were hit
+@param Module the module it stopped in
+@param Line the 1-based line
+@param Column the 1-based column
+@param HoldsLocks whether the run holds collection locks
+@param ExceptionName the thrown error's name, or null
+@param ExceptionMessage the thrown error's message, or null
+@param ConditionError the error a breakpoint condition threw, or null
+@param Raw the frame as the server sent it
+
+## BreakpointIds
+The ids of the breakpoints that were hit, empty unless the reason is `breakpoint`.
+
+## Column
+The 1-based column.
+
+## ConditionError
+The error a breakpoint's condition threw, which stops the run as if the condition held; null otherwise.
+
+## ExceptionMessage
+The thrown error's message when the reason is `exception`, or null.
+
+## ExceptionName
+The thrown error's name when the reason is `exception`, such as `TypeError`, or null.
+
+## HoldsLocks
+Whether the run holds collection locks while paused, as a trigger or before-write hook does; other writes to those collections wait until it resumes.
+
+## Kind
+The kind of run: `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_HOOK`, `ENTRYPOINT` or `MIDDLEWARE`.
+
+## Line
+The 1-based line.
+
+## Module
+The module the run stopped in, such as `procedures/pricing`.
+
+## Node
+The cluster node the run is on.
+
+## Procedure
+The procedure the run started from, or null for an ad-hoc script.
+
+## Reason
+Why the run stopped: `breakpoint`, `step`, `pause`, `debugger` (a `debugger` statement) or `exception`.

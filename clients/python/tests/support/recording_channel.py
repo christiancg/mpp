@@ -39,6 +39,22 @@ class RecordingChannel:
         return self.requests[-1]
 
 
+class RecordingDebugChannel:
+    def __init__(self, channel: RecordingChannel) -> None:
+        self.channel = channel
+        self.closed = False
+
+    @property
+    def is_open(self) -> bool:
+        return not self.closed
+
+    async def send(self, operation: str, request: JsonObject) -> JsonObject:
+        return await self.channel.send(operation, request)
+
+    async def close(self) -> None:
+        self.closed = True
+
+
 def recording_context(channel: RecordingChannel, temporal_zone: str | None = None) -> ClientContext:
     zone = None if temporal_zone is None else check_zone(temporal_zone)
     encoder = RequestEncoder(EncodeOptions(zone))
@@ -47,6 +63,7 @@ def recording_context(channel: RecordingChannel, temporal_zone: str | None = Non
         encoder=encoder,
         scripts=ScriptRequestEncoder(encoder),
         listens=None,
+        debuggers=None,
         username="alice",
         request_timeout=5.0,
     )

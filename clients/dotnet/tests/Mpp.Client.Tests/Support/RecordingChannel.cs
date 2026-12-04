@@ -52,6 +52,7 @@ internal sealed class RecordingChannel : IRequestChannel
             encoder,
             new ScriptRequestEncoder(encoder),
             null,
+            null,
             "alice",
             TimeSpan.FromSeconds(5),
             MppJson.CreateOptions(json, zone));

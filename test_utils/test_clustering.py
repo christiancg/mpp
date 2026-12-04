@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import base_utils as bu
+import script_debug_cases as debug_cases
 from base_utils import (
     Conn,
     check,
@@ -244,7 +245,7 @@ def stays_converged(project, coll, expected: dict, seconds: float) -> set:
 def _folder_contains(folder: str, token: str, suffixes: tuple) -> bool:
     if not os.path.isdir(folder):
         return False
-    for path in sorted(Path(folder).iterdir()):
+    for path in sorted(Path(folder).iterdir(), key=lambda entry: entry.name):
         if not path.name.endswith(suffixes):
             continue
         try:
@@ -271,7 +272,7 @@ def stored_documents(node, project, coll) -> dict:
     folder = Path(node.work_dir, "db", project, coll)
     if not folder.is_dir():
         return result
-    for page in sorted(folder.glob("*.dat")):
+    for page in sorted(folder.glob("*.dat"), key=lambda entry: entry.name):
         try:
             with open(page, encoding="utf-8", errors="replace") as fp:
                 for line in fp:
@@ -1936,6 +1937,86 @@ def test_script_control_is_cluster_wide():
     check("every node reports itself idle again",
                wait_until(lambda: all(script_stats(p).get("running") == 0 for p in all_ports()),
                           timeout_s=30.0))
+
+
+DEBUG_PROCEDURE = "clusterdbg"
+
+
+def _debugger(port: int) -> "debug_cases.DebugConn":
+    conn = debug_cases.DebugConn(port=port)
+    response = conn.send({"type": "AUTHENTICATE", "username": ADMIN_USERNAME, "password": ADMIN_PASSWORD})
+    if response.get("status") != "OK":
+        conn.close()
+        raise RuntimeError(f"debugger auth failed on port {port}: {response}")
+    return conn
+
+
+def _debug_procedure_everywhere() -> bool:
+    check_status("SAVE_PROCEDURE for the debugged procedure", op(nodes[0].client_port, {
+        "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": DEBUG_PROCEDURE,
+        "script": 'import args from "args";\nconst v = args.n;\nreturn v * 3;\n'}), "OK")
+
+    def _everywhere():
+        return all(any(p.get("name") == DEBUG_PROCEDURE for p in op(port, {
+            "type": "LIST_PROCEDURES", "projectName": PROJECT}).get("procedures") or []) for port in all_ports())
+    return wait_until(_everywhere, timeout_s=30.0)
+
+
+def test_a_debug_session_on_one_node_pauses_a_run_on_another():
+    section("Debugging — a session attached on node-0 pauses a run on node-2")
+    check("the debugged procedure reached every node", _debug_procedure_everywhere())
+    debugger = _debugger(nodes[0].client_port)
+    try:
+        attached = debugger.send({"type": "DEBUG_ATTACH", "projectName": PROJECT})
+        check_status("DEBUG_ATTACH on node-0", attached, "OK")
+        session = attached.get("sessionId", "")
+        runner = f"{HOST}:{nodes[2].cluster_port}"
+        check("the session reached node-2", runner in (attached.get("nodes") or []), detail=f"got {attached!r}")
+        placed = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session,
+                                "procedureName": DEBUG_PROCEDURE, "breakpoints": [{"line": 3}]})
+        check("the breakpoint reached node-2 too", runner in (placed.get("nodes") or []), detail=f"got {placed!r}")
+        call = BackgroundOp(nodes[2].client_port, {"type": "CALL_PROCEDURE", "projectName": PROJECT,
+                                                   "procedureName": DEBUG_PROCEDURE, "args": {"n": 7}})
+        stopped = debugger.event("stopped", timeout_s=30.0) or {}
+        run = stopped.get("runId", "")
+        check("node-0 receives the stop of a run on node-2", stopped.get("node") == runner, detail=f"got {stopped!r}")
+        trace = debugger.send({"type": "DEBUG_STACK_TRACE", "sessionId": session, "runId": run, "startFrame": 0,
+                               "levels": 0})
+        check("node-2 answers the forwarded stack trace", (trace.get("frames") or [{}])[0].get("line") == 3,
+              detail=f"got {trace!r}")
+        evaluated = debugger.send({"type": "DEBUG_EVALUATE", "sessionId": session, "runId": run, "frameId": 0,
+                                   "expression": "v + 1"})
+        check("node-2 answers the forwarded evaluation", evaluated.get("value") == "8", detail=f"got {evaluated!r}")
+        check_status("CONTINUE is forwarded", debugger.send({"type": "DEBUG_CONTROL", "sessionId": session,
+                                                             "runId": run, "action": "CONTINUE"}), "OK")
+        check("the call on node-2 completes", call.join(30.0))
+        check_field("with its result", call.response or {}, "result", 21)
+        debugger.send({"type": "DEBUG_DETACH", "sessionId": session})
+    finally:
+        debugger.close()
+
+
+def test_a_dead_origin_releases_paused_runs_within_the_lease():
+    section("Debugging — a paused run resumes when the debugger's node dies")
+    origin = nodes[1]
+    debugger = _debugger(origin.client_port)
+    try:
+        session = debugger.send({"type": "DEBUG_ATTACH", "projectName": PROJECT}).get("sessionId", "")
+        debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "procedureName": DEBUG_PROCEDURE,
+                       "breakpoints": [{"line": 3}]})
+        call = BackgroundOp(nodes[2].client_port, {"type": "CALL_PROCEDURE", "projectName": PROJECT,
+                                                   "procedureName": DEBUG_PROCEDURE, "args": {"n": 2}})
+        stopped = debugger.event("stopped", timeout_s=30.0)
+        check("the run on node-2 paused", stopped is not None)
+    finally:
+        debugger.close()
+    print(f"  Killing node-{origin.index} (the debugger's node) ...")
+    origin.kill()
+    check("the paused run completes within the session lease", call.join(45.0))
+    check_field("with its result", call.response or {}, "result", 6)
+    print(f"  Restarting node-{origin.index} ...")
+    origin.start()
+    wait_for_cluster()
 
 
 def test_script_placement_falls_back_when_the_target_dies():
@@ -4763,6 +4844,8 @@ GROUPS = {
         test_before_hook_runs_on_the_owner,
         test_a_script_writes_project_files_through_any_node,
         test_script_control_is_cluster_wide,
+        test_a_debug_session_on_one_node_pauses_a_run_on_another,
+        test_a_dead_origin_releases_paused_runs_within_the_lease,
     ],
     "failover": [
         test_formation_and_quorum_writes,

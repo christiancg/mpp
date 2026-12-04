@@ -51,6 +51,16 @@
     {"name":"ok.get_project_stats","frame":{"type":"GET_PROJECT_STATS","status":"OK","message":"Ok","stats":{"memory":{"userCacheBytes":1}}},"expect":"ok"},
     {"name":"ok.server_info","frame":{"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY"}},"expect":"ok"},
     {"name":"ok.authenticate","frame":{"type":"AUTHENTICATE","status":"OK","message":"Authenticated"},"expect":"ok"},
-    {"name":"ok.with_null_error_code","frame":{"type":"CREATE_PROJECT","status":"OK","message":"Created","errorCode":null},"expect":"ok"}
+    {"name":"ok.with_null_error_code","frame":{"type":"CREATE_PROJECT","status":"OK","message":"Created","errorCode":null},"expect":"ok"},
+    {"name":"ok.debug_attach","frame":{"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodes":["10.0.0.1:9989","10.0.0.2:9989"]},"expect":"ok"},
+    {"name":"ok.debug_configure","frame":{"type":"DEBUG_CONFIGURE","status":"OK","message":"Debug session configured","nodes":["local"]},"expect":"ok"},
+    {"name":"ok.debug_set_breakpoints","frame":{"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","procedureName":"getOrder","version":3,"sourceHash":"5a1bbe35a7b00cb3fafe71f3dbbbf5ca94feaa31a2e4beaa2b0b4667bf0d9b8f","breakpoints":[{"id":1,"line":12,"verified":true,"message":null},{"id":2,"line":99,"verified":false,"message":"No statement at or after line 99"}],"nodes":["local"]},"expect":"ok"},
+    {"name":"ok.debug_control","frame":{"type":"DEBUG_CONTROL","status":"OK","message":"Resumed"},"expect":"ok"},
+    {"name":"ok.debug_stack_trace","frame":{"type":"DEBUG_STACK_TRACE","status":"OK","message":"Stack trace","frames":[{"id":0,"name":"total","module":"procedures/pricing","line":4,"column":5,"sourceHash":"5a1bbe35a7b00cb3fafe71f3dbbbf5ca94feaa31a2e4beaa2b0b4667bf0d9b8f"},{"id":1,"name":"main","module":"procedures/getOrder","line":12,"column":1,"sourceHash":null}],"totalFrames":2},"expect":"ok"},
+    {"name":"ok.debug_scopes","frame":{"type":"DEBUG_SCOPES","status":"OK","message":"Scopes","scopes":[{"name":"Local","variablesReference":1,"expensive":false},{"name":"Module","variablesReference":2,"expensive":false}]},"expect":"ok"},
+    {"name":"ok.debug_variables","frame":{"type":"DEBUG_VARIABLES","status":"OK","message":"Variables","variables":[{"name":"order","value":"Object","type":"object","variablesReference":3,"namedVariables":0,"indexedVariables":0},{"name":"lines","value":"Array(2)","type":"Array","variablesReference":4,"namedVariables":0,"indexedVariables":2}]},"expect":"ok"},
+    {"name":"ok.debug_evaluate","frame":{"type":"DEBUG_EVALUATE","status":"OK","message":"Evaluated","value":"42","valueType":"number","variablesReference":0,"indexedVariables":0},"expect":"ok"},
+    {"name":"ok.debug_source","frame":{"type":"DEBUG_SOURCE","status":"OK","message":"Source","module":"procedures/pricing","source":"export function total(o) {\n    return o.qty * o.price;\n}\n","sourceHash":"5a1bbe35a7b00cb3fafe71f3dbbbf5ca94feaa31a2e4beaa2b0b4667bf0d9b8f"},"expect":"ok"},
+    {"name":"ok.debug_detach","frame":{"type":"DEBUG_DETACH","status":"OK","message":"Debug session detached"},"expect":"ok"}
   ]
 }

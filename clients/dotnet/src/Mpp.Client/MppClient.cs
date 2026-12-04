@@ -13,6 +13,7 @@ public sealed class MppClient : IAsyncDisposable
 {
     private readonly ConnectionPool _pool;
     private readonly Listens _listens;
+    private readonly Debuggers _debuggers;
     private readonly ClientContext _context;
 
     private MppClient(ClientSettings settings, Backoff backoff, StreamOpener? opener)
@@ -22,11 +23,13 @@ public sealed class MppClient : IAsyncDisposable
         var factory = new ConnectionFactory(settings, opener);
         _pool = new ConnectionPool(factory);
         _listens = new Listens(factory, encoder, settings.RequestTimeout);
+        _debuggers = new Debuggers(factory, backoff);
         _context = new ClientContext(
             new PooledChannel(_pool, settings.RetryPolicy, settings.RequestTimeout, backoff),
             encoder,
             new ScriptRequestEncoder(encoder),
             _listens,
+            _debuggers,
             settings.Credentials?.Username,
             settings.RequestTimeout,
             MppJson.CreateOptions(settings.Json, settings.TemporalZone));
@@ -111,6 +114,7 @@ public sealed class MppClient : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await _listens.DisposeAsync().ConfigureAwait(false);
+        await _debuggers.DisposeAsync().ConfigureAwait(false);
         await _pool.DisposeAsync().ConfigureAwait(false);
     }
 

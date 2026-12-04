@@ -230,4 +230,19 @@ public class MppClientTest {
             assertFalse(subscription.isActive());
         }
     }
+
+    @Test
+    public void test_a_debug_session_gets_its_own_connection_and_ends_with_the_client() throws Exception {
+        reply("DEBUG_ATTACH",
+                "{\"type\":\"DEBUG_ATTACH\",\"status\":\"OK\",\"sessionId\":\"s-1\",\"nodes\":[\"local\"]}");
+        try (var server = server(); var client = connect(server); var session = client.project("shop").debug(event -> {
+        })) {
+            assertEquals("s-1", session.id());
+            assertEquals("shop", server.nextRequestOfType("DEBUG_ATTACH").get("projectName").asString());
+            assertEquals(2, server.acceptedConnections());
+            assertTrue(session.isActive());
+            client.close();
+            assertFalse(session.isActive());
+        }
+    }
 }

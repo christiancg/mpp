@@ -47,6 +47,10 @@ class ListenEndedError(MppError):
     pass
 
 
+class DebugSessionEndedError(MppError):
+    pass
+
+
 class UnavailableError(MppError):
     pass
 

@@ -84,7 +84,7 @@ public record FunctionInvoker(Interpreter interp) {
         interp.depth++;
         interp.callStack.push(function.getName(), function.getModuleName());
         try {
-            final var activation = function.getClosure().functionChild();
+            final var activation = interp.activationFor(function);
             if (!function.isArrow()) {
                 if (function.isDerivedConstructor()) {
                     activation.defineThisUninitialized(thisArg);
@@ -238,7 +238,7 @@ public record FunctionInvoker(Interpreter interp) {
             } finally {
                 interp.swapRunningCoroutine(resumer);
                 if (segment != null) {
-                    interp.callStack.swap(saved);
+                    interp.callStack.leave(segment, saved, coroutine.isDone());
                 }
             }
         });

@@ -25,6 +25,30 @@ export {
     type UploadDirectoryOptions,
 } from "./files/types.js";
 export type { ListenHandler, ListenUpdate, Subscription } from "./subscription.js";
+export { DebugSession } from "./debug/debug-session.js";
+export {
+    DebugAction,
+    DebugRunKind,
+    type BreakpointsPlaced,
+    type DebugBreakpoint,
+    type DebugContinuedEvent,
+    type DebugEndedEvent,
+    type DebugEvent,
+    type DebugFrame,
+    type DebugOptions,
+    type DebugOutputEvent,
+    type DebugReleasedEvent,
+    type DebugScope,
+    type DebugSettings,
+    type DebugSource,
+    type DebugStoppedEvent,
+    type DebugVariable,
+    type EvaluateResult,
+    type PlacedBreakpoint,
+    type StackTrace,
+    type StackTraceOptions,
+    type VariablesOptions,
+} from "./debug/types.js";
 export type { ClientSettings, Credentials, ResolvedSettings, ServerAddress } from "./settings.js";
 export type { TlsSettings } from "./tls-settings.js";
 export { DEFAULT_RETRY_POLICY, NO_RETRIES, type RetryPolicy } from "./retry-policy.js";
@@ -67,6 +91,7 @@ export {
     AuthenticationError,
     ConflictError,
     ConnectionLostError,
+    DebugSessionEndedError,
     FileChangedError,
     ForbiddenError,
     ListenEndedError,

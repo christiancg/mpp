@@ -38,7 +38,17 @@ public class WireFormatGoldenTest {
             Map.entry("org.ccg.mpp.ops.resp.ReadFileResponse", FINAL_PRIMITIVE),
             Map.entry("org.ccg.mpp.ops.resp.StatFileResponse", FINAL_PRIMITIVE),
             Map.entry("org.ccg.mpp.ops.resp.MoveFileResponse", FINAL_PRIMITIVE),
-            Map.entry("org.ccg.mpp.ops.resp.MakeDirectoryResponse", FINAL_PRIMITIVE));
+            Map.entry("org.ccg.mpp.ops.resp.MakeDirectoryResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugConditionStoppedEvent", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugEndedEvent", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugEvaluateResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugEventResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugExceptionStoppedEvent", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugOutputEvent", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugReleasedEvent", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugSetBreakpointsResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugStackTraceResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.DebugStoppedEvent", FINAL_PRIMITIVE));
 
     private static Map<String, String> currentLines() throws Exception {
         final var lines = new LinkedHashMap<String, String>();

@@ -75,6 +75,10 @@ public interface InterpreterOps {
     default void leaveNested() {
     }
 
+    default long deadlineNanos() {
+        return -1;
+    }
+
     long PACE_MASK = 0x3FF;
 
     static void tick(InterpreterOps ops) {

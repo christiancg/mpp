@@ -2,6 +2,7 @@ package org.ccg.mpp.simplejs.internal.parser;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.TreeSet;
 import org.ccg.mpp.simplejs.elements.JsBaseElement;
 import org.ccg.mpp.simplejs.elements.JsBaseElement.JsType;
 import org.ccg.mpp.simplejs.elements.JsBigInt;
@@ -93,6 +94,24 @@ public final class ParserProductions extends LiteralProductions {
             body.add(parseStatement());
         }
         return new Program(body);
+    }
+
+    public int[] parseStatementLines() {
+        final var lines = new TreeSet<Integer>();
+        statementLineSink = lines::add;
+        parseProgram();
+        return lines.stream().mapToInt(Integer::intValue).toArray();
+    }
+
+    public Expression parseLoneExpression() {
+        inAsync = false;
+        inGenerator = false;
+        awaitReserved = true;
+        final var expression = parseExpression();
+        if (!atEnd()) {
+            throw new SyntaxErrorException("Unexpected token after the expression");
+        }
+        return expression;
     }
 
     @Override

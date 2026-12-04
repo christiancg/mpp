@@ -2,6 +2,7 @@ package org.ccg.mpp.ops.req;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.ccg.mpp.config.Globals;
@@ -49,6 +50,14 @@ public final class RequestParser {
 
     private static final EJson eJson = IocContainer.get(EJson.class);
     private static final Set<String> AGGREGATION_STEPS_KEY = Set.of("aggregationSteps");
+    private static final Map<OperationType, Class<? extends OperationRequest>> DEBUG_REQUESTS = Map.of(
+            OperationType.DEBUG_ATTACH, DebugAttachRequest.class, OperationType.DEBUG_CONFIGURE,
+            DebugConfigureRequest.class, OperationType.DEBUG_SET_BREAKPOINTS, DebugSetBreakpointsRequest.class,
+            OperationType.DEBUG_CONTROL, DebugControlRequest.class, OperationType.DEBUG_STACK_TRACE,
+            DebugStackTraceRequest.class, OperationType.DEBUG_SCOPES, DebugScopesRequest.class,
+            OperationType.DEBUG_VARIABLES, DebugVariablesRequest.class, OperationType.DEBUG_EVALUATE,
+            DebugEvaluateRequest.class, OperationType.DEBUG_SOURCE, DebugSourceRequest.class,
+            OperationType.DEBUG_DETACH, DebugDetachRequest.class);
     private static final String CONDITION_FIELD = "condition";
     private static final Set<String> CONDITION_KEY = Set.of(CONDITION_FIELD);
     private static final String PHASE_FIELD = "phase";
@@ -112,6 +121,9 @@ public final class RequestParser {
                 case LIST_TRANSACTIONS -> eJson.fromJson(root, ListTransactionsRequest.class);
                 case LIST_SCRIPTS -> eJson.fromJson(root, ListScriptsRequest.class);
                 case CANCEL_SCRIPT -> eJson.fromJson(root, CancelScriptRequest.class);
+                case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE,
+                        DEBUG_SCOPES, DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->
+                    eJson.fromJson(root, DEBUG_REQUESTS.get(type));
                 case LIST_TRIGGER_RUNS -> eJson.fromJson(root, ListTriggerRunsRequest.class);
                 case RESOLVE_TRIGGER_RUN -> eJson.fromJson(root, ResolveTriggerRunRequest.class);
                 case START_SNAPSHOT -> eJson.fromJson(root, StartSnapshotRequest.class);

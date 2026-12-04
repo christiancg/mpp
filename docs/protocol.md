@@ -137,13 +137,16 @@ operation's own fields:
 ## Matching replies to requests
 
 The server answers the requests of one connection in the order it received them, one reply each. So a client keeps a
-first-in, first-out list of the requests it's waiting on and hands each reply to the oldest. Two kinds of frame are not
+first-in, first-out list of the requests it's waiting on and hands each reply to the oldest. Three kinds of frame are not
 replies and have to be taken out before looking at that list:
 
 - `LISTEN` pushes: a frame with `type` `LISTEN` that carries `"isUpdate": true` (new results) or `"errorCode": "410-1"`
   (the server ended the listen). It belongs to the registration named by its `listenId`, and it can arrive between any
   two replies, even before or after the reply to the request that caused it. The reply to `LISTEN` itself has
   `"isUpdate": false`, and a refused `LISTEN` has no `listenId`, so both are ordinary replies.
+- Debug events: a frame with `type` `DEBUG_ATTACH` that carries `"isEvent": true`, or `"errorCode": "410-2"` (the
+  server ended the session). It belongs to the session named by its `sessionId`. The reply to `DEBUG_ATTACH` itself has
+  neither, so it is an ordinary reply. See [Debug events](#debug-events).
 - An unrequested `CLOSE_CONNECTION`: when the server closes a connection on its own (`400-22`, `408-4`, `503-1`,
   `503-14`, `413-1`) it writes one such frame and closes the socket. Every request still waiting has failed, and
   whether it ran is unknown. The server also closes right after an ordinary reply, with no extra frame, after an
@@ -222,13 +225,13 @@ a request or reply field, an operation, an error code. It is `1` today. What may
 
 - One JSON object per line, UTF-8, `\n`-terminated, at most `maxRequestSize` bytes (64Kb before authenticating).
 - Authenticate first, within `authTimeoutMs`. Authentication belongs to the connection.
-- Match replies first-in, first-out, after taking out `LISTEN` pushes (`isUpdate: true` or `410-1`) and unrequested
-  `CLOSE_CONNECTION` frames.
+- Match replies first-in, first-out, after taking out `LISTEN` pushes (`isUpdate: true` or `410-1`), debug events
+  (`DEBUG_ATTACH` with `isEvent: true` or `410-2`) and unrequested `CLOSE_CONNECTION` frames.
 - Close a connection whose request timed out. Fail only the oldest request on a non-JSON reply line.
 - Branch on `errorCode`, never on `message`. Read `404-2`, `404-3` and `404-5` as empty results.
 - Retry only the retryable codes, never inside a transaction, and after a lost connection only reads.
-- Pin a transaction to one connection, and keep `LISTEN` registrations off pooled connections, since a registration
-  ends with its connection.
+- Pin a transaction to one connection, and keep `LISTEN` registrations and debug sessions off pooled connections,
+  since both end with their connection.
 - Write custom values in their `#type(...)` form and refuse plain strings that match it.
 - Test against [`clients/protocol`](../clients/protocol/README.md): produce every request fixture from your public API
   and decode every response fixture.
@@ -988,6 +991,153 @@ Replays or discards one recorded trigger run, wherever it lives.
 - `replay` starts the attempt count over. `discard` drops the run for good.
 - A `runId` no node holds answers `OK` with `resolved: false`.
 - A run whose documents no longer exist is discarded instead of replayed.
+
+### Debugging stored procedures
+
+A debug session pauses the runs of a project's stored procedures at breakpoints, whatever started them:
+`CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. What a
+pause costs and how stepping behaves is in [simplejs.md](simplejs.md#debugging). The operations here are what a
+debugger (the VS Code extension, or a client's debug API) sends.
+
+- A session belongs to the connection that attached it. Every other `DEBUG_*` request must name it on that same
+  connection (`404-15` otherwise), and the server ends it when the connection closes. Clients give each session its own
+  connection, as they do for [`LISTEN`](#listen).
+- Attaching needs script `MANAGE` on the project. A run is paused only if the attaching user is an admin, owns the
+  project, or is the user the run runs as (the caller, or the definer of a trigger, schedule, entrypoint or middleware).
+  Every other request re-checks `MANAGE` (`403-1`).
+- Everything is refused with `403-2` when `scriptsEnabled=false` and `403-7` when `scriptDebugEnabled=false`.
+- Under clustering the session is shared with every live node, so a run pauses wherever it runs. `nodes` in the replies
+  that change a session lists the nodes that acknowledged it. Requests about a run on another node are forwarded there.
+- The session pushes event frames on its connection; see [Debug events](#debug-events).
+
+### `DEBUG_ATTACH`
+Starts a session on a project.
+```json
+{"type":"DEBUG_ATTACH","projectName":"shop","kinds":["ENTRYPOINT","CALL_PROCEDURE"],"pauseOnThrow":false}
+{"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodes":["10.0.0.1:9989","10.0.0.2:9989"]}
+```
+- `kinds` limits the session to runs of those kinds (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`,
+  `BEFORE_HOOK`, `ENTRYPOINT`, `MIDDLEWARE`); missing means all. `pauseOnThrow` pauses where an error is thrown, caught
+  or not.
+- Runs of the project already in progress are attached too, so a run stuck in a loop can be paused.
+- Two sessions on one project share its runs in attach order: each run belongs to the first session that matches it.
+- `404-4` for an unknown project, `503-23` when the node holds `scriptDebugMaxSessions` sessions.
+
+### `DEBUG_CONFIGURE`
+Changes a session's `kinds` and `pauseOnThrow`; a missing field keeps its value.
+```json
+{"type":"DEBUG_CONFIGURE","sessionId":"9b2f…","kinds":["TRIGGER"],"pauseOnThrow":true}
+{"type":"DEBUG_CONFIGURE","status":"OK","message":"Debug session configured","nodes":["local"]}
+```
+
+### `DEBUG_SET_BREAKPOINTS`
+Replaces the breakpoints of one procedure. An empty `breakpoints` clears them.
+```json
+{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f…","procedureName":"getOrder","breakpoints":[
+  {"line":12},{"line":20,"condition":"args.pathParams.id === 'o1'","hitCondition":">= 2"},
+  {"line":31,"logMessage":"total is {order.total}"}]}
+```
+```json
+{"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","procedureName":"getOrder","version":3,
+ "sourceHash":"5a1b…","breakpoints":[{"id":1,"line":12,"verified":true,"message":null},
+ {"id":2,"line":99,"verified":false,"message":"No statement at or after line 99"}],"nodes":["local"]}
+```
+- Each line moves to the first statement at or after it in the procedure's current version. A line past the last
+  statement, or a procedure that doesn't exist (`version` `-1`), answers `verified: false` with the reason.
+- `condition` is an expression evaluated in the paused frame. `hitCondition` is a count with an optional `==`, `>`,
+  `>=`, `<`, `<=` or `%` (a bare count means `>=`). `logMessage` makes a logpoint: it never pauses and reports its text,
+  with every `{expression}` replaced by its value, as an `output` event. Expressions are at most 4,096 characters, and a
+  procedure holds at most 1,000 breakpoints.
+- `sourceHash` is the SHA-256 of the procedure's source, the same value [`LIST_PROCEDURES`](#list_procedures) reports,
+  so a debugger can tell whether its local copy is what runs.
+
+### `DEBUG_CONTROL`
+Resumes, steps or pauses a run.
+```json
+{"type":"DEBUG_CONTROL","sessionId":"9b2f…","runId":"3c9e…","action":"STEP_OVER"}
+{"type":"DEBUG_CONTROL","status":"OK","message":"Resumed"}
+```
+- `action` is `CONTINUE`, `STEP_OVER`, `STEP_INTO`, `STEP_OUT`, `RELEASE` (continue and never pause this run again) or
+  `PAUSE`. All but `PAUSE` need the run paused (`409-25`).
+- `PAUSE` without a `runId` pauses the next statement any of the session's runs reaches.
+
+### `DEBUG_STACK_TRACE`
+The paused run's frames, innermost first. `levels` `0` means all of them.
+```json
+{"type":"DEBUG_STACK_TRACE","sessionId":"9b2f…","runId":"3c9e…","startFrame":0,"levels":20}
+{"type":"DEBUG_STACK_TRACE","status":"OK","message":"Stack trace","frames":[
+  {"id":0,"name":"total","module":"procedures/pricing","line":4,"column":5,"sourceHash":"5a1b…"},
+  {"id":1,"name":"main","module":"procedures/getOrder","line":12,"column":1,"sourceHash":"77c0…"}],"totalFrames":2}
+```
+A module is `procedures/<name>`; the top level of an ad-hoc `RUN_SCRIPT` is `main`. Frame and variable ids are valid
+until the run resumes; using one afterwards answers `409-25`.
+
+### `DEBUG_SCOPES`
+The scopes of a frame: `Block`, `Local` (with `this`), `Closure` and `Module`.
+```json
+{"type":"DEBUG_SCOPES","sessionId":"9b2f…","runId":"3c9e…","frameId":0}
+{"type":"DEBUG_SCOPES","status":"OK","message":"Scopes","scopes":[{"name":"Local","variablesReference":1,"expensive":false}]}
+```
+
+### `DEBUG_VARIABLES`
+The children of a scope or a value.
+```json
+{"type":"DEBUG_VARIABLES","sessionId":"9b2f…","runId":"3c9e…","variablesReference":3,"filter":"indexed","start":100,"count":100}
+{"type":"DEBUG_VARIABLES","status":"OK","message":"Variables","variables":[
+  {"name":"100","value":"\"o-100\"","type":"string","variablesReference":0,"namedVariables":0,"indexedVariables":0}]}
+```
+- `filter` (`indexed` or `named`, optional) picks array elements or properties; `start` and `count` page through them,
+  at most 500 per reply.
+- Reading never runs script code: a getter shows as `get` and is not called, and a proxy shows its `[[Target]]` and
+  `[[Handler]]` without calling a trap. Strings are cut at 1,024 characters.
+
+### `DEBUG_EVALUATE`
+Evaluates an expression in a frame of the paused run.
+```json
+{"type":"DEBUG_EVALUATE","sessionId":"9b2f…","runId":"3c9e…","frameId":0,"expression":"order.total * 2"}
+{"type":"DEBUG_EVALUATE","status":"OK","message":"Evaluated","value":"84","valueType":"number","variablesReference":0,"indexedVariables":0}
+```
+The expression runs on the paused run, with its authority and against its budgets, and it can change state: `x = 5`
+sets `x`, and a `db` call reads or writes. `await` and `yield` are refused. An error answers `400-55` with
+`Name: message`; a run that runs out of budget while evaluating ends.
+
+### `DEBUG_SOURCE`
+The source of a module of the paused run, as that run compiled it.
+```json
+{"type":"DEBUG_SOURCE","sessionId":"9b2f…","runId":"3c9e…","module":"procedures/pricing"}
+{"type":"DEBUG_SOURCE","status":"OK","message":"Source","module":"procedures/pricing","source":"export function total(o) {…}","sourceHash":"5a1b…"}
+```
+`404-8` when the module has no source (a built-in module).
+
+### `DEBUG_DETACH`
+Ends the session. Its paused runs resume and none of its runs pauses again.
+```json
+{"type":"DEBUG_DETACH","sessionId":"9b2f…"}
+{"type":"DEBUG_DETACH","status":"OK","message":"Debug session detached"}
+```
+
+#### Debug events
+
+A session pushes event frames on its connection, at any time after the `DEBUG_ATTACH` reply:
+
+```json
+{"type":"DEBUG_ATTACH","status":"OK","message":"Debug event","errorCode":null,"sessionId":"9b2f…","isEvent":true,
+ "event":"stopped","runId":"3c9e…","node":"local","kind":"ENTRYPOINT","procedure":"getOrder","reason":"breakpoint",
+ "breakpointIds":[1],"module":"procedures/getOrder","line":12,"column":5,"holdsLocks":false}
+```
+
+| `event` | Fields |
+|---|---|
+| `stopped` | `node`, `kind`, `procedure`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before hook, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
+| `continued` | none |
+| `output` | `category` (`console`, `logpoint`) and `text` |
+| `ended` | `outcome`: `ok`, `error` or `cancelled` |
+| `released` | `reason`: `pauseLimit` (paused longer than `scriptDebugMaxPauseMs`) or `detached` (`RELEASE`) |
+
+Only runs that have stopped at least once report `continued`, console `output` and `ended`, so a busy entrypoint whose
+runs never stop sends nothing. When the server ends a session on its own, at shutdown, it pushes
+`{"type":"DEBUG_ATTACH","status":"NOT_FOUND","message":"The debug session ended","errorCode":"410-2","sessionId":"9b2f…"}`
+and nothing more for it.
 
 ### `SAVE_TRIGGER`
 Runs a stored procedure around writes to a collection: after they commit (the default) or before, where it can refuse
@@ -2035,7 +2185,7 @@ deny reads on a single collection.
 | `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
 | `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
 | Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
-| Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS` (both filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password |
+| Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS` (both filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password, the `DEBUG_*` operations on a session their connection attached (each also re-checks `MANAGE`) |
 
 A `JOIN` also needs `READ` on the joined collection, and a pipeline with a script operator also needs script `RUN`.
 Inside a transaction every operation is checked on its own, so a `READ` user can open one but not write in it. Because
@@ -2048,7 +2198,7 @@ also stops the user from creating it.
 |---|---|
 | `NONE` (or missing) | Nothing |
 | `RUN` | [`RUN_SCRIPT`](#run_script), [`CALL_PROCEDURE`](#call_procedure) and script operators in a pipeline |
-| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount) and [`DELETE_STATIC_MOUNT`](#delete_static_mount). The trigger operations also need `READ_WRITE` on the collection |
+| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount), [`DELETE_STATIC_MOUNT`](#delete_static_mount) and [`DEBUG_ATTACH`](#debug_attach). The trigger operations also need `READ_WRITE` on the collection |
 
 Admins and owners have `MANAGE` on the projects they reach. `true` is read as `RUN` and `false` as `NONE`; any other
 value is `400-1`.
@@ -2181,6 +2331,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-52` | `ERROR` |  | File content or its encoding isn't valid, or the bytes read aren't UTF-8 |
 | `400-53` | `ERROR` |  | The static mount's `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl` isn't valid |
 | `400-54` | `ERROR` |  | The project has the maximum number of static mounts |
+| `400-55` | `ERROR` |  | A debug expression threw or did not parse; the message is `Name: message` |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |
@@ -2191,6 +2342,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, before hook, schedule, entrypoint or middleware |
 | `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint or middleware belongs to another user |
 | `403-6` | `FORBIDDEN` |  | `includeSource` or `includeArgs` needs script `MANAGE` |
+| `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |
 | `404-1` | `NOT_FOUND` |  | User not found |
 | `404-2` | `NOT_FOUND` |  | Entry not found |
 | `404-3` | `NOT_FOUND` |  | No results |
@@ -2204,6 +2356,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `404-12` | `NOT_FOUND` |  | The collection has no schema |
 | `404-13` | `NOT_FOUND` |  | Snapshot not found: released, expired or another connection's |
 | `404-14` | `NOT_FOUND` |  | No such file or folder, or a missing parent folder |
+| `404-15` | `NOT_FOUND` |  | No debug session with that id on this connection |
 | `408-1` | `ERROR` |  | Script exceeded its time budget |
 | `408-2` | `ERROR` |  | Script was cancelled |
 | `408-3` | `ERROR` |  | The armed fault point wasn't reached in time |
@@ -2234,7 +2387,9 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-22` | `ERROR` |  | The folder isn't empty |
 | `409-23` | `ERROR` |  | The file isn't at the `ifVersion` the write named |
 | `409-24` | `ERROR` |  | Another static mount of the project already serves this path prefix |
+| `409-25` | `ERROR` |  | The run is not paused in this debug session, or a frame or variables id outlived its pause |
 | `410-1` | `NOT_FOUND` |  | The listen ended; pushed once on its connection |
+| `410-2` | `NOT_FOUND` |  | The debug session ended; pushed once on its connection |
 | `413-1` | `ERROR` |  | Too many unread responses; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |
 | `413-2` | `ERROR` |  | The file would be larger than `filesMaxFileSize` |
 | `413-3` | `ERROR` |  | The project's files would pass `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` |
@@ -2306,3 +2461,4 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `503-20` | `ERROR` | yes | Running aggregations hold `aggregateTotalHeldBytes` |
 | `503-21` | `ERROR` | yes | Open transactions hold `transactionTotalMaxBytes`; the write wasn't buffered |
 | `503-22` | `ERROR` | yes | The node has `snapshotMaxOpen` snapshots open |
+| `503-23` | `ERROR` | yes | The node holds `scriptDebugMaxSessions` debug sessions |

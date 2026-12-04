@@ -1,15 +1,19 @@
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Any, TypeVar, overload
 
 from mpp._async.project import AsyncProject
+from mpp._internal.handler_adapter import threaded_debug_callbacks
 from mpp._internal.portal import SyncRuntime
 from mpp._sync.collection import Collection
+from mpp._sync.debug import DebugSession
 from mpp._sync.files import ProjectFiles
 from mpp._sync.mounts import StaticMounts
 from mpp._sync.scripting import Entrypoints, Middlewares, Procedures, Schedules
+from mpp.debug_types import DebugEvent, DebugRunKind
 from mpp.document import Document, DocumentCodec
+from mpp.errors import MppError
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -83,3 +87,14 @@ class Project:
 
     def list_triggers(self) -> list[TriggerInfo]:
         return self._runtime.run(self._inner.list_triggers())
+
+    def debug(
+        self,
+        *,
+        kinds: Sequence[DebugRunKind] | None = None,
+        pause_on_throw: bool | None = None,
+        on_event: Callable[[DebugEvent], object] | None = None,
+        on_ended: Callable[[MppError], object] | None = None,
+    ) -> DebugSession:
+        callbacks = threaded_debug_callbacks(on_event, on_ended, self._runtime.listen_executor)
+        return DebugSession(self._runtime, self._runtime.run(self._inner._debug(kinds, pause_on_throw, callbacks)))

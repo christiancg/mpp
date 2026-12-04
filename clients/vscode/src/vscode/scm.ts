@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import { ItemStatus } from "../core/classify.js";
 import { itemOf } from "../core/layout.js";
 import type { Entry } from "../core/plans.js";
+import { sha256 } from "../core/state.js";
 import { ConnectionStore } from "./connection-store.js";
 import type { Mirror, Mirrors } from "./mirrors.js";
 import type { Output } from "./output.js";
@@ -155,7 +156,7 @@ export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvid
             return existing;
         }
         const sourceControl = vscode.scm.createSourceControl(
-            "mpp",
+            `mpp-${sha256(new TextEncoder().encode(mirror.root)).slice(0, 16)}`,
             `MPP ${mirror.state.project}@${mirror.state.connection}`,
             vscode.Uri.file(mirror.root),
         );

@@ -6,10 +6,12 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.debug.DebugTarget;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.host.CancellationToken;
 import org.ccg.mpp.simplejs.host.HostBindings;
 import org.ccg.mpp.simplejs.host.SimpleHostBindings;
+import org.ccg.mpp.simplejs.internal.debug.Stepper;
 import org.ccg.mpp.simplejs.internal.interpreter.BindingEvaluator;
 import org.ccg.mpp.simplejs.internal.interpreter.CallStack;
 import org.ccg.mpp.simplejs.internal.interpreter.ClassEvaluator;
@@ -77,8 +79,10 @@ public final class Interpreter {
     public long peakBytesUsed;
     public long bytesRemaining;
     public final long memoryBudget;
-    public final long deadlineNanos;
+    public long deadlineNanos;
     public final CancellationToken cancellation;
+    public final DebugTarget debugTarget;
+    public Stepper stepper;
     public int depth;
     public int nativeDepth;
     public int moduleDepth;
@@ -195,6 +199,22 @@ public final class Interpreter {
                 : -1;
         this.cancellation = host.cancellation();
         eventLoop.wireCancellation(cancellation);
+        this.debugTarget = host.debugTarget();
+        this.stepper = Stepper.attach(this, debugTarget);
+    }
+
+    public Environment activationFor(JsFunction function) {
+        final var activation = function.getClosure().functionChild();
+        if (stepper != null) {
+            stepper.enterFunction(activation);
+        }
+        return activation;
+    }
+
+    public void extendDeadline(long nanos) {
+        if (deadlineNanos >= 0) {
+            deadlineNanos += nanos;
+        }
     }
 
     public static JsValue run(Program program) {
@@ -276,7 +296,7 @@ public final class Interpreter {
         try {
             final var outcome = moduleLifecycle.evaluateTopLevelModule(program);
             final var finished = finisher.finish(outcome, ops);
-            eventLoop.drain(deadlineNanos);
+            eventLoop.drain();
             moduleLifecycle.reportUnhandledRejections();
             return finished;
         } catch (SimpleJsRuntimeException error) {

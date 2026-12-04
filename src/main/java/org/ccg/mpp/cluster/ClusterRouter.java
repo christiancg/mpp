@@ -16,7 +16,9 @@ import org.ccg.mpp.ops.AggregationOperationHelper;
 import org.ccg.mpp.ops.ClusterAdminHelper;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
+import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.req.AggregateRequest;
+import org.ccg.mpp.ops.req.DebugRunRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
@@ -56,6 +58,9 @@ public class ClusterRouter {
         }
         if (SCRIPT_OPS.contains(type)) {
             return forwardScript(type, request.getProjectName(), rawJson, actingUser);
+        }
+        if (request instanceof DebugRunRequest) {
+            return DebugOperationHelper.forwardIfRemote(request, rawJson, clientId, actingUser);
         }
         if (FILE_READS.contains(type) || FILE_WRITES.contains(type)) {
             return forwardFileOperation(request, rawJson, actingUser);

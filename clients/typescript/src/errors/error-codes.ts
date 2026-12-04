@@ -69,6 +69,7 @@ const CATALOGUE = [
     ["FILE_CONTENT_INVALID", "400-52", "ERROR", false, "The file content or its encoding is not valid"],
     ["INVALID_STATIC_MOUNT", "400-53", "ERROR", false, "The static mount definition is not valid"],
     ["TOO_MANY_STATIC_MOUNTS", "400-54", "ERROR", false, "The project has the maximum number of static mounts"],
+    ["DEBUG_EVALUATION_FAILED", "400-55", "ERROR", false, "The expression could not be evaluated"],
     ["MUST_AUTHENTICATE_FIRST", "401-1", "UNAUTHENTICATED", false, "Must authenticate first"],
     ["USER_NO_LONGER_EXISTS", "401-2", "UNAUTHENTICATED", false, "User no longer exists"],
     [
@@ -103,6 +104,7 @@ const CATALOGUE = [
         "The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it",
     ],
     ["SOURCE_REQUIRES_MANAGE", "403-6", "FORBIDDEN", false, "Procedure source requires script MANAGE"],
+    ["DEBUGGING_DISABLED", "403-7", "FORBIDDEN", false, "Script debugging is disabled on this server"],
     ["USER_NOT_FOUND", "404-1", "NOT_FOUND", false, "User not found"],
     ["ENTRY_NOT_FOUND", "404-2", "NOT_FOUND", false, "Entry not found"],
     ["NO_RESULTS", "404-3", "NOT_FOUND", false, "No results"],
@@ -122,6 +124,7 @@ const CATALOGUE = [
         "The snapshot does not exist: it was released or expired, or it belongs to another connection",
     ],
     ["FILE_NOT_FOUND", "404-14", "NOT_FOUND", false, "No such file or folder"],
+    ["DEBUG_SESSION_NOT_FOUND", "404-15", "NOT_FOUND", false, "No debug session with this id on this connection"],
     ["SCRIPT_TIMEOUT", "408-1", "ERROR", false, "Script exceeded its time budget"],
     ["SCRIPT_CANCELLED", "408-2", "ERROR", false, "Script was cancelled"],
     ["FAULT_NOT_REACHED", "408-3", "ERROR", false, "The armed fault point was not reached in time"],
@@ -230,7 +233,9 @@ const CATALOGUE = [
         false,
         "Another static mount of the project already serves this path prefix",
     ],
+    ["DEBUG_RUN_NOT_PAUSED", "409-25", "ERROR", false, "The run is not paused in this debug session"],
     ["LISTEN_ENDED", "410-1", "NOT_FOUND", false, "The listen ended"],
+    ["DEBUG_SESSION_ENDED", "410-2", "NOT_FOUND", false, "The debug session ended"],
     ["OUTBOUND_BACKLOG", "413-1", "ERROR", false, "The connection's outbound buffer overflowed"],
     ["FILE_TOO_LARGE", "413-2", "ERROR", false, "The file would exceed the maximum file size"],
     ["FILE_QUOTA_EXCEEDED", "413-3", "ERROR", false, "The project's files would exceed their quota"],
@@ -409,6 +414,13 @@ const CATALOGUE = [
         "ERROR",
         true,
         "The server holds the maximum number of open snapshots; retry shortly",
+    ],
+    [
+        "DEBUG_SESSION_LIMIT",
+        "503-23",
+        "ERROR",
+        true,
+        "The server holds the maximum number of debug sessions; retry shortly",
     ],
 ] as const;
 

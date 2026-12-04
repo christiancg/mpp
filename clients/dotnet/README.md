@@ -152,6 +152,33 @@ await subscription.DisposeAsync();
 The handler gets the whole result right away, then again every time a write changes it, one update at a time. Live
 queries use their own connections, not the pool.
 
+## Debugging scripts
+
+```csharp
+var stops = Channel.CreateUnbounded<DebugStopped>();
+await using var session = await shop.DebugAsync(new DebugOptions
+{
+    Kinds = [DebugRunKind.CallProcedure, DebugRunKind.Entrypoint],
+    OnEvent = e => e is DebugStopped stop ? stops.Writer.WriteAsync(stop) : ValueTask.CompletedTask,
+    OnEnded = reason => LogAsync(reason),
+});
+await session.SetBreakpointsAsync("getOrder", [new Breakpoint(12) { Condition = "order.total > 100" }]);
+
+var stopped = await stops.Reader.ReadAsync();
+var frame = (await session.StackTraceAsync(stopped.RunId!)).Frames[0];
+var scopes = await session.ScopesAsync(stopped.RunId!, frame.Id);
+var locals = await session.VariablesAsync(stopped.RunId!, scopes[0].VariablesReference);
+var doubled = await session.EvaluateAsync(stopped.RunId!, frame.Id, "order.total * 2");
+await session.ControlAsync(stopped.RunId!, DebugAction.StepOver);
+```
+
+`DebugAsync` attaches a remote debugger to the project's procedures, on its own connection. Runs that run as you (any
+run, for a project owner or an admin) pause at its breakpoints and arrive as `DebugStopped`; `StackTraceAsync`,
+`ScopesAsync`, `VariablesAsync`, `EvaluateAsync` and `SourceAsync` inspect a paused run, and `ControlAsync` continues,
+steps or releases it. `PauseAsync` pauses the next run, `ConfigureAsync` changes which kinds of run stop, and disposing
+the session detaches it and releases its paused runs. A breakpoint can carry a `Condition`, a `HitCondition` or a
+`LogMessage`, which logs a `DebugOutput` instead of stopping.
+
 ## Project files
 
 ```csharp
@@ -192,7 +219,8 @@ foreach (var mount in await shop.Mounts().ListAsync())
 
 Every refusal from the server is an `MppException` with the server's error code. There is a subclass per range:
 `AuthenticationException` (401), `ForbiddenException` (403), `NotFoundException` (404), `ConflictException` (409),
-`ListenEndedException` (410), `UnavailableException` (503) and `UnknownOutcomeException` (`500-33`, `500-34`).
+`ListenEndedException` (`410-1`), `DebugSessionEndedException` (`410-2`), `UnavailableException` (503) and
+`UnknownOutcomeException` (`500-33`, `500-34`).
 
 The client retries [retryable](../../docs/protocol.md#error-codes) codes and reads that lost their connection. It
 never retries a write that lost its connection (`ConnectionLostException`), an unknown outcome, or anything inside a

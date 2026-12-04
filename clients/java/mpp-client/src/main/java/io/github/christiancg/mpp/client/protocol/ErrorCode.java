@@ -62,6 +62,7 @@ public enum ErrorCode {
     FILE_CONTENT_INVALID("400-52", Status.ERROR, false, "The file content or its encoding is not valid"),
     INVALID_STATIC_MOUNT("400-53", Status.ERROR, false, "The static mount definition is not valid"),
     TOO_MANY_STATIC_MOUNTS("400-54", Status.ERROR, false, "The project has the maximum number of static mounts"),
+    DEBUG_EVALUATION_FAILED("400-55", Status.ERROR, false, "The expression could not be evaluated"),
     MUST_AUTHENTICATE_FIRST("401-1", Status.UNAUTHENTICATED, false, "Must authenticate first"),
     USER_NO_LONGER_EXISTS("401-2", Status.UNAUTHENTICATED, false, "User no longer exists"),
     WRONG_CREDENTIALS("401-3", Status.ERROR, false, "The user doesn't exist or the wrong credentials have been provided"),
@@ -72,6 +73,7 @@ public enum ErrorCode {
     PROCEDURE_BOUND_BY_OTHER_DEFINER("403-4", Status.FORBIDDEN, false, "Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user"),
     DEFINITION_OWNED_BY_OTHER_DEFINER("403-5", Status.FORBIDDEN, false, "The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it"),
     SOURCE_REQUIRES_MANAGE("403-6", Status.FORBIDDEN, false, "Procedure source requires script MANAGE"),
+    DEBUGGING_DISABLED("403-7", Status.FORBIDDEN, false, "Script debugging is disabled on this server"),
     USER_NOT_FOUND("404-1", Status.NOT_FOUND, false, "User not found"),
     ENTRY_NOT_FOUND("404-2", Status.NOT_FOUND, false, "Entry not found"),
     NO_RESULTS("404-3", Status.NOT_FOUND, false, "No results"),
@@ -85,6 +87,7 @@ public enum ErrorCode {
     SCHEMA_NOT_FOUND("404-12", Status.NOT_FOUND, false, "The collection has no schema"),
     SNAPSHOT_NOT_FOUND("404-13", Status.NOT_FOUND, false, "The snapshot does not exist: it was released or expired, or it belongs to another connection"),
     FILE_NOT_FOUND("404-14", Status.NOT_FOUND, false, "No such file or folder"),
+    DEBUG_SESSION_NOT_FOUND("404-15", Status.NOT_FOUND, false, "No debug session with this id on this connection"),
     SCRIPT_TIMEOUT("408-1", Status.ERROR, false, "Script exceeded its time budget"),
     SCRIPT_CANCELLED("408-2", Status.ERROR, false, "Script was cancelled"),
     FAULT_NOT_REACHED("408-3", Status.ERROR, false, "The armed fault point was not reached in time"),
@@ -115,7 +118,9 @@ public enum ErrorCode {
     DIRECTORY_NOT_EMPTY("409-22", Status.ERROR, false, "The folder is not empty"),
     FILE_VERSION_CONFLICT("409-23", Status.ERROR, false, "The file was changed by someone else"),
     STATIC_MOUNT_PREFIX_TAKEN("409-24", Status.ERROR, false, "Another static mount of the project already serves this path prefix"),
+    DEBUG_RUN_NOT_PAUSED("409-25", Status.ERROR, false, "The run is not paused in this debug session"),
     LISTEN_ENDED("410-1", Status.NOT_FOUND, false, "The listen ended"),
+    DEBUG_SESSION_ENDED("410-2", Status.NOT_FOUND, false, "The debug session ended"),
     OUTBOUND_BACKLOG("413-1", Status.ERROR, false, "The connection's outbound buffer overflowed"),
     FILE_TOO_LARGE("413-2", Status.ERROR, false, "The file would exceed the maximum file size"),
     FILE_QUOTA_EXCEEDED("413-3", Status.ERROR, false, "The project's files would exceed their quota"),
@@ -186,7 +191,8 @@ public enum ErrorCode {
     WRITES_NOT_APPLIED("503-19", Status.ERROR, true, "The collection holds logged writes that could not be applied yet, so it cannot be read consistently; retry shortly"),
     AGGREGATE_BUDGET_EXHAUSTED("503-20", Status.ERROR, true, "The server holds the maximum bytes of running aggregations; retry shortly"),
     TRANSACTION_BUDGET_EXHAUSTED("503-21", Status.ERROR, true, "The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly"),
-    SNAPSHOT_LIMIT_REACHED("503-22", Status.ERROR, true, "The server holds the maximum number of open snapshots; retry shortly");
+    SNAPSHOT_LIMIT_REACHED("503-22", Status.ERROR, true, "The server holds the maximum number of open snapshots; retry shortly"),
+    DEBUG_SESSION_LIMIT("503-23", Status.ERROR, true, "The server holds the maximum number of debug sessions; retry shortly");
     // @formatter:on
 
     private static final Map<String, ErrorCode> BY_CODE = Stream.of(values())

@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import io.github.christiancg.mpp.client.debug.UnknownEvent;
+import io.github.christiancg.mpp.client.error.DebugSessionEndedException;
 import io.github.christiancg.mpp.client.error.ListenEndedException;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.error.UnavailableException;
@@ -41,6 +43,15 @@ public class ResponseFixturesTest {
                 case "listenEnded" -> {
                     assertEquals(FrameRouter.Route.PUSH, FrameRouter.route(frame, false));
                     assertInstanceOf(ListenEndedException.class, ResponseDecoder.raise(frame));
+                }
+                case "debugEvent" -> {
+                    assertEquals(FrameRouter.Route.PUSH, FrameRouter.route(frame, false));
+                    assertFalse(FrameRouter.isDebugEnd(frame));
+                    assertFalse(DebugReplies.event(frame) instanceof UnknownEvent);
+                }
+                case "debugSessionEnded" -> {
+                    assertEquals(FrameRouter.Route.PUSH, FrameRouter.route(frame, false));
+                    assertInstanceOf(DebugSessionEndedException.class, ResponseDecoder.raise(frame));
                 }
                 case "serverClosed" -> assertEquals(FrameRouter.Route.SERVER_CLOSE, FrameRouter.route(frame, false));
                 default -> assertError(frame, expect.substring(ERROR_PREFIX.length()));

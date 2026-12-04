@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { RETRYABLE_CODES } from "../../src/errors/error-codes.js";
 import {
+    DebugSessionEndedError,
     GeoPoint,
     ListenEndedError,
     LocalDateTime,
@@ -10,7 +11,8 @@ import {
     UnknownOutcomeError,
     Vector,
 } from "../../src/index.js";
-import { isListenEnd, Route, route } from "../../src/internal/frame-router.js";
+import { debugEvent } from "../../src/internal/debug-replies.js";
+import { isDebugSessionEnd, isListenEnd, Route, route } from "../../src/internal/frame-router.js";
 import { check, document, raise } from "../../src/internal/response-decoder.js";
 import type { JsonObject } from "../../src/internal/values-codec.js";
 import { responses } from "../support/protocol-fixtures.js";
@@ -53,6 +55,17 @@ describe("response fixtures", () => {
             case "listenEnded":
                 expect(route(frame, false)).toBe(Route.PUSH);
                 expect(raise(frame)).toBeInstanceOf(ListenEndedError);
+                break;
+            case "debugEvent":
+                expect(route(frame, false)).toBe(Route.DEBUG_PUSH);
+                expect(isDebugSessionEnd(frame)).toBe(false);
+                expect(debugEvent(frame)?.event).toBe(frame.event);
+                expect(debugEvent(frame)?.runId).toBe(frame.runId);
+                break;
+            case "debugSessionEnded":
+                expect(route(frame, false)).toBe(Route.DEBUG_PUSH);
+                expect(isDebugSessionEnd(frame)).toBe(true);
+                expect(raise(frame)).toBeInstanceOf(DebugSessionEndedError);
                 break;
             case "serverClosed":
                 expect(route(frame, false)).toBe(Route.SERVER_CLOSE);
