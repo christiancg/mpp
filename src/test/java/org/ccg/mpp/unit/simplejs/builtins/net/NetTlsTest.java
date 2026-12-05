@@ -29,6 +29,8 @@ public class NetTlsTest {
     private ScriptResult run(LoopbackServer server, String body) {
         final var args = portArgs(server);
         args.add("ca", fixture.caPem());
+        args.add("cert", fixture.clientCertPem());
+        args.add("key", fixture.clientKeyPem());
         return engine.run(NET + body, SocketHostBindings.of(args, SocketHostBindings.loopbackLimits(8, 1 << 20, 2000)));
     }
 
@@ -110,6 +112,40 @@ public class NetTlsTest {
                     return again;
                     """);
             assertEquals("net: startTls needs an idle plaintext socket", text(result));
+        }
+    }
+
+    @Test
+    public void test_a_client_certificate_satisfies_a_server_that_requires_one() throws IOException {
+        try (var server = LoopbackServer.mutualTlsEcho(fixture.mutualServerContext())) {
+            final var result = run(server, echoOnce("const conn = await net.connect({ host: \"127.0.0.1\","
+                    + " port: Number(args.port), tls: true, ca: args.ca, cert: args.cert, key: args.key });\n"));
+            assertEquals("secure:true", text(result));
+        }
+    }
+
+    @Test
+    public void test_start_tls_presents_the_client_certificate_too() throws IOException {
+        try (var server = LoopbackServer.mutualTlsEcho(fixture.mutualServerContext())) {
+            final var result = run(server, echoOnce("""
+                    const conn = await net.connect({ host: "127.0.0.1", port: Number(args.port) });
+                    await conn.startTls({ ca: args.ca, cert: args.cert, key: args.key });
+                    """));
+            assertEquals("secure:true", text(result));
+        }
+    }
+
+    @Test
+    public void test_cert_and_key_are_validated_before_connecting() throws IOException {
+        try (var server = LoopbackServer.mutualTlsEcho(fixture.mutualServerContext())) {
+            final var result = run(server, """
+                    const attempt = (options) => net.connect({ host: "127.0.0.1", port: Number(args.port), tls: true,
+                            ca: args.ca, ...options }).then(() => "connected", e => e.name + ": " + e.message);
+                    return [await attempt({ cert: args.cert }), await attempt({ key: args.key }),
+                            await attempt({ cert: 1, key: args.key })].join("|");
+                    """);
+            assertEquals("TypeError: net: cert and key must be given together|TypeError: net: cert and key must be"
+                    + " given together|TypeError: net: cert must be a string", text(result));
         }
     }
 }

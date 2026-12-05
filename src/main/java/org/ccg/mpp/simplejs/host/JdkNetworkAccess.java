@@ -48,24 +48,24 @@ public final class JdkNetworkAccess implements NetworkAccess {
             throw new NetworkException(Kind.BLOCKED, "host resolves to a non-public address");
         }
         try (var _ = PinnedResolution.pin(host, addresses)) {
-            if (request.caPem() == null) {
+            if (request.tls() == null) {
                 return send(client, uri, host, request);
             }
-            final var trusting = clientTrusting(request.caPem(), host);
+            final var dedicated = clientFor(request.tls(), host);
             try {
-                return send(trusting, uri, host, request);
+                return send(dedicated, uri, host, request);
             } finally {
-                trusting.shutdownNow();
+                dedicated.shutdownNow();
             }
         }
     }
 
-    private static HttpClient clientTrusting(String caPem, String host) {
+    private static HttpClient clientFor(TlsSettings tls, String host) {
         try {
-            return HttpClient.newBuilder().sslContext(new TlsSettings(null, caPem, true).sslContext()).build();
+            return HttpClient.newBuilder().sslContext(tls.sslContext()).build();
         } catch (GeneralSecurityException | IOException invalid) {
-            logger.info("fetch to " + host + " could not use the ca option: " + invalid);
-            throw new NetworkException(Kind.FAILED, "invalid ca option");
+            logger.info("fetch to " + host + " could not use its TLS options: " + invalid);
+            throw new NetworkException(Kind.FAILED, "invalid TLS options");
         }
     }
 
@@ -86,15 +86,14 @@ public final class JdkNetworkAccess implements NetworkAccess {
         if (request.headers() != null) {
             request.headers().forEach(builder::header);
         }
-        final var body = request.bodyText() == null
-                ? BodyPublishers.noBody()
-                : BodyPublishers.ofString(request.bodyText());
+        final var body = request.body() == null ? BodyPublishers.noBody() : BodyPublishers.ofByteArray(request.body());
         builder.method(request.method() == null ? "GET" : request.method(), body);
         try {
             final var response = client.send(builder.build(), BodyHandlers.ofInputStream());
-            final var text = readCapped(response, request.maxResponseBytes());
+            final var bytes = readCapped(response, request.maxResponseBytes());
             return new FetchResponse(response.statusCode(), reasonPhrase(response.statusCode()),
-                    firstValueHeaders(response), text);
+                    firstValueHeaders(response), bytes,
+                    charsetOf(response.headers().firstValue("content-type").orElse("")));
         } catch (IOException error) {
             logger.info("fetch to " + host + " failed: " + error);
             throw new NetworkException(Kind.FAILED, "network error");
@@ -104,7 +103,7 @@ public final class JdkNetworkAccess implements NetworkAccess {
         }
     }
 
-    static String readCapped(HttpResponse<InputStream> response, long maxBytes) throws IOException {
+    static byte[] readCapped(HttpResponse<InputStream> response, long maxBytes) throws IOException {
         try (var stream = response.body()) {
             final var declared = response.headers().firstValueAsLong("content-length").orElse(-1);
             if (maxBytes >= 0 && declared > maxBytes) {
@@ -120,7 +119,7 @@ public final class JdkNetworkAccess implements NetworkAccess {
                 out.write(chunk, 0, read);
                 read = stream.read(chunk);
             }
-            return out.toString(charsetOf(response.headers().firstValue("content-type").orElse("")));
+            return out.toByteArray();
         }
     }
 

@@ -1,5 +1,7 @@
 interface RequestInit {
     ca?: string;
+    cert?: string;
+    key?: string;
 }
 
 declare namespace mpp {
@@ -185,6 +187,8 @@ declare module "net" {
         interface TlsOptions {
             serverName?: string;
             ca?: string;
+            cert?: string;
+            key?: string;
             rejectUnauthorized?: boolean;
         }
         interface ConnectOptions extends TlsOptions {

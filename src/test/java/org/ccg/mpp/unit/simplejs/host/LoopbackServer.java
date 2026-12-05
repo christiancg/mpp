@@ -16,6 +16,7 @@ public final class LoopbackServer implements AutoCloseable {
     private final Mode mode;
     private final byte[] greeting;
     private final SSLContext tls;
+    private final boolean needClientAuth;
     private final CountDownLatch endOfStream = new CountDownLatch(1);
 
     private enum Mode {
@@ -23,10 +24,15 @@ public final class LoopbackServer implements AutoCloseable {
     }
 
     private LoopbackServer(Mode mode, byte[] greeting, SSLContext tls) throws IOException {
+        this(mode, greeting, tls, false);
+    }
+
+    private LoopbackServer(Mode mode, byte[] greeting, SSLContext tls, boolean needClientAuth) throws IOException {
         this.server = new ServerSocket(0, 50, InetAddress.getLoopbackAddress());
         this.mode = mode;
         this.greeting = greeting;
         this.tls = tls;
+        this.needClientAuth = needClientAuth;
         Thread.ofVirtual().start(this::acceptLoop);
     }
 
@@ -36,6 +42,10 @@ public final class LoopbackServer implements AutoCloseable {
 
     public static LoopbackServer tlsEcho(SSLContext tls) throws IOException {
         return new LoopbackServer(Mode.ECHO, new byte[0], tls);
+    }
+
+    public static LoopbackServer mutualTlsEcho(SSLContext tls) throws IOException {
+        return new LoopbackServer(Mode.ECHO, new byte[0], tls, true);
     }
 
     public static LoopbackServer silent() throws IOException {
@@ -103,6 +113,7 @@ public final class LoopbackServer implements AutoCloseable {
         }
         final var secured = (SSLSocket) tls.getSocketFactory().createSocket(accepted, null, true);
         secured.setUseClientMode(false);
+        secured.setNeedClientAuth(needClientAuth);
         secured.startHandshake();
         return secured;
     }

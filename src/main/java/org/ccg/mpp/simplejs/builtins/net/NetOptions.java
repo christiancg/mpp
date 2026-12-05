@@ -32,8 +32,13 @@ record NetOptions(String host, int port, boolean tls, TlsSettings tlsSettings) {
             throw new InvalidOption("net: TLS options must be an object");
         }
         final var rejectUnauthorized = options.get("rejectUnauthorized");
+        final var cert = optionalString(options, "cert", ops);
+        final var key = optionalString(options, "key", ops);
+        if ((cert == null) != (key == null)) {
+            throw new InvalidOption("net: cert and key must be given together");
+        }
         return new TlsSettings(optionalString(options, "serverName", ops), optionalString(options, "ca", ops),
-                rejectUnauthorized instanceof JsUndefined || JsCoercion.toBoolean(rejectUnauthorized));
+                rejectUnauthorized instanceof JsUndefined || JsCoercion.toBoolean(rejectUnauthorized), cert, key);
     }
 
     private static int port(JsValue value) {

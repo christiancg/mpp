@@ -2,10 +2,7 @@ package org.ccg.mpp.simplejs.builtins;
 
 import static org.ccg.mpp.simplejs.builtins.JsonBuiltins.EJSON;
 
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -21,13 +18,14 @@ import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
+import org.ccg.mpp.simplejs.values.JsArrayBuffer;
 import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsString;
-import org.ccg.mpp.simplejs.values.JsUndefined;
+import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class FetchBuiltins {
@@ -65,15 +63,16 @@ public final class FetchBuiltins {
             return promise;
         }
         final var init = args.size() > 1 && args.get(1) instanceof JsObject object ? object : null;
-        final var ca = init == null ? JsUndefined.getInstance() : init.get("ca");
-        if (!(ca instanceof JsUndefined || ca instanceof JsString)) {
-            promise.reject(error("fetch: ca must be a string", intrinsics));
+        final FetchOptions options;
+        try {
+            options = FetchOptions.of(init, settlement.ops());
+        } catch (FetchOptions.InvalidOption invalid) {
+            promise.reject(error(invalid.getMessage(), intrinsics));
             return promise;
         }
-        final var request = new FetchRequest(method(init, settlement.ops()), url, headers(init, settlement.ops()),
-                body(init, settlement.ops()), limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
-                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host),
-                ca instanceof JsString pem ? pem.getValue() : null);
+        final var request = new FetchRequest(options.method(), url, options.headers(), options.body(),
+                limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
+                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host), options.tls());
         if (inFlight.incrementAndGet() > limits.fetchMaxConcurrent()) {
             inFlight.decrementAndGet();
             promise.reject(error("fetch: too many concurrent requests", intrinsics));
@@ -141,32 +140,69 @@ public final class FetchBuiltins {
             promise.reject(error("fetch failed", intrinsics));
             return;
         }
-        final var body = outcome.response.bodyText() == null ? "" : outcome.response.bodyText();
-        if (maxResponseBytes >= 0 && body.getBytes(StandardCharsets.UTF_8).length > maxResponseBytes) {
+        final var response = outcome.response;
+        if (maxResponseBytes >= 0 && response.body().length > maxResponseBytes) {
             promise.reject(error(TOO_LARGE, intrinsics));
             return;
         }
-        InterpreterOps.chargeChars(settlement.ops(), body.length());
-        promise.resolve(makeResponse(outcome.response, body, eventLoop, intrinsics));
+        InterpreterOps.charge(settlement.ops(), response.body().length);
+        promise.resolve(makeResponse(response, eventLoop, settlement));
     }
 
-    private static JsObject makeResponse(FetchResponse response, String body, EventLoop eventLoop,
-            Intrinsics intrinsics) {
+    private static JsObject makeResponse(FetchResponse response, EventLoop eventLoop, Settlement settlement) {
         final var result = new JsObject();
         final var status = response.status();
+        final var body = new ResponseBody(response, settlement);
         result.set("ok", JsBoolean.of(status >= 200 && status < 300));
         result.set("status", new JsNumber(status));
         result.set("statusText", new JsString(response.statusText() == null ? "" : response.statusText()));
         result.set("headers", headerObject(response.headers()));
-        result.set("text", new JsNativeFunction("text", (_, _) -> resolvedText(eventLoop, body)));
-        result.set("json", new JsNativeFunction("json", (_, _) -> resolvedJson(eventLoop, body, intrinsics)));
+        result.set("text", new JsNativeFunction("text", (_, _) -> resolved(eventLoop, new JsString(body.text()))));
+        result.set("json",
+                new JsNativeFunction("json", (_, _) -> resolvedJson(eventLoop, body.text(), settlement.intrinsics())));
+        result.set("arrayBuffer",
+                new JsNativeFunction("arrayBuffer", (_, _) -> resolved(eventLoop, body.arrayBuffer())));
+        result.set("bytes", new JsNativeFunction("bytes", (_, _) -> resolved(eventLoop, body.bytes())));
         return result;
     }
 
-    private static JsValue resolvedText(EventLoop eventLoop, String body) {
+    private static JsValue resolved(EventLoop eventLoop, JsValue value) {
         final var promise = new JsPromise(eventLoop);
-        promise.resolve(new JsString(body));
+        promise.resolve(value);
         return promise;
+    }
+
+    private static final class ResponseBody {
+        private final FetchResponse response;
+        private final Settlement settlement;
+        private String text;
+
+        private ResponseBody(FetchResponse response, Settlement settlement) {
+            this.response = response;
+            this.settlement = settlement;
+        }
+
+        private String text() {
+            if (text == null) {
+                text = response.bodyText();
+                InterpreterOps.chargeChars(settlement.ops(), text.length());
+            }
+            return text;
+        }
+
+        private JsArrayBuffer arrayBuffer() {
+            final var bytes = response.body().clone();
+            InterpreterOps.charge(settlement.ops(), bytes.length);
+            return new JsArrayBuffer(bytes);
+        }
+
+        private JsTypedArray bytes() {
+            final var buffer = arrayBuffer();
+            final var view = new JsTypedArray(JsTypedArray.Kind.UINT8, buffer, 0, buffer.byteLength())
+                    .withOps(settlement.ops());
+            view.setProto(settlement.intrinsics().typedArrayProto(JsTypedArray.Kind.UINT8));
+            return view;
+        }
     }
 
     private static JsValue resolvedJson(EventLoop eventLoop, String body, Intrinsics intrinsics) {
@@ -186,30 +222,6 @@ public final class FetchBuiltins {
             headers.forEach((key, value) -> object.set(key, new JsString(value)));
         }
         return object;
-    }
-
-    private static String method(JsObject init, InterpreterOps ops) {
-        if (init != null && init.has("method")) {
-            return JsCoercion.toStr(init.get("method"), ops).toUpperCase(Locale.ROOT);
-        }
-        return "GET";
-    }
-
-    private static Map<String, String> headers(JsObject init, InterpreterOps ops) {
-        final var headers = new LinkedHashMap<String, String>();
-        if (init != null && init.get("headers") instanceof JsObject object) {
-            for (final var key : object.keys()) {
-                headers.put(key, JsCoercion.toStr(object.get(key), ops));
-            }
-        }
-        return headers;
-    }
-
-    private static String body(JsObject init, InterpreterOps ops) {
-        if (init != null && init.has("body") && !(init.get("body") instanceof JsUndefined)) {
-            return JsCoercion.toStr(init.get("body"), ops);
-        }
-        return null;
     }
 
     private static JsValue error(String message, Intrinsics intrinsics) {

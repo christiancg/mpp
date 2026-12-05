@@ -1,5 +1,6 @@
 package org.ccg.mpp.unit.simplejs.host;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -42,6 +43,21 @@ public class JdkNetworkAccessTest {
             exchange.getResponseBody().write(body);
             exchange.close();
         });
+        server.createContext("/bytes", exchange -> {
+            final var body = exchange.getRequestBody().readAllBytes();
+            final var answer = body.length > 0 ? body : allByteValues();
+            exchange.getResponseHeaders().add("Content-Type", "application/octet-stream");
+            exchange.sendResponseHeaders(200, answer.length);
+            exchange.getResponseBody().write(answer);
+            exchange.close();
+        });
+        server.createContext("/latin1", exchange -> {
+            final var body = "café".getBytes(StandardCharsets.ISO_8859_1);
+            exchange.getResponseHeaders().add("Content-Type", "text/plain; charset=ISO-8859-1");
+            exchange.sendResponseHeaders(200, body.length);
+            exchange.getResponseBody().write(body);
+            exchange.close();
+        });
         server.start();
         baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
     }
@@ -52,7 +68,36 @@ public class JdkNetworkAccessTest {
     }
 
     private static FetchRequest loopback(String method, String url, Map<String, String> headers, String body) {
-        return new FetchRequest(method, url, headers, body, 2000, -1, true, null);
+        return new FetchRequest(method, url, headers, body == null ? null : body.getBytes(StandardCharsets.UTF_8), 2000,
+                -1, true, null);
+    }
+
+    private static byte[] allByteValues() {
+        final var bytes = new byte[256];
+        for (var i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) i;
+        }
+        return bytes;
+    }
+
+    @Test
+    public void test_a_binary_response_keeps_every_byte() {
+        final var response = new JdkNetworkAccess().fetch(loopback("GET", baseUrl + "/bytes", Map.of(), null));
+        assertArrayEquals(allByteValues(), response.body());
+    }
+
+    @Test
+    public void test_a_binary_request_body_is_sent_as_is() {
+        final var sent = new byte[]{(byte) 255, 0, (byte) 128, 1};
+        final var request = new FetchRequest("POST", baseUrl + "/bytes", Map.of(), sent, 2000, -1, true, null);
+        assertArrayEquals(sent, new JdkNetworkAccess().fetch(request).body());
+    }
+
+    @Test
+    public void test_the_response_charset_decodes_the_text() {
+        final var response = new JdkNetworkAccess().fetch(loopback("GET", baseUrl + "/latin1", Map.of(), null));
+        assertEquals(StandardCharsets.ISO_8859_1, response.charset());
+        assertEquals("café", response.bodyText());
     }
 
     @Test

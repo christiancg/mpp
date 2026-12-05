@@ -129,7 +129,7 @@ class FetchFixture:
                 pass
 
             def _respond(self, status, body, content_type="text/plain"):
-                payload = body.encode()
+                payload = body if isinstance(body, bytes) else body.encode()
                 self.send_response(status)
                 self.send_header("content-type", content_type)
                 self.send_header("content-length", str(len(payload)))
@@ -147,6 +147,8 @@ class FetchFixture:
                     self._respond(200, "late")
                 elif self.path == "/endless":
                     self._endless()
+                elif self.path == "/bytes":
+                    self._respond(200, bytes(range(256)), "application/octet-stream")
                 else:
                     self._respond(404, "no")
 
@@ -165,7 +167,11 @@ class FetchFixture:
             def do_POST(self):
                 handler_requests.append(self.path)
                 length = int(self.headers.get("content-length") or 0)
-                self._respond(200, self.rfile.read(length).decode(), "application/json")
+                received = self.rfile.read(length)
+                if self.path == "/bytes":
+                    self._respond(200, received, "application/octet-stream")
+                else:
+                    self._respond(200, received.decode(), "application/json")
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.port = self.server.server_address[1]
@@ -179,6 +185,16 @@ class FetchFixture:
         self.tls_server.socket = context.wrap_socket(self.tls_server.socket, server_side=True)
         self.tls_port = self.tls_server.server_address[1]
         threading.Thread(target=self.tls_server.serve_forever, daemon=True).start()
+        client_cert, client_key = script_net_cases.client_certificate(work_dir)
+        with open(client_cert) as pem:
+            self.client_cert = pem.read()
+        with open(client_key) as pem:
+            self.client_key = pem.read()
+        self.mutual_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.mutual_server.socket = script_net_cases.mutual_tls_context(cert, key, client_cert).wrap_socket(
+            self.mutual_server.socket, server_side=True)
+        self.mutual_port = self.mutual_server.server_address[1]
+        threading.Thread(target=self.mutual_server.serve_forever, daemon=True).start()
 
     @property
     def base_url(self) -> str:
@@ -188,8 +204,12 @@ class FetchFixture:
     def tls_url(self) -> str:
         return f"https://127.0.0.1:{self.tls_port}"
 
+    @property
+    def mutual_url(self) -> str:
+        return f"https://127.0.0.1:{self.mutual_port}"
+
     def stop(self):
-        for server in (self.server, self.tls_server):
+        for server in (self.server, self.tls_server, self.mutual_server):
             server.shutdown()
             server.server_close()
 
@@ -855,6 +875,37 @@ def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
     called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "ca_fetcher",
                         "args": {"url": url, "ca": fixture.ca}})
     check("a stored procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
+
+
+def test_fetch_binary_bodies(conn: Conn, base_url: str):
+    section("fetch: binary bodies both ways")
+    downloaded = conn.run(f"const res = await fetch('{base_url}/bytes');\n"
+                          "const buffer = await res.arrayBuffer();\n"
+                          "const bytes = new Uint8Array(buffer);\n"
+                          "return [buffer instanceof ArrayBuffer, bytes.length, bytes.every((b, i) => b === i)];")
+    check_result("arrayBuffer() keeps all 256 byte values", downloaded, [True, 256, True])
+    echoed = conn.run(f"const res = await fetch('{base_url}/bytes', {{ method: 'POST',"
+                      " body: new Uint8Array([255, 0, 128, 1, 13, 10]) });\n"
+                      "const bytes = await res.bytes();\n"
+                      "return [bytes instanceof Uint8Array, ...bytes];")
+    check_result("a Uint8Array body goes out as-is and bytes() brings it back", echoed, [True, 255, 0, 128, 1, 13, 10])
+
+
+def test_fetch_client_certificate(conn: Conn, fixture):
+    section("fetch: a client certificate for an API behind mutual TLS")
+    script = ("import args from 'args';\n"
+              "const init = { ca: args.ca, cert: args.cert, key: args.key };\n"
+              "const res = await fetch(args.url, init);\n"
+              "return await res.text();")
+    url = f"{fixture.mutual_url}/hello"
+    check_result("an EC client certificate (SEC1 key) is accepted",
+                 conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert, "key": fixture.client_key}),
+                 "hello")
+    check_failed_script("… and without one the server refuses: the bare fetch failed",
+                        conn.run(script, {"url": url, "ca": fixture.ca}), "400-9", "fetch failed")
+    check_failed_script("cert without key is a TypeError",
+                        conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert}), "400-9",
+                        "fetch: cert and key must be given together")
 
 
 def test_fetch_errors_do_not_leak_connect_details(conn: Conn):
@@ -2229,6 +2280,8 @@ def main():
                 test_history_kinds_enabled(conn)
                 test_fetch(conn, fixture.base_url, fixture)
                 test_fetch_trusts_a_private_ca(conn, fixture)
+                test_fetch_binary_bodies(conn, fixture.base_url)
+                test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)
                 test_fetch_concurrency_cap(conn, fixture.base_url)

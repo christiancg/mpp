@@ -105,15 +105,20 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(3);
     });
 
-    test("fetch takes a ca string on top of the standard request options", async () => {
+    test("fetch takes ca, cert and key strings on top of the standard request options, and net takes cert and key", async () => {
         await prepareJsProject(root, DECLARATIONS);
         procedure(
             "main",
             [
                 'import args from "args";',
-                'const ok = await fetch(args.url, { method: "GET", ca: "-----BEGIN CERTIFICATE-----" });',
+                'import net from "net";',
+                'const ok = await fetch(args.url, { method: "GET", ca: "CA", cert: "CERT", key: "KEY", body: new Uint8Array(2) });',
+                "/** @type {ArrayBuffer} */",
+                "const buffer = await ok.arrayBuffer();",
+                'const conn = await net.connect({ host: "db", port: 5432, tls: true, cert: "CERT", key: "KEY" });',
+                'await conn.startTls({ cert: "CERT", key: "KEY" });',
                 "await fetch(args.url, { ca: 42 });",
-                "return ok.status;",
+                "return ok.status + buffer.byteLength;",
             ].join("\n"),
         );
         expect(diagnostics()).toHaveLength(1);

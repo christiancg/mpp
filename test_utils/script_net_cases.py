@@ -20,15 +20,22 @@ class NetFixture:
         self.cert, self.key = self_signed_certificate(work_dir)
         with open(self.cert) as pem:
             self.ca = pem.read()
+        self.client_cert, self.client_key = client_certificate(work_dir)
+        with open(self.client_cert) as pem:
+            self.client_cert_pem = pem.read()
+        with open(self.client_key) as pem:
+            self.client_key_pem = pem.read()
         self.received = []
         self.ended = threading.Event()
         self._servers = []
         self.echo_port = self._serve(self._echo)
         self.greeting_port = self._serve(self._greet_and_close)
         self.starttls_port = self._serve(self._starttls_echo)
+        self.mutual_port = self._serve(self._mutual_tls_echo)
 
     def allowlist(self) -> str:
-        return ",".join(f"127.0.0.1:{port}" for port in (self.echo_port, self.greeting_port, self.starttls_port))
+        return ",".join(f"127.0.0.1:{port}"
+                        for port in (self.echo_port, self.greeting_port, self.starttls_port, self.mutual_port))
 
     def stop(self):
         for server in self._servers:
@@ -83,6 +90,29 @@ class NetFixture:
         context.load_cert_chain(self.cert, self.key)
         with context.wrap_socket(conn, server_side=True) as secured:
             self._pump(secured)
+
+
+    def _mutual_tls_echo(self, conn):
+        with mutual_tls_context(self.cert, self.key, self.client_cert).wrap_socket(conn, server_side=True) as secured:
+            self._pump(secured)
+
+
+def mutual_tls_context(cert: str, key: str, client_cert: str) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    context.verify_mode = ssl.CERT_REQUIRED
+    context.load_verify_locations(client_cert)
+    return context
+
+
+def client_certificate(work_dir: str):
+    cert = os.path.join(work_dir, "net-client-cert.pem")
+    key = os.path.join(work_dir, "net-client-key.pem")
+    subprocess.run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-out", key], check=True,
+                   capture_output=True)
+    subprocess.run(["openssl", "req", "-x509", "-new", "-key", key, "-days", "2", "-subj", "/CN=mpp-script-client",
+                    "-out", cert], check=True, capture_output=True)
+    return cert, key
 
 
 def self_signed_certificate(work_dir: str):
@@ -236,6 +266,39 @@ def test_net_starttls(conn: bu.Conn, project: str, fixture: NetFixture):
                    run(conn, project, STARTTLS, {"port": fixture.starttls_port}), "net: tls handshake failed")
 
 
+MUTUAL = """
+import net from "net";
+import args from "args";
+const options = { host: "127.0.0.1", port: args.port, tls: true, serverName: "localhost", ca: args.ca };
+const conn = await net.connect(args.cert === undefined ? options : { ...options, cert: args.cert, key: args.key });
+await conn.write("mutual");
+const buf = Buffer.alloc(6);
+let got = 0;
+while (got < 6) {
+    const read = await conn.read(buf.subarray(got));
+    if (read === null) {
+        throw new Error("closed by the server");
+    }
+    got += read;
+}
+conn.close();
+return buf.toString() + "|" + conn.tls;
+"""
+
+
+def test_net_client_certificate(conn: bu.Conn, project: str, fixture: NetFixture):
+    section("net: a client certificate for a server that requires one")
+    check_result("an EC client certificate (SEC1 key) satisfies the server", run(
+        conn, project, MUTUAL, {"port": fixture.mutual_port, "ca": fixture.ca, "cert": fixture.client_cert_pem,
+                                "key": fixture.client_key_pem}), "mutual|true")
+    refused = run(conn, project, MUTUAL, {"port": fixture.mutual_port, "ca": fixture.ca})
+    check("… and without one the server refuses",
+          refused.get("status") == "ERROR" and refused.get("errorCode") == "400-9", f"got {refused}")
+    check_rejected("cert without key is a TypeError", run(
+        conn, project, MUTUAL, {"port": fixture.mutual_port, "ca": fixture.ca, "cert": fixture.client_cert_pem}),
+        "net: cert and key must be given together")
+
+
 def test_net_errors_are_opaque(conn: bu.Conn, project: str):
     section("net: failures report no connect detail")
     closed = socket.socket()
@@ -309,6 +372,7 @@ def run_all(conn: bu.Conn, project: str, fixture: NetFixture):
     test_net_from_a_procedure_and_a_trigger(conn, project, fixture)
     test_net_refused_in_a_before_hook(conn, project, fixture)
     test_net_starttls(conn, project, fixture)
+    test_net_client_certificate(conn, project, fixture)
     test_net_errors_are_opaque(conn, project)
     test_net_caps(conn, project, fixture)
     test_net_run_end_closes_sockets(conn, project, fixture)

@@ -366,16 +366,20 @@ conn.close();
 
 | Call | Answers |
 |---|---|
-| `net.connect({ host, port, tls?, serverName?, ca?, rejectUnauthorized? })` | a socket; `tls: true` handshakes right after connecting, with the same options as `startTls` |
+| `net.connect({ host, port, tls?, serverName?, ca?, cert?, key?, rejectUnauthorized? })` | a socket; `tls: true` handshakes right after connecting, with the same options as `startTls` |
 | `socket.read(buffer)` | the number of bytes read into the `Buffer`/`Uint8Array`, or `null` at the end of the stream |
 | `socket.write(data)` | the number of bytes written; `data` is a `Buffer`, a `Uint8Array` or a string (UTF-8) |
-| `socket.startTls({ serverName?, ca?, rejectUnauthorized? })` | nothing, once the live connection is upgraded to TLS |
+| `socket.startTls({ serverName?, ca?, cert?, key?, rejectUnauthorized? })` | nothing, once the live connection is upgraded to TLS |
 | `socket.close()` | nothing; closing twice is fine, and `using conn = await net.connect(...)` closes it at the block's end |
 
 `socket.host`, `socket.port` and `socket.tls` are read-only. `serverName` defaults to the connect host and is both the
 SNI name and the name checked against the certificate. `ca` is one or more PEM certificates trusted instead of the
-JDK's own store, for a private CA or a self-signed server. `rejectUnauthorized: false` skips the certificate check
-altogether. One read and one write may be pending at once on a socket; a second read, or a `startTls` while either is
+JDK's own store, for a private CA or a self-signed server. `cert` and `key` are the client certificate (PEM, the chain
+in order) and its private key (unencrypted PEM: `PRIVATE KEY`, `RSA PRIVATE KEY` or `EC PRIVATE KEY`). They are given
+together, and they are sent whenever the server asks for a client certificate, for Postgres or MySQL certificate logins,
+Kafka with mutual TLS and the like. `rejectUnauthorized: false` skips the certificate check altogether. With TLS 1.3 a
+server that refuses the client certificate does so after the handshake, so the refusal shows on the first read or
+write instead of on `startTls`. One read and one write may be pending at once on a socket; a second read, or a `startTls` while either is
 pending, rejects.
 
 Which hosts a script may reach is `scriptNetAllowlist`: `host:port`, `host:*`, `*.example.com:port`, `*:port`,
@@ -894,6 +898,13 @@ any public host. You should narrow it, and the server warns about it at every st
   JDK's own store for that request instead of adding to it. The host name is still checked against the certificate.
   A `ca` that is not a string rejects with a `TypeError`. A `ca` with no certificate in it, or a server it doesn't
   trust, rejects with `fetch failed`. A request with a `ca` opens its own connection, which isn't reused.
+- `cert` and `key` present a client certificate, for an API behind mutual TLS: `fetch(url, { cert, key })`, with the
+  same formats as in `net`. They are given together or not at all, or the call rejects with a `TypeError`. A key that
+  can't be read, or a server that refuses the certificate, rejects with `fetch failed`.
+- The response body is bytes: `text()` and `json()` decode it with the charset in `Content-Type` (UTF-8 when there is
+  none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
+  archives arrive intact. A request `body` may be a string (sent as UTF-8), an `ArrayBuffer`, a typed array such as a
+  `Buffer` or a `Uint8Array`, or a `DataView`; only the bytes the view covers are sent.
 - The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
   `scriptFetchMaxConcurrent` requests in flight.
 - A refused host rejects with `fetch: host not allowed`. Any other network failure is just `fetch failed`, with the

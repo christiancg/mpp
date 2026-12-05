@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.ccg.mpp.simplejs.SimpleJs;
@@ -79,7 +80,7 @@ public class FetchBuiltinsTest {
         assertEquals("POST", captured[0].method());
         assertEquals("http://x/y", captured[0].url());
         assertEquals("1", captured[0].headers().get("X-A"));
-        assertEquals("payload", captured[0].bodyText());
+        assertEquals("payload", new String(captured[0].body(), StandardCharsets.UTF_8));
     }
 
     @Test
@@ -91,8 +92,8 @@ public class FetchBuiltinsTest {
         };
         run("await fetch('https://x/ca', { ca: 'PEM' }); await fetch('https://x/none'); return 'done';", network,
                 fetchLimits());
-        assertEquals("PEM", captured[0].caPem());
-        assertNull(captured[1].caPem());
+        assertEquals("PEM", captured[0].tls().caPem());
+        assertNull(captured[1].tls());
     }
 
     @Test
