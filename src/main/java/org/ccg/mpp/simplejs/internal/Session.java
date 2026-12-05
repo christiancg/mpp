@@ -64,7 +64,7 @@ public final class Session implements AutoCloseable {
             interpreter.reportUnhandledRejections();
         } catch (RuntimeException | Error ignored) {
         } finally {
-            interpreter.cancelPendingCoroutines();
+            interpreter.endRun();
         }
     }
 }

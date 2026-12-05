@@ -10,6 +10,7 @@ import org.ccg.mpp.simplejs.debug.DebugTarget;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.host.CancellationToken;
 import org.ccg.mpp.simplejs.host.HostBindings;
+import org.ccg.mpp.simplejs.host.RunResources;
 import org.ccg.mpp.simplejs.host.SimpleHostBindings;
 import org.ccg.mpp.simplejs.internal.debug.Stepper;
 import org.ccg.mpp.simplejs.internal.interpreter.BindingEvaluator;
@@ -87,6 +88,7 @@ public final class Interpreter {
     public int nativeDepth;
     public int moduleDepth;
     public final CallStack callStack = new CallStack();
+    public final RunResources runResources = new RunResources();
     public Environment globalEnv;
     public ModuleBodyWrapper moduleBodyWrapper;
     public JsGlobalObject globalObjectValue;
@@ -305,7 +307,7 @@ public final class Interpreter {
             if (metrics != null) {
                 metrics.fill(this);
             }
-            lifecycle.cancelPendingCoroutines();
+            endRun();
         }
     }
 
@@ -327,7 +329,7 @@ public final class Interpreter {
             return new Session(interpreter, interpreter.evaluateStamped(program));
         } catch (RuntimeException | Error failure) {
             interpreter.reportUnhandledRejections();
-            interpreter.cancelPendingCoroutines();
+            interpreter.endRun();
             throw failure;
         }
     }
@@ -481,8 +483,12 @@ public final class Interpreter {
         coroutines.add(coroutine);
     }
 
-    public void cancelPendingCoroutines() {
-        lifecycle.cancelPendingCoroutines();
+    public void endRun() {
+        try {
+            lifecycle.cancelPendingCoroutines();
+        } finally {
+            runResources.closeAll();
+        }
     }
 
     public JsValue evalProgram(Program program) {

@@ -53,7 +53,7 @@ public final class GlobalScope {
         constructor(global, "Boolean", GlobalScope::booleanFunction, intrinsics.booleanProto);
         namespace(global, "Math", () -> MathBuiltins.create(ops), intrinsics);
         namespace(global, "JSON", () -> JsonBuiltins.create(ops, invoker, intrinsics.objectProto), intrinsics);
-        namespace(global, "crypto", () -> CryptoBuiltins.create(ops), intrinsics);
+        namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics), intrinsics);
         namespace(global, "console",
                 () -> consoleSink == null ? ConsoleBuiltins.create() : ConsoleBuiltins.create(consoleSink), intrinsics);
         constructor(global, "Promise", () -> PromiseBuiltins.create(eventLoop, invoker, intrinsics),

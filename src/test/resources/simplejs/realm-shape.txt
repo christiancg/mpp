@@ -291,6 +291,8 @@
   randomUUID w-c function -> globalThis.crypto.randomUUID
   getRandomValues w-c function -> globalThis.crypto.getRandomValues
   hash w-c function -> globalThis.crypto.hash
+  hmac w-c function -> globalThis.crypto.hmac
+  pbkdf2 w-c function -> globalThis.crypto.pbkdf2
   [Symbol(Symbol.toStringTag)] --c string Crypto
 == globalThis.console : object proto=object -> globalThis.[[Prototype]]
   log w-c function -> globalThis.console.log
@@ -1095,6 +1097,12 @@
 == globalThis.crypto.hash : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string hash
+== globalThis.crypto.hmac : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string hmac
+== globalThis.crypto.pbkdf2 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string pbkdf2
 == globalThis.console.log : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string log

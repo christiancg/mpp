@@ -194,6 +194,7 @@ public class ServerMain {
         StartupWarnings.warnIfCachesExceedHeap();
         StartupWarnings.warnIfCollectionsOutgrowMaxMemory();
         StartupWarnings.warnIfScriptFetchEnabled();
+        StartupWarnings.warnIfScriptNetEnabled();
         StartupWarnings.warnIfPlaintextClients();
         StartupWarnings.warnIfDefaultKeystorePassword();
         StartupWarnings.warnIfProtectiveLimitsAreOff();

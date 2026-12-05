@@ -3,6 +3,7 @@ package org.ccg.mpp.config;
 import java.net.InetAddress;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.ccg.mpp.utils.HostPortPattern;
 
 public record Rule(Function<String, String> check) {
     private static final Rule NONE = new Rule(_ -> null);
@@ -92,6 +93,18 @@ public record Rule(Function<String, String> check) {
             } catch (IllegalArgumentException e) {
                 return e.getMessage();
             }
+        });
+    }
+
+    public static Rule socketAllowlist() {
+        return new Rule(value -> {
+            for (final var entry : (value == null ? "" : value).split(",")) {
+                if (!entry.isBlank() && HostPortPattern.parse(entry) == null) {
+                    return "every entry must be *, host:port or host:* (*.example.com and [::1] allowed), but got: "
+                            + entry.trim();
+                }
+            }
+            return null;
         });
     }
 

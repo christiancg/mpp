@@ -64,6 +64,16 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
     }
 
     @Override
+    public SocketAccess sockets() {
+        return delegate.sockets();
+    }
+
+    @Override
+    public HostModuleRegistry modules() {
+        return delegate.modules();
+    }
+
+    @Override
     public CancellationToken cancellation() {
         return delegate.cancellation();
     }

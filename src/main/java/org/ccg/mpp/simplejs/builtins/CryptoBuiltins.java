@@ -10,6 +10,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -28,13 +29,18 @@ public final class CryptoBuiltins {
     private CryptoBuiltins() {
     }
 
-    public static JsObject create(InterpreterOps ops) {
+    public static JsObject create(InterpreterOps ops, Intrinsics intrinsics) {
         final var crypto = new JsObject();
         Intrinsics.installMethod(crypto, "randomUUID",
                 new JsNativeFunction("randomUUID", (_, _) -> new JsString(UUID.randomUUID().toString())));
         Intrinsics.installMethod(crypto, "getRandomValues",
                 new JsNativeFunction("getRandomValues", (_, args) -> getRandomValues(arg(args, 0))));
-        Intrinsics.installMethod(crypto, "hash", new JsNativeFunction("hash", (_, args) -> hash(args, ops)));
+        Intrinsics.installMethod(crypto, "hash",
+                new JsNativeFunction("hash", (_, args) -> hash(args, ops, intrinsics)));
+        Intrinsics.installMethod(crypto, "hmac",
+                new JsNativeFunction("hmac", (_, args) -> CryptoMacs.hmac(args, ops, intrinsics)));
+        Intrinsics.installMethod(crypto, "pbkdf2",
+                new JsNativeFunction("pbkdf2", (_, args) -> CryptoMacs.pbkdf2(args, ops, intrinsics)));
         Intrinsics.installTag(crypto, "Crypto");
         return crypto;
     }
@@ -58,16 +64,21 @@ public final class CryptoBuiltins {
                 || kind == JsTypedArray.Kind.FLOAT64;
     }
 
-    private static JsValue hash(List<JsValue> args, InterpreterOps ops) {
+    private static JsValue hash(List<JsValue> args, InterpreterOps ops, Intrinsics intrinsics) {
         final var digest = digestFor(JsCoercion.toStr(arg(args, 0), ops));
         final var input = bytesOf(arg(args, 1), ops);
         InterpreterOps.paceWork(ops, input.length);
-        final var hashed = digest.digest(input);
-        final var encoding = arg(args, 2) instanceof JsUndefined ? "hex" : JsCoercion.toStr(arg(args, 2), ops);
+        return encode(digest.digest(input), arg(args, 2), ops, intrinsics);
+    }
+
+    static JsValue encode(byte[] bytes, JsValue requested, InterpreterOps ops, Intrinsics intrinsics) {
+        final var encoding = requested instanceof JsUndefined ? "hex" : JsCoercion.toStr(requested, ops);
         return switch (encoding) {
-            case "hex" -> new JsString(toHex(hashed));
-            case "base64" -> new JsString(Base64.getEncoder().encodeToString(hashed));
-            default -> throw new TypeErrorException("Unsupported encoding '" + encoding + "': expected hex or base64");
+            case "hex" -> new JsString(toHex(bytes));
+            case "base64" -> new JsString(Base64.getEncoder().encodeToString(bytes));
+            case "buffer" -> BufferBuiltins.wrap(bytes, ops, intrinsics);
+            default ->
+                throw new TypeErrorException("Unsupported encoding '" + encoding + "': expected hex, base64 or buffer");
         };
     }
 
@@ -76,6 +87,7 @@ public final class CryptoBuiltins {
             case "sha-1", "sha1" -> "SHA-1";
             case "sha-256", "sha256" -> "SHA-256";
             case "sha-512", "sha512" -> "SHA-512";
+            case "md5" -> "MD5";
             default -> throw new TypeErrorException("Unsupported algorithm '" + algorithm + "'");
         };
         try {
@@ -85,7 +97,7 @@ public final class CryptoBuiltins {
         }
     }
 
-    private static byte[] bytesOf(JsValue data, InterpreterOps ops) {
+    static byte[] bytesOf(JsValue data, InterpreterOps ops) {
         if (data instanceof JsTypedArray typed) {
             final var bytes = new byte[typed.byteLength()];
             System.arraycopy(typed.getBuffer().getBytes(), typed.byteOffset(), bytes, 0, bytes.length);
@@ -101,5 +113,4 @@ public final class CryptoBuiltins {
         }
         return out.toString();
     }
-
 }
