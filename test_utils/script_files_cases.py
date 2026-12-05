@@ -153,6 +153,16 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
         return [target, joined.readUInt16BE(2)];
     """), ["/bp/joined.txt", 65279])
     check("the hex lands as a file a client reads", read_whole(conn, project, "/bp/joined.txt") == b"0102feff", "")
+    check_status("seed an empty file", conn.send({"type": "WRITE_FILE", "projectName": project,
+                                                  "path": "/bp/empty.bin", "content": ""}), "OK")
+    check_result("concat keeps every byte around empty parts", run(conn, project, """
+        import fs from "fs";
+        let joined = Buffer.alloc(0);
+        for (const name of ["empty.bin", "one.bin", "empty.bin", "two.bin"]) {
+            joined = Buffer.concat([joined, fs.readFileSync("/bp/" + name)]);
+        }
+        return joined.toString("hex");
+    """), "0102feff")
     check_status("a procedure for the hook", conn.send({
         "type": "SAVE_PROCEDURE", "projectName": project, "name": "fs_encode_hook",
         "script": "export default function (document) {"

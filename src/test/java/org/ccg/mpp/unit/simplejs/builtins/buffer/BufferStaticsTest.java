@@ -69,6 +69,17 @@ public class BufferStaticsTest {
     }
 
     @Test
+    public void test_concat_skips_empty_parts_wherever_they_are() {
+        assertEval("6162", "Buffer.concat([Buffer.alloc(0), Buffer.from('ab')]).toString('hex')");
+        assertEval("616263", "Buffer.concat([Buffer.from('a'), Buffer.alloc(0), Buffer.from('bc')]).toString('hex')");
+        assertEval("6162", "Buffer.concat([Buffer.from('ab'), new Uint8Array(0)]).toString('hex')");
+        assertEval("0203", "const b = Buffer.from([1, 2, 3]); Buffer.concat([b.subarray(1, 1), b.subarray(1)])"
+                + ".toString('hex')");
+        assertEval("616200", "Buffer.concat([Buffer.alloc(0), Buffer.from('ab')], 3).toString('hex')");
+        assertEval("0", "Buffer.concat([Buffer.alloc(0), Buffer.alloc(0)]).length");
+    }
+
+    @Test
     public void test_byte_length_is_encod_aware() {
         assertEval("6", "Buffer.byteLength('h\\u00e9llo')");
         assertEval("4", "Buffer.byteLength('\\ud83d\\ude00')");
