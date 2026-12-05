@@ -52,7 +52,7 @@ public record TlsSettings(String serverName, String caPem, boolean rejectUnautho
     private ClientKeyManager clientKeys() throws GeneralSecurityException {
         final var chain = certificatesOf(certPem, "cert").stream().map(X509Certificate.class::cast)
                 .toArray(X509Certificate[]::new);
-        return new ClientKeyManager(PemPrivateKey.parse(keyPem), chain);
+        return ClientKeyManager.of(PemPrivateKey.parse(keyPem), chain);
     }
 
     private static SSLContext context(KeyManager[] keys, TrustManager[] trust) throws GeneralSecurityException {

@@ -1,6 +1,7 @@
 package org.ccg.mpp.simplejs.host;
 
 import java.net.Socket;
+import java.security.GeneralSecurityException;
 import java.security.Principal;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
@@ -13,9 +14,17 @@ final class ClientKeyManager extends X509ExtendedKeyManager {
     private final PrivateKey key;
     private final X509Certificate[] chain;
 
-    ClientKeyManager(PrivateKey key, X509Certificate[] chain) {
+    private ClientKeyManager(PrivateKey key, X509Certificate[] chain) {
         this.key = key;
         this.chain = chain.clone();
+    }
+
+    static ClientKeyManager of(PrivateKey key, X509Certificate[] chain) throws GeneralSecurityException {
+        if (!KeyPairMatch.matches(key, chain[0].getPublicKey())) {
+            throw new GeneralSecurityException(
+                    "the key option does not belong to the first certificate in the cert option");
+        }
+        return new ClientKeyManager(key, chain);
     }
 
     @Override

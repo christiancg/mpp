@@ -297,6 +297,11 @@ def test_net_client_certificate(conn: bu.Conn, project: str, fixture: NetFixture
     check_rejected("cert without key is a TypeError", run(
         conn, project, MUTUAL, {"port": fixture.mutual_port, "ca": fixture.ca, "cert": fixture.client_cert_pem}),
         "net: cert and key must be given together")
+    with open(fixture.key) as pem:
+        server_key = pem.read()
+    check_rejected("a key that does not belong to the certificate fails the handshake", run(
+        conn, project, MUTUAL, {"port": fixture.mutual_port, "ca": fixture.ca, "cert": fixture.client_cert_pem,
+                                "key": server_key}), "net: tls handshake failed")
 
 
 def test_net_errors_are_opaque(conn: bu.Conn, project: str):

@@ -179,6 +179,8 @@ class FetchFixture:
         cert, key = script_net_cases.self_signed_certificate(work_dir)
         with open(cert) as pem:
             self.ca = pem.read()
+        with open(key) as pem:
+            self.server_key = pem.read()
         context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         context.load_cert_chain(cert, key)
         self.tls_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
@@ -906,6 +908,9 @@ def test_fetch_client_certificate(conn: Conn, fixture):
     check_failed_script("cert without key is a TypeError",
                         conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert}), "400-9",
                         "fetch: cert and key must be given together")
+    check_failed_script("a key that does not belong to the certificate fails before connecting",
+                        conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert,
+                                          "key": fixture.server_key}), "400-9", "fetch failed")
 
 
 def test_fetch_errors_do_not_leak_connect_details(conn: Conn):

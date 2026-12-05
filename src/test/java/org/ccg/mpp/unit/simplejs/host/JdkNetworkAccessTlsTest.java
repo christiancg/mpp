@@ -150,6 +150,12 @@ public class JdkNetworkAccessTlsTest {
     }
 
     @Test
+    public void test_a_key_that_does_not_belong_to_the_certificate_fails_before_connecting() {
+        final var tls = new TlsSettings(null, fixture.caPem(), true, fixture.clientCertPem(), stranger.clientKeyPem());
+        assertEquals(Kind.FAILED, assertThrows(NetworkException.class, () -> network.fetch(mutualRequest(tls))).kind());
+    }
+
+    @Test
     public void test_an_unreadable_key_fails_before_connecting() {
         final var tls = new TlsSettings(null, fixture.caPem(), true, fixture.clientCertPem(), "not a key");
         assertEquals(Kind.FAILED, assertThrows(NetworkException.class, () -> network.fetch(mutualRequest(tls))).kind());

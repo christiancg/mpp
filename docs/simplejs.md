@@ -377,7 +377,8 @@ SNI name and the name checked against the certificate. `ca` is one or more PEM c
 JDK's own store, for a private CA or a self-signed server. `cert` and `key` are the client certificate (PEM, the chain
 in order) and its private key (unencrypted PEM: `PRIVATE KEY`, `RSA PRIVATE KEY` or `EC PRIVATE KEY`). They are given
 together, and they are sent whenever the server asks for a client certificate, for Postgres or MySQL certificate logins,
-Kafka with mutual TLS and the like. `rejectUnauthorized: false` skips the certificate check altogether. With TLS 1.3 a
+Kafka with mutual TLS and the like. A key that doesn't belong to the first certificate fails the connection before
+anything is sent, with the reason in the server log. `rejectUnauthorized: false` skips the certificate check altogether. With TLS 1.3 a
 server that refuses the client certificate does so after the handshake, so the refusal shows on the first read or
 write instead of on `startTls`. One read and one write may be pending at once on a socket; a second read, or a `startTls` while either is
 pending, rejects.
@@ -900,7 +901,8 @@ any public host. You should narrow it, and the server warns about it at every st
   trust, rejects with `fetch failed`. A request with a `ca` opens its own connection, which isn't reused.
 - `cert` and `key` present a client certificate, for an API behind mutual TLS: `fetch(url, { cert, key })`, with the
   same formats as in `net`. They are given together or not at all, or the call rejects with a `TypeError`. A key that
-  can't be read, or a server that refuses the certificate, rejects with `fetch failed`.
+  can't be read or doesn't belong to the certificate, or a server that refuses the certificate, rejects with
+  `fetch failed`.
 - The response body is bytes: `text()` and `json()` decode it with the charset in `Content-Type` (UTF-8 when there is
   none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
   archives arrive intact. A request `body` may be a string (sent as UTF-8), an `ArrayBuffer`, a typed array such as a

@@ -104,6 +104,15 @@ public class JdkScriptSocketClientCertTest {
     }
 
     @Test
+    public void test_a_key_that_does_not_belong_to_the_certificate_fails_before_the_handshake() throws IOException {
+        try (var server = LoopbackServer.mutualTlsEcho(fixture.mutualServerContext()); var socket = connect(server)) {
+            final var failure = assertThrows(ScriptSocketException.class, () -> socket.startTls(
+                    new TlsSettings(null, fixture.caPem(), true, fixture.clientCertPem(), stranger.clientKeyPem())));
+            assertEquals(Kind.TLS_FAILED, failure.kind());
+        }
+    }
+
+    @Test
     public void test_an_unreadable_key_fails_the_handshake() throws IOException {
         try (var server = LoopbackServer.mutualTlsEcho(fixture.mutualServerContext()); var socket = connect(server)) {
             final var failure = assertThrows(ScriptSocketException.class, () -> socket
