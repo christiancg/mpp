@@ -163,6 +163,12 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptFetchTimeoutMs", "5000");
         expectedConfig.put("scriptFetchMaxResponseBytes", "1Mb");
         expectedConfig.put("scriptFetchMaxConcurrent", "8");
+        expectedConfig.put("scriptNetEnabled", "true");
+        expectedConfig.put("scriptNetAllowlist", "*");
+        expectedConfig.put("scriptNetConnectTimeoutMs", "5000");
+        expectedConfig.put("scriptNetReadTimeoutMs", "5000");
+        expectedConfig.put("scriptNetMaxSockets", "8");
+        expectedConfig.put("scriptNetMaxBytes", "64Mb");
         expectedConfig.put("metadataCacheMaxBytes", "72Mb");
         expectedConfig.put("metadataCacheMaxEntries", "4096");
         expectedConfig.put("procedureCacheSize", "128");

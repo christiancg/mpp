@@ -29,10 +29,15 @@ What you get is the modern language:
 default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has three functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)` and
-`crypto.hash(algorithm, data[, encoding])`. `hash` takes `sha-1`, `sha-256` or `sha-512` over a string or a
-`Uint8Array` and answers hex or base64. Unlike the browser's `crypto.subtle.digest` it is synchronous, because a
-procedure computing a hash wants the value, not a promise.
+`crypto` has five functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])` and
+`crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`. The algorithm is `sha-1`, `sha-256`,
+`sha-512` or `md5`; keys, passwords, salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the
+default), base64, or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024
+bytes, and every iteration counts against the run's instruction budget and deadline. They exist so a script can
+compute the logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble).
+Unlike the browser's `crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a
+promise.
 
 ### Known gaps and divergences
 
@@ -64,15 +69,16 @@ single-threaded run.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
   Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), but most npm packages need more of
-  a Node runtime (sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`), which is not what this
-  is. To reach another project, put HTTP in front of it and use `fetch`.
+  a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`),
+  which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
+  `net.Socket` can be written in JS on top of it. UDP is not offered.
 - `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
   `with` statement, proper tail calls and leap seconds.
 - Proposals that missed ES2026, such as decorators, `Iterator.zip` and `JSON.rawJSON`.
 
 ## Where scripts run
 
-| Surface | Runs as | `db` and `fetch` | `fs` | Budgets | Console |
+| Surface | Runs as | `db`, `fetch` and `net` | `fs` | Budgets | Console |
 |---|---|---|---|---|---|
 | `RUN_SCRIPT` | the caller | yes | yes | `script*` | returned |
 | `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
@@ -336,6 +342,59 @@ against `scriptMaxMemoryBytes` like any typed array, and `Buffer.from` of an arr
 `normalize`, `basename`, `dirname`, `extname`, `parse`, `format`, `isAbsolute`, `relative`, `toNamespacedPath`, `sep`
 (`/`), `delimiter` (`:`) and `posix`. It is Node's POSIX path, with `/` as the working directory: `path.resolve()` is
 `/`, and `path.join` output feeds `fs` unchanged. `path.win32` doesn't exist.
+
+### The `net` module
+
+`import net from "net"` opens TCP connections, so a script can speak any wire protocol: Postgres, MySQL, Redis, SMTP,
+LDAP or a service of your own. Bytes go in and out through `Buffer`s and `Uint8Array`s.
+
+```js
+import net from "net";
+
+const conn = await net.connect({ host: "pg.example.com", port: 5432 });
+const sslRequest = Buffer.alloc(8);
+sslRequest.writeInt32BE(8, 0);
+sslRequest.writeInt32BE(80877103, 4);
+await conn.write(sslRequest);
+const answer = Buffer.alloc(1);
+await conn.read(answer);
+if (answer.toString() === "S") {
+    await conn.startTls({ ca: caPem });
+}
+conn.close();
+```
+
+| Call | Answers |
+|---|---|
+| `net.connect({ host, port, tls?, serverName?, ca?, rejectUnauthorized? })` | a socket; `tls: true` handshakes right after connecting, with the same options as `startTls` |
+| `socket.read(buffer)` | the number of bytes read into the `Buffer`/`Uint8Array`, or `null` at the end of the stream |
+| `socket.write(data)` | the number of bytes written; `data` is a `Buffer`, a `Uint8Array` or a string (UTF-8) |
+| `socket.startTls({ serverName?, ca?, rejectUnauthorized? })` | nothing, once the live connection is upgraded to TLS |
+| `socket.close()` | nothing; closing twice is fine, and `using conn = await net.connect(...)` closes it at the block's end |
+
+`socket.host`, `socket.port` and `socket.tls` are read-only. `serverName` defaults to the connect host and is both the
+SNI name and the name checked against the certificate. `ca` is one or more PEM certificates trusted instead of the
+JDK's own store, for a private CA or a self-signed server. `rejectUnauthorized: false` skips the certificate check
+altogether. One read and one write may be pending at once on a socket; a second read, or a `startTls` while either is
+pending, rejects.
+
+Which hosts a script may reach is `scriptNetAllowlist`: `host:port`, `host:*`, `*.example.com:port`, `*:port`,
+`[::1]:port`, or `*` for every public host and port, which is the shipped default and is warned about at every
+startup. Loopback, private, link-local, CGNAT and unique-local addresses are refused, even through a DNS name, unless
+the exact host is listed. The socket connects to the address that was checked, so DNS can't move it in between.
+
+Every failure is an `Error` whose message says which, and no more: `net: host not allowed`, `net: connect failed`
+(refused, unreachable and unresolvable alike, so a script can't scan ports; the cause is in the server log),
+`net: connect timed out`, `net: read timed out` (the socket is then closed), `net: tls handshake failed`,
+`net: connection closed`, `net: too many sockets`, `net: byte budget exceeded` and `net is not available here`. Bad
+arguments are `TypeError`s.
+
+A run may hold `scriptNetMaxSockets` sockets at once and move `scriptNetMaxBytes` in total, reads and writes together.
+Every socket belongs to its run: when the run ends, however it ends (returned, threw, timed out, cancelled), the sockets
+it left open are closed. Nothing is pooled between runs, so each call opens its own connections.
+
+`net` is available where `fetch` is. In a before-write hook or a pipeline script `import net from "net"` still works,
+so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
 
 ### Triggers
 
@@ -742,7 +801,10 @@ held while it is paused:
   wait (the `stopped` event's `holdsLocks` is true for a before hook, and for any other run while its transaction holds
   locks);
 - a trigger thread, for an after trigger;
-- for a schedule, its next occurrence, which is skipped while the run is still going.
+- for a schedule, its next occurrence, which is skipped while the run is still going;
+- its [`net`](#the-net-module) sockets, which stay open, so a server with an idle timeout may close one under a long
+  pause. The network doesn't pause either: a read that was waiting when the run paused keeps its
+  `scriptNetReadTimeoutMs` and may reject as `net: read timed out` on resume.
 
 Whoever is waiting for the run keeps waiting too: the client that sent `CALL_PROCEDURE` (its own request timeout
 applies) and the HTTP caller of an entrypoint (its timeout too).
@@ -844,6 +906,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Imports | `scriptProcedureImportEnabled`, `scriptTextImportEnabled` |
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
 | `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent` |
+| `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `scriptNetMaxSockets`, `scriptNetMaxBytes` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
 | Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |
 | Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |

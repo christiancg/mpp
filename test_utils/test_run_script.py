@@ -7,6 +7,7 @@ import time
 
 import base_utils as bu
 import script_files_cases
+import script_net_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
 HOST = "127.0.0.1"
@@ -81,7 +82,7 @@ def write_config(work_dir: str, scripts_enabled: bool, procedure_imports_enabled
                  history_kinds: str = "CALL_PROCEDURE,TRIGGER,SCHEDULE", history_enabled: bool = True,
                  fetch_enabled: bool = False, fetch_allowlist: str = "", fetch_timeout_ms: int = 5000,
                  fetch_max_response_bytes: str = "1Mb", fetch_max_concurrent: int = 8,
-                 text_import_enabled: bool = False, extra: dict = None):
+                 text_import_enabled: bool = False, extra: dict | None = None):
     settings = dict(scriptsEnabled=scripts_enabled,
                     scriptInstructionBudget=INSTRUCTION_BUDGET,
                     scriptTimeoutMs=TIMEOUT_MS,
@@ -122,7 +123,8 @@ class FetchFixture:
 
         # noinspection PyPep8Naming
         class Handler(http.server.BaseHTTPRequestHandler):
-            def log_message(self, *_):
+            # noinspection PyShadowingBuiltins
+            def log_message(self, format, *args):
                 pass
 
             def _respond(self, status, body, content_type="text/plain"):
@@ -2205,6 +2207,27 @@ def main():
                 test_fetch_blocks_private_ranges_under_wildcard(conn, fixture.base_url, fixture, PORT)
         finally:
             fixture.stop()
+
+        bu.stop_server(proc)
+        proc = None
+
+        net_fixture = script_net_cases.NetFixture(work_dir)
+        try:
+            write_config(work_dir, scripts_enabled=True, extra=script_net_cases.settings(net_fixture))
+            print(f"\n  Restarting server (script net) on {HOST}:{PORT} ...")
+            proc = bu.start_server(work_dir, log_path)
+            with admin_conn() as conn:
+                script_net_cases.run_all(conn, PROJECT, net_fixture)
+
+            bu.stop_server(proc)
+            proc = None
+            write_config(work_dir, scripts_enabled=True, extra={"scriptNetAllowlist": "*"})
+            print(f"\n  Restarting server (script net allowlist '*') on {HOST}:{PORT} ...")
+            proc = bu.start_server(work_dir, log_path)
+            with admin_conn() as conn:
+                script_net_cases.test_net_wildcard_refuses_loopback(conn, PROJECT, net_fixture, log_path)
+        finally:
+            net_fixture.stop()
 
         bu.stop_server(proc)
         proc = None

@@ -175,3 +175,30 @@ declare module "middleware" {
     }
     export = middleware;
 }
+
+declare module "net" {
+    namespace net {
+        interface TlsOptions {
+            serverName?: string;
+            ca?: string;
+            rejectUnauthorized?: boolean;
+        }
+        interface ConnectOptions extends TlsOptions {
+            host: string;
+            port: number;
+            tls?: boolean;
+        }
+        interface Socket {
+            readonly host: string;
+            readonly port: number;
+            readonly tls: boolean;
+            read(buffer: Uint8Array): Promise<number | null>;
+            write(data: Uint8Array | string): Promise<number>;
+            startTls(options?: TlsOptions): Promise<void>;
+            close(): void;
+            [Symbol.dispose](): void;
+        }
+        function connect(options: ConnectOptions): Promise<Socket>;
+    }
+    export = net;
+}

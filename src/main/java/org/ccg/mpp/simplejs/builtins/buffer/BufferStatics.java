@@ -170,10 +170,10 @@ final class BufferStatics {
         final var target = BufferBuiltins.bytes(result);
         var position = 0;
         for (final var part : parts) {
-            final var copied = Math.min(part.length(), target.length() - position);
-            if (copied <= 0) {
+            if (position == target.length()) {
                 break;
             }
+            final var copied = Math.min(part.length(), target.length() - position);
             System.arraycopy(part.array(), part.offset(), target.array(), target.offset() + position, copied);
             position += copied;
         }

@@ -23,6 +23,7 @@ import org.ccg.mpp.simplejs.exceptions.UnterminatedRegexException;
 import org.ccg.mpp.simplejs.exceptions.UnterminatedStringException;
 import org.ccg.mpp.simplejs.exceptions.UnterminatedTemplateException;
 import org.ccg.mpp.simplejs.host.HostBindings;
+import org.ccg.mpp.simplejs.host.HostModuleContext;
 import org.ccg.mpp.simplejs.internal.Coroutine;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -92,8 +93,18 @@ public final class ModuleEvaluator {
                     ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
                     : builtin(interp.cacheBuiltinModule("builtin:middleware",
                             () -> MiddlewareModule.create(host.middlewareDecision(), interp.ops())));
-            default -> new ResolvedBinding(resolveHostModule(source, coroutine), true);
+            default -> registeredOrProcedure(source, coroutine);
         };
+    }
+
+    private ResolvedBinding registeredOrProcedure(String source, Coroutine coroutine) {
+        final var registry = host.modules();
+        final var module = registry == null ? null : registry.find(source);
+        if (module == null) {
+            return new ResolvedBinding(resolveHostModule(source, coroutine), true);
+        }
+        return builtin(interp.cacheBuiltinModule("builtin:" + source, () -> module.create(
+                new HostModuleContext(host, eventLoop, interp.ops(), interp.intrinsics(), interp.runResources))));
     }
 
     private ResolvedBinding builtin(JsValue value) {
