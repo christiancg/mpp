@@ -293,6 +293,8 @@
   hash w-c function -> globalThis.crypto.hash
   hmac w-c function -> globalThis.crypto.hmac
   pbkdf2 w-c function -> globalThis.crypto.pbkdf2
+  sign w-c function -> globalThis.crypto.sign
+  verify w-c function -> globalThis.crypto.verify
   [Symbol(Symbol.toStringTag)] --c string Crypto
 == globalThis.console : object proto=object -> globalThis.[[Prototype]]
   log w-c function -> globalThis.console.log
@@ -1103,6 +1105,12 @@
 == globalThis.crypto.pbkdf2 : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 5
   name --c string pbkdf2
+== globalThis.crypto.sign : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string sign
+== globalThis.crypto.verify : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string verify
 == globalThis.console.log : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string log

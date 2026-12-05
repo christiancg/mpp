@@ -124,6 +124,29 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(1);
     });
 
+    test("the crypto global carries hash, hmac, pbkdf2, sign and verify", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import args from "args";',
+                "/** @type {string} */",
+                'const jwtSignature = crypto.sign("ES256", args.key, "header.payload", "base64url");',
+                "/** @type {Uint8Array} */",
+                'const raw = crypto.sign("RS256", args.key, new Uint8Array(4), "buffer");',
+                "/** @type {boolean} */",
+                'const valid = crypto.verify("PS256", args.pub, "data", raw);',
+                "/** @type {string} */",
+                'const digest = crypto.hash("sha256", "abc", "base64url") + crypto.hmac("sha256", "k", "v");',
+                "/** @type {Uint8Array} */",
+                'const derived = crypto.pbkdf2("sha-256", "pw", "salt", 1000, 32, "buffer");',
+                'crypto.sign("HS256", args.key, "x");',
+                "return { jwtSignature, valid, digest, length: derived.length };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
     test("rewrites the declarations only when they changed", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");

@@ -29,15 +29,38 @@ What you get is the modern language:
 default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has five functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
-`crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])` and
-`crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`. The algorithm is `sha-1`, `sha-256`,
-`sha-512` or `md5`; keys, passwords, salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the
-default), base64, or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024
-bytes, and every iteration counts against the run's instruction budget and deadline. They exist so a script can
-compute the logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble).
-Unlike the browser's `crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a
-promise.
+`crypto` has seven functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])`,
+`crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`,
+`crypto.sign(algorithm, privateKey, data[, encoding])` and `crypto.verify(algorithm, publicKey, data, signature[,
+encoding])`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
+salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
+padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
+every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
+logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike the
+browser's `crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a promise.
+
+`sign` and `verify` take the JOSE algorithm names, because each one fixes the hash, the padding and the signature
+format, which is what a JWT, a cloud service account or a push service checks:
+
+| Algorithm | Scheme | Key |
+|---|---|---|
+| `RS256`, `RS384`, `RS512` | RSA PKCS#1 v1.5 with SHA-256/384/512 | RSA |
+| `PS256`, `PS384`, `PS512` | RSA-PSS with SHA-256/384/512, MGF1 with the same hash, a salt as long as the hash | RSA or RSA-PSS |
+| `ES256`, `ES384`, `ES512` | ECDSA with SHA-256/384/512; the signature is the raw `r` and `s` (64, 96 or 132 bytes), as JWT and WebCrypto use, not DER | EC on P-256, P-384 or P-521 |
+
+The private key is unencrypted PEM: `PRIVATE KEY` (PKCS#8), `RSA PRIVATE KEY` or `EC PRIVATE KEY`, the same formats as
+the `key` option of `net` and `fetch`. The public key is a `PUBLIC KEY`, an `RSA PUBLIC KEY` or a `CERTIFICATE`, whose
+key is used. `sign` answers like `hash` (hex, `base64`, `base64url` or `"buffer"`). `verify` answers `true` or `false`;
+the signature is a `Uint8Array` or a string in the `encoding` given (hex by default, `base64` or `base64url`), and one
+that can't be decoded or has the wrong length is just `false`. An unknown algorithm, a key that can't be read or that
+doesn't fit the algorithm (an EC key for `RS256`, a P-384 key for `ES256`) is a `TypeError`. A JWT is three lines:
+
+```js
+const segment = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const input = segment({ alg: "RS256", typ: "JWT" }) + "." + segment({ iss: account, exp: now + 3600 });
+const jwt = input + "." + crypto.sign("RS256", privateKeyPem, input, "base64url");
+```
 
 ### Known gaps and divergences
 

@@ -4,7 +4,25 @@ interface RequestInit {
     key?: string;
 }
 
+interface Crypto {
+    hash(algorithm: string, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
+    hash(algorithm: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
+    hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    pbkdf2(algorithm: string, password: string | Uint8Array, salt: string | Uint8Array, iterations: number,
+        keyLength: number, encoding?: mpp.TextEncoding): string;
+    pbkdf2(algorithm: string, password: string | Uint8Array, salt: string | Uint8Array, iterations: number,
+        keyLength: number, encoding: "buffer"): Uint8Array;
+    sign(algorithm: mpp.SignatureAlgorithm, privateKey: string, data: string | Uint8Array,
+        encoding?: mpp.TextEncoding): string;
+    sign(algorithm: mpp.SignatureAlgorithm, privateKey: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    verify(algorithm: mpp.SignatureAlgorithm, publicKey: string, data: string | Uint8Array, signature: string | Uint8Array,
+        encoding?: mpp.TextEncoding): boolean;
+}
+
 declare namespace mpp {
+    type TextEncoding = "hex" | "base64" | "base64url";
+    type SignatureAlgorithm = "RS256" | "RS384" | "RS512" | "PS256" | "PS384" | "PS512" | "ES256" | "ES384" | "ES512";
     interface Document {
         _id: string;
         [field: string]: any;

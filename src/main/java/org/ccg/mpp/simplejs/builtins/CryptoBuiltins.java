@@ -41,6 +41,10 @@ public final class CryptoBuiltins {
                 new JsNativeFunction("hmac", (_, args) -> CryptoMacs.hmac(args, ops, intrinsics)));
         Intrinsics.installMethod(crypto, "pbkdf2",
                 new JsNativeFunction("pbkdf2", (_, args) -> CryptoMacs.pbkdf2(args, ops, intrinsics)));
+        Intrinsics.installMethod(crypto, "sign",
+                new JsNativeFunction("sign", (_, args) -> CryptoSignatures.sign(args, ops, intrinsics)));
+        Intrinsics.installMethod(crypto, "verify",
+                new JsNativeFunction("verify", (_, args) -> CryptoSignatures.verify(args, ops)));
         Intrinsics.installTag(crypto, "Crypto");
         return crypto;
     }
@@ -76,9 +80,10 @@ public final class CryptoBuiltins {
         return switch (encoding) {
             case "hex" -> new JsString(toHex(bytes));
             case "base64" -> new JsString(Base64.getEncoder().encodeToString(bytes));
+            case "base64url" -> new JsString(Base64.getUrlEncoder().withoutPadding().encodeToString(bytes));
             case "buffer" -> BufferBuiltins.wrap(bytes, ops, intrinsics);
-            default ->
-                throw new TypeErrorException("Unsupported encoding '" + encoding + "': expected hex, base64 or buffer");
+            default -> throw new TypeErrorException(
+                    "Unsupported encoding '" + encoding + "': expected hex, base64, base64url or buffer");
         };
     }
 

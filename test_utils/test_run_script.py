@@ -7,6 +7,7 @@ import threading
 import time
 
 import base_utils as bu
+import script_crypto_cases
 import script_files_cases
 import script_net_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
@@ -2235,6 +2236,7 @@ def main():
             test_db_delete_refuses_a_non_string_id(conn)
             test_db_aggregate_refuses_an_unparseable_pipeline(conn)
             test_capabilities(conn)
+            script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
             test_procedure_imports(conn)
             test_language_surface(conn)
             test_result_cap(conn)
