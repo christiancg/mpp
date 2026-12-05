@@ -91,7 +91,8 @@ single-threaded run.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
-  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), but most npm packages need more of
+  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path) and [`zlib`](#the-zlib-module)'s
+  synchronous functions, but most npm packages need more of
   a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
@@ -112,8 +113,8 @@ single-threaded run.
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
 
-`Buffer` and `path` work everywhere, before-write hooks and pipeline scripts included, since they touch nothing but
-the script's own values.
+`Buffer`, `path` and `zlib` work everywhere, before-write hooks and pipeline scripts included, since they touch nothing
+but the script's own values.
 
 ### Ad-hoc scripts and stored procedures
 
@@ -423,6 +424,29 @@ it left open are closed. Nothing is pooled between runs, so each call opens its 
 
 `net` is available where `fetch` is. In a before-write hook or a pipeline script `import net from "net"` still works,
 so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
+
+### The `zlib` module
+
+`import zlib from "zlib"` (also `"node:zlib"`, and named imports) compresses and decompresses in memory, with Node's
+synchronous function names. Every function takes a string (UTF-8), a `Buffer` or other typed array, a `DataView` or an
+`ArrayBuffer`, and answers a `Buffer`.
+
+| Call | Does |
+|---|---|
+| `zlib.gzipSync(data, { level? })` / `zlib.gunzipSync(data, { maxOutputLength? })` | gzip; `gunzipSync` reads concatenated members as one stream |
+| `zlib.deflateSync(data, { level? })` / `zlib.inflateSync(data, { maxOutputLength? })` | deflate inside the zlib wrapper (RFC 1950), what HTTP's `deflate` and most protocols mean |
+| `zlib.deflateRawSync(data, { level? })` / `zlib.inflateRawSync(data, { maxOutputLength? })` | bare deflate (RFC 1951), as in zip entries |
+| `zlib.unzipSync(data, { maxOutputLength? })` | gzip or zlib, told apart by the first two bytes |
+| `zlib.crc32(data, value?)` | the CRC-32 as an unsigned number; `value` continues a running checksum |
+
+`level` is 0 (stored) to 9 (smallest), `-1` by default; `zlib.constants` has `Z_NO_COMPRESSION`, `Z_BEST_SPEED`,
+`Z_BEST_COMPRESSION` and `Z_DEFAULT_COMPRESSION`. Decompressed bytes count against `scriptMaxMemoryBytes` as they are
+produced, so a small input that inflates to gigabytes stops at the budget; `maxOutputLength` stops it earlier with a
+`RangeError`. Data that isn't in the format throws an `Error` with `code` `Z_DATA_ERROR` (`zlib: incorrect header
+check`, `zlib: Not in GZIP format`, `zlib: Corrupt GZIP trailer`...), and input that ends too early `Z_BUF_ERROR`
+(`zlib: unexpected end of file`). Bad arguments are `TypeError`s or `RangeError`s.
+
+Brotli, zstd, LZ4 and Snappy are not offered: the JDK has none of them and the server takes no dependencies.
 
 ### Triggers
 
@@ -930,6 +954,8 @@ any public host. You should narrow it, and the server warns about it at every st
   none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
   archives arrive intact. A request `body` may be a string (sent as UTF-8), an `ArrayBuffer`, a typed array such as a
   `Buffer` or a `Uint8Array`, or a `DataView`; only the bytes the view covers are sent.
+- A compressed response is not decompressed for you: ask for it with `accept-encoding: gzip` and pass `await
+  res.bytes()` to [`zlib.gunzipSync`](#the-zlib-module). `scriptFetchMaxResponseBytes` counts the compressed bytes.
 - The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
   `scriptFetchMaxConcurrent` requests in flight.
 - A refused host rejects with `fetch: host not allowed`. Any other network failure is just `fetch failed`, with the

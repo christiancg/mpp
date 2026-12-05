@@ -228,3 +228,35 @@ declare module "net" {
     }
     export = net;
 }
+
+declare namespace mppZlib {
+    type Data = string | ArrayBuffer | ArrayBufferView;
+    interface CompressOptions {
+        level?: number;
+    }
+    interface DecompressOptions {
+        maxOutputLength?: number;
+    }
+    function gzipSync(data: Data, options?: CompressOptions): Uint8Array;
+    function gunzipSync(data: Data, options?: DecompressOptions): Uint8Array;
+    function deflateSync(data: Data, options?: CompressOptions): Uint8Array;
+    function inflateSync(data: Data, options?: DecompressOptions): Uint8Array;
+    function deflateRawSync(data: Data, options?: CompressOptions): Uint8Array;
+    function inflateRawSync(data: Data, options?: DecompressOptions): Uint8Array;
+    function unzipSync(data: Data, options?: DecompressOptions): Uint8Array;
+    function crc32(data: Data, value?: number): number;
+    const constants: {
+        readonly Z_NO_COMPRESSION: 0;
+        readonly Z_BEST_SPEED: 1;
+        readonly Z_BEST_COMPRESSION: 9;
+        readonly Z_DEFAULT_COMPRESSION: -1;
+    };
+}
+
+declare module "zlib" {
+    export = mppZlib;
+}
+
+declare module "node:zlib" {
+    export = mppZlib;
+}

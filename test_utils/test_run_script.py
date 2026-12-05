@@ -1,4 +1,6 @@
+import gzip
 import http.server
+import json
 import os
 import re
 import ssl
@@ -9,6 +11,7 @@ import time
 import base_utils as bu
 import script_crypto_cases
 import script_files_cases
+import script_zlib_cases
 import script_net_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
@@ -150,8 +153,22 @@ class FetchFixture:
                     self._endless()
                 elif self.path == "/bytes":
                     self._respond(200, bytes(range(256)), "application/octet-stream")
+                elif self.path == "/gzipped":
+                    self._gzipped()
                 else:
                     self._respond(404, "no")
+
+            def _gzipped(self):
+                if "gzip" not in (self.headers.get("accept-encoding") or ""):
+                    self._respond(406, "gzip only")
+                    return
+                payload = gzip.compress(json.dumps({"items": list(range(300)), "note": "gzip ☕"}).encode())
+                self.send_response(200)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-encoding", "gzip")
+                self.send_header("content-length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
 
             def _endless(self):
                 self.send_response(200)
@@ -892,6 +909,16 @@ def test_fetch_binary_bodies(conn: Conn, base_url: str):
                       "const bytes = await res.bytes();\n"
                       "return [bytes instanceof Uint8Array, ...bytes];")
     check_result("a Uint8Array body goes out as-is and bytes() brings it back", echoed, [True, 255, 0, 128, 1, 13, 10])
+
+
+def test_fetch_gzip_response(conn: Conn, base_url: str):
+    section("fetch + zlib: a gzip-only API")
+    got = conn.run(f"import zlib from 'zlib';\n"
+                   f"const res = await fetch('{base_url}/gzipped', {{ headers: {{ 'accept-encoding': 'gzip' }} }});\n"
+                   "const body = JSON.parse(zlib.gunzipSync(await res.bytes()).toString());\n"
+                   "return [res.headers['content-encoding'], body.items.length, body.note];")
+    check_result("616 compressed bytes fit the 1Kb response cap; gunzipSync turns them into 1424 bytes of JSON", got,
+                 ["gzip", 300, "gzip ☕"])
 
 
 def test_fetch_client_certificate(conn: Conn, fixture):
@@ -2237,6 +2264,7 @@ def main():
             test_db_aggregate_refuses_an_unparseable_pipeline(conn)
             test_capabilities(conn)
             script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
+            script_zlib_cases.test_zlib(conn, PROJECT)
             test_procedure_imports(conn)
             test_language_surface(conn)
             test_result_cap(conn)
@@ -2288,6 +2316,7 @@ def main():
                 test_fetch(conn, fixture.base_url, fixture)
                 test_fetch_trusts_a_private_ca(conn, fixture)
                 test_fetch_binary_bodies(conn, fixture.base_url)
+                test_fetch_gzip_response(conn, fixture.base_url)
                 test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)

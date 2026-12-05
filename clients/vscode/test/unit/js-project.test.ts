@@ -147,6 +147,26 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(1);
     });
 
+    test("zlib and node:zlib are typed, by default and by named import", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import zlib from "zlib";',
+                'import { gunzipSync, crc32, constants } from "node:zlib";',
+                "/** @type {Uint8Array} */",
+                'const packed = zlib.gzipSync("text", { level: constants.Z_BEST_COMPRESSION });',
+                "/** @type {Uint8Array} */",
+                "const unpacked = gunzipSync(packed, { maxOutputLength: 1024 });",
+                "/** @type {number} */",
+                "const checksum = crc32(unpacked, crc32(new Uint8Array(1)));",
+                'zlib.gzipSync("text", { levle: 9 });',
+                "return { checksum, size: zlib.inflateRawSync(zlib.deflateRawSync(new ArrayBuffer(4))).length };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
     test("rewrites the declarations only when they changed", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");

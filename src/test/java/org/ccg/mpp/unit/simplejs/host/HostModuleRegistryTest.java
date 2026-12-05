@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.builtins.net.NetModule;
+import org.ccg.mpp.simplejs.builtins.zlib.ZlibModule;
 import org.ccg.mpp.simplejs.host.HostBindings;
 import org.ccg.mpp.simplejs.host.HostModule;
 import org.ccg.mpp.simplejs.host.HostModuleContext;
@@ -48,6 +49,12 @@ public class HostModuleRegistryTest {
         assertInstanceOf(NetModule.class, HostModuleRegistry.builtIn().find("net"));
         assertNull(HostModuleRegistry.builtIn().find("node:net"));
         assertNull(HostModuleRegistry.builtIn().find(null));
+    }
+
+    @Test
+    public void test_the_built_in_registry_resolves_zlib_by_both_names() {
+        assertInstanceOf(ZlibModule.class, HostModuleRegistry.builtIn().find("zlib"));
+        assertInstanceOf(ZlibModule.class, HostModuleRegistry.builtIn().find("node:zlib"));
     }
 
     @Test
