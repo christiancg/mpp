@@ -1,6 +1,7 @@
 import http.server
 import os
 import re
+import ssl
 import tempfile
 import threading
 import time
@@ -117,7 +118,7 @@ def write_config(work_dir: str, scripts_enabled: bool, procedure_imports_enabled
 
 class FetchFixture:
 
-    def __init__(self):
+    def __init__(self, work_dir: str):
         self.requests = []
         handler_requests = self.requests
 
@@ -168,16 +169,29 @@ class FetchFixture:
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.port = self.server.server_address[1]
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        cert, key = script_net_cases.self_signed_certificate(work_dir)
+        with open(cert) as pem:
+            self.ca = pem.read()
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+        self.tls_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.tls_server.socket = context.wrap_socket(self.tls_server.socket, server_side=True)
+        self.tls_port = self.tls_server.server_address[1]
+        threading.Thread(target=self.tls_server.serve_forever, daemon=True).start()
 
     @property
     def base_url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
+    @property
+    def tls_url(self) -> str:
+        return f"https://127.0.0.1:{self.tls_port}"
+
     def stop(self):
-        self.server.shutdown()
-        self.server.server_close()
+        for server in (self.server, self.tls_server):
+            server.shutdown()
+            server.server_close()
 
 
 def setup_data(conn: Conn):
@@ -820,6 +834,27 @@ def test_fetch(conn: Conn, base_url: str, fixture):
                  "OK")
     called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "fetcher"})
     check("a stored procedure may fetch", called.get("result") == "hello", f"got {called}")
+
+
+def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
+    section("fetch: the ca option trusts a private certificate authority")
+    script = ("import args from 'args';\n"
+              "const res = await fetch(args.url, args.ca === undefined ? {} : { ca: args.ca });\n"
+              "return await res.text();")
+    url = f"{fixture.tls_url}/hello"
+    check_result("an HTTPS server on a private CA answers with its PEM as ca",
+                 conn.run(script, {"url": url, "ca": fixture.ca}), "hello")
+    check_failed_script("… and without it the handshake fails as the bare fetch failed",
+                        conn.run(script, {"url": url}), "400-9", "fetch failed")
+    check_failed_script("a ca with no certificate in it fails the same way",
+                        conn.run(script, {"url": url, "ca": "not a certificate"}), "400-9", "fetch failed")
+    check_failed_script("a ca that is not a string is a TypeError",
+                        conn.run(script, {"url": url, "ca": 42}), "400-9", "fetch: ca must be a string")
+    check_status("store a procedure that fetches with the ca option",
+                 conn.save_procedure("ca_fetcher", script), "OK")
+    called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "ca_fetcher",
+                        "args": {"url": url, "ca": fixture.ca}})
+    check("a stored procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
 
 
 def test_fetch_errors_do_not_leak_connect_details(conn: Conn):
@@ -2183,7 +2218,7 @@ def main():
 
         bu.stop_server(proc)
         proc = None
-        fixture = FetchFixture()
+        fixture = FetchFixture(work_dir)
         try:
             write_config(work_dir, scripts_enabled=True, history_kinds="RUN_SCRIPT", fetch_enabled=True,
                          fetch_allowlist="127.0.0.1", fetch_timeout_ms=1000, fetch_max_response_bytes="1Kb",
@@ -2193,6 +2228,7 @@ def main():
             with admin_conn() as conn:
                 test_history_kinds_enabled(conn)
                 test_fetch(conn, fixture.base_url, fixture)
+                test_fetch_trusts_a_private_ca(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)
                 test_fetch_concurrency_cap(conn, fixture.base_url)

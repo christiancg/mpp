@@ -52,7 +52,7 @@ public class JdkNetworkAccessTest {
     }
 
     private static FetchRequest loopback(String method, String url, Map<String, String> headers, String body) {
-        return new FetchRequest(method, url, headers, body, 2000, -1, true);
+        return new FetchRequest(method, url, headers, body, 2000, -1, true, null);
     }
 
     @Test
@@ -85,8 +85,8 @@ public class JdkNetworkAccessTest {
     @Test
     public void test_connection_failure_throws() {
         final var network = new JdkNetworkAccess();
-        assertThrows(JdkNetworkAccess.NetworkException.class,
-                () -> network.fetch(new FetchRequest("GET", "http://127.0.0.1:1/x", Map.of(), null, 500, -1, true)));
+        assertThrows(JdkNetworkAccess.NetworkException.class, () -> network
+                .fetch(new FetchRequest("GET", "http://127.0.0.1:1/x", Map.of(), null, 500, -1, true, null)));
     }
 
     @Test

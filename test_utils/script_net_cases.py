@@ -17,7 +17,7 @@ READ_TIMEOUT_MS = 500
 
 class NetFixture:
     def __init__(self, work_dir: str):
-        self.cert, self.key = _self_signed_certificate(work_dir)
+        self.cert, self.key = self_signed_certificate(work_dir)
         with open(self.cert) as pem:
             self.ca = pem.read()
         self.received = []
@@ -85,7 +85,7 @@ class NetFixture:
             self._pump(secured)
 
 
-def _self_signed_certificate(work_dir: str):
+def self_signed_certificate(work_dir: str):
     cert = os.path.join(work_dir, "net-fixture-cert.pem")
     key = os.path.join(work_dir, "net-fixture-key.pem")
     subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "2", "-subj",

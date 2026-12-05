@@ -13,6 +13,7 @@ import java.net.http.HttpResponse;
 import java.net.http.HttpResponse.BodyHandlers;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -47,7 +48,24 @@ public final class JdkNetworkAccess implements NetworkAccess {
             throw new NetworkException(Kind.BLOCKED, "host resolves to a non-public address");
         }
         try (var _ = PinnedResolution.pin(host, addresses)) {
-            return send(uri, host, request);
+            if (request.caPem() == null) {
+                return send(client, uri, host, request);
+            }
+            final var trusting = clientTrusting(request.caPem(), host);
+            try {
+                return send(trusting, uri, host, request);
+            } finally {
+                trusting.shutdownNow();
+            }
+        }
+    }
+
+    private static HttpClient clientTrusting(String caPem, String host) {
+        try {
+            return HttpClient.newBuilder().sslContext(new TlsSettings(null, caPem, true).sslContext()).build();
+        } catch (GeneralSecurityException | IOException invalid) {
+            logger.info("fetch to " + host + " could not use the ca option: " + invalid);
+            throw new NetworkException(Kind.FAILED, "invalid ca option");
         }
     }
 
@@ -60,7 +78,7 @@ public final class JdkNetworkAccess implements NetworkAccess {
         }
     }
 
-    private FetchResponse send(URI uri, String host, FetchRequest request) {
+    private static FetchResponse send(HttpClient client, URI uri, String host, FetchRequest request) {
         final var builder = HttpRequest.newBuilder(uri);
         if (request.timeoutMillis() > 0) {
             builder.timeout(Duration.ofMillis(request.timeoutMillis()));

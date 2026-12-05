@@ -65,9 +65,15 @@ public final class FetchBuiltins {
             return promise;
         }
         final var init = args.size() > 1 && args.get(1) instanceof JsObject object ? object : null;
+        final var ca = init == null ? JsUndefined.getInstance() : init.get("ca");
+        if (!(ca instanceof JsUndefined || ca instanceof JsString)) {
+            promise.reject(error("fetch: ca must be a string", intrinsics));
+            return promise;
+        }
         final var request = new FetchRequest(method(init, settlement.ops()), url, headers(init, settlement.ops()),
                 body(init, settlement.ops()), limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
-                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host));
+                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host),
+                ca instanceof JsString pem ? pem.getValue() : null);
         if (inFlight.incrementAndGet() > limits.fetchMaxConcurrent()) {
             inFlight.decrementAndGet();
             promise.reject(error("fetch: too many concurrent requests", intrinsics));

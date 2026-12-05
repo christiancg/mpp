@@ -1,3 +1,7 @@
+interface RequestInit {
+    ca?: string;
+}
+
 declare namespace mpp {
     interface Document {
         _id: string;

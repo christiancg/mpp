@@ -889,6 +889,11 @@ any public host. You should narrow it, and the server warns about it at every st
   internal ranges are refused, even through a DNS name, unless the exact host is in the list. A wildcard never opens
   them.
 - Only `http` and `https`, and redirects are not followed.
+- `ca` in the options trusts a private certificate authority, such as the one Elasticsearch 8 generates at its first
+  start: `fetch(url, { ca: caPem })`. It is one or more PEM certificates, like `ca` in `net`, and it replaces the
+  JDK's own store for that request instead of adding to it. The host name is still checked against the certificate.
+  A `ca` that is not a string rejects with a `TypeError`. A `ca` with no certificate in it, or a server it doesn't
+  trust, rejects with `fetch failed`. A request with a `ca` opens its own connection, which isn't reused.
 - The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
   `scriptFetchMaxConcurrent` requests in flight.
 - A refused host rejects with `fetch: host not allowed`. Any other network failure is just `fetch failed`, with the

@@ -2,6 +2,7 @@ package org.ccg.mpp.unit.simplejs.builtins;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import java.util.Map;
@@ -79,6 +80,33 @@ public class FetchBuiltinsTest {
         assertEquals("http://x/y", captured[0].url());
         assertEquals("1", captured[0].headers().get("X-A"));
         assertEquals("payload", captured[0].bodyText());
+    }
+
+    @Test
+    public void test_fetch_forwards_the_ca_option() {
+        final var captured = new FetchRequest[2];
+        final NetworkAccess network = request -> {
+            captured[request.url().endsWith("ca") ? 0 : 1] = request;
+            return ok("{}");
+        };
+        run("await fetch('https://x/ca', { ca: 'PEM' }); await fetch('https://x/none'); return 'done';", network,
+                fetchLimits());
+        assertEquals("PEM", captured[0].caPem());
+        assertNull(captured[1].caPem());
+    }
+
+    @Test
+    public void test_fetch_rejects_a_ca_that_is_not_a_string() {
+        final var called = new boolean[1];
+        final NetworkAccess network = _ -> {
+            called[0] = true;
+            return ok("{}");
+        };
+        final var source = "try { await fetch('https://x/', { ca: 42 }); return 'no'; }"
+                + " catch (e) { return e.name + ':' + e.message; }";
+        final var result = run(source, network, fetchLimits());
+        assertEquals("TypeError:fetch: ca must be a string", result.getValue().asJsonString().getValue());
+        assertFalse(called[0]);
     }
 
     @Test

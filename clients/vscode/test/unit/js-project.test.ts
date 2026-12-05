@@ -105,6 +105,20 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(3);
     });
 
+    test("fetch takes a ca string on top of the standard request options", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import args from "args";',
+                'const ok = await fetch(args.url, { method: "GET", ca: "-----BEGIN CERTIFICATE-----" });',
+                "await fetch(args.url, { ca: 42 });",
+                "return ok.status;",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
     test("rewrites the declarations only when they changed", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");

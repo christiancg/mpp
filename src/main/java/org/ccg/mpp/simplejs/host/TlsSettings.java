@@ -22,15 +22,19 @@ public record TlsSettings(String serverName, String caPem, boolean rejectUnautho
     }
 
     SSLSocketFactory socketFactory() throws GeneralSecurityException, IOException {
+        return sslContext().getSocketFactory();
+    }
+
+    SSLContext sslContext() throws GeneralSecurityException, IOException {
         if (!rejectUnauthorized) {
-            return contextTrusting(new TrustManager[]{new AcceptingTrustManager()}).getSocketFactory();
+            return contextTrusting(new TrustManager[]{new AcceptingTrustManager()});
         }
         if (caPem == null || caPem.isBlank()) {
-            return (SSLSocketFactory) SSLSocketFactory.getDefault();
+            return SSLContext.getDefault();
         }
         final var factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         factory.init(trustStoreOf(caPem));
-        return contextTrusting(factory.getTrustManagers()).getSocketFactory();
+        return contextTrusting(factory.getTrustManagers());
     }
 
     private static SSLContext contextTrusting(TrustManager[] managers) throws GeneralSecurityException {
