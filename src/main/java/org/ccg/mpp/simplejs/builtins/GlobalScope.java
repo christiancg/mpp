@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
+import org.ccg.mpp.simplejs.builtins.intl.IntlApis;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.DataViewBuiltins;
 import org.ccg.mpp.simplejs.builtins.web.WebApis;
@@ -94,6 +95,7 @@ public final class GlobalScope {
                 () -> DisposableStackBuiltins.create(intrinsics.proto(Proto.ASYNC_DISPOSABLE_STACK), true, ops),
                 intrinsics.proto(Proto.ASYNC_DISPOSABLE_STACK));
         namespace(global, "Reflect", () -> ReflectBuiltins.create(ops), intrinsics);
+        namespace(global, "Intl", () -> new IntlApis(ops, intrinsics).namespace(), intrinsics);
         define(global, "Proxy", () -> {
             final var proxyCtor = ProxyBuiltins.create();
             proxyCtor.markConstructor();

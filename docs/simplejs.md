@@ -23,10 +23,11 @@ What you get is the modern language:
 - `using` and `await using`
 - BigInt, typed arrays, `ArrayBuffer` and `DataView`
 - regular expressions with every flag (`dgimsuvy`)
-- the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto` and the whole `Temporal` API
+- the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto`, the whole `Temporal` API and
+  [`Intl`](#intl)
 
-`Date`, `Temporal.Now`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and en-US by
-default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
+`Date`, `Temporal.Now`, `Intl`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and
+en-US by default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
 `crypto` has ten functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
@@ -94,9 +95,7 @@ procedure or trigger code.
 - A function written inside a template substitution (`${...}`) has no source text and no line number in a stack trace.
 - `\p{...}` property escapes come from the JDK's Unicode data and don't match every code point the Unicode tables say
   they should.
-- `localeCompare` and `toLocaleString` honour a locale but only `sensitivity` among the options. A locale tag is
-  reduced to its language, script and region and matched against the locales the JDK ships, so `'en-x-foo'` formats as
-  `en` and an unknown language falls back to `scriptLocale`. An ill-formed tag is a `RangeError`.
+- `Intl` formats with the JDK's CLDR data rather than ICU, so a few outputs differ from browsers; see [`Intl`](#intl).
 - `Temporal` doesn't support fixed offsets beyond ±18:00.
 
 ### Left out on purpose
@@ -107,7 +106,8 @@ single-threaded run.
 - `eval`, the `Function` constructor and its async and generator variants. No code is ever generated from a string.
   `Function` exists so `instanceof Function` works, but calling it throws.
 - `ShadowRealm`.
-- `Intl`, and with it the non-ISO `Temporal` calendars.
+- The non-Gregorian calendars, in `Intl.DateTimeFormat` and in `Temporal`, and `Intl.Locale`, `Intl.DisplayNames`,
+  `Intl.Segmenter` and `Intl.DurationFormat`.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
@@ -496,6 +496,41 @@ pending finishes at once, and the timer never fires. It does fire while the scri
 Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
 a few non-ASCII names. `Blob.stream()`, `ReadableStream` and a `Response`'s `body` are not offered: there are no
 streams, and a body is read whole.
+
+### Intl
+
+`Intl` follows ECMA-402 for the six constructors everyday code uses. `toLocaleString` on numbers, BigInts, dates,
+arrays and `Temporal` values, `toLocaleDateString`, `toLocaleTimeString` and `localeCompare` all go through them, so
+they take the same `locales` and `options`.
+
+| Constructor | What it does |
+|---|---|
+| `Intl.NumberFormat` | `style` `decimal`, `percent`, `currency` (`currencyDisplay`, `currencySign: "accounting"`) and `unit` (the 45 sanctioned units and any `x-per-y` pair, `unitDisplay`); `notation` `standard`, `scientific`, `engineering` and `compact` (`compactDisplay`); every digit option, `roundingMode`, `roundingIncrement`, `roundingPriority`, `trailingZeroDisplay`, `useGrouping` and `signDisplay`; `format` (numbers, BigInts and numeric strings, without losing digits), `formatToParts`, `formatRange`, `formatRangeToParts` |
+| `Intl.DateTimeFormat` | `dateStyle`/`timeStyle` or any mix of `weekday`, `era`, `year`, `month`, `day`, `dayPeriod`, `hour`, `minute`, `second`, `fractionalSecondDigits` and `timeZoneName`; `hour12`/`hourCycle`; `timeZone` (IANA names, case-insensitive, and offsets up to ±23:59); `format`, `formatToParts`, `formatRange`, `formatRangeToParts` for `Date` values and every `Temporal` type but `ZonedDateTime` (format that one with its own `toLocaleString`) |
+| `Intl.Collator` | `usage`, `sensitivity`, `ignorePunctuation`, `numeric` and `caseFirst`; `compare` is bound, so `array.sort(collator.compare)` works |
+| `Intl.PluralRules` | cardinal and ordinal `select`, `selectRange`, the digit options and `notation` |
+| `Intl.RelativeTimeFormat` | `format(value, unit)` and `formatToParts`, `numeric: "auto"` (`yesterday`, `next month`) and the three styles |
+| `Intl.ListFormat` | `conjunction`, `disjunction` and `unit` lists in the three styles, `format` and `formatToParts` |
+
+`Intl.getCanonicalLocales`, `Intl.supportedValuesOf` and every constructor's `supportedLocalesOf` are there too. A
+locale tag is canonicalised with the CLDR aliases (`iw` is `he`, `sh` is `sr-Latn`) and matched against the locales
+the JDK ships; `-u-nu`, `-u-hc`, `-u-ca`, `-u-kn` and `-u-kf` extensions are honoured, and any numbering system with
+decimal digits can be asked for (`en-u-nu-thai`). An unknown language falls back to `scriptLocale`, and an ill-formed
+tag is a `RangeError`.
+
+Most locale data comes from the JDK, which bundles CLDR 48.2. The plural rules, the relative-time and unit patterns,
+grouping sizes and the tag aliases are not exposed by the JDK, so they ship with the engine in
+`src/main/resources/simplejs/intl/`, taken from the same CLDR release by `test_utils/tools/gen_intl_data.py`. The
+test262 `intl402` tests for these constructors all pass.
+
+Where it differs from browsers:
+
+- `currencyDisplay: "name"` uses the JDK's currency name as is: `12.00 US Dollar`, not `12.00 US dollars`.
+- The collator has no CLDR tailorings, so `-u-co-` types (`phonebk`, `pinyin`) and the German search collation are
+  not available; `collation` always resolves to `default`.
+- Only the Gregorian calendar (and `iso8601`) is supported.
+- `formatRange` on dates shares the year and month the way browsers do for a textual month (`Jan 3 – 5, 2019`), and
+  the date when only the time differs, but does not apply CLDR's interval patterns field by field.
 
 ### Triggers
 

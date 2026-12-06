@@ -12,6 +12,10 @@ public final class BuiltinArgs {
         return index < args.size() ? args.get(index) : JsUndefined.getInstance();
     }
 
+    public static List<JsValue> localeArgs(List<JsValue> args) {
+        return List.of(arg(args, 0), arg(args, 1));
+    }
+
     public static JsValue arg0(List<JsValue> args) {
         return args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
     }

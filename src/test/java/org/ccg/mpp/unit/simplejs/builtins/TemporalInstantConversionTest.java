@@ -214,7 +214,8 @@ public class TemporalInstantConversionTest {
 
     @Test
     public void test_to_locale_string() {
-        assertEquals("1970-01-01T00:00:00Z", str("new Temporal.Instant(0n).toLocaleString()"));
+        assertEquals("1/1/1970, 12:00:00\u202FAM",
+                str("new Temporal.Instant(0n).toLocaleString('en-US', { timeZone: 'UTC' })"));
     }
 
     @Test

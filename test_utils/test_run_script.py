@@ -12,6 +12,7 @@ import time
 import base_utils as bu
 import script_crypto_cases
 import script_files_cases
+import script_intl_cases
 import script_zlib_cases
 import script_net_cases
 import script_web_cases
@@ -2271,6 +2272,7 @@ def main():
             script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
             script_zlib_cases.test_zlib(conn, PROJECT)
             script_web_cases.test_web_globals(conn, PROJECT)
+            script_intl_cases.test_intl(conn, PROJECT)
             test_procedure_imports(conn)
             test_language_surface(conn)
             test_result_cap(conn)

@@ -13,7 +13,7 @@ RUN mvn clean package -DskipTests -Drevision=${REVISION}
 FROM eclipse-temurin:27-jdk-alpine AS jre
 
 RUN jlink \
-        --add-modules java.base,java.management,java.net.http,jdk.crypto.ec,jdk.unsupported \
+        --add-modules java.base,java.management,java.net.http,jdk.crypto.ec,jdk.localedata,jdk.unsupported \
         --strip-debug \
         --no-man-pages \
         --no-header-files \

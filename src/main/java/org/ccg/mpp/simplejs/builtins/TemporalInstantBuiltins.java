@@ -26,6 +26,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.intl.DateTimeFormatState;
 import org.ccg.mpp.simplejs.builtins.temporal.ZonedDateTimeZones;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -118,7 +119,8 @@ public final class TemporalInstantBuiltins {
                 new JsNativeFunction("toString", (_, args) -> toStringMethod(receiver, arg(args, 0), ops));
             case "toJSON" -> new JsNativeFunction("toJSON", (_, _) -> new JsString(receiver.toString()));
             case "toLocaleString" ->
-                new JsNativeFunction("toLocaleString", (_, _) -> new JsString(receiver.toString()));
+                new JsNativeFunction("toLocaleString", (_, args) -> new JsString(DateTimeFormatState
+                        .toLocaleString(receiver, BuiltinArgs.arg(args, 0), BuiltinArgs.arg(args, 1), ops)));
             case "toZonedDateTimeISO" ->
                 new JsNativeFunction("toZonedDateTimeISO", (_, args) -> toZonedDateTimeISO(receiver, arg(args, 0)));
             case "valueOf" -> new JsNativeFunction("valueOf", (_, _) -> {

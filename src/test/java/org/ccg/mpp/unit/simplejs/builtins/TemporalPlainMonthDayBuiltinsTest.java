@@ -132,7 +132,7 @@ public class TemporalPlainMonthDayBuiltinsTest {
         assertEquals("1972-11-30[u-ca=iso8601]",
                 str("new Temporal.PlainMonthDay(11, 30).toString({calendarName: 'always'})"));
         assertEquals("11-30", str("new Temporal.PlainMonthDay(11, 30).toJSON()"));
-        assertEquals("11-30", str("new Temporal.PlainMonthDay(11, 30).toLocaleString()"));
+        assertEquals("11/30", str("new Temporal.PlainMonthDay(11, 30).toLocaleString('en-US')"));
         assertEquals("iso8601,30,11,1972", str("var f = new Temporal.PlainMonthDay(11, 30).getISOFields();"
                 + "f.calendar + ',' + f.isoDay + ',' + f.isoMonth + ',' + f.isoYear"));
     }

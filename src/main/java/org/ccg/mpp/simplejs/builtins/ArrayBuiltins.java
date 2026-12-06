@@ -1,5 +1,6 @@
 package org.ccg.mpp.simplejs.builtins;
 
+import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.localeArgs;
 import static org.ccg.mpp.simplejs.builtins.array.ArrayConstruct.construct;
 import static org.ccg.mpp.simplejs.builtins.array.ArrayConstruct.from;
 import static org.ccg.mpp.simplejs.builtins.array.ArrayConstruct.of;
@@ -106,8 +107,8 @@ public final class ArrayBuiltins {
 
     public static JsNativeFunction getMethod(JsValue receiver, String name, Invoker invoker, InterpreterOps ops) {
         return switch (name) {
-            case "toLocaleString" ->
-                new JsNativeFunction(name, (_, _) -> new JsString(toLocaleString(target(receiver, ops), invoker, ops)));
+            case "toLocaleString" -> new JsNativeFunction(name,
+                    (_, args) -> new JsString(toLocaleString(target(receiver, ops), localeArgs(args), invoker, ops)));
             case "map" -> new JsNativeFunction(name, (_, args) -> map(target(receiver, ops), args, invoker, ops));
             case "filter" -> new JsNativeFunction(name, (_, args) -> filter(target(receiver, ops), args, invoker, ops));
             case "reduce" -> new JsNativeFunction(name, (_, args) -> reduce(target(receiver, ops), args, invoker));

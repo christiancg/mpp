@@ -1,30 +1,21 @@
-package org.ccg.mpp.unit.simplejs.builtins;
+package org.ccg.mpp.unit.simplejs.builtins.intl;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.text.NumberFormat;
-import java.util.HashSet;
-import java.util.List;
 import java.util.Locale;
 import org.ccg.mpp.simplejs.SimpleJs;
-import org.ccg.mpp.simplejs.builtins.LocaleResolver;
 import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.ccg.mpp.simplejs.host.SimpleHostBindings;
-import org.ccg.mpp.simplejs.values.JsString;
 import org.junit.jupiter.api.Test;
 
-public class LocaleResolverTest {
+public class IntlLocaleResolutionTest {
     private final SimpleJs engine = new SimpleJs();
 
     private ScriptResult run(String source) {
         return engine.run(source, SimpleHostBindings.empty());
     }
 
-    private static Locale resolve(String tag) {
-        return LocaleResolver.resolve(List.of(new JsString(tag)), 0, null);
-    }
-
-    // The assertion that proves the argument is read at all: Swedish sorts "ä" after "z", English does not.
     @Test
     public void test_localecompare_honours_the_requested_locale() {
         assertEquals(1, run("return 'ä'.localeCompare('z', 'sv');").getValue().asJsonNumber().asInteger());
@@ -65,10 +56,8 @@ public class LocaleResolverTest {
     }
 
     @Test
-    public void test_a_non_object_options_argument_is_a_type_error() {
-        final var result = run("return 'a'.localeCompare('b', 'en', 7);");
-        assertTrue(result.isError());
-        assertEquals("TypeError", result.getErrorName());
+    public void test_a_primitive_options_argument_is_coerced_to_an_object() {
+        assertEquals(-1, run("return 'a'.localeCompare('b', 'en', 7);").getValue().asJsonNumber().asInteger());
     }
 
     @Test
@@ -87,7 +76,7 @@ public class LocaleResolverTest {
     @Test
     public void test_an_empty_locale_array_falls_back_to_the_host_locale() {
         assertEquals(-1, run("return 'a'.localeCompare('b', []);").getValue().asJsonNumber().asInteger());
-        assertEquals(-1, run("return 'a'.localeCompare('b', [undefined]);").getValue().asJsonNumber().asInteger());
+        assertEquals("TypeError", run("return 'a'.localeCompare('b', [undefined]);").getErrorName());
     }
 
     @Test
@@ -122,14 +111,21 @@ public class LocaleResolverTest {
 
     @Test
     public void test_resolved_locales_come_from_the_available_set() {
-        final var available = new HashSet<>(List.of(Locale.getAvailableLocales()));
-        final var distinct = new HashSet<Locale>();
-        for (var i = 0; i < 10_000; i++) {
-            distinct.add(resolve("en-x-" + Integer.toString(i, 36)));
-            distinct.add(resolve("en-US-x-u" + Integer.toString(i, 36)));
-        }
-        assertTrue(available.containsAll(distinct), "resolved outside the available set: " + distinct);
-        assertTrue(distinct.size() <= 2, "expected en and en-US only, got " + distinct);
+        final var resolved = run("""
+                const seen = new Set();
+                for (let i = 0; i < 5000; i++) {
+                    seen.add(new Intl.NumberFormat('en-x-' + i.toString(36)).resolvedOptions().locale);
+                    seen.add(new Intl.NumberFormat('en-US-x-u' + i.toString(36)).resolvedOptions().locale);
+                }
+                return [...seen].sort().join();""").getValue().asJsonString().getValue();
+        assertEquals("en,en-US", resolved);
+    }
+
+    @Test
+    public void test_und_is_well_formed_and_resolves_to_the_host_locale() {
+        final var host = run("return (1234.5).toLocaleString();").getValue().asJsonString().getValue();
+        assertEquals(host, run("return (1234.5).toLocaleString('und');").getValue().asJsonString().getValue());
+        assertEquals("und", run("return Intl.getCanonicalLocales('UND')[0];").getValue().asJsonString().getValue());
     }
 
     @Test
@@ -141,7 +137,7 @@ public class LocaleResolverTest {
 
     @Test
     public void test_a_malformed_tag_is_a_range_error() {
-        for (final var tag : new String[]{"--", "en_US@@", "", "und", "x-private"}) {
+        for (final var tag : new String[]{"--", "en_US@@", "", "x-private", "en-US-u", "de-de-de-de"}) {
             final var result = run("return (1).toLocaleString('" + tag + "');");
             assertTrue(result.isError(), "expected a RangeError for '" + tag + "'");
             assertEquals("RangeError", result.getErrorName(), tag);

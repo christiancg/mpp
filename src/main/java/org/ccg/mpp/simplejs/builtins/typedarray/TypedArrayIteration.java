@@ -2,6 +2,7 @@ package org.ccg.mpp.simplejs.builtins.typedarray;
 
 import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.callback;
+import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.localeArgs;
 import static org.ccg.mpp.simplejs.builtins.TypedArrayBuiltins.asTypedArray;
 import static org.ccg.mpp.simplejs.builtins.TypedArrayBuiltins.intArg;
 import static org.ccg.mpp.simplejs.builtins.TypedArrayBuiltins.validate;
@@ -66,7 +67,7 @@ public final class TypedArrayIteration {
             case "lastIndexOf" -> new JsNativeFunction("lastIndexOf",
                     (_, args) -> new JsNumber(indexOf(validate(receiver), args, true, ops)));
             case "toLocaleString" -> new JsNativeFunction("toLocaleString",
-                    (_, _) -> new JsString(toLocaleString(validate(receiver), invoker, ops)));
+                    (_, args) -> new JsString(toLocaleString(validate(receiver), localeArgs(args), invoker, ops)));
             case "includes" ->
                 new JsNativeFunction("includes", (_, args) -> JsBoolean.of(includes(validate(receiver), args, ops)));
             case "join" -> new JsNativeFunction("join", (_, args) -> new JsString(join(validate(receiver), args, ops)));
@@ -284,7 +285,8 @@ public final class TypedArrayIteration {
         return sb.toString();
     }
 
-    public static String toLocaleString(JsTypedArray receiver, Invoker invoker, InterpreterOps ops) {
+    public static String toLocaleString(JsTypedArray receiver, List<JsValue> localeArgs, Invoker invoker,
+            InterpreterOps ops) {
         final var length = receiver.length();
         final var sb = new StringBuilder();
         for (var i = 0; i < length; i++) {
@@ -297,7 +299,7 @@ public final class TypedArrayIteration {
             }
             final var method = ops == null ? null : ops.getMember(element, new JsString("toLocaleString"));
             if (InterpreterUtils.isCallable(method)) {
-                sb.append(JsCoercion.toStr(invoker.call(method, element, List.of()), ops));
+                sb.append(JsCoercion.toStr(invoker.call(method, element, localeArgs), ops));
             } else {
                 sb.append(JsCoercion.toStr(element, ops));
             }

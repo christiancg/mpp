@@ -17,6 +17,7 @@ import static org.ccg.mpp.simplejs.internal.temporal.TemporalAccessors.installGe
 import static org.ccg.mpp.simplejs.internal.temporal.TemporalBrand.isTemporalLikeObject;
 
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.intl.DateTimeFormatState;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
@@ -67,7 +68,8 @@ public final class TemporalPlainMonthDayBuiltins {
                 new JsNativeFunction("toString", (_, args) -> toStringMethod(receiver, arg(args, 0), ops));
             case "toJSON" -> new JsNativeFunction("toJSON", (_, _) -> new JsString(receiver.toString()));
             case "toLocaleString" ->
-                new JsNativeFunction("toLocaleString", (_, _) -> new JsString(receiver.toString()));
+                new JsNativeFunction("toLocaleString", (_, args) -> new JsString(DateTimeFormatState
+                        .toLocaleString(receiver, BuiltinArgs.arg(args, 0), BuiltinArgs.arg(args, 1), ops)));
             case "getISOFields" -> new JsNativeFunction("getISOFields", (_, _) -> getISOFields(receiver));
             case "valueOf" -> new JsNativeFunction("valueOf", (_, _) -> {
                 throw new TypeErrorException(

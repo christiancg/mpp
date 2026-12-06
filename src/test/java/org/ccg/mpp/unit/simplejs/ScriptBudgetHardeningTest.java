@@ -92,6 +92,27 @@ public class ScriptBudgetHardeningTest {
     }
 
     @Test
+    public void test_an_intl_collator_loop_over_large_strings_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run("const s = 'x'.repeat(1 << 20), t = s + 'y', c = new Intl.Collator('en',"
+                + " { sensitivity: 'case' }); while (true) { c.compare(s, t); }", 300L, 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
+    public void test_an_intl_number_format_loop_over_a_huge_bigint_honours_the_deadline() {
+        final var result = run(
+                "const x = 7n ** 400000n, nf = new Intl.NumberFormat('en'); while (true) { nf.format(x); }", 300L,
+                64L * 1024 * 1024);
+        assertTrue(result.isError());
+        assertTrue(List.of("ScriptTimeoutError", "ScriptMemoryError").contains(result.getErrorName()),
+                result.getErrorName() + ": " + result.getErrorMessage());
+    }
+
+    @Test
     public void test_a_bigint_to_string_loop_honours_the_deadline() {
         final var result = run("const x = 7n ** 400000n; while (true) { x.toString(); }", 300L, 64L * 1024 * 1024);
         assertTrue(result.isError());

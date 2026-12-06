@@ -43,6 +43,7 @@
   DisposableStack w-c function -> globalThis.DisposableStack
   AsyncDisposableStack w-c function -> globalThis.AsyncDisposableStack
   Reflect w-c object -> globalThis.Reflect
+  Intl w-c object -> globalThis.Intl
   Proxy w-c function -> globalThis.Proxy
   ArrayBuffer w-c function -> globalThis.ArrayBuffer
   DataView w-c function -> globalThis.DataView
@@ -466,6 +467,16 @@
   defineProperty w-c function -> globalThis.Reflect.defineProperty
   getOwnPropertyDescriptor w-c function -> globalThis.Reflect.getOwnPropertyDescriptor
   [Symbol(Symbol.toStringTag)] --c string Reflect
+== globalThis.Intl : object proto=object -> globalThis.[[Prototype]]
+  getCanonicalLocales w-c function -> globalThis.Intl.getCanonicalLocales
+  supportedValuesOf w-c function -> globalThis.Intl.supportedValuesOf
+  Collator w-c function -> globalThis.Intl.Collator
+  DateTimeFormat w-c function -> globalThis.Intl.DateTimeFormat
+  ListFormat w-c function -> globalThis.Intl.ListFormat
+  NumberFormat w-c function -> globalThis.Intl.NumberFormat
+  PluralRules w-c function -> globalThis.Intl.PluralRules
+  RelativeTimeFormat w-c function -> globalThis.Intl.RelativeTimeFormat
+  [Symbol(Symbol.toStringTag)] --c string Intl
 == globalThis.Proxy : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string Proxy
@@ -1613,6 +1624,42 @@
 == globalThis.Reflect.getOwnPropertyDescriptor : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string getOwnPropertyDescriptor
+== globalThis.Intl.getCanonicalLocales : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string getCanonicalLocales
+== globalThis.Intl.supportedValuesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedValuesOf
+== globalThis.Intl.Collator : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string Collator
+  prototype --- object -> globalThis.Intl.Collator.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.Collator.supportedLocalesOf
+== globalThis.Intl.DateTimeFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string DateTimeFormat
+  prototype --- object -> globalThis.Intl.DateTimeFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.DateTimeFormat.supportedLocalesOf
+== globalThis.Intl.ListFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ListFormat
+  prototype --- object -> globalThis.Intl.ListFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.ListFormat.supportedLocalesOf
+== globalThis.Intl.NumberFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string NumberFormat
+  prototype --- object -> globalThis.Intl.NumberFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.NumberFormat.supportedLocalesOf
+== globalThis.Intl.PluralRules : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string PluralRules
+  prototype --- object -> globalThis.Intl.PluralRules.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.PluralRules.supportedLocalesOf
+== globalThis.Intl.RelativeTimeFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string RelativeTimeFormat
+  prototype --- object -> globalThis.Intl.RelativeTimeFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.RelativeTimeFormat.supportedLocalesOf
 == globalThis.Proxy.revocable : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string revocable
@@ -3268,6 +3315,63 @@
 == globalThis.AsyncDisposableStack.prototype.disposed[get] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string get disposed
+== globalThis.Intl.Collator.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.Collator
+  compare a-c get=function -> globalThis.Intl.Collator.prototype.compare[get] set=undefined undefined
+  resolvedOptions w-c function -> globalThis.Intl.Collator.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.Collator
+== globalThis.Intl.Collator.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.DateTimeFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.DateTimeFormat
+  format a-c get=function -> globalThis.Intl.DateTimeFormat.prototype.format[get] set=undefined undefined
+  formatToParts w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatToParts
+  formatRange w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatRange
+  formatRangeToParts w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatRangeToParts
+  resolvedOptions w-c function -> globalThis.Intl.DateTimeFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.DateTimeFormat
+== globalThis.Intl.DateTimeFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.ListFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.ListFormat
+  format w-c function -> globalThis.Intl.ListFormat.prototype.format
+  formatToParts w-c function -> globalThis.Intl.ListFormat.prototype.formatToParts
+  resolvedOptions w-c function -> globalThis.Intl.ListFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.ListFormat
+== globalThis.Intl.ListFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.NumberFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.NumberFormat
+  format a-c get=function -> globalThis.Intl.NumberFormat.prototype.format[get] set=undefined undefined
+  formatToParts w-c function -> globalThis.Intl.NumberFormat.prototype.formatToParts
+  formatRange w-c function -> globalThis.Intl.NumberFormat.prototype.formatRange
+  formatRangeToParts w-c function -> globalThis.Intl.NumberFormat.prototype.formatRangeToParts
+  resolvedOptions w-c function -> globalThis.Intl.NumberFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.NumberFormat
+== globalThis.Intl.NumberFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.PluralRules.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.PluralRules
+  select w-c function -> globalThis.Intl.PluralRules.prototype.select
+  selectRange w-c function -> globalThis.Intl.PluralRules.prototype.selectRange
+  resolvedOptions w-c function -> globalThis.Intl.PluralRules.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.PluralRules
+== globalThis.Intl.PluralRules.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.RelativeTimeFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.RelativeTimeFormat
+  format w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.format
+  formatToParts w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.formatToParts
+  resolvedOptions w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.RelativeTimeFormat
+== globalThis.Intl.RelativeTimeFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
 == globalThis.ArrayBuffer.prototype.slice : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string slice
@@ -4609,3 +4713,66 @@
 == globalThis.Temporal.ZonedDateTime.prototype.hoursInDay[get] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string get hoursInDay
+== globalThis.Intl.Collator.prototype.compare[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get compare
+== globalThis.Intl.Collator.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.DateTimeFormat.prototype.format[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get format
+== globalThis.Intl.DateTimeFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.DateTimeFormat.prototype.formatRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRange
+== globalThis.Intl.DateTimeFormat.prototype.formatRangeToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRangeToParts
+== globalThis.Intl.DateTimeFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.ListFormat.prototype.format : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string format
+== globalThis.Intl.ListFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.ListFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.NumberFormat.prototype.format[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get format
+== globalThis.Intl.NumberFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.NumberFormat.prototype.formatRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRange
+== globalThis.Intl.NumberFormat.prototype.formatRangeToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRangeToParts
+== globalThis.Intl.NumberFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.PluralRules.prototype.select : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string select
+== globalThis.Intl.PluralRules.prototype.selectRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string selectRange
+== globalThis.Intl.PluralRules.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.RelativeTimeFormat.prototype.format : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string format
+== globalThis.Intl.RelativeTimeFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatToParts
+== globalThis.Intl.RelativeTimeFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions

@@ -72,7 +72,7 @@ public class TemporalPlainTimeConversionTest {
     @Test
     public void test_to_json_and_to_locale_string_match_to_string() {
         assertTrue(bool("var t = new Temporal.PlainTime(9, 5, 0); "
-                + "t.toJSON() === t.toString() && t.toLocaleString() === t.toString()"));
+                + "t.toJSON() === t.toString() && t.toLocaleString('en-US') === '9:05:00\\u202fAM'"));
     }
 
     @Test
@@ -179,7 +179,7 @@ public class TemporalPlainTimeConversionTest {
 
     @Test
     public void test_to_locale_string() {
-        assertEquals("01:00:00", str("new Temporal.PlainTime(1).toLocaleString()"));
+        assertEquals("1:00:00\u202FAM", str("new Temporal.PlainTime(1).toLocaleString('en-US')"));
     }
 
     @Test
