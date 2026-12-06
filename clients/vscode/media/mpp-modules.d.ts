@@ -24,6 +24,7 @@ interface Crypto {
         options: mpp.CipherOptions & { encoding: mpp.TextEncoding }): string;
     decrypt(algorithm: mpp.CipherAlgorithm, key: string | Uint8Array, data: string | Uint8Array,
         options: mpp.CipherOptions & { encoding?: mpp.TextEncoding }): Uint8Array<ArrayBuffer>;
+    timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
 }
 
 declare namespace mpp {

@@ -46,6 +46,7 @@ final class NativeClass<S> {
             final var state = construct.apply(args);
             if (thisArg instanceof JsObject subclassInstance && subclassInstance.getKlass() != null) {
                 subclassInstance.setInternalSlot(state);
+                attach(state, subclassInstance);
                 return subclassInstance;
             }
             return instance(state, newTarget);
@@ -78,7 +79,14 @@ final class NativeClass<S> {
                 ? ops.getMember(newTarget, new JsString("prototype"))
                 : proto;
         object.setProto(requested instanceof JsObject chosen ? chosen : proto);
+        attach(state, object);
         return object;
+    }
+
+    private static void attach(Object state, JsObject object) {
+        if (state instanceof Owned owned) {
+            owned.attach(object);
+        }
     }
 
     S state(JsValue receiver, String member) {

@@ -50,15 +50,18 @@ public class FetchBinaryBodyTest {
     }
 
     @Test
-    public void test_bytes_returns_a_fresh_uint8_array_each_time() {
+    public void test_a_body_reads_once_and_clone_gives_an_independent_copy() {
         final var source = """
                 const r = await fetch('https://x/');
+                const copy = r.clone();
                 const first = await r.bytes();
                 first[0] = 9;
-                const second = await r.bytes();
-                return [first instanceof Uint8Array, second[0], second[3], second.length].join(',');
+                const second = await copy.bytes();
+                const again = await r.bytes().then(() => "read twice", (e) => e.name + ": " + e.message);
+                return [first instanceof Uint8Array, second[0], second[3], second.length, r.bodyUsed, again].join(',');
                 """;
-        assertEquals("true,0,255,4", text(run(source, answering(EDGES))));
+        assertEquals("true,0,255,4,true,TypeError: Body is unusable: Body has already been consumed.",
+                text(run(source, answering(EDGES))));
     }
 
     @Test
@@ -67,7 +70,9 @@ public class FetchBinaryBodyTest {
                 "{\"word\":\"café\"}".getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.ISO_8859_1);
         final var source = """
                 const r = await fetch('https://x/');
-                return (await r.text()) + '|' + (await r.text()).length + '|' + (await r.json()).word;
+                const copy = r.clone();
+                const text = await r.text();
+                return text + '|' + text.length + '|' + (await copy.json()).word;
                 """;
         assertEquals("{\"word\":\"café\"}|15|café", text(run(source, latin1)));
     }
@@ -106,7 +111,7 @@ public class FetchBinaryBodyTest {
                 try { await fetch('https://x/', { method: 'POST', body: buffer }); return 'sent'; }
                 catch (e) { return e.name + ': ' + e.message; }
                 """;
-        assertEquals("TypeError: fetch: the body's ArrayBuffer is detached", text(run(source, answering(EDGES))));
+        assertEquals("TypeError: The body's ArrayBuffer is detached", text(run(source, answering(EDGES))));
     }
 
     @Test

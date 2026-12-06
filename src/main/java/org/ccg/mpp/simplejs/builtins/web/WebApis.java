@@ -1,24 +1,31 @@
 package org.ccg.mpp.simplejs.builtins.web;
 
+import java.nio.charset.Charset;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.function.BiFunction;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Invoker;
 import org.ccg.mpp.simplejs.builtins.IterableToList;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.JsonBuiltins;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
 import org.ccg.mpp.simplejs.values.JsDataView;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
+import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsObject;
+import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsTypedArray;
+import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class WebApis {
     public static final List<String> GLOBALS = List.of("TextEncoder", "TextDecoder", "atob", "btoa", "URL",
-            "URLSearchParams", "Blob", "File", "FormData");
+            "URLSearchParams", "Blob", "File", "FormData", "Headers", "Request", "Response", "EventTarget", "Event",
+            "CustomEvent", "AbortController", "AbortSignal", "DOMException");
 
     final InterpreterOps ops;
     final Intrinsics intrinsics;
@@ -32,6 +39,17 @@ public final class WebApis {
     private NativeClass<BlobState> blob;
     private NativeClass<BlobState> file;
     private NativeClass<FormDataState> formData;
+    private NativeClass<HeadersState> headers;
+    private NativeClass<RequestState> request;
+    private NativeClass<ResponseState> response;
+    private NativeClass<EventTargetState> eventTarget;
+    private NativeClass<EventState> event;
+    private NativeClass<EventState> customEvent;
+    private NativeClass<AbortSignalState> abortSignal;
+    private NativeClass<AbortClasses.ControllerState> abortController;
+    private NativeClass<DomExceptionClass.State> domException;
+    private JsValue jsonParse;
+    private JsObject headersIterator;
     private JsObject searchParamsIterator;
     private JsObject formDataIterator;
 
@@ -60,6 +78,15 @@ public final class WebApis {
             case "Blob" -> blob().constructor();
             case "File" -> file().constructor();
             case "FormData" -> formData().constructor();
+            case "Headers" -> headers().constructor();
+            case "Request" -> request().constructor();
+            case "Response" -> response().constructor();
+            case "EventTarget" -> eventTarget().constructor();
+            case "Event" -> event().constructor();
+            case "CustomEvent" -> customEvent().constructor();
+            case "AbortController" -> abortController().constructor();
+            case "AbortSignal" -> abortSignal().constructor();
+            case "DOMException" -> domExceptionClass().constructor();
             default -> throw new IllegalArgumentException(name);
         };
     }
@@ -111,6 +138,117 @@ public final class WebApis {
             formData = FormDataClass.create(this);
         }
         return formData;
+    }
+
+    NativeClass<HeadersState> headers() {
+        if (headers == null) {
+            headers = HeadersClass.create(this);
+        }
+        return headers;
+    }
+
+    NativeClass<RequestState> request() {
+        if (request == null) {
+            request = FetchClasses.request(this);
+        }
+        return request;
+    }
+
+    NativeClass<ResponseState> response() {
+        if (response == null) {
+            response = FetchClasses.response(this);
+        }
+        return response;
+    }
+
+    NativeClass<EventTargetState> eventTarget() {
+        if (eventTarget == null) {
+            eventTarget = EventClasses.eventTarget(this);
+        }
+        return eventTarget;
+    }
+
+    NativeClass<EventState> event() {
+        if (event == null) {
+            event = EventClasses.event(this);
+        }
+        return event;
+    }
+
+    NativeClass<EventState> customEvent() {
+        if (customEvent == null) {
+            customEvent = EventClasses.customEvent(this, event().prototype());
+        }
+        return customEvent;
+    }
+
+    NativeClass<AbortSignalState> abortSignal() {
+        if (abortSignal == null) {
+            abortSignal = AbortClasses.signal(this, eventTarget().prototype());
+        }
+        return abortSignal;
+    }
+
+    NativeClass<AbortClasses.ControllerState> abortController() {
+        if (abortController == null) {
+            abortController = AbortClasses.controller(this);
+        }
+        return abortController;
+    }
+
+    NativeClass<DomExceptionClass.State> domExceptionClass() {
+        if (domException == null) {
+            domException = DomExceptionClass.create(this);
+        }
+        return domException;
+    }
+
+    public JsObject domException(String message, String name) {
+        return domExceptionClass().instance(new DomExceptionClass.State(message, name));
+    }
+
+    JsObject newSignal() {
+        return abortSignal().instance(new AbortSignalState());
+    }
+
+    JsObject newAbortEvent() {
+        return event().instance(
+                new EventState("abort", false, false, false, JsNull.getInstance(), System.currentTimeMillis()));
+    }
+
+    JsValue jsonParse(String text) {
+        if (jsonParse == null) {
+            jsonParse = JsonBuiltins.create(ops, invoker, intrinsics.objectProto).get("parse");
+        }
+        return invoker.call(jsonParse, JsUndefined.getInstance(), List.of(new JsString(text)));
+    }
+
+    public JsObject fetchResponse(int status, String statusText, Map<String, String> headerMap, byte[] body,
+            Charset charset, String url) {
+        return FetchClasses.fetched(this, status, statusText, headerMap, body, charset, url);
+    }
+
+    public RequestState requestState(JsValue value) {
+        return NativeClass.stateOf(value, RequestState.class);
+    }
+
+    public AbortSignalState signalState(JsValue value) {
+        return NativeClass.stateOf(value, AbortSignalState.class);
+    }
+
+    public Map<String, String> headerMap(JsValue init) {
+        return HeadersClass.from(this, init).toMap();
+    }
+
+    public static String normalizeMethod(String raw) {
+        return FetchClasses.method(raw);
+    }
+
+    JsObject headersIterator() {
+        if (headersIterator == null) {
+            headersIterator = iteratorPrototype("Headers Iterator");
+        }
+        return headersIterator;
     }
 
     JsObject searchParamsIterator() {

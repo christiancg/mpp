@@ -4,6 +4,7 @@ import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
+import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -27,6 +28,7 @@ public final class Session implements AutoCloseable {
         }
         try {
             final var value = interpreter.callValue(fn, JsUndefined.getInstance(), args);
+            interpreter.eventLoop.drainUntil(() -> JsPromise.isSettled(value));
             interpreter.eventLoop.drain();
             return value;
         } catch (SimpleJsRuntimeException error) {

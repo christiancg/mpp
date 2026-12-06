@@ -29,16 +29,22 @@ What you get is the modern language:
 default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has nine functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto` has ten functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
 `crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])`,
 `crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`,
 `crypto.sign(algorithm, privateKey, data[, encoding])`, `crypto.verify(algorithm, publicKey, data, signature[,
-encoding])`, `crypto.encrypt(algorithm, key, data, options)` and `crypto.decrypt(algorithm, key, data, options)`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
+encoding])`, `crypto.encrypt(algorithm, key, data, options)`, `crypto.decrypt(algorithm, key, data, options)` and
+`crypto.timingSafeEqual(a, b)`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
 salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
 padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
 every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
 logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike the
 browser's `crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a promise.
+
+`timingSafeEqual(a, b)` compares two `Buffer`s, typed arrays, `DataView`s or `ArrayBuffer`s in a time that doesn't
+depend on where they first differ, so checking a webhook signature or an API key doesn't leak how much of it was
+right. Both must have the same byte length, or it throws a `RangeError`; compare digests of equal size, such as two
+`crypto.hmac(..., "buffer")` results. Anything that isn't binary throws a `TypeError`.
 
 `sign` and `verify` take the JOSE algorithm names, because each one fixes the hash, the padding and the signature
 format, which is what a JWT, a cloud service account or a push service checks:
@@ -85,7 +91,6 @@ procedure or trigger code.
 - `arr[i] = v` with an index at or past 2^31 creates a named property instead of growing the array. `length`,
   `new Array(n)` and `Object.defineProperty` do reach indexes up to 2^32 - 1.
 - `Object.defineProperty` with an object as the value of `length` throws a `RangeError`.
-- `super.m()` when the parent class is a built-in throws a `TypeError`.
 - A function written inside a template substitution (`${...}`) has no source text and no line number in a stack trace.
 - `\p{...}` property escapes come from the JDK's Unicode data and don't match every code point the Unicode tables say
   they should.
@@ -477,10 +482,20 @@ These globals behave as in browsers and Node, so code written against them ports
 | `Blob` | `new Blob(parts?, { type? })` from strings (UTF-8), buffers and other blobs; `size`, `type`, `slice(start?, end?, type?)`, `text()`, `arrayBuffer()`, `bytes()` |
 | `File` | a `Blob` with `name` and `lastModified`: `new File(parts, name, { type?, lastModified? })` |
 | `FormData` | `append(name, value, filename?)`, `set`, `get`, `getAll`, `has`, `delete`, `forEach`, `keys`, `values`, `entries`, `for...of`; a `Blob` value becomes a `File` named `blob` unless a filename is given |
+| `Headers` | from a record, a list of pairs or another `Headers`; `append`, `delete`, `get` (values of a repeated name joined with `, `), `getSetCookie()`, `has`, `set`, `forEach`, `keys`, `values`, `entries`, `for...of` in name order; names are lowercased and must be HTTP tokens, values are trimmed and may hold no NUL, CR or LF |
+| `Request` | `new Request(input, init?)` with `method` (uppercased when it is a standard one; `CONNECT`, `TRACE` and `TRACK` are refused), `headers`, `body`, `redirect`, `signal`; `url`, `clone()` and the body readers below. A `GET` or `HEAD` can't have a body |
+| `Response` | `new Response(body?, { status?, statusText?, headers? })`, `Response.json(data, init?)`, `Response.redirect(url, status?)`, `Response.error()`; `ok`, `status`, `statusText`, `headers`, `type`, `url`, `redirected`, `clone()`. `Request` and `Response` read their body once with `text()`, `json()`, `arrayBuffer()`, `bytes()`, `blob()` or `formData()` (form-encoded or multipart), after which `bodyUsed` is `true` and a second read rejects with a `TypeError` |
+| `AbortController` | `signal` and `abort(reason?)`; the default reason is a `DOMException` named `AbortError` |
+| `AbortSignal` | `aborted`, `reason`, `onabort`, `throwIfAborted()`, the `abort` event; `AbortSignal.abort(reason?)`, `AbortSignal.timeout(ms)` (aborts with a `TimeoutError`), `AbortSignal.any(signals)` |
+| `EventTarget`, `Event`, `CustomEvent` | `addEventListener(type, listener, { once?, signal? })` with a function or a `{ handleEvent }` object, `removeEventListener`, `dispatchEvent`; `preventDefault()`, `defaultPrevented`, `stopImmediatePropagation()`, `detail`. There is no tree, so no capture or bubbling |
+| `DOMException` | `new DOMException(message?, name?)`, an `Error` with `name`, `message` and the legacy `code` |
+
+`AbortSignal.timeout` does not keep a run alive on its own, as in Node: a script that returns while a timeout is still
+pending finishes at once, and the timer never fires. It does fire while the script is still awaiting something.
 
 Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
-a few non-ASCII names. `Blob.stream()`, `ReadableStream`, `Headers`, `Request`, `Response` and `AbortController` are not
-offered: there are no streams, and `fetch` answers a plain object.
+a few non-ASCII names. `Blob.stream()`, `ReadableStream` and a `Response`'s `body` are not offered: there are no
+streams, and a body is read whole.
 
 ### Triggers
 
@@ -974,7 +989,13 @@ any public host. You should narrow it, and the server warns about it at every st
 - Only public addresses are reached. Loopback, private, link-local (the cloud metadata endpoint), CGNAT and other
   internal ranges are refused, even through a DNS name, unless the exact host is in the list. A wildcard never opens
   them.
+- `fetch(input, init?)` takes a URL string, a `URL` or a [`Request`](#web-apis), and answers a `Response`:
+  `res.headers.get("content-type")`, `res.ok`, `res.status`, and a body read once. Call `res.clone()` first to read it
+  twice.
 - Only `http` and `https`, and redirects are not followed.
+- `signal` cancels the request: `fetch(url, { signal: AbortSignal.timeout(2000) })`. An aborted signal rejects with
+  its `reason` (an `AbortError` or `TimeoutError` `DOMException` by default) and interrupts the request. A `signal`
+  that is not an `AbortSignal` rejects with a `TypeError`.
 - `ca` in the options trusts a private certificate authority, such as the one Elasticsearch 8 generates at its first
   start: `fetch(url, { ca: caPem })`. It is one or more PEM certificates, like `ca` in `net`, and it replaces the
   JDK's own store for that request instead of adding to it. The host name is still checked against the certificate.
@@ -986,7 +1007,8 @@ any public host. You should narrow it, and the server warns about it at every st
   `fetch failed`.
 - The response body is bytes: `text()` and `json()` decode it with the charset in `Content-Type` (UTF-8 when there is
   none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
-  archives arrive intact. A request `body` may be a string (sent as UTF-8), an `ArrayBuffer`, a typed array such as a
+  archives arrive intact. A request `body` may be a string (sent as UTF-8 with `content-type: text/plain;charset=UTF-8`
+unless the script sets one), an `ArrayBuffer`, a typed array such as a
   `Buffer` or a `Uint8Array`, or a `DataView`; only the bytes the view covers are sent.
 - A `URLSearchParams` body is sent form-encoded with `content-type: application/x-www-form-urlencoded;charset=UTF-8`,
   a `FormData` body as `multipart/form-data` with a generated boundary (files carry their name and type), and a `Blob`

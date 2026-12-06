@@ -921,7 +921,7 @@ def test_fetch_gzip_response(conn: Conn, base_url: str):
     got = conn.run(f"import zlib from 'zlib';\n"
                    f"const res = await fetch('{base_url}/gzipped', {{ headers: {{ 'accept-encoding': 'gzip' }} }});\n"
                    "const body = JSON.parse(zlib.gunzipSync(await res.bytes()).toString());\n"
-                   "return [res.headers['content-encoding'], body.items.length, body.note];")
+                   "return [res.headers.get('content-encoding'), body.items.length, body.note];")
     check_result("616 compressed bytes fit the 1Kb response cap; gunzipSync turns them into 1424 bytes of JSON", got,
                  ["gzip", 300, "gzip ☕"])
 
@@ -2324,6 +2324,7 @@ def main():
                 test_fetch_binary_bodies(conn, fixture.base_url)
                 test_fetch_gzip_response(conn, fixture.base_url)
                 script_web_cases.test_fetch_web_bodies(conn, PROJECT, fixture.base_url)
+                script_web_cases.test_fetch_answers_a_response(conn, PROJECT, fixture.base_url)
                 test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)

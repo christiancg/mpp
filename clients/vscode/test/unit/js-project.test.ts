@@ -192,6 +192,25 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(1);
     });
 
+    test("crypto.timingSafeEqual is typed, and fetch, Headers, Response and AbortSignal come from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'const expected = crypto.hmac("sha-256", "key", "payload", "buffer");',
+                '/** @type {boolean} */ const same = crypto.timingSafeEqual(expected, crypto.hmac("sha-256", "key", "payload", "buffer"));',
+                'crypto.timingSafeEqual("a", "b");',
+                'return fetch(new Request("https://h/x"), { signal: AbortSignal.timeout(1000) }).then((res) => {',
+                "    /** @type {string | null} */",
+                '    const type = res.headers.get("content-type");',
+                '    const made = Response.json({ ok: true }, { headers: new Headers({ "x-a": "1" }) }).status;',
+                "    return res.clone().text().then((text) => ({ same, type, text, made }));",
+                "});",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
     test("rewrites the declarations only when they changed", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");

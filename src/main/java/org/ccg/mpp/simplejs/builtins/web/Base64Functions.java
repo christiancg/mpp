@@ -48,8 +48,6 @@ final class Base64Functions {
     }
 
     private static JsThrowException invalidCharacter(WebApis web, String message) {
-        final var error = web.intrinsics.makeError("Error", message);
-        error.set("name", new JsString("InvalidCharacterError"));
-        return new JsThrowException(error);
+        return new JsThrowException(web.domException(message, "InvalidCharacterError"));
     }
 }

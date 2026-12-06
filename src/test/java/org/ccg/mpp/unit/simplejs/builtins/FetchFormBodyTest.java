@@ -55,8 +55,8 @@ public class FetchFormBodyTest {
                         .isError());
         assertEquals("{\"a\":1}", body(requests.get(0)));
         assertEquals("application/json", requests.get(0).headers().get("content-type"));
-        assertEquals("text/csv", requests.get(1).headers().get("Content-Type"));
-        assertFalse(requests.get(1).headers().containsKey("content-type"));
+        assertEquals("text/csv", requests.get(1).headers().get("content-type"));
+        assertFalse(requests.get(1).headers().containsKey("Content-Type"));
         assertFalse(requests.get(2).headers().containsKey("content-type"));
     }
 

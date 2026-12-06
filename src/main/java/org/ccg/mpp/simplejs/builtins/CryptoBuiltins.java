@@ -6,6 +6,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
+import java.util.Arrays;
 import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
@@ -14,6 +15,9 @@ import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
+import org.ccg.mpp.simplejs.values.JsArrayBuffer;
+import org.ccg.mpp.simplejs.values.JsBoolean;
+import org.ccg.mpp.simplejs.values.JsDataView;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -45,6 +49,8 @@ public final class CryptoBuiltins {
                 new JsNativeFunction("sign", (_, args) -> CryptoSignatures.sign(args, ops, intrinsics)));
         Intrinsics.installMethod(crypto, "verify",
                 new JsNativeFunction("verify", (_, args) -> CryptoSignatures.verify(args, ops)));
+        Intrinsics.installMethod(crypto, "timingSafeEqual",
+                new JsNativeFunction("timingSafeEqual", (_, args) -> timingSafeEqual(arg(args, 0), arg(args, 1))));
         Intrinsics.installMethod(crypto, "encrypt",
                 new JsNativeFunction("encrypt", (_, args) -> CryptoCiphers.encrypt(args, ops, intrinsics)));
         Intrinsics.installMethod(crypto, "decrypt",
@@ -65,6 +71,29 @@ public final class CryptoBuiltins {
         RANDOM.nextBytes(bytes);
         System.arraycopy(bytes, 0, typed.getBuffer().getBytes(), typed.byteOffset(), bytes.length);
         return typed;
+    }
+
+    private static JsValue timingSafeEqual(JsValue first, JsValue second) {
+        final var a = binary(first);
+        final var b = binary(second);
+        if (a == null || b == null) {
+            throw new TypeErrorException(
+                    "crypto.timingSafeEqual expects two Buffers, TypedArrays, DataViews or ArrayBuffers");
+        }
+        if (a.length != b.length) {
+            throw new RangeErrorException("crypto.timingSafeEqual: input buffers must have the same byte length");
+        }
+        return JsBoolean.of(MessageDigest.isEqual(a, b));
+    }
+
+    private static byte[] binary(JsValue value) {
+        return switch (value) {
+            case JsTypedArray typed -> bytesOf(typed, null);
+            case JsDataView view -> Arrays.copyOfRange(view.getBuffer().getBytes(), view.byteOffset(),
+                    view.byteOffset() + view.byteLength());
+            case JsArrayBuffer buffer -> buffer.getBytes().clone();
+            default -> null;
+        };
     }
 
     private static boolean isFloat(JsTypedArray.Kind kind) {

@@ -79,7 +79,7 @@ public class FetchBuiltinsTest {
         run(source, network, fetchLimits());
         assertEquals("POST", captured[0].method());
         assertEquals("http://x/y", captured[0].url());
-        assertEquals("1", captured[0].headers().get("X-A"));
+        assertEquals("1", captured[0].headers().get("x-a"));
         assertEquals("payload", new String(captured[0].body(), StandardCharsets.UTF_8));
     }
 
@@ -191,8 +191,8 @@ public class FetchBuiltinsTest {
     @Test
     public void test_fetch_invalid_json_rejects() {
         final var source = "const r = await fetch('http://x/');"
-                + " try { await r.json(); return 'no'; } catch (e) { return e.message; }";
+                + " try { await r.json(); return 'no'; } catch (e) { return e.name; }";
         final var result = run(source, constant(ok("not json")), fetchLimits());
-        assertEquals("invalid json response body", result.getValue().asJsonString().getValue());
+        assertEquals("SyntaxError", result.getValue().asJsonString().getValue());
     }
 }

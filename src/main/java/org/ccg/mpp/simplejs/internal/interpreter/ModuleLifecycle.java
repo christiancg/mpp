@@ -46,14 +46,18 @@ public record ModuleLifecycle(Interpreter interp) {
             return JsUndefined.getInstance();
         });
         markContractPromiseHandled(result);
+        interp.eventLoop.drainUntil(() -> coroutine.isDone() && JsPromise.isSettled(contract(result)));
         interp.eventLoop.drain();
         return new Interpreter.ProgramOutcome(result.last, result.hasReturn, result.returnValue, result.exportDefault,
                 result.namedExports);
     }
 
+    private static JsValue contract(ModuleResult result) {
+        return result.hasReturn ? result.returnValue : result.exportDefault;
+    }
+
     public void markContractPromiseHandled(ModuleResult result) {
-        final var contract = result.hasReturn ? result.returnValue : result.exportDefault;
-        if (contract instanceof JsPromise promise) {
+        if (contract(result) instanceof JsPromise promise) {
             promise.markHandled();
         }
     }
