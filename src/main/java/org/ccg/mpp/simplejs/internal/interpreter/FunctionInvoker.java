@@ -4,10 +4,10 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
-import org.ccg.mpp.simplejs.exceptions.ScriptLimitException;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -40,7 +40,7 @@ public record FunctionInvoker(Interpreter interp) {
         final var values = new ArrayList<JsValue>();
         for (final var argument : arguments) {
             if (argument instanceof SpreadElement spread) {
-                interp.expressions.spreadInto(values, interp.eval(spread.getArgument(), env));
+                interp.getEvaluators().expressions().spreadInto(values, interp.eval(spread.getArgument(), env));
             } else {
                 values.add(interp.eval(argument, env));
             }
@@ -51,24 +51,25 @@ public record FunctionInvoker(Interpreter interp) {
     public JsValue callValue(JsValue callee, JsValue thisArg, List<JsValue> args) {
         interp.tick();
         return switch (callee) {
-            case JsProxy proxy -> interp.proxies.apply(proxy, thisArg, args);
+            case JsProxy proxy -> interp.getProxies().apply(proxy, thisArg, args);
             case JsFunction function -> callFunction(function, thisArg, args);
             case JsNativeFunction nativeFunction -> invokeNative(nativeFunction, thisArg, args);
-            case JsObject object when object == interp.intrinsics.functionProto -> JsUndefined.getInstance();
+            case JsObject object when object == interp.getIntrinsics().proto(Proto.FUNCTION) ->
+                JsUndefined.getInstance();
             default -> throw new TypeErrorException(JsCoercion.describe(callee) + " is not a function");
         };
     }
 
     public JsValue invokeNative(JsNativeFunction nativeFunction, JsValue thisArg, List<JsValue> args) {
-        interp.ops.enterNested();
-        interp.callStack.push(nativeFunction.getName(), CallStack.NATIVE_MODULE);
+        interp.getOps().enterNested();
+        interp.getCallStack().push(nativeFunction.getName(), CallStack.NATIVE_MODULE);
         try {
             return nativeFunction.invokeFromCaller(thisArg, args, interp.runningCoroutine());
         } catch (SimpleJsRuntimeException error) {
-            throw interp.callStack.stamp(error);
+            throw interp.getCallStack().stamp(error);
         } finally {
-            interp.callStack.pop();
-            interp.ops.leaveNested();
+            interp.getCallStack().pop();
+            interp.getOps().leaveNested();
         }
     }
 
@@ -78,11 +79,8 @@ public record FunctionInvoker(Interpreter interp) {
 
     public JsValue callFunction(JsFunction function, JsValue thisArg, List<JsValue> args, JsValue newTarget) {
         interp.checkDeadline();
-        if (interp.maxDepth >= 0 && interp.depth >= interp.maxDepth) {
-            throw new ScriptLimitException("Script exceeded its maximum call depth");
-        }
-        interp.depth++;
-        interp.callStack.push(function.getName(), function.getModuleName());
+        interp.getCallDepth().enterCall();
+        interp.getCallStack().push(function.getName(), function.getModuleName());
         try {
             final var activation = interp.activationFor(function);
             if (!function.isArrow()) {
@@ -99,7 +97,7 @@ public record FunctionInvoker(Interpreter interp) {
             if (function.isAsync() && !function.isGenerator()) {
                 return runAsync(function, activation, args);
             }
-            interp.binding.bindParams(function, args, activation);
+            interp.getEvaluators().binding().bindParams(function, args, activation);
             if (function.isAsync()) {
                 return makeAsyncGenerator(function, activation);
             }
@@ -119,10 +117,10 @@ public record FunctionInvoker(Interpreter interp) {
             }
             return result;
         } catch (SimpleJsRuntimeException error) {
-            throw interp.callStack.stamp(error);
+            throw interp.getCallStack().stamp(error);
         } finally {
-            interp.callStack.pop();
-            interp.depth--;
+            interp.getCallStack().pop();
+            interp.getCallDepth().exitCall();
         }
     }
 
@@ -143,9 +141,9 @@ public record FunctionInvoker(Interpreter interp) {
         final var bodyEnv = bodyEnvironment(function, activation, body);
         interp.hoistBlock(body, bodyEnv);
         final var completion = interp.blockDeclaresUsing(body)
-                ? interp.statements.runDisposing(bodyEnv,
-                        () -> interp.statements.execStatements(body.getBody(), bodyEnv))
-                : interp.statements.execStatements(body.getBody(), bodyEnv);
+                ? interp.getEvaluators().statements().runDisposing(bodyEnv,
+                        () -> interp.getEvaluators().statements().execStatements(body.getBody(), bodyEnv))
+                : interp.getEvaluators().statements().execStatements(body.getBody(), bodyEnv);
         return completion.kind() == Completion.Kind.RETURN ? completion.value() : JsUndefined.getInstance();
     }
 
@@ -186,12 +184,12 @@ public record FunctionInvoker(Interpreter interp) {
         coroutine.prime(() -> runFunctionBody(function, activation));
         final var generator = new JsGenerator(coroutine);
         final var proto = function.getPrototype();
-        generator.setProto(proto instanceof JsObject object ? object : interp.intrinsics.iteratorProto);
+        generator.setProto(proto instanceof JsObject object ? object : interp.getIntrinsics().proto(Proto.ITERATOR));
         return generator;
     }
 
     public JsValue runAsync(JsFunction function, Environment activation, List<JsValue> args) {
-        final var promise = new JsPromise(interp.eventLoop);
+        final var promise = new JsPromise(interp.getEventLoop());
         final var coroutine = new Coroutine();
         interp.registerCoroutine(coroutine);
         coroutine.markAsync();
@@ -199,11 +197,11 @@ public record FunctionInvoker(Interpreter interp) {
         activation.defineCoroutine(coroutine);
         coroutine.startAsync(() -> {
             try {
-                interp.binding.bindParams(function, args, activation);
+                interp.getEvaluators().binding().bindParams(function, args, activation);
                 promise.resolve(runFunctionBody(function, activation));
             } catch (JsThrowException | TypeErrorException | ReferenceErrorException | RangeErrorException
                     | SyntaxErrorException error) {
-                promise.reject(toErrorValue(error, interp.intrinsics));
+                promise.reject(toErrorValue(error, interp.getIntrinsics()));
             }
             return JsUndefined.getInstance();
         });
@@ -217,28 +215,30 @@ public record FunctionInvoker(Interpreter interp) {
         coroutine.markAsync();
         coroutine.markGenerator();
         ownStackSegment(coroutine, function);
-        coroutine.setResumeObserver(escaped -> interp.members.observeAsyncGenerator(generator, escaped));
+        coroutine.setResumeObserver(
+                escaped -> interp.getEvaluators().members().observeAsyncGenerator(generator, escaped));
         activation.defineCoroutine(coroutine);
         coroutine.prime(() -> runFunctionBody(function, activation));
         final var proto = function.getPrototype();
-        generator.setProto(proto instanceof JsObject object ? object : interp.intrinsics.asyncIteratorProto);
+        generator.setProto(
+                proto instanceof JsObject object ? object : interp.getIntrinsics().proto(Proto.ASYNC_ITERATOR));
         return generator;
     }
 
     public void ownStackSegment(Coroutine coroutine, JsFunction function) {
-        runsAs(coroutine, interp.callStack.segmentFor(function.getName(), function.getModuleName()));
+        runsAs(coroutine, interp.getCallStack().segmentFor(function.getName(), function.getModuleName()));
     }
 
     public void runsAs(Coroutine coroutine, CallStack.Segment segment) {
         coroutine.setAroundResume(resume -> {
-            final var saved = segment == null ? null : interp.callStack.swap(segment);
+            final var saved = segment == null ? null : interp.getCallStack().swap(segment);
             final var resumer = interp.swapRunningCoroutine(coroutine);
             try {
                 resume.run();
             } finally {
                 interp.swapRunningCoroutine(resumer);
                 if (segment != null) {
-                    interp.callStack.leave(segment, saved, coroutine.isDone());
+                    interp.getCallStack().leave(segment, saved, coroutine.isDone());
                 }
             }
         });
@@ -271,7 +271,7 @@ public record FunctionInvoker(Interpreter interp) {
             interp.getMemberByKey(promise, new JsString("constructor"));
             return promise;
         }
-        final var promise = new JsPromise(interp.eventLoop);
+        final var promise = new JsPromise(interp.getEventLoop());
         promise.resolve(value);
         return promise;
     }

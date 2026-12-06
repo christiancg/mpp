@@ -36,7 +36,7 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 public final class StatementEvaluator {
     private final Interpreter interp;
 
-    final LoopEvaluator loops;
+    private final LoopEvaluator loops;
 
     private final ForInEnumeration forIn;
 
@@ -105,9 +105,10 @@ public final class StatementEvaluator {
             } catch (RuntimeException disposeError) {
                 error = error == null
                         ? disposeError
-                        : new JsThrowException(ErrorBuiltins.makeSuppressedError(interp.intrinsics(),
-                                toErrorValue(disposeError, interp.intrinsics()),
-                                toErrorValue(error, interp.intrinsics()), "An error was suppressed during disposal"));
+                        : new JsThrowException(ErrorBuiltins.makeSuppressedError(interp.getIntrinsics(),
+                                toErrorValue(disposeError, interp.getIntrinsics()),
+                                toErrorValue(error, interp.getIntrinsics()),
+                                "An error was suppressed during disposal"));
             }
         }
         if (error != null) {
@@ -168,7 +169,8 @@ public final class StatementEvaluator {
                 if (statement.getHandler() == null) {
                     throw error;
                 }
-                result = interp.evalCatch(statement.getHandler(), toErrorValue(error, interp.intrinsics()), env);
+                result = interp.getEvaluators().binding().evalCatch(statement.getHandler(),
+                        toErrorValue(error, interp.getIntrinsics()), env);
             }
         } catch (ScriptAbortException abort) {
             throw abort;
@@ -247,5 +249,9 @@ public final class StatementEvaluator {
 
     public Completion evalForIn(ForInStatement statement, Environment env, String label) {
         return forIn.evalForIn(statement, env, label);
+    }
+
+    LoopEvaluator getLoops() {
+        return loops;
     }
 }

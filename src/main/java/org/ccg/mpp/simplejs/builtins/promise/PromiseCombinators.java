@@ -11,6 +11,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.isObjec
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.PromiseBuiltins.Capability;
 import org.ccg.mpp.simplejs.builtins.PromiseBuiltins.Ctx;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -114,7 +115,7 @@ public final class PromiseCombinators {
 
     public static JsObject outcome(Ctx ctx, String status, String field, JsValue value) {
         final var entry = new JsObject();
-        entry.setProto(ctx.intrinsics().objectProto);
+        entry.setProto(ctx.intrinsics().proto(Proto.OBJECT));
         entry.set("status", new JsString(status));
         entry.set(field, value);
         return entry;

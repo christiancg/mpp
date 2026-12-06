@@ -3,8 +3,8 @@ package org.ccg.mpp.simplejs.internal.temporal;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 
 final class TemporalCursor {
-    final String source;
-    int pos;
+    private final String source;
+    private int pos;
 
     TemporalCursor(String source) {
         this.source = source;
@@ -27,5 +27,17 @@ final class TemporalCursor {
             throw new RangeErrorException("Invalid Temporal string: " + source);
         }
         advance();
+    }
+
+    int getPos() {
+        return pos;
+    }
+
+    void setPos(int pos) {
+        this.pos = pos;
+    }
+
+    String getSource() {
+        return source;
     }
 }

@@ -11,6 +11,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -47,7 +48,7 @@ final class TextCodecs {
     }
 
     static NativeClass<Encoder> encoderClass(WebApis web) {
-        return new NativeClass<>("TextEncoder", 0, Encoder.class, web.getIntrinsics().objectProto, web.getOps(),
+        return new NativeClass<>("TextEncoder", 0, Encoder.class, web.getIntrinsics().proto(Proto.OBJECT), web.getOps(),
                 _ -> new Encoder()).getter("encoding", _ -> new JsString("utf-8")).method("encode", 0, (_, _, args) -> {
                     final var input = arg(args, 0);
                     return web.uint8(utf8(input instanceof JsUndefined ? "" : JsCoercion.toStr(input, web.getOps())));
@@ -55,7 +56,7 @@ final class TextCodecs {
     }
 
     static NativeClass<Decoder> decoderClass(WebApis web) {
-        return new NativeClass<>("TextDecoder", 0, Decoder.class, web.getIntrinsics().objectProto, web.getOps(),
+        return new NativeClass<>("TextDecoder", 0, Decoder.class, web.getIntrinsics().proto(Proto.OBJECT), web.getOps(),
                 args -> newDecoder(web, args)).getter("encoding", decoder -> new JsString(decoder.encoding))
                 .getter("fatal", decoder -> JsBoolean.of(decoder.fatal))
                 .getter("ignoreBOM", decoder -> JsBoolean.of(decoder.ignoreBom))
@@ -125,7 +126,7 @@ final class TextCodecs {
             read += pair ? 2 : 1;
         }
         final var result = new JsObject();
-        result.setProto(web.getIntrinsics().objectProto);
+        result.setProto(web.getIntrinsics().proto(Proto.OBJECT));
         result.set("read", new JsNumber(read));
         result.set("written", new JsNumber(written));
         return result;

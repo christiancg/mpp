@@ -6,6 +6,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.orUndef
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.FunctionProtoBuiltins;
 import org.ccg.mpp.simplejs.builtins.IteratorBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.RegexBuiltins;
 import org.ccg.mpp.simplejs.builtins.SymbolBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
@@ -188,7 +189,7 @@ final class BuiltinMemberLookup {
         if (!(intrinsic instanceof JsUndefined) || !IteratorBuiltins.isHelperName(key)) {
             return intrinsic;
         }
-        return IteratorBuiltins.helper(interp.ops(), key, interp.intrinsics().objectProto);
+        return IteratorBuiltins.helper(interp.getOps(), key, interp.getIntrinsics().proto(Proto.OBJECT));
     }
 
     JsValue regExpMember(JsRegExp regexp, String key) {

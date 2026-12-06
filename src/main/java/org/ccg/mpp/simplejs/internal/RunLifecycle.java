@@ -6,6 +6,8 @@ import org.ccg.mpp.simplejs.exceptions.ScriptCancelledException;
 import org.ccg.mpp.simplejs.exceptions.ScriptLimitException;
 import org.ccg.mpp.simplejs.exceptions.ScriptMemoryException;
 import org.ccg.mpp.simplejs.exceptions.ScriptTimeoutException;
+import org.ccg.mpp.simplejs.host.CancellationToken;
+import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
 import org.ccg.mpp.simplejs.internal.debug.Stepper;
 import org.ccg.mpp.simplejs.nodes.Program;
@@ -13,9 +15,23 @@ import org.ccg.mpp.simplejs.values.JsValue;
 
 final class RunLifecycle {
     private final Interpreter interpreter;
+    private final CancellationToken cancellation;
+    private final long memoryBudget;
+    private long instructionsRemaining;
+    private long instructionsUsed;
+    private long peakBytesUsed;
+    private long bytesRemaining;
+    private long deadlineNanos;
 
-    RunLifecycle(Interpreter interpreter) {
+    RunLifecycle(Interpreter interpreter, ResourceLimits limits, CancellationToken cancellation) {
         this.interpreter = interpreter;
+        this.cancellation = cancellation;
+        this.memoryBudget = limits.memoryBudget();
+        this.instructionsRemaining = limits.instructionBudget();
+        this.bytesRemaining = limits.memoryBudget();
+        this.deadlineNanos = limits.wallClockMillis() > 0
+                ? System.nanoTime() + limits.wallClockMillis() * 1_000_000L
+                : -1;
     }
 
     private static final long DEADLINE_CHECK_MASK = 0x3F;
@@ -23,48 +39,48 @@ final class RunLifecycle {
     private static final long LARGE_CHARGE_BYTES = 65_536L;
 
     void tick() {
-        if (interpreter.instructionsRemaining >= 0) {
-            if (interpreter.instructionsRemaining == 0) {
+        if (instructionsRemaining >= 0) {
+            if (instructionsRemaining == 0) {
                 throw new ScriptLimitException("Script exceeded its instruction budget");
             }
-            interpreter.instructionsRemaining--;
+            instructionsRemaining--;
         }
-        interpreter.instructionsUsed++;
-        if (interpreter.cancellation != null && interpreter.cancellation.isCancelled()) {
+        instructionsUsed++;
+        if (cancellation != null && cancellation.isCancelled()) {
             throw new ScriptCancelledException("Script was cancelled");
         }
-        if ((interpreter.instructionsUsed & DEADLINE_CHECK_MASK) == 0) {
+        if ((instructionsUsed & DEADLINE_CHECK_MASK) == 0) {
             checkDeadline();
             pollDebugAttach();
-            if ((interpreter.instructionsUsed & HEAP_CHECK_MASK) == 0) {
+            if ((instructionsUsed & HEAP_CHECK_MASK) == 0) {
                 ScriptHeapGuard.check(0L);
             }
         }
     }
 
     void tick(long weight) {
-        if (interpreter.instructionsRemaining >= 0) {
-            if (interpreter.instructionsRemaining < weight) {
-                interpreter.instructionsRemaining = 0;
+        if (instructionsRemaining >= 0) {
+            if (instructionsRemaining < weight) {
+                instructionsRemaining = 0;
                 throw new ScriptLimitException("Script exceeded its instruction budget");
             }
-            interpreter.instructionsRemaining -= weight;
+            instructionsRemaining -= weight;
         }
-        interpreter.instructionsUsed += weight;
-        if (interpreter.cancellation != null && interpreter.cancellation.isCancelled()) {
+        instructionsUsed += weight;
+        if (cancellation != null && cancellation.isCancelled()) {
             throw new ScriptCancelledException("Script was cancelled");
         }
         checkDeadline();
     }
 
     private void pollDebugAttach() {
-        if (interpreter.stepper == null && interpreter.debugTarget != null) {
-            interpreter.stepper = Stepper.attach(interpreter, interpreter.debugTarget);
+        if (interpreter.getStepper() == null && interpreter.getDebugTarget() != null) {
+            interpreter.setStepper(Stepper.attach(interpreter, interpreter.getDebugTarget()));
         }
     }
 
     void checkDeadline() {
-        if (interpreter.deadlineNanos >= 0 && System.nanoTime() >= interpreter.deadlineNanos) {
+        if (deadlineNanos >= 0 && System.nanoTime() >= deadlineNanos) {
             throw new ScriptTimeoutException(TIMED_OUT_MESSAGE);
         }
     }
@@ -73,15 +89,14 @@ final class RunLifecycle {
         if (bytes >= LARGE_CHARGE_BYTES) {
             ScriptHeapGuard.check(bytes);
         }
-        if (interpreter.bytesRemaining < 0 || bytes <= 0) {
+        if (bytesRemaining < 0 || bytes <= 0) {
             return;
         }
-        if (bytes > interpreter.bytesRemaining) {
+        if (bytes > bytesRemaining) {
             throw new ScriptMemoryException("Script exceeded its memory budget");
         }
-        interpreter.bytesRemaining -= bytes;
-        interpreter.peakBytesUsed = Math.max(interpreter.peakBytesUsed,
-                interpreter.memoryBudget - interpreter.bytesRemaining);
+        bytesRemaining -= bytes;
+        peakBytesUsed = Math.max(peakBytesUsed, memoryBudget - bytesRemaining);
     }
 
     void noteAllocation(long bytes) {
@@ -91,10 +106,10 @@ final class RunLifecycle {
     }
 
     void release(long bytes) {
-        if (interpreter.bytesRemaining < 0 || bytes <= 0) {
+        if (bytesRemaining < 0 || bytes <= 0) {
             return;
         }
-        interpreter.bytesRemaining = Math.min(interpreter.memoryBudget, interpreter.bytesRemaining + bytes);
+        bytesRemaining = Math.min(memoryBudget, bytesRemaining + bytes);
     }
 
     JsValue evalProgram(Program program) {
@@ -110,12 +125,50 @@ final class RunLifecycle {
 
     void cancelPendingCoroutines() {
         var next = 0;
-        while (next < interpreter.coroutines.size()) {
-            final var pending = interpreter.coroutines.get(next++);
+        while (next < interpreter.getCoroutines().size()) {
+            final var pending = interpreter.getCoroutines().get(next++);
             if (!pending.isDone()) {
                 cancelQuietly(pending);
             }
         }
+    }
+
+    void extendDeadline(long nanos) {
+        if (deadlineNanos >= 0) {
+            deadlineNanos += nanos;
+        }
+    }
+
+    CancellationToken getCancellation() {
+        return cancellation;
+    }
+
+    long getMemoryBudget() {
+        return memoryBudget;
+    }
+
+    long getDeadlineNanos() {
+        return deadlineNanos;
+    }
+
+    long getPeakBytesUsed() {
+        return peakBytesUsed;
+    }
+
+    long getInstructionsRemaining() {
+        return instructionsRemaining;
+    }
+
+    void setInstructionsRemaining(long instructionsRemaining) {
+        this.instructionsRemaining = instructionsRemaining;
+    }
+
+    long getInstructionsUsed() {
+        return instructionsUsed;
+    }
+
+    void setInstructionsUsed(long instructionsUsed) {
+        this.instructionsUsed = instructionsUsed;
     }
 
 }

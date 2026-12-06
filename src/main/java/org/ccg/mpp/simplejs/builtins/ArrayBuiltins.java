@@ -101,7 +101,7 @@ public final class ArrayBuiltins {
     }
 
     public static boolean isArray(JsValue value, Intrinsics intrinsics) {
-        return isArray(value) || (intrinsics != null && value == intrinsics.arrayProto);
+        return isArray(value) || (intrinsics != null && value == intrinsics.proto(Proto.ARRAY));
     }
 
     public static JsNativeFunction getMethod(JsValue receiver, String name, Invoker invoker, InterpreterOps ops) {

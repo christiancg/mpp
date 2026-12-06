@@ -37,76 +37,80 @@ public final class GlobalScope {
         global.declareNonWritableBuiltin("undefined", JsUndefined.getInstance());
         ErrorBuiltins.install(global, intrinsics, ops, iterableToList);
         constructor(global, "Object", () -> ObjectBuiltins.create(iterableToList, ops, invoker, intrinsics),
-                intrinsics.objectProto);
+                intrinsics.proto(Proto.OBJECT));
         final var functionCtor = functionConstructor();
-        eagerFunctionConstructor(global, functionCtor, intrinsics.functionProto);
+        eagerFunctionConstructor(global, functionCtor, intrinsics.proto(Proto.FUNCTION));
         intrinsics.linkFunctionKindConstructors(functionCtor);
         constructor(global, "Array", () -> ArrayBuiltins.create(invoker, eventLoop, ops, intrinsics),
-                intrinsics.arrayProto);
-        constructor(global, "String", () -> StringBuiltins.create(ops), intrinsics.stringProto);
+                intrinsics.proto(Proto.ARRAY));
+        constructor(global, "String", () -> StringBuiltins.create(ops), intrinsics.proto(Proto.STRING));
         final var parsers = new HashMap<String, JsValue>();
         final var number = constructor(global, "Number", () -> {
             final var ctor = NumberBuiltins.create(ops);
             parsers.put("parseInt", ctor.getProperty("parseInt"));
             parsers.put("parseFloat", ctor.getProperty("parseFloat"));
             return ctor;
-        }, intrinsics.numberProto);
-        constructor(global, "Boolean", GlobalScope::booleanFunction, intrinsics.booleanProto);
+        }, intrinsics.proto(Proto.NUMBER));
+        constructor(global, "Boolean", GlobalScope::booleanFunction, intrinsics.proto(Proto.BOOLEAN));
         namespace(global, "Math", () -> MathBuiltins.create(ops), intrinsics);
-        namespace(global, "JSON", () -> JsonBuiltins.create(ops, invoker, intrinsics.objectProto), intrinsics);
+        namespace(global, "JSON", () -> JsonBuiltins.create(ops, invoker, intrinsics.proto(Proto.OBJECT)), intrinsics);
         namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics), intrinsics);
         namespace(global, "console",
                 () -> consoleSink == null ? ConsoleBuiltins.create() : ConsoleBuiltins.create(consoleSink), intrinsics);
         constructor(global, "Promise", () -> PromiseBuiltins.create(eventLoop, invoker, intrinsics),
-                intrinsics.promiseProto);
+                intrinsics.proto(Proto.PROMISE));
         group(global, TimerBuiltins.NAMES, sink -> TimerBuiltins.install(sink, eventLoop, invoker));
-        constructor(global, "RegExp", () -> RegexBuiltins.create(ops), intrinsics.regexpProto);
-        final var iteratorCtor = IteratorBuiltins.create(ops, intrinsics.objectProto);
+        constructor(global, "RegExp", () -> RegexBuiltins.create(ops), intrinsics.proto(Proto.REGEXP));
+        final var iteratorCtor = IteratorBuiltins.create(ops, intrinsics.proto(Proto.OBJECT));
         final var asyncIteratorCtor = AsyncIteratorBuiltins.create(ops, eventLoop);
         global.declareBuiltin("Iterator", iteratorCtor);
         global.declareBuiltin("AsyncIterator", asyncIteratorCtor);
         intrinsics.linkIteratorPrototypes(iteratorCtor.getPrototype(), asyncIteratorCtor.getPrototype());
-        constructor(global, "Symbol", () -> SymbolBuiltins.create(ops), intrinsics.symbolProto);
-        constructor(global, "Map", () -> MapBuiltins.create(iterableToList, invoker, ops, false), intrinsics.mapProto);
+        constructor(global, "Symbol", () -> SymbolBuiltins.create(ops), intrinsics.proto(Proto.SYMBOL));
+        constructor(global, "Map", () -> MapBuiltins.create(iterableToList, invoker, ops, false),
+                intrinsics.proto(Proto.MAP));
         constructor(global, "WeakMap", () -> MapBuiltins.create(iterableToList, invoker, ops, true),
-                intrinsics.weakMapProto);
-        constructor(global, "Set", () -> SetBuiltins.create(ops, false), intrinsics.setProto);
-        constructor(global, "WeakSet", () -> SetBuiltins.create(ops, true), intrinsics.weakSetProto);
-        constructor(global, "Date", () -> DateBuiltins.create(ops), intrinsics.dateProto);
-        constructor(global, "Geo", () -> GeoBuiltins.create(ops), intrinsics.geoProto);
-        constructor(global, "Vector", () -> VectorBuiltins.create(ops), intrinsics.vectorProto);
-        constructor(global, "DbDateTime", () -> DbDateTimeBuiltins.create(ops), intrinsics.dbDateTimeProto);
-        constructor(global, "DbTime", () -> DbTimeBuiltins.create(ops), intrinsics.dbTimeProto);
+                intrinsics.proto(Proto.WEAK_MAP));
+        constructor(global, "Set", () -> SetBuiltins.create(ops, false), intrinsics.proto(Proto.SET));
+        constructor(global, "WeakSet", () -> SetBuiltins.create(ops, true), intrinsics.proto(Proto.WEAK_SET));
+        constructor(global, "Date", () -> DateBuiltins.create(ops), intrinsics.proto(Proto.DATE));
+        constructor(global, "Geo", () -> GeoBuiltins.create(ops), intrinsics.proto(Proto.GEO));
+        constructor(global, "Vector", () -> VectorBuiltins.create(ops), intrinsics.proto(Proto.VECTOR));
+        constructor(global, "DbDateTime", () -> DbDateTimeBuiltins.create(ops), intrinsics.proto(Proto.DB_DATE_TIME));
+        constructor(global, "DbTime", () -> DbTimeBuiltins.create(ops), intrinsics.proto(Proto.DB_TIME));
         final var temporal = group(global, TemporalBuiltins.NAMES,
                 sink -> TemporalBuiltins.install(sink, intrinsics, ops));
-        for (final var proto : List.of(intrinsics.temporalDurationProto, intrinsics.temporalPlainTimeProto,
-                intrinsics.temporalPlainDateProto, intrinsics.temporalInstantProto,
-                intrinsics.temporalPlainYearMonthProto, intrinsics.temporalPlainMonthDayProto,
-                intrinsics.temporalPlainDateTimeProto, intrinsics.temporalZonedDateTimeProto)) {
+        for (final var proto : List.of(intrinsics.proto(Proto.TEMPORAL_DURATION),
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_TIME), intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE),
+                intrinsics.proto(Proto.TEMPORAL_INSTANT), intrinsics.proto(Proto.TEMPORAL_PLAIN_YEAR_MONTH),
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_MONTH_DAY), intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE_TIME),
+                intrinsics.proto(Proto.TEMPORAL_ZONED_DATE_TIME))) {
             proto.deferSetup(_ -> temporal.get());
         }
         constructor(global, "DisposableStack",
-                () -> DisposableStackBuiltins.create(intrinsics.disposableStackProto, false, ops),
-                intrinsics.disposableStackProto);
+                () -> DisposableStackBuiltins.create(intrinsics.proto(Proto.DISPOSABLE_STACK), false, ops),
+                intrinsics.proto(Proto.DISPOSABLE_STACK));
         constructor(global, "AsyncDisposableStack",
-                () -> DisposableStackBuiltins.create(intrinsics.asyncDisposableStackProto, true, ops),
-                intrinsics.asyncDisposableStackProto);
+                () -> DisposableStackBuiltins.create(intrinsics.proto(Proto.ASYNC_DISPOSABLE_STACK), true, ops),
+                intrinsics.proto(Proto.ASYNC_DISPOSABLE_STACK));
         namespace(global, "Reflect", () -> ReflectBuiltins.create(ops), intrinsics);
         define(global, "Proxy", () -> {
             final var proxyCtor = ProxyBuiltins.create();
             proxyCtor.markConstructor();
             return proxyCtor;
         });
-        constructor(global, "ArrayBuffer", () -> ArrayBufferBuiltins.arrayBuffer(ops), intrinsics.arrayBufferProto);
-        constructor(global, "DataView", () -> DataViewBuiltins.dataView(ops), intrinsics.dataViewProto);
+        constructor(global, "ArrayBuffer", () -> ArrayBufferBuiltins.arrayBuffer(ops),
+                intrinsics.proto(Proto.ARRAY_BUFFER));
+        constructor(global, "DataView", () -> DataViewBuiltins.dataView(ops), intrinsics.proto(Proto.DATA_VIEW));
         installTypedArrays(global, invoker, iterableToList, ops, intrinsics);
-        constructor(global, BufferBuiltins.NAME, () -> BufferBuiltins.create(ops, intrinsics), intrinsics.bufferProto);
-        intrinsics.bufferProto.deferSetup(proto -> BufferBuiltins.installPrototype(proto, ops, intrinsics));
+        constructor(global, BufferBuiltins.NAME, () -> BufferBuiltins.create(ops, intrinsics),
+                intrinsics.proto(Proto.BUFFER));
+        intrinsics.proto(Proto.BUFFER).deferSetup(proto -> BufferBuiltins.installPrototype(proto, ops, intrinsics));
         constructor(global, "BigInt", () -> {
             final var bigInt = NumberBuiltins.bigIntFunction(ops);
             BigIntBuiltins.installStatics(bigInt, ops);
             return bigInt;
-        }, intrinsics.bigintProto);
+        }, intrinsics.proto(Proto.BIGINT));
         for (final var parser : List.of("parseInt", "parseFloat")) {
             define(global, parser, () -> {
                 number.get();
@@ -135,11 +139,11 @@ public final class GlobalScope {
             InterpreterOps ops, Intrinsics intrinsics) {
         final var typedArrayCtor = new LazyBuiltin(() -> {
             final var ctor = TypedArrayBuiltins.abstractTypedArray(invoker, iterableToList, ops);
-            ctor.setPrototype(intrinsics.typedArrayProto);
+            ctor.setPrototype(intrinsics.proto(Proto.TYPED_ARRAY));
             ctor.markConstructor();
             return ctor;
         });
-        intrinsics.typedArrayProto.deferSetup(proto -> {
+        intrinsics.proto(Proto.TYPED_ARRAY).deferSetup(proto -> {
             proto.defineValue("constructor", typedArrayCtor.get());
             proto.setFlags("constructor", JsObject.PropertyFlags.HIDDEN);
         });
@@ -239,7 +243,7 @@ public final class GlobalScope {
     private static void namespace(Environment global, String name, Supplier<JsObject> factory, Intrinsics intrinsics) {
         define(global, name, () -> {
             final var value = factory.get();
-            value.setProto(intrinsics.objectProto);
+            value.setProto(intrinsics.proto(Proto.OBJECT));
             return value;
         });
     }

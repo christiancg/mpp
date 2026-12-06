@@ -31,7 +31,7 @@ public record PrivateMemberEvaluator(Interpreter interp) {
                 return owner.getPrivateStaticField(privateName);
             }
         }
-        final var object = owner == null ? null : interp.classes.resolvePrivateStorage(target);
+        final var object = owner == null ? null : interp.getEvaluators().classes().resolvePrivateStorage(target);
         if (object != null) {
             if (object.hasPrivate(privateName)) {
                 return object.getPrivate(privateName);
@@ -68,7 +68,7 @@ public record PrivateMemberEvaluator(Interpreter interp) {
                 return;
             }
         }
-        final var object = owner == null ? null : interp.classes.resolvePrivateStorage(target);
+        final var object = owner == null ? null : interp.getEvaluators().classes().resolvePrivateStorage(target);
         if (object != null) {
             final var setter = owner.getPrivateInstanceSetter(privateName);
             final var readOnly = owner.getPrivateInstanceGetter(privateName) != null
@@ -117,7 +117,7 @@ public record PrivateMemberEvaluator(Interpreter interp) {
             return value;
         }
         final var value = JsOperators.binary(assignment.compoundKind(), current,
-                interp.eval(assignment.getValue(), env), interp.ops);
+                interp.eval(assignment.getValue(), env), interp.getOps());
         setPrivateMember(target, name, value, env);
         return value;
     }

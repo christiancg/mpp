@@ -8,6 +8,7 @@ import java.util.List;
 import org.ccg.mpp.ejson.internal.NumberFormatter;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.OrdinarySet;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.RegexBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -65,7 +66,7 @@ final class MemberWriter {
             return setObjectMember(object, key, value, receiver);
         }
         if (receiver != target) {
-            return OrdinarySet.set(interp.ops(), target, new JsString(key), value, receiver);
+            return OrdinarySet.set(interp.getOps(), target, new JsString(key), value, receiver);
         }
         return setMember(target, key, value);
     }
@@ -73,8 +74,8 @@ final class MemberWriter {
     boolean setObjectMember(JsObject object, String key, JsValue value, JsValue receiver) {
         if (!object.has(key) && "length".equals(key) && receiver == object
                 && object.getPrimitive() instanceof JsArray primitiveArray) {
-            final var newLength = requireLength(value, interp.ops());
-            primitiveArray.chargeDenseGrowth(interp.ops(), newLength);
+            final var newLength = requireLength(value, interp.getOps());
+            primitiveArray.chargeDenseGrowth(interp.getOps(), newLength);
             return primitiveArray.setLength(newLength);
         }
         if (!object.has(key) && object.getPrimitive() instanceof JsTypedArray primitiveTyped
@@ -108,7 +109,7 @@ final class MemberWriter {
                 }
             }
         }
-        if (receiver == object && object == interp.intrinsics().arrayProto) {
+        if (receiver == object && object == interp.getIntrinsics().proto(Proto.ARRAY)) {
             final var index = InterpreterUtils.arrayIndex(key);
             if (index != null) {
                 final var wrote = object.set(key, value);
@@ -149,13 +150,13 @@ final class MemberWriter {
     private void chargeIndexGrowth(JsArray array, String key) {
         final var index = canonicalArrayIndexWide(key);
         if (index != null) {
-            array.chargeDenseGrowth(interp.ops(), index + 1L);
+            array.chargeDenseGrowth(interp.getOps(), index + 1L);
         }
     }
 
     boolean setOnProxyReceiver(JsValue receiver, String key, JsValue value) {
         final var keyValue = new JsString(key);
-        final var existing = interp.ops().getOwnPropertyDescriptor(receiver, keyValue);
+        final var existing = interp.getOps().getOwnPropertyDescriptor(receiver, keyValue);
         if (!(existing instanceof JsUndefined)) {
             final var isAccessor = interp.hasMember(existing, new JsString("get"))
                     || interp.hasMember(existing, new JsString("set"));
@@ -166,14 +167,14 @@ final class MemberWriter {
             }
             final var valueOnly = new JsObject();
             valueOnly.set("value", value);
-            return interp.ops().defineProperty(receiver, keyValue, valueOnly);
+            return interp.getOps().defineProperty(receiver, keyValue, valueOnly);
         }
         final var fullDescriptor = new JsObject();
         fullDescriptor.set("value", value);
         fullDescriptor.set("writable", JsBoolean.TRUE);
         fullDescriptor.set("enumerable", JsBoolean.TRUE);
         fullDescriptor.set("configurable", JsBoolean.TRUE);
-        return interp.ops().defineProperty(receiver, keyValue, fullDescriptor);
+        return interp.getOps().defineProperty(receiver, keyValue, fullDescriptor);
     }
 
     public boolean setMember(JsValue target, String key, JsValue value) {
@@ -341,8 +342,8 @@ final class MemberWriter {
 
     boolean setArrayMember(JsArray array, String key, JsValue value) {
         if ("length".equals(key)) {
-            final var newLength = requireLength(value, interp.ops());
-            array.chargeDenseGrowth(interp.ops(), newLength);
+            final var newLength = requireLength(value, interp.getOps());
+            array.chargeDenseGrowth(interp.getOps(), newLength);
             return array.setLength(newLength);
         }
         if (array.hasPropAccessor(key)) {
@@ -370,7 +371,7 @@ final class MemberWriter {
             }
         }
         if (index != null) {
-            array.chargeDenseGrowth(interp.ops(), index + 1L);
+            array.chargeDenseGrowth(interp.getOps(), index + 1L);
             return array.set(index, value);
         }
         return wideIndex != null ? array.setWideIndex(wideIndex, value) : array.setProperty(key, value);

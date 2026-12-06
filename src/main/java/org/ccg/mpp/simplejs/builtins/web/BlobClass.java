@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsNumber;
@@ -21,8 +22,8 @@ final class BlobClass {
     }
 
     static NativeClass<BlobState> blob(WebApis web) {
-        final var blob = new NativeClass<>("Blob", 0, BlobState.class, web.getIntrinsics().objectProto, web.getOps(),
-                args -> new BlobState(parts(web, arg(args, 0)), type(web, arg(args, 1)), null, 0));
+        final var blob = new NativeClass<>("Blob", 0, BlobState.class, web.getIntrinsics().proto(Proto.OBJECT),
+                web.getOps(), args -> new BlobState(parts(web, arg(args, 0)), type(web, arg(args, 1)), null, 0));
         return blob.getter("size", state -> new JsNumber(state.bytes().length))
                 .getter("type", state -> new JsString(state.type()))
                 .method("slice", 0, (state, _, args) -> blob.instance(slice(web, state, args)))

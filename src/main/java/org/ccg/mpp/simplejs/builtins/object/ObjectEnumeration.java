@@ -15,6 +15,7 @@ import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Invoker;
 import org.ccg.mpp.simplejs.builtins.IterableToList;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
@@ -288,7 +289,7 @@ public final class ObjectEnumeration {
                     "Object.fromEntries requires that the first argument not be null or undefined");
         }
         final var result = new JsObject();
-        result.setProto(intrinsics.objectProto);
+        result.setProto(intrinsics.proto(Proto.OBJECT));
         final var zero = new JsString("0");
         final var one = new JsString("1");
         new Iteration(ops, source).forEach(entry -> {

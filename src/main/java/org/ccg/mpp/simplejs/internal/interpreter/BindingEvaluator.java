@@ -9,6 +9,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.staticK
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.ScriptAbortException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -341,14 +342,14 @@ public final class BindingEvaluator {
         for (final var member : pattern.getProperties()) {
             if (member instanceof RestElement rest) {
                 final var restObject = new JsObject();
-                restObject.setProto(interp.intrinsics().objectProto);
+                restObject.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
                 copyDataProperties(restObject, value, taken);
                 destructure(rest.getArgument(), restObject, env, leaf);
                 return;
             }
             final var property = (Property) member;
             final var keyValue = property.isComputed()
-                    ? JsCoercion.toPropertyKey(interp.eval(property.getKey(), env), interp.ops())
+                    ? JsCoercion.toPropertyKey(interp.eval(property.getKey(), env), interp.getOps())
                     : new JsString(staticKeyName(property.getKey()));
             taken.add(keyValue);
             final var target = prepareTarget(property.getValue(), env, leaf);
@@ -357,8 +358,8 @@ public final class BindingEvaluator {
     }
 
     private void copyDataProperties(JsObject target, JsValue source, List<JsValue> excludedNames) {
-        final var ops = interp.ops();
-        final var from = interp.intrinsics().toObject(source);
+        final var ops = interp.getOps();
+        final var from = interp.getIntrinsics().toObject(source);
         for (final var key : ops.ownKeys(from)) {
             if (isExcludedKey(excludedNames, key)) {
                 continue;
@@ -429,7 +430,7 @@ public final class BindingEvaluator {
                         return value -> interp.setPrivateMember(target, priv.getName(), value, env);
                     }
                     final var rawKey = interp.memberKeyValue(member, env);
-                    return value -> members.setMember(target, JsCoercion.toStr(rawKey, interp.ops()), value);
+                    return value -> members.setMember(target, JsCoercion.toStr(rawKey, interp.getOps()), value);
                 }
                 return value -> bind(leaf, value, env);
             }

@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.builtins.web;
 import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 
 import java.util.ArrayList;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -40,7 +41,7 @@ final class AbortClasses {
     }
 
     static NativeClass<ControllerState> controller(WebApis web) {
-        return new NativeClass<>("AbortController", 0, ControllerState.class, web.getIntrinsics().objectProto,
+        return new NativeClass<>("AbortController", 0, ControllerState.class, web.getIntrinsics().proto(Proto.OBJECT),
                 web.getOps(), _ -> {
                     final var signal = web.newSignal();
                     return new ControllerState(signal, NativeClass.stateOf(signal, AbortSignalState.class));

@@ -51,7 +51,7 @@ public final class Stepper {
 
     public void enterFunction(Environment activation) {
         if (suspensions == 0) {
-            interpreter.callStack.noteFrameEntered(activation);
+            interpreter.getCallStack().noteFrameEntered(activation);
         }
     }
 
@@ -64,7 +64,7 @@ public final class Stepper {
             return;
         }
         final var line = position.line();
-        final var newLine = interpreter.callStack.noteStatement(environment, line);
+        final var newLine = interpreter.getCallStack().noteStatement(environment, line);
         if (newLine && stepTargetReached()) {
             pause(StopReason.of(StopKind.STEP));
             return;
@@ -117,14 +117,14 @@ public final class Stepper {
         if (target.port().controller() == controller) {
             return false;
         }
-        if (interpreter.stepper == this) {
-            interpreter.stepper = null;
+        if (interpreter.getStepper() == this) {
+            interpreter.setStepper(null);
         }
         return true;
     }
 
     private void checkBreakpoint(int line, Environment environment) {
-        final var module = moduleName(interpreter.callStack.currentModule());
+        final var module = moduleName(interpreter.getCallStack().currentModule());
         if (module == null) {
             return;
         }
@@ -154,7 +154,7 @@ public final class Stepper {
     }
 
     private boolean stepTargetReached() {
-        final var callStack = interpreter.callStack;
+        final var callStack = interpreter.getCallStack();
         return switch (mode) {
             case STEP_INTO -> true;
             case STEP_OVER ->
@@ -177,7 +177,7 @@ public final class Stepper {
         final var pausedNanos = System.nanoTime() - started;
         interpreter.extendDeadline(pausedNanos);
         target.port().addPausedMillis(TimeUnit.NANOSECONDS.toMillis(pausedNanos));
-        if (interpreter.cancellation != null && interpreter.cancellation.isCancelled()) {
+        if (interpreter.getCancellation() != null && interpreter.getCancellation().isCancelled()) {
             throw new ScriptCancelledException("Script was cancelled");
         }
         resume(command);
@@ -185,11 +185,11 @@ public final class Stepper {
 
     private void resume(ResumeCommand command) {
         mode = command == null ? ResumeCommand.CONTINUE : command;
-        stepSegment = interpreter.callStack.currentSegment();
-        stepDepth = interpreter.callStack.depth();
+        stepSegment = interpreter.getCallStack().currentSegment();
+        stepDepth = interpreter.getCallStack().depth();
         if (mode == ResumeCommand.RELEASE) {
             target.port().detach(controller);
-            interpreter.stepper = null;
+            interpreter.setStepper(null);
         }
     }
 }

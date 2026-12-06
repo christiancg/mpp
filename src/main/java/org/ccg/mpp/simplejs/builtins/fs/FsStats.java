@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.builtins.fs;
 import java.util.function.IntPredicate;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.host.FileStat;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsBoolean;
@@ -33,8 +34,8 @@ public final class FsStats {
 
     FsStats(InterpreterOps ops, Intrinsics intrinsics) {
         this.ops = ops;
-        statsProto.setProto(intrinsics.objectProto);
-        direntProto.setProto(intrinsics.objectProto);
+        statsProto.setProto(intrinsics.proto(Proto.OBJECT));
+        direntProto.setProto(intrinsics.proto(Proto.OBJECT));
         install(statsProto, "isFile", mode -> (mode & TYPE_MASK) == FILE_TYPE);
         install(statsProto, "isDirectory", mode -> (mode & TYPE_MASK) == DIRECTORY_TYPE);
         install(direntProto, "isFile", mode -> (mode & TYPE_MASK) == FILE_TYPE);

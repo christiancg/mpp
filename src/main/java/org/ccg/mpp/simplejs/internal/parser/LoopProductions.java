@@ -93,11 +93,11 @@ abstract class LoopProductions extends ParserContext {
     }
 
     protected Statement parseLoopBody() {
-        iterationDepth++;
+        setIterationDepth(getIterationDepth() + 1);
         try {
             return parseNestedStatement();
         } finally {
-            iterationDepth--;
+            setIterationDepth(getIterationDepth() - 1);
         }
     }
 
@@ -165,7 +165,7 @@ abstract class LoopProductions extends ParserContext {
     }
 
     protected Statement parseForRest() {
-        final var closuresBefore = closureNodes;
+        final var closuresBefore = getClosureNodes();
         expectKeyword("for");
         final var isAwait = isKeyword("await");
         if (isAwait) {
@@ -244,10 +244,10 @@ abstract class LoopProductions extends ParserContext {
 
     protected Statement parseForInOf(JsNode left, boolean isAwait) {
         final var target = left instanceof ArrayExpression || left instanceof ObjectExpression
-                ? patterns.toAssignmentPattern((Expression) left)
+                ? getPatterns().toAssignmentPattern((Expression) left)
                 : left;
         final var isOf = "of".equals(((JsKeyword) current()).getValue());
-        patterns.validateForInOfTarget(target, isOf);
+        getPatterns().validateForInOfTarget(target, isOf);
         if (isAwait && !isOf) {
             throw error();
         }
@@ -278,6 +278,6 @@ abstract class LoopProductions extends ParserContext {
         }
         expectSeparator(')');
         final var body = parseLoopBody();
-        return new ForStatement(init, test, update, body, closureNodes > closuresBefore);
+        return new ForStatement(init, test, update, body, getClosureNodes() > closuresBefore);
     }
 }

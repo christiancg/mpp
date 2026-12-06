@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.isCallable;
 
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -72,13 +73,13 @@ final class SuperAccess {
         if (rawKey instanceof JsSymbol symbol) {
             return superProtoSymbolRead(start, symbol, receiver);
         }
-        return superProtoRead(start, JsCoercion.toStr(rawKey, interp.ops()), receiver);
+        return superProtoRead(start, JsCoercion.toStr(rawKey, interp.getOps()), receiver);
     }
 
     String keyDisplay(JsValue rawKey) {
         return rawKey instanceof JsSymbol symbol
                 ? "Symbol(" + (symbol.getDescription() == null ? "" : symbol.getDescription()) + ")"
-                : JsCoercion.toStr(rawKey, interp.ops());
+                : JsCoercion.toStr(rawKey, interp.getOps());
     }
 
     JsValue superProtoSymbolRead(JsValue start, JsSymbol symbol, JsValue receiver) {
@@ -96,7 +97,7 @@ final class SuperAccess {
             }
             final var next = link.getProto();
             if (next == null && !synthesised && !(link instanceof JsObject)) {
-                link = interp.intrinsics().protoFor(link);
+                link = interp.getIntrinsics().protoFor(link);
                 synthesised = true;
                 continue;
             }
@@ -113,14 +114,14 @@ final class SuperAccess {
             if (base == null) {
                 throw new TypeErrorException("Cannot set properties of null (setting '" + key + "')");
             }
-            if (!interp.members().setMember(base, key, value, thisArg)) {
+            if (!interp.getEvaluators().members().setMember(base, key, value, thisArg)) {
                 throw new TypeErrorException("Cannot assign to read only property 'super." + key + "'");
             }
             return;
         }
         final var start = superProtoStart(env, true);
-        final var target = start == null ? interp.intrinsics().objectProto : start;
-        if (!interp.members().setMember(target, key, value, thisArg)) {
+        final var target = start == null ? interp.getIntrinsics().proto(Proto.OBJECT) : start;
+        if (!interp.getEvaluators().members().setMember(target, key, value, thisArg)) {
             throw new TypeErrorException("Cannot assign to read only property 'super." + key + "'");
         }
     }
@@ -131,11 +132,11 @@ final class SuperAccess {
             final var rawKey = interp.memberKeyValue(member, env);
             final var base = cls.getProto();
             final var value = interp.eval(valueExpr, env);
-            final var key = JsCoercion.toStr(rawKey, interp.ops());
+            final var key = JsCoercion.toStr(rawKey, interp.getOps());
             if (base == null) {
                 throw new TypeErrorException("Cannot set properties of null (setting '" + key + "')");
             }
-            if (!interp.members().setMember(base, key, value, thisArg)) {
+            if (!interp.getEvaluators().members().setMember(base, key, value, thisArg)) {
                 throw new TypeErrorException("Cannot assign to read only property 'super." + key + "'");
             }
             return value;
@@ -143,9 +144,9 @@ final class SuperAccess {
         final var start = superProtoStart(env, false);
         final var rawKey = interp.memberKeyValue(member, env);
         final var value = interp.eval(valueExpr, env);
-        final var key = JsCoercion.toStr(rawKey, interp.ops());
-        final var target = start == null ? interp.intrinsics().objectProto : start;
-        if (!interp.members().setMember(target, key, value, thisArg)) {
+        final var key = JsCoercion.toStr(rawKey, interp.getOps());
+        final var target = start == null ? interp.getIntrinsics().proto(Proto.OBJECT) : start;
+        if (!interp.getEvaluators().members().setMember(target, key, value, thisArg)) {
             throw new TypeErrorException("Cannot assign to read only property 'super." + key + "'");
         }
         return value;
@@ -162,7 +163,7 @@ final class SuperAccess {
         if (start == null) {
             throw new TypeErrorException("Cannot read properties of null (reading '" + key + "')");
         }
-        final var found = interp.members().chainMember(start, key, thisArg);
+        final var found = interp.getEvaluators().members().chainMember(start, key, thisArg);
         return found == null ? JsUndefined.getInstance() : found;
     }
 
@@ -180,7 +181,7 @@ final class SuperAccess {
                 return null;
             }
             final var proto = object.getProto();
-            return proto == null ? interp.intrinsics().objectProto : proto;
+            return proto == null ? interp.getIntrinsics().proto(Proto.OBJECT) : proto;
         }
         if (home instanceof JsClass cls) {
             if (cls.hasNullHeritage()) {
@@ -190,7 +191,7 @@ final class SuperAccess {
                 return null;
             }
             final var start = cls.getPrototype().getProto();
-            return start == null ? interp.intrinsics().objectProto : start;
+            return start == null ? interp.getIntrinsics().proto(Proto.OBJECT) : start;
         }
         throw new SyntaxErrorException("'super' keyword unexpected here: ");
     }

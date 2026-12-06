@@ -9,6 +9,7 @@ import java.util.List;
 import org.ccg.mpp.simplejs.builtins.AsyncIteratorBuiltins;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.IteratorBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.values.JsArguments;
@@ -100,7 +101,7 @@ public final class MemberEvaluator {
     public JsValue getSymbolMember(JsValue target, JsSymbol symbol) {
         return switch (target) {
             case JsArguments ignored when symbol == JsSymbol.ITERATOR ->
-                interp.intrinsics().arrayProto.getSymbol(symbol);
+                interp.getIntrinsics().proto(Proto.ARRAY).getSymbol(symbol);
             case JsObject object -> objectSymbolMember(object, symbol);
             case JsClass cls -> classSymbolMember(cls, symbol);
             default -> intrinsicSymbolMember(target, symbol);
@@ -136,7 +137,7 @@ public final class MemberEvaluator {
                     ? nativeFunction.getOwnProto()
                     : link.getProto();
             if (next == null && !synthesised && !(link instanceof JsObject)) {
-                link = interp.intrinsics().protoFor(link);
+                link = interp.getIntrinsics().protoFor(link);
                 synthesised = true;
                 return;
             }
@@ -347,16 +348,16 @@ public final class MemberEvaluator {
                 return inherited;
             }
             if (!object.isProtoExplicitlyNull()) {
-                final var intrinsic = orUndefined(chainMember(interp.intrinsics().protoFor(object), key, object));
+                final var intrinsic = orUndefined(chainMember(interp.getIntrinsics().protoFor(object), key, object));
                 if (!(intrinsic instanceof JsUndefined)) {
                     return intrinsic;
                 }
             }
             if (AsyncIteratorBuiltins.isHelperName(key) && isAsyncIteratorLike(object)) {
-                return AsyncIteratorBuiltins.helper(interp.ops(), eventLoop, key);
+                return AsyncIteratorBuiltins.helper(interp.getOps(), eventLoop, key);
             }
             if (IteratorBuiltins.isHelperName(key) && isIteratorLike(object)) {
-                return IteratorBuiltins.helper(interp.ops(), key, interp.intrinsics().objectProto);
+                return IteratorBuiltins.helper(interp.getOps(), key, interp.getIntrinsics().proto(Proto.OBJECT));
             }
             if (object.getPrimitive() != null) {
                 return getMember(object.getPrimitive(), key);
@@ -374,7 +375,7 @@ public final class MemberEvaluator {
         if (own != null) {
             return own;
         }
-        return orUndefined(chainMember(interp.intrinsics().objectProto, key, global));
+        return orUndefined(chainMember(interp.getIntrinsics().proto(Proto.OBJECT), key, global));
     }
 
     private JsValue getArgumentsMember(JsArguments arguments, String key) {
@@ -418,7 +419,7 @@ public final class MemberEvaluator {
 
     public JsValue protoChainStart(JsValue target) {
         final var proto = target.getProto();
-        return proto == null ? interp.intrinsics().protoFor(target) : proto;
+        return proto == null ? interp.getIntrinsics().protoFor(target) : proto;
     }
 
     private boolean isIteratorLike(JsObject object) {

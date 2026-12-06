@@ -20,6 +20,7 @@ import org.ccg.mpp.simplejs.builtins.FunctionProtoBuiltins;
 import org.ccg.mpp.simplejs.builtins.GeneratorBuiltins;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.RegexBuiltins;
 import org.ccg.mpp.simplejs.builtins.SymbolBuiltins;
 import org.ccg.mpp.simplejs.builtins.TemporalPlainTimeBuiltins;
@@ -45,22 +46,22 @@ import org.ccg.mpp.simplejs.values.JsValue;
 
 public record IntrinsicsInstallers(Intrinsics intrinsics) {
     public void installToStringTags() {
-        deferTag(intrinsics.iteratorProto, "Generator");
-        deferTag(intrinsics.mapProto, "Map");
-        deferTag(intrinsics.weakMapProto, "WeakMap");
-        deferTag(intrinsics.setProto, "Set");
-        deferTag(intrinsics.weakSetProto, "WeakSet");
-        deferTag(intrinsics.bigintProto, "BigInt");
-        deferTag(intrinsics.arrayBufferProto, "ArrayBuffer");
-        deferTag(intrinsics.dataViewProto, "DataView");
-        deferTag(intrinsics.disposableStackProto, "DisposableStack");
-        deferTag(intrinsics.asyncDisposableStackProto, "AsyncDisposableStack");
-        deferTag(intrinsics.temporalDurationProto, "Temporal.Duration");
-        deferTag(intrinsics.temporalPlainDateProto, "Temporal.PlainDate");
-        deferTag(intrinsics.temporalInstantProto, "Temporal.Instant");
-        deferTag(intrinsics.temporalPlainDateTimeProto, "Temporal.PlainDateTime");
-        deferTag(intrinsics.temporalZonedDateTimeProto, "Temporal.ZonedDateTime");
-        intrinsics.typedArrayProto.deferSetup(proto -> {
+        deferTag(intrinsics.proto(Proto.ITERATOR), "Generator");
+        deferTag(intrinsics.proto(Proto.MAP), "Map");
+        deferTag(intrinsics.proto(Proto.WEAK_MAP), "WeakMap");
+        deferTag(intrinsics.proto(Proto.SET), "Set");
+        deferTag(intrinsics.proto(Proto.WEAK_SET), "WeakSet");
+        deferTag(intrinsics.proto(Proto.BIGINT), "BigInt");
+        deferTag(intrinsics.proto(Proto.ARRAY_BUFFER), "ArrayBuffer");
+        deferTag(intrinsics.proto(Proto.DATA_VIEW), "DataView");
+        deferTag(intrinsics.proto(Proto.DISPOSABLE_STACK), "DisposableStack");
+        deferTag(intrinsics.proto(Proto.ASYNC_DISPOSABLE_STACK), "AsyncDisposableStack");
+        deferTag(intrinsics.proto(Proto.TEMPORAL_DURATION), "Temporal.Duration");
+        deferTag(intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE), "Temporal.PlainDate");
+        deferTag(intrinsics.proto(Proto.TEMPORAL_INSTANT), "Temporal.Instant");
+        deferTag(intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE_TIME), "Temporal.PlainDateTime");
+        deferTag(intrinsics.proto(Proto.TEMPORAL_ZONED_DATE_TIME), "Temporal.ZonedDateTime");
+        intrinsics.proto(Proto.TYPED_ARRAY).deferSetup(proto -> {
             final var getter = new JsNativeFunction("get [Symbol.toStringTag]", (thisArg, _) -> typedArrayTag(thisArg));
             getter.setLength(0);
             proto.defineSymbolAccessor(JsSymbol.TO_STRING_TAG, getter, null);
@@ -78,7 +79,7 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
     }
 
     public void installArrayUnscopables() {
-        intrinsics.arrayProto.deferSetup(proto -> {
+        intrinsics.proto(Proto.ARRAY).deferSetup(proto -> {
             final var unscopables = new JsObject();
             unscopables.setProto(null);
             for (final var name : UNSCOPABLE_ARRAY_METHODS) {
@@ -90,26 +91,26 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
     }
 
     public void installIteratorSymbols() {
-        intrinsics.arrayProto.deferSetup(proto -> {
+        intrinsics.proto(Proto.ARRAY).deferSetup(proto -> {
             defineSymbol(proto, JsSymbol.ITERATOR, proto.get("values"));
             intrinsics.rememberDefaultArrayIterator(proto.getSymbol(JsSymbol.ITERATOR));
         });
-        intrinsics.mapProto.deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR, proto.get("entries")));
-        intrinsics.setProto.deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR, proto.get("values")));
-        intrinsics.stringProto.deferSetup(proto -> {
-            defineSymbol(proto, JsSymbol.ITERATOR,
-                    new JsNativeFunction("[Symbol.iterator]", (thisArg,
-                            _) -> JsIterators.linkPrototype(JsIterators.of(InterpreterUtils.stringCodePoints(JsCoercion
-                                    .toStr(intrinsics.requireStringValue(thisArg, "[Symbol.iterator]"), intrinsics.ops))
-                                    .iterator()), intrinsics.stringIteratorProto)));
+        intrinsics.proto(Proto.MAP).deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR, proto.get("entries")));
+        intrinsics.proto(Proto.SET).deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR, proto.get("values")));
+        intrinsics.proto(Proto.STRING).deferSetup(proto -> {
+            defineSymbol(proto, JsSymbol.ITERATOR, new JsNativeFunction("[Symbol.iterator]",
+                    (thisArg, _) -> JsIterators.linkPrototype(JsIterators.of(InterpreterUtils
+                            .stringCodePoints(JsCoercion.toStr(
+                                    intrinsics.requireStringValue(thisArg, "[Symbol.iterator]"), intrinsics.getOps()))
+                            .iterator()), intrinsics.proto(Proto.STRING_ITERATOR))));
             intrinsics.rememberDefaultStringIterator(proto.getSymbol(JsSymbol.ITERATOR));
         });
-        intrinsics.iteratorProto.deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR,
+        intrinsics.proto(Proto.ITERATOR).deferSetup(proto -> defineSymbol(proto, JsSymbol.ITERATOR,
                 new JsNativeFunction("[Symbol.iterator]", (thisArg, _) -> thisArg)));
-        intrinsics.asyncIteratorProto.deferSetup(proto -> defineSymbol(proto, JsSymbol.ASYNC_ITERATOR,
+        intrinsics.proto(Proto.ASYNC_ITERATOR).deferSetup(proto -> defineSymbol(proto, JsSymbol.ASYNC_ITERATOR,
                 new JsNativeFunction("[Symbol.asyncIterator]", (thisArg, _) -> thisArg)));
-        deferTag(intrinsics.promiseProto, "Promise");
-        deferTag(intrinsics.asyncIteratorProto, "AsyncGenerator");
+        deferTag(intrinsics.proto(Proto.PROMISE), "Promise");
+        deferTag(intrinsics.proto(Proto.ASYNC_ITERATOR), "AsyncGenerator");
     }
 
     public void installSymbolAccessors(JsObject proto) {
@@ -130,7 +131,7 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
     public void installFunctionHasInstance(JsObject proto) {
         final var hasInstance = new JsNativeFunction("[Symbol.hasInstance]",
                 (thisArg, args) -> FunctionProtoBuiltins.ordinaryHasInstance(thisArg,
-                        args.isEmpty() ? JsUndefined.getInstance() : args.getFirst(), intrinsics.ops));
+                        args.isEmpty() ? JsUndefined.getInstance() : args.getFirst(), intrinsics.getOps()));
         hasInstance.setLength(1);
         proto.setSymbol(JsSymbol.HAS_INSTANCE, hasInstance);
         proto.setSymbolFlags(JsSymbol.HAS_INSTANCE, new PropertyFlags(false, false, false));
@@ -164,8 +165,8 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
 
     public void installRegExpAccessors(JsObject proto) {
         for (final var name : RegexBuiltins.PROTO_ACCESSORS) {
-            final var getter = new JsNativeFunction("get " + name,
-                    (thisArg, _) -> RegexBuiltins.protoAccessor(regExpReceiver(thisArg), name, proto, intrinsics.ops));
+            final var getter = new JsNativeFunction("get " + name, (thisArg, _) -> RegexBuiltins
+                    .protoAccessor(regExpReceiver(thisArg), name, proto, intrinsics.getOps()));
             proto.defineAccessor(name, getter, null);
             proto.setFlags(name, HIDDEN);
         }
@@ -181,25 +182,26 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
 
     public void installRegExpSymbolMethods(JsObject proto) {
         final var match = new JsNativeFunction("[Symbol.match]",
-                (thisArg, args) -> RegexSymbolMethods.symbolMatch(thisArg, argStr(args), intrinsics.ops));
+                (thisArg, args) -> RegexSymbolMethods.symbolMatch(thisArg, argStr(args), intrinsics.getOps()));
         match.setLength(1);
         proto.setSymbol(JsSymbol.MATCH, match);
         final var search = new JsNativeFunction("[Symbol.search]",
-                (thisArg, args) -> RegexSymbolMethods.symbolSearch(thisArg, argStr(args), intrinsics.ops));
+                (thisArg, args) -> RegexSymbolMethods.symbolSearch(thisArg, argStr(args), intrinsics.getOps()));
         search.setLength(1);
         proto.setSymbol(JsSymbol.SEARCH, search);
         final var replace = new JsNativeFunction("[Symbol.replace]",
                 (thisArg, args) -> RegexSymbolMethods.symbolReplace(thisArg, argStr(args),
-                        args.size() > 1 ? args.get(1) : JsUndefined.getInstance(), intrinsics.ops, intrinsics.invoker));
+                        args.size() > 1 ? args.get(1) : JsUndefined.getInstance(), intrinsics.getOps(),
+                        intrinsics.getInvoker()));
         replace.setLength(2);
         proto.setSymbol(JsSymbol.REPLACE, replace);
         final var split = new JsNativeFunction("[Symbol.split]",
                 (thisArg, args) -> RegexSymbolMethods.symbolSplit(thisArg, argStr(args),
-                        args.size() > 1 ? args.get(1) : JsUndefined.getInstance(), proto, intrinsics.ops));
+                        args.size() > 1 ? args.get(1) : JsUndefined.getInstance(), proto, intrinsics.getOps()));
         split.setLength(2);
         proto.setSymbol(JsSymbol.SPLIT, split);
         final var matchAll = new JsNativeFunction("[Symbol.matchAll]", (thisArg, args) -> symbolMatchAll(thisArg,
-                argStr(args), intrinsics.regexpStringIteratorProto, proto, intrinsics.ops));
+                argStr(args), intrinsics.proto(Proto.REGEXP_STRING_ITERATOR), proto, intrinsics.getOps()));
         matchAll.setLength(1);
         proto.setSymbol(JsSymbol.MATCH_ALL, matchAll);
         for (final var symbol : List.of(JsSymbol.MATCH, JsSymbol.SEARCH, JsSymbol.REPLACE, JsSymbol.SPLIT,
@@ -209,7 +211,7 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
     }
 
     public String argStr(List<JsValue> args) {
-        return !args.isEmpty() ? JsCoercion.toStr(args.getFirst(), intrinsics.ops) : "undefined";
+        return !args.isEmpty() ? JsCoercion.toStr(args.getFirst(), intrinsics.getOps()) : "undefined";
     }
 
     public JsValue asyncGeneratorMethod(JsValue receiver, String name, GeneratorBuiltins.AsyncDriver driver,
@@ -224,8 +226,8 @@ public record IntrinsicsInstallers(Intrinsics intrinsics) {
     public JsValue disposeAsyncMethod(JsValue receiver, String name, EventLoop eventLoop) {
         try {
             final var stack = requireStack(receiver, name);
-            final var method = DisposableStackBuiltins.getMethod(stack, name, intrinsics, intrinsics.invoker, eventLoop,
-                    true);
+            final var method = DisposableStackBuiltins.getMethod(stack, name, intrinsics, intrinsics.getInvoker(),
+                    eventLoop, true);
             if (method != null) {
                 return method;
             }

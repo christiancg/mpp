@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.object.ObjectDescriptors;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -180,7 +181,7 @@ public class ObjectCreateAndSetPrototypeBuiltinsTest {
     public void trySetPrototypeOfRejectsAnyChangeToTheImmutableObjectPrototype() {
         final var intrinsics = new Intrinsics((fn, thisArg, args) -> ((JsNativeFunction) fn).invoke(thisArg, args),
                 null, new EventLoop(), (_, _, _) -> JsUndefined.getInstance());
-        final var objectProto = intrinsics.objectProto;
+        final var objectProto = intrinsics.proto(Proto.OBJECT);
 
         final var anotherProto = new JsObject();
         assertFalse(ObjectDescriptors.trySetPrototypeOf(objectProto, new JsObject(), intrinsics));

@@ -6,6 +6,7 @@ import org.ccg.mpp.simplejs.builtins.BuiltinLengths;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Intrinsics.MethodResolver;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
@@ -20,12 +21,12 @@ public record IntrinsicsCoercion(Intrinsics intrinsics) {
             throw IntrinsicsBrands.incompatible("Array.prototype." + name, thisArg);
         }
         final var receiver = toObject(thisArg);
-        final var resolved = ArrayBuiltins.getMethod(receiver, name, intrinsics.invoker, intrinsics.ops);
+        final var resolved = ArrayBuiltins.getMethod(receiver, name, intrinsics.getInvoker(), intrinsics.getOps());
         if (resolved == null) {
             throw IntrinsicsBrands.incompatible("Array.prototype." + name, thisArg);
         }
-        return JsIterators.linkPrototype(intrinsics.invoker.call(resolved, receiver, args),
-                intrinsics.prototypes.builtinIteratorProto("Array.prototype", name));
+        return JsIterators.linkPrototype(intrinsics.getInvoker().call(resolved, receiver, args),
+                intrinsics.getPrototypes().builtinIteratorProto("Array.prototype", name));
     }
 
     public JsValue toObject(JsValue value) {
@@ -47,7 +48,7 @@ public record IntrinsicsCoercion(Intrinsics intrinsics) {
 
     public JsObject prototypeOf(List<String> names, String label, MethodResolver resolver) {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.objectProto);
+        proto.setProto(intrinsics.proto(Proto.OBJECT));
         proto.deferSetup(target -> installMethods(target, names, label, resolver));
         return proto;
     }
@@ -69,8 +70,8 @@ public record IntrinsicsCoercion(Intrinsics intrinsics) {
             if (method == null) {
                 throw IntrinsicsBrands.incompatible(label + "." + name, thisArg);
             }
-            return JsIterators.linkPrototype(intrinsics.invoker.call(method, thisArg, args),
-                    intrinsics.prototypes.builtinIteratorProto(label, name));
+            return JsIterators.linkPrototype(intrinsics.getInvoker().call(method, thisArg, args),
+                    intrinsics.getPrototypes().builtinIteratorProto(label, name));
         });
         wrapped.setLength(length);
         return wrapped;

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -22,8 +23,8 @@ final class HeadersClass {
     }
 
     static NativeClass<HeadersState> create(WebApis web) {
-        return new NativeClass<>("Headers", 0, HeadersState.class, web.getIntrinsics().objectProto, web.getOps(),
-                args -> from(web, arg(args, 0))).method("append", 2, (headers, _, args) -> {
+        return new NativeClass<>("Headers", 0, HeadersState.class, web.getIntrinsics().proto(Proto.OBJECT),
+                web.getOps(), args -> from(web, arg(args, 0))).method("append", 2, (headers, _, args) -> {
                     headers.append(text(web, args, 0), text(web, args, 1));
                     return JsUndefined.getInstance();
                 }).method("delete", 1, (headers, _, args) -> {

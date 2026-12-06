@@ -4,6 +4,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.Interpreter;
@@ -39,8 +40,8 @@ public record ConstructEvaluator(Interpreter interp) {
             throw new TypeErrorException(JsCoercion.describe(callee) + " is not a constructor");
         }
         return switch (callee) {
-            case JsProxy proxy -> interp.proxies.construct(proxy, args, newTarget);
-            case JsClass cls -> interp.classes.construct(cls, args, newTarget);
+            case JsProxy proxy -> interp.getProxies().construct(proxy, args, newTarget);
+            case JsClass cls -> interp.getEvaluators().classes().construct(cls, args, newTarget);
             case JsNativeFunction nativeFunction when nativeFunction.isBound() ->
                 constructValue(nativeFunction.getBoundTarget(), boundArgs(nativeFunction, args),
                         newTarget == callee ? nativeFunction.getBoundTarget() : newTarget);
@@ -52,7 +53,7 @@ public record ConstructEvaluator(Interpreter interp) {
 
     public JsValue constructNative(JsNativeFunction nativeFunction, List<JsValue> args, JsValue newTarget) {
         final var proto = nativeFunction.getPrototype();
-        if (proto == interp.intrinsics.objectProto) {
+        if (proto == interp.getIntrinsics().proto(Proto.OBJECT)) {
             if (newTarget != nativeFunction) {
                 final var created = new JsObject();
                 created.setProto(protoFromNewTarget(newTarget, proto));
@@ -64,14 +65,15 @@ public record ConstructEvaluator(Interpreter interp) {
                 created.setProto(proto);
                 return created;
             }
-            return interp.intrinsics.toObject(argument);
+            return interp.getIntrinsics().toObject(argument);
         }
-        if (proto == interp.intrinsics.stringProto || proto == interp.intrinsics.numberProto
-                || proto == interp.intrinsics.booleanProto) {
-            if (proto == interp.intrinsics.stringProto && !args.isEmpty() && args.getFirst() instanceof JsSymbol) {
+        if (proto == interp.getIntrinsics().proto(Proto.STRING) || proto == interp.getIntrinsics().proto(Proto.NUMBER)
+                || proto == interp.getIntrinsics().proto(Proto.BOOLEAN)) {
+            if (proto == interp.getIntrinsics().proto(Proto.STRING) && !args.isEmpty()
+                    && args.getFirst() instanceof JsSymbol) {
                 throw new TypeErrorException("Cannot convert a Symbol value to a string");
             }
-            return interp.intrinsics.wrapPrimitive(nativeFunction.invoke(JsUndefined.getInstance(), args),
+            return interp.getIntrinsics().wrapPrimitive(nativeFunction.invoke(JsUndefined.getInstance(), args),
                     protoFromNewTarget(newTarget, proto));
         }
         return nativeFunction.invoke(JsUndefined.getInstance(), args, newTarget);
@@ -99,7 +101,7 @@ public record ConstructEvaluator(Interpreter interp) {
 
     public JsValue constructFunction(JsFunction function, List<JsValue> args, JsValue newTarget) {
         final var instance = new JsObject();
-        instance.setProto(protoFromNewTarget(newTarget, interp.intrinsics.objectProto));
+        instance.setProto(protoFromNewTarget(newTarget, interp.getIntrinsics().proto(Proto.OBJECT)));
         final var result = interp.callFunction(function, instance, args, newTarget);
         return isObjectLike(result) ? result : instance;
     }

@@ -4,6 +4,7 @@ import java.util.List;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
@@ -101,7 +102,7 @@ public final class BufferBuiltins {
 
     static JsTypedArray view(JsArrayBuffer buffer, int offset, int length, InterpreterOps ops, Intrinsics intrinsics) {
         final var view = new JsTypedArray(JsTypedArray.Kind.UINT8, buffer, offset, length).withOps(ops);
-        view.setProto(intrinsics.bufferProto);
+        view.setProto(intrinsics.proto(Proto.BUFFER));
         return view;
     }
 

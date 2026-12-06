@@ -17,24 +17,24 @@ final class JsArrayLength {
     }
 
     long length() {
-        return jsArray.length;
+        return jsArray.getLength();
     }
 
     boolean setLength(long newLength) {
-        if (jsArray.frozen || (jsArray.sealed && newLength != jsArray.length)) {
+        if (jsArray.hasFrozenFlag() || (jsArray.hasSealedFlag() && newLength != jsArray.getLength())) {
             return false;
         }
-        if (!jsArray.table.isExtensible() && newLength > jsArray.length) {
+        if (!jsArray.getTable().isExtensible() && newLength > jsArray.getLength()) {
             return false;
         }
-        if (!jsArray.lengthFlags.writable()) {
+        if (!jsArray.getLengthFlags().writable()) {
             return false;
         }
         return truncateTo(newLength);
     }
 
     boolean truncateTo(long newLength) {
-        if (newLength < jsArray.length) {
+        if (newLength < jsArray.getLength()) {
             if (!removeWideTailDown(newLength)) {
                 return false;
             }
@@ -45,16 +45,16 @@ final class JsArrayLength {
                 return false;
             }
         }
-        jsArray.length = newLength;
-        if (jsArray.length <= JsArray.MAX_DENSE_LENGTH) {
-            padTo((int) jsArray.length);
+        jsArray.storeLength(newLength);
+        if (jsArray.getLength() <= JsArray.MAX_DENSE_LENGTH) {
+            padTo((int) jsArray.getLength());
         }
         return true;
     }
 
     boolean removeWideTailDown(long newLength) {
         final var wideKeys = new ArrayList<Long>();
-        for (final var key : jsArray.table.keys()) {
+        for (final var key : jsArray.getTable().keys()) {
             final var wide = InterpreterUtils.canonicalArrayIndexWide(key);
             if (wide != null && wide > Integer.MAX_VALUE) {
                 wideKeys.add(wide);
@@ -70,7 +70,7 @@ final class JsArrayLength {
             }
             final var name = Long.toString(wideKey);
             if (!jsArray.getPropFlags(name).configurable()) {
-                jsArray.length = wideKey + 1L;
+                jsArray.storeLength(wideKey + 1L);
                 return false;
             }
             jsArray.deleteProperty(name);
@@ -79,46 +79,46 @@ final class JsArrayLength {
     }
 
     boolean removeSparseTailDown(long newLength) {
-        if (jsArray.sparseValues == null || jsArray.sparseValues.isEmpty()) {
+        if (jsArray.getSparseValues() == null || jsArray.getSparseValues().isEmpty()) {
             return true;
         }
-        final var keys = new ArrayList<>(jsArray.sparseValues.keySet());
+        final var keys = new ArrayList<>(jsArray.getSparseValues().keySet());
         keys.sort(Collections.reverseOrder());
         for (final var key : keys) {
             if (key < newLength) {
                 continue;
             }
             if (!jsArray.getIndexFlags(key).configurable()) {
-                jsArray.length = key + 1L;
+                jsArray.storeLength(key + 1L);
                 return false;
             }
-            jsArray.sparseValues.remove(key);
+            jsArray.getSparseValues().remove(key);
             jsArray.clearIndexAccessor(key);
-            if (jsArray.indexFlags != null) {
-                jsArray.indexFlags.remove(key);
+            if (jsArray.getIndexFlags() != null) {
+                jsArray.getIndexFlags().remove(key);
             }
         }
         return true;
     }
 
     boolean removeDenseTailDown(long newLength) {
-        while (jsArray.elements.size() > newLength) {
-            final var last = jsArray.elements.size() - 1;
+        while (jsArray.denseElements().size() > newLength) {
+            final var last = jsArray.denseElements().size() - 1;
             if (jsArray.ownsIndex(last) && !jsArray.getIndexFlags(last).configurable()) {
-                jsArray.length = jsArray.elements.size();
+                jsArray.storeLength(jsArray.denseElements().size());
                 return false;
             }
             jsArray.clearIndexAccessor(last);
-            if (jsArray.indexFlags != null) {
-                jsArray.indexFlags.remove(last);
+            if (jsArray.getIndexFlags() != null) {
+                jsArray.getIndexFlags().remove(last);
             }
-            jsArray.elements.removeLast();
+            jsArray.denseElements().removeLast();
         }
         return true;
     }
 
     void setLengthWritable(boolean writable) {
-        jsArray.lengthFlags = new JsObject.PropertyFlags(writable, jsArray.lengthFlags.enumerable(), false);
+        jsArray.setLengthFlags(new JsObject.PropertyFlags(writable, jsArray.getLengthFlags().enumerable(), false));
     }
 
     boolean defineLength(long newLength) {
@@ -130,30 +130,30 @@ final class JsArrayLength {
     }
 
     void padTo(int denseLength) {
-        while (jsArray.elements.size() < denseLength) {
-            jsArray.elements.add(JsArray.HOLE);
+        while (jsArray.denseElements().size() < denseLength) {
+            jsArray.denseElements().add(JsArray.HOLE);
         }
     }
 
     void defineLengthFrom(String key, PropertyDescriptor descriptor, InterpreterOps ops) {
         final var newLength = descriptor.value() == null ? null : requireArrayLength(descriptor.value(), ops);
-        if (!jsArray.lengthFlags.configurable() && Boolean.TRUE.equals(descriptor.configurable())) {
+        if (!jsArray.getLengthFlags().configurable() && Boolean.TRUE.equals(descriptor.configurable())) {
             throw OrdinaryProperties.redefineError(key);
         }
-        if (!jsArray.lengthFlags.configurable() && descriptor.enumerable() != null
-                && descriptor.enumerable() != jsArray.lengthFlags.enumerable()) {
+        if (!jsArray.getLengthFlags().configurable() && descriptor.enumerable() != null
+                && descriptor.enumerable() != jsArray.getLengthFlags().enumerable()) {
             throw OrdinaryProperties.redefineError(key);
         }
-        final var writable = descriptor.writableOr(jsArray.lengthFlags.writable());
+        final var writable = descriptor.writableOr(jsArray.getLengthFlags().writable());
         if (newLength == null) {
-            if (!jsArray.lengthFlags.writable() && writable) {
+            if (!jsArray.getLengthFlags().writable() && writable) {
                 throw OrdinaryProperties.redefineError(key);
             }
             setLengthWritable(writable);
             return;
         }
-        if (!jsArray.lengthFlags.writable()
-                && (Boolean.TRUE.equals(descriptor.writable()) || newLength != jsArray.length)) {
+        if (!jsArray.getLengthFlags().writable()
+                && (Boolean.TRUE.equals(descriptor.writable()) || newLength != jsArray.getLength())) {
             throw OrdinaryProperties.redefineError(key);
         }
         jsArray.chargeDenseGrowth(ops, newLength);

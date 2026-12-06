@@ -240,7 +240,7 @@ public final class Environment implements GlobalSink {
     public void initialize(String name, JsValue value) {
         final var binding = Objects.requireNonNull(ownBinding(name), () -> "no binding declared for " + name);
         binding.assign(value);
-        binding.initialized = true;
+        binding.markInitialized();
     }
 
     private Binding ownBinding(String name) {
@@ -258,7 +258,7 @@ public final class Environment implements GlobalSink {
         if (binding == null) {
             throw new ReferenceErrorException(name + " is not defined");
         }
-        if (!binding.initialized) {
+        if (!binding.isInitialized()) {
             throw new ReferenceErrorException("Cannot access '" + name + "' before initialization");
         }
         return binding.value();
@@ -269,27 +269,27 @@ public final class Environment implements GlobalSink {
         if (binding == null) {
             throw new ReferenceErrorException(name + " is not defined");
         }
-        if (!binding.initialized && !binding.isVar) {
+        if (!binding.isInitialized() && !binding.isVar()) {
             throw new ReferenceErrorException("Cannot access '" + name + "' before initialization");
         }
-        if (binding.isConst) {
+        if (binding.isConst()) {
             throw new TypeErrorException("Assignment to constant variable.");
         }
-        if (!binding.writable) {
+        if (!binding.isWritable()) {
             throw new TypeErrorException("Cannot assign to read only property '" + name + "' of object");
         }
         binding.assign(value);
-        binding.initialized = true;
+        binding.markInitialized();
     }
 
     public JsValue tryGet(String name) {
         final var binding = resolve(name);
-        return binding == null || !binding.initialized ? null : binding.value();
+        return binding == null || !binding.isInitialized() ? null : binding.value();
     }
 
     public JsValue tryGetGlobalProperty(String name) {
         final var binding = bindings == null ? null : bindings.get(name);
-        return binding == null || !binding.initialized ? null : binding.value();
+        return binding == null || !binding.isInitialized() ? null : binding.value();
     }
 
     public boolean isDeclared(String name) {
@@ -300,7 +300,7 @@ public final class Environment implements GlobalSink {
         final var names = new ArrayList<String>();
         if (bindings != null) {
             bindings.forEach((name, binding) -> {
-                if (binding.initialized && binding.enumerable) {
+                if (binding.isInitialized() && binding.isEnumerable()) {
                     names.add(name);
                 }
             });
@@ -312,7 +312,7 @@ public final class Environment implements GlobalSink {
         final var names = new ArrayList<String>();
         if (bindings != null) {
             bindings.forEach((name, binding) -> {
-                if (binding.initialized && binding.isVar) {
+                if (binding.isInitialized() && binding.isVar()) {
                     names.add(name);
                 }
             });
@@ -347,7 +347,7 @@ public final class Environment implements GlobalSink {
         final var binding = bindings == null ? null : bindings.get(name);
         return binding == null
                 ? null
-                : new JsObject.PropertyFlags(binding.writable, binding.enumerable, binding.configurable);
+                : new JsObject.PropertyFlags(binding.isWritable(), binding.isEnumerable(), binding.isConfigurable());
     }
 
     public boolean deleteGlobal(String name) {
@@ -355,7 +355,7 @@ public final class Environment implements GlobalSink {
         if (binding == null) {
             return true;
         }
-        if (!binding.configurable) {
+        if (!binding.isConfigurable()) {
             return false;
         }
         bindings.remove(name);

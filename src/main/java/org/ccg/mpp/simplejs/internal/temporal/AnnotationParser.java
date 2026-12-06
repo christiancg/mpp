@@ -21,23 +21,23 @@ final class AnnotationParser {
                 critical = true;
                 cursor.advance();
             }
-            final var contentStart = cursor.pos;
+            final var contentStart = cursor.getPos();
             while (true) {
                 if (cursor.atEnd()) {
-                    throw new RangeErrorException("Unterminated Temporal annotation: " + cursor.source);
+                    throw new RangeErrorException("Unterminated Temporal annotation: " + cursor.getSource());
                 }
                 if (cursor.peek() == ']') {
                     break;
                 }
                 cursor.advance();
             }
-            final var content = cursor.source.substring(contentStart, cursor.pos);
+            final var content = cursor.getSource().substring(contentStart, cursor.getPos());
             cursor.advance();
             final var equalsIndex = content.indexOf('=');
             if (equalsIndex < 0) {
                 if (index != 0) {
                     throw new RangeErrorException(
-                            "A bare time zone annotation must be the first annotation: " + cursor.source);
+                            "A bare time zone annotation must be the first annotation: " + cursor.getSource());
                 }
                 parseTimeZoneIdentifier(content);
                 timeZoneId = content;
@@ -45,13 +45,13 @@ final class AnnotationParser {
                 final var key = content.substring(0, equalsIndex);
                 final var value = content.substring(equalsIndex + 1);
                 if (!isValidAnnotationKey(key)) {
-                    throw new RangeErrorException("Annotation keys must be lowercase: " + cursor.source);
+                    throw new RangeErrorException("Annotation keys must be lowercase: " + cursor.getSource());
                 }
                 if ("u-ca".equals(key)) {
                     calendarCount++;
                     if (calendarCount > 1 && (critical || calendarCritical)) {
                         throw new RangeErrorException(
-                                "More than one calendar annotation with a critical flag: " + cursor.source);
+                                "More than one calendar annotation with a critical flag: " + cursor.getSource());
                     }
                     if (critical) {
                         calendarCritical = true;

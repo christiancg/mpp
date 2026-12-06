@@ -26,6 +26,7 @@ import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.MapBuiltins;
 import org.ccg.mpp.simplejs.builtins.NumberBuiltins;
 import org.ccg.mpp.simplejs.builtins.ObjectProtoBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.RegexBuiltins;
 import org.ccg.mpp.simplejs.builtins.SetBuiltins;
 import org.ccg.mpp.simplejs.builtins.StringBuiltins;
@@ -81,21 +82,24 @@ public class IntrinsicsPrototypeTest {
     public void test_proto_for_every_value_type() {
         final var realm = intrinsics();
         final var buffer = new JsArrayBuffer(8);
-        final Map<JsValue, JsObject> expected = Map.ofEntries(Map.entry(new JsArray(), realm.arrayProto),
-                Map.entry(new JsString("a"), realm.stringProto), Map.entry(new JsNumber(1), realm.numberProto),
-                Map.entry(JsBoolean.of(true), realm.booleanProto),
-                Map.entry(new JsBigInt(BigInteger.ONE), realm.bigintProto),
-                Map.entry(new JsSymbol("s"), realm.symbolProto),
-                Map.entry(RegexTranslator.compile("a", ""), realm.regexpProto),
-                Map.entry(new JsMap(false), realm.mapProto), Map.entry(new JsSet(false), realm.setProto),
-                Map.entry(new JsDate(0), realm.dateProto), Map.entry(buffer, realm.arrayBufferProto),
-                Map.entry(new JsDataView(buffer, 0, 8), realm.dataViewProto),
-                Map.entry(new JsNativeFunction("f", (_, _) -> JsUndefined.getInstance()), realm.functionProto),
-                Map.entry(new JsGeo(new GeoPoint(1, 2)), realm.geoProto),
-                Map.entry(new JsVector(new double[]{1, 2}), realm.vectorProto),
-                Map.entry(new JsDbDateTime(LocalDateTime.of(2020, 1, 2, 3, 4, 5)), realm.dbDateTimeProto),
-                Map.entry(new JsDbTime(LocalTime.of(3, 4, 5)), realm.dbTimeProto),
-                Map.entry(new JsObject(), realm.objectProto), Map.entry(JsUndefined.getInstance(), realm.objectProto));
+        final Map<JsValue, JsObject> expected = Map.ofEntries(Map.entry(new JsArray(), realm.proto(Proto.ARRAY)),
+                Map.entry(new JsString("a"), realm.proto(Proto.STRING)),
+                Map.entry(new JsNumber(1), realm.proto(Proto.NUMBER)),
+                Map.entry(JsBoolean.of(true), realm.proto(Proto.BOOLEAN)),
+                Map.entry(new JsBigInt(BigInteger.ONE), realm.proto(Proto.BIGINT)),
+                Map.entry(new JsSymbol("s"), realm.proto(Proto.SYMBOL)),
+                Map.entry(RegexTranslator.compile("a", ""), realm.proto(Proto.REGEXP)),
+                Map.entry(new JsMap(false), realm.proto(Proto.MAP)),
+                Map.entry(new JsSet(false), realm.proto(Proto.SET)), Map.entry(new JsDate(0), realm.proto(Proto.DATE)),
+                Map.entry(buffer, realm.proto(Proto.ARRAY_BUFFER)),
+                Map.entry(new JsDataView(buffer, 0, 8), realm.proto(Proto.DATA_VIEW)),
+                Map.entry(new JsNativeFunction("f", (_, _) -> JsUndefined.getInstance()), realm.proto(Proto.FUNCTION)),
+                Map.entry(new JsGeo(new GeoPoint(1, 2)), realm.proto(Proto.GEO)),
+                Map.entry(new JsVector(new double[]{1, 2}), realm.proto(Proto.VECTOR)),
+                Map.entry(new JsDbDateTime(LocalDateTime.of(2020, 1, 2, 3, 4, 5)), realm.proto(Proto.DB_DATE_TIME)),
+                Map.entry(new JsDbTime(LocalTime.of(3, 4, 5)), realm.proto(Proto.DB_TIME)),
+                Map.entry(new JsObject(), realm.proto(Proto.OBJECT)),
+                Map.entry(JsUndefined.getInstance(), realm.proto(Proto.OBJECT)));
         for (final var entry : expected.entrySet()) {
             assertSame(entry.getValue(), realm.protoFor(entry.getKey()),
                     () -> entry.getKey().getClass().getSimpleName());
@@ -131,27 +135,28 @@ public class IntrinsicsPrototypeTest {
     @Test
     public void test_names_match_prototype_keys() {
         final var realm = intrinsics();
-        assertKeys(realm.arrayProto, ArrayBuiltins.NAMES);
-        assertKeys(realm.stringProto,
+        assertKeys(realm.proto(Proto.ARRAY), ArrayBuiltins.NAMES);
+        assertKeys(realm.proto(Proto.STRING),
                 Stream.concat(StringBuiltins.NAMES.stream(), Stream.of("toString", "valueOf")).toList());
-        assertKeys(realm.numberProto, NumberBuiltins.NAMES);
-        assertKeys(realm.bigintProto, BigIntBuiltins.NAMES);
-        assertKeys(realm.symbolProto, SymbolBuiltins.NAMES, SymbolBuiltins.PROTO_ACCESSORS);
-        assertKeys(realm.regexpProto, RegexBuiltins.NAMES, RegexBuiltins.PROTO_ACCESSORS);
-        assertKeys(realm.dateProto, DateBuiltins.NAMES);
-        assertKeys(realm.objectProto, ObjectProtoBuiltins.NAMES, List.of("__proto__"));
-        assertKeys(realm.functionProto, FunctionProtoBuiltins.NAMES, List.of("caller", "arguments"));
-        assertKeys(realm.promiseProto, org.ccg.mpp.simplejs.builtins.PromiseBuiltins.PROTO_NAMES);
-        assertKeys(realm.iteratorProto, org.ccg.mpp.simplejs.builtins.GeneratorBuiltins.PROTO_NAMES);
-        assertKeys(realm.asyncIteratorProto, org.ccg.mpp.simplejs.builtins.GeneratorBuiltins.PROTO_NAMES);
-        assertKeys(realm.arrayBufferProto, TypedArrayBuiltins.BUFFER_NAMES, ArrayBufferBuiltins.bufferAccessorNames());
-        assertKeys(realm.dataViewProto, TypedArrayBuiltins.VIEW_NAMES, DataViewBuiltins.viewAccessorNames());
-        assertKeys(realm.mapProto, MapBuiltins.NAMES, List.of("size"));
-        assertKeys(realm.setProto, SetBuiltins.NAMES, List.of("size"));
-        assertKeys(realm.geoProto, GeoBuiltins.NAMES, GeoBuiltins.FIELD_ACCESSORS);
-        assertKeys(realm.vectorProto, VectorBuiltins.NAMES, VectorBuiltins.FIELD_ACCESSORS);
-        assertKeys(realm.dbDateTimeProto, DbDateTimeBuiltins.NAMES, DbDateTimeBuiltins.FIELD_ACCESSORS);
-        assertKeys(realm.dbTimeProto, DbTimeBuiltins.NAMES, DbTimeBuiltins.FIELD_ACCESSORS);
+        assertKeys(realm.proto(Proto.NUMBER), NumberBuiltins.NAMES);
+        assertKeys(realm.proto(Proto.BIGINT), BigIntBuiltins.NAMES);
+        assertKeys(realm.proto(Proto.SYMBOL), SymbolBuiltins.NAMES, SymbolBuiltins.PROTO_ACCESSORS);
+        assertKeys(realm.proto(Proto.REGEXP), RegexBuiltins.NAMES, RegexBuiltins.PROTO_ACCESSORS);
+        assertKeys(realm.proto(Proto.DATE), DateBuiltins.NAMES);
+        assertKeys(realm.proto(Proto.OBJECT), ObjectProtoBuiltins.NAMES, List.of("__proto__"));
+        assertKeys(realm.proto(Proto.FUNCTION), FunctionProtoBuiltins.NAMES, List.of("caller", "arguments"));
+        assertKeys(realm.proto(Proto.PROMISE), org.ccg.mpp.simplejs.builtins.PromiseBuiltins.PROTO_NAMES);
+        assertKeys(realm.proto(Proto.ITERATOR), org.ccg.mpp.simplejs.builtins.GeneratorBuiltins.PROTO_NAMES);
+        assertKeys(realm.proto(Proto.ASYNC_ITERATOR), org.ccg.mpp.simplejs.builtins.GeneratorBuiltins.PROTO_NAMES);
+        assertKeys(realm.proto(Proto.ARRAY_BUFFER), TypedArrayBuiltins.BUFFER_NAMES,
+                ArrayBufferBuiltins.bufferAccessorNames());
+        assertKeys(realm.proto(Proto.DATA_VIEW), TypedArrayBuiltins.VIEW_NAMES, DataViewBuiltins.viewAccessorNames());
+        assertKeys(realm.proto(Proto.MAP), MapBuiltins.NAMES, List.of("size"));
+        assertKeys(realm.proto(Proto.SET), SetBuiltins.NAMES, List.of("size"));
+        assertKeys(realm.proto(Proto.GEO), GeoBuiltins.NAMES, GeoBuiltins.FIELD_ACCESSORS);
+        assertKeys(realm.proto(Proto.VECTOR), VectorBuiltins.NAMES, VectorBuiltins.FIELD_ACCESSORS);
+        assertKeys(realm.proto(Proto.DB_DATE_TIME), DbDateTimeBuiltins.NAMES, DbDateTimeBuiltins.FIELD_ACCESSORS);
+        assertKeys(realm.proto(Proto.DB_TIME), DbTimeBuiltins.NAMES, DbTimeBuiltins.FIELD_ACCESSORS);
     }
 
     private static void assertKeys(JsObject proto, List<String> names) {
@@ -230,10 +235,12 @@ public class IntrinsicsPrototypeTest {
     @Test
     public void test_prototype_chain_roots_at_object_proto() {
         final var realm = intrinsics();
-        final List<JsObject> protos = List.of(realm.arrayProto, realm.stringProto, realm.numberProto,
-                realm.booleanProto, realm.bigintProto, realm.symbolProto, realm.regexpProto, realm.mapProto,
-                realm.setProto, realm.dateProto, realm.promiseProto, realm.iteratorProto, realm.asyncIteratorProto,
-                realm.arrayBufferProto, realm.dataViewProto, realm.functionProto, realm.errorProto("TypeError"));
+        final List<JsObject> protos = List.of(realm.proto(Proto.ARRAY), realm.proto(Proto.STRING),
+                realm.proto(Proto.NUMBER), realm.proto(Proto.BOOLEAN), realm.proto(Proto.BIGINT),
+                realm.proto(Proto.SYMBOL), realm.proto(Proto.REGEXP), realm.proto(Proto.MAP), realm.proto(Proto.SET),
+                realm.proto(Proto.DATE), realm.proto(Proto.PROMISE), realm.proto(Proto.ITERATOR),
+                realm.proto(Proto.ASYNC_ITERATOR), realm.proto(Proto.ARRAY_BUFFER), realm.proto(Proto.DATA_VIEW),
+                realm.proto(Proto.FUNCTION), realm.errorProto("TypeError"));
         for (final var proto : protos) {
             var current = (JsValue) proto;
             var depth = 0;
@@ -241,9 +248,9 @@ public class IntrinsicsPrototypeTest {
                 current = current.getProto();
                 depth++;
             }
-            assertSame(realm.objectProto, current);
+            assertSame(realm.proto(Proto.OBJECT), current);
         }
-        assertNull(realm.objectProto.getProto());
+        assertNull(realm.proto(Proto.OBJECT).getProto());
     }
 
     @Test
@@ -274,9 +281,9 @@ public class IntrinsicsPrototypeTest {
         final var realm = intrinsics();
         final var object = new JsObject();
         assertSame(object, realm.toObject(object));
-        final Map<JsValue, JsObject> expected = Map.of(new JsString("ab"), realm.stringProto, new JsNumber(1),
-                realm.numberProto, JsBoolean.TRUE, realm.booleanProto, new JsBigInt(BigInteger.ONE), realm.bigintProto,
-                new JsSymbol("s"), realm.symbolProto);
+        final Map<JsValue, JsObject> expected = Map.of(new JsString("ab"), realm.proto(Proto.STRING), new JsNumber(1),
+                realm.proto(Proto.NUMBER), JsBoolean.TRUE, realm.proto(Proto.BOOLEAN), new JsBigInt(BigInteger.ONE),
+                realm.proto(Proto.BIGINT), new JsSymbol("s"), realm.proto(Proto.SYMBOL));
         for (final var entry : expected.entrySet()) {
             final var wrapper = (JsObject) realm.toObject(entry.getKey());
             assertSame(entry.getKey(), wrapper.getPrimitive());

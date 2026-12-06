@@ -47,23 +47,23 @@ public class RunTeardownTest {
     public void test_run_resources_close_even_when_cancelling_coroutines_fails() {
         final var session = openSession();
         final var closed = new AtomicInteger();
-        session.interpreter.runResources.register(closed::incrementAndGet);
-        session.interpreter.coroutines.add(failingCoroutine());
+        session.getInterpreter().getRunResources().register(closed::incrementAndGet);
+        session.getInterpreter().getCoroutines().add(failingCoroutine());
 
         assertThrows(StackOverflowError.class, session::close);
 
         assertEquals(1, closed.get());
-        assertTrue(session.interpreter.runResources.isClosed());
+        assertTrue(session.getInterpreter().getRunResources().isClosed());
     }
 
     @Test
     public void test_end_run_closes_the_run_resources_once() {
         final var session = openSession();
         final var closed = new AtomicInteger();
-        session.interpreter.runResources.register(closed::incrementAndGet);
+        session.getInterpreter().getRunResources().register(closed::incrementAndGet);
 
         session.close();
-        session.interpreter.endRun();
+        session.getInterpreter().endRun();
 
         assertEquals(1, closed.get());
     }

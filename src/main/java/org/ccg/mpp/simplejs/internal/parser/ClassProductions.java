@@ -76,24 +76,24 @@ abstract class ClassProductions extends ExpressionProductions {
     }
 
     protected ClassBody parseClassBody(boolean hasHeritage) {
-        final var enclosing = privateScope;
-        privateScope = new PrivateScope(enclosing);
+        final var enclosing = getPrivateScope();
+        setPrivateScope(new PrivateScope(enclosing));
         try {
             final var body = parseClassBodyMembers(hasHeritage);
-            privateScope.resolve();
+            getPrivateScope().resolve();
             return body;
         } finally {
-            privateScope = enclosing;
+            setPrivateScope(enclosing);
         }
     }
 
     protected ClassBody parseClassBodyMembers(boolean hasHeritage) {
-        final var wasClassHasHeritage = classHasHeritage;
-        final var wasInNonArrowFunction = inNonArrowFunction;
-        final var wasSuperPropertyAllowed = superPropertyAllowed;
-        classHasHeritage = hasHeritage;
-        inNonArrowFunction = true;
-        superPropertyAllowed = true;
+        final var wasClassHasHeritage = isClassHasHeritage();
+        final var wasInNonArrowFunction = isInNonArrowFunction();
+        final var wasSuperPropertyAllowed = isSuperPropertyAllowed();
+        setClassHasHeritage(hasHeritage);
+        setInNonArrowFunction(true);
+        setSuperPropertyAllowed(true);
         expectSeparator('{');
         final var members = new ArrayList<JsNode>();
         final Map<String, Set<String>> privateNames = new HashMap<>();
@@ -113,9 +113,9 @@ abstract class ClassProductions extends ExpressionProductions {
                 members.add(member);
             }
         } finally {
-            classHasHeritage = wasClassHasHeritage;
-            inNonArrowFunction = wasInNonArrowFunction;
-            superPropertyAllowed = wasSuperPropertyAllowed;
+            setClassHasHeritage(wasClassHasHeritage);
+            setInNonArrowFunction(wasInNonArrowFunction);
+            setSuperPropertyAllowed(wasSuperPropertyAllowed);
         }
         expectSeparator('}');
         return new ClassBody(members);
@@ -142,7 +142,7 @@ abstract class ClassProductions extends ExpressionProductions {
             checkStaticMethodName(memberKey, isStatic);
             final var resolvedKind = resolveMethodKind(kind, memberKey, isStatic, async, generator);
             final var parts = parseFunctionParts(generator, async,
-                    "constructor".equals(resolvedKind) && classHasHeritage, true);
+                    "constructor".equals(resolvedKind) && isClassHasHeritage(), true);
             checkAccessorParams(resolvedKind, parts.params());
             final var value = new FunctionExpression(null, parts.params(), parts.body(), async, generator);
             value.setSourceText(closureSource(start));
@@ -202,7 +202,7 @@ abstract class ClassProductions extends ExpressionProductions {
         if ("constructor".equals(priv.getName())) {
             throw new SyntaxErrorException("Classes may not have a private member named #constructor");
         }
-        privateScope.declare(priv.getName());
+        getPrivateScope().declare(priv.getName());
         final var existing = privateNames.computeIfAbsent(priv.getName(), _ -> new HashSet<>());
         final var isDuplicate = switch (kind) {
             case "get" -> existing.contains("get") || existing.contains("field") || existing.contains("method");
@@ -222,23 +222,23 @@ abstract class ClassProductions extends ExpressionProductions {
 
     protected StaticBlock parseStaticBlock() {
         return inFunctionScope(List.of(), () -> inBreakableBoundary(() -> {
-            final var wasInStaticBlock = inStaticBlock;
-            inStaticBlock = true;
+            final var wasInStaticBlock = isInStaticBlock();
+            setInStaticBlock(true);
             try {
                 return parseStaticBlockBody();
             } finally {
-                inStaticBlock = wasInStaticBlock;
+                setInStaticBlock(wasInStaticBlock);
             }
         }));
     }
 
     protected StaticBlock parseStaticBlockBody() {
-        final var wasAwaitReserved = awaitReserved;
-        awaitReserved = true;
+        final var wasAwaitReserved = isAwaitReserved();
+        setAwaitReserved(true);
         try {
             return parseStaticBlockStatements();
         } finally {
-            awaitReserved = wasAwaitReserved;
+            setAwaitReserved(wasAwaitReserved);
         }
     }
 

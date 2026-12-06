@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.builtins.web;
 import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 
 import java.util.Map;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -26,13 +27,17 @@ final class DomExceptionClass {
     }
 
     static NativeClass<State> create(WebApis web) {
-        return new NativeClass<>("DOMException", 0, State.class, web.getIntrinsics().errorProto, web.getOps(), args -> {
-            final var message = arg(args, 0) instanceof JsUndefined ? "" : JsCoercion.toStr(arg(args, 0), web.getOps());
-            final var name = arg(args, 1) instanceof JsUndefined
-                    ? "Error"
-                    : JsCoercion.toStr(arg(args, 1), web.getOps());
-            return new State(message, name);
-        }).getter("name", state -> new JsString(state.name())).getter("message", state -> new JsString(state.message()))
+        return new NativeClass<>("DOMException", 0, State.class, web.getIntrinsics().proto(Proto.ERROR), web.getOps(),
+                args -> {
+                    final var message = arg(args, 0) instanceof JsUndefined
+                            ? ""
+                            : JsCoercion.toStr(arg(args, 0), web.getOps());
+                    final var name = arg(args, 1) instanceof JsUndefined
+                            ? "Error"
+                            : JsCoercion.toStr(arg(args, 1), web.getOps());
+                    return new State(message, name);
+                }).getter("name", state -> new JsString(state.name()))
+                .getter("message", state -> new JsString(state.message()))
                 .getter("code", state -> new JsNumber(LEGACY_CODES.getOrDefault(state.name(), 0)));
     }
 }

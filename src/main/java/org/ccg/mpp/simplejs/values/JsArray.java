@@ -13,21 +13,21 @@ public final class JsArray extends JsValue {
     static final JsValue HOLE = JsUndefined.getHole();
     public static final int MAX_DENSE_LENGTH = 1 << 24;
 
-    final List<JsValue> elements = new ArrayList<>();
-    final PropertyTable table = new PropertyTable();
-    Map<Integer, JsValue> sparseValues;
-    boolean frozen;
-    boolean sealed;
-    Map<Integer, JsObject.PropertyFlags> indexFlags;
-    Map<Integer, JsValue> indexGetters;
-    Map<Integer, JsValue> indexSetters;
+    private final List<JsValue> elements = new ArrayList<>();
+    private final PropertyTable table = new PropertyTable();
+    private Map<Integer, JsValue> sparseValues;
+    private boolean frozen;
+    private boolean sealed;
+    private Map<Integer, JsObject.PropertyFlags> indexFlags;
+    private Map<Integer, JsValue> indexGetters;
+    private Map<Integer, JsValue> indexSetters;
     private Set<Integer> indexAccessorKeys;
-    JsObject.PropertyFlags lengthFlags = new JsObject.PropertyFlags(true, false, false);
+    private JsObject.PropertyFlags lengthFlags = new JsObject.PropertyFlags(true, false, false);
     private JsValue proto;
-    long length;
+    private long length;
 
-    final JsArrayLength lengths = new JsArrayLength(this);
-    final JsArrayProperties props = new JsArrayProperties(this);
+    private final JsArrayLength lengths = new JsArrayLength(this);
+    private final JsArrayProperties props = new JsArrayProperties(this);
 
     public JsArray() {
     }
@@ -432,5 +432,57 @@ public final class JsArray extends JsValue {
     @Override
     public JsValueType getType() {
         return JsValueType.ARRAY;
+    }
+
+    List<JsValue> denseElements() {
+        return elements;
+    }
+
+    boolean hasFrozenFlag() {
+        return frozen;
+    }
+
+    Map<Integer, JsObject.PropertyFlags> getIndexFlags() {
+        return indexFlags;
+    }
+
+    Map<Integer, JsValue> getIndexGetters() {
+        return indexGetters;
+    }
+
+    Map<Integer, JsValue> getIndexSetters() {
+        return indexSetters;
+    }
+
+    long getLength() {
+        return length;
+    }
+
+    void storeLength(long length) {
+        this.length = length;
+    }
+
+    JsObject.PropertyFlags getLengthFlags() {
+        return lengthFlags;
+    }
+
+    void setLengthFlags(JsObject.PropertyFlags lengthFlags) {
+        this.lengthFlags = lengthFlags;
+    }
+
+    JsArrayLength getLengths() {
+        return lengths;
+    }
+
+    boolean hasSealedFlag() {
+        return sealed;
+    }
+
+    Map<Integer, JsValue> getSparseValues() {
+        return sparseValues;
+    }
+
+    PropertyTable getTable() {
+        return table;
     }
 }

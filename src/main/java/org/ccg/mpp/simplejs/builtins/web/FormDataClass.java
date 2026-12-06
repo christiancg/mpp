@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -22,8 +23,8 @@ final class FormDataClass {
     }
 
     static NativeClass<FormDataState> create(WebApis web) {
-        return new NativeClass<>("FormData", 0, FormDataState.class, web.getIntrinsics().objectProto, web.getOps(),
-                args -> {
+        return new NativeClass<>("FormData", 0, FormDataState.class, web.getIntrinsics().proto(Proto.OBJECT),
+                web.getOps(), args -> {
                     if (!(arg(args, 0) instanceof JsUndefined)) {
                         throw new TypeErrorException("FormData: there is no HTML form to read here");
                     }

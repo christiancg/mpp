@@ -24,23 +24,24 @@ public record HasMemberEvaluator(Interpreter interp) {
             throw new TypeErrorException(
                     "Cannot use 'in' operator to search for '" + JsCoercion.describe(rawKey) + "'");
         }
-        final var keyValue = JsCoercion.toPropertyKey(rawKey, interp.ops);
+        final var keyValue = JsCoercion.toPropertyKey(rawKey, interp.getOps());
         return switch (container) {
-            case JsProxy proxy -> interp.proxies.has(proxy, keyValue);
-            case JsGlobalObject global -> global.getEnv().isDeclared(JsCoercion.toStr(keyValue, interp.ops));
+            case JsProxy proxy -> interp.getProxies().has(proxy, keyValue);
+            case JsGlobalObject global -> global.getEnv().isDeclared(JsCoercion.toStr(keyValue, interp.getOps()));
             case JsObject object when keyValue instanceof JsSymbol symbol -> hasSymbolMember(object, symbol);
-            case JsObject object -> hasStringMember(object, JsCoercion.toStr(keyValue, interp.ops));
+            case JsObject object -> hasStringMember(object, JsCoercion.toStr(keyValue, interp.getOps()));
             case JsClass cls when keyValue instanceof JsSymbol symbol -> hasStaticSymbolMember(cls, symbol);
-            case JsClass cls -> hasStaticMember(cls, JsCoercion.toStr(keyValue, interp.ops));
+            case JsClass cls -> hasStaticMember(cls, JsCoercion.toStr(keyValue, interp.getOps()));
             case JsArray array when keyValue instanceof JsSymbol -> exoticHasMember(array, keyValue);
             case JsArray array ->
-                arrayHasMember(array, JsCoercion.toStr(keyValue, interp.ops)) || exoticHasMember(array, keyValue);
+                arrayHasMember(array, JsCoercion.toStr(keyValue, interp.getOps())) || exoticHasMember(array, keyValue);
             case JsArguments arguments -> exoticHasMember(arguments, keyValue);
             case JsTypedArray typed when typed.hasCanonicalNumericIndex(keyValue) -> typed.hasOwnKey(keyValue);
             case JsTypedArray typed -> indexInRange(keyValue, typed.length()) || exoticHasMember(typed, keyValue);
             case JsCallableProperties callable when keyValue instanceof JsSymbol ->
                 exoticHasMember((JsValue) callable, keyValue);
-            case JsCallableProperties callable -> callableHasMember(callable, JsCoercion.toStr(keyValue, interp.ops));
+            case JsCallableProperties callable ->
+                callableHasMember(callable, JsCoercion.toStr(keyValue, interp.getOps()));
             default -> exoticHasMember(container, keyValue);
         };
     }
@@ -49,7 +50,7 @@ public record HasMemberEvaluator(Interpreter interp) {
         if (keyValue instanceof JsSymbol) {
             return false;
         }
-        final var key = JsCoercion.toStr(keyValue, interp.ops);
+        final var key = JsCoercion.toStr(keyValue, interp.getOps());
         final var index = arrayIndex(key);
         return index != null && index < length;
     }
@@ -61,19 +62,19 @@ public record HasMemberEvaluator(Interpreter interp) {
                 return true;
             }
             if (!(keyValue instanceof JsSymbol)) {
-                final var key = JsCoercion.toStr(keyValue, interp.ops);
+                final var key = JsCoercion.toStr(keyValue, interp.getOps());
                 if (table.has(key) || table.hasAccessor(key)) {
                     return true;
                 }
             }
         }
         final var chainStart = container.getProto() == null
-                ? interp.intrinsics.protoFor(container)
+                ? interp.getIntrinsics().protoFor(container)
                 : container.getProto();
         if (keyValue instanceof JsSymbol symbol) {
-            return interp.members.chainHasSymbol(chainStart, symbol);
+            return interp.getEvaluators().members().chainHasSymbol(chainStart, symbol);
         }
-        return interp.members.chainHasKey(chainStart, JsCoercion.toStr(keyValue, interp.ops));
+        return interp.getEvaluators().members().chainHasKey(chainStart, JsCoercion.toStr(keyValue, interp.getOps()));
     }
 
     public boolean callableHasMember(JsCallableProperties callable, String key) {
@@ -84,7 +85,7 @@ public record HasMemberEvaluator(Interpreter interp) {
                 && !function.isMethod() && !(function.isAsync() && !function.isGenerator())) {
             return true;
         }
-        return interp.members.chainHasKey(interp.intrinsics.protoFor((JsValue) callable), key);
+        return interp.getEvaluators().members().chainHasKey(interp.getIntrinsics().protoFor((JsValue) callable), key);
     }
 
     public boolean hasStaticMember(JsClass cls, String key) {
@@ -117,11 +118,11 @@ public record HasMemberEvaluator(Interpreter interp) {
     }
 
     public boolean hasStringMember(JsObject object, String key) {
-        return interp.members.chainHasKey(object, key);
+        return interp.getEvaluators().members().chainHasKey(object, key);
     }
 
     public boolean hasSymbolMember(JsObject object, JsSymbol symbol) {
-        return interp.members.chainHasSymbol(object, symbol);
+        return interp.getEvaluators().members().chainHasSymbol(object, symbol);
     }
 
 }

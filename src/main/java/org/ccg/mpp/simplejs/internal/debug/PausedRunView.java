@@ -30,9 +30,9 @@ final class PausedRunView implements PausedRun {
     PausedRunView(Interpreter interpreter, Stepper stepper, StopReason reason) {
         this.stepper = stepper;
         this.reason = reason;
-        this.frames = interpreter.callStack.framePositions();
+        this.frames = interpreter.getCallStack().framePositions();
         for (var i = 0; i < frames.size(); i++) {
-            environments.add(interpreter.callStack.environmentOfFrame(i));
+            environments.add(interpreter.getCallStack().environmentOfFrame(i));
         }
     }
 

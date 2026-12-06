@@ -17,10 +17,10 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class AsyncDriver {
-    public final InterpreterOps ops;
-    public final EventLoop loop;
-    public final JsValue iterator;
-    public boolean done;
+    private final InterpreterOps ops;
+    private final EventLoop loop;
+    private final JsValue iterator;
+    private boolean done;
 
     public AsyncDriver(InterpreterOps ops, EventLoop loop, JsValue iterator) {
         this.ops = ops;

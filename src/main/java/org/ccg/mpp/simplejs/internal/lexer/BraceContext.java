@@ -13,12 +13,12 @@ public final class BraceContext {
 
     public static final Set<String> HEADER_KEYWORDS = Set.of("if", "for", "while", "switch", "catch");
 
-    public final Deque<Boolean> open = new ArrayDeque<>();
-    public final int templateDepth;
-    public int bodyNesting = -1;
-    public boolean bodyIsStatement;
-    public boolean closedBlock;
-    public boolean closedHeader;
+    private final Deque<Boolean> open = new ArrayDeque<>();
+    private final int templateDepth;
+    private int bodyNesting = -1;
+    private boolean bodyIsStatement;
+    private boolean closedBlock;
+    private boolean closedHeader;
 
     public BraceContext() {
         this(0);
@@ -83,5 +83,9 @@ public final class BraceContext {
         }
         final var c = ((JsSeparator) previous).getValue();
         return c == ';' || c == '{' || (c == ')' && closedHeader) || (c == '}' && closedBlock);
+    }
+
+    public int getTemplateDepth() {
+        return templateDepth;
     }
 }

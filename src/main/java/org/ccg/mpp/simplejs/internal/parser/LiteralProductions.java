@@ -56,7 +56,7 @@ abstract class LiteralProductions extends ClassProductions {
         expectSeparator('(');
         final var expr = withInAllowed(this::parseExpression);
         expectSeparator(')');
-        parenthesised.add(expr);
+        getParenthesised().add(expr);
         if (isOperator("=") && (expr instanceof ObjectExpression || expr instanceof ArrayExpression)) {
             throw new SyntaxErrorException("Invalid destructuring assignment target");
         }
@@ -64,14 +64,14 @@ abstract class LiteralProductions extends ClassProductions {
     }
 
     protected boolean matchingParenFollowedByArrow() {
-        return matchingParenFollowedByArrowFrom(pos);
+        return matchingParenFollowedByArrowFrom(getPos());
     }
 
     protected boolean matchingParenFollowedByArrowFrom(int from) {
         var depth = 0;
-        final var size = tokens.size();
+        final var size = getTokens().size();
         for (var i = from; i < size; i++) {
-            final var t = tokens.get(i);
+            final var t = getTokens().get(i);
             if (t.getType() == JsType.SEPARATOR) {
                 final char c = ((JsSeparator) t).getValue();
                 if (c == '(') {
@@ -79,7 +79,7 @@ abstract class LiteralProductions extends ClassProductions {
                 } else if (c == ')') {
                     depth--;
                     if (depth == 0) {
-                        final var next = tokens.get(Math.min(i + 1, size - 1));
+                        final var next = getTokens().get(Math.min(i + 1, size - 1));
                         return next.getType() == JsType.OPERATOR && "=>".equals(((JsOperator) next).getValue());
                     }
                 }
@@ -102,10 +102,10 @@ abstract class LiteralProductions extends ClassProductions {
         if (params.stream().anyMatch(GrammarPredicates::containsYieldOrAwait)) {
             throw new SyntaxErrorException("Arrow parameters may not contain 'yield' or 'await' expressions");
         }
-        final var wasInFunctionBody = inFunctionBody;
-        final var wasAwaitReserved = awaitReserved;
-        inFunctionBody = true;
-        awaitReserved = async;
+        final var wasInFunctionBody = isInFunctionBody();
+        final var wasAwaitReserved = isAwaitReserved();
+        setInFunctionBody(true);
+        setAwaitReserved(async);
         try {
             return inFunctionKind(async, () -> inBreakableBoundary(() -> {
                 final ArrowFunctionExpression arrow;
@@ -120,8 +120,8 @@ abstract class LiteralProductions extends ClassProductions {
                 return arrow;
             }));
         } finally {
-            inFunctionBody = wasInFunctionBody;
-            awaitReserved = wasAwaitReserved;
+            setInFunctionBody(wasInFunctionBody);
+            setAwaitReserved(wasAwaitReserved);
         }
     }
 
@@ -162,7 +162,7 @@ abstract class LiteralProductions extends ClassProductions {
         expectSeparator('}');
         final var object = new ObjectExpression(properties, trailingComma);
         if (hasDuplicateProto(properties)) {
-            duplicateProto.add(object);
+            getDuplicateProto().add(object);
         }
         return object;
     }
@@ -270,22 +270,22 @@ abstract class LiteralProductions extends ClassProductions {
         for (final var expressionTokens : template.getExpressions()) {
             final var nested = forTemplateExpression(expressionTokens);
             expressions.add(nested.parseTemplateExpression());
-            closureNodes += nested.closureNodes;
+            setClosureNodes(getClosureNodes() + nested.getClosureNodes());
         }
         return new TemplateLiteral(template.getQuasis(), template.getRawQuasis(), expressions);
     }
 
     protected ParserProductions forTemplateExpression(List<JsBaseElement> tokens) {
-        final var nested = new ParserProductions(null, tokens, null, null, strictScriptGoal);
-        nested.inGenerator = inGenerator;
-        nested.inAsync = inAsync;
-        nested.superCallAllowed = superCallAllowed;
-        nested.inStaticBlock = inStaticBlock;
-        nested.classHasHeritage = classHasHeritage;
-        nested.privateScope = privateScope;
-        nested.inFunctionBody = inFunctionBody;
-        nested.inNonArrowFunction = inNonArrowFunction;
-        nested.awaitReserved = awaitReserved;
+        final var nested = new ParserProductions(null, tokens, null, null, isStrictScriptGoal());
+        nested.setInGenerator(isInGenerator());
+        nested.setInAsync(isInAsync());
+        nested.setSuperCallAllowed(isSuperCallAllowed());
+        nested.setInStaticBlock(isInStaticBlock());
+        nested.setClassHasHeritage(isClassHasHeritage());
+        nested.setPrivateScope(getPrivateScope());
+        nested.setInFunctionBody(isInFunctionBody());
+        nested.setInNonArrowFunction(isInNonArrowFunction());
+        nested.setAwaitReserved(isAwaitReserved());
         return nested;
     }
 

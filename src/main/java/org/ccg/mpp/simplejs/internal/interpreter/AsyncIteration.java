@@ -26,7 +26,7 @@ public final class AsyncIteration {
 
     private AsyncIteration(Interpreter interp, JsValue iterator, JsValue nextMethod, boolean fromSync) {
         this.interp = interp;
-        this.eventLoop = interp.eventLoop();
+        this.eventLoop = interp.getEventLoop();
         this.iterator = iterator;
         this.nextMethod = nextMethod;
         this.fromSync = fromSync;
@@ -112,7 +112,7 @@ public final class AsyncIteration {
                     awaitedValue -> nextResult.resolve(InterpreterUtils.stepResult(awaitedValue, complete)),
                     nextResult::reject);
         } catch (SimpleJsRuntimeException error) {
-            nextResult.reject(InterpreterUtils.toErrorValue(error, interp.intrinsics()));
+            nextResult.reject(InterpreterUtils.toErrorValue(error, interp.getIntrinsics()));
         }
 
         try {

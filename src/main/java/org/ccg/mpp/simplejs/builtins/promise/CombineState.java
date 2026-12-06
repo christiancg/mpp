@@ -19,14 +19,14 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class CombineState {
-    public final Ctx ctx;
-    public final Capability capability;
-    public final Variant variant;
-    public final List<JsValue> values = new ArrayList<>();
-    public final List<JsValue> keys = new ArrayList<>();
-    public final int[] remaining = new int[]{1};
-    public final boolean keyed;
-    public int index;
+    private final Ctx ctx;
+    private final Capability capability;
+    private final Variant variant;
+    private final List<JsValue> values = new ArrayList<>();
+    private final List<JsValue> keys = new ArrayList<>();
+    private final int[] remaining = new int[]{1};
+    private final boolean keyed;
+    private int index;
 
     CombineState(Ctx ctx, Capability capability, Variant variant, boolean keyed) {
         this.ctx = ctx;

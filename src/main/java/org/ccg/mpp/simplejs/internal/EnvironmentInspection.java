@@ -37,7 +37,7 @@ public final class EnvironmentInspection {
         final var bindings = environment.ownBindings();
         if (bindings != null) {
             bindings.forEach((name, binding) -> {
-                if (!binding.isLazy() && (!root || binding.enumerable)) {
+                if (!binding.isLazy() && (!root || binding.isEnumerable())) {
                     listed.add(describe(name, binding));
                 }
             });
@@ -46,7 +46,7 @@ public final class EnvironmentInspection {
     }
 
     private static NamedBinding describe(String name, BindingTable.Binding binding) {
-        return binding.initialized
+        return binding.isInitialized()
                 ? new NamedBinding(name, binding.value(), true)
                 : new NamedBinding(name, null, false);
     }

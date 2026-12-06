@@ -3,10 +3,8 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.List;
-import org.ccg.mpp.simplejs.builtins.NativeDepth;
 import org.ccg.mpp.simplejs.builtins.object.ObjectDescriptors;
 import org.ccg.mpp.simplejs.builtins.object.ObjectOwnKeys;
-import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -47,33 +45,33 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
 
     @Override
     public boolean has(JsValue target, JsValue key) {
-        return interp.hasMembers.hasMember(target, key);
+        return interp.getEvaluators().hasMembers().hasMember(target, key);
     }
 
     @Override
     public boolean deleteMember(JsValue target, JsValue key) {
-        return interp.memberAccess.deleteMemberValue(target, key);
+        return interp.getEvaluators().memberAccess().deleteMemberValue(target, key);
     }
 
     @Override
     public List<JsValue> ownKeys(JsValue target) {
-        return interp.memberAccess.ownKeysOf(target);
+        return interp.getEvaluators().memberAccess().ownKeysOf(target);
     }
 
     @Override
     public JsValue call(JsValue fn, JsValue thisArg, List<JsValue> args) {
-        return interp.functions.callValue(fn, thisArg, args);
+        return interp.getEvaluators().functions().callValue(fn, thisArg, args);
     }
 
     @Override
     public JsValue construct(JsValue fn, List<JsValue> args, JsValue newTarget) {
-        return interp.constructs.constructValue(fn, args, newTarget);
+        return interp.getEvaluators().constructs().constructValue(fn, args, newTarget);
     }
 
     @Override
     public JsValue getPrototypeOf(JsValue target) {
         if (target instanceof JsProxy proxy) {
-            return interp.proxies.getPrototypeOf(proxy);
+            return interp.getProxies().getPrototypeOf(proxy);
         }
         if (target instanceof JsNativeFunction nativeFunction && nativeFunction.getOwnProto() != null) {
             return nativeFunction.getOwnProto();
@@ -85,28 +83,28 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
                 || target instanceof JsArray) && target.getProto() != null) {
             return target.getProto();
         }
-        return interp.intrinsics.protoFor(target);
+        return interp.getIntrinsics().protoFor(target);
     }
 
     @Override
     public boolean setPrototypeOf(JsValue target, JsValue proto) {
         if (target instanceof JsProxy proxy) {
-            return interp.proxies.setPrototypeOf(proxy, proto);
+            return interp.getProxies().setPrototypeOf(proxy, proto);
         }
-        return ObjectDescriptors.trySetPrototypeOf(target, proto, interp.intrinsics);
+        return ObjectDescriptors.trySetPrototypeOf(target, proto, interp.getIntrinsics());
     }
 
     @Override
     public boolean isExtensible(JsValue target) {
         return target instanceof JsProxy proxy
-                ? interp.proxies.isExtensible(proxy)
+                ? interp.getProxies().isExtensible(proxy)
                 : JsCoercion.toBoolean(ObjectOwnKeys.isExtensible(List.of(target)));
     }
 
     @Override
     public boolean preventExtensions(JsValue target) {
         if (target instanceof JsProxy proxy) {
-            return interp.proxies.preventExtensions(proxy);
+            return interp.getProxies().preventExtensions(proxy);
         }
         ObjectOwnKeys.preventExtensions(List.of(target));
         return true;
@@ -116,7 +114,7 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
     public boolean defineProperty(JsValue target, JsValue key, JsValue descriptor) {
         final var propertyKey = JsCoercion.toPropertyKey(key, this);
         if (target instanceof JsProxy proxy) {
-            return interp.proxies.defineProperty(proxy, propertyKey, descriptor);
+            return interp.getProxies().defineProperty(proxy, propertyKey, descriptor);
         }
         ObjectDescriptors.defineProperty(List.of(target, propertyKey, descriptor), this);
         return true;
@@ -126,18 +124,18 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
     public JsValue getOwnPropertyDescriptor(JsValue target, JsValue key) {
         final var propertyKey = JsCoercion.toPropertyKey(key, this);
         return target instanceof JsProxy proxy
-                ? interp.proxies.getOwnPropertyDescriptor(proxy, propertyKey)
+                ? interp.getProxies().getOwnPropertyDescriptor(proxy, propertyKey)
                 : ObjectDescriptors.getOwnPropertyDescriptor(List.of(target, propertyKey));
     }
 
     @Override
     public java.time.ZoneId timeZone() {
-        return interp.host.timeZone();
+        return interp.getHost().timeZone();
     }
 
     @Override
     public java.util.Locale locale() {
-        return interp.host.locale();
+        return interp.getHost().locale();
     }
 
     @Override
@@ -162,12 +160,12 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
 
     @Override
     public long deadlineNanos() {
-        return interp.deadlineNanos;
+        return interp.getDeadlineNanos();
     }
 
     @Override
     public int maxArrayLength() {
-        return interp.host.limits().maxArrayLength();
+        return interp.getHost().limits().maxArrayLength();
     }
 
     @Override
@@ -177,14 +175,11 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
 
     @Override
     public void enterNested() {
-        if (interp.nativeDepth >= NativeDepth.MAX) {
-            throw new RangeErrorException(NativeDepth.EXCEEDED);
-        }
-        interp.nativeDepth++;
+        interp.getCallDepth().enterNative();
     }
 
     @Override
     public void leaveNested() {
-        interp.nativeDepth--;
+        interp.getCallDepth().exitNative();
     }
 }

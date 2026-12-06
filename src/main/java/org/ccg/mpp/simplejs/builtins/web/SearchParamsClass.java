@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -24,7 +25,7 @@ final class SearchParamsClass {
     }
 
     static NativeClass<SearchParams> create(WebApis web) {
-        return new NativeClass<>("URLSearchParams", 0, SearchParams.class, web.getIntrinsics().objectProto,
+        return new NativeClass<>("URLSearchParams", 0, SearchParams.class, web.getIntrinsics().proto(Proto.OBJECT),
                 web.getOps(), args -> initial(web, arg(args, 0))).getter("size", params -> new JsNumber(params.size()))
                 .method("append", 2, (params, _, args) -> {
                     params.append(text(web, args, 0), text(web, args, 1));

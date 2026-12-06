@@ -12,6 +12,7 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -46,7 +47,10 @@ import org.ccg.mpp.simplejs.host.ScriptRunMetrics;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.internal.Lexer;
+import org.ccg.mpp.simplejs.internal.ModuleBodyWrapper;
 import org.ccg.mpp.simplejs.internal.Parser;
+import org.ccg.mpp.simplejs.internal.ProgramOutcome;
+import org.ccg.mpp.simplejs.internal.ResultFinisher;
 import org.ccg.mpp.simplejs.internal.Session;
 import org.ccg.mpp.simplejs.nodes.ExportAllDeclaration;
 import org.ccg.mpp.simplejs.nodes.ExportNamedDeclaration;
@@ -97,17 +101,17 @@ public final class SimpleJs {
                 limits == null ? ResourceLimits.DEFAULT_MAX_LOG_LINES : limits.maxLogLines(),
                 limits == null ? ResourceLimits.DEFAULT_MAX_LOG_LINE_CHARS : limits.maxLogLineChars());
         final var capturing = CapturingHostBindings.wrap(host, capture);
-        final var metrics = new Interpreter.RunMetrics();
+        final var metrics = new AtomicReference<>(ScriptRunMetrics.EMPTY);
         try {
             final var program = Parser.parse(Lexer.lexWithPositions(source), capturing.strictScriptGoal());
-            return resultOf(Interpreter.run(program, capturing, null, resultConverter(host), metrics), capture, limits)
-                    .withMetrics(measured(metrics));
+            return resultOf(Interpreter.run(program, capturing, null, resultConverter(host), metrics::set), capture,
+                    limits).withMetrics(metrics.get());
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
             final var error = describe(failure, maxErrorChars(limits));
             if (error == null) {
                 throw failure;
             }
-            return failed(error.name(), error.message(), error.stack(), capture).withMetrics(measured(metrics));
+            return failed(error.name(), error.message(), error.stack(), capture).withMetrics(metrics.get());
         }
     }
 
@@ -123,31 +127,26 @@ public final class SimpleJs {
         return run(compiled, host, null);
     }
 
-    public ScriptResult run(CompiledScript compiled, HostBindings host, Interpreter.ModuleBodyWrapper around) {
+    public ScriptResult run(CompiledScript compiled, HostBindings host, ModuleBodyWrapper around) {
         final var limits = host.limits();
         final var capture = new ConsoleCapture(
                 limits == null ? ResourceLimits.DEFAULT_MAX_LOG_LINES : limits.maxLogLines(),
                 limits == null ? ResourceLimits.DEFAULT_MAX_LOG_LINE_CHARS : limits.maxLogLineChars());
         final var capturing = CapturingHostBindings.wrap(host, capture);
-        final var metrics = new Interpreter.RunMetrics();
+        final var metrics = new AtomicReference<>(ScriptRunMetrics.EMPTY);
         try {
             final var program = compiled.strictScriptGoal() == capturing.strictScriptGoal()
                     ? compiled.program()
                     : Parser.parse(Lexer.lexWithPositions(compiled.source()), capturing.strictScriptGoal());
-            return resultOf(Interpreter.run(program, capturing, around, resultConverter(host), metrics), capture,
-                    limits).withMetrics(measured(metrics));
+            return resultOf(Interpreter.run(program, capturing, around, resultConverter(host), metrics::set), capture,
+                    limits).withMetrics(metrics.get());
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
             final var error = describe(failure, maxErrorChars(limits));
             if (error == null) {
                 throw failure;
             }
-            return failed(error.name(), error.message(), error.stack(), capture).withMetrics(measured(metrics));
+            return failed(error.name(), error.message(), error.stack(), capture).withMetrics(metrics.get());
         }
-    }
-
-    private static ScriptRunMetrics measured(Interpreter.RunMetrics metrics) {
-        return new ScriptRunMetrics(metrics.instructions(), metrics.instructionBudget(), metrics.peakMemoryBytes(),
-                metrics.memoryBudget(), 0L, 0L);
     }
 
     public ScriptCallable openCallable(String source, HostBindings host) {
@@ -176,7 +175,7 @@ public final class SimpleJs {
         }
     }
 
-    private JsValue requireCallable(Interpreter.ProgramOutcome outcome) {
+    private JsValue requireCallable(ProgramOutcome outcome) {
         final var candidate = outcome.hasReturn() ? outcome.returnValue() : outcome.exportDefault();
         if (candidate == null) {
             throw new TypeErrorException("Script must export default (or return) a function");
@@ -365,13 +364,13 @@ public final class SimpleJs {
         return ScriptResult.error(name, message, stack, capture.lines(), capture.isTruncated());
     }
 
-    private Interpreter.ResultFinisher<JsonBaseElement> resultConverter(HostBindings host) {
+    private ResultFinisher<JsonBaseElement> resultConverter(HostBindings host) {
         return host.keepsBytes()
                 ? (outcome, ops) -> EJsonInterop.toHostEjsonKeepingBytes(contractResult(outcome), ops)
                 : (outcome, ops) -> EJsonInterop.toHostEjson(contractResult(outcome), ops);
     }
 
-    private JsValue contractResult(Interpreter.ProgramOutcome outcome) {
+    private JsValue contractResult(ProgramOutcome outcome) {
         if (outcome.hasReturn()) {
             return settled(outcome.returnValue());
         }

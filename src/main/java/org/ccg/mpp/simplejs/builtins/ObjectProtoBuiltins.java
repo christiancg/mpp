@@ -143,7 +143,7 @@ public final class ObjectProtoBuiltins {
     }
 
     private static String brand(JsValue receiver, Intrinsics intrinsics) {
-        if (intrinsics != null && receiver == intrinsics.arrayProto) {
+        if (intrinsics != null && receiver == intrinsics.proto(Proto.ARRAY)) {
             return "Array";
         }
         return switch (receiver) {
@@ -271,7 +271,7 @@ public final class ObjectProtoBuiltins {
         if (proto != null) {
             return proto;
         }
-        if (intrinsics == null || value == intrinsics.objectProto) {
+        if (intrinsics == null || value == intrinsics.proto(Proto.OBJECT)) {
             return null;
         }
         return intrinsics.protoFor(value);

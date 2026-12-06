@@ -11,6 +11,7 @@ import org.ccg.mpp.simplejs.builtins.Invoker;
 import org.ccg.mpp.simplejs.builtins.IterableToList;
 import org.ccg.mpp.simplejs.builtins.JsIterators;
 import org.ccg.mpp.simplejs.builtins.JsonBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
 import org.ccg.mpp.simplejs.values.JsDataView;
@@ -238,7 +239,7 @@ public final class WebApis {
 
     JsValue jsonParse(String text) {
         if (jsonParse == null) {
-            jsonParse = JsonBuiltins.create(ops, invoker, intrinsics.objectProto).get("parse");
+            jsonParse = JsonBuiltins.create(ops, invoker, intrinsics.proto(Proto.OBJECT)).get("parse");
         }
         return invoker.call(jsonParse, JsUndefined.getInstance(), List.of(new JsString(text)));
     }
@@ -286,8 +287,8 @@ public final class WebApis {
     }
 
     private JsObject iteratorPrototype(String tag) {
-        final var proto = JsIterators.prototype(tag, intrinsics.objectProto);
-        proto.setProto(intrinsics.arrayIteratorProto.getProto());
+        final var proto = JsIterators.prototype(tag, intrinsics.proto(Proto.OBJECT));
+        proto.setProto(intrinsics.proto(Proto.ARRAY_ITERATOR).getProto());
         return proto;
     }
 

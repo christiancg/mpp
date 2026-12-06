@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.isCalla
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -22,7 +23,7 @@ final class EventClasses {
     }
 
     static NativeClass<EventTargetState> eventTarget(WebApis web) {
-        return new NativeClass<>("EventTarget", 0, EventTargetState.class, web.getIntrinsics().objectProto,
+        return new NativeClass<>("EventTarget", 0, EventTargetState.class, web.getIntrinsics().proto(Proto.OBJECT),
                 web.getOps(), _ -> new EventTargetState()).method("addEventListener", 2, (target, _, args) -> {
                     add(web, target, args);
                     return JsUndefined.getInstance();
@@ -127,8 +128,8 @@ final class EventClasses {
     }
 
     static NativeClass<EventState> event(WebApis web) {
-        final var event = new NativeClass<>("Event", 1, EventState.class, web.getIntrinsics().objectProto, web.getOps(),
-                args -> newEvent(web, args, false));
+        final var event = new NativeClass<>("Event", 1, EventState.class, web.getIntrinsics().proto(Proto.OBJECT),
+                web.getOps(), args -> newEvent(web, args, false));
         installEventMembers(event);
         return event;
     }

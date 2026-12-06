@@ -51,7 +51,7 @@ public final class DisposableStackBuiltins {
 
     public static JsValue getMethod(JsObject receiver, String name, Intrinsics intrinsics, Invoker invoker,
             EventLoop eventLoop, boolean async) {
-        final var ops = intrinsics.ops;
+        final var ops = intrinsics.getOps();
         if (!isStackOfKind(receiver, async)) {
             return null;
         }

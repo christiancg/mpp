@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.builtins.web;
 import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.web.UrlParser.State;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -17,8 +18,8 @@ final class UrlClass {
     }
 
     static NativeClass<UrlState> create(WebApis web) {
-        final var url = new NativeClass<>("URL", 1, UrlState.class, web.getIntrinsics().objectProto, web.getOps(),
-                args -> {
+        final var url = new NativeClass<>("URL", 1, UrlState.class, web.getIntrinsics().proto(Proto.OBJECT),
+                web.getOps(), args -> {
                     final var parsed = parse(web, args);
                     if (parsed == null) {
                         throw new TypeErrorException("Invalid URL");

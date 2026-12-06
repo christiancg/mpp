@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.json.JsonStringify;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
@@ -35,7 +36,7 @@ final class FetchClasses {
     }
 
     static NativeClass<RequestState> request(WebApis web) {
-        final var request = new NativeClass<>("Request", 1, RequestState.class, web.getIntrinsics().objectProto,
+        final var request = new NativeClass<>("Request", 1, RequestState.class, web.getIntrinsics().proto(Proto.OBJECT),
                 web.getOps(), args -> newRequest(web, arg(args, 0), arg(args, 1)));
         request.getter("url", state -> new JsString(state.getUrl()))
                 .getter("method", state -> new JsString(state.getMethod()))
@@ -50,8 +51,9 @@ final class FetchClasses {
     }
 
     static NativeClass<ResponseState> response(WebApis web) {
-        final var response = new NativeClass<>("Response", 0, ResponseState.class, web.getIntrinsics().objectProto,
-                web.getOps(), args -> newResponse(web, arg(args, 0), arg(args, 1)));
+        final var response = new NativeClass<>("Response", 0, ResponseState.class,
+                web.getIntrinsics().proto(Proto.OBJECT), web.getOps(),
+                args -> newResponse(web, arg(args, 0), arg(args, 1)));
         response.getter("type", state -> new JsString(state.getType()))
                 .getter("url", state -> new JsString(state.getUrl())).getter("redirected", _ -> JsBoolean.FALSE)
                 .getter("status", state -> new JsNumber(state.getStatus()))
@@ -234,7 +236,7 @@ final class FetchClasses {
 
     private static ResponseState json(WebApis web, List<JsValue> args) {
         final var text = JsonStringify.stringify(List.of(arg(args, 0)), web.getOps(), web.getInvoker(),
-                web.getIntrinsics().objectProto);
+                web.getIntrinsics().proto(Proto.OBJECT));
         if (text instanceof JsUndefined) {
             throw new TypeErrorException("Value is not JSON serializable");
         }

@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
@@ -64,7 +65,7 @@ final class BufferStatics {
     }
 
     static boolean isBuffer(JsValue value, Intrinsics intrinsics) {
-        return value instanceof JsTypedArray typed && typed.getProto() == intrinsics.bufferProto;
+        return value instanceof JsTypedArray typed && typed.getProto() == intrinsics.proto(Proto.BUFFER);
     }
 
     static JsTypedArray from(List<JsValue> args, InterpreterOps ops, Intrinsics intrinsics) {

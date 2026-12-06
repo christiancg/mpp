@@ -82,89 +82,48 @@ public final class Intrinsics {
             "findIndex", "findLast", "findLastIndex", "flat", "flatMap", "includes", "keys", "toReversed", "toSorted",
             "toSpliced", "values");
 
-    public final Invoker invoker;
-    public final InterpreterOps ops;
+    private final Invoker invoker;
+    private final InterpreterOps ops;
     private final Supplier<List<String>> stack;
+    private final EnumMap<Proto, JsObject> protos = initialProtos();
 
-    public final JsObject objectProto = new JsObject();
-    public final JsObject functionProto;
-    public final JsObject arrayProto;
-    public final JsObject stringProto;
-    public final JsObject numberProto;
-    public final JsObject booleanProto;
-    public final JsObject bigintProto;
-    public final JsObject symbolProto;
-    public final JsObject regexpProto;
-    public final JsObject mapProto;
-    public final JsObject weakMapProto;
-    public final JsObject setProto;
-    public final JsObject weakSetProto;
-    public final JsObject dateProto;
-    public final JsObject temporalDurationProto;
-    public final JsObject temporalPlainTimeProto;
-    public final JsObject temporalPlainDateProto;
-    public final JsObject temporalInstantProto;
-    public final JsObject temporalPlainYearMonthProto;
-    public final JsObject temporalPlainMonthDayProto;
-    public final JsObject temporalPlainDateTimeProto;
-    public final JsObject temporalZonedDateTimeProto;
-    public final JsObject geoProto;
-    public final JsObject vectorProto;
-    public final JsObject dbDateTimeProto;
-    public final JsObject dbTimeProto;
-    public final JsObject promiseProto;
-    public final JsObject iteratorProto;
-    public final JsObject asyncIteratorProto;
-    public final JsObject arrayBufferProto;
-    public final JsObject dataViewProto;
     private final Map<JsTypedArray.Kind, JsObject> typedArrayProtos = new EnumMap<>(JsTypedArray.Kind.class);
-    public final JsObject typedArrayProto;
-    public final JsObject bufferProto = new JsObject();
-    public final JsObject disposableStackProto;
-    public final JsObject asyncDisposableStackProto;
-    public final JsObject errorProto = new JsObject();
-    public final JsNativeFunction throwTypeError;
-    public final JsObject regexpStringIteratorProto;
-    public final JsObject arrayIteratorProto;
-    public final JsObject stringIteratorProto;
-    public final JsObject mapIteratorProto;
-    public final JsObject setIteratorProto;
-    public final JsObject dbCursorProto;
+    private final JsNativeFunction throwTypeError;
     private final JsObject generatorFunctionProto;
     private final JsObject asyncGeneratorFunctionProto;
     private final JsObject asyncFunctionProto;
-    public final Map<String, JsNativeFunction> functionKindCtors = new LinkedHashMap<>();
+    private final Map<String, JsNativeFunction> functionKindCtors = new LinkedHashMap<>();
     private JsValue defaultHasInstance;
     private JsValue defaultArrayIterator;
     private JsValue defaultStringIterator;
     private JsValue defaultTypedArrayIterator;
     private JsValue originalArrayToString;
-    public final Map<String, JsObject> errorProtos = new LinkedHashMap<>();
+    private final Map<String, JsObject> errorProtos = new LinkedHashMap<>();
 
-    public final IntrinsicsInstallers installers = new IntrinsicsInstallers(this);
+    private final IntrinsicsInstallers installers = new IntrinsicsInstallers(this);
 
     public JsValue defaultHasInstance() {
-        functionProto.ensureSetUp();
+        proto(Proto.FUNCTION).ensureSetUp();
         return defaultHasInstance;
     }
 
     public JsValue defaultArrayIterator() {
-        arrayProto.ensureSetUp();
+        proto(Proto.ARRAY).ensureSetUp();
         return defaultArrayIterator;
     }
 
     public JsValue defaultStringIterator() {
-        stringProto.ensureSetUp();
+        proto(Proto.STRING).ensureSetUp();
         return defaultStringIterator;
     }
 
     public JsValue defaultTypedArrayIterator() {
-        typedArrayProto.ensureSetUp();
+        proto(Proto.TYPED_ARRAY).ensureSetUp();
         return defaultTypedArrayIterator;
     }
 
     private JsValue originalArrayToString() {
-        arrayProto.ensureSetUp();
+        proto(Proto.ARRAY).ensureSetUp();
         return originalArrayToString;
     }
 
@@ -192,8 +151,8 @@ public final class Intrinsics {
         return installers.isDefaultIterator(target, candidate);
     }
 
-    public final IntrinsicsPrototypes prototypes = new IntrinsicsPrototypes(this);
-    public final IntrinsicsCoercion coercion = new IntrinsicsCoercion(this);
+    private final IntrinsicsPrototypes prototypes = new IntrinsicsPrototypes(this);
+    private final IntrinsicsCoercion coercion = new IntrinsicsCoercion(this);
 
     public Intrinsics(Invoker invoker, InterpreterOps ops, EventLoop eventLoop, GeneratorBuiltins.AsyncDriver driver) {
         this(invoker, ops, eventLoop, driver, List::of);
@@ -204,15 +163,15 @@ public final class Intrinsics {
         this.invoker = invoker;
         this.ops = ops;
         this.stack = stack;
-        promiseProto = coercion.prototypeOf(PromiseBuiltins.PROTO_NAMES, "Promise.prototype",
-                (receiver, name) -> PromiseBuiltins.getMethod(receiver, name, eventLoop, invoker, this));
-        iteratorProto = coercion.prototypeOf(GeneratorBuiltins.PROTO_NAMES, "Generator.prototype",
-                (receiver, name) -> GeneratorBuiltins.getMethod(requireGenerator(receiver, name), name, objectProto));
-        asyncIteratorProto = coercion.prototypeOf(GeneratorBuiltins.PROTO_NAMES, "AsyncGenerator.prototype",
-                (receiver, name) -> installers.asyncGeneratorMethod(receiver, name, driver, eventLoop));
-        functionProto = coercion.prototypeOf(FunctionProtoBuiltins.NAMES, "Function.prototype", (receiver,
-                name) -> FunctionProtoBuiltins.getMethod(requireCallable(receiver, name), name, invoker, ops));
-        functionProto.deferSetup(proto -> {
+        protos.put(Proto.PROMISE, coercion.prototypeOf(PromiseBuiltins.PROTO_NAMES, "Promise.prototype",
+                (receiver, name) -> PromiseBuiltins.getMethod(receiver, name, eventLoop, invoker, this)));
+        protos.put(Proto.ITERATOR, coercion.prototypeOf(GeneratorBuiltins.PROTO_NAMES, "Generator.prototype", (receiver,
+                name) -> GeneratorBuiltins.getMethod(requireGenerator(receiver, name), name, proto(Proto.OBJECT))));
+        protos.put(Proto.ASYNC_ITERATOR, coercion.prototypeOf(GeneratorBuiltins.PROTO_NAMES, "AsyncGenerator.prototype",
+                (receiver, name) -> installers.asyncGeneratorMethod(receiver, name, driver, eventLoop)));
+        protos.put(Proto.FUNCTION, coercion.prototypeOf(FunctionProtoBuiltins.NAMES, "Function.prototype", (receiver,
+                name) -> FunctionProtoBuiltins.getMethod(requireCallable(receiver, name), name, invoker, ops)));
+        proto(Proto.FUNCTION).deferSetup(proto -> {
             installers.installFunctionHasInstance(proto);
             proto.defineValue("length", new JsNumber(0));
             proto.setFlags("length", PropertyFlags.TAG);
@@ -220,118 +179,122 @@ public final class Intrinsics {
             proto.setFlags("name", PropertyFlags.TAG);
             IntrinsicsInstallers.defineToStringTag(proto, "Function");
         });
-        arrayProto = prototypes.arrayPrototype();
-        stringProto = coercion.prototypeOf(StringBuiltins.NAMES, "String.prototype",
-                (receiver, name) -> StringRegExpDelegation.isGeneric(name)
-                        ? StringRegExpDelegation.genericMethod(name, ops, invoker)
-                        : StringBuiltins.getMethod(requireStringValue(receiver, name), name, invoker, ops));
-        stringProto.deferSetup(prototypes::installStringPrimitiveMethods);
-        numberProto = coercion.prototypeOf(NumberBuiltins.NAMES, "Number.prototype",
-                (receiver, name) -> NumberBuiltins.getMethod(requireNumber(receiver, name), name, ops));
-        booleanProto = prototypes.booleanPrototype();
-        stringProto.deferSetup(proto -> proto.setPrimitive(new JsString("")));
-        numberProto.setPrimitive(new JsNumber(0));
-        booleanProto.setPrimitive(JsBoolean.FALSE);
-        bigintProto = coercion.prototypeOf(BigIntBuiltins.NAMES, "BigInt.prototype",
-                (receiver, name) -> BigIntBuiltins.getMethod(requireBigInt(receiver, name), name, ops));
-        symbolProto = coercion.prototypeOf(SymbolBuiltins.NAMES, "Symbol.prototype",
-                (receiver, name) -> SymbolBuiltins.getMethod(requireSymbol(receiver, name), name));
-        symbolProto.deferSetup(installers::installSymbolAccessors);
-        regexpProto = coercion.prototypeOf(RegexBuiltins.NAMES, "RegExp.prototype",
-                (receiver, name) -> RegexBuiltins.getMethod(requireRegExp(receiver, name), name, ops));
-        regexpProto.deferSetup(proto -> {
+        protos.put(Proto.ARRAY, prototypes.arrayPrototype());
+        protos.put(Proto.STRING,
+                coercion.prototypeOf(StringBuiltins.NAMES, "String.prototype",
+                        (receiver, name) -> StringRegExpDelegation.isGeneric(name)
+                                ? StringRegExpDelegation.genericMethod(name, ops, invoker)
+                                : StringBuiltins.getMethod(requireStringValue(receiver, name), name, invoker, ops)));
+        proto(Proto.STRING).deferSetup(prototypes::installStringPrimitiveMethods);
+        protos.put(Proto.NUMBER, coercion.prototypeOf(NumberBuiltins.NAMES, "Number.prototype",
+                (receiver, name) -> NumberBuiltins.getMethod(requireNumber(receiver, name), name, ops)));
+        protos.put(Proto.BOOLEAN, prototypes.booleanPrototype());
+        proto(Proto.STRING).deferSetup(proto -> proto.setPrimitive(new JsString("")));
+        proto(Proto.NUMBER).setPrimitive(new JsNumber(0));
+        proto(Proto.BOOLEAN).setPrimitive(JsBoolean.FALSE);
+        protos.put(Proto.BIGINT, coercion.prototypeOf(BigIntBuiltins.NAMES, "BigInt.prototype",
+                (receiver, name) -> BigIntBuiltins.getMethod(requireBigInt(receiver, name), name, ops)));
+        protos.put(Proto.SYMBOL, coercion.prototypeOf(SymbolBuiltins.NAMES, "Symbol.prototype",
+                (receiver, name) -> SymbolBuiltins.getMethod(requireSymbol(receiver, name), name)));
+        proto(Proto.SYMBOL).deferSetup(installers::installSymbolAccessors);
+        protos.put(Proto.REGEXP, coercion.prototypeOf(RegexBuiltins.NAMES, "RegExp.prototype",
+                (receiver, name) -> RegexBuiltins.getMethod(requireRegExp(receiver, name), name, ops)));
+        proto(Proto.REGEXP).deferSetup(proto -> {
             installers.installRegExpSymbolMethods(proto);
             installers.installRegExpAccessors(proto);
         });
-        mapProto = coercion.prototypeOf(MapBuiltins.NAMES, "Map.prototype",
-                (receiver, name) -> MapBuiltins.getMethod(requireMap(receiver, name, false), name, invoker));
-        mapProto.deferSetup(installers::installMapSizeAccessor);
-        weakMapProto = coercion.prototypeOf(MapBuiltins.WEAK_NAMES, "WeakMap.prototype",
-                (receiver, name) -> MapBuiltins.getMethod(requireMap(receiver, name, true), name, invoker));
-        setProto = coercion.prototypeOf(SetBuiltins.NAMES, "Set.prototype",
-                (receiver, name) -> SetBuiltins.getMethod(requireSet(receiver, name, false), name, invoker, ops));
-        setProto.deferSetup(installers::installSetSizeAccessor);
-        weakSetProto = coercion.prototypeOf(SetBuiltins.WEAK_NAMES, "WeakSet.prototype",
-                (receiver, name) -> SetBuiltins.getMethod(requireSet(receiver, name, true), name, invoker, ops));
-        dateProto = coercion.prototypeOf(DateBuiltins.NAMES, "Date.prototype",
-                (receiver, name) -> DateBuiltins.isGeneric(name)
-                        ? DateBuiltins.genericMethod(name, ops)
-                        : DateBuiltins.getMethod(requireDate(receiver, name), name, ops));
-        dateProto.deferSetup(proto -> installToPrimitive(proto, DateBuiltins.symbolToPrimitive(ops)));
+        protos.put(Proto.MAP, coercion.prototypeOf(MapBuiltins.NAMES, "Map.prototype",
+                (receiver, name) -> MapBuiltins.getMethod(requireMap(receiver, name, false), name, invoker)));
+        proto(Proto.MAP).deferSetup(installers::installMapSizeAccessor);
+        protos.put(Proto.WEAK_MAP, coercion.prototypeOf(MapBuiltins.WEAK_NAMES, "WeakMap.prototype",
+                (receiver, name) -> MapBuiltins.getMethod(requireMap(receiver, name, true), name, invoker)));
+        protos.put(Proto.SET, coercion.prototypeOf(SetBuiltins.NAMES, "Set.prototype",
+                (receiver, name) -> SetBuiltins.getMethod(requireSet(receiver, name, false), name, invoker, ops)));
+        proto(Proto.SET).deferSetup(installers::installSetSizeAccessor);
+        protos.put(Proto.WEAK_SET, coercion.prototypeOf(SetBuiltins.WEAK_NAMES, "WeakSet.prototype",
+                (receiver, name) -> SetBuiltins.getMethod(requireSet(receiver, name, true), name, invoker, ops)));
+        protos.put(Proto.DATE,
+                coercion.prototypeOf(DateBuiltins.NAMES, "Date.prototype",
+                        (receiver, name) -> DateBuiltins.isGeneric(name)
+                                ? DateBuiltins.genericMethod(name, ops)
+                                : DateBuiltins.getMethod(requireDate(receiver, name), name, ops)));
+        proto(Proto.DATE).deferSetup(proto -> installToPrimitive(proto, DateBuiltins.symbolToPrimitive(ops)));
         final var layout = new IntrinsicsLayout(this);
-        temporalDurationProto = layout.temporalDuration();
-        temporalPlainTimeProto = layout.temporalPlainTime();
-        temporalPlainDateProto = layout.temporalPlainDate();
-        temporalInstantProto = layout.temporalInstant();
-        temporalPlainYearMonthProto = layout.temporalPlainYearMonth();
-        temporalPlainMonthDayProto = layout.temporalPlainMonthDay();
-        temporalPlainDateTimeProto = layout.temporalPlainDateTime();
-        temporalZonedDateTimeProto = layout.temporalZonedDateTime();
-        geoProto = layout.geo();
-        vectorProto = layout.vector();
-        dbDateTimeProto = layout.dbDateTime();
-        dbTimeProto = layout.dbTime();
-        arrayBufferProto = coercion.prototypeOf(TypedArrayBuiltins.BUFFER_NAMES, "ArrayBuffer.prototype",
-                (receiver, name) -> ArrayBufferBuiltins.bufferMethod(requireBuffer(receiver, name), name, ops));
-        dataViewProto = coercion.prototypeOf(TypedArrayBuiltins.VIEW_NAMES, "DataView.prototype",
-                (receiver, name) -> DataViewBuiltins.dataViewMethod(requireView(receiver, name), name, ops));
-        typedArrayProto = coercion.prototypeOf(TypedArrayBuiltins.NAMES, "TypedArray.prototype", (receiver,
-                name) -> TypedArrayIteration.getMethod(requireTypedArray(receiver, name), name, invoker, ops));
-        typedArrayProto.deferSetup(proto -> {
+        protos.put(Proto.TEMPORAL_DURATION, layout.temporalDuration());
+        protos.put(Proto.TEMPORAL_PLAIN_TIME, layout.temporalPlainTime());
+        protos.put(Proto.TEMPORAL_PLAIN_DATE, layout.temporalPlainDate());
+        protos.put(Proto.TEMPORAL_INSTANT, layout.temporalInstant());
+        protos.put(Proto.TEMPORAL_PLAIN_YEAR_MONTH, layout.temporalPlainYearMonth());
+        protos.put(Proto.TEMPORAL_PLAIN_MONTH_DAY, layout.temporalPlainMonthDay());
+        protos.put(Proto.TEMPORAL_PLAIN_DATE_TIME, layout.temporalPlainDateTime());
+        protos.put(Proto.TEMPORAL_ZONED_DATE_TIME, layout.temporalZonedDateTime());
+        protos.put(Proto.GEO, layout.geo());
+        protos.put(Proto.VECTOR, layout.vector());
+        protos.put(Proto.DB_DATE_TIME, layout.dbDateTime());
+        protos.put(Proto.DB_TIME, layout.dbTime());
+        protos.put(Proto.ARRAY_BUFFER, coercion.prototypeOf(TypedArrayBuiltins.BUFFER_NAMES, "ArrayBuffer.prototype",
+                (receiver, name) -> ArrayBufferBuiltins.bufferMethod(requireBuffer(receiver, name), name, ops)));
+        protos.put(Proto.DATA_VIEW, coercion.prototypeOf(TypedArrayBuiltins.VIEW_NAMES, "DataView.prototype",
+                (receiver, name) -> DataViewBuiltins.dataViewMethod(requireView(receiver, name), name, ops)));
+        protos.put(Proto.TYPED_ARRAY, coercion.prototypeOf(TypedArrayBuiltins.NAMES, "TypedArray.prototype", (receiver,
+                name) -> TypedArrayIteration.getMethod(requireTypedArray(receiver, name), name, invoker, ops)));
+        proto(Proto.TYPED_ARRAY).deferSetup(proto -> {
             define(proto, "toString", originalArrayToString());
             installers.defineSymbol(proto, JsSymbol.ITERATOR, proto.get("values"));
             defaultTypedArrayIterator = proto.getSymbol(JsSymbol.ITERATOR);
             installers.installTypedArrayGeometryAccessors(proto);
             installers.installTypedArrayToStringTag(proto);
         });
-        arrayBufferProto.deferSetup(
+        proto(Proto.ARRAY_BUFFER).deferSetup(
                 proto -> installers.installGeometryAccessors(proto, ArrayBufferBuiltins.bufferAccessorNames(),
                         (thisArg, name) -> ArrayBufferBuiltins.bufferMethod(requireBuffer(thisArg, name), name)));
-        dataViewProto
+        proto(Proto.DATA_VIEW)
                 .deferSetup(proto -> installers.installGeometryAccessors(proto, DataViewBuiltins.viewAccessorNames(),
                         (thisArg, name) -> DataViewBuiltins.dataViewMethod(requireView(thisArg, name), name)));
         for (final var kind : JsTypedArray.Kind.values()) {
             final var proto = new JsObject();
-            proto.setProto(typedArrayProto);
+            proto.setProto(proto(Proto.TYPED_ARRAY));
             proto.deferSetup(target -> TypedArrayBuiltins.defineBytesPerElement(target.ownProperties(), kind));
             typedArrayProtos.put(kind, proto);
         }
-        bufferProto.setProto(typedArrayProtos.get(JsTypedArray.Kind.UINT8));
+        proto(Proto.BUFFER).setProto(typedArrayProtos.get(JsTypedArray.Kind.UINT8));
         typedArrayProtos.get(JsTypedArray.Kind.UINT8).deferSetup(proto -> {
             for (final var name : TypedArrayBuiltins.UINT8_NAMES) {
                 define(proto, name, coercion.wrapper(name, "Uint8Array.prototype",
                         (receiver, key) -> Uint8Base64.uint8Method(requireUint8(receiver, key), key, ops)));
             }
         });
-        disposableStackProto = coercion.prototypeOf(DisposableStackBuiltins.NAMES, "DisposableStack.prototype",
-                (receiver, name) -> DisposableStackBuiltins.getMethod(requireStack(receiver, name), name, this, invoker,
-                        eventLoop, false));
-        disposableStackProto.deferSetup(proto -> DisposableStackBuiltins.installAccessors(proto, false));
-        asyncDisposableStackProto = coercion.prototypeOf(DisposableStackBuiltins.ASYNC_NAMES,
-                "AsyncDisposableStack.prototype",
-                (receiver, name) -> "disposeAsync".equals(name)
-                        ? installers.disposeAsyncMethod(receiver, name, eventLoop)
-                        : DisposableStackBuiltins.getMethod(requireStack(receiver, name), name, this, invoker,
-                                eventLoop, true));
-        asyncDisposableStackProto.deferSetup(proto -> DisposableStackBuiltins.installAccessors(proto, true));
+        protos.put(Proto.DISPOSABLE_STACK,
+                coercion.prototypeOf(DisposableStackBuiltins.NAMES, "DisposableStack.prototype",
+                        (receiver, name) -> DisposableStackBuiltins.getMethod(requireStack(receiver, name), name, this,
+                                invoker, eventLoop, false)));
+        proto(Proto.DISPOSABLE_STACK).deferSetup(proto -> DisposableStackBuiltins.installAccessors(proto, false));
+        protos.put(Proto.ASYNC_DISPOSABLE_STACK,
+                coercion.prototypeOf(DisposableStackBuiltins.ASYNC_NAMES, "AsyncDisposableStack.prototype",
+                        (receiver, name) -> "disposeAsync".equals(name)
+                                ? installers.disposeAsyncMethod(receiver, name, eventLoop)
+                                : DisposableStackBuiltins.getMethod(requireStack(receiver, name), name, this, invoker,
+                                        eventLoop, true)));
+        proto(Proto.ASYNC_DISPOSABLE_STACK).deferSetup(proto -> DisposableStackBuiltins.installAccessors(proto, true));
         prototypes.installObjectPrototype();
         prototypes.installErrorPrototypes();
         installers.installIteratorSymbols();
         installers.installToStringTags();
         installers.installArrayUnscopables();
         throwTypeError = IntrinsicsPrototypes.makeThrowTypeError();
-        functionProto.deferSetup(proto -> {
+        proto(Proto.FUNCTION).deferSetup(proto -> {
             prototypes.installPoisonPill(proto, "caller");
             prototypes.installPoisonPill(proto, "arguments");
         });
-        regexpStringIteratorProto = prototypes.regexpStringIteratorPrototype();
-        arrayIteratorProto = JsIterators.prototype("Array Iterator", objectProto);
-        stringIteratorProto = JsIterators.prototype("String Iterator", objectProto);
-        mapIteratorProto = JsIterators.prototype("Map Iterator", objectProto);
-        setIteratorProto = JsIterators.prototype("Set Iterator", objectProto);
-        dbCursorProto = JsIterators.prototype("Project Cursor", objectProto);
-        generatorFunctionProto = prototypes.functionKindPrototype("GeneratorFunction", iteratorProto);
-        asyncGeneratorFunctionProto = prototypes.functionKindPrototype("AsyncGeneratorFunction", asyncIteratorProto);
+        protos.put(Proto.REGEXP_STRING_ITERATOR, prototypes.regexpStringIteratorPrototype());
+        protos.put(Proto.ARRAY_ITERATOR, JsIterators.prototype("Array Iterator", proto(Proto.OBJECT)));
+        protos.put(Proto.STRING_ITERATOR, JsIterators.prototype("String Iterator", proto(Proto.OBJECT)));
+        protos.put(Proto.MAP_ITERATOR, JsIterators.prototype("Map Iterator", proto(Proto.OBJECT)));
+        protos.put(Proto.SET_ITERATOR, JsIterators.prototype("Set Iterator", proto(Proto.OBJECT)));
+        protos.put(Proto.DB_CURSOR, JsIterators.prototype("Project Cursor", proto(Proto.OBJECT)));
+        generatorFunctionProto = prototypes.functionKindPrototype("GeneratorFunction", proto(Proto.ITERATOR));
+        asyncGeneratorFunctionProto = prototypes.functionKindPrototype("AsyncGeneratorFunction",
+                proto(Proto.ASYNC_ITERATOR));
         asyncFunctionProto = prototypes.functionKindPrototype("AsyncFunction", null);
     }
 
@@ -376,37 +339,37 @@ public final class Intrinsics {
             return own;
         }
         return switch (value) {
-            case JsArray ignored -> arrayProto;
-            case JsString ignored -> stringProto;
-            case JsNumber ignored -> numberProto;
-            case JsBoolean ignored -> booleanProto;
-            case JsBigInt ignored -> bigintProto;
-            case JsSymbol ignored -> symbolProto;
-            case JsRegExp ignored -> regexpProto;
-            case JsMap map -> map.isWeak() ? weakMapProto : mapProto;
-            case JsSet set -> set.isWeak() ? weakSetProto : setProto;
-            case JsDate ignored -> dateProto;
-            case JsTemporalDuration ignored -> temporalDurationProto;
-            case JsTemporalPlainTime ignored -> temporalPlainTimeProto;
-            case JsTemporalPlainDate ignored -> temporalPlainDateProto;
-            case JsTemporalInstant ignored -> temporalInstantProto;
-            case JsTemporalPlainYearMonth ignored -> temporalPlainYearMonthProto;
-            case JsTemporalPlainMonthDay ignored -> temporalPlainMonthDayProto;
-            case JsTemporalPlainDateTime ignored -> temporalPlainDateTimeProto;
-            case JsTemporalZonedDateTime ignored -> temporalZonedDateTimeProto;
-            case JsGeo ignored -> geoProto;
-            case JsVector ignored -> vectorProto;
-            case JsDbDateTime ignored -> dbDateTimeProto;
-            case JsDbTime ignored -> dbTimeProto;
-            case JsPromise ignored -> promiseProto;
-            case JsGenerator ignored -> iteratorProto;
-            case JsAsyncGenerator ignored -> asyncIteratorProto;
-            case JsArrayBuffer ignored -> arrayBufferProto;
-            case JsDataView ignored -> dataViewProto;
+            case JsArray ignored -> proto(Proto.ARRAY);
+            case JsString ignored -> proto(Proto.STRING);
+            case JsNumber ignored -> proto(Proto.NUMBER);
+            case JsBoolean ignored -> proto(Proto.BOOLEAN);
+            case JsBigInt ignored -> proto(Proto.BIGINT);
+            case JsSymbol ignored -> proto(Proto.SYMBOL);
+            case JsRegExp ignored -> proto(Proto.REGEXP);
+            case JsMap map -> map.isWeak() ? proto(Proto.WEAK_MAP) : proto(Proto.MAP);
+            case JsSet set -> set.isWeak() ? proto(Proto.WEAK_SET) : proto(Proto.SET);
+            case JsDate ignored -> proto(Proto.DATE);
+            case JsTemporalDuration ignored -> proto(Proto.TEMPORAL_DURATION);
+            case JsTemporalPlainTime ignored -> proto(Proto.TEMPORAL_PLAIN_TIME);
+            case JsTemporalPlainDate ignored -> proto(Proto.TEMPORAL_PLAIN_DATE);
+            case JsTemporalInstant ignored -> proto(Proto.TEMPORAL_INSTANT);
+            case JsTemporalPlainYearMonth ignored -> proto(Proto.TEMPORAL_PLAIN_YEAR_MONTH);
+            case JsTemporalPlainMonthDay ignored -> proto(Proto.TEMPORAL_PLAIN_MONTH_DAY);
+            case JsTemporalPlainDateTime ignored -> proto(Proto.TEMPORAL_PLAIN_DATE_TIME);
+            case JsTemporalZonedDateTime ignored -> proto(Proto.TEMPORAL_ZONED_DATE_TIME);
+            case JsGeo ignored -> proto(Proto.GEO);
+            case JsVector ignored -> proto(Proto.VECTOR);
+            case JsDbDateTime ignored -> proto(Proto.DB_DATE_TIME);
+            case JsDbTime ignored -> proto(Proto.DB_TIME);
+            case JsPromise ignored -> proto(Proto.PROMISE);
+            case JsGenerator ignored -> proto(Proto.ITERATOR);
+            case JsAsyncGenerator ignored -> proto(Proto.ASYNC_ITERATOR);
+            case JsArrayBuffer ignored -> proto(Proto.ARRAY_BUFFER);
+            case JsDataView ignored -> proto(Proto.DATA_VIEW);
             case JsTypedArray typed -> typedArrayProtos.get(typed.kind());
             case JsFunction function -> functionKindProtoFor(function);
-            case JsNativeFunction ignored -> functionProto;
-            default -> objectProto;
+            case JsNativeFunction ignored -> proto(Proto.FUNCTION);
+            default -> proto(Proto.OBJECT);
         };
     }
 
@@ -414,7 +377,7 @@ public final class Intrinsics {
         if (function.isGenerator()) {
             return function.isAsync() ? asyncGeneratorFunctionProto : generatorFunctionProto;
         }
-        return function.isAsync() ? asyncFunctionProto : functionProto;
+        return function.isAsync() ? asyncFunctionProto : proto(Proto.FUNCTION);
     }
 
     public JsObject typedArrayProto(JsTypedArray.Kind kind) {
@@ -422,7 +385,7 @@ public final class Intrinsics {
     }
 
     public JsObject errorProto(String name) {
-        return errorProtos.getOrDefault(name, errorProto);
+        return errorProtos.getOrDefault(name, proto(Proto.ERROR));
     }
 
     public JsObject makeError(String name, String message) {
@@ -474,4 +437,47 @@ public final class Intrinsics {
         return coercion.wrapper(name, label, resolver);
     }
 
+    public IntrinsicsCoercion getCoercion() {
+        return coercion;
+    }
+
+    public Map<String, JsObject> getErrorProtos() {
+        return errorProtos;
+    }
+
+    public Map<String, JsNativeFunction> getFunctionKindCtors() {
+        return functionKindCtors;
+    }
+
+    public IntrinsicsInstallers getInstallers() {
+        return installers;
+    }
+
+    public Invoker getInvoker() {
+        return invoker;
+    }
+
+    public InterpreterOps getOps() {
+        return ops;
+    }
+
+    public IntrinsicsPrototypes getPrototypes() {
+        return prototypes;
+    }
+
+    public JsNativeFunction getThrowTypeError() {
+        return throwTypeError;
+    }
+
+    private static EnumMap<Proto, JsObject> initialProtos() {
+        final var initial = new EnumMap<Proto, JsObject>(Proto.class);
+        initial.put(Proto.BUFFER, new JsObject());
+        initial.put(Proto.ERROR, new JsObject());
+        initial.put(Proto.OBJECT, new JsObject());
+        return initial;
+    }
+
+    public JsObject proto(Proto which) {
+        return protos.get(which);
+    }
 }

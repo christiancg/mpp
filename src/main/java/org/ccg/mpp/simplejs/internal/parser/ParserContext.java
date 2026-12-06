@@ -29,26 +29,26 @@ import org.ccg.mpp.simplejs.nodes.TemplateLiteral;
 abstract class ParserContext extends GrammarPredicates {
     protected static final Set<String> CONTEXTUAL_KEYWORDS = Set.of("of", "async");
 
-    protected final PatternConverter patterns = new PatternConverter(this);
-    protected final Set<Expression> parenthesised = Collections.newSetFromMap(new IdentityHashMap<>());
-    protected final Set<Expression> duplicateProto = Collections.newSetFromMap(new IdentityHashMap<>());
-    protected DeclarationScope scope = new DeclarationScope(null, true);
-    protected PrivateScope privateScope;
-    protected final Map<String, Boolean> labels = new HashMap<>();
-    protected final String source;
-    protected int iterationDepth;
-    protected int switchDepth;
-    protected boolean inStaticBlock;
-    protected boolean inGenerator;
-    protected boolean inAsync = true;
-    protected boolean awaitReserved;
-    protected boolean superCallAllowed;
-    protected boolean superPropertyAllowed;
-    protected boolean classHasHeritage;
-    protected final boolean strictScriptGoal;
-    protected boolean inFunctionBody;
-    protected boolean inNonArrowFunction;
-    protected int closureNodes;
+    private final PatternConverter patterns = new PatternConverter(this);
+    private final Set<Expression> parenthesised = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final Set<Expression> duplicateProto = Collections.newSetFromMap(new IdentityHashMap<>());
+    private DeclarationScope scope = new DeclarationScope(null, true);
+    private PrivateScope privateScope;
+    private final Map<String, Boolean> labels = new HashMap<>();
+    private final String source;
+    private int iterationDepth;
+    private int switchDepth;
+    private boolean inStaticBlock;
+    private boolean inGenerator;
+    private boolean inAsync = true;
+    private boolean awaitReserved;
+    private boolean superCallAllowed;
+    private boolean superPropertyAllowed;
+    private boolean classHasHeritage;
+    private final boolean strictScriptGoal;
+    private boolean inFunctionBody;
+    private boolean inNonArrowFunction;
+    private int closureNodes;
     protected static final int MAX_NESTING = 200;
     private int nesting;
 
@@ -110,11 +110,11 @@ abstract class ParserContext extends GrammarPredicates {
     }
 
     protected int spanStart() {
-        return source == null || positions == null ? -1 : positions.get(pos).offset();
+        return source == null || getPositions() == null ? -1 : getPositions().get(getPos()).offset();
     }
 
     protected SourcePosition positionAt(int index) {
-        return positions == null ? null : positions.get(Math.min(index, positions.size() - 1));
+        return getPositions() == null ? null : getPositions().get(Math.min(index, getPositions().size() - 1));
     }
 
     protected final String closureSource(int start) {
@@ -126,7 +126,7 @@ abstract class ParserContext extends GrammarPredicates {
         if (start < 0) {
             return null;
         }
-        final var last = positions.get(Math.max(0, pos - 1));
+        final var last = getPositions().get(Math.max(0, getPos() - 1));
         return source.substring(start, last.offset() + last.length());
     }
 
@@ -281,5 +281,133 @@ abstract class ParserContext extends GrammarPredicates {
         } finally {
             awaitReserved = wasAwaitReserved;
         }
+    }
+
+    boolean isAwaitReserved() {
+        return awaitReserved;
+    }
+
+    void setAwaitReserved(boolean awaitReserved) {
+        this.awaitReserved = awaitReserved;
+    }
+
+    boolean isClassHasHeritage() {
+        return classHasHeritage;
+    }
+
+    void setClassHasHeritage(boolean classHasHeritage) {
+        this.classHasHeritage = classHasHeritage;
+    }
+
+    int getClosureNodes() {
+        return closureNodes;
+    }
+
+    void setClosureNodes(int closureNodes) {
+        this.closureNodes = closureNodes;
+    }
+
+    Set<Expression> getDuplicateProto() {
+        return duplicateProto;
+    }
+
+    boolean isInAsync() {
+        return inAsync;
+    }
+
+    void setInAsync(boolean inAsync) {
+        this.inAsync = inAsync;
+    }
+
+    boolean isInFunctionBody() {
+        return inFunctionBody;
+    }
+
+    void setInFunctionBody(boolean inFunctionBody) {
+        this.inFunctionBody = inFunctionBody;
+    }
+
+    boolean isInGenerator() {
+        return inGenerator;
+    }
+
+    void setInGenerator(boolean inGenerator) {
+        this.inGenerator = inGenerator;
+    }
+
+    boolean isInNonArrowFunction() {
+        return inNonArrowFunction;
+    }
+
+    void setInNonArrowFunction(boolean inNonArrowFunction) {
+        this.inNonArrowFunction = inNonArrowFunction;
+    }
+
+    boolean isInStaticBlock() {
+        return inStaticBlock;
+    }
+
+    void setInStaticBlock(boolean inStaticBlock) {
+        this.inStaticBlock = inStaticBlock;
+    }
+
+    int getIterationDepth() {
+        return iterationDepth;
+    }
+
+    void setIterationDepth(int iterationDepth) {
+        this.iterationDepth = iterationDepth;
+    }
+
+    Map<String, Boolean> getLabels() {
+        return labels;
+    }
+
+    Set<Expression> getParenthesised() {
+        return parenthesised;
+    }
+
+    PatternConverter getPatterns() {
+        return patterns;
+    }
+
+    PrivateScope getPrivateScope() {
+        return privateScope;
+    }
+
+    void setPrivateScope(PrivateScope privateScope) {
+        this.privateScope = privateScope;
+    }
+
+    DeclarationScope getScope() {
+        return scope;
+    }
+
+    boolean isStrictScriptGoal() {
+        return strictScriptGoal;
+    }
+
+    boolean isSuperCallAllowed() {
+        return superCallAllowed;
+    }
+
+    void setSuperCallAllowed(boolean superCallAllowed) {
+        this.superCallAllowed = superCallAllowed;
+    }
+
+    boolean isSuperPropertyAllowed() {
+        return superPropertyAllowed;
+    }
+
+    void setSuperPropertyAllowed(boolean superPropertyAllowed) {
+        this.superPropertyAllowed = superPropertyAllowed;
+    }
+
+    int getSwitchDepth() {
+        return switchDepth;
+    }
+
+    void setSwitchDepth(int switchDepth) {
+        this.switchDepth = switchDepth;
     }
 }

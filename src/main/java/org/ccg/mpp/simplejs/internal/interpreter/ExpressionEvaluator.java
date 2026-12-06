@@ -8,6 +8,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.Environment;
@@ -64,7 +65,7 @@ public final class ExpressionEvaluator {
     public JsValue evalTemplate(TemplateLiteral template, Environment env) {
         final var quasis = template.getQuasis();
         final var expressions = template.getExpressions();
-        final var ops = interp.ops();
+        final var ops = interp.getOps();
         final var head = quasis.getFirst();
         JsString base = null;
         final var tail = new StringBuilder();
@@ -172,7 +173,7 @@ public final class ExpressionEvaluator {
             throw new RangeErrorException("Invalid array length");
         }
         for (var i = 0; i < length; i++) {
-            InterpreterOps.pace(interp.ops(), i);
+            InterpreterOps.pace(interp.getOps(), i);
             target.add(array.isHole(i) ? JsUndefined.getInstance() : array.get(i));
         }
     }
@@ -193,7 +194,7 @@ public final class ExpressionEvaluator {
         if (operator == UnaryOperator.DELETE) {
             return deletes.evalDelete(unary.getArgument(), env);
         }
-        return JsOperators.unary(operator, interp.eval(unary.getArgument(), env), interp.ops());
+        return JsOperators.unary(operator, interp.eval(unary.getArgument(), env), interp.getOps());
     }
 
     private JsValue evalTypeof(Expression argument, Environment env) {
@@ -208,7 +209,7 @@ public final class ExpressionEvaluator {
     }
 
     private String typeOfValue(JsValue value) {
-        if (value == interp.intrinsics().functionProto) {
+        if (value == interp.getIntrinsics().proto(Proto.FUNCTION)) {
             return "function";
         }
         return JsCoercion.typeOf(value);
@@ -226,7 +227,7 @@ public final class ExpressionEvaluator {
             return evalIn(binary, env);
         }
         return JsOperators.binary(operator, interp.eval(binary.getLeft(), env), interp.eval(binary.getRight(), env),
-                interp.ops());
+                interp.getOps());
     }
 
     private JsValue evalIn(BinaryExpression binary, Environment env) {

@@ -113,7 +113,7 @@ public final class ObjectBuiltins {
         final var value = first(args);
         if (InterpreterUtils.isNullish(value)) {
             final var created = new JsObject();
-            created.setProto(intrinsics.objectProto);
+            created.setProto(intrinsics.proto(Proto.OBJECT));
             return created;
         }
         return intrinsics.toObject(value);
@@ -129,7 +129,7 @@ public final class ObjectBuiltins {
 
     public static JsValue attachObjectProto(JsValue value, Intrinsics intrinsics) {
         if (value instanceof JsObject object && object.getProto() == null) {
-            object.setProto(intrinsics.objectProto);
+            object.setProto(intrinsics.proto(Proto.OBJECT));
         }
         return value;
     }

@@ -32,7 +32,8 @@ final class ForInEnumeration {
     }
 
     Completion evalForIn(ForInStatement statement, Environment env, String label) {
-        final var target = statementEvaluator.loops.evalIterationSource(statement.getLeft(), statement.getRight(), env);
+        final var target = statementEvaluator.getLoops().evalIterationSource(statement.getLeft(), statement.getRight(),
+                env);
         final var targetOwnKeys = target instanceof JsObject object ? object.keys() : null;
         for (final var key : enumerateKeys(target)) {
             interp.tick();
@@ -41,8 +42,8 @@ final class ForInEnumeration {
                 continue;
             }
             final var iterationEnv = env.child();
-            interp.bindForTarget(statement.getLeft(), new JsString(key), iterationEnv);
-            final var completion = statementEvaluator.loops.evalIterationBody(statement.getBody(), iterationEnv);
+            interp.getEvaluators().binding().bindForTarget(statement.getLeft(), new JsString(key), iterationEnv);
+            final var completion = statementEvaluator.getLoops().evalIterationBody(statement.getBody(), iterationEnv);
             final var action = LoopAction.of(completion, label);
             if (action == LoopAction.PROPAGATE) {
                 return completion;
@@ -75,7 +76,7 @@ final class ForInEnumeration {
             }
             final var next = current.getProto();
             if (next == null && !synthesised && !(current instanceof JsObject)) {
-                current = interp.intrinsics().protoFor(current);
+                current = interp.getIntrinsics().protoFor(current);
                 synthesised = true;
             } else {
                 current = next;
@@ -106,7 +107,7 @@ final class ForInEnumeration {
         if (target instanceof JsArray array) {
             final var keys = new ArrayList<String>();
             for (final var index : array.populatedIndices()) {
-                InterpreterOps.pace(interp.ops(), keys.size());
+                InterpreterOps.pace(interp.getOps(), keys.size());
                 keys.add(Integer.toString(index));
             }
             keys.addAll(array.namedPropertyKeys());

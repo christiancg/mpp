@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.exceptions.UnsupportedNodeException;
 import org.ccg.mpp.simplejs.internal.Completion;
@@ -110,7 +111,7 @@ public final class ClassEvaluator {
         cls.setSourceText(origin.getSourceText());
         if (nullHeritage) {
             cls.markNullHeritage();
-            cls.setProto(interp.intrinsics().functionProto);
+            cls.setProto(interp.getIntrinsics().proto(Proto.FUNCTION));
         } else if (superConstructor != null) {
             final var parentPrototype = interp.getMember(superConstructor, "prototype");
             if (!isObjectLike(parentPrototype) && !(parentPrototype instanceof JsNull)) {
@@ -119,8 +120,8 @@ public final class ClassEvaluator {
             }
             cls.setSuperConstructor(superConstructor, parentPrototype instanceof JsNull ? null : parentPrototype);
         } else if (superClass == null) {
-            cls.setProto(interp.intrinsics().functionProto);
-            cls.getPrototype().setProto(interp.intrinsics().objectProto);
+            cls.setProto(interp.getIntrinsics().proto(Proto.FUNCTION));
+            cls.getPrototype().setProto(interp.getIntrinsics().proto(Proto.OBJECT));
         }
         methodScope.defineHomeClass(cls);
         ClassMemberInstaller.declarePrivateNames(cls, body);
@@ -178,7 +179,7 @@ public final class ClassEvaluator {
     public JsValue evalInstanceof(JsValue left, JsValue right) {
         if (isObjectLike(right)) {
             final var hasInstance = interp.getMemberByKey(right, JsSymbol.HAS_INSTANCE);
-            if (isCallable(hasInstance) && !interp.intrinsics().isDefaultHasInstance(hasInstance)) {
+            if (isCallable(hasInstance) && !interp.getIntrinsics().isDefaultHasInstance(hasInstance)) {
                 return JsBoolean.of(JsCoercion.toBoolean(interp.callValue(hasInstance, right, List.of(left))));
             }
         }
@@ -201,7 +202,7 @@ public final class ClassEvaluator {
 
     private boolean isSpecCallable(JsValue value) {
         return value instanceof JsClass || isCallable(value)
-                || (value instanceof JsObject object && object == interp.intrinsics().functionProto);
+                || (value instanceof JsObject object && object == interp.getIntrinsics().proto(Proto.FUNCTION));
     }
 
     private boolean hasInPrototypeChain(JsValue left, JsValue prototype) {
@@ -219,12 +220,12 @@ public final class ClassEvaluator {
         if (!(link instanceof JsObject object) || object.isProtoExplicitlyNull()) {
             return false;
         }
-        final var fallback = interp.intrinsics().protoFor(object);
+        final var fallback = interp.getIntrinsics().protoFor(object);
         return fallback != object && (fallback == prototype || hasInPrototypeChain(fallback, prototype));
     }
 
     private JsValue protoOf(JsValue value) {
-        return value instanceof JsProxy ? interp.ops().getPrototypeOf(value) : value.getProto();
+        return value instanceof JsProxy ? interp.getOps().getPrototypeOf(value) : value.getProto();
     }
 
     private JsValue declaredPrototype(JsValue constructor) {
@@ -252,7 +253,7 @@ public final class ClassEvaluator {
         if (left instanceof JsObject || isPrimitiveValue(left)) {
             return false;
         }
-        for (var proto = (JsValue) interp.intrinsics().protoFor(left); proto != null; proto = proto.getProto()) {
+        for (var proto = (JsValue) interp.getIntrinsics().protoFor(left); proto != null; proto = proto.getProto()) {
             if (proto == prototype) {
                 return true;
             }

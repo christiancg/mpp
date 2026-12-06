@@ -301,10 +301,10 @@ public final class IteratorBuiltins {
     }
 
     public static final class HelperState {
-        public final Supplier<JsValue> nextValue;
-        public final Runnable onClose;
-        public boolean closed;
-        public boolean running;
+        private final Supplier<JsValue> nextValue;
+        private final Runnable onClose;
+        private boolean closed;
+        private boolean running;
 
         public HelperState(Supplier<JsValue> nextValue, Runnable onClose) {
             this.nextValue = nextValue;
@@ -326,13 +326,29 @@ public final class IteratorBuiltins {
             }
             running = true;
         }
+
+        public boolean isClosed() {
+            return closed;
+        }
+
+        public void setClosed(boolean closed) {
+            this.closed = closed;
+        }
+
+        public Supplier<JsValue> getNextValue() {
+            return nextValue;
+        }
+
+        public Runnable getOnClose() {
+            return onClose;
+        }
     }
 
     public static final class Driver {
-        public final InterpreterOps ops;
-        public final JsValue iterator;
-        public final JsValue nextMethod;
-        public boolean done;
+        private final InterpreterOps ops;
+        private final JsValue iterator;
+        private final JsValue nextMethod;
+        private boolean done;
 
         public Driver(InterpreterOps ops, JsValue iterator) {
             this.ops = ops;
@@ -374,6 +390,10 @@ public final class IteratorBuiltins {
                 throw abort;
             } catch (RuntimeException ignored) {
             }
+        }
+
+        public InterpreterOps getOps() {
+            return ops;
         }
     }
 }

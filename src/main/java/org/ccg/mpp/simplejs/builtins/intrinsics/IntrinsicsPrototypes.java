@@ -11,6 +11,7 @@ import org.ccg.mpp.simplejs.builtins.BuiltinLengths;
 import org.ccg.mpp.simplejs.builtins.ErrorBuiltins;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.ObjectProtoBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.regex.RegexSymbolMethods;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -25,14 +26,14 @@ import org.ccg.mpp.simplejs.values.JsValue;
 public record IntrinsicsPrototypes(Intrinsics intrinsics) {
     public JsObject functionKindPrototype(String name, JsObject instancePrototype) {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.functionProto);
+        proto.setProto(intrinsics.proto(Proto.FUNCTION));
         final var ctor = new JsNativeFunction(name, (_, _) -> {
             throw new TypeErrorException(name + " is not supported: SimpleJS has no runtime code generation");
         });
         ctor.setLength(1);
         ctor.markConstructor();
         ctor.setPrototype(proto);
-        intrinsics.functionKindCtors.put(name, ctor);
+        intrinsics.getFunctionKindCtors().put(name, ctor);
         proto.deferSetup(target -> {
             Intrinsics.define(target, "constructor", ctor);
             target.setFlags("constructor", PropertyFlags.TAG);
@@ -52,7 +53,7 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
     }
 
     public void linkFunctionKindConstructors(JsValue functionConstructor) {
-        for (final var ctor : intrinsics.functionKindCtors.values()) {
+        for (final var ctor : intrinsics.getFunctionKindCtors().values()) {
             ctor.setOwnProto(functionConstructor);
         }
     }
@@ -73,24 +74,24 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
     }
 
     public void installPoisonPill(JsObject target, String key) {
-        target.defineAccessor(key, intrinsics.throwTypeError, intrinsics.throwTypeError);
+        target.defineAccessor(key, intrinsics.getThrowTypeError(), intrinsics.getThrowTypeError());
         target.setFlags(key, PropertyFlags.TAG);
     }
 
     public void poison(JsValue target, String key) {
         final var table = target.ownProperties();
         if (table != null) {
-            table.defineAccessor(key, intrinsics.throwTypeError, intrinsics.throwTypeError);
+            table.defineAccessor(key, intrinsics.getThrowTypeError(), intrinsics.getThrowTypeError());
             table.setFlags(key, PropertyFlags.TAG);
         }
     }
 
     public JsObject regexpStringIteratorPrototype() {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.objectProto);
+        proto.setProto(intrinsics.proto(Proto.OBJECT));
         proto.deferSetup(target -> {
             final var next = new JsNativeFunction("next",
-                    (thisArg, _) -> RegexSymbolMethods.stringIteratorNext(thisArg, intrinsics.ops));
+                    (thisArg, _) -> RegexSymbolMethods.stringIteratorNext(thisArg, intrinsics.getOps()));
             next.setLength(0);
             Intrinsics.define(target, "next", next);
             IntrinsicsInstallers.defineToStringTag(target, "RegExp String Iterator");
@@ -100,46 +101,46 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
 
     public void linkIteratorPrototypes(JsValue iteratorPrototype, JsValue asyncIteratorPrototype) {
         if (iteratorPrototype != null) {
-            iteratorPrototype.setProto(intrinsics.objectProto);
-            intrinsics.iteratorProto.setProto(iteratorPrototype);
-            intrinsics.regexpStringIteratorProto.setProto(iteratorPrototype);
-            intrinsics.arrayIteratorProto.setProto(iteratorPrototype);
-            intrinsics.stringIteratorProto.setProto(iteratorPrototype);
-            intrinsics.mapIteratorProto.setProto(iteratorPrototype);
-            intrinsics.setIteratorProto.setProto(iteratorPrototype);
-            intrinsics.dbCursorProto.setProto(iteratorPrototype);
+            iteratorPrototype.setProto(intrinsics.proto(Proto.OBJECT));
+            intrinsics.proto(Proto.ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.REGEXP_STRING_ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.ARRAY_ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.STRING_ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.MAP_ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.SET_ITERATOR).setProto(iteratorPrototype);
+            intrinsics.proto(Proto.DB_CURSOR).setProto(iteratorPrototype);
         }
         if (asyncIteratorPrototype != null) {
-            asyncIteratorPrototype.setProto(intrinsics.objectProto);
-            intrinsics.asyncIteratorProto.setProto(asyncIteratorPrototype);
+            asyncIteratorPrototype.setProto(intrinsics.proto(Proto.OBJECT));
+            intrinsics.proto(Proto.ASYNC_ITERATOR).setProto(asyncIteratorPrototype);
         }
     }
 
     public void installObjectPrototype() {
-        intrinsics.objectProto.deferSetup(proto -> {
-            intrinsics.coercion.installMethods(proto, ObjectProtoBuiltins.NAMES, "Object.prototype",
-                    (receiver, key) -> ObjectProtoBuiltins.getMethod(receiver, key, intrinsics.ops, intrinsics));
-            ObjectProtoBuiltins.installProtoAccessor(proto, intrinsics.ops, intrinsics);
+        intrinsics.proto(Proto.OBJECT).deferSetup(proto -> {
+            intrinsics.getCoercion().installMethods(proto, ObjectProtoBuiltins.NAMES, "Object.prototype",
+                    (receiver, key) -> ObjectProtoBuiltins.getMethod(receiver, key, intrinsics.getOps(), intrinsics));
+            ObjectProtoBuiltins.installProtoAccessor(proto, intrinsics.getOps(), intrinsics);
         });
-        intrinsics.errorProto.setProto(intrinsics.objectProto);
+        intrinsics.proto(Proto.ERROR).setProto(intrinsics.proto(Proto.OBJECT));
     }
 
     public void installErrorPrototypes() {
-        Intrinsics.define(intrinsics.errorProto, "toString",
+        Intrinsics.define(intrinsics.proto(Proto.ERROR), "toString",
                 new JsNativeFunction("toString", (thisArg, _) -> new JsString(errorText(requireObject(thisArg)))));
-        ErrorBuiltins.installStackAccessor(intrinsics.errorProto, intrinsics.ops);
-        Intrinsics.define(intrinsics.errorProto, "name", new JsString("Error"));
-        Intrinsics.define(intrinsics.errorProto, "message", new JsString(""));
-        intrinsics.errorProtos.put("Error", intrinsics.errorProto);
+        ErrorBuiltins.installStackAccessor(intrinsics.proto(Proto.ERROR), intrinsics.getOps());
+        Intrinsics.define(intrinsics.proto(Proto.ERROR), "name", new JsString("Error"));
+        Intrinsics.define(intrinsics.proto(Proto.ERROR), "message", new JsString(""));
+        intrinsics.getErrorProtos().put("Error", intrinsics.proto(Proto.ERROR));
         for (final var name : ERROR_NAMES) {
-            if (intrinsics.errorProtos.containsKey(name)) {
+            if (intrinsics.getErrorProtos().containsKey(name)) {
                 continue;
             }
             final var proto = new JsObject();
-            proto.setProto(intrinsics.errorProto);
+            proto.setProto(intrinsics.proto(Proto.ERROR));
             Intrinsics.define(proto, "name", new JsString(name));
             Intrinsics.define(proto, "message", new JsString(""));
-            intrinsics.errorProtos.put(name, proto);
+            intrinsics.getErrorProtos().put(name, proto);
         }
     }
 
@@ -153,11 +154,13 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
     }
 
     public String errorField(JsObject error, String key, String fallback) {
-        final var value = intrinsics.ops == null ? error.get(key) : intrinsics.ops.getMember(error, new JsString(key));
+        final var value = intrinsics.getOps() == null
+                ? error.get(key)
+                : intrinsics.getOps().getMember(error, new JsString(key));
         if (value == null || value instanceof JsUndefined) {
             return fallback;
         }
-        return JsCoercion.toStr(value, intrinsics.ops);
+        return JsCoercion.toStr(value, intrinsics.getOps());
     }
 
     public void installStringPrimitiveMethods(JsObject proto) {
@@ -174,7 +177,7 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
 
     public JsObject booleanPrototype() {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.objectProto);
+        proto.setProto(intrinsics.proto(Proto.OBJECT));
         proto.deferSetup(target -> {
             Intrinsics.define(target, "toString", new JsNativeFunction("toString",
                     (thisArg, _) -> new JsString(JsCoercion.toStrDataOnly(requireBoolean(thisArg, "toString")))));
@@ -186,7 +189,7 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
 
     public JsObject arrayPrototype() {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.objectProto);
+        proto.setProto(intrinsics.proto(Proto.OBJECT));
         proto.deferSetup(target -> {
             final var lengths = BuiltinLengths.lengthsFor("Array.prototype");
             for (final var name : ArrayBuiltins.NAMES) {
@@ -207,9 +210,9 @@ public record IntrinsicsPrototypes(Intrinsics intrinsics) {
             return null;
         }
         return switch (label) {
-            case "Map.prototype", "WeakMap.prototype" -> intrinsics.mapIteratorProto;
-            case "Set.prototype", "WeakSet.prototype" -> intrinsics.setIteratorProto;
-            case "Array.prototype", "TypedArray.prototype" -> intrinsics.arrayIteratorProto;
+            case "Map.prototype", "WeakMap.prototype" -> intrinsics.proto(Proto.MAP_ITERATOR);
+            case "Set.prototype", "WeakSet.prototype" -> intrinsics.proto(Proto.SET_ITERATOR);
+            case "Array.prototype", "TypedArray.prototype" -> intrinsics.proto(Proto.ARRAY_ITERATOR);
             default -> null;
         };
     }
