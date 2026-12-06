@@ -2,6 +2,7 @@ package org.ccg.mpp.simplejs.builtins.subtle;
 
 import java.math.BigInteger;
 import java.security.GeneralSecurityException;
+import java.security.Key;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.PublicKey;
@@ -209,8 +210,19 @@ public final class Jwk {
     }
 
     static Map<String, JsValue> export(CryptoKeyState state, String alg) {
+        final var out = members(state.getKey(), state.getPairedPublic(), state.getAlgorithm().name());
+        if (alg != null) {
+            out.put("alg", new JsString(alg));
+        }
+        final var usages = new ArrayList<JsValue>();
+        state.getUsages().forEach(usage -> usages.add(new JsString(usage)));
+        out.put("key_ops", new JsArray(usages));
+        out.put("ext", JsBoolean.of(state.isExtractable()));
+        return out;
+    }
+
+    static Map<String, JsValue> members(Key key, PublicKey paired, String okpCurve) {
         final var out = new LinkedHashMap<String, JsValue>();
-        final var key = state.getKey();
         switch (key) {
             case RSAPublicKey rsa -> {
                 out.put("kty", new JsString("RSA"));
@@ -230,20 +242,17 @@ public final class Jwk {
             }
             case ECPublicKey ec -> ecMembers(out, ec);
             case ECPrivateKey ec -> {
-                ecMembers(out,
-                        (ECPublicKey) (state.getPairedPublic() != null
-                                ? state.getPairedPublic()
-                                : Curves.publicOf(ec)));
+                ecMembers(out, (ECPublicKey) (paired != null ? paired : Curves.publicOf(ec)));
                 out.put("d", new JsString(
                         ENCODER.encodeToString(Curves.fixed(ec.getS(), Curves.coordinateBytes(ec.getParams())))));
             }
             case java.security.interfaces.RSAPrivateKey _ -> throw WebCryptoException
                     .operation("An RSA private key without its CRT parameters cannot be exported as a JWK");
-            case EdECPrivateKey ed -> okpMembers(out, state, ed.getBytes().orElseThrow());
-            case XECPrivateKey xec -> okpMembers(out, state, xec.getScalar().orElseThrow());
-            case java.security.PublicKey okp -> {
+            case EdECPrivateKey ed -> okpMembers(out, ed, paired, okpCurve, ed.getBytes().orElseThrow());
+            case XECPrivateKey xec -> okpMembers(out, xec, paired, okpCurve, xec.getScalar().orElseThrow());
+            case PublicKey okp -> {
                 out.put("kty", new JsString("OKP"));
-                out.put("crv", new JsString(state.getAlgorithm().name()));
+                out.put("crv", new JsString(okpCurve));
                 out.put("x", new JsString(ENCODER.encodeToString(Curves.encodeOkp(okp))));
             }
             default -> {
@@ -251,13 +260,6 @@ public final class Jwk {
                 out.put("k", new JsString(ENCODER.encodeToString(key.getEncoded())));
             }
         }
-        if (alg != null) {
-            out.put("alg", new JsString(alg));
-        }
-        final var usages = new ArrayList<JsValue>();
-        state.getUsages().forEach(usage -> usages.add(new JsString(usage)));
-        out.put("key_ops", new JsArray(usages));
-        out.put("ext", JsBoolean.of(state.isExtractable()));
         return out;
     }
 
@@ -269,13 +271,12 @@ public final class Jwk {
         out.put("y", new JsString(ENCODER.encodeToString(Curves.fixed(ec.getW().getAffineY(), size))));
     }
 
-    private static void okpMembers(Map<String, JsValue> out, CryptoKeyState state, byte[] privateBytes) {
-        final var paired = state.getPairedPublic() != null
-                ? state.getPairedPublic()
-                : Curves.publicOf((PrivateKey) state.getKey(), privateBytes);
+    private static void okpMembers(Map<String, JsValue> out, PrivateKey key, PublicKey paired, String okpCurve,
+            byte[] privateBytes) {
+        final var publicKey = paired != null ? paired : Curves.publicOf(key, privateBytes);
         out.put("kty", new JsString("OKP"));
-        out.put("crv", new JsString(state.getAlgorithm().name()));
-        out.put("x", new JsString(ENCODER.encodeToString(Curves.encodeOkp(paired))));
+        out.put("crv", new JsString(okpCurve));
+        out.put("x", new JsString(ENCODER.encodeToString(Curves.encodeOkp(publicKey))));
         out.put("d", new JsString(ENCODER.encodeToString(privateBytes)));
     }
 

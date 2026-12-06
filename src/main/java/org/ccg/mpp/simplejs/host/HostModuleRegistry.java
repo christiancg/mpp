@@ -10,7 +10,8 @@ import org.ccg.mpp.simplejs.builtins.zlib.ZlibModule;
 public final class HostModuleRegistry {
     public static final Set<String> RESERVED = Set.of("args", "db", ModuleReferences.SCRIPT_MODULE, "fs", "node:fs",
             "fs/promises", "node:fs/promises", "buffer", "node:buffer", "path", "node:path", "path/posix",
-            "node:path/posix", "middleware");
+            "node:path/posix", "middleware", "events", "node:events", "util", "node:util", "url", "node:url",
+            "querystring", "node:querystring", "crypto", "node:crypto");
     private static final HostModuleRegistry BUILT_IN = builder().register(new NetModule())
             .register(new ZlibModule(ZlibModule.SPECIFIER)).register(new ZlibModule(ZlibModule.NODE_SPECIFIER)).build();
 

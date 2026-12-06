@@ -59,8 +59,8 @@ public final class GlobalScope {
         final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop);
         final var webCrypto = new SubtleCrypto(ops, intrinsics, eventLoop, web);
         namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics, webCrypto::subtle), intrinsics);
-        define(global, "CryptoKey", webCrypto::cryptoKeyConstructor);
-        define(global, "SubtleCrypto", webCrypto::subtleCryptoConstructor);
+        global.declareLazyBuiltin("CryptoKey", new LazyBuiltin(webCrypto::cryptoKeyConstructor));
+        global.declareLazyBuiltin("SubtleCrypto", new LazyBuiltin(webCrypto::subtleCryptoConstructor));
         namespace(global, "console",
                 () -> consoleSink == null ? ConsoleBuiltins.create() : ConsoleBuiltins.create(consoleSink), intrinsics);
         constructor(global, "Promise", () -> PromiseBuiltins.create(eventLoop, invoker, intrinsics),
@@ -130,7 +130,7 @@ public final class GlobalScope {
         group(global, GlobalFunctionsBuiltins.NAMES,
                 sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker, ops, intrinsics));
         for (final var name : WebApis.GLOBALS) {
-            define(global, name, () -> web.global(name));
+            global.declareLazyBuiltin(name, new LazyBuiltin(() -> web.global(name)));
         }
         group(global, FetchBuiltins.NAMES,
                 sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics, ops, web));

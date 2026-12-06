@@ -233,8 +233,9 @@ final class Curves {
 
     private static byte[] reversed(byte[] bytes) {
         final var out = new byte[bytes.length];
-        for (var index = 0; index < bytes.length; index++) {
-            out[index] = bytes[bytes.length - 1 - index];
+        var position = bytes.length;
+        for (final var value : bytes) {
+            out[--position] = value;
         }
         return out;
     }

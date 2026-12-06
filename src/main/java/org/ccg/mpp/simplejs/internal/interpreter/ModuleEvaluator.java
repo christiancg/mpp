@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.collectBoundNames;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.ModuleReferences;
@@ -12,6 +13,7 @@ import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.ScriptModule;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.fs.FsModule;
+import org.ccg.mpp.simplejs.builtins.node.NodeNatives;
 import org.ccg.mpp.simplejs.builtins.path.PathModule;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
@@ -50,6 +52,7 @@ import org.ccg.mpp.simplejs.nodes.Statement;
 import org.ccg.mpp.simplejs.nodes.StringLiteral;
 import org.ccg.mpp.simplejs.nodes.VariableDeclaration;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
+import org.ccg.mpp.simplejs.values.JsClass;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -96,8 +99,19 @@ public final class ModuleEvaluator {
                     ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
                     : builtin(interp.cacheBuiltinModule("builtin:middleware",
                             () -> MiddlewareModule.create(host.middlewareDecision(), interp.getOps())));
-            default -> registeredOrProcedure(source, coroutine);
+            default -> BundledModules.nameOf(source) == null
+                    ? registeredOrProcedure(source, coroutine)
+                    : builtin(bundledModule(BundledModules.nameOf(source), coroutine));
         };
+    }
+
+    private JsValue bundledModule(String name, Coroutine coroutine) {
+        return interp.cacheBuiltinModule("builtin:node:" + name, () -> {
+            final var namespace = interp.importModule("bundled:" + name, "node:" + name,
+                    () -> BundledModules.program(name, host.strictScriptGoal()), coroutine);
+            return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
+                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
+        });
     }
 
     private ResolvedBinding registeredOrProcedure(String source, Coroutine coroutine) {
@@ -194,6 +208,10 @@ public final class ModuleEvaluator {
         if (resolved.value() instanceof JsObject object) {
             for (final var key : object.keys()) {
                 namespace.set(key, object.get(key));
+            }
+        } else if (isFunctionLike(resolved.value())) {
+            for (final var key : enumerableOwnKeys(resolved.value())) {
+                namespace.set(key, moduleMember(resolved.value(), key));
             }
         }
         namespace.set("default", resolved.value());
@@ -292,7 +310,7 @@ public final class ModuleEvaluator {
         }
     }
 
-    private void collectExportedNames(Statement declaration, java.util.List<String> names) {
+    private void collectExportedNames(Statement declaration, List<String> names) {
         switch (declaration) {
             case VariableDeclaration variableDeclaration -> {
                 for (final var declarator : variableDeclaration.getDeclarations()) {
@@ -310,7 +328,26 @@ public final class ModuleEvaluator {
         if (namespace instanceof JsObject object) {
             return object.get(name);
         }
+        if (isFunctionLike(namespace)) {
+            return interp.getOps().getMember(namespace, new JsString(name));
+        }
         return JsUndefined.getInstance();
+    }
+
+    private static boolean isFunctionLike(JsValue value) {
+        return InterpreterUtils.isCallable(value) || value instanceof JsClass;
+    }
+
+    private List<String> enumerableOwnKeys(JsValue value) {
+        final var ops = interp.getOps();
+        final var keys = new ArrayList<String>();
+        for (final var key : ops.ownKeys(value)) {
+            if (key instanceof JsString name && ops.getOwnPropertyDescriptor(value, key) instanceof JsObject descriptor
+                    && JsCoercion.toBoolean(descriptor.get("enumerable"))) {
+                keys.add(name.getValue());
+            }
+        }
+        return keys;
     }
 
     private String moduleName(JsNode node) {

@@ -145,7 +145,8 @@ single-threaded run.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
   Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module)'s
-  synchronous functions and the [web APIs](#web-apis), but most npm packages need more of
+  synchronous functions, [`events`, `util`, `url`, `querystring` and
+  `crypto`](#events-util-url-querystring-and-crypto) and the [web APIs](#web-apis), but most npm packages need more of
   a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
@@ -500,6 +501,47 @@ check`, `zlib: Not in GZIP format`, `zlib: Corrupt GZIP trailer`...), and input 
 (`zlib: unexpected end of file`). Bad arguments are `TypeError`s or `RangeError`s.
 
 Brotli, zstd, LZ4 and Snappy are not offered: the JDK has none of them and the server takes no dependencies.
+
+### `events`, `util`, `url`, `querystring` and `crypto`
+
+These five Node modules are written in JavaScript, ship inside the jar and import like any built-in module, by their
+bare name or with `node:` (`import EventEmitter, { once } from "events"`, `import { inspect } from "node:util"`). Each
+run gets its own instances, so state set on one (`EventEmitter.defaultMaxListeners`) doesn't reach the next run. They
+follow Node 26, and their outputs were checked against it, `util.inspect`'s layout included.
+
+| Module | Has |
+|---|---|
+| `events` | `EventEmitter` (the default export) with `on`, `once`, `prependListener`, `off`, `removeAllListeners`, `listeners`, `rawListeners`, `listenerCount`, `eventNames` and the max-listeners warning; an `error` event with no listener throws it. Statics `once(emitter, name)` (a promise), `on(emitter, name)` (an async iterator), `errorMonitor`, `getEventListeners`, `setMaxListeners`, `defaultMaxListeners` |
+| `util` | `inspect` (depth, `showHidden`, `showProxy`, `compact`, `breakLength`, `sorted`, circular `<ref *n>`, `inspect.custom`), `format` and `formatWithOptions` (`%s %d %i %f %j %o %O %c %%`), `promisify` (with `promisify.custom`), `callbackify`, `deprecate`, `inherits`, `isDeepStrictEqual`, `types.*`, `debuglog`, `stripVTControlCharacters`, `TextEncoder`, `TextDecoder` and the legacy `is*` checks |
+| `url` | `parse` (with the query parsed or not), `format`, `resolve`, `resolveObject`, `fileURLToPath`, `pathToFileURL`, `urlToHttpOptions`, `domainToASCII`, `domainToUnicode`, and `URL` and `URLSearchParams` |
+| `querystring` | `parse`/`decode` (repeated keys become arrays, `maxKeys`), `stringify`/`encode`, `escape`, `unescape` |
+| `crypto` | `createHash`, `createHmac`, `hash`, `randomBytes`, `randomFill(Sync)`, `randomInt`, `randomUUID`, `timingSafeEqual`, `pbkdf2(Sync)`, `scrypt(Sync)`, `hkdf(Sync)`, `createCipheriv`/`createDecipheriv`, `sign`/`verify`, `createSign`/`createVerify`, `publicEncrypt`/`privateDecrypt`, `diffieHellman`, `createPublicKey`/`createPrivateKey`/`createSecretKey`, `KeyObject` (with `KeyObject.from(cryptoKey)`), `generateKeyPair(Sync)`, `generateKey(Sync)`, `getHashes`, `getCiphers`, `getCurves`, `constants`, and `webcrypto`/`subtle` (the global [`crypto.subtle`](#web-crypto-cryptosubtle)) |
+
+`crypto` covers what JWT, session and password-hashing libraries use:
+
+- Digests: MD5, SHA-1, the SHA-2 family (`sha512-256` included) and SHA-3. Node's `RSA-` aliases (`RSA-SHA256`) work.
+- Ciphers: `aes-128/192/256` in `cbc`, `ctr`, `ecb` and `gcm`, and `chacha20-poly1305`, with `setAAD`, `setAuthTag`,
+  `getAuthTag` and `setAutoPadding`.
+- Keys: RSA, RSA-PSS, EC (`prime256v1`, `secp384r1`, `secp521r1`), Ed25519 and X25519. They are read from PEM
+  (`PUBLIC KEY`, `PRIVATE KEY`, `RSA PRIVATE KEY`, `RSA PUBLIC KEY`, `EC PRIVATE KEY`, `CERTIFICATE`), from DER
+  (`spki`, `pkcs8`, `pkcs1`, `sec1`) or from a JWK, and exported as PEM or DER (`spki`, `pkcs8`) or as a JWK. A public
+  key can be taken from a private one.
+- Signatures: ECDSA in DER or `ieee-p1363`, and RSA-PSS with `saltLength`. On verify, the default
+  `RSA_PSS_SALTLEN_AUTO` reads the salt length from the signature.
+
+Callback forms run the work at once, so a bad argument throws as in Node, and call back on a later turn of the event
+loop.
+
+Left out:
+
+- Encrypted private keys (a `passphrase` or `cipher`), and PKCS#1 and SEC1 export.
+- `createECDH` and `createDiffieHellman`, and `X509Certificate`.
+- The stream interfaces of `Hash`, `Cipher` and `Sign`; `update`/`digest` and `update`/`final` do the same work.
+- Errors carry Node's `code`, but not OpenSSL's `reason` and `library` fields.
+
+`scrypt` charges its working memory (`128 * N * r` bytes) to `scriptMaxMemoryBytes` while it runs. Node's defaults,
+`N` 16384 and `r` 8, need 16 MiB. `maxmem` defaults to 32 MiB, as in Node. RSA key generation takes 1024 to 4096-bit
+moduli. Every hash, cipher, KDF and signature is charged against the instruction budget and the deadline.
 
 ### Web APIs
 
