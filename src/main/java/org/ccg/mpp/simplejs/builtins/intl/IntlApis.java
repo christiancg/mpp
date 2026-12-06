@@ -168,8 +168,9 @@ public final class IntlApis {
     private IntlClass<ListFormatState> listFormat() {
         return withSupportedLocales(new IntlClass<>("ListFormat", 0, true, ListFormatState.class, objectProto(), ops,
                 args -> ListFormatState.create(arg(args, 0), arg(args, 1), ops))
-                .method("format", 1, (state, args) -> new JsString(Part.join(state.parts(stringList(arg(args, 0))))))
-                .method("formatToParts", 1, (state, args) -> parts(state.parts(stringList(arg(args, 0)))))
+                .method("format", 1,
+                        (state, args) -> new JsString(Part.join(charged(state.parts(stringList(arg(args, 0)))))))
+                .method("formatToParts", 1, (state, args) -> parts(charged(state.parts(stringList(arg(args, 0))))))
                 .method("resolvedOptions", 0, (state, _) -> plain(state.resolvedOptions())));
     }
 
@@ -220,6 +221,15 @@ public final class IntlApis {
             case "unit" -> NumberFormatState.SANCTIONED_UNITS.stream().sorted().toList();
             default -> throw new RangeErrorException("Invalid key : " + key);
         };
+    }
+
+    private List<Part> charged(List<Part> parts) {
+        var chars = 0L;
+        for (final var part : parts) {
+            chars += part.value().length();
+        }
+        InterpreterOps.chargeChars(ops, chars);
+        return parts;
     }
 
     private JsArray strings(List<String> values) {

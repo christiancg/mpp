@@ -125,6 +125,8 @@ public class IntlNumberFormatTest {
                  new Intl.NumberFormat('en').format('0b101'), new Intl.NumberFormat('en').format('nope'),
                  new Intl.NumberFormat('en').format('1e100000'), new Intl.NumberFormat('en').format('1e-100000'),
                  new Intl.NumberFormat('en').format('-Infinity')].join('|')""");
+        assertEval("65536", "new Intl.NumberFormat('en', { useGrouping: false }).format('9'.repeat(65536)).length");
+        error(RangeErrorException.class, "new Intl.NumberFormat('en').format('9'.repeat(65539))");
         assertEval("NaN|0", "[new Intl.NumberFormat('en').format('0xzz'), new Intl.NumberFormat('en').format('  ')]"
                 + ".join('|')");
     }

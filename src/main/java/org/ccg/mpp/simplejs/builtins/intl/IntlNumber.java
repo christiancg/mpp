@@ -5,6 +5,7 @@ import java.math.BigInteger;
 import java.util.Locale;
 import org.ccg.mpp.ejson.internal.NumberFormatter;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
+import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.internal.BigIntLimits;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsBigInt;
@@ -50,6 +51,9 @@ record IntlNumber(BigDecimal magnitude, boolean negative, boolean nan, boolean i
         final var text = JsCoercion.stripJs(raw);
         if (text.isEmpty()) {
             return ofDouble(0);
+        }
+        if (text.length() > BigIntLimits.MAX_PARSE_DIGITS + RADIX_PREFIX) {
+            throw new RangeErrorException("Numeric string too long to format: " + text.length() + " characters");
         }
         if (text.length() > RADIX_PREFIX && text.charAt(0) == '0') {
             final var radix = switch (Character.toLowerCase(text.charAt(1))) {

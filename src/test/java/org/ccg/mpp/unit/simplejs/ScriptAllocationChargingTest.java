@@ -229,6 +229,15 @@ public class ScriptAllocationChargingTest {
     }
 
     @Test
+    public void test_intl_list_format_output_is_charged() {
+        assertFailsWith(ScriptErrorNames.MEMORY,
+                run("const s = 'x'.repeat(1 << 20), lf = new Intl.ListFormat('en');"
+                        + " const kept = []; for (let i = 0; i < 60; i++) { kept.push(lf.format([s, s, s])); }"
+                        + " return kept.length;"));
+        assertSucceeds(run("return new Intl.ListFormat('en').format(['a', 'b']);"));
+    }
+
+    @Test
     public void test_filling_into_a_sparse_tail_charges_the_dense_growth() {
         assertFailsWith(ScriptErrorNames.MEMORY,
                 run("const a = []; a[2 ** 24] = 1; a.fill(1, 2 ** 24 - 1, 2 ** 24); return a.length;"));
