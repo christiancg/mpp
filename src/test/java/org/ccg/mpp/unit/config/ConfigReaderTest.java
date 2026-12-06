@@ -163,6 +163,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptFetchTimeoutMs", "5000");
         expectedConfig.put("scriptFetchMaxResponseBytes", "1Mb");
         expectedConfig.put("scriptFetchMaxConcurrent", "8");
+        expectedConfig.put("scriptFetchProxy", "");
         expectedConfig.put("scriptNetEnabled", "true");
         expectedConfig.put("scriptNetAllowlist", "*");
         expectedConfig.put("scriptNetConnectTimeoutMs", "5000");

@@ -7,12 +7,14 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.simplejs.debug.DebugTarget;
+import org.ccg.mpp.utils.ProxyAddress;
 
 public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consumer<String> console,
         ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation, NetworkAccess network,
         SocketAccess sockets, FileAccess files, boolean keepsBytes, DebugTarget debugTarget) implements HostBindings {
-    private static final JdkNetworkAccess SHARED_NETWORK = new JdkNetworkAccess();
     private static final Configuration configuration = Configuration.getInstance();
+    private static final JdkNetworkAccess SHARED_NETWORK = JdkNetworkAccess
+            .through(ProxyAddress.parse(configuration.stringValue(ConfigKey.SCRIPT_FETCH_PROXY)));
 
     public static ProjectHostBindings of(JsonObject args, ProjectAccess project, Consumer<String> console,
             ResourceLimits limits, CancellationToken cancellation) {

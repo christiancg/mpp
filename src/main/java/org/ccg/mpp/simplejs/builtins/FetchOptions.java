@@ -6,6 +6,10 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import org.ccg.mpp.simplejs.builtins.web.BlobState;
+import org.ccg.mpp.simplejs.builtins.web.FormDataState;
+import org.ccg.mpp.simplejs.builtins.web.NativeObjects;
+import org.ccg.mpp.simplejs.builtins.web.SearchParams;
 import org.ccg.mpp.simplejs.host.TlsSettings;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
@@ -22,7 +26,8 @@ record FetchOptions(String method, Map<String, String> headers, byte[] body, Tls
         if (init == null) {
             return new FetchOptions("GET", Map.of(), null, null);
         }
-        return new FetchOptions(method(init, ops), headers(init, ops), body(init.get("body"), ops), tls(init, ops));
+        final var headers = headers(init, ops);
+        return new FetchOptions(method(init, ops), headers, body(init.get("body"), headers, ops), tls(init, ops));
     }
 
     private static String method(JsObject init, InterpreterOps ops) {
@@ -39,7 +44,25 @@ record FetchOptions(String method, Map<String, String> headers, byte[] body, Tls
         return headers;
     }
 
-    private static byte[] body(JsValue body, InterpreterOps ops) {
+    private static byte[] body(JsValue body, Map<String, String> headers, InterpreterOps ops) {
+        final var params = NativeObjects.state(body, SearchParams.class);
+        if (params != null) {
+            defaultContentType(headers, "application/x-www-form-urlencoded;charset=UTF-8");
+            return params.serialize().getBytes(StandardCharsets.UTF_8);
+        }
+        final var blob = NativeObjects.state(body, BlobState.class);
+        if (blob != null) {
+            if (!blob.type().isEmpty()) {
+                defaultContentType(headers, blob.type());
+            }
+            return blob.bytes();
+        }
+        final var form = NativeObjects.state(body, FormDataState.class);
+        if (form != null) {
+            final var encoded = form.multipart();
+            defaultContentType(headers, encoded.contentType());
+            return encoded.body();
+        }
         return switch (body) {
             case JsUndefined _ -> null;
             case JsTypedArray typed -> copy(typed.getBuffer(), typed.byteOffset(), typed.byteLength());
@@ -47,6 +70,12 @@ record FetchOptions(String method, Map<String, String> headers, byte[] body, Tls
             case JsArrayBuffer buffer -> copy(buffer, 0, buffer.byteLength());
             default -> JsCoercion.toStr(body, ops).getBytes(StandardCharsets.UTF_8);
         };
+    }
+
+    private static void defaultContentType(Map<String, String> headers, String contentType) {
+        if (headers.keySet().stream().noneMatch(name -> name.equalsIgnoreCase("content-type"))) {
+            headers.put("content-type", contentType);
+        }
     }
 
     private static byte[] copy(JsArrayBuffer buffer, int offset, int length) {

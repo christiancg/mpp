@@ -7,6 +7,7 @@ import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.DataViewBuiltins;
+import org.ccg.mpp.simplejs.builtins.web.WebApis;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.NetworkAccess;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
@@ -117,8 +118,12 @@ public final class GlobalScope {
         define(global, "eval", GlobalScope::evalStub);
         group(global, GlobalFunctionsBuiltins.NAMES,
                 sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker, ops, intrinsics));
+        final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop);
+        for (final var name : WebApis.GLOBALS) {
+            define(global, name, () -> web.global(name));
+        }
         group(global, FetchBuiltins.NAMES,
-                sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics, ops));
+                sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics, ops, web));
         global.declareBuiltin("globalThis", globalThis);
         staticLengths("Iterator", iteratorCtor);
         staticLengths("AsyncIterator", asyncIteratorCtor);

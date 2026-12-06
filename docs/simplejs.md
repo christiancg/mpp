@@ -29,11 +29,11 @@ What you get is the modern language:
 default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has seven functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto` has nine functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
 `crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])`,
 `crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`,
-`crypto.sign(algorithm, privateKey, data[, encoding])` and `crypto.verify(algorithm, publicKey, data, signature[,
-encoding])`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
+`crypto.sign(algorithm, privateKey, data[, encoding])`, `crypto.verify(algorithm, publicKey, data, signature[,
+encoding])`, `crypto.encrypt(algorithm, key, data, options)` and `crypto.decrypt(algorithm, key, data, options)`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
 salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
 padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
 every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
@@ -60,6 +60,21 @@ doesn't fit the algorithm (an EC key for `RS256`, a P-384 key for `ES256`) is a 
 const segment = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
 const input = segment({ alg: "RS256", typ: "JWT" }) + "." + segment({ iss: account, exp: now + 3600 });
 const jwt = input + "." + crypto.sign("RS256", privateKeyPem, input, "base64url");
+```
+
+`encrypt` and `decrypt` are AES-GCM, authenticated encryption: `aes-128-gcm`, `aes-192-gcm` or `aes-256-gcm`, with a
+key of exactly 16, 24 or 32 bytes (a `Uint8Array`, or a string taken as UTF-8). The options are `iv` (a non-empty
+`Uint8Array`, `ArrayBuffer` or `DataView`; 12 random bytes from `crypto.getRandomValues`, never reused with the same
+key), `additionalData` (authenticated but not encrypted), `tagLength` (96, 104, 112, 120 or 128 bits, 128 by default)
+and `encoding`. `encrypt` answers the ciphertext followed by the tag, the layout WebCrypto and most services use, as a
+`Buffer`, or as hex, `base64` or `base64url` when `encoding` says so. `decrypt` takes that ciphertext as a `Buffer`,
+or as a string in the `encoding` given, and answers the plaintext as a `Buffer`. A wrong key, iv or additional data,
+or a changed ciphertext, throws `crypto.decrypt: authentication failed`; nothing is ever returned unauthenticated.
+
+```js
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const sealed = crypto.encrypt("aes-256-gcm", key, JSON.stringify(secret), { iv, encoding: "base64" });
+const opened = JSON.parse(crypto.decrypt("aes-256-gcm", key, sealed, { iv, encoding: "base64" }).toString());
 ```
 
 ### Known gaps and divergences
@@ -91,9 +106,9 @@ single-threaded run.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
-  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path) and [`zlib`](#the-zlib-module)'s
-  synchronous functions, but most npm packages need more of
-  a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`),
+  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module)'s
+  synchronous functions and the [web APIs](#web-apis), but most npm packages need more of
+  a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
 - `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
@@ -113,8 +128,8 @@ single-threaded run.
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
 
-`Buffer`, `path` and `zlib` work everywhere, before-write hooks and pipeline scripts included, since they touch nothing
-but the script's own values.
+`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before-write hooks and pipeline scripts
+included, since they touch nothing but the script's own values.
 
 ### Ad-hoc scripts and stored procedures
 
@@ -447,6 +462,25 @@ check`, `zlib: Not in GZIP format`, `zlib: Corrupt GZIP trailer`...), and input 
 (`zlib: unexpected end of file`). Bad arguments are `TypeError`s or `RangeError`s.
 
 Brotli, zstd, LZ4 and Snappy are not offered: the JDK has none of them and the server takes no dependencies.
+
+### Web APIs
+
+These globals behave as in browsers and Node, so code written against them ports unchanged.
+
+| Global | What it gives |
+|---|---|
+| `TextEncoder` | `encode(string)` → a UTF-8 `Uint8Array` (a lone surrogate becomes U+FFFD), `encodeInto(string, uint8Array)` → `{ read, written }` |
+| `TextDecoder` | `new TextDecoder(label?, { fatal?, ignoreBOM? })`, `decode(bytes?, { stream? })`; labels for UTF-8, UTF-16LE/BE and windows-1252 (`latin1`, `ascii` and their aliases); `fatal` throws a `TypeError` on bad bytes, otherwise they become U+FFFD; `stream: true` keeps a character split across chunks |
+| `atob`, `btoa` | base64 of a binary string; `atob` is forgiving about whitespace and missing padding; anything else throws an error named `InvalidCharacterError` |
+| `URL` | the URL Standard parser: `new URL(input, base?)`, `href`, `origin`, `protocol`, `username`, `password`, `host`, `hostname`, `port`, `pathname`, `search`, `searchParams`, `hash` (all settable but `origin` and `searchParams`), `toString()`, `toJSON()`, `URL.canParse()`, `URL.parse()`; an unparseable URL throws `TypeError: Invalid URL` |
+| `URLSearchParams` | from a query string, a record or a list of pairs; `append`, `delete(name, value?)`, `get`, `getAll`, `has(name, value?)`, `set`, `sort`, `size`, `forEach`, `keys`, `values`, `entries`, `for...of`, `toString()` (form encoding, a space as `+`); a URL's `searchParams` and its `search` stay in step |
+| `Blob` | `new Blob(parts?, { type? })` from strings (UTF-8), buffers and other blobs; `size`, `type`, `slice(start?, end?, type?)`, `text()`, `arrayBuffer()`, `bytes()` |
+| `File` | a `Blob` with `name` and `lastModified`: `new File(parts, name, { type?, lastModified? })` |
+| `FormData` | `append(name, value, filename?)`, `set`, `get`, `getAll`, `has`, `delete`, `forEach`, `keys`, `values`, `entries`, `for...of`; a `Blob` value becomes a `File` named `blob` unless a filename is given |
+
+Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
+a few non-ASCII names. `Blob.stream()`, `ReadableStream`, `Headers`, `Request`, `Response` and `AbortController` are not
+offered: there are no streams, and `fetch` answers a plain object.
 
 ### Triggers
 
@@ -954,6 +988,13 @@ any public host. You should narrow it, and the server warns about it at every st
   none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
   archives arrive intact. A request `body` may be a string (sent as UTF-8), an `ArrayBuffer`, a typed array such as a
   `Buffer` or a `Uint8Array`, or a `DataView`; only the bytes the view covers are sent.
+- A `URLSearchParams` body is sent form-encoded with `content-type: application/x-www-form-urlencoded;charset=UTF-8`,
+  a `FormData` body as `multipart/form-data` with a generated boundary (files carry their name and type), and a `Blob`
+  body with its own type; a `content-type` the script sets itself wins. The response also has `blob()`, a `Blob`
+  typed by the response's `Content-Type`.
+- `scriptFetchProxy` sends every request through an HTTP proxy (https tunnels with `CONNECT`). The allowlist and the
+  private-address rule still apply to the target; a host that doesn't resolve on the server goes to the proxy only
+  when `scriptFetchAllowlist` names it exactly. Proxy authentication is not supported.
 - A compressed response is not decompressed for you: ask for it with `accept-encoding: gzip` and pass `await
   res.bytes()` to [`zlib.gunzipSync`](#the-zlib-module). `scriptFetchMaxResponseBytes` counts the compressed bytes.
 - The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
@@ -972,7 +1013,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Sandbox | `scriptInstructionBudget`, `scriptTimeoutMs`, `scriptMaxDepth`, `scriptMaxMemoryBytes`, `scriptHeapCeilingPercent`, `scriptMaxSourceBytes`, `scriptMaxResultBytes`, `scriptMaxArrayLength`, `scriptMaxLogLines`, `scriptMaxLogLineChars` |
 | Imports | `scriptProcedureImportEnabled`, `scriptTextImportEnabled` |
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
-| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent` |
+| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent`, `scriptFetchProxy` |
 | `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `scriptNetMaxSockets`, `scriptNetMaxBytes` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
 | Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |

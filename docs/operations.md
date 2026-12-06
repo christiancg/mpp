@@ -311,6 +311,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptFetchEnabled` | `true` | Allow `fetch` from scripts, procedures, triggers and schedules. Needs the server running from its jar |
 | `scriptFetchAllowlist` | `*` | Hosts scripts may call: exact hosts, `*.example.com`, or `*` for every public host. Private addresses need an exact entry, an empty list denies all |
 | `scriptFetchMaxConcurrent` | `8` | Fetches one run may have in flight |
+| `scriptFetchProxy` | empty | HTTP proxy for every script fetch, `host:port` or `http://host:port`; https tunnels with CONNECT. A target that doesn't resolve locally goes to the proxy only when `scriptFetchAllowlist` names it exactly. No proxy authentication |
 | `scriptFetchMaxResponseBytes` | `1Mb` | Largest response body |
 | `scriptFetchTimeoutMs` | `5000` | Time budget of one fetch |
 

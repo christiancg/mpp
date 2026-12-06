@@ -167,6 +167,31 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(1);
     });
 
+    test("crypto.encrypt and crypto.decrypt are typed, and the web globals come from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                "const key = crypto.getRandomValues(new Uint8Array(32));",
+                "const iv = crypto.getRandomValues(new Uint8Array(12));",
+                "/** @type {Uint8Array<ArrayBuffer>} */",
+                'const sealed = crypto.encrypt("aes-256-gcm", key, "secret", { iv, additionalData: "aad" });',
+                "/** @type {string} */",
+                'const text = crypto.encrypt("aes-256-gcm", key, "secret", { iv, encoding: "base64" });',
+                "/** @type {Uint8Array} */",
+                'const opened = crypto.decrypt("aes-256-gcm", key, text, { iv, encoding: "base64" });',
+                'const url = new URL("/x?a=1", "https://h");',
+                'url.searchParams.append("b", "2");',
+                "const form = new FormData();",
+                'form.append("file", new Blob([sealed], { type: "application/octet-stream" }), "s.bin");',
+                'const encoded = new TextEncoder().encode(atob(btoa("x")));',
+                'crypto.encrypt("aes-256-cbc", key, "x", { iv });',
+                "return { size: opened.length, href: url.href, bytes: new TextDecoder().decode(encoded), form };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
     test("rewrites the declarations only when they changed", async () => {
         await prepareJsProject(root, DECLARATIONS);
         const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");

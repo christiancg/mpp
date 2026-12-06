@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.simplejs.builtins.web.WebApis;
 import org.ccg.mpp.simplejs.host.FetchRequest;
 import org.ccg.mpp.simplejs.host.FetchResponse;
 import org.ccg.mpp.simplejs.host.FetchTarget;
@@ -38,14 +39,14 @@ public final class FetchBuiltins {
     public static final List<String> NAMES = List.of("fetch");
 
     public static void install(GlobalSink global, EventLoop eventLoop, NetworkAccess network, ResourceLimits limits,
-            Intrinsics intrinsics, InterpreterOps ops) {
+            Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
         final var inFlight = new AtomicInteger();
         final var fetch = new JsNativeFunction("fetch",
-                (_, args) -> fetch(eventLoop, network, limits, args, new Settlement(intrinsics, ops), inFlight));
+                (_, args) -> fetch(eventLoop, network, limits, args, new Settlement(intrinsics, ops, web), inFlight));
         global.declareBuiltin("fetch", fetch);
     }
 
-    private record Settlement(Intrinsics intrinsics, InterpreterOps ops) {
+    private record Settlement(Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
     }
 
     private static JsValue fetch(EventLoop eventLoop, NetworkAccess network, ResourceLimits limits, List<JsValue> args,
@@ -163,7 +164,17 @@ public final class FetchBuiltins {
         result.set("arrayBuffer",
                 new JsNativeFunction("arrayBuffer", (_, _) -> resolved(eventLoop, body.arrayBuffer())));
         result.set("bytes", new JsNativeFunction("bytes", (_, _) -> resolved(eventLoop, body.bytes())));
+        result.set("blob", new JsNativeFunction("blob", (_, _) -> resolved(eventLoop,
+                settlement.web().newBlob(response.body().clone(), contentType(response.headers())))));
         return result;
+    }
+
+    private static String contentType(Map<String, String> headers) {
+        if (headers == null) {
+            return "";
+        }
+        return headers.entrySet().stream().filter(entry -> entry.getKey().equalsIgnoreCase("content-type"))
+                .map(Map.Entry::getValue).findFirst().orElse("");
     }
 
     private static JsValue resolved(EventLoop eventLoop, JsValue value) {

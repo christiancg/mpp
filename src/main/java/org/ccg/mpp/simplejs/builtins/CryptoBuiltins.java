@@ -45,6 +45,10 @@ public final class CryptoBuiltins {
                 new JsNativeFunction("sign", (_, args) -> CryptoSignatures.sign(args, ops, intrinsics)));
         Intrinsics.installMethod(crypto, "verify",
                 new JsNativeFunction("verify", (_, args) -> CryptoSignatures.verify(args, ops)));
+        Intrinsics.installMethod(crypto, "encrypt",
+                new JsNativeFunction("encrypt", (_, args) -> CryptoCiphers.encrypt(args, ops, intrinsics)));
+        Intrinsics.installMethod(crypto, "decrypt",
+                new JsNativeFunction("decrypt", (_, args) -> CryptoCiphers.decrypt(args, ops, intrinsics)));
         Intrinsics.installTag(crypto, "Crypto");
         return crypto;
     }

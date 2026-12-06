@@ -6,23 +6,35 @@ interface RequestInit {
 
 interface Crypto {
     hash(algorithm: string, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
-    hash(algorithm: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    hash(algorithm: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array<ArrayBuffer>;
     hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
-    hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding: "buffer"): Uint8Array<ArrayBuffer>;
     pbkdf2(algorithm: string, password: string | Uint8Array, salt: string | Uint8Array, iterations: number,
         keyLength: number, encoding?: mpp.TextEncoding): string;
     pbkdf2(algorithm: string, password: string | Uint8Array, salt: string | Uint8Array, iterations: number,
-        keyLength: number, encoding: "buffer"): Uint8Array;
+        keyLength: number, encoding: "buffer"): Uint8Array<ArrayBuffer>;
     sign(algorithm: mpp.SignatureAlgorithm, privateKey: string, data: string | Uint8Array,
         encoding?: mpp.TextEncoding): string;
-    sign(algorithm: mpp.SignatureAlgorithm, privateKey: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array;
+    sign(algorithm: mpp.SignatureAlgorithm, privateKey: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array<ArrayBuffer>;
     verify(algorithm: mpp.SignatureAlgorithm, publicKey: string, data: string | Uint8Array, signature: string | Uint8Array,
         encoding?: mpp.TextEncoding): boolean;
+    encrypt(algorithm: mpp.CipherAlgorithm, key: string | Uint8Array, data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding?: "buffer" }): Uint8Array<ArrayBuffer>;
+    encrypt(algorithm: mpp.CipherAlgorithm, key: string | Uint8Array, data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding: mpp.TextEncoding }): string;
+    decrypt(algorithm: mpp.CipherAlgorithm, key: string | Uint8Array, data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding?: mpp.TextEncoding }): Uint8Array<ArrayBuffer>;
 }
 
 declare namespace mpp {
     type TextEncoding = "hex" | "base64" | "base64url";
     type SignatureAlgorithm = "RS256" | "RS384" | "RS512" | "PS256" | "PS384" | "PS512" | "ES256" | "ES384" | "ES512";
+    type CipherAlgorithm = "aes-128-gcm" | "aes-192-gcm" | "aes-256-gcm";
+    interface CipherOptions {
+        iv: ArrayBuffer | ArrayBufferView;
+        additionalData?: string | Uint8Array;
+        tagLength?: 96 | 104 | 112 | 120 | 128;
+    }
     interface Document {
         _id: string;
         [field: string]: any;
@@ -237,13 +249,13 @@ declare namespace mppZlib {
     interface DecompressOptions {
         maxOutputLength?: number;
     }
-    function gzipSync(data: Data, options?: CompressOptions): Uint8Array;
-    function gunzipSync(data: Data, options?: DecompressOptions): Uint8Array;
-    function deflateSync(data: Data, options?: CompressOptions): Uint8Array;
-    function inflateSync(data: Data, options?: DecompressOptions): Uint8Array;
-    function deflateRawSync(data: Data, options?: CompressOptions): Uint8Array;
-    function inflateRawSync(data: Data, options?: DecompressOptions): Uint8Array;
-    function unzipSync(data: Data, options?: DecompressOptions): Uint8Array;
+    function gzipSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function gunzipSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function deflateSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function inflateSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function deflateRawSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function inflateRawSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function unzipSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
     function crc32(data: Data, value?: number): number;
     const constants: {
         readonly Z_NO_COMPRESSION: 0;

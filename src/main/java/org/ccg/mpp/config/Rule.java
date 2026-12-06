@@ -4,6 +4,7 @@ import java.net.InetAddress;
 import java.util.function.Function;
 import java.util.regex.Pattern;
 import org.ccg.mpp.utils.HostPortPattern;
+import org.ccg.mpp.utils.ProxyAddress;
 
 public record Rule(Function<String, String> check) {
     private static final Rule NONE = new Rule(_ -> null);
@@ -106,6 +107,13 @@ public record Rule(Function<String, String> check) {
             }
             return null;
         });
+    }
+
+    @SuppressWarnings("HttpUrlsUsage")
+    public static Rule proxy() {
+        return new Rule(value -> value == null || value.isBlank() || ProxyAddress.parse(value) != null
+                ? null
+                : "must be empty, host:port or http://host:port, but was: " + value);
     }
 
     public static Rule bindAddress() {

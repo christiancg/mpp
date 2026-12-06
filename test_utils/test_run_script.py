@@ -1,3 +1,4 @@
+import base64
 import gzip
 import http.server
 import json
@@ -13,6 +14,7 @@ import script_crypto_cases
 import script_files_cases
 import script_zlib_cases
 import script_net_cases
+import script_web_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
 HOST = "127.0.0.1"
@@ -186,13 +188,16 @@ class FetchFixture:
                 handler_requests.append(self.path)
                 length = int(self.headers.get("content-length") or 0)
                 received = self.rfile.read(length)
-                if self.path == "/bytes":
+                if self.path == "/echo-raw":
+                    self._respond(200, json.dumps({"contentType": self.headers.get("content-type") or "",
+                                                   "body": base64.b64encode(received).decode()}), "application/json")
+                elif self.path == "/bytes":
                     self._respond(200, received, "application/octet-stream")
                 else:
                     self._respond(200, received.decode(), "application/json")
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.port = self.server.server_address[1]
+        self.port = int(self.server.server_address[1])
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         cert, key = script_net_cases.self_signed_certificate(work_dir)
         with open(cert) as pem:
@@ -2265,6 +2270,7 @@ def main():
             test_capabilities(conn)
             script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
             script_zlib_cases.test_zlib(conn, PROJECT)
+            script_web_cases.test_web_globals(conn, PROJECT)
             test_procedure_imports(conn)
             test_language_surface(conn)
             test_result_cap(conn)
@@ -2317,6 +2323,7 @@ def main():
                 test_fetch_trusts_a_private_ca(conn, fixture)
                 test_fetch_binary_bodies(conn, fixture.base_url)
                 test_fetch_gzip_response(conn, fixture.base_url)
+                script_web_cases.test_fetch_web_bodies(conn, PROJECT, fixture.base_url)
                 test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)
@@ -2330,6 +2337,20 @@ def main():
             proc = bu.start_server(work_dir, log_path)
             with admin_conn() as conn:
                 test_fetch_blocks_private_ranges_under_wildcard(conn, fixture.base_url, fixture, PORT)
+
+            bu.stop_server(proc)
+            proc = None
+            proxy = script_web_cases.ProxyFixture()
+            try:
+                write_config(work_dir, scripts_enabled=True, fetch_enabled=True,
+                             fetch_allowlist="intranet.invalid,127.0.0.1", fetch_timeout_ms=2000,
+                             extra={"scriptFetchProxy": f"127.0.0.1:{proxy.port}"})
+                print(f"\n  Restarting server (fetch through a proxy) on {HOST}:{PORT} ...")
+                proc = bu.start_server(work_dir, log_path)
+                with admin_conn() as conn:
+                    script_web_cases.test_fetch_through_proxy(conn, PROJECT, proxy, fixture.port)
+            finally:
+                proxy.stop()
         finally:
             fixture.stop()
 
