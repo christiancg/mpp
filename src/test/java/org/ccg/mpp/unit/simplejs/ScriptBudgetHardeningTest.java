@@ -113,6 +113,31 @@ public class ScriptBudgetHardeningTest {
     }
 
     @Test
+    public void test_a_subtle_pbkdf2_derivation_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run("const key = await crypto.subtle.importKey('raw', new Uint8Array(8), 'PBKDF2', false,"
+                + " ['deriveBits']); await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256',"
+                + " salt: new Uint8Array(8), iterations: 10000000 }, key, 256);", 300L, 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
+    public void test_a_subtle_rsa_key_generation_loop_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run(
+                "while (true) { await crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 2048,"
+                        + " publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['sign']); }",
+                300L, 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
     public void test_a_bigint_to_string_loop_honours_the_deadline() {
         final var result = run("const x = 7n ** 400000n; while (true) { x.toString(); }", 300L, 64L * 1024 * 1024);
         assertTrue(result.isError());

@@ -239,3 +239,22 @@ describe("js project", () => {
         await expect(ensureJsConfig(join(root, "missing"))).rejects.toMatchObject({ code: "ENOENT" });
     });
 });
+
+describe("js project crypto typings", () => {
+    test("crypto.sign and verify take a JWK or a CryptoKey, and crypto.subtle comes from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'const jwk = { kty: "OKP", crv: "Ed25519", x: "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo" };',
+                '/** @type {boolean} */ const ok = crypto.verify("EdDSA", jwk, "data", "00");',
+                'crypto.sign("ES256", 5, "x");',
+                'return crypto.subtle.importKey("jwk", jwk, "Ed25519", false, ["verify"]).then((key) => {',
+                "    /** @type {CryptoKey} */ const typed = key;",
+                '    return crypto.subtle.verify("Ed25519", typed, new Uint8Array(64), new Uint8Array(0)).then((valid) => ({ ok, valid }));',
+                "});",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+});

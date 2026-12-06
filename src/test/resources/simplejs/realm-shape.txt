@@ -20,6 +20,8 @@
   Math w-c object -> globalThis.Math
   JSON w-c object -> globalThis.JSON
   crypto w-c object -> globalThis.crypto
+  CryptoKey w-c function -> globalThis.CryptoKey
+  SubtleCrypto w-c function -> globalThis.SubtleCrypto
   console w-c object -> globalThis.console
   Promise w-c function -> globalThis.Promise
   setTimeout w-c function -> globalThis.setTimeout
@@ -307,6 +309,7 @@
   stringify w-c function -> globalThis.JSON.stringify
   [Symbol(Symbol.toStringTag)] --c string JSON
 == globalThis.crypto : object proto=object -> globalThis.[[Prototype]]
+  subtle w-c object -> globalThis.crypto.subtle
   randomUUID w-c function -> globalThis.crypto.randomUUID
   getRandomValues w-c function -> globalThis.crypto.getRandomValues
   hash w-c function -> globalThis.crypto.hash
@@ -318,6 +321,14 @@
   encrypt w-c function -> globalThis.crypto.encrypt
   decrypt w-c function -> globalThis.crypto.decrypt
   [Symbol(Symbol.toStringTag)] --c string Crypto
+== globalThis.CryptoKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string CryptoKey
+  prototype --- object -> globalThis.CryptoKey.prototype
+== globalThis.SubtleCrypto : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string SubtleCrypto
+  prototype --- object -> globalThis.SubtleCrypto.prototype
 == globalThis.console : object proto=object -> globalThis.[[Prototype]]
   log w-c function -> globalThis.console.log
   error w-c function -> globalThis.console.error
@@ -1200,6 +1211,7 @@
 == globalThis.JSON.stringify : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 3
   name --c string stringify
+== globalThis.crypto.subtle : object proto=object -> globalThis.SubtleCrypto.prototype
 == globalThis.crypto.randomUUID : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string randomUUID
@@ -1230,6 +1242,28 @@
 == globalThis.crypto.decrypt : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string decrypt
+== globalThis.CryptoKey.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.CryptoKey
+  type aec get=function -> globalThis.CryptoKey.prototype.type[get] set=undefined undefined
+  extractable aec get=function -> globalThis.CryptoKey.prototype.extractable[get] set=undefined undefined
+  algorithm aec get=function -> globalThis.CryptoKey.prototype.algorithm[get] set=undefined undefined
+  usages aec get=function -> globalThis.CryptoKey.prototype.usages[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string CryptoKey
+== globalThis.SubtleCrypto.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.SubtleCrypto
+  digest wec function -> globalThis.SubtleCrypto.prototype.digest
+  generateKey wec function -> globalThis.SubtleCrypto.prototype.generateKey
+  importKey wec function -> globalThis.SubtleCrypto.prototype.importKey
+  exportKey wec function -> globalThis.SubtleCrypto.prototype.exportKey
+  sign wec function -> globalThis.SubtleCrypto.prototype.sign
+  verify wec function -> globalThis.SubtleCrypto.prototype.verify
+  encrypt wec function -> globalThis.SubtleCrypto.prototype.encrypt
+  decrypt wec function -> globalThis.SubtleCrypto.prototype.decrypt
+  deriveBits wec function -> globalThis.SubtleCrypto.prototype.deriveBits
+  deriveKey wec function -> globalThis.SubtleCrypto.prototype.deriveKey
+  wrapKey wec function -> globalThis.SubtleCrypto.prototype.wrapKey
+  unwrapKey wec function -> globalThis.SubtleCrypto.prototype.unwrapKey
+  [Symbol(Symbol.toStringTag)] --c string SubtleCrypto
 == globalThis.console.log : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string log
@@ -2537,6 +2571,54 @@
 == globalThis.Boolean.prototype.valueOf : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string valueOf
+== globalThis.CryptoKey.prototype.type[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get type
+== globalThis.CryptoKey.prototype.extractable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get extractable
+== globalThis.CryptoKey.prototype.algorithm[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get algorithm
+== globalThis.CryptoKey.prototype.usages[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get usages
+== globalThis.SubtleCrypto.prototype.digest : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string digest
+== globalThis.SubtleCrypto.prototype.generateKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string generateKey
+== globalThis.SubtleCrypto.prototype.importKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string importKey
+== globalThis.SubtleCrypto.prototype.exportKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string exportKey
+== globalThis.SubtleCrypto.prototype.sign : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string sign
+== globalThis.SubtleCrypto.prototype.verify : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string verify
+== globalThis.SubtleCrypto.prototype.encrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string encrypt
+== globalThis.SubtleCrypto.prototype.decrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string decrypt
+== globalThis.SubtleCrypto.prototype.deriveBits : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string deriveBits
+== globalThis.SubtleCrypto.prototype.deriveKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string deriveKey
+== globalThis.SubtleCrypto.prototype.wrapKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string wrapKey
+== globalThis.SubtleCrypto.prototype.unwrapKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 7
+  name --c string unwrapKey
 == globalThis.Promise.prototype.then : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string then

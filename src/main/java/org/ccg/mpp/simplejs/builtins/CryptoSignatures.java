@@ -9,6 +9,7 @@ import java.security.PublicKey;
 import java.security.Signature;
 import java.security.SignatureException;
 import java.security.interfaces.ECKey;
+import java.security.interfaces.EdECKey;
 import java.security.spec.MGF1ParameterSpec;
 import java.security.spec.PSSParameterSpec;
 import java.util.Base64;
@@ -16,11 +17,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import org.ccg.mpp.simplejs.builtins.subtle.CryptoKeyState;
+import org.ccg.mpp.simplejs.builtins.subtle.Jwk;
+import org.ccg.mpp.simplejs.builtins.subtle.WebCryptoException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.PemPrivateKey;
 import org.ccg.mpp.simplejs.host.PemPublicKey;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsBoolean;
+import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
@@ -37,7 +42,7 @@ final class CryptoSignatures {
         RS256("SHA256withRSA", null, 0), RS384("SHA384withRSA", null, 0), RS512("SHA512withRSA", null, 0), PS256(
                 "RSASSA-PSS", "SHA-256", 0), PS384("RSASSA-PSS", "SHA-384", 0), PS512("RSASSA-PSS", "SHA-512",
                         0), ES256("SHA256withECDSAinP1363Format", null, 256), ES384("SHA384withECDSAinP1363Format",
-                                null, 384), ES512("SHA512withECDSAinP1363Format", null, 521);
+                                null, 384), ES512("SHA512withECDSAinP1363Format", null, 521), EDDSA("Ed25519", null, 0);
 
         private final String jdkName;
         private final String pssHash;
@@ -50,11 +55,14 @@ final class CryptoSignatures {
         }
 
         static Scheme of(String name, String function) {
+            if ("ed25519".equalsIgnoreCase(name)) {
+                return EDDSA;
+            }
             try {
                 return valueOf(name.toUpperCase(Locale.ROOT));
             } catch (IllegalArgumentException unknown) {
                 throw new TypeErrorException("crypto." + function + ": unsupported algorithm '" + name
-                        + "': expected RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384 or ES512");
+                        + "': expected RS256, RS384, RS512, PS256, PS384, PS512, ES256, ES384, ES512 or EdDSA");
             }
         }
 
@@ -70,6 +78,13 @@ final class CryptoSignatures {
 
         void requireFits(Key key, String function) {
             final var algorithm = key.getAlgorithm();
+            if (this == EDDSA) {
+                if (!(key instanceof EdECKey)) {
+                    throw new TypeErrorException(
+                            "crypto." + function + ": EdDSA needs an Ed25519 key, not " + algorithm);
+                }
+                return;
+            }
             final var fits = curveBits > 0
                     ? key instanceof ECKey ec && ec.getParams().getCurve().getField().getFieldSize() == curveBits
                     : "RSA".equals(algorithm) || pssHash != null && "RSASSA-PSS".equals(algorithm);
@@ -119,6 +134,9 @@ final class CryptoSignatures {
     }
 
     private static PrivateKey privateKey(JsValue pem, InterpreterOps ops) {
+        if (!(pem instanceof JsString)) {
+            return (PrivateKey) objectKey(pem, true, "sign", ops);
+        }
         try {
             return PemPrivateKey.parse(pemText(pem, "sign", ops));
         } catch (GeneralSecurityException unreadable) {
@@ -127,11 +145,34 @@ final class CryptoSignatures {
     }
 
     private static PublicKey publicKey(JsValue pem, InterpreterOps ops) {
+        if (!(pem instanceof JsString)) {
+            return (PublicKey) objectKey(pem, false, "verify", ops);
+        }
         try {
             return PemPublicKey.parse(pemText(pem, "verify", ops));
         } catch (GeneralSecurityException unreadable) {
             throw new TypeErrorException("crypto.verify: " + unreadable.getMessage());
         }
+    }
+
+    private static Key objectKey(JsValue value, boolean wantPrivate, String function, InterpreterOps ops) {
+        final Key key;
+        if (value instanceof JsObject object && object.getInternalSlot() instanceof CryptoKeyState state) {
+            key = state.getKey();
+        } else if (JsCoercion.isObject(value)) {
+            try {
+                key = Jwk.javaKey(value, wantPrivate, ops);
+            } catch (WebCryptoException invalid) {
+                throw new TypeErrorException("crypto." + function + ": " + invalid.getMessage());
+            }
+        } else {
+            throw new TypeErrorException("crypto." + function + ": the key must be a PEM string, a JWK or a CryptoKey");
+        }
+        if (wantPrivate ? !(key instanceof PrivateKey) : !(key instanceof PublicKey)) {
+            throw new TypeErrorException(
+                    "crypto." + function + ": the key must be a " + (wantPrivate ? "private" : "public") + " key");
+        }
+        return key;
     }
 
     private static String pemText(JsValue pem, String function, InterpreterOps ops) {

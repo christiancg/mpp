@@ -47,9 +47,9 @@ public class CryptoSignatureErrorsTest {
     @Test
     public void test_an_unknown_algorithm_is_a_type_error() {
         assertEquals("crypto.sign: unsupported algorithm 'HS256': expected RS256, RS384, RS512, PS256, PS384, PS512,"
-                + " ES256, ES384 or ES512", typeError("crypto.sign('HS256', " + rsaKey() + ", 'x')"));
+                + " ES256, ES384, ES512 or EdDSA", typeError("crypto.sign('HS256', " + rsaKey() + ", 'x')"));
         assertEquals("crypto.verify: unsupported algorithm 'none': expected RS256, RS384, RS512, PS256, PS384, PS512,"
-                + " ES256, ES384 or ES512", typeError("crypto.verify('none', 'k', 'x', '00')"));
+                + " ES256, ES384, ES512 or EdDSA", typeError("crypto.verify('none', 'k', 'x', '00')"));
     }
 
     @Test
@@ -66,8 +66,9 @@ public class CryptoSignatureErrorsTest {
 
     @Test
     public void test_keys_must_be_readable_pem_strings() {
-        assertEquals("crypto.sign: the key must be a PEM string", typeError("crypto.sign('RS256', 42, 'x')"));
-        assertEquals("crypto.verify: the key must be a PEM string",
+        assertEquals("crypto.sign: the key must be a PEM string, a JWK or a CryptoKey",
+                typeError("crypto.sign('RS256', 42, 'x')"));
+        assertEquals("crypto.verify: the key must be a PEM string, a JWK or a CryptoKey",
                 typeError("crypto.verify('RS256', null, 'x', '00')"));
         assertEquals("crypto.sign: no unencrypted PKCS#8, RSA or EC private key",
                 typeError("crypto.sign('RS256', " + literal(publicPem(pairFor("RS256"))) + ", 'x')"));

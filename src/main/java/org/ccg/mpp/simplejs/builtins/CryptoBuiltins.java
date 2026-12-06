@@ -11,6 +11,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -33,8 +34,10 @@ public final class CryptoBuiltins {
     private CryptoBuiltins() {
     }
 
-    public static JsObject create(InterpreterOps ops, Intrinsics intrinsics) {
+    public static JsObject create(InterpreterOps ops, Intrinsics intrinsics, Supplier<JsObject> subtle) {
         final var crypto = new JsObject();
+        crypto.defineValue("subtle", subtle.get());
+        crypto.setFlags("subtle", JsObject.PropertyFlags.HIDDEN);
         Intrinsics.installMethod(crypto, "randomUUID",
                 new JsNativeFunction("randomUUID", (_, _) -> new JsString(UUID.randomUUID().toString())));
         Intrinsics.installMethod(crypto, "getRandomValues",

@@ -237,7 +237,7 @@ public final class WebApis {
                 new EventState("abort", false, false, false, JsNull.getInstance(), System.currentTimeMillis()));
     }
 
-    JsValue jsonParse(String text) {
+    public JsValue jsonParse(String text) {
         if (jsonParse == null) {
             jsonParse = JsonBuiltins.create(ops, invoker, intrinsics.proto(Proto.OBJECT)).get("parse");
         }
@@ -292,7 +292,7 @@ public final class WebApis {
         return proto;
     }
 
-    JsTypedArray uint8(byte[] bytes) {
+    public JsTypedArray uint8(byte[] bytes) {
         ops.charge(bytes.length);
         final var view = new JsTypedArray(JsTypedArray.Kind.UINT8, new JsArrayBuffer(bytes), 0, bytes.length)
                 .withOps(ops);
@@ -300,12 +300,12 @@ public final class WebApis {
         return view;
     }
 
-    JsArrayBuffer arrayBuffer(byte[] bytes) {
+    public JsArrayBuffer arrayBuffer(byte[] bytes) {
         ops.charge(bytes.length);
         return new JsArrayBuffer(bytes.clone());
     }
 
-    static byte[] bufferSource(JsValue value) {
+    public static byte[] bufferSource(JsValue value) {
         return switch (value) {
             case JsTypedArray typed -> copy(typed.getBuffer(), typed.byteOffset(), typed.byteLength());
             case JsDataView view -> copy(view.getBuffer(), view.byteOffset(), view.byteLength());

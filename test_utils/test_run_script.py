@@ -15,6 +15,7 @@ import script_files_cases
 import script_intl_cases
 import script_zlib_cases
 import script_net_cases
+import script_subtle_cases
 import script_web_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
@@ -2270,6 +2271,7 @@ def main():
             test_db_aggregate_refuses_an_unparseable_pipeline(conn)
             test_capabilities(conn)
             script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
+            script_subtle_cases.test_web_crypto(conn, PROJECT, work_dir)
             script_zlib_cases.test_zlib(conn, PROJECT)
             script_web_cases.test_web_globals(conn, PROJECT)
             script_intl_cases.test_intl(conn, PROJECT)

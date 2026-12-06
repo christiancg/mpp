@@ -6,6 +6,7 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.intl.IntlApis;
+import org.ccg.mpp.simplejs.builtins.subtle.SubtleCrypto;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.DataViewBuiltins;
 import org.ccg.mpp.simplejs.builtins.web.WebApis;
@@ -55,7 +56,11 @@ public final class GlobalScope {
         constructor(global, "Boolean", GlobalScope::booleanFunction, intrinsics.proto(Proto.BOOLEAN));
         namespace(global, "Math", () -> MathBuiltins.create(ops), intrinsics);
         namespace(global, "JSON", () -> JsonBuiltins.create(ops, invoker, intrinsics.proto(Proto.OBJECT)), intrinsics);
-        namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics), intrinsics);
+        final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop);
+        final var webCrypto = new SubtleCrypto(ops, intrinsics, eventLoop, web);
+        namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics, webCrypto::subtle), intrinsics);
+        define(global, "CryptoKey", webCrypto::cryptoKeyConstructor);
+        define(global, "SubtleCrypto", webCrypto::subtleCryptoConstructor);
         namespace(global, "console",
                 () -> consoleSink == null ? ConsoleBuiltins.create() : ConsoleBuiltins.create(consoleSink), intrinsics);
         constructor(global, "Promise", () -> PromiseBuiltins.create(eventLoop, invoker, intrinsics),
@@ -124,7 +129,6 @@ public final class GlobalScope {
         define(global, "eval", GlobalScope::evalStub);
         group(global, GlobalFunctionsBuiltins.NAMES,
                 sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker, ops, intrinsics));
-        final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop);
         for (final var name : WebApis.GLOBALS) {
             define(global, name, () -> web.global(name));
         }

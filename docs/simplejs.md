@@ -30,7 +30,8 @@ What you get is the modern language:
 en-US by default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has ten functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto` has ten functions of its own and [`crypto.subtle`](#web-crypto-cryptosubtle), the standard Web Crypto API:
+`crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
 `crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])`,
 `crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`,
 `crypto.sign(algorithm, privateKey, data[, encoding])`, `crypto.verify(algorithm, publicKey, data, signature[,
@@ -39,8 +40,8 @@ encoding])`, `crypto.encrypt(algorithm, key, data, options)`, `crypto.decrypt(al
 salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
 padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
 every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
-logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike the
-browser's `crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a promise.
+logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike
+`crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a promise.
 
 `timingSafeEqual(a, b)` compares two `Buffer`s, typed arrays, `DataView`s or `ArrayBuffer`s in a time that doesn't
 depend on where they first differ, so checking a webhook signature or an API key doesn't leak how much of it was
@@ -55,10 +56,12 @@ format, which is what a JWT, a cloud service account or a push service checks:
 | `RS256`, `RS384`, `RS512` | RSA PKCS#1 v1.5 with SHA-256/384/512 | RSA |
 | `PS256`, `PS384`, `PS512` | RSA-PSS with SHA-256/384/512, MGF1 with the same hash, a salt as long as the hash | RSA or RSA-PSS |
 | `ES256`, `ES384`, `ES512` | ECDSA with SHA-256/384/512; the signature is the raw `r` and `s` (64, 96 or 132 bytes), as JWT and WebCrypto use, not DER | EC on P-256, P-384 or P-521 |
+| `EdDSA` (or `Ed25519`) | Ed25519 (64-byte signatures) | Ed25519 |
 
 The private key is unencrypted PEM: `PRIVATE KEY` (PKCS#8), `RSA PRIVATE KEY` or `EC PRIVATE KEY`, the same formats as
 the `key` option of `net` and `fetch`. The public key is a `PUBLIC KEY`, an `RSA PUBLIC KEY` or a `CERTIFICATE`, whose
-key is used. `sign` answers like `hash` (hex, `base64`, `base64url` or `"buffer"`). `verify` answers `true` or `false`;
+key is used. Either key can also be a JWK object (`kty` `RSA`, `EC` or `OKP`), such as an entry of the JWK set Google,
+Auth0, Cognito, Okta or Azure AD publish, or a `CryptoKey` from `crypto.subtle`. `sign` answers like `hash` (hex, `base64`, `base64url` or `"buffer"`). `verify` answers `true` or `false`;
 the signature is a `Uint8Array` or a string in the `encoding` given (hex by default, `base64` or `base64url`), and one
 that can't be decoded or has the wrong length is just `false`. An unknown algorithm, a key that can't be read or that
 doesn't fit the algorithm (an EC key for `RS256`, a P-384 key for `ES256`) is a `TypeError`. A JWT is three lines:
@@ -83,6 +86,36 @@ const iv = crypto.getRandomValues(new Uint8Array(12));
 const sealed = crypto.encrypt("aes-256-gcm", key, JSON.stringify(secret), { iv, encoding: "base64" });
 const opened = JSON.parse(crypto.decrypt("aes-256-gcm", key, sealed, { iv, encoding: "base64" }).toString());
 ```
+
+### Web Crypto (`crypto.subtle`)
+
+`crypto.subtle` is the W3C Web Crypto API, so JWT/OAuth libraries such as `jose` and code written for browsers or
+Node work unchanged. Every method returns a promise; a failure rejects with a `DOMException` (`NotSupportedError`,
+`SyntaxError`, `InvalidAccessError`, `DataError`, `OperationError`) or a `TypeError`, as in browsers. Keys are
+`CryptoKey` objects (`type`, `extractable`, `algorithm`, `usages`).
+
+| Method | Algorithms |
+|---|---|
+| `digest` | `SHA-1`, `SHA-256`, `SHA-384`, `SHA-512` |
+| `sign`, `verify` | `RSASSA-PKCS1-v1_5`, `RSA-PSS`, `ECDSA` (P-256, P-384, P-521), `Ed25519`, `HMAC` |
+| `encrypt`, `decrypt` | `RSA-OAEP`, `AES-GCM`, `AES-CBC`, `AES-CTR` |
+| `deriveBits`, `deriveKey` | `ECDH`, `X25519`, `HKDF`, `PBKDF2` |
+| `wrapKey`, `unwrapKey` | `AES-KW` and every `encrypt` algorithm |
+| `generateKey` | every key above but `HKDF` and `PBKDF2` |
+| `importKey`, `exportKey` | `raw` (secret keys, EC and Ed25519/X25519 public keys; compressed EC points are accepted), `spki`, `pkcs8` and `jwk` |
+
+```js
+const jwks = await (await fetch("https://www.googleapis.com/oauth2/v3/certs")).json();
+const [head, body, signature] = token.split(".");
+const jwk = jwks.keys.find((key) => key.kid === JSON.parse(Buffer.from(head, "base64url").toString()).kid);
+const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Buffer.from(signature, "base64url"),
+    new TextEncoder().encode(head + "." + body));
+```
+
+The engine's own limits: `generateKey` makes RSA keys of 1024 to 4096 bits (importing larger keys works), because key
+generation can't be interrupted by the deadline; `PBKDF2` takes up to 10,000,000 iterations, each counted against the
+instruction budget like `crypto.pbkdf2`.
 
 ### Known gaps and divergences
 

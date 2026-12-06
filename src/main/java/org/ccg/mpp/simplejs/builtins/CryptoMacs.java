@@ -12,7 +12,7 @@ import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsValue;
 
-final class CryptoMacs {
+public final class CryptoMacs {
     static final long MAX_ITERATIONS = 10_000_000L;
     static final long MAX_KEY_LENGTH = 1024L;
 
@@ -34,6 +34,17 @@ final class CryptoMacs {
         final var keyLength = bounded("keyLength", JsCoercion.toNumber(arg(args, 4), ops), MAX_KEY_LENGTH);
         final var mac = macFor(algorithm, password);
         return CryptoBuiltins.encode(derive(mac, salt, iterations, keyLength, ops), arg(args, 5), ops, intrinsics);
+    }
+
+    public static byte[] pbkdf2Bytes(String macName, byte[] password, byte[] salt, int iterations, int length,
+            InterpreterOps ops) {
+        try {
+            final var mac = Mac.getInstance(macName);
+            mac.init(new SecretKeySpec(zeroPaddedEquivalentOf(password), macName));
+            return derive(mac, salt, iterations, length, ops);
+        } catch (GeneralSecurityException unsupported) {
+            throw new TypeErrorException("Unsupported PBKDF2 hash " + macName);
+        }
     }
 
     private static byte[] derive(Mac mac, byte[] salt, int iterations, int keyLength, InterpreterOps ops) {
