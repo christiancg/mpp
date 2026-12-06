@@ -24,8 +24,8 @@ final class SearchParamsClass {
     }
 
     static NativeClass<SearchParams> create(WebApis web) {
-        return new NativeClass<>("URLSearchParams", 0, SearchParams.class, web.intrinsics.objectProto, web.ops,
-                args -> initial(web, arg(args, 0))).getter("size", params -> new JsNumber(params.list.size()))
+        return new NativeClass<>("URLSearchParams", 0, SearchParams.class, web.getIntrinsics().objectProto,
+                web.getOps(), args -> initial(web, arg(args, 0))).getter("size", params -> new JsNumber(params.size()))
                 .method("append", 2, (params, _, args) -> {
                     params.append(text(web, args, 0), text(web, args, 1));
                     return JsUndefined.getInstance();
@@ -56,32 +56,30 @@ final class SearchParamsClass {
             return new SearchParams();
         }
         if (!JsCoercion.isObject(init)) {
-            final var text = JsCoercion.toStr(init, web.ops);
+            final var text = JsCoercion.toStr(init, web.getOps());
             return SearchParams.parse(text.startsWith("?") ? text.substring(1) : text);
         }
         final var params = new SearchParams();
-        if (isCallable(web.ops.getMember(init, JsSymbol.ITERATOR))) {
-            for (final var entry : web.iterables.drain(init)) {
-                final var pair = web.iterables.drain(entry);
+        if (isCallable(web.getOps().getMember(init, JsSymbol.ITERATOR))) {
+            for (final var entry : web.getIterables().drain(init)) {
+                final var pair = web.getIterables().drain(entry);
                 if (pair.size() != 2) {
                     throw new TypeErrorException("URLSearchParams: each pair must have exactly two items");
                 }
-                params.list.add(
-                        new String[]{JsCoercion.toStr(pair.get(0), web.ops), JsCoercion.toStr(pair.get(1), web.ops)});
+                params.append(JsCoercion.toStr(pair.get(0), web.getOps()), JsCoercion.toStr(pair.get(1), web.getOps()));
             }
             return params;
         }
-        for (final var key : web.ops.ownKeys(init)) {
+        for (final var key : web.getOps().ownKeys(init)) {
             if (key instanceof JsString name) {
-                params.list
-                        .add(new String[]{name.getValue(), JsCoercion.toStr(web.ops.getMember(init, name), web.ops)});
+                params.append(name.getValue(), JsCoercion.toStr(web.getOps().getMember(init, name), web.getOps()));
             }
         }
         return params;
     }
 
     private static String text(WebApis web, List<JsValue> args, int index) {
-        return JsCoercion.toStr(arg(args, index), web.ops);
+        return JsCoercion.toStr(arg(args, index), web.getOps());
     }
 
     private static String optionalValue(WebApis web, List<JsValue> args) {
@@ -104,16 +102,15 @@ final class SearchParamsClass {
             throw new TypeErrorException("URLSearchParams.forEach expects a function");
         }
         var index = 0;
-        while (index < params.list.size()) {
-            final var pair = params.list.get(index++);
-            web.invoker.call(callback, arg(args, 1), List.of(new JsString(pair[1]), new JsString(pair[0]), self));
+        while (index < params.size()) {
+            final var pair = params.pairAt(index++);
+            web.getInvoker().call(callback, arg(args, 1), List.of(new JsString(pair[1]), new JsString(pair[0]), self));
         }
         return JsUndefined.getInstance();
     }
 
     private static JsValue iterator(WebApis web, SearchParams params, Function<String[], JsValue> map) {
-        final var iterator = JsIterators
-                .lazy(index -> index < params.list.size() ? map.apply(params.list.get(index)) : null);
+        final var iterator = JsIterators.lazy(index -> index < params.size() ? map.apply(params.pairAt(index)) : null);
         return JsIterators.linkPrototype(iterator, web.searchParamsIterator());
     }
 }

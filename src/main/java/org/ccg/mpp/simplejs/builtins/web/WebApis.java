@@ -27,11 +27,11 @@ public final class WebApis {
             "URLSearchParams", "Blob", "File", "FormData", "Headers", "Request", "Response", "EventTarget", "Event",
             "CustomEvent", "AbortController", "AbortSignal", "DOMException");
 
-    final InterpreterOps ops;
-    final Intrinsics intrinsics;
-    final Invoker invoker;
-    final IterableToList iterables;
-    final EventLoop eventLoop;
+    private final InterpreterOps ops;
+    private final Intrinsics intrinsics;
+    private final Invoker invoker;
+    private final IterableToList iterables;
+    private final EventLoop eventLoop;
     private NativeClass<TextCodecs.Encoder> textEncoder;
     private NativeClass<TextCodecs.Decoder> textDecoder;
     private NativeClass<SearchParams> searchParams;
@@ -60,6 +60,26 @@ public final class WebApis {
         this.invoker = invoker;
         this.iterables = iterables;
         this.eventLoop = eventLoop;
+    }
+
+    InterpreterOps getOps() {
+        return ops;
+    }
+
+    Intrinsics getIntrinsics() {
+        return intrinsics;
+    }
+
+    Invoker getInvoker() {
+        return invoker;
+    }
+
+    IterableToList getIterables() {
+        return iterables;
+    }
+
+    EventLoop getEventLoop() {
+        return eventLoop;
     }
 
     public JsObject newBlob(byte[] bytes, String type) {

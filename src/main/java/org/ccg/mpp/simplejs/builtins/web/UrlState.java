@@ -1,6 +1,7 @@
 package org.ccg.mpp.simplejs.builtins.web;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -8,16 +9,100 @@ final class UrlState {
     private static final Map<String, Integer> SPECIAL_PORTS = Map.of("http", 80, "https", 443, "ws", 80, "wss", 443,
             "ftp", 21);
 
-    String scheme = "";
-    String username = "";
-    String password = "";
-    String host;
-    Integer port;
-    List<String> path = new ArrayList<>();
-    String opaquePath;
-    String query;
-    String fragment;
-    SearchParams searchParams;
+    private String scheme = "";
+    private String username = "";
+    private String password = "";
+    private String host;
+    private Integer port;
+    private List<String> path = new ArrayList<>();
+    private String opaquePath;
+    private String query;
+    private String fragment;
+    private SearchParams searchParams;
+
+    String getScheme() {
+        return scheme;
+    }
+
+    void setScheme(String scheme) {
+        this.scheme = scheme;
+    }
+
+    String getUsername() {
+        return username;
+    }
+
+    void setUsername(String username) {
+        this.username = username;
+    }
+
+    String getPassword() {
+        return password;
+    }
+
+    void setPassword(String password) {
+        this.password = password;
+    }
+
+    String getHost() {
+        return host;
+    }
+
+    void setHost(String host) {
+        this.host = host;
+    }
+
+    Integer getPort() {
+        return port;
+    }
+
+    void setPort(Integer port) {
+        this.port = port;
+    }
+
+    String getOpaquePath() {
+        return opaquePath;
+    }
+
+    void setOpaquePath(String opaquePath) {
+        this.opaquePath = opaquePath;
+    }
+
+    String getQuery() {
+        return query;
+    }
+
+    void setQuery(String query) {
+        this.query = query;
+    }
+
+    String getFragment() {
+        return fragment;
+    }
+
+    void setFragment(String fragment) {
+        this.fragment = fragment;
+    }
+
+    SearchParams getSearchParams() {
+        return searchParams;
+    }
+
+    void setSearchParams(SearchParams searchParams) {
+        this.searchParams = searchParams;
+    }
+
+    List<String> getPath() {
+        return Collections.unmodifiableList(path);
+    }
+
+    void setPath(List<String> segments) {
+        path = new ArrayList<>(segments);
+    }
+
+    void appendPathSegment(String segment) {
+        path.add(segment);
+    }
 
     static boolean isSpecial(String scheme) {
         return SPECIAL_PORTS.containsKey(scheme) || "file".equals(scheme);

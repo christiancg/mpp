@@ -27,7 +27,7 @@ public final class BodyInit {
         }
         final var blob = NativeClass.stateOf(body, BlobState.class);
         if (blob != null) {
-            return new Extracted(blob.bytes(), blob.type().isEmpty() ? null : blob.type());
+            return new Extracted(blob.bytes().clone(), blob.type().isEmpty() ? null : blob.type());
         }
         final var form = NativeClass.stateOf(body, FormDataState.class);
         if (form != null) {

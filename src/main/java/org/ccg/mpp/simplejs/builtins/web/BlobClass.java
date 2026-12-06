@@ -21,32 +21,32 @@ final class BlobClass {
     }
 
     static NativeClass<BlobState> blob(WebApis web) {
-        final var blob = new NativeClass<>("Blob", 0, BlobState.class, web.intrinsics.objectProto, web.ops,
+        final var blob = new NativeClass<>("Blob", 0, BlobState.class, web.getIntrinsics().objectProto, web.getOps(),
                 args -> new BlobState(parts(web, arg(args, 0)), type(web, arg(args, 1)), null, 0));
-        return blob.getter("size", state -> new JsNumber(state.bytes.length))
-                .getter("type", state -> new JsString(state.type))
+        return blob.getter("size", state -> new JsNumber(state.bytes().length))
+                .getter("type", state -> new JsString(state.type()))
                 .method("slice", 0, (state, _, args) -> blob.instance(slice(web, state, args)))
                 .method("text", 0,
-                        (state, _, _) -> resolved(web, new JsString(new String(state.bytes, StandardCharsets.UTF_8))))
-                .method("arrayBuffer", 0, (state, _, _) -> resolved(web, web.arrayBuffer(state.bytes)))
-                .method("bytes", 0, (state, _, _) -> resolved(web, web.uint8(state.bytes.clone())));
+                        (state, _, _) -> resolved(web, new JsString(new String(state.bytes(), StandardCharsets.UTF_8))))
+                .method("arrayBuffer", 0, (state, _, _) -> resolved(web, web.arrayBuffer(state.bytes())))
+                .method("bytes", 0, (state, _, _) -> resolved(web, web.uint8(state.bytes().clone())));
     }
 
     static NativeClass<BlobState> file(WebApis web, JsObject blobPrototype) {
-        return new NativeClass<>("File", 2, BlobState.class, blobPrototype, web.ops, args -> {
+        return new NativeClass<>("File", 2, BlobState.class, blobPrototype, web.getOps(), args -> {
             if (args.size() < 2) {
                 throw new TypeErrorException("File expects the file bits and a file name");
             }
             final var options = arg(args, 2);
             final var modified = options instanceof JsObject object
-                    && !(web.ops.getMember(object, new JsString("lastModified")) instanceof JsUndefined)
-                            ? (long) JsCoercion.toNumber(web.ops.getMember(object, new JsString("lastModified")),
-                                    web.ops)
+                    && !(web.getOps().getMember(object, new JsString("lastModified")) instanceof JsUndefined)
+                            ? (long) JsCoercion.toNumber(web.getOps().getMember(object, new JsString("lastModified")),
+                                    web.getOps())
                             : System.currentTimeMillis();
-            return new BlobState(parts(web, arg(args, 0)), type(web, options), JsCoercion.toStr(arg(args, 1), web.ops),
-                    modified);
-        }).getter("name", state -> new JsString(state.name == null ? "" : state.name)).getter("lastModified",
-                state -> new JsNumber(state.lastModified));
+            return new BlobState(parts(web, arg(args, 0)), type(web, options),
+                    JsCoercion.toStr(arg(args, 1), web.getOps()), modified);
+        }).getter("name", state -> new JsString(state.name() == null ? "" : state.name())).getter("lastModified",
+                state -> new JsNumber(state.lastModified()));
     }
 
     private static byte[] parts(WebApis web, JsValue parts) {
@@ -57,12 +57,12 @@ final class BlobClass {
             throw new TypeErrorException("Blob parts must be an iterable of strings, buffers or blobs");
         }
         final var out = new ByteArrayOutputStream();
-        for (final var part : web.iterables.drain(parts)) {
+        for (final var part : web.getIterables().drain(parts)) {
             final var blob = NativeClass.stateOf(part, BlobState.class);
-            final var source = blob == null ? WebApis.bufferSource(part) : blob.bytes;
-            out.writeBytes(source == null ? TextCodecs.utf8(JsCoercion.toStr(part, web.ops)) : source);
+            final var source = blob == null ? WebApis.bufferSource(part) : blob.bytes();
+            out.writeBytes(source == null ? TextCodecs.utf8(JsCoercion.toStr(part, web.getOps())) : source);
         }
-        web.ops.charge(out.size());
+        web.getOps().charge(out.size());
         return out.toByteArray();
     }
 
@@ -70,8 +70,8 @@ final class BlobClass {
         if (!(options instanceof JsObject object)) {
             return "";
         }
-        final var value = web.ops.getMember(object, new JsString("type"));
-        return value instanceof JsUndefined ? "" : normalizedType(JsCoercion.toStr(value, web.ops));
+        final var value = web.getOps().getMember(object, new JsString("type"));
+        return value instanceof JsUndefined ? "" : normalizedType(JsCoercion.toStr(value, web.getOps()));
     }
 
     static String normalizedType(String type) {
@@ -79,14 +79,14 @@ final class BlobClass {
     }
 
     private static BlobState slice(WebApis web, BlobState state, List<JsValue> args) {
-        final var size = state.bytes.length;
+        final var size = state.bytes().length;
         final var start = relative(web, arg(args, 0), 0, size);
         final var end = relative(web, arg(args, 1), size, size);
         final var contentType = arg(args, 2) instanceof JsUndefined
                 ? ""
-                : normalizedType(JsCoercion.toStr(arg(args, 2), web.ops));
-        final var bytes = Arrays.copyOfRange(state.bytes, start, Math.max(start, end));
-        web.ops.charge(bytes.length);
+                : normalizedType(JsCoercion.toStr(arg(args, 2), web.getOps()));
+        final var bytes = Arrays.copyOfRange(state.bytes(), start, Math.max(start, end));
+        web.getOps().charge(bytes.length);
         return new BlobState(bytes, contentType, null, 0);
     }
 
@@ -94,13 +94,13 @@ final class BlobClass {
         if (value instanceof JsUndefined) {
             return fallback;
         }
-        final var number = JsCoercion.toNumber(value, web.ops);
+        final var number = JsCoercion.toNumber(value, web.getOps());
         final var integer = Double.isNaN(number) ? 0 : (long) number;
         return (int) (integer < 0 ? Math.max(size + integer, 0) : Math.min(integer, size));
     }
 
     private static JsValue resolved(WebApis web, JsValue value) {
-        final var promise = new JsPromise(web.eventLoop);
+        final var promise = new JsPromise(web.getEventLoop());
         promise.resolve(value);
         return promise;
     }

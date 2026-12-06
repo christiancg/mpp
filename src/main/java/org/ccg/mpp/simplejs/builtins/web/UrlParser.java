@@ -1,7 +1,5 @@
 package org.ccg.mpp.simplejs.builtins.web;
 
-import java.util.ArrayList;
-
 final class UrlParser {
     static final int EOF = -1;
 
@@ -13,14 +11,14 @@ final class UrlParser {
         SCHEME_START, SCHEME, NO_SCHEME, SPECIAL_RELATIVE_OR_AUTHORITY, PATH_OR_AUTHORITY, RELATIVE, RELATIVE_SLASH, SPECIAL_AUTHORITY_SLASHES, SPECIAL_AUTHORITY_IGNORE_SLASHES, AUTHORITY, HOST, HOSTNAME, PORT, FILE, FILE_SLASH, FILE_HOST, PATH_START, PATH, OPAQUE_PATH, QUERY, FRAGMENT
     }
 
-    final int[] input;
-    final UrlState base;
-    final UrlState url;
-    final State override;
+    private final int[] input;
+    private final UrlState base;
+    private final UrlState url;
+    private final State override;
     @SuppressWarnings("PMD.AvoidStringBufferField")
-    final StringBuilder buffer = new StringBuilder();
-    State state;
-    int pointer;
+    private final StringBuilder buffer = new StringBuilder();
+    private State state;
+    private int pointer;
     private boolean atSignSeen;
     private boolean insideBrackets;
     private boolean passwordTokenSeen;
@@ -37,6 +35,38 @@ final class UrlParser {
         final var trimmed = trimControlAndSpace(text);
         final var url = new UrlState();
         return new UrlParser(removeTabsAndNewlines(trimmed), base, url, null).run() ? url : null;
+    }
+
+    UrlState getUrl() {
+        return url;
+    }
+
+    UrlState getBase() {
+        return base;
+    }
+
+    boolean hasOverride() {
+        return override != null;
+    }
+
+    void setState(State next) {
+        state = next;
+    }
+
+    int getPointer() {
+        return pointer;
+    }
+
+    void stepBack() {
+        pointer--;
+    }
+
+    StringBuilder getBuffer() {
+        return buffer;
+    }
+
+    int codePointAt(int index) {
+        return index < input.length ? input[index] : EOF;
     }
 
     static boolean setter(String text, UrlState url, State override) {
@@ -139,9 +169,9 @@ final class UrlParser {
             case QUERY -> UrlPaths.query(this, c);
             case FRAGMENT -> {
                 if (c != EOF) {
-                    final var out = new StringBuilder(url.fragment);
+                    final var out = new StringBuilder(url.getFragment());
                     Percent.encode(out, c, Percent.FRAGMENT);
-                    url.fragment = out.toString();
+                    url.setFragment(out.toString());
                 }
                 yield Step.CONTINUE;
             }
@@ -177,23 +207,23 @@ final class UrlParser {
         }
         final var candidate = buffer.toString();
         if (override != null) {
-            if (UrlState.isSpecial(url.scheme) != UrlState.isSpecial(candidate)
-                    || (url.includesCredentials() || url.port != null) && "file".equals(candidate)
-                    || "file".equals(url.scheme) && "".equals(url.host)) {
+            if (UrlState.isSpecial(url.getScheme()) != UrlState.isSpecial(candidate)
+                    || (url.includesCredentials() || url.getPort() != null) && "file".equals(candidate)
+                    || "file".equals(url.getScheme()) && "".equals(url.getHost())) {
                 return Step.SUCCESS;
             }
         }
-        url.scheme = candidate;
+        url.setScheme(candidate);
         if (override != null) {
-            if (url.port != null && url.port.equals(UrlState.defaultPort(url.scheme))) {
-                url.port = null;
+            if (url.getPort() != null && url.getPort().equals(UrlState.defaultPort(url.getScheme()))) {
+                url.setPort(null);
             }
             return Step.SUCCESS;
         }
         buffer.setLength(0);
-        if ("file".equals(url.scheme)) {
+        if ("file".equals(url.getScheme())) {
             state = State.FILE;
-        } else if (special() && base != null && base.scheme.equals(url.scheme)) {
+        } else if (special() && base != null && base.getScheme().equals(url.getScheme())) {
             state = State.SPECIAL_RELATIVE_OR_AUTHORITY;
         } else if (special()) {
             state = State.SPECIAL_AUTHORITY_SLASHES;
@@ -201,46 +231,46 @@ final class UrlParser {
             state = State.PATH_OR_AUTHORITY;
             pointer++;
         } else {
-            url.opaquePath = "";
+            url.setOpaquePath("");
             state = State.OPAQUE_PATH;
         }
         return Step.CONTINUE;
     }
 
     private Step noScheme(int c) {
-        if (base == null || base.opaquePath != null && c != '#') {
+        if (base == null || base.getOpaquePath() != null && c != '#') {
             return Step.FAILURE;
         }
-        if (base.opaquePath != null) {
-            url.scheme = base.scheme;
-            url.opaquePath = base.opaquePath;
-            url.query = base.query;
-            url.fragment = "";
+        if (base.getOpaquePath() != null) {
+            url.setScheme(base.getScheme());
+            url.setOpaquePath(base.getOpaquePath());
+            url.setQuery(base.getQuery());
+            url.setFragment("");
             state = State.FRAGMENT;
         } else {
-            state = "file".equals(base.scheme) ? State.FILE : State.RELATIVE;
+            state = "file".equals(base.getScheme()) ? State.FILE : State.RELATIVE;
             pointer--;
         }
         return Step.CONTINUE;
     }
 
     private void relative(int c) {
-        url.scheme = base.scheme;
+        url.setScheme(base.getScheme());
         if (c == '/' || special() && c == '\\') {
             state = State.RELATIVE_SLASH;
             return;
         }
         copyAuthority();
-        url.path = new ArrayList<>(base.path);
-        url.query = base.query;
+        url.setPath(base.getPath());
+        url.setQuery(base.getQuery());
         if (c == '?') {
-            url.query = "";
+            url.setQuery("");
             state = State.QUERY;
         } else if (c == '#') {
-            url.fragment = "";
+            url.setFragment("");
             state = State.FRAGMENT;
         } else if (c != EOF) {
-            url.query = null;
+            url.setQuery(null);
             url.shortenPath();
             state = State.PATH;
             pointer--;
@@ -261,10 +291,10 @@ final class UrlParser {
     }
 
     private void copyAuthority() {
-        url.username = base.username;
-        url.password = base.password;
-        url.host = base.host;
-        url.port = base.port;
+        url.setUsername(base.getUsername());
+        url.setPassword(base.getPassword());
+        url.setHost(base.getHost());
+        url.setPort(base.getPort());
     }
 
     private Step authority(int c) {
@@ -273,7 +303,8 @@ final class UrlParser {
                 buffer.insert(0, "%40");
             }
             atSignSeen = true;
-            final var userinfo = new StringBuilder[]{new StringBuilder(url.username), new StringBuilder(url.password)};
+            final var userinfo = new StringBuilder[]{new StringBuilder(url.getUsername()),
+                    new StringBuilder(url.getPassword())};
             buffer.codePoints().forEach(cp -> {
                 if (cp == ':' && !passwordTokenSeen) {
                     passwordTokenSeen = true;
@@ -281,8 +312,8 @@ final class UrlParser {
                     Percent.encode(userinfo[passwordTokenSeen ? 1 : 0], cp, Percent.USERINFO);
                 }
             });
-            url.username = userinfo[0].toString();
-            url.password = userinfo[1].toString();
+            url.setUsername(userinfo[0].toString());
+            url.setPassword(userinfo[1].toString());
             buffer.setLength(0);
         } else if (authorityEnd(c)) {
             if (atSignSeen && buffer.isEmpty()) {
@@ -298,7 +329,7 @@ final class UrlParser {
     }
 
     private Step host(int c) {
-        if (override != null && "file".equals(url.scheme)) {
+        if (override != null && "file".equals(url.getScheme())) {
             pointer--;
             state = State.FILE_HOST;
             return Step.CONTINUE;
@@ -311,7 +342,7 @@ final class UrlParser {
             if (parsed == null) {
                 return Step.FAILURE;
             }
-            url.host = parsed;
+            url.setHost(parsed);
             buffer.setLength(0);
             state = State.PORT;
             return Step.CONTINUE;
@@ -321,14 +352,14 @@ final class UrlParser {
             if (special() && buffer.isEmpty()) {
                 return Step.FAILURE;
             }
-            if (override != null && buffer.isEmpty() && (url.includesCredentials() || url.port != null)) {
+            if (override != null && buffer.isEmpty() && (url.includesCredentials() || url.getPort() != null)) {
                 return Step.FAILURE;
             }
             final var parsed = UrlHost.parse(buffer.toString(), !special());
             if (parsed == null) {
                 return Step.FAILURE;
             }
-            url.host = parsed;
+            url.setHost(parsed);
             buffer.setLength(0);
             state = State.PATH_START;
             return override != null ? Step.SUCCESS : Step.CONTINUE;
@@ -356,7 +387,7 @@ final class UrlParser {
                 return Step.FAILURE;
             }
             final var port = Integer.parseInt(digits);
-            url.port = Integer.valueOf(port).equals(UrlState.defaultPort(url.scheme)) ? null : port;
+            url.setPort(Integer.valueOf(port).equals(UrlState.defaultPort(url.getScheme())) ? null : port);
             buffer.setLength(0);
         }
         if (override != null) {

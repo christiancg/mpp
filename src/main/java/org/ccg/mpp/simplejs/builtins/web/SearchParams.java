@@ -5,10 +5,35 @@ import java.util.Comparator;
 import java.util.List;
 import org.ccg.mpp.simplejs.values.JsObject;
 
-public final class SearchParams {
-    final List<String[]> list = new ArrayList<>();
-    UrlState url;
-    JsObject object;
+public final class SearchParams implements Owned {
+    private final List<String[]> list = new ArrayList<>();
+    private UrlState url;
+    private JsObject object;
+
+    @Override
+    public void attach(JsObject self) {
+        object = self;
+    }
+
+    JsObject getObject() {
+        return object;
+    }
+
+    void linkTo(UrlState owner) {
+        url = owner;
+    }
+
+    int size() {
+        return list.size();
+    }
+
+    String[] pairAt(int index) {
+        return list.get(index);
+    }
+
+    List<String[]> pairs() {
+        return List.copyOf(list);
+    }
 
     static SearchParams parse(String query) {
         final var params = new SearchParams();
@@ -46,7 +71,7 @@ public final class SearchParams {
     void update() {
         if (url != null) {
             final var serialized = serialize();
-            url.query = serialized.isEmpty() ? null : serialized;
+            url.setQuery(serialized.isEmpty() ? null : serialized);
         }
     }
 

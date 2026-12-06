@@ -22,7 +22,7 @@ final class HeadersClass {
     }
 
     static NativeClass<HeadersState> create(WebApis web) {
-        return new NativeClass<>("Headers", 0, HeadersState.class, web.intrinsics.objectProto, web.ops,
+        return new NativeClass<>("Headers", 0, HeadersState.class, web.getIntrinsics().objectProto, web.getOps(),
                 args -> from(web, arg(args, 0))).method("append", 2, (headers, _, args) -> {
                     headers.append(text(web, args, 0), text(web, args, 1));
                     return JsUndefined.getInstance();
@@ -42,7 +42,7 @@ final class HeadersClass {
                         throw new TypeErrorException("Headers.forEach expects a function");
                     }
                     for (final var entry : headers.sortedAndCombined()) {
-                        web.invoker.call(arg(args, 0), arg(args, 1),
+                        web.getInvoker().call(arg(args, 0), arg(args, 1),
                                 List.of(new JsString(entry[1]), new JsString(entry[0]), self));
                     }
                     return JsUndefined.getInstance();
@@ -65,26 +65,27 @@ final class HeadersClass {
         if (!JsCoercion.isObject(init)) {
             throw new TypeErrorException("Headers expects a Headers object, a record or a list of pairs");
         }
-        if (isCallable(web.ops.getMember(init, JsSymbol.ITERATOR))) {
-            for (final var entry : web.iterables.drain(init)) {
-                final var pair = web.iterables.drain(entry);
+        if (isCallable(web.getOps().getMember(init, JsSymbol.ITERATOR))) {
+            for (final var entry : web.getIterables().drain(init)) {
+                final var pair = web.getIterables().drain(entry);
                 if (pair.size() != 2) {
                     throw new TypeErrorException("Headers: each pair must have exactly two items");
                 }
-                headers.append(JsCoercion.toStr(pair.get(0), web.ops), JsCoercion.toStr(pair.get(1), web.ops));
+                headers.append(JsCoercion.toStr(pair.get(0), web.getOps()),
+                        JsCoercion.toStr(pair.get(1), web.getOps()));
             }
             return headers;
         }
-        for (final var key : web.ops.ownKeys(init)) {
+        for (final var key : web.getOps().ownKeys(init)) {
             if (key instanceof JsString name) {
-                headers.append(name.getValue(), JsCoercion.toStr(web.ops.getMember(init, name), web.ops));
+                headers.append(name.getValue(), JsCoercion.toStr(web.getOps().getMember(init, name), web.getOps()));
             }
         }
         return headers;
     }
 
     private static String text(WebApis web, List<JsValue> args, int index) {
-        return JsCoercion.toStr(arg(args, index), web.ops);
+        return JsCoercion.toStr(arg(args, index), web.getOps());
     }
 
     private static JsArray strings(List<String> values) {

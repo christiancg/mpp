@@ -79,11 +79,11 @@ final class MultipartParser {
         final var fieldName = unescape(nameMatch.group(1));
         final var fileMatch = FILENAME.matcher(disposition);
         if (fileMatch.find()) {
-            form.entries.add(new FormDataState.Entry(fieldName, null,
+            form.append(new FormDataState.Entry(fieldName, null,
                     new BlobState(content, BlobClass.normalizedType(type.isEmpty() ? "application/octet-stream" : type),
                             unescape(fileMatch.group(1)), System.currentTimeMillis())));
         } else {
-            form.entries.add(new FormDataState.Entry(fieldName, new String(content, StandardCharsets.UTF_8), null));
+            form.append(new FormDataState.Entry(fieldName, new String(content, StandardCharsets.UTF_8), null));
         }
     }
 

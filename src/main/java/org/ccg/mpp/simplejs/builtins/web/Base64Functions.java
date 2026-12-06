@@ -16,7 +16,7 @@ final class Base64Functions {
 
     static JsNativeFunction btoa(WebApis web) {
         return WebApis.unaryFunction("btoa", (_, args) -> {
-            final var text = JsCoercion.toStr(arg(args, 0), web.ops);
+            final var text = JsCoercion.toStr(arg(args, 0), web.getOps());
             final var bytes = new byte[text.length()];
             for (var i = 0; i < text.length(); i++) {
                 final var c = text.charAt(i);
@@ -31,7 +31,7 @@ final class Base64Functions {
 
     static JsNativeFunction atob(WebApis web) {
         return WebApis.unaryFunction("atob", (_, args) -> {
-            var text = JsCoercion.toStr(arg(args, 0), web.ops).replaceAll("[\\t\\n\\f\\r ]", "");
+            var text = JsCoercion.toStr(arg(args, 0), web.getOps()).replaceAll("[\\t\\n\\f\\r ]", "");
             if (text.length() % 4 == 0 && text.endsWith("=")) {
                 text = text.substring(0, text.length() - (text.endsWith("==") ? 2 : 1));
             }

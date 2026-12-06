@@ -35,8 +35,8 @@ final class FetchClasses {
     }
 
     static NativeClass<RequestState> request(WebApis web) {
-        final var request = new NativeClass<>("Request", 1, RequestState.class, web.intrinsics.objectProto, web.ops,
-                args -> newRequest(web, arg(args, 0), arg(args, 1)));
+        final var request = new NativeClass<>("Request", 1, RequestState.class, web.getIntrinsics().objectProto,
+                web.getOps(), args -> newRequest(web, arg(args, 0), arg(args, 1)));
         request.getter("url", state -> new JsString(state.getUrl()))
                 .getter("method", state -> new JsString(state.getMethod()))
                 .getter("headers", state -> headersObject(web, state))
@@ -50,8 +50,8 @@ final class FetchClasses {
     }
 
     static NativeClass<ResponseState> response(WebApis web) {
-        final var response = new NativeClass<>("Response", 0, ResponseState.class, web.intrinsics.objectProto, web.ops,
-                args -> newResponse(web, arg(args, 0), arg(args, 1)));
+        final var response = new NativeClass<>("Response", 0, ResponseState.class, web.getIntrinsics().objectProto,
+                web.getOps(), args -> newResponse(web, arg(args, 0), arg(args, 1)));
         response.getter("type", state -> new JsString(state.getType()))
                 .getter("url", state -> new JsString(state.getUrl())).getter("redirected", _ -> JsBoolean.FALSE)
                 .getter("status", state -> new JsNumber(state.getStatus()))
@@ -109,7 +109,7 @@ final class FetchClasses {
             state = base.copy();
         } else {
             state = new RequestState();
-            final var text = JsCoercion.toStr(input, web.ops);
+            final var text = JsCoercion.toStr(input, web.getOps());
             final var parsed = UrlParser.parse(text, null);
             if (parsed == null) {
                 throw new TypeErrorException("Failed to parse URL from " + text);
@@ -131,7 +131,7 @@ final class FetchClasses {
     private static void applyRequestInit(WebApis web, RequestState state, JsObject options) {
         final var method = member(web, options, "method");
         if (!(method instanceof JsUndefined)) {
-            state.setMethod(method(JsCoercion.toStr(method, web.ops)));
+            state.setMethod(method(JsCoercion.toStr(method, web.getOps())));
         }
         final var headers = member(web, options, "headers");
         if (!(headers instanceof JsUndefined)) {
@@ -152,7 +152,7 @@ final class FetchClasses {
         }
         final var redirect = member(web, options, "redirect");
         if (!(redirect instanceof JsUndefined)) {
-            final var mode = JsCoercion.toStr(redirect, web.ops);
+            final var mode = JsCoercion.toStr(redirect, web.getOps());
             if (!REDIRECTS.contains(mode)) {
                 throw new TypeErrorException("Request: redirect must be follow, error or manual");
             }
@@ -170,10 +170,10 @@ final class FetchClasses {
     }
 
     private static void setBody(WebApis web, BodyState state, JsValue body) {
-        final var extracted = BodyInit.extract(body, web.ops);
+        final var extracted = BodyInit.extract(body, web.getOps());
         state.setBody(extracted == null ? null : extracted.bytes());
         if (extracted != null) {
-            web.ops.charge(extracted.bytes().length);
+            web.getOps().charge(extracted.bytes().length);
             if (extracted.contentType() != null && !state.getHeaders().has(CONTENT_TYPE)) {
                 state.getHeaders().appendTrusted(CONTENT_TYPE, extracted.contentType());
             }
@@ -185,7 +185,7 @@ final class FetchClasses {
         if (init instanceof JsObject options) {
             final var status = member(web, options, "status");
             if (!(status instanceof JsUndefined)) {
-                final var number = JsCoercion.toNumber(status, web.ops);
+                final var number = JsCoercion.toNumber(status, web.getOps());
                 if (number != Math.rint(number) || number < 200 || number > 599) {
                     throw new RangeErrorException("init.status must be an integer in the range of 200 to 599");
                 }
@@ -193,7 +193,7 @@ final class FetchClasses {
             }
             final var statusText = member(web, options, "statusText");
             if (!(statusText instanceof JsUndefined)) {
-                final var text = JsCoercion.toStr(statusText, web.ops);
+                final var text = JsCoercion.toStr(statusText, web.getOps());
                 if (!text.matches("[\\t\\x20-\\x7E\\x80-\\xFF]*")) {
                     throw new TypeErrorException("Invalid statusText");
                 }
@@ -214,12 +214,14 @@ final class FetchClasses {
     }
 
     private static ResponseState redirect(WebApis web, List<JsValue> args) {
-        final var text = JsCoercion.toStr(arg(args, 0), web.ops);
+        final var text = JsCoercion.toStr(arg(args, 0), web.getOps());
         final var parsed = UrlParser.parse(text, null);
         if (parsed == null) {
             throw new TypeErrorException("Failed to parse URL from " + text);
         }
-        final var status = arg(args, 1) instanceof JsUndefined ? 302 : (int) JsCoercion.toNumber(arg(args, 1), web.ops);
+        final var status = arg(args, 1) instanceof JsUndefined
+                ? 302
+                : (int) JsCoercion.toNumber(arg(args, 1), web.getOps());
         if (!REDIRECT_STATUS.contains(status)) {
             throw new RangeErrorException("Invalid status code " + status + ": expected 301, 302, 303, 307 or 308");
         }
@@ -231,8 +233,8 @@ final class FetchClasses {
     }
 
     private static ResponseState json(WebApis web, List<JsValue> args) {
-        final var text = JsonStringify.stringify(List.of(arg(args, 0)), web.ops, web.invoker,
-                web.intrinsics.objectProto);
+        final var text = JsonStringify.stringify(List.of(arg(args, 0)), web.getOps(), web.getInvoker(),
+                web.getIntrinsics().objectProto);
         if (text instanceof JsUndefined) {
             throw new TypeErrorException("Value is not JSON serializable");
         }
@@ -240,8 +242,8 @@ final class FetchClasses {
         if (NULL_BODY.contains(state.getStatus())) {
             throw new TypeErrorException("Response with null body status cannot have body");
         }
-        final var bytes = TextCodecs.utf8(JsCoercion.toStr(text, web.ops));
-        web.ops.charge(bytes.length);
+        final var bytes = TextCodecs.utf8(JsCoercion.toStr(text, web.getOps()));
+        web.getOps().charge(bytes.length);
         state.setBody(bytes);
         if (!state.getHeaders().has(CONTENT_TYPE)) {
             state.getHeaders().appendTrusted(CONTENT_TYPE, "application/json");
@@ -250,7 +252,7 @@ final class FetchClasses {
     }
 
     private static JsValue member(WebApis web, JsObject options, String name) {
-        return web.ops.getMember(options, new JsString(name));
+        return web.getOps().getMember(options, new JsString(name));
     }
 
     private static <S extends BodyState> void installBody(WebApis web, NativeClass<S> owner) {
@@ -273,7 +275,7 @@ final class FetchClasses {
 
     private static String decode(WebApis web, BodyState state, byte[] bytes) {
         final var text = new String(bytes, state.getCharset());
-        web.ops.charge(text.length() * 2L);
+        web.getOps().charge(text.length() * 2L);
         return text;
     }
 
@@ -288,8 +290,8 @@ final class FetchClasses {
         }
         if (type.startsWith("application/x-www-form-urlencoded")) {
             final var form = new FormDataState();
-            for (final var pair : SearchParams.parse(new String(bytes, StandardCharsets.UTF_8)).list) {
-                form.entries.add(new FormDataState.Entry(pair[0], pair[1], null));
+            for (final var pair : SearchParams.parse(new String(bytes, StandardCharsets.UTF_8)).pairs()) {
+                form.append(new FormDataState.Entry(pair[0], pair[1], null));
             }
             return web.formData().instance(form);
         }
@@ -297,9 +299,9 @@ final class FetchClasses {
     }
 
     private static JsValue consume(WebApis web, BodyState state, Function<byte[], JsValue> read) {
-        final var promise = new JsPromise(web.eventLoop);
+        final var promise = new JsPromise(web.getEventLoop());
         if (state.isUsed()) {
-            promise.reject(web.intrinsics.makeError("TypeError", CONSUMED));
+            promise.reject(web.getIntrinsics().makeError("TypeError", CONSUMED));
             return promise;
         }
         final var bytes = state.consume();
@@ -308,7 +310,7 @@ final class FetchClasses {
         } catch (JsThrowException thrown) {
             promise.reject(thrown.getValue());
         } catch (TypeErrorException invalid) {
-            promise.reject(web.intrinsics.makeError("TypeError", invalid.getMessage()));
+            promise.reject(web.getIntrinsics().makeError("TypeError", invalid.getMessage()));
         }
         return promise;
     }

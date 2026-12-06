@@ -47,15 +47,15 @@ final class TextCodecs {
     }
 
     static NativeClass<Encoder> encoderClass(WebApis web) {
-        return new NativeClass<>("TextEncoder", 0, Encoder.class, web.intrinsics.objectProto, web.ops,
+        return new NativeClass<>("TextEncoder", 0, Encoder.class, web.getIntrinsics().objectProto, web.getOps(),
                 _ -> new Encoder()).getter("encoding", _ -> new JsString("utf-8")).method("encode", 0, (_, _, args) -> {
                     final var input = arg(args, 0);
-                    return web.uint8(utf8(input instanceof JsUndefined ? "" : JsCoercion.toStr(input, web.ops)));
+                    return web.uint8(utf8(input instanceof JsUndefined ? "" : JsCoercion.toStr(input, web.getOps())));
                 }).method("encodeInto", 2, (_, _, args) -> encodeInto(web, args));
     }
 
     static NativeClass<Decoder> decoderClass(WebApis web) {
-        return new NativeClass<>("TextDecoder", 0, Decoder.class, web.intrinsics.objectProto, web.ops,
+        return new NativeClass<>("TextDecoder", 0, Decoder.class, web.getIntrinsics().objectProto, web.getOps(),
                 args -> newDecoder(web, args)).getter("encoding", decoder -> new JsString(decoder.encoding))
                 .getter("fatal", decoder -> JsBoolean.of(decoder.fatal))
                 .getter("ignoreBOM", decoder -> JsBoolean.of(decoder.ignoreBom))
@@ -99,7 +99,7 @@ final class TextCodecs {
     }
 
     private static JsValue encodeInto(WebApis web, List<JsValue> args) {
-        final var source = JsCoercion.toStr(arg(args, 0), web.ops);
+        final var source = JsCoercion.toStr(arg(args, 0), web.getOps());
         if (!(arg(args, 1) instanceof JsTypedArray target) || target.kind() != JsTypedArray.Kind.UINT8) {
             throw new TypeErrorException("TextEncoder.encodeInto expects a Uint8Array destination");
         }
@@ -125,7 +125,7 @@ final class TextCodecs {
             read += pair ? 2 : 1;
         }
         final var result = new JsObject();
-        result.setProto(web.intrinsics.objectProto);
+        result.setProto(web.getIntrinsics().objectProto);
         result.set("read", new JsNumber(read));
         result.set("written", new JsNumber(written));
         return result;
@@ -134,14 +134,14 @@ final class TextCodecs {
     private static Decoder newDecoder(WebApis web, List<JsValue> args) {
         final var label = arg(args, 0);
         final var encoding = canonicalEncoding(
-                label instanceof JsUndefined ? "utf-8" : JsCoercion.toStr(label, web.ops));
+                label instanceof JsUndefined ? "utf-8" : JsCoercion.toStr(label, web.getOps()));
         final var options = arg(args, 1);
         return new Decoder(encoding, flag(web, options, "fatal"), flag(web, options, "ignoreBOM"));
     }
 
     private static boolean flag(WebApis web, JsValue options, String name) {
         return options instanceof JsObject object
-                && JsCoercion.toBoolean(web.ops.getMember(object, new JsString(name)));
+                && JsCoercion.toBoolean(web.getOps().getMember(object, new JsString(name)));
     }
 
     static String canonicalEncoding(String label) {
@@ -164,7 +164,7 @@ final class TextCodecs {
             throw new TypeErrorException("TextDecoder.decode expects an ArrayBuffer, a TypedArray or a DataView");
         }
         final var stream = arg(args, 1) instanceof JsObject options
-                && JsCoercion.toBoolean(web.ops.getMember(options, new JsString("stream")));
+                && JsCoercion.toBoolean(web.getOps().getMember(options, new JsString("stream")));
         final var all = new byte[decoder.pending.length + bytes.length];
         System.arraycopy(decoder.pending, 0, all, 0, decoder.pending.length);
         System.arraycopy(bytes, 0, all, decoder.pending.length, bytes.length);
@@ -179,7 +179,7 @@ final class TextCodecs {
         if (!stream) {
             decoder.pending = new byte[0];
         }
-        web.ops.charge(result.length() * 2L);
+        web.getOps().charge(result.length() * 2L);
         return new JsString(result);
     }
 

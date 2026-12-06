@@ -26,9 +26,11 @@ final class DomExceptionClass {
     }
 
     static NativeClass<State> create(WebApis web) {
-        return new NativeClass<>("DOMException", 0, State.class, web.intrinsics.errorProto, web.ops, args -> {
-            final var message = arg(args, 0) instanceof JsUndefined ? "" : JsCoercion.toStr(arg(args, 0), web.ops);
-            final var name = arg(args, 1) instanceof JsUndefined ? "Error" : JsCoercion.toStr(arg(args, 1), web.ops);
+        return new NativeClass<>("DOMException", 0, State.class, web.getIntrinsics().errorProto, web.getOps(), args -> {
+            final var message = arg(args, 0) instanceof JsUndefined ? "" : JsCoercion.toStr(arg(args, 0), web.getOps());
+            final var name = arg(args, 1) instanceof JsUndefined
+                    ? "Error"
+                    : JsCoercion.toStr(arg(args, 1), web.getOps());
             return new State(message, name);
         }).getter("name", state -> new JsString(state.name())).getter("message", state -> new JsString(state.message()))
                 .getter("code", state -> new JsNumber(LEGACY_CODES.getOrDefault(state.name(), 0)));

@@ -22,12 +22,12 @@ final class EventClasses {
     }
 
     static NativeClass<EventTargetState> eventTarget(WebApis web) {
-        return new NativeClass<>("EventTarget", 0, EventTargetState.class, web.intrinsics.objectProto, web.ops,
-                _ -> new EventTargetState()).method("addEventListener", 2, (target, _, args) -> {
+        return new NativeClass<>("EventTarget", 0, EventTargetState.class, web.getIntrinsics().objectProto,
+                web.getOps(), _ -> new EventTargetState()).method("addEventListener", 2, (target, _, args) -> {
                     add(web, target, args);
                     return JsUndefined.getInstance();
                 }).method("removeEventListener", 2, (target, _, args) -> {
-                    final var type = JsCoercion.toStr(arg(args, 0), web.ops);
+                    final var type = JsCoercion.toStr(arg(args, 0), web.getOps());
                     target.listenersOf(type).removeIf(listener -> {
                         final var same = listener.getCallback() == arg(args, 1);
                         if (same) {
@@ -46,16 +46,16 @@ final class EventClasses {
     }
 
     private static void add(WebApis web, EventTargetState target, List<JsValue> args) {
-        final var type = JsCoercion.toStr(arg(args, 0), web.ops);
+        final var type = JsCoercion.toStr(arg(args, 0), web.getOps());
         final var callback = arg(args, 1);
         if (callback instanceof JsUndefined || callback instanceof JsNull) {
             return;
         }
         final var options = arg(args, 2);
         final var once = options instanceof JsObject object
-                && JsCoercion.toBoolean(web.ops.getMember(object, new JsString("once")));
+                && JsCoercion.toBoolean(web.getOps().getMember(object, new JsString("once")));
         final var signal = options instanceof JsObject object
-                ? NativeClass.stateOf(web.ops.getMember(object, new JsString("signal")), AbortSignalState.class)
+                ? NativeClass.stateOf(web.getOps().getMember(object, new JsString("signal")), AbortSignalState.class)
                 : null;
         if (signal != null && signal.isAborted()) {
             return;
@@ -112,14 +112,14 @@ final class EventClasses {
         if (isCallable(callback)) {
             return call(web, callback, self, event, first);
         }
-        final var handleEvent = web.ops.getMember(callback, new JsString("handleEvent"));
+        final var handleEvent = web.getOps().getMember(callback, new JsString("handleEvent"));
         return isCallable(handleEvent) ? call(web, handleEvent, callback, event, first) : first;
     }
 
     private static JsThrowException call(WebApis web, JsValue function, JsValue thisArg, JsValue event,
             JsThrowException first) {
         try {
-            web.invoker.call(function, thisArg, List.of(event));
+            web.getInvoker().call(function, thisArg, List.of(event));
             return first;
         } catch (JsThrowException thrown) {
             return first == null ? thrown : first;
@@ -127,14 +127,14 @@ final class EventClasses {
     }
 
     static NativeClass<EventState> event(WebApis web) {
-        final var event = new NativeClass<>("Event", 1, EventState.class, web.intrinsics.objectProto, web.ops,
+        final var event = new NativeClass<>("Event", 1, EventState.class, web.getIntrinsics().objectProto, web.getOps(),
                 args -> newEvent(web, args, false));
         installEventMembers(event);
         return event;
     }
 
     static NativeClass<EventState> customEvent(WebApis web, JsObject eventPrototype) {
-        return new NativeClass<>("CustomEvent", 1, EventState.class, eventPrototype, web.ops,
+        return new NativeClass<>("CustomEvent", 1, EventState.class, eventPrototype, web.getOps(),
                 args -> newEvent(web, args, true)).getter("detail", EventState::getDetail);
     }
 
@@ -143,16 +143,17 @@ final class EventClasses {
             throw new TypeErrorException("Event expects a type");
         }
         final var init = arg(args, 1);
-        return new EventState(JsCoercion.toStr(arg(args, 0), web.ops), flag(web, init, "bubbles"),
+        return new EventState(JsCoercion.toStr(arg(args, 0), web.getOps()), flag(web, init, "bubbles"),
                 flag(web, init, "cancelable"), flag(web, init, "composed"),
                 custom && init instanceof JsObject object
-                        ? web.ops.getMember(object, new JsString("detail"))
+                        ? web.getOps().getMember(object, new JsString("detail"))
                         : JsNull.getInstance(),
                 System.currentTimeMillis());
     }
 
     private static boolean flag(WebApis web, JsValue init, String name) {
-        return init instanceof JsObject object && JsCoercion.toBoolean(web.ops.getMember(object, new JsString(name)));
+        return init instanceof JsObject object
+                && JsCoercion.toBoolean(web.getOps().getMember(object, new JsString(name)));
     }
 
     private static void installEventMembers(NativeClass<EventState> event) {

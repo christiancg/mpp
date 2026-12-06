@@ -22,7 +22,7 @@ final class AbortClasses {
     }
 
     static NativeClass<AbortSignalState> signal(WebApis web, JsObject eventTargetPrototype) {
-        return new NativeClass<>("AbortSignal", 0, AbortSignalState.class, eventTargetPrototype, web.ops, _ -> {
+        return new NativeClass<>("AbortSignal", 0, AbortSignalState.class, eventTargetPrototype, web.getOps(), _ -> {
             throw new TypeErrorException("Illegal constructor: use new AbortController().signal");
         }).getter("aborted", state -> JsBoolean.of(state.isAborted())).getter("reason", AbortSignalState::getReason)
                 .accessor("onabort", AbortSignalState::getOnabort, AbortSignalState::setOnabort)
@@ -40,8 +40,8 @@ final class AbortClasses {
     }
 
     static NativeClass<ControllerState> controller(WebApis web) {
-        return new NativeClass<>("AbortController", 0, ControllerState.class, web.intrinsics.objectProto, web.ops,
-                _ -> {
+        return new NativeClass<>("AbortController", 0, ControllerState.class, web.getIntrinsics().objectProto,
+                web.getOps(), _ -> {
                     final var signal = web.newSignal();
                     return new ControllerState(signal, NativeClass.stateOf(signal, AbortSignalState.class));
                 }).getter("signal", ControllerState::signal).method("abort", 0, (controller, _, args) -> {
@@ -66,14 +66,14 @@ final class AbortClasses {
     }
 
     private static JsValue timeout(WebApis web, JsValue milliseconds) {
-        final var delay = JsCoercion.toNumber(milliseconds, web.ops);
+        final var delay = JsCoercion.toNumber(milliseconds, web.getOps());
         if (Double.isNaN(delay) || delay < 0 || delay > MAX_TIMEOUT) {
             throw new RangeErrorException(
                     "AbortSignal.timeout expects a delay from 0 to " + (long) MAX_TIMEOUT + " ms");
         }
         final var signal = web.newSignal();
         final var state = NativeClass.stateOf(signal, AbortSignalState.class);
-        web.eventLoop.setUnrefTimer(
+        web.getEventLoop().setUnrefTimer(
                 () -> abort(web, state, web.domException("The operation timed out.", "TimeoutError")), (long) delay);
         return signal;
     }
@@ -82,7 +82,7 @@ final class AbortClasses {
         final var composite = web.newSignal();
         final var state = NativeClass.stateOf(composite, AbortSignalState.class);
         final var sources = new ArrayList<AbortSignalState>();
-        for (final var value : web.iterables.drain(signals)) {
+        for (final var value : web.getIterables().drain(signals)) {
             final var source = NativeClass.stateOf(value, AbortSignalState.class);
             if (source == null) {
                 throw new TypeErrorException("AbortSignal.any expects an iterable of AbortSignals");
