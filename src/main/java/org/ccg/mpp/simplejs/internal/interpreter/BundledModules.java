@@ -11,10 +11,15 @@ import org.ccg.mpp.simplejs.internal.Parser;
 import org.ccg.mpp.simplejs.nodes.Program;
 
 final class BundledModules {
-    private static final String FOLDER = "/simplejs/node/";
-    private static final Map<String, List<String>> SOURCES = Map.of("events", List.of("events"), "util",
-            List.of("inspect", "util"), "url", List.of("url"), "querystring", List.of("querystring"), "crypto",
-            List.of("cryptokeys", "crypto"));
+    private static final String FOLDER = "/simplejs/";
+    static final String STREAMS = "streams";
+    private static final Map<String, List<String>> NODE_SOURCES = Map.of("events", List.of("node/events"), "util",
+            List.of("node/inspect", "node/util"), "url", List.of("node/url"), "querystring",
+            List.of("node/querystring"), "crypto", List.of("node/cryptokeys", "node/crypto"), "stream",
+            List.of("node/stream-common", "node/stream-lifecycle", "node/stream-readable", "node/stream-readable-class",
+                    "node/stream-writable", "node/stream-duplex", "node/stream-utils", "node/stream-adapters",
+                    "node/stream"));
+    private static final Map<String, List<String>> SOURCES = sources();
     private static final Map<String, String> NAMES = names();
     private static final Map<String, Program> PROGRAMS = new ConcurrentHashMap<>();
 
@@ -25,9 +30,8 @@ final class BundledModules {
         return NAMES.get(specifier);
     }
 
-    static Program program(String name, boolean strictScriptGoal) {
-        return PROGRAMS.computeIfAbsent(name + (strictScriptGoal ? ":strict" : ":sloppy"),
-                _ -> Parser.parse(Lexer.lexWithPositions(source(name)), strictScriptGoal));
+    static Program program(String name) {
+        return PROGRAMS.computeIfAbsent(name, _ -> Parser.parse(Lexer.lexWithPositions(source(name)), false));
     }
 
     private static String source(String name) {
@@ -45,9 +49,17 @@ final class BundledModules {
         return text.toString();
     }
 
+    private static Map<String, List<String>> sources() {
+        final var sources = new HashMap<>(NODE_SOURCES);
+        sources.put(STREAMS, List.of("web/streams-common", "web/streams-readable", "web/streams-readable-classes",
+                "web/streams-bytes", "web/streams-byob", "web/streams-tee", "web/streams-pipe", "web/streams-writable",
+                "web/streams-writable-classes", "web/streams-transform", "web/streams-codecs", "web/streams"));
+        return Map.copyOf(sources);
+    }
+
     private static Map<String, String> names() {
         final var names = new HashMap<String, String>();
-        for (final var name : SOURCES.keySet()) {
+        for (final var name : NODE_SOURCES.keySet()) {
             names.put(name, name);
             names.put("node:" + name, name);
         }

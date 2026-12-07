@@ -66,9 +66,7 @@ public final class GlobalFunctionsBuiltins {
         define(global, "unescape",
                 new JsNativeFunction("unescape", (_, args) -> charged(unescape(str(args, ops)), ops)));
         define(global, "structuredClone",
-                new JsNativeFunction("structuredClone",
-                        (_, args) -> clone(args.isEmpty() ? JsUndefined.getInstance() : args.getFirst(),
-                                new IdentityHashMap<>(), ops)));
+                new JsNativeFunction("structuredClone", (_, args) -> structuredClone(args, ops)));
         define(global, "queueMicrotask", new JsNativeFunction("queueMicrotask", (_, args) -> {
             final var callback = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
             if (!(callback instanceof JsFunction) && !(callback instanceof JsNativeFunction)) {
@@ -287,6 +285,31 @@ public final class GlobalFunctionsBuiltins {
         return true;
     }
 
+    private static JsValue structuredClone(List<JsValue> args, InterpreterOps ops) {
+        final var seen = new IdentityHashMap<JsValue, JsValue>();
+        final var options = args.size() > 1 ? args.get(1) : JsUndefined.getInstance();
+        final var transfer = options instanceof JsObject object ? object.get("transfer") : JsUndefined.getInstance();
+        if (!(transfer instanceof JsUndefined)) {
+            if (!(transfer instanceof JsArray list)) {
+                throw new TypeErrorException("structuredClone: options.transfer must be a sequence");
+            }
+            final var buffers = new IdentityHashMap<JsArrayBuffer, Boolean>();
+            for (final var item : list.getElements()) {
+                if (!(item instanceof JsArrayBuffer buffer) || buffer.isDetached()
+                        || buffers.put(buffer, Boolean.TRUE) != null) {
+                    throw dataCloneError(item);
+                }
+            }
+            for (final var buffer : buffers.keySet()) {
+                seen.put(buffer, buffer.contentsCopy(-1, false));
+            }
+            final var result = clone(args.isEmpty() ? JsUndefined.getInstance() : args.getFirst(), seen, ops);
+            buffers.keySet().forEach(JsArrayBuffer::detach);
+            return result;
+        }
+        return clone(args.isEmpty() ? JsUndefined.getInstance() : args.getFirst(), seen, ops);
+    }
+
     private static JsValue clone(JsValue value, Map<JsValue, JsValue> seen, InterpreterOps ops) {
         InterpreterOps.chargeElements(ops, 1);
         switch (value) {
@@ -345,12 +368,15 @@ public final class GlobalFunctionsBuiltins {
             case JsDbTime time -> time.copy();
             case JsArrayBuffer buffer -> {
                 InterpreterOps.charge(ops, buffer.getBytes().length);
-                yield new JsArrayBuffer(buffer.getBytes().clone());
+                final var copy = new JsArrayBuffer(buffer.getBytes().clone());
+                seen.put(value, copy);
+                yield copy;
             }
             case JsTypedArray typed -> {
-                InterpreterOps.charge(ops, typed.getBuffer().getBytes().length);
-                final var buffer = new JsArrayBuffer(typed.getBuffer().getBytes().clone());
-                yield new JsTypedArray(typed.kind(), buffer, typed.byteOffset(), typed.length());
+                final var buffer = (JsArrayBuffer) clone(typed.getBuffer(), seen, ops);
+                final var copy = new JsTypedArray(typed.kind(), buffer, typed.byteOffset(), typed.length());
+                seen.put(value, copy);
+                yield copy;
             }
             case JsMap map -> {
                 final var copy = new JsMap();

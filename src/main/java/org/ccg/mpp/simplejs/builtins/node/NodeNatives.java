@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Proto;
+import org.ccg.mpp.simplejs.builtins.zlib.ZlibStreams;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
 import org.ccg.mpp.simplejs.values.JsArguments;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -51,6 +52,8 @@ public final class NodeNatives {
                     args -> arg(args, 0) instanceof JsObject object && object.getPrimitive() != null
                             ? object.getPrimitive()
                             : JsUndefined.getInstance());
+        } else if ("streams".equals(name) || "stream".equals(name)) {
+            ZlibStreams.install(natives, ops, intrinsics);
         } else if ("crypto".equals(name)) {
             natives.defineValue("Buffer", intrinsics.proto(Proto.BUFFER).get("constructor"));
             NodeCryptoNatives.install(natives, ops, intrinsics);

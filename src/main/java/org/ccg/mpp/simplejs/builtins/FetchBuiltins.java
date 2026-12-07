@@ -1,13 +1,14 @@
 package org.ccg.mpp.simplejs.builtins;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.ccg.mpp.simplejs.builtins.web.AbortSignalState;
 import org.ccg.mpp.simplejs.builtins.web.WebApis;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.FetchRequest;
-import org.ccg.mpp.simplejs.host.FetchResponse;
+import org.ccg.mpp.simplejs.host.FetchStream;
 import org.ccg.mpp.simplejs.host.FetchTarget;
 import org.ccg.mpp.simplejs.host.HostAllowlist;
 import org.ccg.mpp.simplejs.host.JdkNetworkAccess;
@@ -42,8 +43,8 @@ public final class FetchBuiltins {
     private record Settlement(Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
     }
 
-    private record Flight(JsPromise promise, AbortSignalState signal, Runnable onAbort,
-            AtomicReference<Thread> worker) {
+    private record Flight(JsPromise promise, AbortSignalState signal, Runnable onAbort, AtomicReference<Thread> worker,
+            long deadlineNanos) {
     }
 
     private static JsValue fetch(EventLoop eventLoop, NetworkAccess network, ResourceLimits limits, List<JsValue> args,
@@ -74,20 +75,23 @@ public final class FetchBuiltins {
         }
         final var request = new FetchRequest(options.method(), options.url(), options.headers(), options.body(),
                 limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
-                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host), options.tls());
+                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host), options.tls(), options.bodyStream());
         if (inFlight.incrementAndGet() > limits.fetchMaxConcurrent()) {
             inFlight.decrementAndGet();
             promise.reject(error("fetch: too many concurrent requests", intrinsics));
             return promise;
         }
-        runAsync(eventLoop, flight(promise, options.signal()), network, request, settlement, inFlight);
+        final var deadline = request.timeoutMillis() > 0
+                ? System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(request.timeoutMillis())
+                : -1;
+        runAsync(eventLoop, flight(promise, options.signal(), deadline), network, request, settlement, inFlight);
         return promise;
     }
 
-    private static Flight flight(JsPromise promise, AbortSignalState signal) {
+    private static Flight flight(JsPromise promise, AbortSignalState signal, long deadlineNanos) {
         final var worker = new AtomicReference<Thread>();
         if (signal == null) {
-            return new Flight(promise, null, null, worker);
+            return new Flight(promise, null, null, worker, deadlineNanos);
         }
         final Runnable onAbort = () -> {
             promise.reject(signal.getReason());
@@ -97,7 +101,7 @@ public final class FetchBuiltins {
             }
         };
         signal.onAbort(onAbort);
-        return new Flight(promise, signal, onAbort, worker);
+        return new Flight(promise, signal, onAbort, worker, deadlineNanos);
     }
 
     private static void runAsync(EventLoop eventLoop, Flight flight, NetworkAccess network, FetchRequest request,
@@ -114,7 +118,9 @@ public final class FetchBuiltins {
                         flight.signal().forget(flight.onAbort());
                     }
                     if (flight.promise().getState() == JsPromise.State.PENDING) {
-                        settle(flight.promise(), outcome, request, settlement);
+                        settle(flight, outcome, request, settlement);
+                    } else if (outcome.stream != null) {
+                        outcome.stream.onClose().run();
                     }
                 });
             }
@@ -144,7 +150,7 @@ public final class FetchBuiltins {
             AtomicReference<Thread> running) {
         running.set(Thread.currentThread());
         try {
-            outcome.response = network.fetch(request);
+            outcome.stream = network.open(request);
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError error) {
             outcome.error = error;
         } finally {
@@ -152,9 +158,13 @@ public final class FetchBuiltins {
         }
     }
 
-    private static void settle(JsPromise promise, FetchOutcome outcome, FetchRequest request, Settlement settlement) {
+    private static void settle(Flight flight, FetchOutcome outcome, FetchRequest request, Settlement settlement) {
+        final var promise = flight.promise();
         final var intrinsics = settlement.intrinsics();
         if (outcome.timedOut) {
+            if (outcome.stream != null) {
+                outcome.stream.onClose().run();
+            }
             promise.reject(error("fetch timed out", intrinsics));
             return;
         }
@@ -163,19 +173,13 @@ public final class FetchBuiltins {
                     error(network.kind() == JdkNetworkAccess.Kind.BLOCKED ? HOST_NOT_ALLOWED : TOO_LARGE, intrinsics));
             return;
         }
-        if (outcome.error != null || outcome.response == null) {
+        if (outcome.error != null || outcome.stream == null) {
             promise.reject(error("fetch failed", intrinsics));
             return;
         }
-        final FetchResponse response = outcome.response;
-        final var maxResponseBytes = request.maxResponseBytes();
-        if (maxResponseBytes >= 0 && response.body().length > maxResponseBytes) {
-            promise.reject(error(TOO_LARGE, intrinsics));
-            return;
-        }
-        InterpreterOps.charge(settlement.ops(), response.body().length);
-        promise.resolve(settlement.web().fetchResponse(response.status(), response.statusText(), response.headers(),
-                response.body(), response.charset(), request.url()));
+        final FetchStream stream = outcome.stream;
+        promise.resolve(settlement.web().streamedResponse(stream.status(), stream.statusText(), stream.headers(),
+                stream, request.url(), flight.deadlineNanos(), request.maxResponseBytes(), flight.signal()));
     }
 
     private static JsValue error(String message, Intrinsics intrinsics) {
@@ -183,7 +187,7 @@ public final class FetchBuiltins {
     }
 
     private static final class FetchOutcome {
-        private volatile FetchResponse response;
+        private volatile FetchStream stream;
         private volatile Throwable error;
         private volatile boolean timedOut;
     }

@@ -12,8 +12,10 @@ import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.json.JsonStringify;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
+import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
+import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
 import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsNumber;
@@ -42,9 +44,12 @@ final class FetchClasses {
                 .getter("method", state -> new JsString(state.getMethod()))
                 .getter("headers", state -> headersObject(web, state))
                 .getter("redirect", state -> new JsString(state.getRedirect()))
-                .getter("signal", RequestState::getSignal).method("clone", 0, (state, _, _) -> {
-                    unusable(state);
-                    return request.instance(state.copy());
+                .getter("duplex", _ -> new JsString("half")).getter("signal", RequestState::getSignal)
+                .method("clone", 0, (state, _, _) -> {
+                    unusable(web, state);
+                    final var copy = state.copy();
+                    teeInto(web, state, copy);
+                    return request.instance(copy);
                 });
         installBody(web, request);
         return request;
@@ -60,8 +65,10 @@ final class FetchClasses {
                 .getter("ok", state -> JsBoolean.of(state.isOk()))
                 .getter("statusText", state -> new JsString(state.getStatusText()))
                 .getter("headers", state -> headersObject(web, state)).method("clone", 0, (state, _, _) -> {
-                    unusable(state);
-                    return response.instance(state.copy());
+                    unusable(web, state);
+                    final var copy = state.copy();
+                    teeInto(web, state, copy);
+                    return response.instance(copy);
                 }).staticMethod("error", (_, _) -> {
                     final var state = new ResponseState();
                     state.setStatus(0);
@@ -74,19 +81,22 @@ final class FetchClasses {
         return response;
     }
 
-    static JsObject fetched(WebApis web, int status, String statusText, Map<String, String> headers, byte[] body,
-            java.nio.charset.Charset charset, String url) {
+    static JsObject streamed(WebApis web, int status, String statusText, Map<String, String> headers,
+            java.nio.charset.Charset charset, String url, NetworkBody body) {
         final var state = new ResponseState();
         state.setStatus(status);
         state.setStatusText(statusText == null ? "" : statusText);
         state.setType("basic");
         state.setUrl(url);
-        state.setBody(body);
         state.setCharset(charset);
         if (headers != null) {
             headers.forEach((name, value) -> state.getHeaders().appendTrusted(name.toLowerCase(Locale.ROOT), value));
         }
         state.getHeaders().markImmutable();
+        if (!NULL_BODY.contains(status)) {
+            state.setStream(web.pulledByteStream(body));
+            state.setNetworkBody(body);
+        }
         return web.response().instance(state);
     }
 
@@ -97,17 +107,57 @@ final class FetchClasses {
         return state.getHeadersObject();
     }
 
-    private static void unusable(BodyState state) {
-        if (state.isUsed()) {
+    private static void unusable(WebApis web, BodyState state) {
+        if (isUnusable(web, state)) {
             throw new TypeErrorException(CONSUMED);
         }
+    }
+
+    private static boolean isUnusable(WebApis web, BodyState state) {
+        final var stream = state.getStream();
+        if (stream == null) {
+            return state.isUsed();
+        }
+        final var status = web.streamStatus(stream);
+        return status != null && status.unusable();
+    }
+
+    private static boolean isDisturbed(WebApis web, BodyState state) {
+        final var stream = state.getStream();
+        if (stream == null) {
+            return state.isUsed();
+        }
+        final var status = web.streamStatus(stream);
+        return status != null && status.disturbed();
+    }
+
+    private static void teeInto(WebApis web, BodyState state, BodyState copy) {
+        final var stream = state.getStream();
+        if (stream != null) {
+            final var branches = web.teeStream(stream);
+            state.setStream((JsObject) branches.get(0));
+            copy.setStream((JsObject) branches.get(1));
+        }
+    }
+
+    private static JsValue bodyStream(WebApis web, BodyState state) {
+        if (state.getStream() == null) {
+            final var bytes = state.getBody();
+            if (bytes == null) {
+                return JsNull.getInstance();
+            }
+            state.setStream(state.isUsed() ? web.consumedByteStream() : web.byteStream(bytes, false));
+        }
+        return state.getStream();
     }
 
     private static RequestState newRequest(WebApis web, JsValue input, JsValue init) {
         final var base = NativeClass.stateOf(input, RequestState.class);
         final RequestState state;
         if (base != null) {
-            unusable(base);
+            if (!(init instanceof JsObject options && !(member(web, options, "body") instanceof JsUndefined))) {
+                unusable(web, base);
+            }
             state = base.copy();
         } else {
             state = new RequestState();
@@ -115,6 +165,10 @@ final class FetchClasses {
             final var parsed = UrlParser.parse(text, null);
             if (parsed == null) {
                 throw new TypeErrorException("Failed to parse URL from " + text);
+            }
+            if (!parsed.getUsername().isEmpty() || !parsed.getPassword().isEmpty()) {
+                throw new TypeErrorException(
+                        "Request cannot be constructed from a URL that includes credentials: " + text);
             }
             state.setUrl(parsed.href());
         }
@@ -142,6 +196,15 @@ final class FetchClasses {
         final var body = member(web, options, "body");
         if (!(body instanceof JsUndefined)) {
             setBody(web, state, body);
+            if (state.getStream() != null) {
+                final var duplex = member(web, options, "duplex");
+                if (duplex instanceof JsUndefined) {
+                    throw new TypeErrorException("RequestInit: duplex option is required when sending a body.");
+                }
+                if (!"half".equals(JsCoercion.toStr(duplex, web.getOps()))) {
+                    throw new TypeErrorException("RequestInit: duplex must be 'half'");
+                }
+            }
         }
         final var signal = member(web, options, "signal");
         if (signal instanceof JsNull) {
@@ -172,6 +235,14 @@ final class FetchClasses {
     }
 
     private static void setBody(WebApis web, BodyState state, JsValue body) {
+        final var status = web.streamStatus(body);
+        if (status != null) {
+            if (status.unusable()) {
+                throw new TypeErrorException("The ReadableStream body is locked or has been read from");
+            }
+            state.setStream((JsObject) body);
+            return;
+        }
         final var extracted = BodyInit.extract(body, web.getOps());
         state.setBody(extracted == null ? null : extracted.bytes());
         if (extracted != null) {
@@ -258,7 +329,8 @@ final class FetchClasses {
     }
 
     private static <S extends BodyState> void installBody(WebApis web, NativeClass<S> owner) {
-        owner.getter("bodyUsed", state -> JsBoolean.of(state.isUsed()))
+        owner.getter("body", state -> bodyStream(web, state))
+                .getter("bodyUsed", state -> JsBoolean.of(isDisturbed(web, state)))
                 .method("text", 0,
                         (state, _, _) -> consume(web, state, bytes -> new JsString(decode(web, state, bytes))))
                 .method("json", 0,
@@ -302,18 +374,30 @@ final class FetchClasses {
 
     private static JsValue consume(WebApis web, BodyState state, Function<byte[], JsValue> read) {
         final var promise = new JsPromise(web.getEventLoop());
-        if (state.isUsed()) {
+        if (isUnusable(web, state)) {
             promise.reject(web.getIntrinsics().makeError("TypeError", CONSUMED));
             return promise;
         }
-        final var bytes = state.consume();
+        final var stream = state.getStream();
+        if (stream != null) {
+            if (state.getNetworkBody() != null) {
+                state.getNetworkBody().capForFullRead();
+            }
+            web.readAllBytes(stream).subscribe(bytes -> settle(web, promise, read, WebApis.bufferSource(bytes)),
+                    promise::reject);
+            return promise;
+        }
+        settle(web, promise, read, state.consume());
+        return promise;
+    }
+
+    private static void settle(WebApis web, JsPromise promise, Function<byte[], JsValue> read, byte[] bytes) {
         try {
             promise.resolve(read.apply(bytes));
         } catch (JsThrowException thrown) {
             promise.reject(thrown.getValue());
-        } catch (TypeErrorException invalid) {
-            promise.reject(web.getIntrinsics().makeError("TypeError", invalid.getMessage()));
+        } catch (SimpleJsRuntimeException invalid) {
+            promise.reject(InterpreterUtils.toErrorValue(invalid, web.getIntrinsics()));
         }
-        return promise;
     }
 }

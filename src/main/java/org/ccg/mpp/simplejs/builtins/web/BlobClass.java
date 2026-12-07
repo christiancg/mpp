@@ -30,7 +30,8 @@ final class BlobClass {
                 .method("text", 0,
                         (state, _, _) -> resolved(web, new JsString(new String(state.bytes(), StandardCharsets.UTF_8))))
                 .method("arrayBuffer", 0, (state, _, _) -> resolved(web, web.arrayBuffer(state.bytes())))
-                .method("bytes", 0, (state, _, _) -> resolved(web, web.uint8(state.bytes().clone())));
+                .method("bytes", 0, (state, _, _) -> resolved(web, web.uint8(state.bytes().clone())))
+                .method("stream", 0, (state, _, _) -> web.byteStream(state.bytes().clone(), true));
     }
 
     static NativeClass<BlobState> file(WebApis web, JsObject blobPrototype) {

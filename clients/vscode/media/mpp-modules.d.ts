@@ -4,6 +4,11 @@ interface RequestInit {
     ca?: string;
     cert?: string;
     key?: string;
+    duplex?: "half";
+}
+
+interface Request {
+    readonly duplex: "half";
 }
 
 interface Crypto {
@@ -308,6 +313,39 @@ declare namespace mppZlib {
     function inflateRawSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
     function unzipSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
     function crc32(data: Data, value?: number): number;
+    type ZlibCallback = (error: Error | null, result: Uint8Array<ArrayBuffer>) => void;
+    function gzip(data: Data, callback: ZlibCallback): void;
+    function gzip(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function gunzip(data: Data, callback: ZlibCallback): void;
+    function gunzip(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function deflate(data: Data, callback: ZlibCallback): void;
+    function deflate(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function inflate(data: Data, callback: ZlibCallback): void;
+    function inflate(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function deflateRaw(data: Data, callback: ZlibCallback): void;
+    function deflateRaw(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function inflateRaw(data: Data, callback: ZlibCallback): void;
+    function inflateRaw(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function unzip(data: Data, callback: ZlibCallback): void;
+    function unzip(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    interface ZlibStream extends mppStream.Transform {
+        readonly bytesWritten: number;
+    }
+    interface CompressStreamOptions extends CompressOptions, mppStream.TransformOptions {}
+    function createGzip(options?: CompressStreamOptions): ZlibStream;
+    function createGunzip(options?: mppStream.TransformOptions): ZlibStream;
+    function createDeflate(options?: CompressStreamOptions): ZlibStream;
+    function createInflate(options?: mppStream.TransformOptions): ZlibStream;
+    function createDeflateRaw(options?: CompressStreamOptions): ZlibStream;
+    function createInflateRaw(options?: mppStream.TransformOptions): ZlibStream;
+    function createUnzip(options?: mppStream.TransformOptions): ZlibStream;
+    function Gzip(options?: CompressStreamOptions): ZlibStream;
+    function Gunzip(options?: mppStream.TransformOptions): ZlibStream;
+    function Deflate(options?: CompressStreamOptions): ZlibStream;
+    function Inflate(options?: mppStream.TransformOptions): ZlibStream;
+    function DeflateRaw(options?: CompressStreamOptions): ZlibStream;
+    function InflateRaw(options?: mppStream.TransformOptions): ZlibStream;
+    function Unzip(options?: mppStream.TransformOptions): ZlibStream;
     const constants: {
         readonly Z_NO_COMPRESSION: 0;
         readonly Z_BEST_SPEED: 1;

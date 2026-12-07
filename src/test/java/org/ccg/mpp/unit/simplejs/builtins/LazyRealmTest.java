@@ -17,6 +17,7 @@ import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.TemporalBuiltins;
 import org.ccg.mpp.simplejs.builtins.TimerBuiltins;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
+import org.ccg.mpp.simplejs.host.RunResources;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
@@ -64,8 +65,14 @@ public class LazyRealmTest {
     public void test_installing_the_globals_creates_no_constructor_until_read() {
         final var realm = intrinsics();
         final var global = Environment.global();
+        final var streamsBuilt = new boolean[1];
         GlobalScope.install(global, new EventLoop(), (_, _, _) -> JsUndefined.getInstance(), _ -> List.of(), null, null,
-                null, ResourceLimits.unlimited(), realm);
+                null, ResourceLimits.unlimited(), realm, () -> {
+                    streamsBuilt[0] = true;
+                    return JsUndefined.getInstance();
+                }, new RunResources());
+        assertTrue(global.allGlobalNames().containsAll(List.of("ReadableStream", "WritableStream", "TransformStream")));
+        assertFalse(streamsBuilt[0]);
         assertFalse(realm.proto(Proto.ARRAY).isSetUp());
         assertFalse(realm.proto(Proto.PROMISE).isSetUp());
         assertTrue(global.allGlobalNames().containsAll(List.of("Array", "Promise", "Temporal", "parseInt", "fetch")));

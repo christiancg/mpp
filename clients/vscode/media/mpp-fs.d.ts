@@ -86,6 +86,36 @@ declare namespace mppFs {
         readonly COPYFILE_FICLONE_FORCE: number;
     };
 
+    interface ReadStreamOptions {
+        encoding?: BufferEncoding;
+        start?: number;
+        end?: number;
+        highWaterMark?: number;
+        autoClose?: boolean;
+        emitClose?: boolean;
+        signal?: AbortSignal;
+    }
+    interface WriteStreamOptions {
+        flags?: "w" | "wx" | "a" | "ax";
+        encoding?: BufferEncoding;
+        highWaterMark?: number;
+        autoClose?: boolean;
+        emitClose?: boolean;
+        signal?: AbortSignal;
+    }
+    interface ReadStream extends mppStream.Readable {
+        readonly path: string;
+        readonly bytesRead: number;
+        readonly pending: boolean;
+    }
+    interface WriteStream extends mppStream.Writable {
+        readonly path: string;
+        readonly bytesWritten: number;
+        readonly pending: boolean;
+    }
+    function createReadStream(path: PathLike, options?: BufferEncoding | ReadStreamOptions): ReadStream;
+    function createWriteStream(path: PathLike, options?: BufferEncoding | WriteStreamOptions): WriteStream;
+
     function existsSync(path: PathLike): boolean;
     function readFileSync(path: PathLike, options?: { encoding?: null; flag?: ReadFlag } | null): Buffer;
     function readFileSync(

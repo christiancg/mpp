@@ -148,9 +148,18 @@ public class FetchBuiltinsTest {
 
     @Test
     public void test_fetch_size_violation() {
-        final var source = "try { await fetch('http://x/'); return 'no'; } catch (e) { return e.message; }";
+        final var source = "const r = await fetch('http://x/');"
+                + " try { await r.text(); return 'no'; } catch (e) { return e.message; }";
         final var result = run(source, constant(ok("0123456789")), fetchLimits(List.of("*"), 4, -1));
         assertEquals("fetch response exceeds maximum size", result.getValue().asJsonString().getValue());
+    }
+
+    @Test
+    public void test_a_body_read_through_its_stream_is_not_bound_by_the_full_read_cap() {
+        final var source = "const r = await fetch('http://x/'); let n = 0;"
+                + " for await (const chunk of r.body) { n += chunk.length; } return n;";
+        final var result = run(source, constant(ok("0123456789")), fetchLimits(List.of("*"), 4, -1));
+        assertEquals(10, result.getValue().asJsonNumber().asInteger());
     }
 
     @Test

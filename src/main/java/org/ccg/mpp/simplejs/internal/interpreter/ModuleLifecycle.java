@@ -30,7 +30,9 @@ public record ModuleLifecycle(Interpreter interp) {
         final var env = Environment.global();
         final var globalThis = GlobalScope.install(env, interp.getEventLoop(), interp::callValue, this::iterableToList,
                 interp.getHost().console(), interp.getOps(), interp.getHost().network(), interp.getHost().limits(),
-                interp.getIntrinsics());
+                interp.getIntrinsics(),
+                () -> interp.getEvaluators().modules().bundledExports(ModuleEvaluator.streamsModule()),
+                interp.getRunResources());
         env.defineThis(globalThis);
         interp.setGlobalObjectValue(globalThis);
         interp.setGlobalEnv(env);

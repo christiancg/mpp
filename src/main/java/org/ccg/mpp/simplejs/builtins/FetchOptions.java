@@ -15,7 +15,7 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 record FetchOptions(String url, String method, Map<String, String> headers, byte[] body, TlsSettings tls,
-        AbortSignalState signal) {
+        AbortSignalState signal, java.io.InputStream bodyStream) {
     private static final String CONTENT_TYPE = "content-type";
 
     static FetchOptions of(JsValue input, JsObject init, InterpreterOps ops, WebApis web) {
@@ -26,6 +26,7 @@ record FetchOptions(String url, String method, Map<String, String> headers, byte
                 ? new LinkedHashMap<>(base.getHeaders().toMap())
                 : new LinkedHashMap<>();
         var body = base != null ? base.copyOfBody() : null;
+        JsValue streamBody = base != null && web.streamOf(base) != null ? web.streamOf(base) : null;
         var signal = base != null ? web.signalState(base.getSignal()) : null;
         TlsSettings tls = null;
         if (init != null) {
@@ -38,8 +39,15 @@ record FetchOptions(String url, String method, Map<String, String> headers, byte
                 headers = new LinkedHashMap<>(web.headerMap(headersValue));
             }
             final var bodyValue = member(init, "body", ops);
-            if (!(bodyValue instanceof JsUndefined)) {
+            if (web.isReadableStream(bodyValue)) {
+                if (!"half".equals(optionalString(init, "duplex", ops))) {
+                    throw new InvalidOption("fetch: duplex: 'half' is required when the body is a ReadableStream");
+                }
+                streamBody = bodyValue;
+                body = null;
+            } else if (!(bodyValue instanceof JsUndefined)) {
                 body = body(bodyValue, headers, ops);
+                streamBody = null;
             }
             final var signalValue = member(init, "signal", ops);
             if (signalValue instanceof JsNull) {
@@ -52,7 +60,8 @@ record FetchOptions(String url, String method, Map<String, String> headers, byte
             }
             tls = tls(init, ops);
         }
-        return new FetchOptions(url, method, headers, body, tls, signal);
+        return new FetchOptions(url, method, headers, body, tls, signal,
+                streamBody == null ? null : web.uploadOf(streamBody));
     }
 
     private static JsValue member(JsObject init, String name, InterpreterOps ops) {

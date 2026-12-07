@@ -7,6 +7,8 @@ import org.ccg.mpp.simplejs.host.HostModuleContext;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
+import org.ccg.mpp.simplejs.values.JsString;
+import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public record ZlibModule(String specifier) implements HostModule {
@@ -28,7 +30,29 @@ public record ZlibModule(String specifier) implements HostModule {
         install(module, "crc32", codec, ZlibCodec::crc32);
         module.defineValue("constants", constants());
         module.setFlags("constants", HIDDEN);
+        installStreams(module, context);
         return module;
+    }
+
+    private static void installStreams(JsObject module, HostModuleContext context) {
+        final var stream = context.bundled("stream");
+        if (stream instanceof JsUndefined) {
+            return;
+        }
+        final var ops = context.ops();
+        final var internals = ops.getMember(stream, new JsString("internals"));
+        final var classes = (JsObject) ops.call(ops.getMember(internals, new JsString("zlibClasses")),
+                JsUndefined.getInstance(), List.of());
+        for (final var key : classes.keys()) {
+            module.defineValue(key, classes.get(key));
+            module.setFlags(key, HIDDEN);
+        }
+        final var callback = ops.getMember(internals, new JsString("zlibCallback"));
+        for (final var name : List.of("gzip", "gunzip", "deflate", "inflate", "deflateRaw", "inflateRaw", "unzip")) {
+            final var async = ops.call(callback, JsUndefined.getInstance(), List.of(module.get(name + "Sync")));
+            module.defineValue(name, async);
+            module.setFlags(name, HIDDEN);
+        }
     }
 
     private static void install(JsObject module, String name, ZlibCodec codec,

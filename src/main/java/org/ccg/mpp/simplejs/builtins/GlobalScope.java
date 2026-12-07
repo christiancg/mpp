@@ -13,6 +13,8 @@ import org.ccg.mpp.simplejs.builtins.web.WebApis;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.NetworkAccess;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
+import org.ccg.mpp.simplejs.host.RunResources;
+import org.ccg.mpp.simplejs.internal.DeferredGlobals;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
@@ -32,7 +34,7 @@ public final class GlobalScope {
 
     public static JsGlobalObject install(Environment global, EventLoop eventLoop, Invoker invoker,
             IterableToList iterableToList, Consumer<String> consoleSink, InterpreterOps ops, NetworkAccess network,
-            ResourceLimits limits, Intrinsics intrinsics) {
+            ResourceLimits limits, Intrinsics intrinsics, Supplier<JsValue> streamsModule, RunResources runResources) {
         final var globalThis = new JsGlobalObject(global);
         global.declareNonWritableBuiltin("NaN", new JsNumber(Double.NaN));
         global.declareNonWritableBuiltin("Infinity", new JsNumber(Double.POSITIVE_INFINITY));
@@ -56,7 +58,8 @@ public final class GlobalScope {
         constructor(global, "Boolean", GlobalScope::booleanFunction, intrinsics.proto(Proto.BOOLEAN));
         namespace(global, "Math", () -> MathBuiltins.create(ops), intrinsics);
         namespace(global, "JSON", () -> JsonBuiltins.create(ops, invoker, intrinsics.proto(Proto.OBJECT)), intrinsics);
-        final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop);
+        final var web = new WebApis(ops, intrinsics, invoker, iterableToList, eventLoop, new LazyBuiltin(streamsModule),
+                runResources);
         final var webCrypto = new SubtleCrypto(ops, intrinsics, eventLoop, web);
         namespace(global, "crypto", () -> CryptoBuiltins.create(ops, intrinsics, webCrypto::subtle), intrinsics);
         global.declareLazyBuiltin("CryptoKey", new LazyBuiltin(webCrypto::cryptoKeyConstructor));
@@ -129,9 +132,8 @@ public final class GlobalScope {
         define(global, "eval", GlobalScope::evalStub);
         group(global, GlobalFunctionsBuiltins.NAMES,
                 sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker, ops, intrinsics));
-        for (final var name : WebApis.GLOBALS) {
-            global.declareLazyBuiltin(name, new LazyBuiltin(() -> web.global(name)));
-        }
+        globalThis.setDeferred(new DeferredGlobals(WebApis.DEFERRED_GLOBALS, web::deferredGlobal));
+        global.defineThis(globalThis);
         group(global, FetchBuiltins.NAMES,
                 sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics, ops, web));
         global.declareBuiltin("globalThis", globalThis);

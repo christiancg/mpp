@@ -10,6 +10,8 @@ class BodyState {
     private HeadersState headers = new HeadersState();
     private boolean used;
     private JsObject headersObject;
+    private JsObject stream;
+    private NetworkBody networkBody;
 
     byte[] getBody() {
         return body;
@@ -20,7 +22,24 @@ class BodyState {
     }
 
     boolean hasBody() {
-        return body != null;
+        return body != null || stream != null;
+    }
+
+    JsObject getStream() {
+        return stream;
+    }
+
+    NetworkBody getNetworkBody() {
+        return networkBody;
+    }
+
+    void setNetworkBody(NetworkBody networkBody) {
+        this.networkBody = networkBody;
+    }
+
+    void setStream(JsObject stream) {
+        this.stream = stream;
+        body = null;
     }
 
     Charset getCharset() {
@@ -59,6 +78,8 @@ class BodyState {
 
     void copyBodyInto(BodyState target) {
         target.body = body == null ? null : body.clone();
+        target.stream = stream;
+        target.networkBody = networkBody;
         target.charset = charset;
         target.headers = headers.copy();
         if (headers.isImmutable()) {

@@ -130,7 +130,7 @@ public final class AsyncIteration {
         }
     }
 
-    public void close() {
+    public void close(Coroutine coroutine) {
         if (done) {
             return;
         }
@@ -142,7 +142,24 @@ public final class AsyncIteration {
         if (!isCallable(returnFn)) {
             throw new TypeErrorException("iterator.return is not a function");
         }
-        interp.callValue(returnFn, iterator, List.of());
+        final var result = coroutine.await(interp.toPromise(interp.callValue(returnFn, iterator, List.of())));
+        if (!isObjectLike(result)) {
+            throw new TypeErrorException("The result of iterator.return() is not an object");
+        }
+    }
+
+    public void closeAfterThrow(Coroutine coroutine) {
+        if (done) {
+            return;
+        }
+        done = true;
+        try {
+            final var returnFn = interp.getMember(iterator, "return");
+            if (isCallable(returnFn)) {
+                coroutine.await(interp.toPromise(interp.callValue(returnFn, iterator, List.of())));
+            }
+        } catch (SimpleJsRuntimeException ignored) {
+        }
     }
 
     private void closeSyncQuietly() {

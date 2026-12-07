@@ -148,10 +148,10 @@ single-threaded run.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
-  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module)'s
-  synchronous functions, [`events`, `util`, `url`, `querystring` and
-  `crypto`](#events-util-url-querystring-and-crypto) and the [web APIs](#web-apis), but most npm packages need more of
-  a Node runtime (Node's `net` and `tls` sockets, streams, `process`, `require`, `__dirname`),
+  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module),
+  [`events`, `util`, `url`, `querystring` and `crypto`](#events-util-url-querystring-and-crypto),
+  [`stream`](#streams) and the [web APIs](#web-apis), but most npm packages need more of
+  a Node runtime (Node's `net` and `tls` sockets, `process`, `require`, `__dirname`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
 - `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
@@ -373,8 +373,15 @@ return fs.readdirSync("/reports");
 
 Each also comes as `fs.promises.x` (a promise that is already settled when it returns) and as `fs.x(..., callback)`
 (the callback runs on a later turn of the event loop with `(err)` or `(null, value)`). Every call is one synchronous
-request underneath; nothing runs in parallel. File descriptors, streams, `watch`, `chmod`, `chown`, `utimes`, links,
+request underneath; nothing runs in parallel. File descriptors, `watch`, `chmod`, `chown`, `utimes`, links,
 `realpath`, `mkdtemp` and `cp` throw `Error: fs.<name> is not supported` (code `ENOSYS`).
+
+`fs.createReadStream(path, options)` and `fs.createWriteStream(path, options)` give [`node:stream`](#streams) objects.
+A read stream reads the file with one `readFile` (the windowed, version-checked read above) and then hands it out in
+`highWaterMark` chunks (64 KiB by default), honouring `start`, `end` and `encoding`; it emits `open` (with a `null` file
+descriptor) and `ready`. A write stream collects what is written and writes the file once, on `end()`, with
+`flags` `w` (the default), `wx`, `a` or `ax`: a reader never sees half of it, exactly like `writeFileSync`.
+`bytesRead`, `bytesWritten` and `path` are set as in Node.
 
 `/` is the project root. A script has no working directory, so a relative path resolves against `/`, and `..` stops at
 `/` (`/a/../b` is `/b`, `/../x` is `/x`): a path can't name anything outside the project. Names follow the
@@ -503,6 +510,8 @@ synchronous function names. Every function takes a string (UTF-8), a `Buffer` or
 | `zlib.deflateSync(data, { level? })` / `zlib.inflateSync(data, { maxOutputLength? })` | deflate inside the zlib wrapper (RFC 1950), what HTTP's `deflate` and most protocols mean |
 | `zlib.deflateRawSync(data, { level? })` / `zlib.inflateRawSync(data, { maxOutputLength? })` | bare deflate (RFC 1951), as in zip entries |
 | `zlib.unzipSync(data, { maxOutputLength? })` | gzip or zlib, told apart by the first two bytes |
+| `zlib.gzip(data, options?, callback)` and the other names without `Sync` | the same work, with Node's callback on a later turn |
+| `zlib.createGzip()`, `createGunzip`, `createDeflate`, `createInflate`, `createDeflateRaw`, `createInflateRaw`, `createUnzip` (and `zlib.Gzip()` and so on) | a [`node:stream`](#streams) `Transform` that compresses or decompresses as data flows through; the compressing ones take `level` (-1 to 9, a `RangeError` outside it), `bytesWritten` counts the input bytes taken in, and a corrupt input errors it with code `Z_DATA_ERROR` |
 | `zlib.crc32(data, value?)` | the CRC-32 as an unsigned number; `value` continues a running checksum |
 
 `level` is 0 (stored) to 9 (smallest), `-1` by default; `zlib.constants` has `Z_NO_COMPRESSION`, `Z_BEST_SPEED`,
@@ -581,8 +590,39 @@ These globals behave as in browsers and Node, so code written against them ports
 pending finishes at once, and the timer never fires. It does fire while the script is still awaiting something.
 
 Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
-a few non-ASCII names. `Blob.stream()`, `ReadableStream` and a `Response`'s `body` are not offered: there are no
-streams, and a body is read whole.
+a few non-ASCII names. Bodies are also streams: see [Streams](#streams).
+
+### Streams
+
+The WHATWG Streams standard is there as globals: `ReadableStream` (default and byte streams, BYOB readers with
+`min`, `tee`, `pipeTo`, `pipeThrough`, `ReadableStream.from` and async iteration with `values({ preventCancel })`),
+`WritableStream`, `TransformStream`, their readers, writers and controllers, `ByteLengthQueuingStrategy` and
+`CountQueuingStrategy`. They are written in JavaScript, ship inside the jar and are built the first time a run
+touches one, so a run that never uses them pays nothing.
+
+Bodies are streams: `response.body` and `request.body` are byte streams (`null` without a body), `blob.stream()` reads a
+`Blob`, and a `ReadableStream` of `Uint8Array` chunks is accepted wherever a body is (`new Response(stream)`,
+`new Request(url, { body: stream, duplex: "half" })`, [`fetch`](#fetch)). Reading a body through its stream makes
+`bodyUsed` true, and `text()` after that rejects; `clone()` tees the stream.
+
+`TextEncoderStream`, `TextDecoderStream` (the labels `TextDecoder` knows), `CompressionStream` and
+`DecompressionStream` (`gzip`, `deflate` and `deflate-raw`) are `TransformStream`s. Decompression is charged to the
+memory budget as it inflates, and corrupt, truncated or trailing input errors the stream with a `TypeError` after the
+output that came before it.
+
+`import stream from "stream"` (also `"node:stream"` and named imports) is Node's stream module, checked against Node 26:
+`Readable` (flowing and paused mode, `read(n)`, `setEncoding`, `pipe`/`unpipe`, async iteration, `Readable.from`, and the
+helpers `map`, `filter`, `take`, `drop`, `forEach`, `toArray`, `some`, `every`, `find` and `reduce`), `Writable`
+(`cork`/`uncork`, `_writev`, `_final`), `Duplex` (with `allowHalfOpen`), `Transform`, `PassThrough`, `pipeline` (Node
+streams, iterables and async-generator stages), `finished`, `addAbortSignal`, `Readable.fromWeb`/`toWeb`,
+`Writable.fromWeb`/`toWeb`, `isReadable`, `isErrored`, `isDisturbed` and the default high-water marks (64 KiB, 16 in
+object mode). `"stream/promises"` has `pipeline` and `finished`, and `"stream/web"` the WHATWG classes. Events fire in
+Node's order; where Node uses `process.nextTick` the engine uses a microtask.
+
+The web streams pass the web-platform-tests `streams/` suite except the tests that need what the engine does not have:
+the `owning` stream type (a tentative proposal), transferable streams (`postMessage`) and `WebAssembly.Memory`
+buffers. Left out: Brotli (`CompressionStream("brotli")`, the JDK has no Brotli codec), `Duplex.from`, `compose` and
+`duplexPair`.
 
 ### Intl
 
@@ -1141,8 +1181,18 @@ unless the script sets one), an `ArrayBuffer`, a typed array such as a
   when `scriptFetchAllowlist` names it exactly. Proxy authentication is not supported.
 - A compressed response is not decompressed for you: ask for it with `accept-encoding: gzip` and pass `await
   res.bytes()` to [`zlib.gunzipSync`](#the-zlib-module). `scriptFetchMaxResponseBytes` counts the compressed bytes.
-- The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
-  `scriptFetchMaxConcurrent` requests in flight.
+- `res.body` is a byte [`ReadableStream`](#streams) read from the socket as the script asks for it, one chunk of up to
+  64 KiB per read, so a script can start on the first bytes, stop early with `reader.cancel()` (which closes the
+  connection) or abort with the request's `signal`. `text()`, `json()`, `arrayBuffer()`, `bytes()`, `blob()` and
+  `formData()` read the whole body and stop at `scriptFetchMaxResponseBytes`; a body read through `res.body` is not
+  bound by that cap, only by the memory budget (every chunk is charged to `scriptMaxMemoryBytes` as it arrives, and
+  that budget counts every byte the run ever allocated, so a streamed download can be as large as the budget, not
+  larger). `scriptFetchTimeoutMs` bounds the whole exchange, body included, and a run can have at most
+  `scriptFetchMaxConcurrent` requests in flight. A body the script never reads or cancels is closed when the run ends.
+  A read that fails partway rejects with `fetch: network error`, never ends the body early.
+- A `ReadableStream` body uploads as it is produced, with `Transfer-Encoding: chunked`; `fetch` (and `Request`) need
+  `duplex: "half"` for it, as in browsers. The stream is read on the script thread into the request, so a producer
+  faster than the network buffers in memory (charged like any allocation) rather than waiting.
 - A refused host rejects with `fetch: host not allowed`. Any other network failure is just `fetch failed`, with the
   cause in the server log, so a script can't use the error text to scan ports.
 

@@ -12,6 +12,7 @@ import time
 import base_utils as bu
 import script_crypto_cases
 import script_files_cases
+import script_stream_cases
 import script_intl_cases
 import script_zlib_cases
 import script_net_cases
@@ -129,7 +130,9 @@ class FetchFixture:
 
     def __init__(self, work_dir: str):
         self.requests = []
+        self.chunked = []
         handler_requests = self.requests
+        handler_chunked = self.chunked
 
         # noinspection PyPep8Naming
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -187,8 +190,25 @@ class FetchFixture:
                 except OSError:
                     pass
 
+            def _read_chunked(self):
+                body = b""
+                while True:
+                    size = int(self.rfile.readline().strip().split(b";")[0], 16)
+                    if size == 0:
+                        self.rfile.readline()
+                        return body
+                    body += self.rfile.read(size)
+                    self.rfile.readline()
+
             def do_POST(self):
                 handler_requests.append(self.path)
+                if self.path == "/echo-chunked":
+                    encoding = self.headers.get("transfer-encoding") or ""
+                    handler_chunked.append(encoding)
+                    received = self._read_chunked() if encoding == "chunked" else self.rfile.read(
+                        int(self.headers.get("content-length") or 0))
+                    self._respond(200, received.decode())
+                    return
                 length = int(self.headers.get("content-length") or 0)
                 received = self.rfile.read(length)
                 if self.path == "/echo-raw":
@@ -2358,6 +2378,7 @@ def main():
                 test_fetch_gzip_response(conn, fixture.base_url)
                 script_web_cases.test_fetch_web_bodies(conn, PROJECT, fixture.base_url)
                 script_web_cases.test_fetch_answers_a_response(conn, PROJECT, fixture.base_url)
+                script_stream_cases.test_streams(conn, PROJECT, fixture.base_url, fixture)
                 test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)
@@ -2417,6 +2438,7 @@ def main():
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             script_files_cases.run_all(conn, PROJECT, OTHER_PROJECT, COLL)
+            script_stream_cases.test_fs_streams(conn, PROJECT)
 
         bu.stop_server(proc)
         proc = None

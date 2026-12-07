@@ -54,7 +54,7 @@ describe("node module typings", () => {
             'import fs from "fs";',
             'fs.watch("/");',
             'fs.openSync("/a", "r");',
-            'fs.createReadStream("/a");',
+            'fs.realpathSync("/a");',
             'fs.writeFileSync("/a", "x", { flag: "r+" });',
         ]);
         expect(errors).toHaveLength(4);
@@ -162,7 +162,9 @@ describe("node module typings", () => {
         ]);
         expect(errors).toHaveLength(3);
     });
+});
 
+describe("node module typings: every module and the stream surface", () => {
     test("every module is a real type, so a member it doesn't have is reported", () => {
         const modules = [
             "fs",
@@ -185,6 +187,12 @@ describe("node module typings", () => {
             "node:querystring",
             "crypto",
             "node:crypto",
+            "stream",
+            "node:stream",
+            "stream/promises",
+            "node:stream/promises",
+            "stream/web",
+            "node:stream/web",
         ];
         const errors = check([
             ...modules.map((specifier, index) => `import m${index} from "${specifier}";`),
@@ -193,6 +201,56 @@ describe("node module typings", () => {
         ]);
         expect(errors).toHaveLength(modules.length + 1);
         expect(errors.every((error) => error.includes("notThere"))).toBe(true);
+    });
+
+    test("node:stream, fs and zlib streams and the web streams are typed", () => {
+        const errors = check([
+            'import { Readable, Transform, Writable } from "node:stream";',
+            'import { pipeline } from "stream/promises";',
+            'import { ReadableStream as WebReadable } from "stream/web";',
+            'import fs from "fs";',
+            'import zlib from "zlib";',
+            "const upper = new Transform({",
+            "    transform(chunk, encoding, callback) {",
+            "        callback(null, String(chunk).toUpperCase());",
+            "    },",
+            "});",
+            "const sink = new Writable({",
+            "    write(chunk, encoding, callback) {",
+            "        callback();",
+            "    },",
+            "});",
+            "const gzip = zlib.createGzip({ level: 9 });",
+            'await pipeline(fs.createReadStream("/in.txt", { start: 2 }), gzip, upper, sink);',
+            "/** @type {number} */",
+            "const consumed = gzip.bytesWritten;",
+            'const listeners = sink.rawListeners("finish").length + upper.readableBuffer.length + sink.writableBuffer.length;',
+            "const aborted = upper.writableAborted;",
+            'const fromWeb = WebReadable.from(["a", "b"]);',
+            "/** @type {number[]} */",
+            "const doubled = await Readable.from([1, 2]).map((n) => n * 2).toArray();",
+            'const writer = fs.createWriteStream("/out.txt", { flags: "a" });',
+            'writer.end("done");',
+            "/** @type {ReadableStream} */",
+            'const web = new Response("x").body ?? new WebReadable();',
+            'const zipped = web.pipeThrough(new CompressionStream("gzip")).pipeThrough(new DecompressionStream("gzip"));',
+            'const request = new Request("https://h/", { method: "POST", body: zipped, duplex: "half" });',
+            '/** @type {"half"} */',
+            "const duplex = request.duplex;",
+            "return { doubled, duplex, bytes: writer.bytesWritten, consumed, listeners, aborted, fromWeb };",
+        ]);
+        expect(errors).toEqual([]);
+    });
+
+    test("the stream surface is a real type, so a misuse is reported", () => {
+        const errors = check([
+            'import { Readable } from "stream";',
+            'import fs from "fs";',
+            "Readable.from([1]).nope();",
+            'fs.createReadStream("/a", { flags: "r+" });',
+            'new CompressionStream("brotli2");',
+        ]);
+        expect(errors).toHaveLength(3);
     });
 
     test("the value types and db.delete are typed", () => {

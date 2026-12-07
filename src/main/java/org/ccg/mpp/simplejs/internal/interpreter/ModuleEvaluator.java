@@ -53,6 +53,7 @@ import org.ccg.mpp.simplejs.nodes.StringLiteral;
 import org.ccg.mpp.simplejs.nodes.VariableDeclaration;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
 import org.ccg.mpp.simplejs.values.JsClass;
+import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -89,6 +90,11 @@ public final class ModuleEvaluator {
                 builtin(interp.cacheBuiltinModule("builtin:script", () -> ScriptModule.create(this::importText,
                         host.limits(), interp.getIntrinsics(), interp.getOps())));
             case "fs", "node:fs" -> builtin(fsModule());
+            case "stream/promises", "node:stream/promises" ->
+                builtin(interp.cacheBuiltinModule("builtin:stream/promises",
+                        () -> interp.getOps().getMember(bundledModule("stream", coroutine), new JsString("promises"))));
+            case "stream/web", "node:stream/web" ->
+                builtin(interp.cacheBuiltinModule("builtin:stream/web", this::webStreamsModule));
             case "fs/promises", "node:fs/promises" ->
                 builtin(interp.cacheBuiltinModule("builtin:fs/promises", () -> fsModule().get(FsModule.PROMISES)));
             case "buffer", "node:buffer" -> builtin(interp.cacheBuiltinModule("builtin:buffer", () -> BufferBuiltins
@@ -106,10 +112,23 @@ public final class ModuleEvaluator {
         };
     }
 
+    public JsValue bundledExports(String name) {
+        return interp.cacheBuiltinModule("builtin:web:" + name, () -> {
+            final var namespace = interp.importModule("bundled:" + name, name, () -> BundledModules.program(name),
+                    null);
+            return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
+                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
+        });
+    }
+
+    public static String streamsModule() {
+        return BundledModules.STREAMS;
+    }
+
     private JsValue bundledModule(String name, Coroutine coroutine) {
         return interp.cacheBuiltinModule("builtin:node:" + name, () -> {
             final var namespace = interp.importModule("bundled:" + name, "node:" + name,
-                    () -> BundledModules.program(name, host.strictScriptGoal()), coroutine);
+                    () -> BundledModules.program(name), coroutine);
             return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
                     List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
         });
@@ -121,8 +140,9 @@ public final class ModuleEvaluator {
         if (module == null) {
             return new ResolvedBinding(resolveHostModule(source, coroutine), true);
         }
-        return builtin(interp.cacheBuiltinModule("builtin:" + source, () -> module.create(new HostModuleContext(host,
-                eventLoop, interp.getOps(), interp.getIntrinsics(), interp.getRunResources()))));
+        return builtin(interp.cacheBuiltinModule("builtin:" + source,
+                () -> module.create(new HostModuleContext(host, eventLoop, interp.getOps(), interp.getIntrinsics(),
+                        interp.getRunResources(), name -> bundledModule(name, null)))));
     }
 
     private ResolvedBinding builtin(JsValue value) {
@@ -145,8 +165,34 @@ public final class ModuleEvaluator {
                 throw new JsThrowException(
                         interp.getIntrinsics().makeError("Error", "File access is not available here"));
             }
-            return FsModule.create(files, interp.getOps(), interp.getIntrinsics(), eventLoop);
+            final var fs = FsModule.create(files, interp.getOps(), interp.getIntrinsics(), eventLoop);
+            for (final var factory : List.of("createReadStream", "createWriteStream")) {
+                final var helper = "createReadStream".equals(factory) ? "fsReadStream" : "fsWriteStream";
+                fs.set(factory, new JsNativeFunction(factory, (_, args) -> streamHelper(helper, fs, args)));
+            }
+            return fs;
         });
+    }
+
+    private JsValue streamHelper(String helper, JsValue first, List<JsValue> args) {
+        final var internals = interp.getOps().getMember(bundledModule("stream", null), new JsString("internals"));
+        final var arguments = new ArrayList<JsValue>();
+        arguments.add(first);
+        arguments.addAll(args);
+        return interp.getOps().call(interp.getOps().getMember(internals, new JsString(helper)),
+                JsUndefined.getInstance(), arguments);
+    }
+
+    private JsValue webStreamsModule() {
+        final var exports = (JsObject) bundledExports(BundledModules.STREAMS);
+        final var module = new JsObject();
+        module.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
+        for (final var key : exports.keys()) {
+            if (!"internals".equals(key)) {
+                module.set(key, exports.get(key));
+            }
+        }
+        return module;
     }
 
     private JsValue resolveHostModule(String source, Coroutine coroutine) {

@@ -116,7 +116,8 @@ public class FetchBinaryBodyTest {
 
     @Test
     public void test_the_size_cap_counts_bytes() {
-        final var source = "try { await fetch('https://x/'); return 'fetched'; } catch (e) { return e.message; }";
+        final var source = "const r = await fetch('https://x/');"
+                + " try { await r.arrayBuffer(); return 'fetched'; } catch (e) { return e.message; }";
         final var result = engine.run(source, NetworkHostBindings.of(answering(new byte[5]), limits(4)));
         assertEquals("fetch response exceeds maximum size", text(result));
     }

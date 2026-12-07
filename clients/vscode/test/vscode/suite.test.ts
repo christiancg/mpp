@@ -108,6 +108,7 @@ suite("MPP extension", () => {
             "mpp-events-util.d.ts",
             "mpp-fs.d.ts",
             "mpp-modules.d.ts",
+            "mpp-stream.d.ts",
             "mpp-url.d.ts",
             "mpp-values.d.ts",
         ]);

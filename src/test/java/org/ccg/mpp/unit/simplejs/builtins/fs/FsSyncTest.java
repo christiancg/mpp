@@ -165,10 +165,10 @@ public class FsSyncTest {
 
     @Test
     public void test_constants_and_unsupported_functions() {
-        assertEquals("[0,4,2,1,1,\"ENOSYS\",\"fs.createReadStream is not supported\",\"ENOSYS\"]",
+        assertEquals("[0,4,2,1,1,\"ENOSYS\",\"fs.watch is not supported\",\"ENOSYS\"]",
                 eval("const c = fs.constants; const out = [c.F_OK, c.R_OK, c.W_OK, c.X_OK, c.COPYFILE_EXCL];"
                         + " try { fs.symlinkSync('/a', '/b'); } catch (e) { out.push(e.code); }"
-                        + " try { fs.createReadStream('/a'); } catch (e) { out.push(e.message); }"
+                        + " try { fs.watch('/a'); } catch (e) { out.push(e.message); }"
                         + " return fs.promises.chmod('/a', 0o644).catch(e => [...out, e.code]);"));
     }
 }

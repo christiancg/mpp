@@ -7,6 +7,7 @@ import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.BindingTable.Binding;
 import org.ccg.mpp.simplejs.values.JsClass;
+import org.ccg.mpp.simplejs.values.JsGlobalObject;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
@@ -66,6 +67,17 @@ public final class Environment implements GlobalSink {
 
     public static Environment global() {
         return new Environment(null, true);
+    }
+
+    private DeferredGlobals deferredGlobals() {
+        return parent == null && thisValue instanceof JsGlobalObject global ? global.getDeferred() : null;
+    }
+
+    private void materialize(String name) {
+        final var deferred = deferredGlobals();
+        if (deferred != null && deferred.claim(name) && (bindings == null || !bindings.containsKey(name))) {
+            bindings().put(name, Binding.lazyVar(new LazyBuiltin(() -> deferred.resolve(name))));
+        }
     }
 
     public Environment child() {
@@ -191,6 +203,7 @@ public final class Environment implements GlobalSink {
     }
 
     public void declareFunction(String name, JsValue value) {
+        materialize(name);
         bindings().put(name, Binding.var(value, true, true, false));
     }
 
@@ -213,6 +226,7 @@ public final class Environment implements GlobalSink {
 
     public void declareVar(String name) {
         final var target = functionScope();
+        target.materialize(name);
         target.bindings().putIfAbsent(name, Binding.var(JsUndefined.getInstance(), true, true, false));
     }
 
@@ -288,6 +302,7 @@ public final class Environment implements GlobalSink {
     }
 
     public JsValue tryGetGlobalProperty(String name) {
+        materialize(name);
         final var binding = bindings == null ? null : bindings.get(name);
         return binding == null || !binding.isInitialized() ? null : binding.value();
     }
@@ -310,14 +325,46 @@ public final class Environment implements GlobalSink {
 
     public List<String> allGlobalNames() {
         final var names = new ArrayList<String>();
+        final var deferred = deferredGlobals();
+        if (deferred == null) {
+            if (bindings != null) {
+                bindings.forEach((name, binding) -> {
+                    if (binding.isInitialized() && binding.isVar()) {
+                        names.add(name);
+                    }
+                });
+            }
+            return names;
+        }
+        final var anchored = new boolean[1];
         if (bindings != null) {
             bindings.forEach((name, binding) -> {
-                if (binding.isInitialized() && binding.isVar()) {
+                if (binding.isInitialized() && binding.isVar() && !deferred.holdsSlot(name)) {
                     names.add(name);
+                }
+                if (!anchored[0] && DeferredGlobals.ANCHOR.equals(name)) {
+                    anchored[0] = true;
+                    addDeferredSlots(deferred, names);
                 }
             });
         }
+        if (!anchored[0]) {
+            addDeferredSlots(deferred, names);
+        }
         return names;
+    }
+
+    private void addDeferredSlots(DeferredGlobals deferred, List<String> names) {
+        for (final var name : deferred.slots()) {
+            if (!deferred.isClaimed(name) || isListedVar(name)) {
+                names.add(name);
+            }
+        }
+    }
+
+    private boolean isListedVar(String name) {
+        final var binding = bindings == null ? null : bindings.get(name);
+        return binding != null && binding.isInitialized() && binding.isVar();
     }
 
     public void setGlobal(String name, JsValue value) {
@@ -328,10 +375,12 @@ public final class Environment implements GlobalSink {
     }
 
     public void defineGlobal(String name, JsValue value, JsObject.PropertyFlags flags) {
+        materialize(name);
         bindings().put(name, Binding.var(value, flags.enumerable(), flags.writable(), flags.configurable()));
     }
 
     public void setGlobalFlags(String name, JsObject.PropertyFlags flags, JsValue value) {
+        materialize(name);
         final var binding = bindings == null ? null : bindings.get(name);
         if (binding == null) {
             return;
@@ -340,10 +389,12 @@ public final class Environment implements GlobalSink {
     }
 
     public boolean hasGlobalProperty(String name) {
+        materialize(name);
         return bindings != null && bindings.containsKey(name);
     }
 
     public JsObject.PropertyFlags globalPropertyFlags(String name) {
+        materialize(name);
         final var binding = bindings == null ? null : bindings.get(name);
         return binding == null
                 ? null
@@ -351,6 +402,7 @@ public final class Environment implements GlobalSink {
     }
 
     public boolean deleteGlobal(String name) {
+        materialize(name);
         final var binding = bindings == null ? null : bindings.get(name);
         if (binding == null) {
             return true;
@@ -359,6 +411,10 @@ public final class Environment implements GlobalSink {
             return false;
         }
         bindings.remove(name);
+        final var deferred = deferredGlobals();
+        if (deferred != null) {
+            deferred.release(name);
+        }
         return true;
     }
 
@@ -371,7 +427,11 @@ public final class Environment implements GlobalSink {
                     return lexical;
                 }
             }
-            final var binding = env.bindings == null ? null : env.bindings.get(name);
+            var binding = env.bindings == null ? null : env.bindings.get(name);
+            if (binding == null && env.parent == null) {
+                env.materialize(name);
+                binding = env.bindings == null ? null : env.bindings.get(name);
+            }
             if (binding != null) {
                 return binding;
             }

@@ -19,8 +19,7 @@ public final class FsModule {
             "ftruncate", "truncate", "readv", "writev", "opendir", "mkdtemp", "realpath", "cp", "statfs", "chmod",
             "lchmod", "fchmod", "chown", "lchown", "fchown", "utimes", "lutimes", "futimes", "symlink", "link",
             "readlink");
-    private static final Set<String> CALLBACK_ONLY = Set.of("createReadStream", "createWriteStream", "watch",
-            "watchFile", "unwatchFile");
+    private static final Set<String> CALLBACK_ONLY = Set.of("watch", "watchFile", "unwatchFile");
 
     private FsModule() {
     }

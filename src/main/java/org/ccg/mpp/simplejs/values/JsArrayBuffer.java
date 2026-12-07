@@ -81,20 +81,29 @@ public final class JsArrayBuffer extends JsValue {
     }
 
     public JsArrayBuffer transfer(int newByteLength, boolean fixedLength) {
+        final var result = contentsCopy(newByteLength, fixedLength);
+        detach();
+        return result;
+    }
+
+    public JsArrayBuffer contentsCopy(int newByteLength, boolean fixedLength) {
         if (detached) {
             throw new TypeErrorException("Cannot perform ArrayBuffer.prototype.transfer on a detached ArrayBuffer");
         }
         final var length = newByteLength < 0 ? bytes.length : newByteLength;
         checkAllocation(length);
         final var moved = Arrays.copyOf(bytes, length);
-        detached = true;
-        bytes = new byte[0];
         if (fixedLength || !resizable) {
             return new JsArrayBuffer(moved);
         }
         final var result = new JsArrayBuffer(length, maxByteLength, true);
         System.arraycopy(moved, 0, result.bytes, 0, Math.min(moved.length, result.bytes.length));
         return result;
+    }
+
+    public void detach() {
+        detached = true;
+        bytes = new byte[0];
     }
 
     private int clamp(int index) {
