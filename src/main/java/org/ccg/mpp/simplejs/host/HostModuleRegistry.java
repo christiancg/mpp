@@ -29,6 +29,10 @@ public final class HostModuleRegistry {
         return new Builder();
     }
 
+    public Set<String> specifiers() {
+        return modules.keySet();
+    }
+
     public HostModule find(String specifier) {
         return specifier == null ? null : modules.get(specifier);
     }

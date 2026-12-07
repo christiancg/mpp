@@ -7,6 +7,10 @@ project it has no dependencies. The lexer, parser, interpreter and regex engine 
 This document is about writing scripts: what the language supports, where a script can run, what it receives and
 returns, the `db` module and the limits of the sandbox. The request formats live in [protocol.md](protocol.md).
 
+Every module and global described here has type declarations in `clients/vscode/media/`. The VS Code extension copies
+them into each mirror, so the editor completes and checks a procedure against exactly what the engine offers (see
+[its README](../clients/vscode/README.md#the-mirror)).
+
 ## The language
 
 The engine follows ES2026 and is always strict. There is no sloppy mode, so assigning to an undeclared name is a

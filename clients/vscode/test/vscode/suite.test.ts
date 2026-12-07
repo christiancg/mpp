@@ -101,6 +101,16 @@ suite("MPP extension", () => {
             );
         await api.connections.rememberPassword(CONNECTION, PASSWORD);
         await api.mirrors.create(root, CONNECTION, PROJECT);
+        const types = await vscode.workspace.fs.readDirectory(vscode.Uri.file(join(root, ".mpp", "types")));
+        assert.deepEqual(types.map(([name]) => name).sort(), [
+            "mpp-buffer.d.ts",
+            "mpp-crypto.d.ts",
+            "mpp-events-util.d.ts",
+            "mpp-fs.d.ts",
+            "mpp-modules.d.ts",
+            "mpp-url.d.ts",
+            "mpp-values.d.ts",
+        ]);
         await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(root));
         const procedure = vscode.Uri.file(join(root, "procedures", "hello.js"));
         const pulled = await vscode.workspace.fs.readFile(procedure);

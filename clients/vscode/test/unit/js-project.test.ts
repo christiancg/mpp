@@ -1,14 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ensureJsConfig, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
 import { itemOf } from "../../src/core/layout.js";
 import { localPaths } from "../../src/core/local.js";
-
-const TOP_LEVEL_RETURN = 1108;
-const DECLARATIONS = join(import.meta.dirname, "..", "..", "media", "mpp-modules.d.ts");
+import { DECLARATIONS_FOLDER as DECLARATIONS, typeErrors, writeProcedure } from "./support/js-check.js";
 
 let root: string;
 
@@ -21,22 +18,11 @@ afterEach(() => {
 });
 
 function procedure(name: string, source: string): void {
-    mkdirSync(join(root, "procedures"), { recursive: true });
-    writeFileSync(join(root, "procedures", `${name}.js`), source);
+    writeProcedure(root, name, source);
 }
 
 function diagnostics(): string[] {
-    const configPath = join(root, JS_CONFIG_FILE);
-    const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path)) as { config: object };
-    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, { checkJs: true, strict: true }, configPath);
-    const program = ts.createProgram(parsed.fileNames, parsed.options);
-    return ts
-        .getPreEmitDiagnostics(program)
-        .filter((diagnostic) => diagnostic.code !== TOP_LEVEL_RETURN)
-        .map((diagnostic) => {
-            const where = diagnostic.file === undefined ? "" : `${diagnostic.file.fileName.slice(root.length)}: `;
-            return `${where}${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`;
-        });
+    return typeErrors(root);
 }
 
 describe("js project", () => {
@@ -211,16 +197,14 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(1);
     });
 
-    test("rewrites the declarations only when they changed", async () => {
+    test("turns off automatic type acquisition, so npm's @types/node never merges into the engine's modules", async () => {
         await prepareJsProject(root, DECLARATIONS);
-        const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");
-        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
-        const written = statSync(path).mtimeMs;
-        await prepareJsProject(root, DECLARATIONS);
-        expect(statSync(path).mtimeMs).toBe(written);
-        writeFileSync(path, "stale");
-        await prepareJsProject(root, DECLARATIONS);
-        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
+        const config = JSON.parse(readFileSync(join(root, JS_CONFIG_FILE), "utf8")) as {
+            compilerOptions: { types: string[] };
+            typeAcquisition: { enable: boolean };
+        };
+        expect(config.typeAcquisition.enable).toBe(false);
+        expect(config.compilerOptions.types).toEqual([]);
     });
 
     test("never overwrites a config the user already has", async () => {
@@ -256,5 +240,26 @@ describe("js project crypto typings", () => {
             ].join("\n"),
         );
         expect(diagnostics()).toHaveLength(1);
+    });
+});
+
+describe("js project declarations", () => {
+    test("copies every declaration file, rewrites one only when it changed and drops one that is gone", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        const folder = join(root, TYPES_FOLDER);
+        const shipped = readdirSync(DECLARATIONS).filter((name) => name.endsWith(".d.ts"));
+        expect(shipped.length).toBeGreaterThan(1);
+        expect(readdirSync(folder).sort()).toEqual([...shipped].sort());
+        const path = join(folder, "mpp-modules.d.ts");
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(join(DECLARATIONS, "mpp-modules.d.ts"), "utf8"));
+        const written = statSync(path).mtimeMs;
+        await prepareJsProject(root, DECLARATIONS);
+        expect(statSync(path).mtimeMs).toBe(written);
+        writeFileSync(path, "stale");
+        writeFileSync(join(folder, "mpp-retired.d.ts"), "declare const gone: number;");
+        writeFileSync(join(folder, "notes.txt"), "kept");
+        await prepareJsProject(root, DECLARATIONS);
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(join(DECLARATIONS, "mpp-modules.d.ts"), "utf8"));
+        expect(readdirSync(folder).sort()).toEqual([...shipped, "notes.txt"].sort());
     });
 });

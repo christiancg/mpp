@@ -38,15 +38,15 @@ const CASE_INSENSITIVE = process.platform === "darwin" || process.platform === "
 
 export class Mirrors implements vscode.Disposable {
     readonly #connections: ConnectionStore;
-    readonly #declarations: string;
+    readonly #declarationsFolder: string;
     readonly #mirrors = new Map<string, Mirror>();
     readonly #queue = new SerialQueue();
     readonly #changed = new vscode.EventEmitter<Mirror | undefined>();
     readonly onDidChange = this.#changed.event;
 
-    constructor(connections: ConnectionStore, declarations: string) {
+    constructor(connections: ConnectionStore, declarationsFolder: string) {
         this.#connections = connections;
-        this.#declarations = declarations;
+        this.#declarationsFolder = declarationsFolder;
     }
 
     all(): readonly Mirror[] {
@@ -113,7 +113,7 @@ export class Mirrors implements vscode.Disposable {
         }
         const state = existing ?? { connection, project, items: {} };
         await writeState(root, state);
-        await prepareJsProject(root, this.#declarations);
+        await prepareJsProject(root, this.#declarationsFolder);
         const mirror = { root, state };
         this.#mirrors.set(root, mirror);
         await vscode.commands.executeCommand("setContext", "mpp.hasMirror", true);
@@ -223,7 +223,7 @@ export class Mirrors implements vscode.Disposable {
                 return;
             }
             found.set(root, { root, state });
-            await prepareJsProject(root, this.#declarations);
+            await prepareJsProject(root, this.#declarationsFolder);
         } catch (failure) {
             problems.push(failure instanceof Error ? failure.message : String(failure));
         }

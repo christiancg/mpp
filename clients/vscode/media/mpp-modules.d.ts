@@ -204,33 +204,37 @@ declare module "db" {
         type Document = mpp.Document;
         type Condition = mpp.Condition;
         type PipelineStep = mpp.PipelineStep;
-        const name: string;
-        function findById(project: string, collection: string, id: string): mpp.Document | null;
-        function aggregate(project: string, collection: string, pipeline: mpp.PipelineStep[]): any[];
-        function cursor(
+    }
+    interface Db {
+        readonly name: string;
+        findById(project: string, collection: string, id: string): mpp.Document | null;
+        aggregate(project: string, collection: string, pipeline: mpp.PipelineStep[]): any[];
+        cursor(
             project: string,
             collection: string,
             pipeline: mpp.PipelineStep[],
             options?: { batchSize?: number },
         ): IterableIterator<any>;
-        function save(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
-        function insert(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
-        function bulkSave(
+        save(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        insert(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        bulkSave(
             project: string,
             collection: string,
             documents: mpp.NewDocument[],
         ): { inserted: string[]; updated: string[] };
-        function updateWhere(
+        delete(project: string, collection: string, id: string): void;
+        updateWhere(
             project: string,
             collection: string,
             condition: mpp.Condition,
             fields: Record<string, unknown>,
         ): number;
-        function deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
-        function listCollections(project: string): string[];
-        function listProjects(): string[];
-        function transaction<T>(fn: () => T): T;
+        deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
+        listCollections(project: string): string[];
+        listProjects(): string[];
+        transaction<T>(fn: () => T): T;
     }
+    const db: Db;
     export = db;
 }
 
