@@ -34,30 +34,30 @@ final class AssignmentEvaluator {
         final var argument = update.getArgument();
         if (argument instanceof Identifier id) {
             final var oldValue = env.get(id.getName());
-            final var newValue = JsOperators.delta(oldValue, increment, interp.ops());
+            final var newValue = JsOperators.delta(oldValue, increment, interp.getOps());
             env.assign(id.getName(), newValue);
-            return update.isPrefix() ? newValue : numericOld(oldValue, interp.ops());
+            return update.isPrefix() ? newValue : numericOld(oldValue, interp.getOps());
         }
         if (argument instanceof MemberExpression member) {
             if (member.getProperty() instanceof PrivateIdentifier priv) {
                 final var object = interp.eval(member.getObject(), env);
                 final var oldValue = interp.getPrivateMember(object, priv.getName(), env);
-                final var newValue = JsOperators.delta(oldValue, increment, interp.ops());
+                final var newValue = JsOperators.delta(oldValue, increment, interp.getOps());
                 interp.setPrivateMember(object, priv.getName(), newValue, env);
-                return update.isPrefix() ? newValue : numericOld(oldValue, interp.ops());
+                return update.isPrefix() ? newValue : numericOld(oldValue, interp.getOps());
             }
             if (member.getObject() instanceof SuperExpression) {
                 final var oldValue = classes.evalSuperMemberRead(member, env);
-                final var newValue = JsOperators.delta(oldValue, increment, interp.ops());
+                final var newValue = JsOperators.delta(oldValue, increment, interp.getOps());
                 classes.evalSuperMemberWrite(member, newValue, env);
-                return update.isPrefix() ? newValue : numericOld(oldValue, interp.ops());
+                return update.isPrefix() ? newValue : numericOld(oldValue, interp.getOps());
             }
             final var target = interp.eval(member.getObject(), env);
             final var key = interp.referenceKey(target, interp.memberKeyValue(member, env));
             final var oldValue = interp.getMemberByKey(target, key);
-            final var newValue = JsOperators.delta(oldValue, increment, interp.ops());
+            final var newValue = JsOperators.delta(oldValue, increment, interp.getOps());
             assignMember(target, key, newValue);
-            return update.isPrefix() ? newValue : numericOld(oldValue, interp.ops());
+            return update.isPrefix() ? newValue : numericOld(oldValue, interp.getOps());
         }
         throw new UnsupportedNodeException(argument.getType().name());
     }
@@ -72,7 +72,7 @@ final class AssignmentEvaluator {
         }
         if (target instanceof ArrayPattern || target instanceof ObjectPattern) {
             final var value = interp.eval(assignment.getValue(), env);
-            interp.destructureAssignment(target, value, env);
+            interp.getEvaluators().binding().destructureAssignment(target, value, env);
             return value;
         }
         throw new UnsupportedNodeException(target.getType().name());
@@ -104,7 +104,7 @@ final class AssignmentEvaluator {
             return value;
         }
         final var value = JsOperators.binary(assignment.compoundKind(), current,
-                interp.eval(assignment.getValue(), env), interp.ops());
+                interp.eval(assignment.getValue(), env), interp.getOps());
         env.assign(name, value);
         return value;
     }
@@ -135,7 +135,7 @@ final class AssignmentEvaluator {
             return value;
         }
         final var value = JsOperators.binary(assignment.compoundKind(), current,
-                interp.eval(assignment.getValue(), env), interp.ops());
+                interp.eval(assignment.getValue(), env), interp.getOps());
         assignMember(target, key, value);
         return value;
     }
@@ -155,14 +155,14 @@ final class AssignmentEvaluator {
             return value;
         }
         final var value = JsOperators.binary(assignment.compoundKind(), current,
-                interp.eval(assignment.getValue(), env), interp.ops());
+                interp.eval(assignment.getValue(), env), interp.getOps());
         classes.evalSuperMemberWrite(member, value, env);
         return value;
     }
 
     void assignMember(JsValue target, JsValue key, JsValue value) {
         if (!interp.setMemberByKey(target, key, value)) {
-            throw new TypeErrorException(MemberEvaluator.writeRejectionMessage(target, key, interp.ops()));
+            throw new TypeErrorException(MemberEvaluator.writeRejectionMessage(target, key, interp.getOps()));
         }
     }
 }

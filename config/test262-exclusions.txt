@@ -28,7 +28,31 @@
 # including length-tracking views) and explicit-resource-management (supported). Anything the engine
 # gets wrong there belongs in config/test262-baseline.txt, not here.
 
-dir:     intl402/                    # Intl not implemented (deliberate)
+dir:     intl402/Temporal/           # Temporal x Intl: almost entirely the non-ISO calendars, left out on purpose
+dir:     intl402/Locale/             # Intl.Locale is not implemented
+dir:     intl402/DisplayNames/       # Intl.DisplayNames is not implemented
+dir:     intl402/DurationFormat/     # Intl.DurationFormat is not implemented
+dir:     intl402/Segmenter/          # Intl.Segmenter is not implemented
+dir:     intl402/DateTimeFormat/canonicalize-calendar.js  # non-Gregorian calendars are left out on purpose
+dir:     intl402/DateTimeFormat/prototype/format/related-year-zh.js  # ditto (chinese relatedYear)
+dir:     intl402/DateTimeFormat/prototype/formatToParts/related-year.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatToParts/related-year-zh.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatToParts/chinese-calendar-dates.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatToParts/dangi-calendar-dates.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatToParts/pattern-on-calendar.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatRangeToParts/chinese-calendar-dates.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatRangeToParts/dangi-calendar-dates.js  # ditto
+dir:     intl402/DateTimeFormat/prototype/formatRangeToParts/pattern-on-calendar.js  # ditto
+dir:     intl402/Collator/usage-de.js  # the JDK collator has no search tailorings (de phonebook-style search)
+dir:     intl402/Collator/prototype/resolvedOptions/resolved-collation-unicode-extensions-and-options.js  # the JDK collator has no CLDR collation types (phonebk, pinyin...)
+dir:     intl402/DateTimeFormat/prototype/format/numbering-system.js  # ICU adds AM to a 2-digit hanidec hour but not to the latn one; the JDK patterns do not
+pattern: ["']gregory["']\s*\]|Temporal\.\w+\([^)]*["']gregory["']  # a Temporal object on the gregory calendar: Temporal supports iso8601 only
+feature: Intl.Locale                 # Intl.Locale is not implemented
+feature: Intl.DisplayNames           # Intl.DisplayNames is not implemented
+feature: Intl.DisplayNames-v2        # ditto
+feature: Intl.Segmenter              # Intl.Segmenter is not implemented
+feature: Intl.DurationFormat         # Intl.DurationFormat is not implemented
+feature: Intl.Era-monthcode          # non-Gregorian calendars are left out on purpose
 dir:     staging/                    # not part of the conformance corpus
 dir:     annexB/                     # normative-optional web-legacy semantics; not required of a non-browser host
 dir:     built-ins/RegExp/property-escapes/generated/  # measured 66.31% (311/469) on JDK 26: a real per-code-point gap, see below

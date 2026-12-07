@@ -13,21 +13,24 @@ public final class TemporalBuiltins {
 
     public static JsObject install(GlobalSink global, Intrinsics intrinsics, InterpreterOps ops) {
         final var temporal = new JsObject();
-        temporal.setProto(intrinsics.objectProto);
-        installCtor(temporal, "Duration", TemporalDurationBuiltins.create(ops), intrinsics.temporalDurationProto);
-        installCtor(temporal, "PlainTime", TemporalPlainTimeBuiltins.create(ops), intrinsics.temporalPlainTimeProto);
-        installCtor(temporal, "PlainDate", TemporalPlainDateBuiltins.create(ops), intrinsics.temporalPlainDateProto);
-        installCtor(temporal, "Instant", TemporalInstantBuiltins.create(ops), intrinsics.temporalInstantProto);
+        temporal.setProto(intrinsics.proto(Proto.OBJECT));
+        installCtor(temporal, "Duration", TemporalDurationBuiltins.create(ops),
+                intrinsics.proto(Proto.TEMPORAL_DURATION));
+        installCtor(temporal, "PlainTime", TemporalPlainTimeBuiltins.create(ops),
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_TIME));
+        installCtor(temporal, "PlainDate", TemporalPlainDateBuiltins.create(ops),
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE));
+        installCtor(temporal, "Instant", TemporalInstantBuiltins.create(ops), intrinsics.proto(Proto.TEMPORAL_INSTANT));
         installCtor(temporal, "PlainYearMonth", TemporalPlainYearMonthBuiltins.create(ops),
-                intrinsics.temporalPlainYearMonthProto);
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_YEAR_MONTH));
         installCtor(temporal, "PlainMonthDay", TemporalPlainMonthDayBuiltins.create(ops),
-                intrinsics.temporalPlainMonthDayProto);
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_MONTH_DAY));
         installCtor(temporal, "PlainDateTime", TemporalPlainDateTimeBuiltins.create(ops),
-                intrinsics.temporalPlainDateTimeProto);
+                intrinsics.proto(Proto.TEMPORAL_PLAIN_DATE_TIME));
         installCtor(temporal, "ZonedDateTime", TemporalZonedDateTimeBuiltins.create(ops),
-                intrinsics.temporalZonedDateTimeProto);
+                intrinsics.proto(Proto.TEMPORAL_ZONED_DATE_TIME));
         final var now = new JsObject();
-        now.setProto(intrinsics.objectProto);
+        now.setProto(intrinsics.proto(Proto.OBJECT));
         TemporalNowBuiltins.install(now, ops);
         Intrinsics.defineNamespaceTag(now, "Temporal.Now");
         temporal.defineValue("Now", now);

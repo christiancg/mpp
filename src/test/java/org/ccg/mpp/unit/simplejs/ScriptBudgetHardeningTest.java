@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 public class ScriptBudgetHardeningTest {
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final long MEMORY_BUDGET = 8L * 1024 * 1024;
+    private static final long ENUMERATION_MEMORY = 512L * 1024 * 1024;
     private static final String DAG = "let a = [1]; for (let i = 0; i < 40; i++) { a = [a, a]; }";
 
     private record Bindings(ResourceLimits limits, Consumer<String> console) implements HostBindings {
@@ -54,6 +55,27 @@ public class ScriptBudgetHardeningTest {
     }
 
     @Test
+    public void test_enumerating_a_large_typed_array_pays_one_instruction_per_key() {
+        final var sources = List.of("return Object.keys(new Uint8Array(200000)).length;",
+                "return Object.values(new Uint8Array(200000)).length;",
+                "return Object.entries(new Uint8Array(200000)).length;",
+                "return JSON.stringify(new Uint8Array(200000)).length;",
+                "for (const key in new Uint8Array(200000)) { return key; }");
+        for (final var source : sources) {
+            final var tight = simpleJs.run(source,
+                    new Bindings(new ResourceLimits(50_000L, 30_000L, 200, ENUMERATION_MEMORY), _ -> {
+                    }));
+            assertTrue(tight.isError(), () -> source + " finished inside a 50,000 instruction budget");
+            assertEquals("ScriptLimitError", tight.getErrorName(), () -> source + ": " + tight.getErrorMessage());
+            assertTrue(tight.getErrorMessage().contains("instruction budget"), tight::getErrorMessage);
+            final var roomy = simpleJs.run(source,
+                    new Bindings(new ResourceLimits(10_000_000L, 30_000L, 200, ENUMERATION_MEMORY), _ -> {
+                    }));
+            assertFalse(roomy.isError(), () -> source + ": " + roomy.getErrorMessage());
+        }
+    }
+
+    @Test
     public void test_a_bigint_parse_past_the_digit_limit_is_a_range_error() {
         final var result = run("return BigInt('9'.repeat(70000)).toString().length;");
         assertTrue(result.isError());
@@ -85,6 +107,52 @@ public class ScriptBudgetHardeningTest {
         final var start = System.nanoTime();
         final var result = run("const s = 'x'.repeat(1 << 20), t = s + 'y'; while (true) { s.localeCompare(t); }", 300L,
                 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
+    public void test_an_intl_collator_loop_over_large_strings_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run("const s = 'x'.repeat(1 << 20), t = s + 'y', c = new Intl.Collator('en',"
+                + " { sensitivity: 'case' }); while (true) { c.compare(s, t); }", 300L, 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
+    public void test_an_intl_number_format_loop_over_a_huge_bigint_honours_the_deadline() {
+        final var result = run(
+                "const x = 7n ** 400000n, nf = new Intl.NumberFormat('en'); while (true) { nf.format(x); }", 300L,
+                64L * 1024 * 1024);
+        assertTrue(result.isError());
+        assertTrue(List.of("ScriptTimeoutError", "ScriptMemoryError").contains(result.getErrorName()),
+                result.getErrorName() + ": " + result.getErrorMessage());
+    }
+
+    @Test
+    public void test_a_subtle_pbkdf2_derivation_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run("const key = await crypto.subtle.importKey('raw', new Uint8Array(8), 'PBKDF2', false,"
+                + " ['deriveBits']); await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256',"
+                + " salt: new Uint8Array(8), iterations: 10000000 }, key, 256);", 300L, 64L * 1024 * 1024);
+        final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+        assertTrue(result.isError());
+        assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());
+        assertTrue(elapsedMillis < 10_000, "ran " + elapsedMillis + " ms past a 300 ms deadline");
+    }
+
+    @Test
+    public void test_a_subtle_rsa_key_generation_loop_honours_the_deadline() {
+        final var start = System.nanoTime();
+        final var result = run(
+                "while (true) { await crypto.subtle.generateKey({ name: 'RSA-PSS', modulusLength: 2048,"
+                        + " publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['sign']); }",
+                300L, 64L * 1024 * 1024);
         final var elapsedMillis = (System.nanoTime() - start) / 1_000_000;
         assertTrue(result.isError());
         assertEquals("ScriptTimeoutError", result.getErrorName(), result.getErrorMessage());

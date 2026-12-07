@@ -5,11 +5,13 @@ import java.util.List;
 import java.util.Objects;
 
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
+import org.ccg.mpp.simplejs.internal.DeferredGlobals;
 import org.ccg.mpp.simplejs.internal.Environment;
 
 public final class JsGlobalObject extends JsValue {
     private final Environment env;
     private PropertyTable table;
+    private DeferredGlobals deferred;
 
     public JsGlobalObject(Environment env) {
         this.env = env;
@@ -17,6 +19,14 @@ public final class JsGlobalObject extends JsValue {
 
     public Environment getEnv() {
         return env;
+    }
+
+    public DeferredGlobals getDeferred() {
+        return deferred;
+    }
+
+    public void setDeferred(DeferredGlobals deferred) {
+        this.deferred = deferred;
     }
 
     @Override

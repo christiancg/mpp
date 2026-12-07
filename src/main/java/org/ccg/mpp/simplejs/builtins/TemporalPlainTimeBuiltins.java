@@ -17,6 +17,7 @@ import static org.ccg.mpp.simplejs.builtins.temporal.TemporalTimeFields.regulate
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.IntStream;
+import org.ccg.mpp.simplejs.builtins.intl.DateTimeFormatState;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -113,7 +114,8 @@ public final class TemporalPlainTimeBuiltins {
                 new JsNativeFunction("toString", (_, args) -> toStringMethod(receiver, arg(args, 0), ops));
             case "toJSON" -> new JsNativeFunction("toJSON", (_, _) -> new JsString(receiver.toString()));
             case "toLocaleString" ->
-                new JsNativeFunction("toLocaleString", (_, _) -> new JsString(receiver.toString()));
+                new JsNativeFunction("toLocaleString", (_, args) -> new JsString(DateTimeFormatState
+                        .toLocaleString(receiver, BuiltinArgs.arg(args, 0), BuiltinArgs.arg(args, 1), ops)));
             case "toPlainDateTime" ->
                 new JsNativeFunction("toPlainDateTime", (_, args) -> toPlainDateTime(receiver, arg(args, 0), ops));
             case "toZonedDateTime" -> new JsNativeFunction("toZonedDateTime", (_, _) -> {

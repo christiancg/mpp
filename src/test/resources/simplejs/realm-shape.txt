@@ -2,6 +2,41 @@
   NaN --- number NaN
   Infinity --- number Infinity
   undefined --- undefined undefined
+  TextEncoder w-c function -> globalThis.TextEncoder
+  TextDecoder w-c function -> globalThis.TextDecoder
+  atob w-c function -> globalThis.atob
+  btoa w-c function -> globalThis.btoa
+  URL w-c function -> globalThis.URL
+  URLSearchParams w-c function -> globalThis.URLSearchParams
+  Blob w-c function -> globalThis.Blob
+  File w-c function -> globalThis.File
+  FormData w-c function -> globalThis.FormData
+  Headers w-c function -> globalThis.Headers
+  Request w-c function -> globalThis.Request
+  Response w-c function -> globalThis.Response
+  EventTarget w-c function -> globalThis.EventTarget
+  Event w-c function -> globalThis.Event
+  CustomEvent w-c function -> globalThis.CustomEvent
+  AbortController w-c function -> globalThis.AbortController
+  AbortSignal w-c function -> globalThis.AbortSignal
+  DOMException w-c function -> globalThis.DOMException
+  ReadableStream w-c function -> globalThis.ReadableStream
+  ReadableStreamDefaultReader w-c function -> globalThis.ReadableStreamDefaultReader
+  ReadableStreamBYOBReader w-c function -> globalThis.ReadableStreamBYOBReader
+  ReadableStreamDefaultController w-c function -> globalThis.ReadableStreamDefaultController
+  ReadableByteStreamController w-c function -> globalThis.ReadableByteStreamController
+  ReadableStreamBYOBRequest w-c function -> globalThis.ReadableStreamBYOBRequest
+  WritableStream w-c function -> globalThis.WritableStream
+  WritableStreamDefaultWriter w-c function -> globalThis.WritableStreamDefaultWriter
+  WritableStreamDefaultController w-c function -> globalThis.WritableStreamDefaultController
+  TransformStream w-c function -> globalThis.TransformStream
+  TransformStreamDefaultController w-c function -> globalThis.TransformStreamDefaultController
+  ByteLengthQueuingStrategy w-c function -> globalThis.ByteLengthQueuingStrategy
+  CountQueuingStrategy w-c function -> globalThis.CountQueuingStrategy
+  TextEncoderStream w-c function -> globalThis.TextEncoderStream
+  TextDecoderStream w-c function -> globalThis.TextDecoderStream
+  CompressionStream w-c function -> globalThis.CompressionStream
+  DecompressionStream w-c function -> globalThis.DecompressionStream
   Error w-c function -> globalThis.Error
   TypeError w-c function -> globalThis.TypeError
   RangeError w-c function -> globalThis.RangeError
@@ -20,6 +55,8 @@
   Math w-c object -> globalThis.Math
   JSON w-c object -> globalThis.JSON
   crypto w-c object -> globalThis.crypto
+  CryptoKey w-c function -> globalThis.CryptoKey
+  SubtleCrypto w-c function -> globalThis.SubtleCrypto
   console w-c object -> globalThis.console
   Promise w-c function -> globalThis.Promise
   setTimeout w-c function -> globalThis.setTimeout
@@ -43,6 +80,7 @@
   DisposableStack w-c function -> globalThis.DisposableStack
   AsyncDisposableStack w-c function -> globalThis.AsyncDisposableStack
   Reflect w-c object -> globalThis.Reflect
+  Intl w-c object -> globalThis.Intl
   Proxy w-c function -> globalThis.Proxy
   ArrayBuffer w-c function -> globalThis.ArrayBuffer
   DataView w-c function -> globalThis.DataView
@@ -131,6 +169,182 @@
   __lookupSetter__ w-c function -> globalThis.[[Prototype]].__lookupSetter__
   __proto__ a-c get=function -> globalThis.[[Prototype]].__proto__[get] set=function -> globalThis.[[Prototype]].__proto__[set]
   constructor w-c function -> globalThis.Object
+== globalThis.TextEncoder : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TextEncoder
+  prototype --- object -> globalThis.TextEncoder.prototype
+== globalThis.TextDecoder : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TextDecoder
+  prototype --- object -> globalThis.TextDecoder.prototype
+== globalThis.atob : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string atob
+== globalThis.btoa : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string btoa
+== globalThis.URL : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string URL
+  prototype --- object -> globalThis.URL.prototype
+  canParse w-c function -> globalThis.URL.canParse
+  parse w-c function -> globalThis.URL.parse
+== globalThis.URLSearchParams : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string URLSearchParams
+  prototype --- object -> globalThis.URLSearchParams.prototype
+== globalThis.Blob : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string Blob
+  prototype --- object -> globalThis.Blob.prototype
+== globalThis.File : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string File
+  prototype --- object -> globalThis.File.prototype
+== globalThis.FormData : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string FormData
+  prototype --- object -> globalThis.FormData.prototype
+== globalThis.Headers : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string Headers
+  prototype --- object -> globalThis.Headers.prototype
+== globalThis.Request : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string Request
+  prototype --- object -> globalThis.Request.prototype
+== globalThis.Response : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string Response
+  prototype --- object -> globalThis.Response.prototype
+  error w-c function -> globalThis.Response.error
+  redirect w-c function -> globalThis.Response.redirect
+  json w-c function -> globalThis.Response.json
+== globalThis.EventTarget : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string EventTarget
+  prototype --- object -> globalThis.EventTarget.prototype
+== globalThis.Event : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string Event
+  prototype --- object -> globalThis.Event.prototype
+  NONE -e- number 0
+  CAPTURING_PHASE -e- number 1
+  AT_TARGET -e- number 2
+  BUBBLING_PHASE -e- number 3
+== globalThis.CustomEvent : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string CustomEvent
+  prototype --- object -> globalThis.CustomEvent.prototype
+== globalThis.AbortController : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string AbortController
+  prototype --- object -> globalThis.AbortController.prototype
+== globalThis.AbortSignal : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string AbortSignal
+  prototype --- object -> globalThis.AbortSignal.prototype
+  abort w-c function -> globalThis.AbortSignal.abort
+  timeout w-c function -> globalThis.AbortSignal.timeout
+  any w-c function -> globalThis.AbortSignal.any
+== globalThis.DOMException : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string DOMException
+  prototype --- object -> globalThis.DOMException.prototype
+  INDEX_SIZE_ERR -e- number 1
+  DOMSTRING_SIZE_ERR -e- number 2
+  HIERARCHY_REQUEST_ERR -e- number 3
+  WRONG_DOCUMENT_ERR -e- number 4
+  INVALID_CHARACTER_ERR -e- number 5
+  NO_DATA_ALLOWED_ERR -e- number 6
+  NO_MODIFICATION_ALLOWED_ERR -e- number 7
+  NOT_FOUND_ERR -e- number 8
+  NOT_SUPPORTED_ERR -e- number 9
+  INUSE_ATTRIBUTE_ERR -e- number 10
+  INVALID_STATE_ERR -e- number 11
+  SYNTAX_ERR -e- number 12
+  INVALID_MODIFICATION_ERR -e- number 13
+  NAMESPACE_ERR -e- number 14
+  INVALID_ACCESS_ERR -e- number 15
+  VALIDATION_ERR -e- number 16
+  TYPE_MISMATCH_ERR -e- number 17
+  SECURITY_ERR -e- number 18
+  NETWORK_ERR -e- number 19
+  ABORT_ERR -e- number 20
+  URL_MISMATCH_ERR -e- number 21
+  QUOTA_EXCEEDED_ERR -e- number 22
+  TIMEOUT_ERR -e- number 23
+  INVALID_NODE_TYPE_ERR -e- number 24
+  DATA_CLONE_ERR -e- number 25
+== globalThis.ReadableStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ReadableStream
+  prototype --- object -> globalThis.ReadableStream.prototype
+  from w-c function -> globalThis.ReadableStream.from
+== globalThis.ReadableStreamDefaultReader : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string ReadableStreamDefaultReader
+  prototype --- object -> globalThis.ReadableStreamDefaultReader.prototype
+== globalThis.ReadableStreamBYOBReader : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string ReadableStreamBYOBReader
+  prototype --- object -> globalThis.ReadableStreamBYOBReader.prototype
+== globalThis.ReadableStreamDefaultController : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ReadableStreamDefaultController
+  prototype --- object -> globalThis.ReadableStreamDefaultController.prototype
+== globalThis.ReadableByteStreamController : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ReadableByteStreamController
+  prototype --- object -> globalThis.ReadableByteStreamController.prototype
+== globalThis.ReadableStreamBYOBRequest : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ReadableStreamBYOBRequest
+  prototype --- object -> globalThis.ReadableStreamBYOBRequest.prototype
+== globalThis.WritableStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string WritableStream
+  prototype --- object -> globalThis.WritableStream.prototype
+== globalThis.WritableStreamDefaultWriter : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string WritableStreamDefaultWriter
+  prototype --- object -> globalThis.WritableStreamDefaultWriter.prototype
+== globalThis.WritableStreamDefaultController : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string WritableStreamDefaultController
+  prototype --- object -> globalThis.WritableStreamDefaultController.prototype
+== globalThis.TransformStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TransformStream
+  prototype --- object -> globalThis.TransformStream.prototype
+== globalThis.TransformStreamDefaultController : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TransformStreamDefaultController
+  prototype --- object -> globalThis.TransformStreamDefaultController.prototype
+== globalThis.ByteLengthQueuingStrategy : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string ByteLengthQueuingStrategy
+  prototype --- object -> globalThis.ByteLengthQueuingStrategy.prototype
+== globalThis.CountQueuingStrategy : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string CountQueuingStrategy
+  prototype --- object -> globalThis.CountQueuingStrategy.prototype
+== globalThis.TextEncoderStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TextEncoderStream
+  prototype --- object -> globalThis.TextEncoderStream.prototype
+== globalThis.TextDecoderStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string TextDecoderStream
+  prototype --- object -> globalThis.TextDecoderStream.prototype
+== globalThis.CompressionStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string CompressionStream
+  prototype --- object -> globalThis.CompressionStream.prototype
+== globalThis.DecompressionStream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string DecompressionStream
+  prototype --- object -> globalThis.DecompressionStream.prototype
 == globalThis.Error : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string Error
@@ -288,15 +502,47 @@
   stringify w-c function -> globalThis.JSON.stringify
   [Symbol(Symbol.toStringTag)] --c string JSON
 == globalThis.crypto : object proto=object -> globalThis.[[Prototype]]
+  subtle w-c object -> globalThis.crypto.subtle
   randomUUID w-c function -> globalThis.crypto.randomUUID
   getRandomValues w-c function -> globalThis.crypto.getRandomValues
   hash w-c function -> globalThis.crypto.hash
+  hmac w-c function -> globalThis.crypto.hmac
+  pbkdf2 w-c function -> globalThis.crypto.pbkdf2
+  sign w-c function -> globalThis.crypto.sign
+  verify w-c function -> globalThis.crypto.verify
+  timingSafeEqual w-c function -> globalThis.crypto.timingSafeEqual
+  encrypt w-c function -> globalThis.crypto.encrypt
+  decrypt w-c function -> globalThis.crypto.decrypt
   [Symbol(Symbol.toStringTag)] --c string Crypto
+== globalThis.CryptoKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string CryptoKey
+  prototype --- object -> globalThis.CryptoKey.prototype
+== globalThis.SubtleCrypto : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string SubtleCrypto
+  prototype --- object -> globalThis.SubtleCrypto.prototype
 == globalThis.console : object proto=object -> globalThis.[[Prototype]]
   log w-c function -> globalThis.console.log
-  error w-c function -> globalThis.console.error
-  warn w-c function -> globalThis.console.warn
   info w-c function -> globalThis.console.info
+  warn w-c function -> globalThis.console.warn
+  error w-c function -> globalThis.console.error
+  debug w-c function -> globalThis.console.debug
+  dir w-c function -> globalThis.console.dir
+  dirxml w-c function -> globalThis.console.dirxml
+  table w-c function -> globalThis.console.table
+  trace w-c function -> globalThis.console.trace
+  assert w-c function -> globalThis.console.assert
+  count w-c function -> globalThis.console.count
+  countReset w-c function -> globalThis.console.countReset
+  group w-c function -> globalThis.console.group
+  groupCollapsed w-c function -> globalThis.console.groupCollapsed
+  groupEnd w-c function -> globalThis.console.groupEnd
+  time w-c function -> globalThis.console.time
+  timeEnd w-c function -> globalThis.console.timeEnd
+  timeLog w-c function -> globalThis.console.timeLog
+  clear w-c function -> globalThis.console.clear
+  timeStamp w-c function -> globalThis.console.timeStamp
 == globalThis.Promise : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string Promise
@@ -441,6 +687,16 @@
   defineProperty w-c function -> globalThis.Reflect.defineProperty
   getOwnPropertyDescriptor w-c function -> globalThis.Reflect.getOwnPropertyDescriptor
   [Symbol(Symbol.toStringTag)] --c string Reflect
+== globalThis.Intl : object proto=object -> globalThis.[[Prototype]]
+  getCanonicalLocales w-c function -> globalThis.Intl.getCanonicalLocales
+  supportedValuesOf w-c function -> globalThis.Intl.supportedValuesOf
+  Collator w-c function -> globalThis.Intl.Collator
+  DateTimeFormat w-c function -> globalThis.Intl.DateTimeFormat
+  ListFormat w-c function -> globalThis.Intl.ListFormat
+  NumberFormat w-c function -> globalThis.Intl.NumberFormat
+  PluralRules w-c function -> globalThis.Intl.PluralRules
+  RelativeTimeFormat w-c function -> globalThis.Intl.RelativeTimeFormat
+  [Symbol(Symbol.toStringTag)] --c string Intl
 == globalThis.Proxy : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string Proxy
@@ -730,6 +986,359 @@
 == globalThis.[[Prototype]].__proto__[set] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 1
   name --c string set __proto__
+== globalThis.TextEncoder.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TextEncoder
+  encoding aec get=function -> globalThis.TextEncoder.prototype.encoding[get] set=undefined undefined
+  encode wec function -> globalThis.TextEncoder.prototype.encode
+  encodeInto wec function -> globalThis.TextEncoder.prototype.encodeInto
+  [Symbol(Symbol.toStringTag)] --c string TextEncoder
+== globalThis.TextDecoder.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TextDecoder
+  encoding aec get=function -> globalThis.TextDecoder.prototype.encoding[get] set=undefined undefined
+  fatal aec get=function -> globalThis.TextDecoder.prototype.fatal[get] set=undefined undefined
+  ignoreBOM aec get=function -> globalThis.TextDecoder.prototype.ignoreBOM[get] set=undefined undefined
+  decode wec function -> globalThis.TextDecoder.prototype.decode
+  [Symbol(Symbol.toStringTag)] --c string TextDecoder
+== globalThis.URL.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.URL
+  href aec get=function -> globalThis.URL.prototype.href[get] set=function -> globalThis.URL.prototype.href[set]
+  origin aec get=function -> globalThis.URL.prototype.origin[get] set=undefined undefined
+  protocol aec get=function -> globalThis.URL.prototype.protocol[get] set=function -> globalThis.URL.prototype.protocol[set]
+  username aec get=function -> globalThis.URL.prototype.username[get] set=function -> globalThis.URL.prototype.username[set]
+  password aec get=function -> globalThis.URL.prototype.password[get] set=function -> globalThis.URL.prototype.password[set]
+  host aec get=function -> globalThis.URL.prototype.host[get] set=function -> globalThis.URL.prototype.host[set]
+  hostname aec get=function -> globalThis.URL.prototype.hostname[get] set=function -> globalThis.URL.prototype.hostname[set]
+  port aec get=function -> globalThis.URL.prototype.port[get] set=function -> globalThis.URL.prototype.port[set]
+  pathname aec get=function -> globalThis.URL.prototype.pathname[get] set=function -> globalThis.URL.prototype.pathname[set]
+  search aec get=function -> globalThis.URL.prototype.search[get] set=function -> globalThis.URL.prototype.search[set]
+  searchParams aec get=function -> globalThis.URL.prototype.searchParams[get] set=undefined undefined
+  hash aec get=function -> globalThis.URL.prototype.hash[get] set=function -> globalThis.URL.prototype.hash[set]
+  toString wec function -> globalThis.URL.prototype.toString
+  toJSON wec function -> globalThis.URL.prototype.toJSON
+  [Symbol(Symbol.toStringTag)] --c string URL
+== globalThis.URL.canParse : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string canParse
+== globalThis.URL.parse : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string parse
+== globalThis.URLSearchParams.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.URLSearchParams
+  size aec get=function -> globalThis.URLSearchParams.prototype.size[get] set=undefined undefined
+  append wec function -> globalThis.URLSearchParams.prototype.append
+  delete wec function -> globalThis.URLSearchParams.prototype.delete
+  get wec function -> globalThis.URLSearchParams.prototype.get
+  getAll wec function -> globalThis.URLSearchParams.prototype.getAll
+  has wec function -> globalThis.URLSearchParams.prototype.has
+  set wec function -> globalThis.URLSearchParams.prototype.set
+  sort wec function -> globalThis.URLSearchParams.prototype.sort
+  forEach wec function -> globalThis.URLSearchParams.prototype.forEach
+  keys wec function -> globalThis.URLSearchParams.prototype.keys
+  values wec function -> globalThis.URLSearchParams.prototype.values
+  entries wec function -> globalThis.URLSearchParams.prototype.entries
+  toString wec function -> globalThis.URLSearchParams.prototype.toString
+  [Symbol(Symbol.toStringTag)] --c string URLSearchParams
+  [Symbol(Symbol.iterator)] w-c function -> globalThis.URLSearchParams.prototype.entries
+== globalThis.Blob.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Blob
+  size aec get=function -> globalThis.Blob.prototype.size[get] set=undefined undefined
+  type aec get=function -> globalThis.Blob.prototype.type[get] set=undefined undefined
+  slice wec function -> globalThis.Blob.prototype.slice
+  text wec function -> globalThis.Blob.prototype.text
+  arrayBuffer wec function -> globalThis.Blob.prototype.arrayBuffer
+  bytes wec function -> globalThis.Blob.prototype.bytes
+  stream wec function -> globalThis.Blob.prototype.stream
+  [Symbol(Symbol.toStringTag)] --c string Blob
+== globalThis.File.prototype : object proto=object -> globalThis.Blob.prototype
+  constructor w-c function -> globalThis.File
+  name aec get=function -> globalThis.File.prototype.name[get] set=undefined undefined
+  lastModified aec get=function -> globalThis.File.prototype.lastModified[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string File
+== globalThis.FormData.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.FormData
+  append wec function -> globalThis.FormData.prototype.append
+  set wec function -> globalThis.FormData.prototype.set
+  delete wec function -> globalThis.FormData.prototype.delete
+  get wec function -> globalThis.FormData.prototype.get
+  getAll wec function -> globalThis.FormData.prototype.getAll
+  has wec function -> globalThis.FormData.prototype.has
+  forEach wec function -> globalThis.FormData.prototype.forEach
+  keys wec function -> globalThis.FormData.prototype.keys
+  values wec function -> globalThis.FormData.prototype.values
+  entries wec function -> globalThis.FormData.prototype.entries
+  [Symbol(Symbol.toStringTag)] --c string FormData
+  [Symbol(Symbol.iterator)] w-c function -> globalThis.FormData.prototype.entries
+== globalThis.Headers.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Headers
+  append wec function -> globalThis.Headers.prototype.append
+  delete wec function -> globalThis.Headers.prototype.delete
+  get wec function -> globalThis.Headers.prototype.get
+  getSetCookie wec function -> globalThis.Headers.prototype.getSetCookie
+  has wec function -> globalThis.Headers.prototype.has
+  set wec function -> globalThis.Headers.prototype.set
+  forEach wec function -> globalThis.Headers.prototype.forEach
+  keys wec function -> globalThis.Headers.prototype.keys
+  values wec function -> globalThis.Headers.prototype.values
+  entries wec function -> globalThis.Headers.prototype.entries
+  [Symbol(Symbol.toStringTag)] --c string Headers
+  [Symbol(Symbol.iterator)] w-c function -> globalThis.Headers.prototype.entries
+== globalThis.Request.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Request
+  url aec get=function -> globalThis.Request.prototype.url[get] set=undefined undefined
+  method aec get=function -> globalThis.Request.prototype.method[get] set=undefined undefined
+  headers aec get=function -> globalThis.Request.prototype.headers[get] set=undefined undefined
+  redirect aec get=function -> globalThis.Request.prototype.redirect[get] set=undefined undefined
+  duplex aec get=function -> globalThis.Request.prototype.duplex[get] set=undefined undefined
+  signal aec get=function -> globalThis.Request.prototype.signal[get] set=undefined undefined
+  cache aec get=function -> globalThis.Request.prototype.cache[get] set=undefined undefined
+  credentials aec get=function -> globalThis.Request.prototype.credentials[get] set=undefined undefined
+  destination aec get=function -> globalThis.Request.prototype.destination[get] set=undefined undefined
+  integrity aec get=function -> globalThis.Request.prototype.integrity[get] set=undefined undefined
+  keepalive aec get=function -> globalThis.Request.prototype.keepalive[get] set=undefined undefined
+  mode aec get=function -> globalThis.Request.prototype.mode[get] set=undefined undefined
+  referrer aec get=function -> globalThis.Request.prototype.referrer[get] set=undefined undefined
+  referrerPolicy aec get=function -> globalThis.Request.prototype.referrerPolicy[get] set=undefined undefined
+  clone wec function -> globalThis.Request.prototype.clone
+  body aec get=function -> globalThis.Request.prototype.body[get] set=undefined undefined
+  bodyUsed aec get=function -> globalThis.Request.prototype.bodyUsed[get] set=undefined undefined
+  text wec function -> globalThis.Request.prototype.text
+  json wec function -> globalThis.Request.prototype.json
+  arrayBuffer wec function -> globalThis.Request.prototype.arrayBuffer
+  bytes wec function -> globalThis.Request.prototype.bytes
+  blob wec function -> globalThis.Request.prototype.blob
+  formData wec function -> globalThis.Request.prototype.formData
+  [Symbol(Symbol.toStringTag)] --c string Request
+== globalThis.Response.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Response
+  type aec get=function -> globalThis.Response.prototype.type[get] set=undefined undefined
+  url aec get=function -> globalThis.Response.prototype.url[get] set=undefined undefined
+  redirected aec get=function -> globalThis.Response.prototype.redirected[get] set=undefined undefined
+  status aec get=function -> globalThis.Response.prototype.status[get] set=undefined undefined
+  ok aec get=function -> globalThis.Response.prototype.ok[get] set=undefined undefined
+  statusText aec get=function -> globalThis.Response.prototype.statusText[get] set=undefined undefined
+  headers aec get=function -> globalThis.Response.prototype.headers[get] set=undefined undefined
+  clone wec function -> globalThis.Response.prototype.clone
+  body aec get=function -> globalThis.Response.prototype.body[get] set=undefined undefined
+  bodyUsed aec get=function -> globalThis.Response.prototype.bodyUsed[get] set=undefined undefined
+  text wec function -> globalThis.Response.prototype.text
+  json wec function -> globalThis.Response.prototype.json
+  arrayBuffer wec function -> globalThis.Response.prototype.arrayBuffer
+  bytes wec function -> globalThis.Response.prototype.bytes
+  blob wec function -> globalThis.Response.prototype.blob
+  formData wec function -> globalThis.Response.prototype.formData
+  [Symbol(Symbol.toStringTag)] --c string Response
+== globalThis.Response.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.Response.redirect : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string redirect
+== globalThis.Response.json : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string json
+== globalThis.EventTarget.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.EventTarget
+  addEventListener wec function -> globalThis.EventTarget.prototype.addEventListener
+  removeEventListener wec function -> globalThis.EventTarget.prototype.removeEventListener
+  dispatchEvent wec function -> globalThis.EventTarget.prototype.dispatchEvent
+  [Symbol(Symbol.toStringTag)] --c string EventTarget
+== globalThis.Event.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Event
+  type aec get=function -> globalThis.Event.prototype.type[get] set=undefined undefined
+  target aec get=function -> globalThis.Event.prototype.target[get] set=undefined undefined
+  currentTarget aec get=function -> globalThis.Event.prototype.currentTarget[get] set=undefined undefined
+  eventPhase aec get=function -> globalThis.Event.prototype.eventPhase[get] set=undefined undefined
+  bubbles aec get=function -> globalThis.Event.prototype.bubbles[get] set=undefined undefined
+  cancelable aec get=function -> globalThis.Event.prototype.cancelable[get] set=undefined undefined
+  composed aec get=function -> globalThis.Event.prototype.composed[get] set=undefined undefined
+  defaultPrevented aec get=function -> globalThis.Event.prototype.defaultPrevented[get] set=undefined undefined
+  timeStamp aec get=function -> globalThis.Event.prototype.timeStamp[get] set=undefined undefined
+  isTrusted aec get=function -> globalThis.Event.prototype.isTrusted[get] set=undefined undefined
+  srcElement aec get=function -> globalThis.Event.prototype.srcElement[get] set=undefined undefined
+  cancelBubble aec get=function -> globalThis.Event.prototype.cancelBubble[get] set=function -> globalThis.Event.prototype.cancelBubble[set]
+  returnValue aec get=function -> globalThis.Event.prototype.returnValue[get] set=function -> globalThis.Event.prototype.returnValue[set]
+  preventDefault wec function -> globalThis.Event.prototype.preventDefault
+  stopPropagation wec function -> globalThis.Event.prototype.stopPropagation
+  stopImmediatePropagation wec function -> globalThis.Event.prototype.stopImmediatePropagation
+  composedPath wec function -> globalThis.Event.prototype.composedPath
+  NONE -e- number 0
+  CAPTURING_PHASE -e- number 1
+  AT_TARGET -e- number 2
+  BUBBLING_PHASE -e- number 3
+  [Symbol(Symbol.toStringTag)] --c string Event
+== globalThis.CustomEvent.prototype : object proto=object -> globalThis.Event.prototype
+  constructor w-c function -> globalThis.CustomEvent
+  detail aec get=function -> globalThis.CustomEvent.prototype.detail[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string CustomEvent
+== globalThis.AbortController.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.AbortController
+  signal aec get=function -> globalThis.AbortController.prototype.signal[get] set=undefined undefined
+  abort wec function -> globalThis.AbortController.prototype.abort
+  [Symbol(Symbol.toStringTag)] --c string AbortController
+== globalThis.AbortSignal.prototype : object proto=object -> globalThis.EventTarget.prototype
+  constructor w-c function -> globalThis.AbortSignal
+  aborted aec get=function -> globalThis.AbortSignal.prototype.aborted[get] set=undefined undefined
+  reason aec get=function -> globalThis.AbortSignal.prototype.reason[get] set=undefined undefined
+  onabort aec get=function -> globalThis.AbortSignal.prototype.onabort[get] set=function -> globalThis.AbortSignal.prototype.onabort[set]
+  throwIfAborted wec function -> globalThis.AbortSignal.prototype.throwIfAborted
+  [Symbol(Symbol.toStringTag)] --c string AbortSignal
+== globalThis.AbortSignal.abort : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string abort
+== globalThis.AbortSignal.timeout : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string timeout
+== globalThis.AbortSignal.any : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string any
+== globalThis.DOMException.prototype : object proto=object -> globalThis.Error.prototype
+  constructor w-c function -> globalThis.DOMException
+  name aec get=function -> globalThis.DOMException.prototype.name[get] set=undefined undefined
+  message aec get=function -> globalThis.DOMException.prototype.message[get] set=undefined undefined
+  code aec get=function -> globalThis.DOMException.prototype.code[get] set=undefined undefined
+  INDEX_SIZE_ERR -e- number 1
+  DOMSTRING_SIZE_ERR -e- number 2
+  HIERARCHY_REQUEST_ERR -e- number 3
+  WRONG_DOCUMENT_ERR -e- number 4
+  INVALID_CHARACTER_ERR -e- number 5
+  NO_DATA_ALLOWED_ERR -e- number 6
+  NO_MODIFICATION_ALLOWED_ERR -e- number 7
+  NOT_FOUND_ERR -e- number 8
+  NOT_SUPPORTED_ERR -e- number 9
+  INUSE_ATTRIBUTE_ERR -e- number 10
+  INVALID_STATE_ERR -e- number 11
+  SYNTAX_ERR -e- number 12
+  INVALID_MODIFICATION_ERR -e- number 13
+  NAMESPACE_ERR -e- number 14
+  INVALID_ACCESS_ERR -e- number 15
+  VALIDATION_ERR -e- number 16
+  TYPE_MISMATCH_ERR -e- number 17
+  SECURITY_ERR -e- number 18
+  NETWORK_ERR -e- number 19
+  ABORT_ERR -e- number 20
+  URL_MISMATCH_ERR -e- number 21
+  QUOTA_EXCEEDED_ERR -e- number 22
+  TIMEOUT_ERR -e- number 23
+  INVALID_NODE_TYPE_ERR -e- number 24
+  DATA_CLONE_ERR -e- number 25
+  [Symbol(Symbol.toStringTag)] --c string DOMException
+== globalThis.ReadableStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableStream
+  locked aec get=function -> globalThis.ReadableStream.prototype.locked[get] set=undefined undefined
+  cancel wec function -> globalThis.ReadableStream.prototype.cancel
+  getReader wec function -> globalThis.ReadableStream.prototype.getReader
+  pipeThrough wec function -> globalThis.ReadableStream.prototype.pipeThrough
+  pipeTo wec function -> globalThis.ReadableStream.prototype.pipeTo
+  tee wec function -> globalThis.ReadableStream.prototype.tee
+  values wec function -> globalThis.ReadableStream.prototype.values
+  [Symbol(Symbol.toStringTag)] --c string ReadableStream
+  [Symbol(Symbol.asyncIterator)] w-c function -> globalThis.ReadableStream.prototype.values
+== globalThis.ReadableStream.from : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string from
+== globalThis.ReadableStreamDefaultReader.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableStreamDefaultReader
+  closed aec get=function -> globalThis.ReadableStreamDefaultReader.prototype.closed[get] set=undefined undefined
+  cancel wec function -> globalThis.ReadableStreamDefaultReader.prototype.cancel
+  read wec function -> globalThis.ReadableStreamDefaultReader.prototype.read
+  releaseLock wec function -> globalThis.ReadableStreamDefaultReader.prototype.releaseLock
+  [Symbol(Symbol.toStringTag)] --c string ReadableStreamDefaultReader
+== globalThis.ReadableStreamBYOBReader.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableStreamBYOBReader
+  closed aec get=function -> globalThis.ReadableStreamBYOBReader.prototype.closed[get] set=undefined undefined
+  cancel wec function -> globalThis.ReadableStreamBYOBReader.prototype.cancel
+  read wec function -> globalThis.ReadableStreamBYOBReader.prototype.read
+  releaseLock wec function -> globalThis.ReadableStreamBYOBReader.prototype.releaseLock
+  [Symbol(Symbol.toStringTag)] --c string ReadableStreamBYOBReader
+== globalThis.ReadableStreamDefaultController.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableStreamDefaultController
+  desiredSize aec get=function -> globalThis.ReadableStreamDefaultController.prototype.desiredSize[get] set=undefined undefined
+  close wec function -> globalThis.ReadableStreamDefaultController.prototype.close
+  enqueue wec function -> globalThis.ReadableStreamDefaultController.prototype.enqueue
+  error wec function -> globalThis.ReadableStreamDefaultController.prototype.error
+  [Symbol(Symbol.toStringTag)] --c string ReadableStreamDefaultController
+== globalThis.ReadableByteStreamController.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableByteStreamController
+  byobRequest aec get=function -> globalThis.ReadableByteStreamController.prototype.byobRequest[get] set=undefined undefined
+  desiredSize aec get=function -> globalThis.ReadableByteStreamController.prototype.desiredSize[get] set=undefined undefined
+  close wec function -> globalThis.ReadableByteStreamController.prototype.close
+  enqueue wec function -> globalThis.ReadableByteStreamController.prototype.enqueue
+  error wec function -> globalThis.ReadableByteStreamController.prototype.error
+  [Symbol(Symbol.toStringTag)] --c string ReadableByteStreamController
+== globalThis.ReadableStreamBYOBRequest.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ReadableStreamBYOBRequest
+  view aec get=function -> globalThis.ReadableStreamBYOBRequest.prototype.view[get] set=undefined undefined
+  respond wec function -> globalThis.ReadableStreamBYOBRequest.prototype.respond
+  respondWithNewView wec function -> globalThis.ReadableStreamBYOBRequest.prototype.respondWithNewView
+  [Symbol(Symbol.toStringTag)] --c string ReadableStreamBYOBRequest
+== globalThis.WritableStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.WritableStream
+  locked aec get=function -> globalThis.WritableStream.prototype.locked[get] set=undefined undefined
+  abort wec function -> globalThis.WritableStream.prototype.abort
+  close wec function -> globalThis.WritableStream.prototype.close
+  getWriter wec function -> globalThis.WritableStream.prototype.getWriter
+  [Symbol(Symbol.toStringTag)] --c string WritableStream
+== globalThis.WritableStreamDefaultWriter.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.WritableStreamDefaultWriter
+  closed aec get=function -> globalThis.WritableStreamDefaultWriter.prototype.closed[get] set=undefined undefined
+  desiredSize aec get=function -> globalThis.WritableStreamDefaultWriter.prototype.desiredSize[get] set=undefined undefined
+  ready aec get=function -> globalThis.WritableStreamDefaultWriter.prototype.ready[get] set=undefined undefined
+  abort wec function -> globalThis.WritableStreamDefaultWriter.prototype.abort
+  close wec function -> globalThis.WritableStreamDefaultWriter.prototype.close
+  releaseLock wec function -> globalThis.WritableStreamDefaultWriter.prototype.releaseLock
+  write wec function -> globalThis.WritableStreamDefaultWriter.prototype.write
+  [Symbol(Symbol.toStringTag)] --c string WritableStreamDefaultWriter
+== globalThis.WritableStreamDefaultController.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.WritableStreamDefaultController
+  signal aec get=function -> globalThis.WritableStreamDefaultController.prototype.signal[get] set=undefined undefined
+  error wec function -> globalThis.WritableStreamDefaultController.prototype.error
+  [Symbol(Symbol.toStringTag)] --c string WritableStreamDefaultController
+== globalThis.TransformStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TransformStream
+  readable aec get=function -> globalThis.TransformStream.prototype.readable[get] set=undefined undefined
+  writable aec get=function -> globalThis.TransformStream.prototype.writable[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string TransformStream
+== globalThis.TransformStreamDefaultController.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TransformStreamDefaultController
+  desiredSize aec get=function -> globalThis.TransformStreamDefaultController.prototype.desiredSize[get] set=undefined undefined
+  enqueue wec function -> globalThis.TransformStreamDefaultController.prototype.enqueue
+  error wec function -> globalThis.TransformStreamDefaultController.prototype.error
+  terminate wec function -> globalThis.TransformStreamDefaultController.prototype.terminate
+  [Symbol(Symbol.toStringTag)] --c string TransformStreamDefaultController
+== globalThis.ByteLengthQueuingStrategy.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.ByteLengthQueuingStrategy
+  highWaterMark aec get=function -> globalThis.ByteLengthQueuingStrategy.prototype.highWaterMark[get] set=undefined undefined
+  size aec get=function -> globalThis.ByteLengthQueuingStrategy.prototype.size[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string ByteLengthQueuingStrategy
+== globalThis.CountQueuingStrategy.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.CountQueuingStrategy
+  highWaterMark aec get=function -> globalThis.CountQueuingStrategy.prototype.highWaterMark[get] set=undefined undefined
+  size aec get=function -> globalThis.CountQueuingStrategy.prototype.size[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string CountQueuingStrategy
+== globalThis.TextEncoderStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TextEncoderStream
+  encoding aec get=function -> globalThis.TextEncoderStream.prototype.encoding[get] set=undefined undefined
+  readable aec get=function -> globalThis.TextEncoderStream.prototype.readable[get] set=undefined undefined
+  writable aec get=function -> globalThis.TextEncoderStream.prototype.writable[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string TextEncoderStream
+== globalThis.TextDecoderStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.TextDecoderStream
+  encoding aec get=function -> globalThis.TextDecoderStream.prototype.encoding[get] set=undefined undefined
+  fatal aec get=function -> globalThis.TextDecoderStream.prototype.fatal[get] set=undefined undefined
+  ignoreBOM aec get=function -> globalThis.TextDecoderStream.prototype.ignoreBOM[get] set=undefined undefined
+  readable aec get=function -> globalThis.TextDecoderStream.prototype.readable[get] set=undefined undefined
+  writable aec get=function -> globalThis.TextDecoderStream.prototype.writable[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string TextDecoderStream
+== globalThis.CompressionStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.CompressionStream
+  readable aec get=function -> globalThis.CompressionStream.prototype.readable[get] set=undefined undefined
+  writable aec get=function -> globalThis.CompressionStream.prototype.writable[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string CompressionStream
+== globalThis.DecompressionStream.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.DecompressionStream
+  readable aec get=function -> globalThis.DecompressionStream.prototype.readable[get] set=undefined undefined
+  writable aec get=function -> globalThis.DecompressionStream.prototype.writable[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string DecompressionStream
 == globalThis.Error.prototype : object proto=object -> globalThis.[[Prototype]]
   toString w-c function -> globalThis.Error.prototype.toString
   stack a-c get=function -> globalThis.Error.prototype.stack[get] set=function -> globalThis.Error.prototype.stack[set]
@@ -1086,6 +1695,7 @@
 == globalThis.JSON.stringify : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 3
   name --c string stringify
+== globalThis.crypto.subtle : object proto=object -> globalThis.SubtleCrypto.prototype
 == globalThis.crypto.randomUUID : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string randomUUID
@@ -1095,18 +1705,109 @@
 == globalThis.crypto.hash : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string hash
+== globalThis.crypto.hmac : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string hmac
+== globalThis.crypto.pbkdf2 : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string pbkdf2
+== globalThis.crypto.sign : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string sign
+== globalThis.crypto.verify : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string verify
+== globalThis.crypto.timingSafeEqual : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string timingSafeEqual
+== globalThis.crypto.encrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string encrypt
+== globalThis.crypto.decrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string decrypt
+== globalThis.CryptoKey.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.CryptoKey
+  type aec get=function -> globalThis.CryptoKey.prototype.type[get] set=undefined undefined
+  extractable aec get=function -> globalThis.CryptoKey.prototype.extractable[get] set=undefined undefined
+  algorithm aec get=function -> globalThis.CryptoKey.prototype.algorithm[get] set=undefined undefined
+  usages aec get=function -> globalThis.CryptoKey.prototype.usages[get] set=undefined undefined
+  [Symbol(Symbol.toStringTag)] --c string CryptoKey
+== globalThis.SubtleCrypto.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.SubtleCrypto
+  digest wec function -> globalThis.SubtleCrypto.prototype.digest
+  generateKey wec function -> globalThis.SubtleCrypto.prototype.generateKey
+  importKey wec function -> globalThis.SubtleCrypto.prototype.importKey
+  exportKey wec function -> globalThis.SubtleCrypto.prototype.exportKey
+  sign wec function -> globalThis.SubtleCrypto.prototype.sign
+  verify wec function -> globalThis.SubtleCrypto.prototype.verify
+  encrypt wec function -> globalThis.SubtleCrypto.prototype.encrypt
+  decrypt wec function -> globalThis.SubtleCrypto.prototype.decrypt
+  deriveBits wec function -> globalThis.SubtleCrypto.prototype.deriveBits
+  deriveKey wec function -> globalThis.SubtleCrypto.prototype.deriveKey
+  wrapKey wec function -> globalThis.SubtleCrypto.prototype.wrapKey
+  unwrapKey wec function -> globalThis.SubtleCrypto.prototype.unwrapKey
+  [Symbol(Symbol.toStringTag)] --c string SubtleCrypto
 == globalThis.console.log : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string log
-== globalThis.console.error : function proto=function -> %TypedArray%.[[Prototype]]
-  length --c number 0
-  name --c string error
-== globalThis.console.warn : function proto=function -> %TypedArray%.[[Prototype]]
-  length --c number 0
-  name --c string warn
 == globalThis.console.info : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string info
+== globalThis.console.warn : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string warn
+== globalThis.console.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.console.debug : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string debug
+== globalThis.console.dir : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string dir
+== globalThis.console.dirxml : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string dirxml
+== globalThis.console.table : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string table
+== globalThis.console.trace : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string trace
+== globalThis.console.assert : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string assert
+== globalThis.console.count : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string count
+== globalThis.console.countReset : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string countReset
+== globalThis.console.group : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string group
+== globalThis.console.groupCollapsed : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string groupCollapsed
+== globalThis.console.groupEnd : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string groupEnd
+== globalThis.console.time : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string time
+== globalThis.console.timeEnd : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string timeEnd
+== globalThis.console.timeLog : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string timeLog
+== globalThis.console.clear : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string clear
+== globalThis.console.timeStamp : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string timeStamp
 == globalThis.Promise.prototype : object proto=object -> globalThis.[[Prototype]]
   then w-c function -> globalThis.Promise.prototype.then
   catch w-c function -> globalThis.Promise.prototype.catch
@@ -1489,6 +2190,42 @@
 == globalThis.Reflect.getOwnPropertyDescriptor : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string getOwnPropertyDescriptor
+== globalThis.Intl.getCanonicalLocales : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string getCanonicalLocales
+== globalThis.Intl.supportedValuesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedValuesOf
+== globalThis.Intl.Collator : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string Collator
+  prototype --- object -> globalThis.Intl.Collator.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.Collator.supportedLocalesOf
+== globalThis.Intl.DateTimeFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string DateTimeFormat
+  prototype --- object -> globalThis.Intl.DateTimeFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.DateTimeFormat.supportedLocalesOf
+== globalThis.Intl.ListFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string ListFormat
+  prototype --- object -> globalThis.Intl.ListFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.ListFormat.supportedLocalesOf
+== globalThis.Intl.NumberFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string NumberFormat
+  prototype --- object -> globalThis.Intl.NumberFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.NumberFormat.supportedLocalesOf
+== globalThis.Intl.PluralRules : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string PluralRules
+  prototype --- object -> globalThis.Intl.PluralRules.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.PluralRules.supportedLocalesOf
+== globalThis.Intl.RelativeTimeFormat : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string RelativeTimeFormat
+  prototype --- object -> globalThis.Intl.RelativeTimeFormat.prototype
+  supportedLocalesOf w-c function -> globalThis.Intl.RelativeTimeFormat.supportedLocalesOf
 == globalThis.Proxy.revocable : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string revocable
@@ -1899,6 +2636,627 @@
 == %TypedArray%.prototype.[Symbol(Symbol.toStringTag)][get] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string get [Symbol.toStringTag]
+== globalThis.TextEncoder.prototype.encoding[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get encoding
+== globalThis.TextEncoder.prototype.encode : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string encode
+== globalThis.TextEncoder.prototype.encodeInto : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string encodeInto
+== globalThis.TextDecoder.prototype.encoding[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get encoding
+== globalThis.TextDecoder.prototype.fatal[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get fatal
+== globalThis.TextDecoder.prototype.ignoreBOM[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get ignoreBOM
+== globalThis.TextDecoder.prototype.decode : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string decode
+== globalThis.URL.prototype.href[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get href
+== globalThis.URL.prototype.href[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set href
+== globalThis.URL.prototype.origin[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get origin
+== globalThis.URL.prototype.protocol[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get protocol
+== globalThis.URL.prototype.protocol[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set protocol
+== globalThis.URL.prototype.username[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get username
+== globalThis.URL.prototype.username[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set username
+== globalThis.URL.prototype.password[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get password
+== globalThis.URL.prototype.password[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set password
+== globalThis.URL.prototype.host[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get host
+== globalThis.URL.prototype.host[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set host
+== globalThis.URL.prototype.hostname[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get hostname
+== globalThis.URL.prototype.hostname[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set hostname
+== globalThis.URL.prototype.port[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get port
+== globalThis.URL.prototype.port[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set port
+== globalThis.URL.prototype.pathname[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get pathname
+== globalThis.URL.prototype.pathname[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set pathname
+== globalThis.URL.prototype.search[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get search
+== globalThis.URL.prototype.search[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set search
+== globalThis.URL.prototype.searchParams[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get searchParams
+== globalThis.URL.prototype.hash[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get hash
+== globalThis.URL.prototype.hash[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set hash
+== globalThis.URL.prototype.toString : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string toString
+== globalThis.URL.prototype.toJSON : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string toJSON
+== globalThis.URLSearchParams.prototype.size[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get size
+== globalThis.URLSearchParams.prototype.append : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string append
+== globalThis.URLSearchParams.prototype.delete : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string delete
+== globalThis.URLSearchParams.prototype.get : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string get
+== globalThis.URLSearchParams.prototype.getAll : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string getAll
+== globalThis.URLSearchParams.prototype.has : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string has
+== globalThis.URLSearchParams.prototype.set : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string set
+== globalThis.URLSearchParams.prototype.sort : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string sort
+== globalThis.URLSearchParams.prototype.forEach : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string forEach
+== globalThis.URLSearchParams.prototype.keys : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string keys
+== globalThis.URLSearchParams.prototype.values : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string values
+== globalThis.URLSearchParams.prototype.entries : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string entries
+== globalThis.URLSearchParams.prototype.toString : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string toString
+== globalThis.Blob.prototype.size[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get size
+== globalThis.Blob.prototype.type[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get type
+== globalThis.Blob.prototype.slice : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string slice
+== globalThis.Blob.prototype.text : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string text
+== globalThis.Blob.prototype.arrayBuffer : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string arrayBuffer
+== globalThis.Blob.prototype.bytes : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string bytes
+== globalThis.Blob.prototype.stream : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string stream
+== globalThis.File.prototype.name[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get name
+== globalThis.File.prototype.lastModified[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get lastModified
+== globalThis.FormData.prototype.append : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string append
+== globalThis.FormData.prototype.set : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string set
+== globalThis.FormData.prototype.delete : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string delete
+== globalThis.FormData.prototype.get : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string get
+== globalThis.FormData.prototype.getAll : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string getAll
+== globalThis.FormData.prototype.has : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string has
+== globalThis.FormData.prototype.forEach : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string forEach
+== globalThis.FormData.prototype.keys : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string keys
+== globalThis.FormData.prototype.values : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string values
+== globalThis.FormData.prototype.entries : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string entries
+== globalThis.Headers.prototype.append : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string append
+== globalThis.Headers.prototype.delete : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string delete
+== globalThis.Headers.prototype.get : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string get
+== globalThis.Headers.prototype.getSetCookie : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string getSetCookie
+== globalThis.Headers.prototype.has : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string has
+== globalThis.Headers.prototype.set : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string set
+== globalThis.Headers.prototype.forEach : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string forEach
+== globalThis.Headers.prototype.keys : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string keys
+== globalThis.Headers.prototype.values : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string values
+== globalThis.Headers.prototype.entries : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string entries
+== globalThis.Request.prototype.url[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get url
+== globalThis.Request.prototype.method[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get method
+== globalThis.Request.prototype.headers[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get headers
+== globalThis.Request.prototype.redirect[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get redirect
+== globalThis.Request.prototype.duplex[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get duplex
+== globalThis.Request.prototype.signal[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get signal
+== globalThis.Request.prototype.cache[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get cache
+== globalThis.Request.prototype.credentials[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get credentials
+== globalThis.Request.prototype.destination[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get destination
+== globalThis.Request.prototype.integrity[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get integrity
+== globalThis.Request.prototype.keepalive[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get keepalive
+== globalThis.Request.prototype.mode[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get mode
+== globalThis.Request.prototype.referrer[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get referrer
+== globalThis.Request.prototype.referrerPolicy[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get referrerPolicy
+== globalThis.Request.prototype.clone : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string clone
+== globalThis.Request.prototype.body[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get body
+== globalThis.Request.prototype.bodyUsed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get bodyUsed
+== globalThis.Request.prototype.text : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string text
+== globalThis.Request.prototype.json : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string json
+== globalThis.Request.prototype.arrayBuffer : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string arrayBuffer
+== globalThis.Request.prototype.bytes : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string bytes
+== globalThis.Request.prototype.blob : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string blob
+== globalThis.Request.prototype.formData : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string formData
+== globalThis.Response.prototype.type[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get type
+== globalThis.Response.prototype.url[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get url
+== globalThis.Response.prototype.redirected[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get redirected
+== globalThis.Response.prototype.status[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get status
+== globalThis.Response.prototype.ok[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get ok
+== globalThis.Response.prototype.statusText[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get statusText
+== globalThis.Response.prototype.headers[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get headers
+== globalThis.Response.prototype.clone : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string clone
+== globalThis.Response.prototype.body[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get body
+== globalThis.Response.prototype.bodyUsed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get bodyUsed
+== globalThis.Response.prototype.text : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string text
+== globalThis.Response.prototype.json : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string json
+== globalThis.Response.prototype.arrayBuffer : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string arrayBuffer
+== globalThis.Response.prototype.bytes : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string bytes
+== globalThis.Response.prototype.blob : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string blob
+== globalThis.Response.prototype.formData : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string formData
+== globalThis.EventTarget.prototype.addEventListener : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string addEventListener
+== globalThis.EventTarget.prototype.removeEventListener : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string removeEventListener
+== globalThis.EventTarget.prototype.dispatchEvent : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string dispatchEvent
+== globalThis.Event.prototype.type[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get type
+== globalThis.Event.prototype.target[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get target
+== globalThis.Event.prototype.currentTarget[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get currentTarget
+== globalThis.Event.prototype.eventPhase[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get eventPhase
+== globalThis.Event.prototype.bubbles[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get bubbles
+== globalThis.Event.prototype.cancelable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get cancelable
+== globalThis.Event.prototype.composed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get composed
+== globalThis.Event.prototype.defaultPrevented[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get defaultPrevented
+== globalThis.Event.prototype.timeStamp[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get timeStamp
+== globalThis.Event.prototype.isTrusted[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get isTrusted
+== globalThis.Event.prototype.srcElement[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get srcElement
+== globalThis.Event.prototype.cancelBubble[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get cancelBubble
+== globalThis.Event.prototype.cancelBubble[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set cancelBubble
+== globalThis.Event.prototype.returnValue[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get returnValue
+== globalThis.Event.prototype.returnValue[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set returnValue
+== globalThis.Event.prototype.preventDefault : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string preventDefault
+== globalThis.Event.prototype.stopPropagation : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string stopPropagation
+== globalThis.Event.prototype.stopImmediatePropagation : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string stopImmediatePropagation
+== globalThis.Event.prototype.composedPath : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string composedPath
+== globalThis.CustomEvent.prototype.detail[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get detail
+== globalThis.AbortController.prototype.signal[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get signal
+== globalThis.AbortController.prototype.abort : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string abort
+== globalThis.AbortSignal.prototype.aborted[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get aborted
+== globalThis.AbortSignal.prototype.reason[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get reason
+== globalThis.AbortSignal.prototype.onabort[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get onabort
+== globalThis.AbortSignal.prototype.onabort[set] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string set onabort
+== globalThis.AbortSignal.prototype.throwIfAborted : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string throwIfAborted
+== globalThis.DOMException.prototype.name[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get name
+== globalThis.DOMException.prototype.message[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get message
+== globalThis.DOMException.prototype.code[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get code
+== globalThis.ReadableStream.prototype.locked[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get locked
+== globalThis.ReadableStream.prototype.cancel : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string cancel
+== globalThis.ReadableStream.prototype.getReader : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string getReader
+== globalThis.ReadableStream.prototype.pipeThrough : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string pipeThrough
+== globalThis.ReadableStream.prototype.pipeTo : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string pipeTo
+== globalThis.ReadableStream.prototype.tee : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string tee
+== globalThis.ReadableStream.prototype.values : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string values
+== globalThis.ReadableStreamDefaultReader.prototype.closed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get closed
+== globalThis.ReadableStreamDefaultReader.prototype.cancel : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string cancel
+== globalThis.ReadableStreamDefaultReader.prototype.read : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string read
+== globalThis.ReadableStreamDefaultReader.prototype.releaseLock : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string releaseLock
+== globalThis.ReadableStreamBYOBReader.prototype.closed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get closed
+== globalThis.ReadableStreamBYOBReader.prototype.cancel : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string cancel
+== globalThis.ReadableStreamBYOBReader.prototype.read : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string read
+== globalThis.ReadableStreamBYOBReader.prototype.releaseLock : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string releaseLock
+== globalThis.ReadableStreamDefaultController.prototype.desiredSize[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get desiredSize
+== globalThis.ReadableStreamDefaultController.prototype.close : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string close
+== globalThis.ReadableStreamDefaultController.prototype.enqueue : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string enqueue
+== globalThis.ReadableStreamDefaultController.prototype.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.ReadableByteStreamController.prototype.byobRequest[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get byobRequest
+== globalThis.ReadableByteStreamController.prototype.desiredSize[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get desiredSize
+== globalThis.ReadableByteStreamController.prototype.close : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string close
+== globalThis.ReadableByteStreamController.prototype.enqueue : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string enqueue
+== globalThis.ReadableByteStreamController.prototype.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.ReadableStreamBYOBRequest.prototype.view[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get view
+== globalThis.ReadableStreamBYOBRequest.prototype.respond : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string respond
+== globalThis.ReadableStreamBYOBRequest.prototype.respondWithNewView : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string respondWithNewView
+== globalThis.WritableStream.prototype.locked[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get locked
+== globalThis.WritableStream.prototype.abort : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string abort
+== globalThis.WritableStream.prototype.close : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string close
+== globalThis.WritableStream.prototype.getWriter : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string getWriter
+== globalThis.WritableStreamDefaultWriter.prototype.closed[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get closed
+== globalThis.WritableStreamDefaultWriter.prototype.desiredSize[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get desiredSize
+== globalThis.WritableStreamDefaultWriter.prototype.ready[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get ready
+== globalThis.WritableStreamDefaultWriter.prototype.abort : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string abort
+== globalThis.WritableStreamDefaultWriter.prototype.close : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string close
+== globalThis.WritableStreamDefaultWriter.prototype.releaseLock : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string releaseLock
+== globalThis.WritableStreamDefaultWriter.prototype.write : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string write
+== globalThis.WritableStreamDefaultController.prototype.signal[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get signal
+== globalThis.WritableStreamDefaultController.prototype.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.TransformStream.prototype.readable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get readable
+== globalThis.TransformStream.prototype.writable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get writable
+== globalThis.TransformStreamDefaultController.prototype.desiredSize[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get desiredSize
+== globalThis.TransformStreamDefaultController.prototype.enqueue : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string enqueue
+== globalThis.TransformStreamDefaultController.prototype.error : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string error
+== globalThis.TransformStreamDefaultController.prototype.terminate : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string terminate
+== globalThis.ByteLengthQueuingStrategy.prototype.highWaterMark[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get highWaterMark
+== globalThis.ByteLengthQueuingStrategy.prototype.size[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get size
+== globalThis.CountQueuingStrategy.prototype.highWaterMark[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get highWaterMark
+== globalThis.CountQueuingStrategy.prototype.size[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get size
+== globalThis.TextEncoderStream.prototype.encoding[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get encoding
+== globalThis.TextEncoderStream.prototype.readable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get readable
+== globalThis.TextEncoderStream.prototype.writable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get writable
+== globalThis.TextDecoderStream.prototype.encoding[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get encoding
+== globalThis.TextDecoderStream.prototype.fatal[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get fatal
+== globalThis.TextDecoderStream.prototype.ignoreBOM[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get ignoreBOM
+== globalThis.TextDecoderStream.prototype.readable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get readable
+== globalThis.TextDecoderStream.prototype.writable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get writable
+== globalThis.CompressionStream.prototype.readable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get readable
+== globalThis.CompressionStream.prototype.writable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get writable
+== globalThis.DecompressionStream.prototype.readable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get readable
+== globalThis.DecompressionStream.prototype.writable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get writable
 == globalThis.Error.prototype.toString : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string toString
@@ -2174,6 +3532,54 @@
 == globalThis.Boolean.prototype.valueOf : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string valueOf
+== globalThis.CryptoKey.prototype.type[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get type
+== globalThis.CryptoKey.prototype.extractable[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get extractable
+== globalThis.CryptoKey.prototype.algorithm[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get algorithm
+== globalThis.CryptoKey.prototype.usages[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get usages
+== globalThis.SubtleCrypto.prototype.digest : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string digest
+== globalThis.SubtleCrypto.prototype.generateKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string generateKey
+== globalThis.SubtleCrypto.prototype.importKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string importKey
+== globalThis.SubtleCrypto.prototype.exportKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string exportKey
+== globalThis.SubtleCrypto.prototype.sign : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string sign
+== globalThis.SubtleCrypto.prototype.verify : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string verify
+== globalThis.SubtleCrypto.prototype.encrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string encrypt
+== globalThis.SubtleCrypto.prototype.decrypt : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 3
+  name --c string decrypt
+== globalThis.SubtleCrypto.prototype.deriveBits : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string deriveBits
+== globalThis.SubtleCrypto.prototype.deriveKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 5
+  name --c string deriveKey
+== globalThis.SubtleCrypto.prototype.wrapKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 4
+  name --c string wrapKey
+== globalThis.SubtleCrypto.prototype.unwrapKey : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 7
+  name --c string unwrapKey
 == globalThis.Promise.prototype.then : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string then
@@ -2952,6 +4358,63 @@
 == globalThis.AsyncDisposableStack.prototype.disposed[get] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string get disposed
+== globalThis.Intl.Collator.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.Collator
+  compare a-c get=function -> globalThis.Intl.Collator.prototype.compare[get] set=undefined undefined
+  resolvedOptions w-c function -> globalThis.Intl.Collator.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.Collator
+== globalThis.Intl.Collator.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.DateTimeFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.DateTimeFormat
+  format a-c get=function -> globalThis.Intl.DateTimeFormat.prototype.format[get] set=undefined undefined
+  formatToParts w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatToParts
+  formatRange w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatRange
+  formatRangeToParts w-c function -> globalThis.Intl.DateTimeFormat.prototype.formatRangeToParts
+  resolvedOptions w-c function -> globalThis.Intl.DateTimeFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.DateTimeFormat
+== globalThis.Intl.DateTimeFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.ListFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.ListFormat
+  format w-c function -> globalThis.Intl.ListFormat.prototype.format
+  formatToParts w-c function -> globalThis.Intl.ListFormat.prototype.formatToParts
+  resolvedOptions w-c function -> globalThis.Intl.ListFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.ListFormat
+== globalThis.Intl.ListFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.NumberFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.NumberFormat
+  format a-c get=function -> globalThis.Intl.NumberFormat.prototype.format[get] set=undefined undefined
+  formatToParts w-c function -> globalThis.Intl.NumberFormat.prototype.formatToParts
+  formatRange w-c function -> globalThis.Intl.NumberFormat.prototype.formatRange
+  formatRangeToParts w-c function -> globalThis.Intl.NumberFormat.prototype.formatRangeToParts
+  resolvedOptions w-c function -> globalThis.Intl.NumberFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.NumberFormat
+== globalThis.Intl.NumberFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.PluralRules.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.PluralRules
+  select w-c function -> globalThis.Intl.PluralRules.prototype.select
+  selectRange w-c function -> globalThis.Intl.PluralRules.prototype.selectRange
+  resolvedOptions w-c function -> globalThis.Intl.PluralRules.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.PluralRules
+== globalThis.Intl.PluralRules.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
+== globalThis.Intl.RelativeTimeFormat.prototype : object proto=object -> globalThis.[[Prototype]]
+  constructor w-c function -> globalThis.Intl.RelativeTimeFormat
+  format w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.format
+  formatToParts w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.formatToParts
+  resolvedOptions w-c function -> globalThis.Intl.RelativeTimeFormat.prototype.resolvedOptions
+  [Symbol(Symbol.toStringTag)] --c string Intl.RelativeTimeFormat
+== globalThis.Intl.RelativeTimeFormat.supportedLocalesOf : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string supportedLocalesOf
 == globalThis.ArrayBuffer.prototype.slice : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 2
   name --c string slice
@@ -3909,3 +5372,66 @@
 == globalThis.Temporal.ZonedDateTime.prototype.hoursInDay[get] : function proto=function -> %TypedArray%.[[Prototype]]
   length --c number 0
   name --c string get hoursInDay
+== globalThis.Intl.Collator.prototype.compare[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get compare
+== globalThis.Intl.Collator.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.DateTimeFormat.prototype.format[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get format
+== globalThis.Intl.DateTimeFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.DateTimeFormat.prototype.formatRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRange
+== globalThis.Intl.DateTimeFormat.prototype.formatRangeToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRangeToParts
+== globalThis.Intl.DateTimeFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.ListFormat.prototype.format : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string format
+== globalThis.Intl.ListFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.ListFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.NumberFormat.prototype.format[get] : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string get format
+== globalThis.Intl.NumberFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string formatToParts
+== globalThis.Intl.NumberFormat.prototype.formatRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRange
+== globalThis.Intl.NumberFormat.prototype.formatRangeToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatRangeToParts
+== globalThis.Intl.NumberFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.PluralRules.prototype.select : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 1
+  name --c string select
+== globalThis.Intl.PluralRules.prototype.selectRange : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string selectRange
+== globalThis.Intl.PluralRules.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions
+== globalThis.Intl.RelativeTimeFormat.prototype.format : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string format
+== globalThis.Intl.RelativeTimeFormat.prototype.formatToParts : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 2
+  name --c string formatToParts
+== globalThis.Intl.RelativeTimeFormat.prototype.resolvedOptions : function proto=function -> %TypedArray%.[[Prototype]]
+  length --c number 0
+  name --c string resolvedOptions

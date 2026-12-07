@@ -2,7 +2,7 @@ package org.ccg.mpp.simplejs.internal;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
@@ -10,6 +10,8 @@ import org.ccg.mpp.simplejs.debug.DebugTarget;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.host.CancellationToken;
 import org.ccg.mpp.simplejs.host.HostBindings;
+import org.ccg.mpp.simplejs.host.RunResources;
+import org.ccg.mpp.simplejs.host.ScriptRunMetrics;
 import org.ccg.mpp.simplejs.host.SimpleHostBindings;
 import org.ccg.mpp.simplejs.internal.debug.Stepper;
 import org.ccg.mpp.simplejs.internal.interpreter.BindingEvaluator;
@@ -20,7 +22,6 @@ import org.ccg.mpp.simplejs.internal.interpreter.ExpressionEvaluator;
 import org.ccg.mpp.simplejs.internal.interpreter.FunctionInvoker;
 import org.ccg.mpp.simplejs.internal.interpreter.HasMemberEvaluator;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterOpsBridge;
-import org.ccg.mpp.simplejs.internal.interpreter.Iteration;
 import org.ccg.mpp.simplejs.internal.interpreter.MemberAccessEvaluator;
 import org.ccg.mpp.simplejs.internal.interpreter.MemberEvaluator;
 import org.ccg.mpp.simplejs.internal.interpreter.ModuleEvaluator;
@@ -32,14 +33,12 @@ import org.ccg.mpp.simplejs.internal.interpreter.StatementEvaluator;
 import org.ccg.mpp.simplejs.nodes.AssignmentExpression;
 import org.ccg.mpp.simplejs.nodes.BlockStatement;
 import org.ccg.mpp.simplejs.nodes.CallExpression;
-import org.ccg.mpp.simplejs.nodes.CatchClause;
 import org.ccg.mpp.simplejs.nodes.Expression;
 import org.ccg.mpp.simplejs.nodes.JsNode;
 import org.ccg.mpp.simplejs.nodes.MemberExpression;
 import org.ccg.mpp.simplejs.nodes.PrivateIdentifier;
 import org.ccg.mpp.simplejs.nodes.Program;
 import org.ccg.mpp.simplejs.nodes.Statement;
-import org.ccg.mpp.simplejs.nodes.VariableDeclaration;
 import org.ccg.mpp.simplejs.values.JsAsyncGenerator;
 import org.ccg.mpp.simplejs.values.JsClass;
 import org.ccg.mpp.simplejs.values.JsFunction;
@@ -51,50 +50,31 @@ public final class Interpreter {
     public static final JsValue SHORT_CIRCUIT = new JsValue() {
     };
 
-    public record ProgramOutcome(JsValue lastValue, boolean hasReturn, JsValue returnValue, JsValue exportDefault,
-            Map<String, JsValue> namedExports) {
-    }
-
     private static final long COROUTINE_BYTES = 2048L;
 
-    public final EventLoop eventLoop = new EventLoop();
-    public final List<Coroutine> coroutines = new ArrayList<>();
-    public final InterpreterOps ops = new InterpreterOpsBridge(this);
-    public final ProxyDispatch proxies = new ProxyDispatch(ops);
-    public final Intrinsics intrinsics = new Intrinsics(this::callValue, ops, eventLoop, this::driveAsyncGenerator,
+    private final EventLoop eventLoop = new EventLoop();
+    private final List<Coroutine> coroutines = new ArrayList<>();
+    private final InterpreterOps ops = new InterpreterOpsBridge(this);
+    private final ProxyDispatch proxies = new ProxyDispatch(ops);
+    private final Intrinsics intrinsics = new Intrinsics(this::callValue, ops, eventLoop, this::driveAsyncGenerator,
             this::captureStack);
-    public final MemberEvaluator members = new MemberEvaluator(this, eventLoop, proxies);
-    public final BindingEvaluator binding = new BindingEvaluator(this, members);
-    public final ClassEvaluator classes = new ClassEvaluator(this);
-    public final StatementEvaluator statements = new StatementEvaluator(this, members, proxies);
-    public final ExpressionEvaluator expressions = new ExpressionEvaluator(this, classes, proxies);
-    public final ModuleEvaluator modules;
+    private final MemberEvaluator members = new MemberEvaluator(this, eventLoop, proxies);
+    private final StatementEvaluator statements = new StatementEvaluator(this, members, proxies);
 
-    public final HostBindings host;
-    public final ModuleRegistry moduleRegistry = new ModuleRegistry();
-    public final int maxDepth;
-    public final int maxModuleDepth;
-    public long instructionsRemaining;
-    public long instructionsUsed;
-    public long peakBytesUsed;
-    public long bytesRemaining;
-    public final long memoryBudget;
-    public long deadlineNanos;
-    public final CancellationToken cancellation;
-    public final DebugTarget debugTarget;
-    public Stepper stepper;
-    public int depth;
-    public int nativeDepth;
-    public int moduleDepth;
-    public final CallStack callStack = new CallStack();
-    public Environment globalEnv;
-    public ModuleBodyWrapper moduleBodyWrapper;
-    public JsGlobalObject globalObjectValue;
+    private final HostBindings host;
+    private final ModuleRegistry moduleRegistry = new ModuleRegistry();
+    private final DebugTarget debugTarget;
+    private Stepper stepper;
+    private final CallStack callStack = new CallStack();
+    private final RunResources runResources = new RunResources();
+    private Environment globalEnv;
+    private ModuleBodyWrapper moduleBodyWrapper;
+    private JsGlobalObject globalObjectValue;
 
-    public final HasMemberEvaluator hasMembers = new HasMemberEvaluator(this);
-    public final PrivateMemberEvaluator privateMembers = new PrivateMemberEvaluator(this);
-    public final ConstructEvaluator constructs = new ConstructEvaluator(this);
-    public final FunctionInvoker functions = new FunctionInvoker(this);
+    private final HasMemberEvaluator hasMembers = new HasMemberEvaluator(this);
+    private final PrivateMemberEvaluator privateMembers = new PrivateMemberEvaluator(this);
+    private final ConstructEvaluator constructs = new ConstructEvaluator(this);
+    private final FunctionInvoker functions = new FunctionInvoker(this);
 
     public JsValue callFunction(JsFunction function, JsValue thisArg, List<JsValue> args) {
         return functions.callFunction(function, thisArg, args);
@@ -137,8 +117,8 @@ public final class Interpreter {
         return hasMembers.hasMember(container, keyValue);
     }
 
-    public final ModuleLifecycle moduleLifecycle = new ModuleLifecycle(this);
-    public final MemberAccessEvaluator memberAccess = new MemberAccessEvaluator(this);
+    private final ModuleLifecycle moduleLifecycle = new ModuleLifecycle(this);
+    private final MemberAccessEvaluator memberAccess = new MemberAccessEvaluator(this);
 
     public JsValue getStaticMember(JsClass cls, String key) {
         return memberAccess.getStaticMember(cls, key);
@@ -176,31 +156,29 @@ public final class Interpreter {
         return moduleLifecycle.evaluateTopLevelModule(program);
     }
 
-    final MemberIo memberIo = new MemberIo(this);
+    private final MemberIo memberIo = new MemberIo(this);
 
-    final FunctionFactory functionFactory = new FunctionFactory(this);
+    private final FunctionFactory functionFactory = new FunctionFactory(this);
 
-    final EvalDispatch dispatch = new EvalDispatch(this);
+    private final EvalDispatch dispatch = new EvalDispatch(this);
 
-    private final RunLifecycle lifecycle = new RunLifecycle(this);
+    private final RunLifecycle lifecycle;
+    private final CallDepth callDepth;
+    private final InterpreterEvaluators evaluators;
 
     private Interpreter(HostBindings host) {
         this.host = host;
-        this.modules = new ModuleEvaluator(this, classes, host, eventLoop);
         eventLoop.wireInterpreter(ops, intrinsics);
         final var limits = host.limits();
-        this.maxDepth = limits.maxDepth();
-        this.maxModuleDepth = limits.maxModuleDepth();
-        this.instructionsRemaining = limits.instructionBudget();
-        this.bytesRemaining = limits.memoryBudget();
-        this.memoryBudget = limits.memoryBudget();
-        this.deadlineNanos = limits.wallClockMillis() > 0
-                ? System.nanoTime() + limits.wallClockMillis() * 1_000_000L
-                : -1;
-        this.cancellation = host.cancellation();
-        eventLoop.wireCancellation(cancellation);
+        this.callDepth = new CallDepth(limits.maxDepth(), limits.maxModuleDepth());
+        this.lifecycle = new RunLifecycle(this, limits, host.cancellation());
+        eventLoop.wireCancellation(host.cancellation());
         this.debugTarget = host.debugTarget();
         this.stepper = Stepper.attach(this, debugTarget);
+        final var classes = new ClassEvaluator(this);
+        this.evaluators = new InterpreterEvaluators(members, new BindingEvaluator(this, members), classes, statements,
+                new ExpressionEvaluator(this, classes, proxies), new ModuleEvaluator(this, classes, host, eventLoop),
+                hasMembers, privateMembers, constructs, functions, memberAccess);
     }
 
     public Environment activationFor(JsFunction function) {
@@ -212,9 +190,7 @@ public final class Interpreter {
     }
 
     public void extendDeadline(long nanos) {
-        if (deadlineNanos >= 0) {
-            deadlineNanos += nanos;
-        }
+        lifecycle.extendDeadline(nanos);
     }
 
     public static JsValue run(Program program) {
@@ -234,54 +210,10 @@ public final class Interpreter {
     }
 
     public static <T> T run(Program program, HostBindings host, ModuleBodyWrapper around, ResultFinisher<T> finisher,
-            RunMetrics metrics) {
+            Consumer<ScriptRunMetrics> metrics) {
         final var interpreter = new Interpreter(host);
         interpreter.moduleBodyWrapper = around;
         return interpreter.runModule(program, finisher, metrics);
-    }
-
-    @FunctionalInterface
-    public interface ResultFinisher<T> {
-        T finish(ProgramOutcome outcome, InterpreterOps ops);
-    }
-
-    public static final class RunMetrics {
-        private long instructions;
-        private long instructionBudget = -1;
-        private long peakMemoryBytes;
-        private long memoryBudget = -1;
-
-        void fill(Interpreter interpreter) {
-            instructions = interpreter.instructionsUsed;
-            instructionBudget = interpreter.host.limits().instructionBudget();
-            peakMemoryBytes = interpreter.peakBytesUsed;
-            memoryBudget = interpreter.memoryBudget;
-        }
-
-        public long instructions() {
-            return instructions;
-        }
-
-        public long instructionBudget() {
-            return instructionBudget;
-        }
-
-        public long peakMemoryBytes() {
-            return peakMemoryBytes;
-        }
-
-        public long memoryBudget() {
-            return memoryBudget;
-        }
-    }
-
-    public static ProgramOutcome run(Program program, HostBindings host, ModuleBodyWrapper around) {
-        return run(program, host, around, (outcome, ignored) -> outcome);
-    }
-
-    @FunctionalInterface
-    public interface ModuleBodyWrapper {
-        void around(Runnable body);
     }
 
     public static ProgramOutcome run(String source, HostBindings host) {
@@ -292,7 +224,7 @@ public final class Interpreter {
         return runModule(program, finisher, null);
     }
 
-    <T> T runModule(Program program, ResultFinisher<T> finisher, RunMetrics metrics) {
+    <T> T runModule(Program program, ResultFinisher<T> finisher, Consumer<ScriptRunMetrics> metrics) {
         try {
             final var outcome = moduleLifecycle.evaluateTopLevelModule(program);
             final var finished = finisher.finish(outcome, ops);
@@ -303,9 +235,10 @@ public final class Interpreter {
             throw callStack.stamp(error);
         } finally {
             if (metrics != null) {
-                metrics.fill(this);
+                metrics.accept(new ScriptRunMetrics(lifecycle.getInstructionsUsed(), host.limits().instructionBudget(),
+                        lifecycle.getPeakBytesUsed(), lifecycle.getMemoryBudget(), 0L, 0L));
             }
-            lifecycle.cancelPendingCoroutines();
+            endRun();
         }
     }
 
@@ -327,61 +260,19 @@ public final class Interpreter {
             return new Session(interpreter, interpreter.evaluateStamped(program));
         } catch (RuntimeException | Error failure) {
             interpreter.reportUnhandledRejections();
-            interpreter.cancelPendingCoroutines();
+            interpreter.endRun();
             throw failure;
         }
-    }
-
-    public Completion evalVariableDeclaration(VariableDeclaration declaration, Environment env) {
-        return binding.evalVariableDeclaration(declaration, env);
-    }
-
-    public void bindForTarget(JsNode left, JsValue value, Environment env) {
-        binding.bindForTarget(left, value, env);
-    }
-
-    public Completion evalCatch(CatchClause handler, JsValue error, Environment env) {
-        return binding.evalCatch(handler, error, env);
     }
 
     public Completion evalBlock(BlockStatement block, Environment env) {
         return statements.evalBlock(block, env);
     }
 
-    public InterpreterOps ops() {
-        return ops;
-    }
-
-    public Intrinsics intrinsics() {
-        return intrinsics;
-    }
-
-    public EventLoop eventLoop() {
-        return eventLoop;
-    }
-
-    public MemberEvaluator members() {
-        return members;
-    }
-
     private JsValue driveAsyncGenerator(JsAsyncGenerator generator, MemberEvaluator.AsyncStep step, JsValue argument) {
         return members.driveAsyncGenerator(generator, step, argument);
     }
 
-    public void destructureAssignment(JsNode target, JsValue value, Environment env) {
-        binding.destructureAssignment(target, value, env);
-    }
-
-    public List<JsValue> iterableToList(JsValue iterable) {
-        final var result = new ArrayList<JsValue>();
-        final var iteration = new Iteration(this, iterable);
-        var element = iteration.next();
-        while (element != null) {
-            result.add(element);
-            element = iteration.next();
-        }
-        return result;
-    }
     public JsValue eval(Expression expression, Environment env) {
         return dispatch.eval(expression, env);
     }
@@ -481,11 +372,123 @@ public final class Interpreter {
         coroutines.add(coroutine);
     }
 
-    public void cancelPendingCoroutines() {
-        lifecycle.cancelPendingCoroutines();
+    public void endRun() {
+        try {
+            lifecycle.cancelPendingCoroutines();
+        } finally {
+            runResources.closeAll();
+        }
     }
 
     public JsValue evalProgram(Program program) {
         return lifecycle.evalProgram(program);
+    }
+
+    public InterpreterEvaluators getEvaluators() {
+        return evaluators;
+    }
+
+    public CallDepth getCallDepth() {
+        return callDepth;
+    }
+
+    public CallStack getCallStack() {
+        return callStack;
+    }
+
+    public CancellationToken getCancellation() {
+        return lifecycle.getCancellation();
+    }
+
+    public List<Coroutine> getCoroutines() {
+        return coroutines;
+    }
+
+    public long getDeadlineNanos() {
+        return lifecycle.getDeadlineNanos();
+    }
+
+    DebugTarget getDebugTarget() {
+        return debugTarget;
+    }
+
+    public EventLoop getEventLoop() {
+        return eventLoop;
+    }
+
+    FunctionFactory getFunctionFactory() {
+        return functionFactory;
+    }
+
+    public Environment getGlobalEnv() {
+        return globalEnv;
+    }
+
+    public void setGlobalEnv(Environment globalEnv) {
+        this.globalEnv = globalEnv;
+    }
+
+    public JsGlobalObject getGlobalObjectValue() {
+        return globalObjectValue;
+    }
+
+    public void setGlobalObjectValue(JsGlobalObject globalObjectValue) {
+        this.globalObjectValue = globalObjectValue;
+    }
+
+    public HostBindings getHost() {
+        return host;
+    }
+
+    public long getInstructionsRemaining() {
+        return lifecycle.getInstructionsRemaining();
+    }
+
+    public void setInstructionsRemaining(long instructionsRemaining) {
+        lifecycle.setInstructionsRemaining(instructionsRemaining);
+    }
+
+    public long getInstructionsUsed() {
+        return lifecycle.getInstructionsUsed();
+    }
+
+    public void setInstructionsUsed(long instructionsUsed) {
+        lifecycle.setInstructionsUsed(instructionsUsed);
+    }
+
+    public Intrinsics getIntrinsics() {
+        return intrinsics;
+    }
+
+    MemberIo getMemberIo() {
+        return memberIo;
+    }
+
+    public ModuleBodyWrapper getModuleBodyWrapper() {
+        return moduleBodyWrapper;
+    }
+
+    public ModuleRegistry getModuleRegistry() {
+        return moduleRegistry;
+    }
+
+    public InterpreterOps getOps() {
+        return ops;
+    }
+
+    public ProxyDispatch getProxies() {
+        return proxies;
+    }
+
+    public RunResources getRunResources() {
+        return runResources;
+    }
+
+    public Stepper getStepper() {
+        return stepper;
+    }
+
+    public void setStepper(Stepper stepper) {
+        this.stepper = stepper;
     }
 }

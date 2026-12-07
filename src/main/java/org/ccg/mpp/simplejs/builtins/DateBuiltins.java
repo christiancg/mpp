@@ -21,10 +21,10 @@ import static org.ccg.mpp.simplejs.builtins.date.DateArithmetic.weekDay;
 import static org.ccg.mpp.simplejs.builtins.date.DateArithmetic.yearFromTime;
 import static org.ccg.mpp.simplejs.internal.temporal.TimeUnits.MS_PER_MINUTE;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+import org.ccg.mpp.simplejs.builtins.intl.DateTimeFormatState;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -402,14 +402,13 @@ public final class DateBuiltins {
         if (!receiver.isValid()) {
             return INVALID;
         }
-        final var style = java.time.format.FormatStyle.MEDIUM;
-        final var formatter = switch (name) {
-            case "toLocaleDateString" -> java.time.format.DateTimeFormatter.ofLocalizedDate(style);
-            case "toLocaleTimeString" -> java.time.format.DateTimeFormatter.ofLocalizedTime(style);
-            default -> java.time.format.DateTimeFormatter.ofLocalizedDateTime(style);
+        final var kind = switch (name) {
+            case "toLocaleDateString" -> "date";
+            case "toLocaleTimeString" -> "time";
+            default -> null;
         };
-        final var zoned = Instant.ofEpochMilli((long) receiver.getTime()).atZone(InterpreterOps.timeZone(ops));
-        return zoned.format(formatter.withLocale(LocaleResolver.resolve(args, 0, ops)));
+        return DateTimeFormatState.toLocaleString(receiver.getTime(), kind == null ? "any" : kind,
+                kind == null ? "all" : kind, BuiltinArgs.arg(args, 0), BuiltinArgs.arg(args, 1), ops);
     }
 
     private static JsValue toJSON(JsValue receiver, InterpreterOps ops) {

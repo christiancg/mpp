@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.nodes.ArrowFunctionExpression;
 import org.ccg.mpp.simplejs.nodes.CallExpression;
 import org.ccg.mpp.simplejs.nodes.FunctionExpression;
@@ -48,10 +49,12 @@ final class FunctionFactory {
         final var function = new JsFunction(name, params, body, arrow, expressionBody, async, generator, closure);
         function.setSourceText(sourceText);
         function.setShape(shapeOf(params, sourceText));
-        function.setModuleName(interpreter.callStack.currentModule());
+        function.setModuleName(interpreter.getCallStack().currentModule());
         if (generator) {
             function.getPrototype()
-                    .setProto(async ? interpreter.intrinsics.asyncIteratorProto : interpreter.intrinsics.iteratorProto);
+                    .setProto(async
+                            ? interpreter.getIntrinsics().proto(Proto.ASYNC_ITERATOR)
+                            : interpreter.getIntrinsics().proto(Proto.ITERATOR));
         }
         return function;
     }
@@ -69,15 +72,15 @@ final class FunctionFactory {
     JsValue evalCall(CallExpression call, Environment env) {
         final var callee = call.getCallee();
         if (callee instanceof SuperExpression) {
-            return interpreter.classes.evalSuperCall(call, env);
+            return interpreter.getEvaluators().classes().evalSuperCall(call, env);
         }
         var thisArg = (JsValue) JsUndefined.getInstance();
         final JsValue function;
         if (callee instanceof MemberExpression member) {
             if (member.getObject() instanceof SuperExpression) {
-                return interpreter.classes.evalSuperMemberCall(member, call, env);
+                return interpreter.getEvaluators().classes().evalSuperMemberCall(member, call, env);
             }
-            final var object = interpreter.memberAccess.evalChainObject(member.getObject(), env);
+            final var object = interpreter.getEvaluators().memberAccess().evalChainObject(member.getObject(), env);
             if (object == Interpreter.SHORT_CIRCUIT) {
                 return Interpreter.SHORT_CIRCUIT;
             }
@@ -86,13 +89,13 @@ final class FunctionFactory {
             }
             thisArg = object;
             if (member.getProperty() instanceof PrivateIdentifier priv) {
-                function = interpreter.privateMembers.getPrivateMember(object, priv.getName(), env);
+                function = interpreter.getEvaluators().privateMembers().getPrivateMember(object, priv.getName(), env);
             } else {
-                function = interpreter.memberIo.getMemberByKey(object,
-                        interpreter.memberAccess.memberKeyValue(member, env));
+                function = interpreter.getMemberIo().getMemberByKey(object,
+                        interpreter.getEvaluators().memberAccess().memberKeyValue(member, env));
             }
         } else {
-            final var callable = interpreter.memberAccess.evalChainObject(callee, env);
+            final var callable = interpreter.getEvaluators().memberAccess().evalChainObject(callee, env);
             if (callable == Interpreter.SHORT_CIRCUIT) {
                 return Interpreter.SHORT_CIRCUIT;
             }
@@ -101,7 +104,7 @@ final class FunctionFactory {
         if (call.isOptional() && isNullish(function)) {
             return Interpreter.SHORT_CIRCUIT;
         }
-        return interpreter.functions.callValue(function, thisArg,
-                interpreter.functions.evalArguments(call.getArguments(), env));
+        return interpreter.getEvaluators().functions().callValue(function, thisArg,
+                interpreter.getEvaluators().functions().evalArguments(call.getArguments(), env));
     }
 }

@@ -160,7 +160,7 @@ public class TypedArrayProgramTest {
 
     @Test
     public void test_json_stringify() {
-        assertEquals("[1,2,3]", str("JSON.stringify(new Uint8Array([1, 2, 3]))"));
+        assertEquals("{\"0\":1,\"1\":2,\"2\":3}", str("JSON.stringify(new Uint8Array([1, 2, 3]))"));
         assertEquals("{}", str("JSON.stringify(new ArrayBuffer(4))"));
         assertEquals("{}", str("JSON.stringify(new DataView(new ArrayBuffer(4)))"));
     }

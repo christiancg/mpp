@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.isNullish;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.staticKeyName;
 
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.UnsupportedNodeException;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.Interpreter;
@@ -27,7 +28,7 @@ final class ObjectLiteralEvaluator {
 
     JsValue evalObject(ObjectExpression object, Environment env) {
         final var result = new JsObject();
-        result.setProto(interp.intrinsics().objectProto);
+        result.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
         final var homeScope = env.child();
         homeScope.defineHomeClass(result);
         for (final var member : object.getProperties()) {
@@ -45,23 +46,23 @@ final class ObjectLiteralEvaluator {
             final var scope = accessor || "method".equals(property.getKind()) ? homeScope : env;
             final var concise = accessor || "method".equals(property.getKind());
             if (property.isComputed()) {
-                final var keyValue = JsCoercion.toPropertyKey(interp.eval(property.getKey(), env), interp.ops());
+                final var keyValue = JsCoercion.toPropertyKey(interp.eval(property.getKey(), env), interp.getOps());
                 final var evaluated = markIfMethod(interp.eval(value, scope), concise);
                 nameMember(property, value, evaluated,
                         keyValue instanceof JsSymbol symbol
                                 ? ClassMemberInstaller.symbolMethodName(symbol)
-                                : JsCoercion.toStr(keyValue, interp.ops()));
+                                : JsCoercion.toStr(keyValue, interp.getOps()));
                 if (accessor && keyValue instanceof JsSymbol symbol) {
                     storeSymbolAccessor(result, symbol, property.getKind(), evaluated);
                 } else if (accessor) {
-                    storeAccessor(result, JsCoercion.toStr(keyValue, interp.ops()), property.getKind(), evaluated);
+                    storeAccessor(result, JsCoercion.toStr(keyValue, interp.getOps()), property.getKind(), evaluated);
                 } else if (keyValue instanceof JsSymbol symbol) {
                     result.setSymbol(symbol, evaluated);
                     if (concise) {
                         result.setSymbolFlags(symbol, JsObject.PropertyFlags.HIDDEN);
                     }
                 } else {
-                    result.set(JsCoercion.toStr(keyValue, interp.ops()), evaluated);
+                    result.set(JsCoercion.toStr(keyValue, interp.getOps()), evaluated);
                 }
                 continue;
             }
@@ -101,8 +102,8 @@ final class ObjectLiteralEvaluator {
         if (isNullish(source)) {
             return;
         }
-        final var ops = interp.ops();
-        final var from = interp.intrinsics().toObject(source);
+        final var ops = interp.getOps();
+        final var from = interp.getIntrinsics().toObject(source);
         for (final var key : ops.ownKeys(from)) {
             if (!(ops.getOwnPropertyDescriptor(from, key) instanceof JsObject descriptor)
                     || !JsCoercion.toBoolean(descriptor.get("enumerable"))) {

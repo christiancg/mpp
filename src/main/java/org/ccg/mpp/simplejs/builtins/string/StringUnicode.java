@@ -4,8 +4,9 @@ import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.str;
 
 import java.util.List;
 import java.util.Locale;
+import org.ccg.mpp.simplejs.builtins.BuiltinArgs;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
-import org.ccg.mpp.simplejs.builtins.LocaleResolver;
+import org.ccg.mpp.simplejs.builtins.intl.CollatorState;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -151,22 +152,7 @@ public final class StringUnicode {
 
     public static int localeCompare(String value, List<JsValue> args, InterpreterOps ops) {
         final var that = str(args, 0, ops);
-        InterpreterOps.paceWork(ops, (long) value.length() + that.length());
-        final var collator = java.text.Collator.getInstance(LocaleResolver.resolve(args, 1, ops));
-        collator.setDecomposition(java.text.Collator.CANONICAL_DECOMPOSITION);
-        final var sensitivity = LocaleResolver.sensitivity(args, 2, ops);
-        if (sensitivity != null) {
-            collator.setStrength(strengthFor(sensitivity));
-        }
-        return Integer.signum(collator.compare(value, that));
-    }
-
-    public static int strengthFor(String sensitivity) {
-        return switch (sensitivity) {
-            case "base" -> java.text.Collator.PRIMARY;
-            case "accent" -> java.text.Collator.SECONDARY;
-            default -> java.text.Collator.TERTIARY;
-        };
+        return CollatorState.localeCompare(value, that, BuiltinArgs.arg(args, 1), BuiltinArgs.arg(args, 2), ops);
     }
 
     private StringUnicode() {

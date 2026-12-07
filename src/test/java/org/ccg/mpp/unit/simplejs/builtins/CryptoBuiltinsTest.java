@@ -80,7 +80,7 @@ public class CryptoBuiltinsTest {
 
     @Test
     public void test_hash_rejects_unknown_names() {
-        assertThrows(TypeErrorException.class, () -> Interpreter.run("crypto.hash('md5', 'abc')"));
+        assertThrows(TypeErrorException.class, () -> Interpreter.run("crypto.hash('md4', 'abc')"));
         assertThrows(TypeErrorException.class, () -> Interpreter.run("crypto.hash('sha-256', 'abc', 'rot13')"));
     }
 

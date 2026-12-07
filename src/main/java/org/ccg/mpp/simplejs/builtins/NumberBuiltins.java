@@ -1,10 +1,12 @@
 package org.ccg.mpp.simplejs.builtins;
 
+import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 import static org.ccg.mpp.simplejs.values.JsLimits.MAX_SAFE_INTEGER;
 
 import java.math.BigInteger;
 import java.util.List;
 import org.ccg.mpp.ejson.internal.NumberFormatter;
+import org.ccg.mpp.simplejs.builtins.intl.NumberFormatState;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -132,13 +134,7 @@ public final class NumberBuiltins {
     }
 
     private static String toLocaleString(double value, List<JsValue> args, InterpreterOps ops) {
-        if (Double.isNaN(value)) {
-            return "NaN";
-        }
-        if (Double.isInfinite(value)) {
-            return value > 0 ? "∞" : "-∞";
-        }
-        return java.text.NumberFormat.getInstance(LocaleResolver.resolve(args, 0, ops)).format(value);
+        return NumberFormatState.toLocaleString(new JsNumber(value), arg(args, 0), arg(args, 1), ops);
     }
 
     @SuppressWarnings("PMD.AvoidDecimalLiteralsInBigDecimalConstructor")

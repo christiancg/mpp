@@ -21,11 +21,11 @@ import org.ccg.mpp.simplejs.exceptions.UnexpectedEndOfInputException;
 import org.ccg.mpp.simplejs.exceptions.UnexpectedTokenException;
 
 public abstract class TokenStream {
-    protected final List<JsBaseElement> tokens;
-    protected final List<SourcePosition> positions;
-    protected final List<Boolean> newlineBefore;
-    protected final Deque<Boolean> noInStack = new ArrayDeque<>();
-    protected int pos;
+    private final List<JsBaseElement> tokens;
+    private final List<SourcePosition> positions;
+    private final List<Boolean> newlineBefore;
+    private final Deque<Boolean> noInStack = new ArrayDeque<>();
+    private int pos;
 
     protected TokenStream(List<JsBaseElement> tokens, List<SourcePosition> positions, List<Boolean> newlineBefore) {
         this.tokens = tokens;
@@ -203,5 +203,21 @@ public abstract class TokenStream {
             case TEMPLATE_STRING -> "template literal";
             case EOF -> "<eof>";
         };
+    }
+
+    Deque<Boolean> getNoInStack() {
+        return noInStack;
+    }
+
+    int getPos() {
+        return pos;
+    }
+
+    List<SourcePosition> getPositions() {
+        return positions;
+    }
+
+    List<JsBaseElement> getTokens() {
+        return tokens;
     }
 }

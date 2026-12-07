@@ -46,6 +46,10 @@ public final class JsPromise extends JsValue {
         return state;
     }
 
+    public static boolean isSettled(JsValue value) {
+        return !(value instanceof JsPromise promise) || promise.state != State.PENDING;
+    }
+
     public JsValue getResult() {
         return result;
     }

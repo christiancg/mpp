@@ -26,6 +26,7 @@ import org.ccg.mpp.ejson.internal.NumberFormatter;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.JsonBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -379,7 +380,7 @@ public final class EJsonInterop {
     }
 
     public static JsValue fromEjson(JsonBaseElement element, Intrinsics intrinsics) {
-        return fromEjson(element, intrinsics == null ? null : intrinsics.bufferProto);
+        return fromEjson(element, intrinsics == null ? null : intrinsics.proto(Proto.BUFFER));
     }
 
     private static JsValue fromEjson(JsonBaseElement element, JsObject bytesProto) {

@@ -7,16 +7,16 @@ import java.util.List;
 import java.util.Map;
 
 abstract class RegexCursor {
-    protected final String source;
-    protected final boolean unicode;
-    protected final boolean unicodeSets;
-    protected boolean ignoreCase;
-    protected boolean multiline;
-    protected boolean dotAll;
-    protected final Map<String, List<Integer>> aliases = new LinkedHashMap<>();
-    protected int totalGroups;
-    protected int groupCounter;
-    protected int pos;
+    private final String source;
+    private final boolean unicode;
+    private final boolean unicodeSets;
+    private boolean ignoreCase;
+    private boolean multiline;
+    private boolean dotAll;
+    private final Map<String, List<Integer>> aliases = new LinkedHashMap<>();
+    private int totalGroups;
+    private int groupCounter;
+    private int pos;
 
     protected RegexCursor(String source, String flags) {
         this.source = source;
@@ -48,5 +48,65 @@ abstract class RegexCursor {
             throw invalid("expected '" + expected + "'");
         }
         pos++;
+    }
+
+    Map<String, List<Integer>> getAliases() {
+        return aliases;
+    }
+
+    boolean isDotAll() {
+        return dotAll;
+    }
+
+    void setDotAll(boolean dotAll) {
+        this.dotAll = dotAll;
+    }
+
+    boolean isIgnoreCase() {
+        return ignoreCase;
+    }
+
+    void setIgnoreCase(boolean ignoreCase) {
+        this.ignoreCase = ignoreCase;
+    }
+
+    boolean isMultiline() {
+        return multiline;
+    }
+
+    void setMultiline(boolean multiline) {
+        this.multiline = multiline;
+    }
+
+    int getPos() {
+        return pos;
+    }
+
+    void setPos(int pos) {
+        this.pos = pos;
+    }
+
+    String getSource() {
+        return source;
+    }
+
+    int getTotalGroups() {
+        return totalGroups;
+    }
+
+    void setTotalGroups(int totalGroups) {
+        this.totalGroups = totalGroups;
+    }
+
+    boolean isUnicode() {
+        return unicode;
+    }
+
+    boolean isUnicodeSets() {
+        return unicodeSets;
+    }
+
+    int nextGroupNumber() {
+        return ++groupCounter;
     }
 }

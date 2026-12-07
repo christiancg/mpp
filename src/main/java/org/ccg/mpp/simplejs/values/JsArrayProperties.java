@@ -14,28 +14,28 @@ final class JsArrayProperties {
     }
 
     java.util.Set<String> namedPropertyKeys() {
-        return jsArray.table.keys();
+        return jsArray.getTable().keys();
     }
 
     public List<JsValue> ownPropertyKeys() {
         final var keys = new ArrayList<JsValue>();
-        for (var i = 0; i < jsArray.elements.size(); i++) {
+        for (var i = 0; i < jsArray.denseElements().size(); i++) {
             if (!jsArray.isHole(i)) {
                 keys.add(new JsString(Integer.toString(i)));
             }
         }
-        if (jsArray.sparseValues != null && !jsArray.sparseValues.isEmpty()) {
-            final var sparseKeys = new ArrayList<>(jsArray.sparseValues.keySet());
+        if (jsArray.getSparseValues() != null && !jsArray.getSparseValues().isEmpty()) {
+            final var sparseKeys = new ArrayList<>(jsArray.getSparseValues().keySet());
             sparseKeys.sort(null);
             for (final var sparseKey : sparseKeys) {
                 keys.add(new JsString(Integer.toString(sparseKey)));
             }
         }
         keys.add(new JsString("length"));
-        for (final var key : jsArray.table.keys()) {
+        for (final var key : jsArray.getTable().keys()) {
             keys.add(new JsString(key));
         }
-        keys.addAll(jsArray.table.symbolKeys());
+        keys.addAll(jsArray.getTable().symbolKeys());
         return keys;
     }
 
@@ -45,7 +45,7 @@ final class JsArrayProperties {
         }
         final var name = OrdinaryProperties.keyName(key);
         if ("length".equals(name)) {
-            return PropertyDescriptor.data(new JsNumber(jsArray.length), jsArray.lengthFlags);
+            return PropertyDescriptor.data(new JsNumber(jsArray.getLength()), jsArray.getLengthFlags());
         }
         final var index = InterpreterUtils.arrayIndex(name);
         if (index != null) {
@@ -61,8 +61,8 @@ final class JsArrayProperties {
             return PropertyDescriptor.accessor(jsArray.getPropAccessorGetter(name), jsArray.getPropAccessorSetter(name),
                     jsArray.getPropFlags(name));
         }
-        return jsArray.table.has(name)
-                ? PropertyDescriptor.data(jsArray.table.get(name), jsArray.getPropFlags(name))
+        return jsArray.getTable().has(name)
+                ? PropertyDescriptor.data(jsArray.getTable().get(name), jsArray.getPropFlags(name))
                 : null;
     }
 
@@ -75,25 +75,25 @@ final class JsArrayProperties {
             if (descriptor.isAccessorDescriptor()) {
                 throw OrdinaryProperties.redefineError(name);
             }
-            jsArray.lengths.defineLengthFrom(name, descriptor, ops);
+            jsArray.getLengths().defineLengthFrom(name, descriptor, ops);
             return true;
         }
         final var wideIndex = InterpreterUtils.canonicalArrayIndexWide(name);
         if (wideIndex == null) {
             return jsArray.superDefineOwnProperty(key, descriptor);
         }
-        if (wideIndex >= jsArray.length && !jsArray.lengthFlags.writable()) {
+        if (wideIndex >= jsArray.getLength() && !jsArray.getLengthFlags().writable()) {
             throw new TypeErrorException("Cannot define property " + name + ", jsArray.length is not writable");
         }
         if (wideIndex <= Integer.MAX_VALUE) {
             jsArray.chargeDenseGrowth(ops, wideIndex + 1L);
-            OrdinaryProperties.validateAndApply(indexSlot(wideIndex.intValue()), jsArray.table.isExtensible(), name,
-                    descriptor);
+            OrdinaryProperties.validateAndApply(indexSlot(wideIndex.intValue()), jsArray.getTable().isExtensible(),
+                    name, descriptor);
         } else {
             jsArray.superDefineOwnProperty(key, descriptor);
         }
-        if (wideIndex + 1 > jsArray.length) {
-            jsArray.length = wideIndex + 1;
+        if (wideIndex + 1 > jsArray.getLength()) {
+            jsArray.storeLength(wideIndex + 1);
         }
         return true;
     }
@@ -157,15 +157,15 @@ final class JsArrayProperties {
 
             @Override
             public void clearGetter() {
-                if (jsArray.indexGetters != null) {
-                    jsArray.indexGetters.remove(index);
+                if (jsArray.getIndexGetters() != null) {
+                    jsArray.getIndexGetters().remove(index);
                 }
             }
 
             @Override
             public void clearSetter() {
-                if (jsArray.indexSetters != null) {
-                    jsArray.indexSetters.remove(index);
+                if (jsArray.getIndexSetters() != null) {
+                    jsArray.getIndexSetters().remove(index);
                 }
             }
 
@@ -177,7 +177,7 @@ final class JsArrayProperties {
     }
 
     boolean ownsIndex(int index) {
-        return (index < jsArray.length && !jsArray.isHole(index)) || jsArray.hasIndexAccessor(index);
+        return (index < jsArray.getLength() && !jsArray.isHole(index)) || jsArray.hasIndexAccessor(index);
     }
 
     public boolean deleteOwnProperty(JsValue key) {
@@ -186,7 +186,7 @@ final class JsArrayProperties {
         }
         final var name = OrdinaryProperties.keyName(key);
         if ("length".equals(name)) {
-            return jsArray.lengthFlags.configurable();
+            return jsArray.getLengthFlags().configurable();
         }
         final var index = InterpreterUtils.arrayIndex(name);
         if (index != null) {
@@ -199,7 +199,7 @@ final class JsArrayProperties {
             jsArray.clearIndexToHole(index);
             return true;
         }
-        if (!jsArray.table.has(name) && !jsArray.table.hasAccessor(name)) {
+        if (!jsArray.getTable().has(name) && !jsArray.getTable().hasAccessor(name)) {
             return true;
         }
         if (!jsArray.getPropFlags(name).configurable()) {

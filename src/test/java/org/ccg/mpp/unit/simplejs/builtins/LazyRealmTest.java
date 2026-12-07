@@ -13,9 +13,11 @@ import org.ccg.mpp.simplejs.builtins.FetchBuiltins;
 import org.ccg.mpp.simplejs.builtins.GlobalFunctionsBuiltins;
 import org.ccg.mpp.simplejs.builtins.GlobalScope;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.TemporalBuiltins;
 import org.ccg.mpp.simplejs.builtins.TimerBuiltins;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
+import org.ccg.mpp.simplejs.host.RunResources;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
@@ -45,34 +47,41 @@ public class LazyRealmTest {
     @Test
     public void test_a_fresh_realm_sets_up_no_prototype_until_touched() {
         final var realm = intrinsics();
-        for (final var proto : List.of(realm.objectProto, realm.functionProto, realm.arrayProto, realm.stringProto,
-                realm.promiseProto, realm.mapProto, realm.typedArrayProto, realm.temporalDurationProto,
-                realm.arrayIteratorProto, realm.regexpStringIteratorProto)) {
+        for (final var proto : List.of(realm.proto(Proto.OBJECT), realm.proto(Proto.FUNCTION), realm.proto(Proto.ARRAY),
+                realm.proto(Proto.STRING), realm.proto(Proto.PROMISE), realm.proto(Proto.MAP),
+                realm.proto(Proto.TYPED_ARRAY), realm.proto(Proto.TEMPORAL_DURATION), realm.proto(Proto.ARRAY_ITERATOR),
+                realm.proto(Proto.REGEXP_STRING_ITERATOR))) {
             assertFalse(proto.isSetUp());
         }
-        assertInstanceOf(JsNativeFunction.class, realm.arrayProto.get("map"));
-        assertTrue(realm.arrayProto.isSetUp());
-        assertFalse(realm.stringProto.isSetUp());
-        assertSame(realm.arrayProto.get("values"), realm.defaultArrayIterator());
-        assertSame(realm.typedArrayProto.get("values"), realm.defaultTypedArrayIterator());
-        assertSame(realm.arrayProto.get("toString"), realm.typedArrayProto.get("toString"));
+        assertInstanceOf(JsNativeFunction.class, realm.proto(Proto.ARRAY).get("map"));
+        assertTrue(realm.proto(Proto.ARRAY).isSetUp());
+        assertFalse(realm.proto(Proto.STRING).isSetUp());
+        assertSame(realm.proto(Proto.ARRAY).get("values"), realm.defaultArrayIterator());
+        assertSame(realm.proto(Proto.TYPED_ARRAY).get("values"), realm.defaultTypedArrayIterator());
+        assertSame(realm.proto(Proto.ARRAY).get("toString"), realm.proto(Proto.TYPED_ARRAY).get("toString"));
     }
 
     @Test
     public void test_installing_the_globals_creates_no_constructor_until_read() {
         final var realm = intrinsics();
         final var global = Environment.global();
+        final var streamsBuilt = new boolean[1];
         GlobalScope.install(global, new EventLoop(), (_, _, _) -> JsUndefined.getInstance(), _ -> List.of(), null, null,
-                null, ResourceLimits.unlimited(), realm);
-        assertFalse(realm.arrayProto.isSetUp());
-        assertFalse(realm.promiseProto.isSetUp());
+                null, ResourceLimits.unlimited(), realm, () -> {
+                    streamsBuilt[0] = true;
+                    return JsUndefined.getInstance();
+                }, new RunResources());
+        assertTrue(global.allGlobalNames().containsAll(List.of("ReadableStream", "WritableStream", "TransformStream")));
+        assertFalse(streamsBuilt[0]);
+        assertFalse(realm.proto(Proto.ARRAY).isSetUp());
+        assertFalse(realm.proto(Proto.PROMISE).isSetUp());
         assertTrue(global.allGlobalNames().containsAll(List.of("Array", "Promise", "Temporal", "parseInt", "fetch")));
         final var array = global.get("Array");
-        assertFalse(realm.arrayProto.isSetUp());
-        assertSame(array, realm.arrayProto.get("constructor"));
+        assertFalse(realm.proto(Proto.ARRAY).isSetUp());
+        assertSame(array, realm.proto(Proto.ARRAY).get("constructor"));
         assertSame(((JsNativeFunction) global.get("Number")).getProperty("parseInt"), global.get("parseInt"));
         final var duration = ((JsObject) global.get("Temporal")).get("Duration");
-        assertSame(duration, realm.temporalDurationProto.get("constructor"));
+        assertSame(duration, realm.proto(Proto.TEMPORAL_DURATION).get("constructor"));
     }
 
     @Test
@@ -118,9 +127,9 @@ public class LazyRealmTest {
         final var loop = new EventLoop();
         assertEquals(TimerBuiltins.NAMES, declaredBy(sink -> TimerBuiltins.install(sink, loop, null)));
         assertEquals(GlobalFunctionsBuiltins.NAMES,
-                declaredBy(sink -> GlobalFunctionsBuiltins.install(sink, loop, null, null, realm)));
-        assertEquals(FetchBuiltins.NAMES,
-                declaredBy(sink -> FetchBuiltins.install(sink, loop, null, ResourceLimits.unlimited(), realm, null)));
+                declaredBy(sink -> GlobalFunctionsBuiltins.install(sink, loop, null, null, realm, null)));
+        assertEquals(FetchBuiltins.NAMES, declaredBy(
+                sink -> FetchBuiltins.install(sink, loop, null, ResourceLimits.unlimited(), realm, null, null)));
         assertEquals(TemporalBuiltins.NAMES, declaredBy(sink -> TemporalBuiltins.install(sink, realm, null)));
     }
 }

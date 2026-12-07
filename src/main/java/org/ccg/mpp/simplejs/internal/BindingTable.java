@@ -13,12 +13,12 @@ final class BindingTable {
     static final class Binding {
         private JsValue value;
         private LazyBuiltin lazy;
-        final boolean isVar;
-        final boolean isConst;
-        boolean initialized;
-        final boolean enumerable;
-        final boolean writable;
-        final boolean configurable;
+        private final boolean isVar;
+        private final boolean isConst;
+        private boolean initialized;
+        private final boolean enumerable;
+        private final boolean writable;
+        private final boolean configurable;
 
         Binding(JsValue value, String kind, boolean initialized, boolean enumerable) {
             this(value, "var".equals(kind), "const".equals(kind), initialized, enumerable, true, false);
@@ -68,6 +68,34 @@ final class BindingTable {
                     writable, configurable);
             next.lazy = replacement == null ? lazy : null;
             return next;
+        }
+
+        boolean isConfigurable() {
+            return configurable;
+        }
+
+        boolean isEnumerable() {
+            return enumerable;
+        }
+
+        boolean isInitialized() {
+            return initialized;
+        }
+
+        void markInitialized() {
+            initialized = true;
+        }
+
+        boolean isConst() {
+            return isConst;
+        }
+
+        boolean isVar() {
+            return isVar;
+        }
+
+        boolean isWritable() {
+            return writable;
         }
     }
 

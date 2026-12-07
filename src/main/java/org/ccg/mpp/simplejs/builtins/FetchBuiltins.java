@@ -1,16 +1,14 @@
 package org.ccg.mpp.simplejs.builtins;
 
-import static org.ccg.mpp.simplejs.builtins.JsonBuiltins.EJSON;
-
-import java.nio.charset.StandardCharsets;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
-import org.ccg.mpp.ejson.elements.JsonObject;
+import java.util.concurrent.atomic.AtomicReference;
+import org.ccg.mpp.simplejs.builtins.web.AbortSignalState;
+import org.ccg.mpp.simplejs.builtins.web.WebApis;
+import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.FetchRequest;
-import org.ccg.mpp.simplejs.host.FetchResponse;
+import org.ccg.mpp.simplejs.host.FetchStream;
 import org.ccg.mpp.simplejs.host.FetchTarget;
 import org.ccg.mpp.simplejs.host.HostAllowlist;
 import org.ccg.mpp.simplejs.host.JdkNetworkAccess;
@@ -19,14 +17,9 @@ import org.ccg.mpp.simplejs.host.NetworkAccess;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
-import org.ccg.mpp.simplejs.internal.JsCoercion;
-import org.ccg.mpp.simplejs.values.EJsonInterop;
-import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
-import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsPromise;
-import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -40,14 +33,18 @@ public final class FetchBuiltins {
     public static final List<String> NAMES = List.of("fetch");
 
     public static void install(GlobalSink global, EventLoop eventLoop, NetworkAccess network, ResourceLimits limits,
-            Intrinsics intrinsics, InterpreterOps ops) {
+            Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
         final var inFlight = new AtomicInteger();
         final var fetch = new JsNativeFunction("fetch",
-                (_, args) -> fetch(eventLoop, network, limits, args, new Settlement(intrinsics, ops), inFlight));
+                (_, args) -> fetch(eventLoop, network, limits, args, new Settlement(intrinsics, ops, web), inFlight));
         global.declareBuiltin("fetch", fetch);
     }
 
-    private record Settlement(Intrinsics intrinsics, InterpreterOps ops) {
+    private record Settlement(Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
+    }
+
+    private record Flight(JsPromise promise, AbortSignalState signal, Runnable onAbort, AtomicReference<Thread> worker,
+            long deadlineNanos) {
     }
 
     private static JsValue fetch(EventLoop eventLoop, NetworkAccess network, ResourceLimits limits, List<JsValue> args,
@@ -58,48 +55,86 @@ public final class FetchBuiltins {
             promise.reject(error("fetch is not available", intrinsics));
             return promise;
         }
-        final var url = args.isEmpty() ? "undefined" : JsCoercion.toStr(args.getFirst(), settlement.ops());
-        final var host = FetchTarget.host(url);
+        final var input = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
+        final var init = args.size() > 1 && args.get(1) instanceof JsObject object ? object : null;
+        final FetchOptions options;
+        try {
+            options = FetchOptions.of(input, init, settlement.ops(), settlement.web());
+        } catch (FetchOptions.InvalidOption | TypeErrorException invalid) {
+            promise.reject(error(invalid.getMessage(), intrinsics));
+            return promise;
+        }
+        final var host = FetchTarget.host(options.url());
         if (host == null || !HostAllowlist.allows(limits.fetchHostAllowlist(), host)) {
             promise.reject(error(HOST_NOT_ALLOWED, intrinsics));
             return promise;
         }
-        final var init = args.size() > 1 && args.get(1) instanceof JsObject object ? object : null;
-        final var request = new FetchRequest(method(init, settlement.ops()), url, headers(init, settlement.ops()),
-                body(init, settlement.ops()), limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
-                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host));
+        if (options.signal() != null && options.signal().isAborted()) {
+            promise.reject(options.signal().getReason());
+            return promise;
+        }
+        final var request = new FetchRequest(options.method(), options.url(), options.headers(), options.body(),
+                limits.fetchTimeoutMillis(), limits.maxResponseBytes(),
+                HostAllowlist.listsExactly(limits.fetchHostAllowlist(), host), options.tls(), options.bodyStream());
         if (inFlight.incrementAndGet() > limits.fetchMaxConcurrent()) {
             inFlight.decrementAndGet();
             promise.reject(error("fetch: too many concurrent requests", intrinsics));
             return promise;
         }
-        runAsync(eventLoop, promise, network, request, settlement, inFlight);
+        final var deadline = request.timeoutMillis() > 0
+                ? System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(request.timeoutMillis())
+                : -1;
+        runAsync(eventLoop, flight(promise, options.signal(), deadline), network, request, settlement, inFlight);
         return promise;
     }
 
-    private static void runAsync(EventLoop eventLoop, JsPromise promise, NetworkAccess network, FetchRequest request,
+    private static Flight flight(JsPromise promise, AbortSignalState signal, long deadlineNanos) {
+        final var worker = new AtomicReference<Thread>();
+        if (signal == null) {
+            return new Flight(promise, null, null, worker, deadlineNanos);
+        }
+        final Runnable onAbort = () -> {
+            promise.reject(signal.getReason());
+            final var running = worker.get();
+            if (running != null) {
+                running.interrupt();
+            }
+        };
+        signal.onAbort(onAbort);
+        return new Flight(promise, signal, onAbort, worker, deadlineNanos);
+    }
+
+    private static void runAsync(EventLoop eventLoop, Flight flight, NetworkAccess network, FetchRequest request,
             Settlement settlement, AtomicInteger inFlight) {
         eventLoop.beginAsyncJob();
         Thread.ofVirtual().start(() -> {
             final var outcome = new FetchOutcome();
             try {
-                perform(network, request, outcome);
+                perform(network, request, outcome, flight.worker());
             } finally {
                 eventLoop.completeAsyncJob(() -> {
                     inFlight.decrementAndGet();
-                    settle(promise, outcome, request.maxResponseBytes(), eventLoop, settlement);
+                    if (flight.signal() != null) {
+                        flight.signal().forget(flight.onAbort());
+                    }
+                    if (flight.promise().getState() == JsPromise.State.PENDING) {
+                        settle(flight, outcome, request, settlement);
+                    } else if (outcome.stream != null) {
+                        outcome.stream.onClose().run();
+                    }
                 });
             }
         });
     }
 
-    private static void perform(NetworkAccess network, FetchRequest request, FetchOutcome outcome) {
+    private static void perform(NetworkAccess network, FetchRequest request, FetchOutcome outcome,
+            AtomicReference<Thread> running) {
         final var timeout = request.timeoutMillis();
         if (timeout <= 0) {
-            invoke(network, request, outcome);
+            invoke(network, request, outcome, running);
             return;
         }
-        final var worker = Thread.ofVirtual().start(() -> invoke(network, request, outcome));
+        final var worker = Thread.ofVirtual().start(() -> invoke(network, request, outcome, running));
         try {
             worker.join(timeout);
         } catch (InterruptedException interrupted) {
@@ -111,18 +146,25 @@ public final class FetchBuiltins {
         }
     }
 
-    private static void invoke(NetworkAccess network, FetchRequest request, FetchOutcome outcome) {
+    private static void invoke(NetworkAccess network, FetchRequest request, FetchOutcome outcome,
+            AtomicReference<Thread> running) {
+        running.set(Thread.currentThread());
         try {
-            outcome.response = network.fetch(request);
+            outcome.stream = network.open(request);
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError error) {
             outcome.error = error;
+        } finally {
+            running.set(null);
         }
     }
 
-    private static void settle(JsPromise promise, FetchOutcome outcome, long maxResponseBytes, EventLoop eventLoop,
-            Settlement settlement) {
+    private static void settle(Flight flight, FetchOutcome outcome, FetchRequest request, Settlement settlement) {
+        final var promise = flight.promise();
         final var intrinsics = settlement.intrinsics();
         if (outcome.timedOut) {
+            if (outcome.stream != null) {
+                outcome.stream.onClose().run();
+            }
             promise.reject(error("fetch timed out", intrinsics));
             return;
         }
@@ -131,79 +173,13 @@ public final class FetchBuiltins {
                     error(network.kind() == JdkNetworkAccess.Kind.BLOCKED ? HOST_NOT_ALLOWED : TOO_LARGE, intrinsics));
             return;
         }
-        if (outcome.error != null || outcome.response == null) {
+        if (outcome.error != null || outcome.stream == null) {
             promise.reject(error("fetch failed", intrinsics));
             return;
         }
-        final var body = outcome.response.bodyText() == null ? "" : outcome.response.bodyText();
-        if (maxResponseBytes >= 0 && body.getBytes(StandardCharsets.UTF_8).length > maxResponseBytes) {
-            promise.reject(error(TOO_LARGE, intrinsics));
-            return;
-        }
-        InterpreterOps.chargeChars(settlement.ops(), body.length());
-        promise.resolve(makeResponse(outcome.response, body, eventLoop, intrinsics));
-    }
-
-    private static JsObject makeResponse(FetchResponse response, String body, EventLoop eventLoop,
-            Intrinsics intrinsics) {
-        final var result = new JsObject();
-        final var status = response.status();
-        result.set("ok", JsBoolean.of(status >= 200 && status < 300));
-        result.set("status", new JsNumber(status));
-        result.set("statusText", new JsString(response.statusText() == null ? "" : response.statusText()));
-        result.set("headers", headerObject(response.headers()));
-        result.set("text", new JsNativeFunction("text", (_, _) -> resolvedText(eventLoop, body)));
-        result.set("json", new JsNativeFunction("json", (_, _) -> resolvedJson(eventLoop, body, intrinsics)));
-        return result;
-    }
-
-    private static JsValue resolvedText(EventLoop eventLoop, String body) {
-        final var promise = new JsPromise(eventLoop);
-        promise.resolve(new JsString(body));
-        return promise;
-    }
-
-    private static JsValue resolvedJson(EventLoop eventLoop, String body, Intrinsics intrinsics) {
-        final var promise = new JsPromise(eventLoop);
-        try {
-            final var element = EJSON.fromJson("{\"v\":" + body + "}", JsonObject.class).get("v");
-            promise.resolve(EJsonInterop.fromEjson(element));
-        } catch (RuntimeException error) {
-            promise.reject(error("invalid json response body", intrinsics));
-        }
-        return promise;
-    }
-
-    private static JsObject headerObject(Map<String, String> headers) {
-        final var object = new JsObject();
-        if (headers != null) {
-            headers.forEach((key, value) -> object.set(key, new JsString(value)));
-        }
-        return object;
-    }
-
-    private static String method(JsObject init, InterpreterOps ops) {
-        if (init != null && init.has("method")) {
-            return JsCoercion.toStr(init.get("method"), ops).toUpperCase(Locale.ROOT);
-        }
-        return "GET";
-    }
-
-    private static Map<String, String> headers(JsObject init, InterpreterOps ops) {
-        final var headers = new LinkedHashMap<String, String>();
-        if (init != null && init.get("headers") instanceof JsObject object) {
-            for (final var key : object.keys()) {
-                headers.put(key, JsCoercion.toStr(object.get(key), ops));
-            }
-        }
-        return headers;
-    }
-
-    private static String body(JsObject init, InterpreterOps ops) {
-        if (init != null && init.has("body") && !(init.get("body") instanceof JsUndefined)) {
-            return JsCoercion.toStr(init.get("body"), ops);
-        }
-        return null;
+        final FetchStream stream = outcome.stream;
+        promise.resolve(settlement.web().streamedResponse(stream.status(), stream.statusText(), stream.headers(),
+                stream, request.url(), flight.deadlineNanos(), request.maxResponseBytes(), flight.signal()));
     }
 
     private static JsValue error(String message, Intrinsics intrinsics) {
@@ -211,7 +187,7 @@ public final class FetchBuiltins {
     }
 
     private static final class FetchOutcome {
-        private volatile FetchResponse response;
+        private volatile FetchStream stream;
         private volatile Throwable error;
         private volatile boolean timedOut;
     }

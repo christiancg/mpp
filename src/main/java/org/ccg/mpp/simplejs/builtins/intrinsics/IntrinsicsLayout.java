@@ -21,6 +21,7 @@ import org.ccg.mpp.simplejs.builtins.DbTimeBuiltins;
 import org.ccg.mpp.simplejs.builtins.GeoBuiltins;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Intrinsics.MethodResolver;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.TemporalDurationBuiltins;
 import org.ccg.mpp.simplejs.builtins.TemporalInstantBuiltins;
 import org.ccg.mpp.simplejs.builtins.TemporalPlainDateBuiltins;
@@ -35,7 +36,7 @@ import org.ccg.mpp.simplejs.values.JsObject;
 
 public record IntrinsicsLayout(Intrinsics intrinsics) {
     private JsObject lazy(List<String> names, String label, MethodResolver resolver, Consumer<JsObject> extra) {
-        final var proto = intrinsics.coercion.prototypeOf(names, label, resolver);
+        final var proto = intrinsics.getCoercion().prototypeOf(names, label, resolver);
         proto.deferSetup(extra);
         return proto;
     }
@@ -49,7 +50,7 @@ public record IntrinsicsLayout(Intrinsics intrinsics) {
 
     public JsObject temporalDuration() {
         final var proto = new JsObject();
-        proto.setProto(intrinsics.objectProto);
+        proto.setProto(intrinsics.proto(Proto.OBJECT));
         proto.deferSetup(target -> {
             for (final var name : TemporalDurationBuiltins.ACCESSOR_NAMES) {
                 final var getter = new JsNativeFunction("get " + name, (thisArg, _) -> TemporalDurationBuiltins
@@ -58,9 +59,9 @@ public record IntrinsicsLayout(Intrinsics intrinsics) {
                 target.defineAccessor(name, getter, null);
                 target.setFlags(name, HIDDEN);
             }
-            intrinsics.coercion.installMethods(target, TemporalDurationBuiltins.METHOD_NAMES,
+            intrinsics.getCoercion().installMethods(target, TemporalDurationBuiltins.METHOD_NAMES,
                     "Temporal.Duration.prototype", (receiver, key) -> TemporalDurationBuiltins
-                            .getMethod(requireTemporalDuration(receiver, key), key, intrinsics.ops));
+                            .getMethod(requireTemporalDuration(receiver, key), key, intrinsics.getOps()));
         });
         return proto;
     }
@@ -68,49 +69,49 @@ public record IntrinsicsLayout(Intrinsics intrinsics) {
     public JsObject temporalPlainTime() {
         return lazy(TemporalPlainTimeBuiltins.NAMES, "Temporal.PlainTime.prototype",
                 (receiver, name) -> TemporalPlainTimeBuiltins.getMethod(requireTemporalPlainTime(receiver, name), name,
-                        intrinsics.ops),
-                tagged(intrinsics.installers::installTemporalPlainTimeAccessors, "Temporal.PlainTime"));
+                        intrinsics.getOps()),
+                tagged(intrinsics.getInstallers()::installTemporalPlainTimeAccessors, "Temporal.PlainTime"));
     }
 
     public JsObject temporalPlainDate() {
         return lazy(TemporalPlainDateBuiltins.NAMES, "Temporal.PlainDate.prototype",
                 (receiver, name) -> TemporalPlainDateBuiltins.getMethod(requireTemporalPlainDate(receiver, name), name,
-                        intrinsics.ops),
+                        intrinsics.getOps()),
                 TemporalPlainDateBuiltins::installAccessors);
     }
 
     public JsObject temporalInstant() {
         return lazy(
                 TemporalInstantBuiltins.NAMES, "Temporal.Instant.prototype", (receiver, name) -> TemporalInstantBuiltins
-                        .getMethod(requireTemporalInstant(receiver, name), name, intrinsics.ops),
+                        .getMethod(requireTemporalInstant(receiver, name), name, intrinsics.getOps()),
                 TemporalInstantBuiltins::installAccessors);
     }
 
     public JsObject temporalPlainYearMonth() {
         return lazy(TemporalPlainYearMonthBuiltins.NAMES, "Temporal.PlainYearMonth.prototype",
                 (receiver, name) -> TemporalPlainYearMonthBuiltins
-                        .getMethod(requireTemporalPlainYearMonth(receiver, name), name, intrinsics.ops),
+                        .getMethod(requireTemporalPlainYearMonth(receiver, name), name, intrinsics.getOps()),
                 tagged(TemporalPlainYearMonthBuiltins::installAccessors, "Temporal.PlainYearMonth"));
     }
 
     public JsObject temporalPlainMonthDay() {
         return lazy(TemporalPlainMonthDayBuiltins.NAMES, "Temporal.PlainMonthDay.prototype",
                 (receiver, name) -> TemporalPlainMonthDayBuiltins
-                        .getMethod(requireTemporalPlainMonthDay(receiver, name), name, intrinsics.ops),
+                        .getMethod(requireTemporalPlainMonthDay(receiver, name), name, intrinsics.getOps()),
                 tagged(TemporalPlainMonthDayBuiltins::installAccessors, "Temporal.PlainMonthDay"));
     }
 
     public JsObject temporalPlainDateTime() {
         return lazy(TemporalPlainDateTimeBuiltins.NAMES, "Temporal.PlainDateTime.prototype",
                 (receiver, name) -> TemporalPlainDateTimeBuiltins
-                        .getMethod(requireTemporalPlainDateTime(receiver, name), name, intrinsics.ops),
+                        .getMethod(requireTemporalPlainDateTime(receiver, name), name, intrinsics.getOps()),
                 TemporalPlainDateTimeBuiltins::installAccessors);
     }
 
     public JsObject temporalZonedDateTime() {
         return lazy(TemporalZonedDateTimeBuiltins.NAMES, "Temporal.ZonedDateTime.prototype",
                 (receiver, name) -> TemporalZonedDateTimeBuiltins
-                        .getMethod(requireTemporalZonedDateTime(receiver, name), name, intrinsics.ops),
+                        .getMethod(requireTemporalZonedDateTime(receiver, name), name, intrinsics.getOps()),
                 TemporalZonedDateTimeBuiltins::installAccessors);
     }
 
@@ -122,7 +123,7 @@ public record IntrinsicsLayout(Intrinsics intrinsics) {
 
     public JsObject vector() {
         return lazy(VectorBuiltins.NAMES, "Vector.prototype",
-                (receiver, name) -> VectorBuiltins.getMethod(requireVector(receiver, name), name, intrinsics.ops),
+                (receiver, name) -> VectorBuiltins.getMethod(requireVector(receiver, name), name, intrinsics.getOps()),
                 tagged(VectorBuiltins::installAccessors, "Vector"));
     }
 

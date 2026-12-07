@@ -23,15 +23,19 @@ import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Invoker;
 import org.ccg.mpp.simplejs.builtins.JsonBuiltins.Replacer;
 import org.ccg.mpp.simplejs.builtins.NativeDepth;
+import org.ccg.mpp.simplejs.builtins.object.ObjectEnumeration;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
 import org.ccg.mpp.simplejs.values.JsArray;
+import org.ccg.mpp.simplejs.values.JsArrayBuffer;
+import org.ccg.mpp.simplejs.values.JsDataView;
 import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsProxy;
 import org.ccg.mpp.simplejs.values.JsString;
+import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -108,6 +112,7 @@ public final class JsonStringify {
         return switch (value) {
             case JsNumber number -> numberTree(number.getValue());
             case JsArray array -> arrayTree(array, replacer, seen, ops, invoker);
+            case JsTypedArray _, JsArrayBuffer _, JsDataView _ -> exoticObjectTree(value, replacer, seen, ops, invoker);
             case JsObject wrapper when wrapper.getPrimitive() instanceof JsNumber ->
                 numberTree(JsCoercion.toNumber(wrapper, ops));
             case JsObject wrapper when wrapper.getPrimitive() instanceof JsString ->
@@ -154,6 +159,24 @@ public final class JsonStringify {
             }
         }
         seen.remove(proxy);
+        return result;
+    }
+
+    private static JsonBaseElement exoticObjectTree(JsValue value, Replacer replacer, Set<JsValue> seen,
+            InterpreterOps ops, Invoker invoker) {
+        enter(value, seen);
+        final var result = new JsonObject();
+        for (final var name : ObjectEnumeration.enumerableOwnStringKeys(value, ops)) {
+            if (isFiltered(replacer, name.getValue())) {
+                continue;
+            }
+            final var child = toJsonTree(ops.getMember(value, name), value, name.getValue(), replacer, seen, ops,
+                    invoker);
+            if (child != null) {
+                result.add(name.getValue(), child);
+            }
+        }
+        seen.remove(value);
         return result;
     }
 

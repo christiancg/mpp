@@ -30,7 +30,7 @@ final class ClassMemberInstaller {
         if (!field.isComputed()) {
             return null;
         }
-        final var key = JsCoercion.toPropertyKey(interp.eval(field.getKey(), classScope), interp.ops());
+        final var key = JsCoercion.toPropertyKey(interp.eval(field.getKey(), classScope), interp.getOps());
         if (field.isStatic() && isNamed(key)) {
             throw new TypeErrorException("Classes may not have a static field named 'prototype'");
         }
@@ -80,7 +80,7 @@ final class ClassMemberInstaller {
             return;
         }
         if (method.isComputed()) {
-            final var keyValue = JsCoercion.toPropertyKey(interp.eval(method.getKey(), classScope), interp.ops());
+            final var keyValue = JsCoercion.toPropertyKey(interp.eval(method.getKey(), classScope), interp.getOps());
             if (method.isStatic() && isNamed(keyValue)) {
                 throw new TypeErrorException("Classes may not have a static method named 'prototype'");
             }
@@ -95,7 +95,7 @@ final class ClassMemberInstaller {
                 }
                 return;
             }
-            installStringMethod(cls, method, kind, fn, JsCoercion.toStr(keyValue, interp.ops()));
+            installStringMethod(cls, method, kind, fn, JsCoercion.toStr(keyValue, interp.getOps()));
             return;
         }
         installStringMethod(cls, method, kind, fn, staticKeyName(method.getKey()));

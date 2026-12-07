@@ -1,6 +1,7 @@
 package org.ccg.mpp.simplejs.internal.interpreter;
 
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.values.JsArguments;
 import org.ccg.mpp.simplejs.values.JsObject;
@@ -13,10 +14,11 @@ public record ArgumentsObjects(Interpreter interp) {
     }
 
     public JsArguments withOwnProperties(JsArguments arguments) {
-        interp.intrinsics.poison(arguments, "callee");
+        interp.getIntrinsics().poison(arguments, "callee");
         final var table = arguments.ownProperties();
         table.setFlags("callee", new JsObject.PropertyFlags(false, false, false));
-        table.defineSymbolValue(JsSymbol.ITERATOR, interp.intrinsics.arrayProto.getSymbol(JsSymbol.ITERATOR));
+        table.defineSymbolValue(JsSymbol.ITERATOR,
+                interp.getIntrinsics().proto(Proto.ARRAY).getSymbol(JsSymbol.ITERATOR));
         table.setSymbolFlags(JsSymbol.ITERATOR, JsObject.PropertyFlags.HIDDEN);
         return arguments;
     }

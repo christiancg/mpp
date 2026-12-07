@@ -18,13 +18,13 @@ public final class TimeZoneStringParser {
             requireEnd(cursor);
             return offset;
         }
-        final var start = cursor.pos;
+        final var start = cursor.getPos();
         if (!cursor.atEnd() && Character.isLetter(cursor.peek())) {
             while (!cursor.atEnd() && isTimeZoneNameChar(cursor.peek())) {
                 cursor.advance();
             }
         }
-        if (cursor.pos == start) {
+        if (cursor.getPos() == start) {
             throw new RangeErrorException("Invalid time zone identifier: " + input);
         }
         requireEnd(cursor);
@@ -37,19 +37,19 @@ public final class TimeZoneStringParser {
     static String parseTimeZoneOffset(TemporalCursor cursor) {
         final var sign = cursor.peek();
         cursor.advance();
-        final var hourStart = cursor.pos;
+        final var hourStart = cursor.getPos();
         readDigits(cursor, 2);
-        final var hour = cursor.source.substring(hourStart, cursor.pos);
+        final var hour = cursor.getSource().substring(hourStart, cursor.getPos());
         var minute = "00";
         if (!cursor.atEnd() && cursor.peek() == ':') {
             cursor.advance();
-            final var minuteStart = cursor.pos;
+            final var minuteStart = cursor.getPos();
             readDigits(cursor, 2);
-            minute = cursor.source.substring(minuteStart, cursor.pos);
+            minute = cursor.getSource().substring(minuteStart, cursor.getPos());
         } else if (!cursor.atEnd() && isDigit(cursor.peek())) {
-            final var minuteStart = cursor.pos;
+            final var minuteStart = cursor.getPos();
             readDigits(cursor, 2);
-            minute = cursor.source.substring(minuteStart, cursor.pos);
+            minute = cursor.getSource().substring(minuteStart, cursor.getPos());
         }
         return sign + hour + ":" + minute;
     }
@@ -89,7 +89,7 @@ public final class TimeZoneStringParser {
     }
 
     static String parseOffset(TemporalCursor cursor) {
-        final var start = cursor.pos;
+        final var start = cursor.getPos();
         cursor.advance();
         final var hour = readDigits(cursor, 2);
         var minute = 0;
@@ -122,7 +122,7 @@ public final class TimeZoneStringParser {
         if (second > 59) {
             throw new RangeErrorException("UTC offset second must be in the range 0..59, got " + second);
         }
-        return cursor.source.substring(start, cursor.pos);
+        return cursor.getSource().substring(start, cursor.getPos());
     }
 
     static boolean isTimeZoneNameChar(char c) {

@@ -172,7 +172,7 @@ public class GlobalFunctionsBuiltinsTest {
                 }
                 result
                 """;
-        assertEquals("TypeError", str(source));
+        assertEquals("DataCloneError", str(source));
     }
 
     @Test

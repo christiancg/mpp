@@ -13,9 +13,9 @@ import org.ccg.mpp.simplejs.values.JsSymbol;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class IteratorRecord {
-    public final JsValue iterator;
-    public final JsValue nextMethod;
-    public boolean done;
+    private final JsValue iterator;
+    private final JsValue nextMethod;
+    private boolean done;
 
     private IteratorRecord(JsValue iterator, JsValue nextMethod) {
         this.iterator = iterator;

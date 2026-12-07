@@ -221,10 +221,20 @@ public class ScriptAllocationChargingTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"x.toString()", "x.toString(2)", "String(x)", "`${x}`", "x.toLocaleString()"})
+    @ValueSource(strings = {"x.toString()", "x.toString(2)", "String(x)", "`${x}`", "x.toLocaleString()",
+            "new Intl.NumberFormat('en').format(x)", "new Intl.NumberFormat('en').formatToParts(x)"})
     public void test_bigint_text_is_charged_before_it_is_built(String conversion) {
         assertFailsWith(ScriptErrorNames.MEMORY, run("const x = 1n << (2n ** 18n); const kept = [];"
                 + " for (let i = 0; i < 60; i++) { kept.push(" + conversion + "); } return kept.length;"));
+    }
+
+    @Test
+    public void test_intl_list_format_output_is_charged() {
+        assertFailsWith(ScriptErrorNames.MEMORY,
+                run("const s = 'x'.repeat(1 << 20), lf = new Intl.ListFormat('en');"
+                        + " const kept = []; for (let i = 0; i < 60; i++) { kept.push(lf.format([s, s, s])); }"
+                        + " return kept.length;"));
+        assertSucceeds(run("return new Intl.ListFormat('en').format(['a', 'b']);"));
     }
 
     @Test

@@ -57,10 +57,17 @@ final class FsSync {
     }
 
     private String path(List<JsValue> args, int index, String argument) {
-        return FsPaths.of(arg(args, index), argument, intrinsics);
+        final var value = arg(args, index);
+        if (value instanceof JsString text && text.getValue().isEmpty()) {
+            return "";
+        }
+        return FsPaths.of(value, argument, intrinsics);
     }
 
     private <T> T call(FsErrors.Site site, Supplier<T> action) {
+        if (site.path().isEmpty() || "".equals(site.dest())) {
+            throw FsErrors.of(FsErrors.ENOENT, site, intrinsics);
+        }
         try {
             return action.get();
         } catch (FileAccessException failure) {

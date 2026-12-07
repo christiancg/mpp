@@ -315,14 +315,14 @@ public final class IteratorZip {
                 }
                 buffer.add(value);
                 if (buffer.size() == size) {
-                    return windowCopy(buffer, source.ops);
+                    return windowCopy(buffer, source.getOps());
                 }
             }
             if (!allowPartial || partialYielded[0] || buffer.isEmpty() || buffer.size() >= size) {
                 return null;
             }
             partialYielded[0] = true;
-            return windowCopy(buffer, source.ops);
+            return windowCopy(buffer, source.getOps());
         }, source::close, objectProto);
     }
 

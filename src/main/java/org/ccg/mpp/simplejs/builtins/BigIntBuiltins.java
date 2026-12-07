@@ -1,10 +1,10 @@
 package org.ccg.mpp.simplejs.builtins;
 
-import static org.ccg.mpp.simplejs.builtins.InterpreterOps.locale;
 import static org.ccg.mpp.simplejs.values.JsLimits.MAX_SAFE_INTEGER;
 
 import java.math.BigInteger;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.intl.NumberFormatState;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
@@ -42,7 +42,7 @@ public final class BigIntBuiltins {
                 new JsNativeFunction("toString", (_, args) -> new JsString(toString(receiver, args, ops)));
             case "valueOf" -> new JsNativeFunction("valueOf", (_, _) -> receiver);
             case "toLocaleString" ->
-                new JsNativeFunction("toLocaleString", (_, _) -> new JsString(toLocaleString(receiver, ops)));
+                new JsNativeFunction("toLocaleString", (_, args) -> new JsString(toLocaleString(receiver, args, ops)));
             default -> null;
         };
     }
@@ -99,9 +99,8 @@ public final class BigIntBuiltins {
         return receiver.getValue().toString(radix);
     }
 
-    private static String toLocaleString(JsBigInt receiver, InterpreterOps ops) {
-        BigIntLimits.chargeGroupedText(receiver.getValue(), ops);
-        return java.text.NumberFormat.getInstance(locale(ops)).format(receiver.getValue());
+    private static String toLocaleString(JsBigInt receiver, List<JsValue> args, InterpreterOps ops) {
+        return NumberFormatState.toLocaleString(receiver, BuiltinArgs.arg(args, 0), BuiltinArgs.arg(args, 1), ops);
     }
 
     private static JsValue asIntN(List<JsValue> args, boolean signed, InterpreterOps ops) {

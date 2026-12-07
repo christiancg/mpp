@@ -67,6 +67,8 @@ public final class BuiltinLengths {
         globals(3, "DbTime");
         put("crypto", 0, "randomUUID");
         put("crypto", 2, "hash");
+        put("crypto", 3, "hmac");
+        put("crypto", 5, "pbkdf2");
     }
 
     private static void installStatics() {

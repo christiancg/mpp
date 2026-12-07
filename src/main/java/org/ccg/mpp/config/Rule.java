@@ -3,6 +3,8 @@ package org.ccg.mpp.config;
 import java.net.InetAddress;
 import java.util.function.Function;
 import java.util.regex.Pattern;
+import org.ccg.mpp.utils.HostPortPattern;
+import org.ccg.mpp.utils.ProxyAddress;
 
 public record Rule(Function<String, String> check) {
     private static final Rule NONE = new Rule(_ -> null);
@@ -93,6 +95,25 @@ public record Rule(Function<String, String> check) {
                 return e.getMessage();
             }
         });
+    }
+
+    public static Rule socketAllowlist() {
+        return new Rule(value -> {
+            for (final var entry : (value == null ? "" : value).split(",")) {
+                if (!entry.isBlank() && HostPortPattern.parse(entry) == null) {
+                    return "every entry must be *, host:port or host:* (*.example.com and [::1] allowed), but got: "
+                            + entry.trim();
+                }
+            }
+            return null;
+        });
+    }
+
+    @SuppressWarnings("HttpUrlsUsage")
+    public static Rule proxy() {
+        return new Rule(value -> value == null || value.isBlank() || ProxyAddress.parse(value) != null
+                ? null
+                : "must be empty, host:port or http://host:port, but was: " + value);
     }
 
     public static Rule bindAddress() {

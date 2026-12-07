@@ -8,6 +8,7 @@ import java.util.function.Function;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
@@ -64,15 +65,15 @@ final class BufferStatics {
     }
 
     static boolean isBuffer(JsValue value, Intrinsics intrinsics) {
-        return value instanceof JsTypedArray typed && typed.getProto() == intrinsics.bufferProto;
+        return value instanceof JsTypedArray typed && typed.getProto() == intrinsics.proto(Proto.BUFFER);
     }
 
     static JsTypedArray from(List<JsValue> args, InterpreterOps ops, Intrinsics intrinsics) {
         final var value = arg(args, 0);
         return switch (value) {
             case JsString text -> BufferBuiltins.wrap(
-                    BufferEncodings.encode(text.getValue(), BufferBuiltins.encodingOf(arg(args, 1), intrinsics)), ops,
-                    intrinsics);
+                    BufferEncodings.encode(text.getValue(), BufferBuiltins.encodingOrUtf8(arg(args, 1), intrinsics)),
+                    ops, intrinsics);
             case JsArrayBuffer buffer -> overArrayBuffer(buffer, arg(args, 1), arg(args, 2), ops, intrinsics);
             case JsTypedArray typed -> BufferBuiltins.wrap(elementBytes(typed), ops, intrinsics);
             case JsArray array -> BufferBuiltins.wrap(arrayLikeBytes(array, ops), ops, intrinsics);
@@ -170,10 +171,10 @@ final class BufferStatics {
         final var target = BufferBuiltins.bytes(result);
         var position = 0;
         for (final var part : parts) {
-            final var copied = Math.min(part.length(), target.length() - position);
-            if (copied <= 0) {
+            if (position == target.length()) {
                 break;
             }
+            final var copied = Math.min(part.length(), target.length() - position);
             System.arraycopy(part.array(), part.offset(), target.array(), target.offset() + position, copied);
             position += copied;
         }
@@ -183,7 +184,7 @@ final class BufferStatics {
     private static long byteLength(JsValue value, JsValue encoding, Intrinsics intrinsics) {
         return switch (value) {
             case JsString text ->
-                BufferEncodings.byteLength(text.getValue(), BufferBuiltins.encodingOf(encoding, intrinsics));
+                BufferEncodings.byteLength(text.getValue(), BufferBuiltins.knownEncodingOrUtf8(encoding));
             case JsTypedArray typed -> typed.byteLength();
             case JsArrayBuffer buffer -> buffer.byteLength();
             case JsDataView view -> view.byteLength();

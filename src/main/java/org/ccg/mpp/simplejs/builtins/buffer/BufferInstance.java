@@ -63,7 +63,6 @@ final class BufferInstance {
     static String text(JsTypedArray receiver, List<JsValue> args, InterpreterOps ops, Intrinsics intrinsics) {
         final var bytes = BufferBuiltins.bytes(receiver);
         final var length = bytes.length();
-        final var encoding = BufferBuiltins.encodingOf(arg(args, 0), intrinsics);
         final var startArg = arg(args, 1);
         final var endArg = arg(args, 2);
         final var start = startArg instanceof JsUndefined ? 0 : truncated(startArg, ops);
@@ -75,6 +74,7 @@ final class BufferInstance {
         if (end <= from) {
             return "";
         }
+        final var encoding = BufferBuiltins.encodingOf(arg(args, 0), intrinsics);
         final var decoded = BufferEncodings.decode(bytes.array(), bytes.offset() + from, bytes.offset() + (int) end,
                 encoding);
         InterpreterOps.chargeChars(ops, decoded.length());

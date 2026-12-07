@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 final class ClassOperand {
-    public CodePointSet points = CodePointSet.EMPTY;
-    public final List<String> strings = new ArrayList<>();
+    private CodePointSet points = CodePointSet.EMPTY;
+    private final List<String> strings = new ArrayList<>();
 
     public boolean isEmpty() {
         return points.isEmpty() && strings.isEmpty();
@@ -26,5 +26,17 @@ final class ClassOperand {
     public void merge(ClassOperand other) {
         addPoints(other.points);
         strings.addAll(other.strings);
+    }
+
+    CodePointSet getPoints() {
+        return points;
+    }
+
+    void setPoints(CodePointSet points) {
+        this.points = points;
+    }
+
+    List<String> getStrings() {
+        return strings;
     }
 }

@@ -80,6 +80,15 @@ public class InterpreterForLoopTest {
     }
 
     @Test
+    public void test_for_in_and_object_keys_see_the_own_properties_of_exotic_objects() {
+        assertEquals("prop1,prop2|x|z|prop1,prop2",
+                str("const date = new Date(0); date.prop1 = 1; date.prop2 = 2;"
+                        + " const map = new Map(); map.x = 1; const re = /a/; re.z = 3;"
+                        + " const keys = (o) => { const out = []; for (const k in o) out.push(k); return out.join(); };"
+                        + " [keys(date), keys(map), keys(re), Object.keys(date).join()].join('|')"));
+    }
+
+    @Test
     public void test_for_in_string_indices() {
         assertEquals("01", str("let s = ''; for (const i in 'ab') s += i; s"));
     }

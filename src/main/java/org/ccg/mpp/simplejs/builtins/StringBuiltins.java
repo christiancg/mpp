@@ -33,6 +33,8 @@ import static org.ccg.mpp.simplejs.values.JsLimits.MAX_SAFE_INTEGER;
 import java.util.List;
 import java.util.Locale;
 import org.ccg.mpp.ejson.internal.NumberFormatter;
+import org.ccg.mpp.simplejs.builtins.intl.LithuanianCasing;
+import org.ccg.mpp.simplejs.builtins.intl.LocaleMatcher;
 import org.ccg.mpp.simplejs.builtins.string.StringSearch;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -226,9 +228,10 @@ public final class StringBuiltins {
             case "toWellFormed" -> new JsNativeFunction("toWellFormed", (_, _) -> produced(toWellFormed(value), ops));
             case "substr" -> new JsNativeFunction("substr", (_, args) -> produced(substr(value, args, ops), ops));
             case "toLocaleUpperCase" -> new JsNativeFunction("toLocaleUpperCase",
-                    (_, _) -> produced(value.toUpperCase(InterpreterOps.locale(ops)), ops));
-            case "toLocaleLowerCase" -> new JsNativeFunction("toLocaleLowerCase",
-                    (_, _) -> produced(toLowerCaseWithFinalSigma(value, InterpreterOps.locale(ops)), ops));
+                    (_, args) -> produced(localeUpperCase(value, BuiltinArgs.arg(args, 0), ops), ops));
+            case "toLocaleLowerCase" -> new JsNativeFunction("toLocaleLowerCase", (_, args) -> produced(
+                    toLowerCaseWithFinalSigma(value, LocaleMatcher.caseMappingLocale(BuiltinArgs.arg(args, 0), ops)),
+                    ops));
             case "trimLeft" -> new JsNativeFunction("trimLeft", (_, _) -> produced(trim(value, true, false), ops));
             case "trimRight" -> new JsNativeFunction("trimRight", (_, _) -> produced(trim(value, false, true), ops));
             default -> null;
@@ -266,4 +269,9 @@ public final class StringBuiltins {
         return Double.isNaN(value) ? 0 : (int) value;
     }
 
+    private static String localeUpperCase(String value, JsValue locales, InterpreterOps ops) {
+        final var locale = LocaleMatcher.caseMappingLocale(locales, ops);
+        final var text = "lt".equals(locale.getLanguage()) ? LithuanianCasing.withoutDotsAfterSoftDotted(value) : value;
+        return text.toUpperCase(locale);
+    }
 }

@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.staticK
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -150,14 +151,14 @@ final class ClassConstruction {
 
     void defineFieldProperty(JsValue self, JsValue key, JsValue value) {
         final var descriptor = new JsObject();
-        descriptor.setProto(interp.intrinsics().objectProto);
+        descriptor.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
         descriptor.set("value", value);
         descriptor.set("writable", JsBoolean.TRUE);
         descriptor.set("enumerable", JsBoolean.TRUE);
         descriptor.set("configurable", JsBoolean.TRUE);
-        if (!interp.ops().defineProperty(self, key, descriptor)) {
+        if (!interp.getOps().defineProperty(self, key, descriptor)) {
             throw new TypeErrorException(
-                    "Cannot define field '" + JsCoercion.toStr(key, interp.ops()) + "' on this object");
+                    "Cannot define field '" + JsCoercion.toStr(key, interp.getOps()) + "' on this object");
         }
     }
 }

@@ -26,6 +26,14 @@ public interface HostBindings {
         return null;
     }
 
+    default SocketAccess sockets() {
+        return null;
+    }
+
+    default HostModuleRegistry modules() {
+        return HostModuleRegistry.builtIn();
+    }
+
     default CancellationToken cancellation() {
         return null;
     }

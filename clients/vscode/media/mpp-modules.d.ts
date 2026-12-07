@@ -1,4 +1,92 @@
+/// <reference lib="dom" />
+
+interface RequestInit {
+    ca?: string;
+    cert?: string;
+    key?: string;
+    duplex?: "half";
+}
+
+interface Request {
+    readonly duplex: "half";
+}
+
+interface Crypto {
+    hash(algorithm: string, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
+    hash(algorithm: string, data: string | Uint8Array, encoding: "buffer"): Uint8Array<ArrayBuffer>;
+    hmac(algorithm: string, key: string | Uint8Array, data: string | Uint8Array, encoding?: mpp.TextEncoding): string;
+    hmac(
+        algorithm: string,
+        key: string | Uint8Array,
+        data: string | Uint8Array,
+        encoding: "buffer",
+    ): Uint8Array<ArrayBuffer>;
+    pbkdf2(
+        algorithm: string,
+        password: string | Uint8Array,
+        salt: string | Uint8Array,
+        iterations: number,
+        keyLength: number,
+        encoding?: mpp.TextEncoding,
+    ): string;
+    pbkdf2(
+        algorithm: string,
+        password: string | Uint8Array,
+        salt: string | Uint8Array,
+        iterations: number,
+        keyLength: number,
+        encoding: "buffer",
+    ): Uint8Array<ArrayBuffer>;
+    sign(
+        algorithm: mpp.SignatureAlgorithm,
+        privateKey: string | JsonWebKey | CryptoKey,
+        data: string | Uint8Array,
+        encoding?: mpp.TextEncoding,
+    ): string;
+    sign(
+        algorithm: mpp.SignatureAlgorithm,
+        privateKey: string | JsonWebKey | CryptoKey,
+        data: string | Uint8Array,
+        encoding: "buffer",
+    ): Uint8Array<ArrayBuffer>;
+    verify(
+        algorithm: mpp.SignatureAlgorithm,
+        publicKey: string | JsonWebKey | CryptoKey,
+        data: string | Uint8Array,
+        signature: string | Uint8Array,
+        encoding?: mpp.TextEncoding,
+    ): boolean;
+    encrypt(
+        algorithm: mpp.CipherAlgorithm,
+        key: string | Uint8Array,
+        data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding?: "buffer" },
+    ): Uint8Array<ArrayBuffer>;
+    encrypt(
+        algorithm: mpp.CipherAlgorithm,
+        key: string | Uint8Array,
+        data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding: mpp.TextEncoding },
+    ): string;
+    decrypt(
+        algorithm: mpp.CipherAlgorithm,
+        key: string | Uint8Array,
+        data: string | Uint8Array,
+        options: mpp.CipherOptions & { encoding?: mpp.TextEncoding },
+    ): Uint8Array<ArrayBuffer>;
+    timingSafeEqual(a: ArrayBuffer | ArrayBufferView, b: ArrayBuffer | ArrayBufferView): boolean;
+}
+
 declare namespace mpp {
+    type TextEncoding = "hex" | "base64" | "base64url";
+    type SignatureAlgorithm =
+        "RS256" | "RS384" | "RS512" | "PS256" | "PS384" | "PS512" | "ES256" | "ES384" | "ES512" | "EdDSA" | "Ed25519";
+    type CipherAlgorithm = "aes-128-gcm" | "aes-192-gcm" | "aes-256-gcm";
+    interface CipherOptions {
+        iv: ArrayBuffer | ArrayBufferView;
+        additionalData?: string | Uint8Array;
+        tagLength?: 96 | 104 | 112 | 120 | 128;
+    }
     interface Document {
         _id: string;
         [field: string]: any;
@@ -121,33 +209,37 @@ declare module "db" {
         type Document = mpp.Document;
         type Condition = mpp.Condition;
         type PipelineStep = mpp.PipelineStep;
-        const name: string;
-        function findById(project: string, collection: string, id: string): mpp.Document | null;
-        function aggregate(project: string, collection: string, pipeline: mpp.PipelineStep[]): any[];
-        function cursor(
+    }
+    interface Db {
+        readonly name: string;
+        findById(project: string, collection: string, id: string): mpp.Document | null;
+        aggregate(project: string, collection: string, pipeline: mpp.PipelineStep[]): any[];
+        cursor(
             project: string,
             collection: string,
             pipeline: mpp.PipelineStep[],
             options?: { batchSize?: number },
         ): IterableIterator<any>;
-        function save(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
-        function insert(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
-        function bulkSave(
+        save(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        insert(project: string, collection: string, document: mpp.NewDocument): mpp.Document;
+        bulkSave(
             project: string,
             collection: string,
             documents: mpp.NewDocument[],
         ): { inserted: string[]; updated: string[] };
-        function updateWhere(
+        delete(project: string, collection: string, id: string): void;
+        updateWhere(
             project: string,
             collection: string,
             condition: mpp.Condition,
             fields: Record<string, unknown>,
         ): number;
-        function deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
-        function listCollections(project: string): string[];
-        function listProjects(): string[];
-        function transaction<T>(fn: () => T): T;
+        deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
+        listCollections(project: string): string[];
+        listProjects(): string[];
+        transaction<T>(fn: () => T): T;
     }
+    const db: Db;
     export = db;
 }
 
@@ -174,4 +266,98 @@ declare module "middleware" {
         function reject(status: number, body?: unknown, headers?: Record<string, string>): void;
     }
     export = middleware;
+}
+
+declare module "net" {
+    namespace net {
+        interface TlsOptions {
+            serverName?: string;
+            ca?: string;
+            cert?: string;
+            key?: string;
+            rejectUnauthorized?: boolean;
+        }
+        interface ConnectOptions extends TlsOptions {
+            host: string;
+            port: number;
+            tls?: boolean;
+        }
+        interface Socket {
+            readonly host: string;
+            readonly port: number;
+            readonly tls: boolean;
+            read(buffer: Uint8Array): Promise<number | null>;
+            write(data: Uint8Array | string): Promise<number>;
+            startTls(options?: TlsOptions): Promise<void>;
+            close(): void;
+            [Symbol.dispose](): void;
+        }
+        function connect(options: ConnectOptions): Promise<Socket>;
+    }
+    export = net;
+}
+
+declare namespace mppZlib {
+    type Data = string | ArrayBuffer | ArrayBufferView;
+    interface CompressOptions {
+        level?: number;
+    }
+    interface DecompressOptions {
+        maxOutputLength?: number;
+    }
+    function gzipSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function gunzipSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function deflateSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function inflateSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function deflateRawSync(data: Data, options?: CompressOptions): Uint8Array<ArrayBuffer>;
+    function inflateRawSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function unzipSync(data: Data, options?: DecompressOptions): Uint8Array<ArrayBuffer>;
+    function crc32(data: Data, value?: number): number;
+    type ZlibCallback = (error: Error | null, result: Uint8Array<ArrayBuffer>) => void;
+    function gzip(data: Data, callback: ZlibCallback): void;
+    function gzip(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function gunzip(data: Data, callback: ZlibCallback): void;
+    function gunzip(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function deflate(data: Data, callback: ZlibCallback): void;
+    function deflate(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function inflate(data: Data, callback: ZlibCallback): void;
+    function inflate(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function deflateRaw(data: Data, callback: ZlibCallback): void;
+    function deflateRaw(data: Data, options: CompressOptions, callback: ZlibCallback): void;
+    function inflateRaw(data: Data, callback: ZlibCallback): void;
+    function inflateRaw(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    function unzip(data: Data, callback: ZlibCallback): void;
+    function unzip(data: Data, options: DecompressOptions, callback: ZlibCallback): void;
+    interface ZlibStream extends mppStream.Transform {
+        readonly bytesWritten: number;
+    }
+    interface CompressStreamOptions extends CompressOptions, mppStream.TransformOptions {}
+    function createGzip(options?: CompressStreamOptions): ZlibStream;
+    function createGunzip(options?: mppStream.TransformOptions): ZlibStream;
+    function createDeflate(options?: CompressStreamOptions): ZlibStream;
+    function createInflate(options?: mppStream.TransformOptions): ZlibStream;
+    function createDeflateRaw(options?: CompressStreamOptions): ZlibStream;
+    function createInflateRaw(options?: mppStream.TransformOptions): ZlibStream;
+    function createUnzip(options?: mppStream.TransformOptions): ZlibStream;
+    function Gzip(options?: CompressStreamOptions): ZlibStream;
+    function Gunzip(options?: mppStream.TransformOptions): ZlibStream;
+    function Deflate(options?: CompressStreamOptions): ZlibStream;
+    function Inflate(options?: mppStream.TransformOptions): ZlibStream;
+    function DeflateRaw(options?: CompressStreamOptions): ZlibStream;
+    function InflateRaw(options?: mppStream.TransformOptions): ZlibStream;
+    function Unzip(options?: mppStream.TransformOptions): ZlibStream;
+    const constants: {
+        readonly Z_NO_COMPRESSION: 0;
+        readonly Z_BEST_SPEED: 1;
+        readonly Z_BEST_COMPRESSION: 9;
+        readonly Z_DEFAULT_COMPRESSION: -1;
+    };
+}
+
+declare module "zlib" {
+    export = mppZlib;
+}
+
+declare module "node:zlib" {
+    export = mppZlib;
 }

@@ -128,6 +128,12 @@ public enum ConfigKey {
     SCRIPT_FETCH_TIMEOUT_MS("scriptFetchTimeoutMs", ValueType.LONG, "5000", Rule.atLeast(1)),
     SCRIPT_FETCH_MAX_RESPONSE_BYTES("scriptFetchMaxResponseBytes", ValueType.SIZE, "1Mb", Rule.positiveSize()),
     SCRIPT_FETCH_MAX_CONCURRENT("scriptFetchMaxConcurrent", ValueType.INT, "8", Rule.atLeast(1)),
+    SCRIPT_FETCH_PROXY("scriptFetchProxy", ValueType.STRING, "", Rule.proxy()),
+    SCRIPT_NET_ENABLED("scriptNetEnabled", ValueType.BOOLEAN, "true", Rule.bool()),
+    SCRIPT_NET_CONNECT_TIMEOUT_MS("scriptNetConnectTimeoutMs", ValueType.LONG, "5000", Rule.atLeast(1)),
+    SCRIPT_NET_READ_TIMEOUT_MS("scriptNetReadTimeoutMs", ValueType.LONG, "5000", Rule.atLeast(1)),
+    SCRIPT_NET_MAX_SOCKETS("scriptNetMaxSockets", ValueType.INT, "8", Rule.atLeast(1)),
+    SCRIPT_NET_MAX_BYTES("scriptNetMaxBytes", ValueType.SIZE, "64Mb", Rule.positiveSize()),
     MAX_PROCEDURES_PER_PROJECT("maxProceduresPerProject", ValueType.INT, "500", Rule.atLeast(1)),
     MAX_COLLECTIONS_PER_PROJECT("maxCollectionsPerProject", ValueType.INT, "1000", Rule.atLeast(1)),
     MAX_PROJECTS("maxProjects", ValueType.INT, "1000", Rule.atLeast(1)),
@@ -189,7 +195,8 @@ public enum ConfigKey {
     SCRIPT_TIME_ZONE("scriptTimeZone", ValueType.STRING, "UTC", Rule.none()),
     SCRIPT_LOCALE("scriptLocale", ValueType.STRING, "en-US", Rule.none()),
     SCRIPT_RUN_HISTORY_KINDS("scriptRunHistoryKinds", ValueType.STRING, "CALL_PROCEDURE,TRIGGER,SCHEDULE", Rule.none()),
-    SCRIPT_FETCH_ALLOWLIST("scriptFetchAllowlist", ValueType.STRING, "*", Rule.none());
+    SCRIPT_FETCH_ALLOWLIST("scriptFetchAllowlist", ValueType.STRING, "*", Rule.none()),
+    SCRIPT_NET_ALLOWLIST("scriptNetAllowlist", ValueType.STRING, "*", Rule.socketAllowlist());
     // @formatter:on
 
     private final String key;

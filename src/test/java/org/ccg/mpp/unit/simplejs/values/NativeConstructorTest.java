@@ -67,7 +67,7 @@ public class NativeConstructorTest {
         final var seen = new JsValue[1];
         final var function = recording(seen);
         try (var session = Interpreter.open(Parser.parse(Lexer.lexWithPositions("1")), new Host())) {
-            session.interpreter.construct(function, List.of(), function);
+            session.getInterpreter().construct(function, List.of(), function);
         }
         assertSame(function, seen[0]);
     }

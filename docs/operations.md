@@ -37,6 +37,7 @@ guide describes what the server does today, not a promise that it is ready for d
 | TLS | `tlsEnabled=true`, a CA-issued keystore and your own `tlsKeystorePassword` | Without it passwords and documents travel in plaintext ([TLS](#tls--secure-connections)) |
 | Limits | Every protective limit above `0` | `0` turns a limit off ([Security hardening](#security-hardening)) |
 | Script fetch | `scriptFetchAllowlist` narrowed to the hosts your scripts call, or `scriptFetchEnabled=false` | The shipped `*` lets any script call any public host |
+| Script net | `scriptNetAllowlist` narrowed to the `host:port` pairs your scripts connect to, or `scriptNetEnabled=false` | The shipped `*` lets any script open a TCP connection to any public host and port |
 | Shutdown | `shutdownTimeoutMs` below the supervisor's kill grace period | Docker kills after 10 s, the default budget is 15 s ([Shutdown and restart](#shutdown-and-restart)) |
 | Memory | A container memory limit or `-Xmx`, and `maxMemory=auto` unless you measured | [Sizing](#sizing) |
 | Monitoring | `metricsPort`, a `metricsToken` if it leaves loopback, and the alerts below | [Monitoring](#monitoring) |
@@ -310,8 +311,20 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptFetchEnabled` | `true` | Allow `fetch` from scripts, procedures, triggers and schedules. Needs the server running from its jar |
 | `scriptFetchAllowlist` | `*` | Hosts scripts may call: exact hosts, `*.example.com`, or `*` for every public host. Private addresses need an exact entry, an empty list denies all |
 | `scriptFetchMaxConcurrent` | `8` | Fetches one run may have in flight |
-| `scriptFetchMaxResponseBytes` | `1Mb` | Largest response body |
+| `scriptFetchProxy` | empty | HTTP proxy for every script fetch, `host:port` or `http://host:port`; https tunnels with CONNECT. A target that doesn't resolve locally goes to the proxy only when `scriptFetchAllowlist` names it exactly. No proxy authentication |
+| `scriptFetchMaxResponseBytes` | `1Mb` | Largest response body read whole (`text()`, `json()`, `arrayBuffer()`...); a body read through `response.body` is bound by `scriptMaxMemoryBytes` instead |
 | `scriptFetchTimeoutMs` | `5000` | Time budget of one fetch |
+
+### Script net
+
+| Key | Default | What it does |
+|---|---|---|
+| `scriptNetEnabled` | `true` | Allow raw TCP from scripts through the [`net` module](simplejs.md#the-net-module), on the same surfaces as `fetch` |
+| `scriptNetAllowlist` | `*` | `host:port` pairs scripts may connect to: `host:*`, `*.example.com:port`, `*:port`, `[::1]:port`, or `*` for every public host and port. Private addresses need an exact host, an entry without a port fails startup, an empty list denies all |
+| `scriptNetConnectTimeoutMs` | `5000` | Time budget of one connect |
+| `scriptNetReadTimeoutMs` | `5000` | Longest wait of one read for data; a timeout closes the socket |
+| `scriptNetMaxSockets` | `8` | Sockets one run may have open at once |
+| `scriptNetMaxBytes` | `64Mb` | Bytes one run may read and write in total |
 
 ### Script run history
 
@@ -443,6 +456,9 @@ The heap holds four things:
 - the metadata caches, `metadataCacheMaxBytes` (72 MB) plus the procedure and schema caches;
 - scripts, up to `maxConcurrentScripts x scriptMaxMemoryBytes` (64 x 64 MB) when every slot runs a greedy script, though
   `scriptHeapCeilingPercent` stops scripts once the heap passes 75%;
+- script sockets, up to `maxConcurrentScripts x scriptNetMaxSockets` (64 x 8) open connections, each holding a virtual
+  thread and one read's worth of bytes while a read is pending; a busy `net` user needs a file-descriptor limit to
+  match;
 - everything else: the collector's headroom, requests and responses in flight, open transactions and running
   aggregates (the last two capped at a quarter of the heap each).
 
@@ -540,6 +556,8 @@ clean startup log:
 | `SECURITY WARNING: clusterTlsEnabled=false` | `clusterTlsEnabled=true` with one keystore shared by every node |
 | `SECURITY WARNING: scriptFetchAllowlist names ... exactly` | Removing that internal host from `scriptFetchAllowlist`, unless scripts must reach it |
 | `scriptFetchAllowlist is '*'` | Listing the hosts scripts call, or `scriptFetchEnabled=false` |
+| `SECURITY WARNING: scriptNetAllowlist names ... exactly` | Removing that internal `host:port` from `scriptNetAllowlist`, unless scripts must reach it |
+| `scriptNetAllowlist lets any script open TCP connections` | Listing the `host:port` pairs scripts connect to, or `scriptNetEnabled=false` |
 | `SECURITY WARNING: faultInjectionEnabled=true` | `faultInjectionEnabled=false`, it is for tests only |
 | `DURABILITY WARNING: syncWrites=false` | `syncWrites=true` ([Durability](#durability)) |
 | `DURABILITY WARNING: syncWrites=true, but this platform cannot sync a directory` | Running on a platform that can |

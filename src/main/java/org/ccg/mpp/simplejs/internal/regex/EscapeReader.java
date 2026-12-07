@@ -94,33 +94,33 @@ abstract class EscapeReader extends RegexCursor {
     }
 
     protected int readCharacterEscape(boolean inClass) {
-        final var c = source.charAt(pos + 1);
+        final var c = getSource().charAt(getPos() + 1);
         return switch (c) {
             case 'f' -> {
-                pos += 2;
+                setPos(getPos() + 2);
                 yield '\f';
             }
             case 'n' -> {
-                pos += 2;
+                setPos(getPos() + 2);
                 yield '\n';
             }
             case 'r' -> {
-                pos += 2;
+                setPos(getPos() + 2);
                 yield '\r';
             }
             case 't' -> {
-                pos += 2;
+                setPos(getPos() + 2);
                 yield '\t';
             }
             case 'v' -> {
-                pos += 2;
+                setPos(getPos() + 2);
                 yield 0x0B;
             }
             case 'b' -> {
                 if (!inClass) {
                     throw invalid("unexpected \\b");
                 }
-                pos += 2;
+                setPos(getPos() + 2);
                 yield 0x08;
             }
             case 'c' -> readControlEscape(inClass);
@@ -129,10 +129,10 @@ abstract class EscapeReader extends RegexCursor {
             case '0' -> readNullEscape();
             case '1', '2', '3', '4', '5', '6', '7', '8', '9' -> readClassDigitEscape();
             case '-' -> {
-                if (!inClass && unicode) {
+                if (!inClass && isUnicode()) {
                     throw invalid("invalid escape '\\-'");
                 }
-                pos += 2;
+                setPos(getPos() + 2);
                 yield '-';
             }
             default -> readIdentityEscape(c);
@@ -140,51 +140,52 @@ abstract class EscapeReader extends RegexCursor {
     }
 
     protected int readIdentityEscape(char c) {
-        if (unicode && SYNTAX_CHARACTERS.indexOf(c) < 0 && c != '/') {
+        if (isUnicode() && SYNTAX_CHARACTERS.indexOf(c) < 0 && c != '/') {
             throw invalid("invalid escape '\\" + c + "'");
         }
-        pos += 2;
+        setPos(getPos() + 2);
         return c;
     }
 
     protected int readControlEscape(boolean inClass) {
-        if (has(2) && Character.isLetter(source.charAt(pos + 2)) && source.charAt(pos + 2) < 0x80) {
-            final var letter = source.charAt(pos + 2);
-            pos += 3;
+        if (has(2) && Character.isLetter(getSource().charAt(getPos() + 2)) && getSource().charAt(getPos() + 2) < 0x80) {
+            final var letter = getSource().charAt(getPos() + 2);
+            setPos(getPos() + 3);
             return letter % 32;
         }
-        if (unicode) {
+        if (isUnicode()) {
             throw invalid("invalid control escape");
         }
-        if (inClass && has(2) && (Character.isDigit(source.charAt(pos + 2)) || source.charAt(pos + 2) == '_')) {
-            final var letter = source.charAt(pos + 2);
-            pos += 3;
+        if (inClass && has(2)
+                && (Character.isDigit(getSource().charAt(getPos() + 2)) || getSource().charAt(getPos() + 2) == '_')) {
+            final var letter = getSource().charAt(getPos() + 2);
+            setPos(getPos() + 3);
             return letter % 32;
         }
-        pos += 1;
+        setPos(getPos() + 1);
         return '\\';
     }
 
     protected int readHexEscape() {
-        if (hexRun(pos + 2, 2) == 2) {
-            final var value = Integer.parseInt(source.substring(pos + 2, pos + 4), 16);
-            pos += 4;
+        if (hexRun(getPos() + 2, 2) == 2) {
+            final var value = Integer.parseInt(getSource().substring(getPos() + 2, getPos() + 4), 16);
+            setPos(getPos() + 4);
             return value;
         }
-        if (unicode) {
+        if (isUnicode()) {
             throw invalid("invalid hexadecimal escape");
         }
-        pos += 2;
+        setPos(getPos() + 2);
         return 'x';
     }
 
     protected int readUnicodeEscape() {
-        if (unicode && has(2) && source.charAt(pos + 2) == '{') {
-            final var close = source.indexOf('}', pos + 3);
-            if (close < 0 || close == pos + 3) {
+        if (isUnicode() && has(2) && getSource().charAt(getPos() + 2) == '{') {
+            final var close = getSource().indexOf('}', getPos() + 3);
+            if (close < 0 || close == getPos() + 3) {
                 throw invalid("invalid unicode escape");
             }
-            final var body = source.substring(pos + 3, close);
+            final var body = getSource().substring(getPos() + 3, close);
             final long value;
             try {
                 value = Long.parseLong(body, 16);
@@ -194,94 +195,95 @@ abstract class EscapeReader extends RegexCursor {
             if (value > Character.MAX_CODE_POINT) {
                 throw invalid("unicode escape out of range");
             }
-            pos = close + 1;
+            setPos(close + 1);
             return (int) value;
         }
-        if (hexRun(pos + 2, 4) == 4) {
-            final var value = Integer.parseInt(source.substring(pos + 2, pos + 6), 16);
-            pos += 6;
-            if (unicode && Character.isHighSurrogate((char) value) && startsWith("\\u") && hexRun(pos + 2, 4) == 4) {
-                final var low = Integer.parseInt(source.substring(pos + 2, pos + 6), 16);
+        if (hexRun(getPos() + 2, 4) == 4) {
+            final var value = Integer.parseInt(getSource().substring(getPos() + 2, getPos() + 6), 16);
+            setPos(getPos() + 6);
+            if (isUnicode() && Character.isHighSurrogate((char) value) && startsWith("\\u")
+                    && hexRun(getPos() + 2, 4) == 4) {
+                final var low = Integer.parseInt(getSource().substring(getPos() + 2, getPos() + 6), 16);
                 if (Character.isLowSurrogate((char) low)) {
-                    pos += 6;
+                    setPos(getPos() + 6);
                     return Character.toCodePoint((char) value, (char) low);
                 }
             }
             return value;
         }
-        if (unicode) {
+        if (isUnicode()) {
             throw invalid("invalid unicode escape");
         }
-        pos += 2;
+        setPos(getPos() + 2);
         return 'u';
     }
 
     protected int hexRun(int from, int wanted) {
         var count = 0;
-        while (count < wanted && from + count < source.length()
-                && Character.digit(source.charAt(from + count), 16) >= 0) {
+        while (count < wanted && from + count < getSource().length()
+                && Character.digit(getSource().charAt(from + count), 16) >= 0) {
             count++;
         }
         return count;
     }
 
     protected int readNullEscape() {
-        if (has(2) && Character.isDigit(source.charAt(pos + 2))) {
-            if (unicode) {
+        if (has(2) && Character.isDigit(getSource().charAt(getPos() + 2))) {
+            if (isUnicode()) {
                 throw invalid("invalid legacy octal escape");
             }
             return readOctalEscape();
         }
-        pos += 2;
+        setPos(getPos() + 2);
         return 0;
     }
 
     protected int readClassDigitEscape() {
-        if (unicode) {
+        if (isUnicode()) {
             throw invalid("invalid decimal escape");
         }
-        if (source.charAt(pos + 1) >= '8') {
-            final var literal = source.charAt(pos + 1);
-            pos += 2;
+        if (getSource().charAt(getPos() + 1) >= '8') {
+            final var literal = getSource().charAt(getPos() + 1);
+            setPos(getPos() + 2);
             return literal;
         }
         return readOctalEscape();
     }
 
     protected int readOctalEscape() {
-        var end = pos + 1;
+        var end = getPos() + 1;
         var value = 0;
-        while (end < source.length() && end < pos + 4 && source.charAt(end) >= '0' && source.charAt(end) <= '7'
-                && value * 8 + (source.charAt(end) - '0') <= 0xFF) {
-            value = value * 8 + (source.charAt(end) - '0');
+        while (end < getSource().length() && end < getPos() + 4 && getSource().charAt(end) >= '0'
+                && getSource().charAt(end) <= '7' && value * 8 + (getSource().charAt(end) - '0') <= 0xFF) {
+            value = value * 8 + (getSource().charAt(end) - '0');
             end++;
         }
-        pos = end;
+        setPos(end);
         return value;
     }
 
     protected int readUnicodeCodePoint() {
-        if (has(2) && source.charAt(pos + 2) == '{') {
-            final var close = source.indexOf('}', pos + 3);
-            if (close < 0 || close == pos + 3) {
+        if (has(2) && getSource().charAt(getPos() + 2) == '{') {
+            final var close = getSource().indexOf('}', getPos() + 3);
+            if (close < 0 || close == getPos() + 3) {
                 throw invalid("invalid unicode escape");
             }
-            final var value = Integer.parseInt(source.substring(pos + 3, close), 16);
+            final var value = Integer.parseInt(getSource().substring(getPos() + 3, close), 16);
             if (value > Character.MAX_CODE_POINT) {
                 throw invalid("unicode escape out of range");
             }
-            pos = close + 1;
+            setPos(close + 1);
             return value;
         }
-        if (hexRun(pos + 2, 4) != 4) {
+        if (hexRun(getPos() + 2, 4) != 4) {
             throw invalid("invalid unicode escape");
         }
-        final var high = Integer.parseInt(source.substring(pos + 2, pos + 6), 16);
-        pos += 6;
-        if (Character.isHighSurrogate((char) high) && startsWith("\\u") && hexRun(pos + 2, 4) == 4) {
-            final var low = Integer.parseInt(source.substring(pos + 2, pos + 6), 16);
+        final var high = Integer.parseInt(getSource().substring(getPos() + 2, getPos() + 6), 16);
+        setPos(getPos() + 6);
+        if (Character.isHighSurrogate((char) high) && startsWith("\\u") && hexRun(getPos() + 2, 4) == 4) {
+            final var low = Integer.parseInt(getSource().substring(getPos() + 2, getPos() + 6), 16);
             if (Character.isLowSurrogate((char) low)) {
-                pos += 6;
+                setPos(getPos() + 6);
                 return Character.toCodePoint((char) high, (char) low);
             }
         }
@@ -296,26 +298,26 @@ abstract class EscapeReader extends RegexCursor {
 
     protected static ClassOperand intersect(List<ClassOperand> operands) {
         final var result = new ClassOperand();
-        result.points = operands.getFirst().points;
+        result.setPoints(operands.getFirst().getPoints());
         for (final var operand : operands.subList(1, operands.size())) {
-            result.points = result.points.intersect(operand.points);
+            result.setPoints(result.getPoints().intersect(operand.getPoints()));
         }
-        result.strings.addAll(operands.getFirst().strings);
+        result.getStrings().addAll(operands.getFirst().getStrings());
         for (final var operand : operands.subList(1, operands.size())) {
-            result.strings.retainAll(operand.strings);
+            result.getStrings().retainAll(operand.getStrings());
         }
         return result;
     }
 
     protected static ClassOperand subtract(List<ClassOperand> operands) {
         final var result = new ClassOperand();
-        result.points = operands.getFirst().points;
+        result.setPoints(operands.getFirst().getPoints());
         for (final var operand : operands.subList(1, operands.size())) {
-            result.points = result.points.subtract(operand.points);
+            result.setPoints(result.getPoints().subtract(operand.getPoints()));
         }
-        result.strings.addAll(operands.getFirst().strings);
+        result.getStrings().addAll(operands.getFirst().getStrings());
         for (final var operand : operands.subList(1, operands.size())) {
-            result.strings.removeAll(operand.strings);
+            result.getStrings().removeAll(operand.getStrings());
         }
         return result;
     }
@@ -326,7 +328,7 @@ abstract class EscapeReader extends RegexCursor {
                 left.codePointCount(0, left.length())));
         final var branches = new ArrayList<RxNode>();
         for (final var alternative : ordered) {
-            branches.add(new RxNode.Literal(alternative, ignoreCase, unicode));
+            branches.add(new RxNode.Literal(alternative, isIgnoreCase(), isUnicode()));
         }
         if (!fallback.isEmpty()) {
             branches.add(new RxNode.CharClass(fallback));
@@ -335,10 +337,10 @@ abstract class EscapeReader extends RegexCursor {
     }
 
     protected int propertyBodyEnd(char kind) {
-        if (!has(2) || source.charAt(pos + 2) != '{') {
+        if (!has(2) || getSource().charAt(getPos() + 2) != '{') {
             throw invalid("incomplete \\" + kind + "{} property");
         }
-        final var close = source.indexOf('}', pos + 3);
+        final var close = getSource().indexOf('}', getPos() + 3);
         if (close < 0) {
             throw invalid("unterminated \\" + kind + "{ property");
         }

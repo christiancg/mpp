@@ -98,7 +98,7 @@ public class JdkNetworkAccessLimitsTest {
     }
 
     private static FetchRequest request(String url, long maxBytes, boolean privateAllowed) {
-        return new FetchRequest("GET", url, Map.of(), null, 2000, maxBytes, privateAllowed);
+        return new FetchRequest("GET", url, Map.of(), null, 2000, maxBytes, privateAllowed, null);
     }
 
     private Kind failureKind(FetchRequest request) {

@@ -40,8 +40,8 @@ public final class TimerBuiltins {
 
     private static JsNativeFunction clear(String name, EventLoop eventLoop) {
         return new JsNativeFunction(name, (_, args) -> {
-            if (!args.isEmpty()) {
-                eventLoop.clearTimer((long) JsCoercion.toNumber(args.getFirst()));
+            if (!args.isEmpty() && args.getFirst() instanceof JsNumber id) {
+                eventLoop.clearTimer((long) id.getValue());
             }
             return JsUndefined.getInstance();
         });

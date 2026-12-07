@@ -56,7 +56,7 @@ final class DeleteEvaluator {
         if (keyValue instanceof JsSymbol symbol) {
             return deleteSymbolMember(target, symbol);
         }
-        final var key = JsCoercion.toStr(keyValue, interp.ops());
+        final var key = JsCoercion.toStr(keyValue, interp.getOps());
         return switch (target) {
             case JsProxy proxy -> {
                 if (!proxies.delete(proxy, new JsString(key))) {

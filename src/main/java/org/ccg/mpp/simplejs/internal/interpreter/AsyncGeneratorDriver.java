@@ -4,6 +4,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.stepRes
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.toErrorValue;
 
 import org.ccg.mpp.simplejs.builtins.AsyncIteratorBuiltins;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.internal.Coroutine;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -30,7 +31,7 @@ final class AsyncGeneratorDriver {
         if (!(intrinsic instanceof JsUndefined) || !AsyncIteratorBuiltins.isHelperName(key)) {
             return intrinsic;
         }
-        return AsyncIteratorBuiltins.helper(interp.ops(), eventLoop, key);
+        return AsyncIteratorBuiltins.helper(interp.getOps(), eventLoop, key);
     }
 
     public JsValue driveAsyncGenerator(JsAsyncGenerator generator, MemberEvaluator.AsyncStep kind, JsValue arg) {
@@ -78,7 +79,7 @@ final class AsyncGeneratorDriver {
                 promise = interp.toPromise(request.value());
             } catch (SimpleJsRuntimeException error) {
                 resumeAsyncGenerator(generator, JsAsyncGenerator.RequestKind.THROW,
-                        toErrorValue(error, interp.intrinsics()));
+                        toErrorValue(error, interp.getIntrinsics()));
                 return;
             }
             promise.subscribe(value -> resumeAsyncGenerator(generator, JsAsyncGenerator.RequestKind.RETURN, value),
@@ -111,7 +112,7 @@ final class AsyncGeneratorDriver {
         } catch (SimpleJsRuntimeException error) {
             generator.setState(JsAsyncGenerator.State.COMPLETED);
             generator.pollRequest();
-            request.capability().reject(toErrorValue(error, interp.intrinsics()));
+            request.capability().reject(toErrorValue(error, interp.getIntrinsics()));
             drainAsyncGenerator(generator);
             return;
         }
@@ -185,7 +186,7 @@ final class AsyncGeneratorDriver {
 
     JsValue linkResultProto(JsValue result) {
         if (result instanceof JsObject object && object.getProto() == null) {
-            object.setProto(interp.intrinsics().objectProto);
+            object.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
         }
         return result;
     }
@@ -196,7 +197,7 @@ final class AsyncGeneratorDriver {
         }
         final var request = generator.pollRequest();
         if (request != null) {
-            request.capability().reject(toErrorValue(error, interp.intrinsics()));
+            request.capability().reject(toErrorValue(error, interp.getIntrinsics()));
         }
         drainAsyncGenerator(generator);
     }

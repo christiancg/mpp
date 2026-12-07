@@ -89,16 +89,17 @@ public final class IteratorPrototypes {
         proto.deferSetup(target -> {
             final var next = new JsNativeFunction("next", (thisArg, _) -> {
                 final var state = requireHelper(thisArg);
-                return state.run(() -> stepOf(state.closed ? null : state.nextValue.get(), state, objectProto));
+                return state
+                        .run(() -> stepOf(state.isClosed() ? null : state.getNextValue().get(), state, objectProto));
             });
             next.setLength(0);
             Intrinsics.defineHidden(target, "next", next);
             final var close = new JsNativeFunction("return", (thisArg, _) -> {
                 final var state = requireHelper(thisArg);
                 return state.run(() -> {
-                    if (!state.closed) {
-                        state.closed = true;
-                        state.onClose.run();
+                    if (!state.isClosed()) {
+                        state.setClosed(true);
+                        state.getOnClose().run();
                     }
                     return step(null, objectProto);
                 });

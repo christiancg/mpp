@@ -42,6 +42,39 @@ public class EventLoopTest {
     }
 
     @Test
+    public void test_unref_timer_alone_does_not_keep_drain_alive() {
+        final var loop = new EventLoop();
+        final var fired = new ArrayList<String>();
+        loop.setUnrefTimer(() -> fired.add("unref"), 60_000);
+        final var started = System.nanoTime();
+        loop.drain();
+        assertTrue(System.nanoTime() - started < 5_000_000_000L);
+        assertEquals(java.util.List.of(), fired);
+    }
+
+    @Test
+    public void test_unref_timer_fires_while_a_ref_timer_is_pending() {
+        final var loop = new EventLoop();
+        final var order = new ArrayList<String>();
+        loop.setUnrefTimer(() -> order.add("unref"), 1);
+        loop.setTimer(() -> order.add("ref"), 20, false);
+        final var cancelled = loop.setTimer(() -> order.add("cancelled"), 30, false);
+        loop.clearTimer(cancelled);
+        loop.setUnrefTimer(() -> order.add("late unref"), 60_000);
+        loop.drain();
+        assertEquals(java.util.List.of("unref", "ref"), order);
+    }
+
+    @Test
+    public void test_unref_timer_fires_while_draining_until_done() {
+        final var loop = new EventLoop();
+        final var order = new ArrayList<String>();
+        loop.setUnrefTimer(() -> order.add("unref"), 5);
+        loop.drainUntil(() -> !order.isEmpty());
+        assertEquals(java.util.List.of("unref"), order);
+    }
+
+    @Test
     public void test_drain_empty() {
         final var loop = new EventLoop();
         assertDoesNotThrow(loop::drain);

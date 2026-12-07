@@ -152,7 +152,8 @@ public class TemporalZonedDateTimeBuiltinsTest {
     @Test
     public void test_to_json_and_to_locale_string() {
         assertEquals("1970-01-01T00:00:00+00:00[UTC]", str("new Temporal.ZonedDateTime(0n, 'UTC').toJSON()"));
-        assertEquals("1970-01-01T00:00:00+00:00[UTC]", str("new Temporal.ZonedDateTime(0n, 'UTC').toLocaleString()"));
+        assertEquals("1/1/1970, 12:00:00\u202FAM",
+                str("new Temporal.ZonedDateTime(0n, 'UTC').toLocaleString('en-US')"));
         assertEquals("\"1970-01-01T00:00:00+00:00[UTC]\"",
                 str("JSON.stringify(new Temporal.ZonedDateTime(0n, 'UTC'))"));
     }

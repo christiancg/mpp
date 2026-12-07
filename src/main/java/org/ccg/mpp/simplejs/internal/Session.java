@@ -4,20 +4,21 @@ import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
+import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class Session implements AutoCloseable {
-    public final Interpreter interpreter;
-    public final Interpreter.ProgramOutcome outcome;
-    public boolean closed;
+    private final Interpreter interpreter;
+    private final ProgramOutcome outcome;
+    private boolean closed;
 
-    Session(Interpreter interpreter, Interpreter.ProgramOutcome outcome) {
+    Session(Interpreter interpreter, ProgramOutcome outcome) {
         this.interpreter = interpreter;
         this.outcome = outcome;
     }
 
-    public Interpreter.ProgramOutcome outcome() {
+    public ProgramOutcome outcome() {
         return outcome;
     }
 
@@ -27,10 +28,11 @@ public final class Session implements AutoCloseable {
         }
         try {
             final var value = interpreter.callValue(fn, JsUndefined.getInstance(), args);
-            interpreter.eventLoop.drain();
+            interpreter.getEventLoop().drainUntil(() -> JsPromise.isSettled(value));
+            interpreter.getEventLoop().drain();
             return value;
         } catch (SimpleJsRuntimeException error) {
-            throw interpreter.callStack.stamp(error);
+            throw interpreter.getCallStack().stamp(error);
         }
     }
 
@@ -39,9 +41,9 @@ public final class Session implements AutoCloseable {
             throw new SimpleJsRuntimeException("Script session is closed");
         }
         try {
-            return EJsonInterop.toHostEjson(value, interpreter.ops());
+            return EJsonInterop.toHostEjson(value, interpreter.getOps());
         } catch (SimpleJsRuntimeException error) {
-            throw interpreter.callStack.stamp(error);
+            throw interpreter.getCallStack().stamp(error);
         }
     }
 
@@ -60,11 +62,15 @@ public final class Session implements AutoCloseable {
         }
         closed = true;
         try {
-            interpreter.eventLoop.drain();
+            interpreter.getEventLoop().drain();
             interpreter.reportUnhandledRejections();
         } catch (RuntimeException | Error ignored) {
         } finally {
-            interpreter.cancelPendingCoroutines();
+            interpreter.endRun();
         }
+    }
+
+    public Interpreter getInterpreter() {
+        return interpreter;
     }
 }

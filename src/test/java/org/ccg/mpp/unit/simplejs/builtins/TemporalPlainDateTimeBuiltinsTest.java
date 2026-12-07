@@ -164,7 +164,8 @@ public class TemporalPlainDateTimeBuiltinsTest {
         assertEquals("2020-06-15T10:30",
                 str("new Temporal.PlainDateTime(2020, 6, 15, 10, 30, 15).toString({smallestUnit: 'minute'})"));
         assertEquals("2020-06-15T10:30:00", str("new Temporal.PlainDateTime(2020, 6, 15, 10, 30).toJSON()"));
-        assertEquals("2020-06-15T10:30:00", str("new Temporal.PlainDateTime(2020, 6, 15, 10, 30).toLocaleString()"));
+        assertEquals("6/15/2020, 10:30:00\u202FAM",
+                str("new Temporal.PlainDateTime(2020, 6, 15, 10, 30).toLocaleString('en-US')"));
         assertEquals("iso8601,15,6,2020", str("var f = new Temporal.PlainDateTime(2020, 6, 15).getISOFields();"
                 + "f.calendar + ',' + f.isoDay + ',' + f.isoMonth + ',' + f.isoYear"));
     }

@@ -108,17 +108,17 @@ public final class DurationStringParser {
         if (cursor.atEnd() || !isDigit(cursor.peek())) {
             return null;
         }
-        final var savedPos = cursor.pos;
-        final var digitsStart = cursor.pos;
+        final var savedPos = cursor.getPos();
+        final var digitsStart = cursor.getPos();
         while (!cursor.atEnd() && isDigit(cursor.peek())) {
             cursor.advance();
         }
         if (!cursor.atEnd() && isDesignator(cursor.peek(), designator)) {
-            final var digits = cursor.source.substring(digitsStart, cursor.pos);
+            final var digits = cursor.getSource().substring(digitsStart, cursor.getPos());
             cursor.advance();
             return Double.parseDouble(digits);
         }
-        cursor.pos = savedPos;
+        cursor.setPos(savedPos);
         return null;
     }
 
@@ -129,12 +129,12 @@ public final class DurationStringParser {
         if (cursor.atEnd() || !isDigit(cursor.peek())) {
             return null;
         }
-        final var savedPos = cursor.pos;
-        final var digitsStart = cursor.pos;
+        final var savedPos = cursor.getPos();
+        final var digitsStart = cursor.getPos();
         while (!cursor.atEnd() && isDigit(cursor.peek())) {
             cursor.advance();
         }
-        final var digitsEnd = cursor.pos;
+        final var digitsEnd = cursor.getPos();
         var hasFraction = false;
         var fraction = "000000000";
         if (!cursor.atEnd() && (cursor.peek() == '.' || cursor.peek() == ',')) {
@@ -143,11 +143,11 @@ public final class DurationStringParser {
             hasFraction = true;
         }
         if (!cursor.atEnd() && isDesignator(cursor.peek(), designator)) {
-            final var whole = Double.parseDouble(cursor.source.substring(digitsStart, digitsEnd));
+            final var whole = Double.parseDouble(cursor.getSource().substring(digitsStart, digitsEnd));
             cursor.advance();
             return new TimeComponent(whole, hasFraction, Long.parseLong(fraction));
         }
-        cursor.pos = savedPos;
+        cursor.setPos(savedPos);
         return null;
     }
 

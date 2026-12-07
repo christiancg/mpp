@@ -1,14 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ensureJsConfig, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
 import { itemOf } from "../../src/core/layout.js";
 import { localPaths } from "../../src/core/local.js";
-
-const TOP_LEVEL_RETURN = 1108;
-const DECLARATIONS = join(import.meta.dirname, "..", "..", "media", "mpp-modules.d.ts");
+import { DECLARATIONS_FOLDER as DECLARATIONS, typeErrors, writeProcedure } from "./support/js-check.js";
 
 let root: string;
 
@@ -21,22 +18,11 @@ afterEach(() => {
 });
 
 function procedure(name: string, source: string): void {
-    mkdirSync(join(root, "procedures"), { recursive: true });
-    writeFileSync(join(root, "procedures", `${name}.js`), source);
+    writeProcedure(root, name, source);
 }
 
 function diagnostics(): string[] {
-    const configPath = join(root, JS_CONFIG_FILE);
-    const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path)) as { config: object };
-    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, { checkJs: true, strict: true }, configPath);
-    const program = ts.createProgram(parsed.fileNames, parsed.options);
-    return ts
-        .getPreEmitDiagnostics(program)
-        .filter((diagnostic) => diagnostic.code !== TOP_LEVEL_RETURN)
-        .map((diagnostic) => {
-            const where = diagnostic.file === undefined ? "" : `${diagnostic.file.fileName.slice(root.length)}: `;
-            return `${where}${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`;
-        });
+    return typeErrors(root);
 }
 
 describe("js project", () => {
@@ -105,16 +91,120 @@ describe("js project", () => {
         expect(diagnostics()).toHaveLength(3);
     });
 
-    test("rewrites the declarations only when they changed", async () => {
+    test("fetch takes ca, cert and key strings on top of the standard request options, and net takes cert and key", async () => {
         await prepareJsProject(root, DECLARATIONS);
-        const path = join(root, TYPES_FOLDER, "mpp-modules.d.ts");
-        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
-        const written = statSync(path).mtimeMs;
+        procedure(
+            "main",
+            [
+                'import args from "args";',
+                'import net from "net";',
+                'const ok = await fetch(args.url, { method: "GET", ca: "CA", cert: "CERT", key: "KEY", body: new Uint8Array(2) });',
+                "/** @type {ArrayBuffer} */",
+                "const buffer = await ok.arrayBuffer();",
+                'const conn = await net.connect({ host: "db", port: 5432, tls: true, cert: "CERT", key: "KEY" });',
+                'await conn.startTls({ cert: "CERT", key: "KEY" });',
+                "await fetch(args.url, { ca: 42 });",
+                "return ok.status + buffer.byteLength;",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
+    test("the crypto global carries hash, hmac, pbkdf2, sign and verify", async () => {
         await prepareJsProject(root, DECLARATIONS);
-        expect(statSync(path).mtimeMs).toBe(written);
-        writeFileSync(path, "stale");
+        procedure(
+            "main",
+            [
+                'import args from "args";',
+                "/** @type {string} */",
+                'const jwtSignature = crypto.sign("ES256", args.key, "header.payload", "base64url");',
+                "/** @type {Uint8Array} */",
+                'const raw = crypto.sign("RS256", args.key, new Uint8Array(4), "buffer");',
+                "/** @type {boolean} */",
+                'const valid = crypto.verify("PS256", args.pub, "data", raw);',
+                "/** @type {string} */",
+                'const digest = crypto.hash("sha256", "abc", "base64url") + crypto.hmac("sha256", "k", "v");',
+                "/** @type {Uint8Array} */",
+                'const derived = crypto.pbkdf2("sha-256", "pw", "salt", 1000, 32, "buffer");',
+                'crypto.sign("HS256", args.key, "x");',
+                "return { jwtSignature, valid, digest, length: derived.length };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
+    test("zlib and node:zlib are typed, by default and by named import", async () => {
         await prepareJsProject(root, DECLARATIONS);
-        expect(readFileSync(path, "utf8")).toBe(readFileSync(DECLARATIONS, "utf8"));
+        procedure(
+            "main",
+            [
+                'import zlib from "zlib";',
+                'import { gunzipSync, crc32, constants } from "node:zlib";',
+                "/** @type {Uint8Array} */",
+                'const packed = zlib.gzipSync("text", { level: constants.Z_BEST_COMPRESSION });',
+                "/** @type {Uint8Array} */",
+                "const unpacked = gunzipSync(packed, { maxOutputLength: 1024 });",
+                "/** @type {number} */",
+                "const checksum = crc32(unpacked, crc32(new Uint8Array(1)));",
+                'zlib.gzipSync("text", { levle: 9 });',
+                "return { checksum, size: zlib.inflateRawSync(zlib.deflateRawSync(new ArrayBuffer(4))).length };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
+    test("crypto.encrypt and crypto.decrypt are typed, and the web globals come from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                "const key = crypto.getRandomValues(new Uint8Array(32));",
+                "const iv = crypto.getRandomValues(new Uint8Array(12));",
+                "/** @type {Uint8Array<ArrayBuffer>} */",
+                'const sealed = crypto.encrypt("aes-256-gcm", key, "secret", { iv, additionalData: "aad" });',
+                "/** @type {string} */",
+                'const text = crypto.encrypt("aes-256-gcm", key, "secret", { iv, encoding: "base64" });',
+                "/** @type {Uint8Array} */",
+                'const opened = crypto.decrypt("aes-256-gcm", key, text, { iv, encoding: "base64" });',
+                'const url = new URL("/x?a=1", "https://h");',
+                'url.searchParams.append("b", "2");',
+                "const form = new FormData();",
+                'form.append("file", new Blob([sealed], { type: "application/octet-stream" }), "s.bin");',
+                'const encoded = new TextEncoder().encode(atob(btoa("x")));',
+                'crypto.encrypt("aes-256-cbc", key, "x", { iv });',
+                "return { size: opened.length, href: url.href, bytes: new TextDecoder().decode(encoded), form };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
+    test("crypto.timingSafeEqual is typed, and fetch, Headers, Response and AbortSignal come from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'const expected = crypto.hmac("sha-256", "key", "payload", "buffer");',
+                '/** @type {boolean} */ const same = crypto.timingSafeEqual(expected, crypto.hmac("sha-256", "key", "payload", "buffer"));',
+                'crypto.timingSafeEqual("a", "b");',
+                'return fetch(new Request("https://h/x"), { signal: AbortSignal.timeout(1000) }).then((res) => {',
+                "    /** @type {string | null} */",
+                '    const type = res.headers.get("content-type");',
+                '    const made = Response.json({ ok: true }, { headers: new Headers({ "x-a": "1" }) }).status;',
+                "    return res.clone().text().then((text) => ({ same, type, text, made }));",
+                "});",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+
+    test("turns off automatic type acquisition, so npm's @types/node never merges into the engine's modules", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        const config = JSON.parse(readFileSync(join(root, JS_CONFIG_FILE), "utf8")) as {
+            compilerOptions: { types: string[] };
+            typeAcquisition: { enable: boolean };
+        };
+        expect(config.typeAcquisition.enable).toBe(false);
+        expect(config.compilerOptions.types).toEqual([]);
     });
 
     test("never overwrites a config the user already has", async () => {
@@ -131,5 +221,45 @@ describe("js project", () => {
 
     test("a write failure other than an existing file is reported", async () => {
         await expect(ensureJsConfig(join(root, "missing"))).rejects.toMatchObject({ code: "ENOENT" });
+    });
+});
+
+describe("js project crypto typings", () => {
+    test("crypto.sign and verify take a JWK or a CryptoKey, and crypto.subtle comes from the DOM library", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'const jwk = { kty: "OKP", crv: "Ed25519", x: "11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo" };',
+                '/** @type {boolean} */ const ok = crypto.verify("EdDSA", jwk, "data", "00");',
+                'crypto.sign("ES256", 5, "x");',
+                'return crypto.subtle.importKey("jwk", jwk, "Ed25519", false, ["verify"]).then((key) => {',
+                "    /** @type {CryptoKey} */ const typed = key;",
+                '    return crypto.subtle.verify("Ed25519", typed, new Uint8Array(64), new Uint8Array(0)).then((valid) => ({ ok, valid }));',
+                "});",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(1);
+    });
+});
+
+describe("js project declarations", () => {
+    test("copies every declaration file, rewrites one only when it changed and drops one that is gone", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        const folder = join(root, TYPES_FOLDER);
+        const shipped = readdirSync(DECLARATIONS).filter((name) => name.endsWith(".d.ts"));
+        expect(shipped.length).toBeGreaterThan(1);
+        expect(readdirSync(folder).sort()).toEqual([...shipped].sort());
+        const path = join(folder, "mpp-modules.d.ts");
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(join(DECLARATIONS, "mpp-modules.d.ts"), "utf8"));
+        const written = statSync(path).mtimeMs;
+        await prepareJsProject(root, DECLARATIONS);
+        expect(statSync(path).mtimeMs).toBe(written);
+        writeFileSync(path, "stale");
+        writeFileSync(join(folder, "mpp-retired.d.ts"), "declare const gone: number;");
+        writeFileSync(join(folder, "notes.txt"), "kept");
+        await prepareJsProject(root, DECLARATIONS);
+        expect(readFileSync(path, "utf8")).toBe(readFileSync(join(DECLARATIONS, "mpp-modules.d.ts"), "utf8"));
+        expect(readdirSync(folder).sort()).toEqual([...shipped, "notes.txt"].sort());
     });
 });

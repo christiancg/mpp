@@ -16,7 +16,10 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.OnDiskNameRegistry;
 import org.ccg.mpp.simplejs.host.HostAllowlist;
+import org.ccg.mpp.simplejs.host.NetLimits;
 import org.ccg.mpp.simplejs.host.PublicAddressPolicy;
+import org.ccg.mpp.simplejs.host.SocketAllowlist;
+import org.ccg.mpp.utils.HostPortPattern;
 
 public final class StartupWarnings {
     private static final Configuration config = Configuration.getInstance();
@@ -189,6 +192,43 @@ public final class StartupWarnings {
                     + " exactly, so any script may make this server issue HTTP requests to that internal "
                     + "address. Remove the entry unless scripts must reach it.");
         }
+    }
+
+    public static void warnIfScriptNetEnabled() {
+        final var limits = NetLimits.fromConfiguration(config);
+        if (!limits.enabled()) {
+            return;
+        }
+        final var allowlist = limits.allowlist();
+        if (SocketAllowlist.allowsEveryHost(allowlist)) {
+            logger.warning("scriptNetAllowlist lets any script open TCP connections from this server to any PUBLIC "
+                    + "host (" + String.join(", ", allowlist) + "). Loopback, private, link-local, CGNAT and "
+                    + "unique-local addresses are refused unless the exact host is listed. Narrow it in mpp.cfg to "
+                    + "the host:port pairs your scripts actually reach, or set scriptNetEnabled=false to remove the "
+                    + "capability.");
+        } else if (allowlist.isEmpty()) {
+            logger.warning("scriptNetEnabled is true but scriptNetAllowlist is empty, so every net.connect will be "
+                    + "refused. Name the host:port pairs scripts may reach.");
+        } else {
+            logger.info("Script net is enabled for: " + String.join(", ", allowlist));
+        }
+        final var internal = internalNetEntries(allowlist);
+        if (!internal.isEmpty()) {
+            logger.warning("SECURITY WARNING: scriptNetAllowlist names " + String.join(", ", internal)
+                    + " exactly, so any script may open TCP connections from this server to that internal "
+                    + "address. Remove the entry unless scripts must reach it.");
+        }
+    }
+
+    static List<String> internalNetEntries(List<String> allowlist) {
+        final var internal = new ArrayList<String>();
+        for (final var entry : allowlist) {
+            final var pattern = HostPortPattern.parse(entry);
+            if (pattern != null && !internalEntries(List.of(pattern.host())).isEmpty()) {
+                internal.add(entry.trim());
+            }
+        }
+        return internal;
     }
 
     static List<String> internalEntries(List<String> allowlist) {

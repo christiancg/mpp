@@ -199,34 +199,34 @@ public final class TemporalParser {
     }
 
     static String readFractionDigits(TemporalCursor cursor) {
-        final var start = cursor.pos;
+        final var start = cursor.getPos();
         while (!cursor.atEnd() && isDigit(cursor.peek())) {
             cursor.advance();
         }
-        final var digits = cursor.source.substring(start, cursor.pos);
+        final var digits = cursor.getSource().substring(start, cursor.getPos());
         if (digits.isEmpty()) {
-            throw new RangeErrorException("Expected fractional digits: " + cursor.source);
+            throw new RangeErrorException("Expected fractional digits: " + cursor.getSource());
         }
         if (digits.length() > 9) {
-            throw new RangeErrorException("no more than 9 decimal places are allowed: " + cursor.source);
+            throw new RangeErrorException("no more than 9 decimal places are allowed: " + cursor.getSource());
         }
         return digits + "0".repeat(9 - digits.length());
     }
 
     static int readDigits(TemporalCursor cursor, int count) {
-        final var start = cursor.pos;
+        final var start = cursor.getPos();
         for (var i = 0; i < count; i++) {
             if (cursor.atEnd() || !isDigit(cursor.peek())) {
-                throw new RangeErrorException("Invalid Temporal string: " + cursor.source);
+                throw new RangeErrorException("Invalid Temporal string: " + cursor.getSource());
             }
             cursor.advance();
         }
-        return Integer.parseInt(cursor.source.substring(start, cursor.pos));
+        return Integer.parseInt(cursor.getSource().substring(start, cursor.getPos()));
     }
 
     static void requireEnd(TemporalCursor cursor) {
         if (!cursor.atEnd()) {
-            throw new RangeErrorException("Trailing characters in Temporal string: " + cursor.source);
+            throw new RangeErrorException("Trailing characters in Temporal string: " + cursor.getSource());
         }
     }
 

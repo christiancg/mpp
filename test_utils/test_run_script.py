@@ -1,12 +1,25 @@
+import base64
+import gzip
 import http.server
+import json
 import os
 import re
+import ssl
 import tempfile
 import threading
 import time
 
 import base_utils as bu
+import script_crypto_cases
 import script_files_cases
+import script_edge_cases
+import script_stream_cases
+import script_intl_cases
+import script_zlib_cases
+import script_net_cases
+import script_subtle_cases
+import script_node_cases
+import script_web_cases
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
 HOST = "127.0.0.1"
@@ -81,7 +94,7 @@ def write_config(work_dir: str, scripts_enabled: bool, procedure_imports_enabled
                  history_kinds: str = "CALL_PROCEDURE,TRIGGER,SCHEDULE", history_enabled: bool = True,
                  fetch_enabled: bool = False, fetch_allowlist: str = "", fetch_timeout_ms: int = 5000,
                  fetch_max_response_bytes: str = "1Mb", fetch_max_concurrent: int = 8,
-                 text_import_enabled: bool = False, extra: dict = None):
+                 text_import_enabled: bool = False, extra: dict | None = None):
     settings = dict(scriptsEnabled=scripts_enabled,
                     scriptInstructionBudget=INSTRUCTION_BUDGET,
                     scriptTimeoutMs=TIMEOUT_MS,
@@ -116,17 +129,20 @@ def write_config(work_dir: str, scripts_enabled: bool, procedure_imports_enabled
 
 class FetchFixture:
 
-    def __init__(self):
+    def __init__(self, work_dir: str):
         self.requests = []
+        self.chunked = []
         handler_requests = self.requests
+        handler_chunked = self.chunked
 
         # noinspection PyPep8Naming
         class Handler(http.server.BaseHTTPRequestHandler):
-            def log_message(self, *_):
+            # noinspection PyShadowingBuiltins
+            def log_message(self, format, *args):
                 pass
 
             def _respond(self, status, body, content_type="text/plain"):
-                payload = body.encode()
+                payload = body if isinstance(body, bytes) else body.encode()
                 self.send_response(status)
                 self.send_header("content-type", content_type)
                 self.send_header("content-length", str(len(payload)))
@@ -144,8 +160,24 @@ class FetchFixture:
                     self._respond(200, "late")
                 elif self.path == "/endless":
                     self._endless()
+                elif self.path == "/bytes":
+                    self._respond(200, bytes(range(256)), "application/octet-stream")
+                elif self.path == "/gzipped":
+                    self._gzipped()
                 else:
                     self._respond(404, "no")
+
+            def _gzipped(self):
+                if "gzip" not in (self.headers.get("accept-encoding") or ""):
+                    self._respond(406, "gzip only")
+                    return
+                payload = gzip.compress(json.dumps({"items": list(range(300)), "note": "gzip ☕"}).encode())
+                self.send_response(200)
+                self.send_header("content-type", "application/json")
+                self.send_header("content-encoding", "gzip")
+                self.send_header("content-length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
 
             def _endless(self):
                 self.send_response(200)
@@ -159,23 +191,76 @@ class FetchFixture:
                 except OSError:
                     pass
 
+            def _read_chunked(self):
+                body = b""
+                while True:
+                    size = int(self.rfile.readline().strip().split(b";")[0], 16)
+                    if size == 0:
+                        self.rfile.readline()
+                        return body
+                    body += self.rfile.read(size)
+                    self.rfile.readline()
+
             def do_POST(self):
                 handler_requests.append(self.path)
+                if self.path == "/echo-chunked":
+                    encoding = self.headers.get("transfer-encoding") or ""
+                    handler_chunked.append(encoding)
+                    received = self._read_chunked() if encoding == "chunked" else self.rfile.read(
+                        int(self.headers.get("content-length") or 0))
+                    self._respond(200, received.decode())
+                    return
                 length = int(self.headers.get("content-length") or 0)
-                self._respond(200, self.rfile.read(length).decode(), "application/json")
+                received = self.rfile.read(length)
+                if self.path == "/echo-raw":
+                    self._respond(200, json.dumps({"contentType": self.headers.get("content-type") or "",
+                                                   "body": base64.b64encode(received).decode()}), "application/json")
+                elif self.path == "/bytes":
+                    self._respond(200, received, "application/octet-stream")
+                else:
+                    self._respond(200, received.decode(), "application/json")
 
         self.server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.port = self.server.server_address[1]
-        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
-        self.thread.start()
+        self.port = int(self.server.server_address[1])
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        cert, key = script_net_cases.self_signed_certificate(work_dir)
+        with open(cert) as pem:
+            self.ca = pem.read()
+        with open(key) as pem:
+            self.server_key = pem.read()
+        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        context.load_cert_chain(cert, key)
+        self.tls_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.tls_server.socket = context.wrap_socket(self.tls_server.socket, server_side=True)
+        self.tls_port = self.tls_server.server_address[1]
+        threading.Thread(target=self.tls_server.serve_forever, daemon=True).start()
+        client_cert, client_key = script_net_cases.client_certificate(work_dir)
+        with open(client_cert) as pem:
+            self.client_cert = pem.read()
+        with open(client_key) as pem:
+            self.client_key = pem.read()
+        self.mutual_server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+        self.mutual_server.socket = script_net_cases.mutual_tls_context(cert, key, client_cert).wrap_socket(
+            self.mutual_server.socket, server_side=True)
+        self.mutual_port = self.mutual_server.server_address[1]
+        threading.Thread(target=self.mutual_server.serve_forever, daemon=True).start()
 
     @property
     def base_url(self) -> str:
         return f"http://127.0.0.1:{self.port}"
 
+    @property
+    def tls_url(self) -> str:
+        return f"https://127.0.0.1:{self.tls_port}"
+
+    @property
+    def mutual_url(self) -> str:
+        return f"https://127.0.0.1:{self.mutual_port}"
+
     def stop(self):
-        self.server.shutdown()
-        self.server.server_close()
+        for server in (self.server, self.tls_server, self.mutual_server):
+            server.shutdown()
+            server.server_close()
 
 
 def setup_data(conn: Conn):
@@ -818,6 +903,71 @@ def test_fetch(conn: Conn, base_url: str, fixture):
                  "OK")
     called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "fetcher"})
     check("a stored procedure may fetch", called.get("result") == "hello", f"got {called}")
+
+
+def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
+    section("fetch: the ca option trusts a private certificate authority")
+    script = ("import args from 'args';\n"
+              "const res = await fetch(args.url, args.ca === undefined ? {} : { ca: args.ca });\n"
+              "return await res.text();")
+    url = f"{fixture.tls_url}/hello"
+    check_result("an HTTPS server on a private CA answers with its PEM as ca",
+                 conn.run(script, {"url": url, "ca": fixture.ca}), "hello")
+    check_failed_script("… and without it the handshake fails as the bare fetch failed",
+                        conn.run(script, {"url": url}), "400-9", "fetch failed")
+    check_failed_script("a ca with no certificate in it fails the same way",
+                        conn.run(script, {"url": url, "ca": "not a certificate"}), "400-9", "fetch failed")
+    check_failed_script("a ca that is not a string is a TypeError",
+                        conn.run(script, {"url": url, "ca": 42}), "400-9", "fetch: ca must be a string")
+    check_status("store a procedure that fetches with the ca option",
+                 conn.save_procedure("ca_fetcher", script), "OK")
+    called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "ca_fetcher",
+                        "args": {"url": url, "ca": fixture.ca}})
+    check("a stored procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
+
+
+def test_fetch_binary_bodies(conn: Conn, base_url: str):
+    section("fetch: binary bodies both ways")
+    downloaded = conn.run(f"const res = await fetch('{base_url}/bytes');\n"
+                          "const buffer = await res.arrayBuffer();\n"
+                          "const bytes = new Uint8Array(buffer);\n"
+                          "return [buffer instanceof ArrayBuffer, bytes.length, bytes.every((b, i) => b === i)];")
+    check_result("arrayBuffer() keeps all 256 byte values", downloaded, [True, 256, True])
+    echoed = conn.run(f"const res = await fetch('{base_url}/bytes', {{ method: 'POST',"
+                      " body: new Uint8Array([255, 0, 128, 1, 13, 10]) });\n"
+                      "const bytes = await res.bytes();\n"
+                      "return [bytes instanceof Uint8Array, ...bytes];")
+    check_result("a Uint8Array body goes out as-is and bytes() brings it back", echoed, [True, 255, 0, 128, 1, 13, 10])
+
+
+def test_fetch_gzip_response(conn: Conn, base_url: str):
+    section("fetch + zlib: a gzip-only API")
+    got = conn.run(f"import zlib from 'zlib';\n"
+                   f"const res = await fetch('{base_url}/gzipped', {{ headers: {{ 'accept-encoding': 'gzip' }} }});\n"
+                   "const body = JSON.parse(zlib.gunzipSync(await res.bytes()).toString());\n"
+                   "return [res.headers.get('content-encoding'), body.items.length, body.note];")
+    check_result("616 compressed bytes fit the 1Kb response cap; gunzipSync turns them into 1424 bytes of JSON", got,
+                 ["gzip", 300, "gzip ☕"])
+
+
+def test_fetch_client_certificate(conn: Conn, fixture):
+    section("fetch: a client certificate for an API behind mutual TLS")
+    script = ("import args from 'args';\n"
+              "const init = { ca: args.ca, cert: args.cert, key: args.key };\n"
+              "const res = await fetch(args.url, init);\n"
+              "return await res.text();")
+    url = f"{fixture.mutual_url}/hello"
+    check_result("an EC client certificate (SEC1 key) is accepted",
+                 conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert, "key": fixture.client_key}),
+                 "hello")
+    check_failed_script("… and without one the server refuses: the bare fetch failed",
+                        conn.run(script, {"url": url, "ca": fixture.ca}), "400-9", "fetch failed")
+    check_failed_script("cert without key is a TypeError",
+                        conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert}), "400-9",
+                        "fetch: cert and key must be given together")
+    check_failed_script("a key that does not belong to the certificate fails before connecting",
+                        conn.run(script, {"url": url, "ca": fixture.ca, "cert": fixture.client_cert,
+                                          "key": fixture.server_key}), "400-9", "fetch failed")
 
 
 def test_fetch_errors_do_not_leak_connect_details(conn: Conn):
@@ -1465,6 +1615,33 @@ def test_procedure_imports(conn: Conn):
                                                   "export function twiceCents(n) { return cents(n) * 2; }"), "OK")
     check_result("a library may import another library",
                  conn.run("import { twiceCents } from 'procedures/lib_chain';\nreturn twiceCents(1.5);"), 300)
+
+    check_status("store a library that reads the global crypto",
+                 conn.save_procedure("lib_global_crypto",
+                                     "export const kind = () => typeof crypto.hmac + ':' + typeof crypto.createHash;"),
+                 "OK")
+    check_result("importing node:crypto shadows the global crypto only in the importing script",
+                 conn.run("import crypto from 'node:crypto';\n"
+                          "import { kind } from 'procedures/lib_global_crypto';\n"
+                          "return [kind(), typeof crypto.createHash, typeof globalThis.crypto.subtle,\n"
+                          "    typeof globalThis.crypto.createHash];"),
+                 ["function:undefined", "function", "object", "undefined"])
+    check_result("a module's imports and top-level var never become globals",
+                 conn.run("import db from 'db';\nvar leaked = 1;\nreturn ['leaked' in globalThis, 'db' in globalThis];"),
+                 [False, False])
+    check_result("this is undefined at the top level of a module and in its arrows",
+                 conn.run("import db from 'db';\n"
+                          "const arrow = () => typeof this;\nreturn [typeof this, arrow(), typeof globalThis];"),
+                 ["undefined", "undefined", "object"])
+    check_result("this is the global object at the top level of a classic script",
+                 conn.run("return this === globalThis;"), True)
+    check_status("store a library that reports its top-level this",
+                 conn.save_procedure("lib_this", "export const seen = typeof this;"), "OK")
+    check_result("an imported procedure sees an undefined top-level this",
+                 conn.run("import { seen } from 'procedures/lib_this';\nreturn seen;"), "undefined")
+    check_result("an import binding is a constant",
+                 conn.run("import db from 'db';\ntry { db = null; return 'assigned'; } catch (e) { return e.name; }"),
+                 "TypeError")
 
     check_result("an unknown procedure throws a catchable error",
                  conn.run("try { await import('procedures/nope'); return 'resolved'; }\n"
@@ -2142,6 +2319,12 @@ def main():
             test_db_delete_refuses_a_non_string_id(conn)
             test_db_aggregate_refuses_an_unparseable_pipeline(conn)
             test_capabilities(conn)
+            script_crypto_cases.test_crypto_signatures(conn, PROJECT, work_dir)
+            script_subtle_cases.test_web_crypto(conn, PROJECT, work_dir)
+            script_node_cases.test_node_modules(conn, PROJECT, work_dir)
+            script_zlib_cases.test_zlib(conn, PROJECT)
+            script_web_cases.test_web_globals(conn, PROJECT)
+            script_intl_cases.test_intl(conn, PROJECT)
             test_procedure_imports(conn)
             test_language_surface(conn)
             test_result_cap(conn)
@@ -2181,7 +2364,7 @@ def main():
 
         bu.stop_server(proc)
         proc = None
-        fixture = FetchFixture()
+        fixture = FetchFixture(work_dir)
         try:
             write_config(work_dir, scripts_enabled=True, history_kinds="RUN_SCRIPT", fetch_enabled=True,
                          fetch_allowlist="127.0.0.1", fetch_timeout_ms=1000, fetch_max_response_bytes="1Kb",
@@ -2191,6 +2374,13 @@ def main():
             with admin_conn() as conn:
                 test_history_kinds_enabled(conn)
                 test_fetch(conn, fixture.base_url, fixture)
+                test_fetch_trusts_a_private_ca(conn, fixture)
+                test_fetch_binary_bodies(conn, fixture.base_url)
+                test_fetch_gzip_response(conn, fixture.base_url)
+                script_web_cases.test_fetch_web_bodies(conn, PROJECT, fixture.base_url)
+                script_web_cases.test_fetch_answers_a_response(conn, PROJECT, fixture.base_url)
+                script_stream_cases.test_streams(conn, PROJECT, fixture.base_url, fixture)
+                test_fetch_client_certificate(conn, fixture)
                 test_fetch_errors_do_not_leak_connect_details(conn)
                 test_fetch_response_cap_streaming(conn, fixture.base_url)
                 test_fetch_concurrency_cap(conn, fixture.base_url)
@@ -2203,8 +2393,43 @@ def main():
             proc = bu.start_server(work_dir, log_path)
             with admin_conn() as conn:
                 test_fetch_blocks_private_ranges_under_wildcard(conn, fixture.base_url, fixture, PORT)
+
+            bu.stop_server(proc)
+            proc = None
+            proxy = script_web_cases.ProxyFixture()
+            try:
+                write_config(work_dir, scripts_enabled=True, fetch_enabled=True,
+                             fetch_allowlist="intranet.invalid,127.0.0.1", fetch_timeout_ms=2000,
+                             extra={"scriptFetchProxy": f"127.0.0.1:{proxy.port}"})
+                print(f"\n  Restarting server (fetch through a proxy) on {HOST}:{PORT} ...")
+                proc = bu.start_server(work_dir, log_path)
+                with admin_conn() as conn:
+                    script_web_cases.test_fetch_through_proxy(conn, PROJECT, proxy, fixture.port)
+            finally:
+                proxy.stop()
         finally:
             fixture.stop()
+
+        bu.stop_server(proc)
+        proc = None
+
+        net_fixture = script_net_cases.NetFixture(work_dir)
+        try:
+            write_config(work_dir, scripts_enabled=True, extra=script_net_cases.settings(net_fixture))
+            print(f"\n  Restarting server (script net) on {HOST}:{PORT} ...")
+            proc = bu.start_server(work_dir, log_path)
+            with admin_conn() as conn:
+                script_net_cases.run_all(conn, PROJECT, net_fixture)
+
+            bu.stop_server(proc)
+            proc = None
+            write_config(work_dir, scripts_enabled=True, extra={"scriptNetAllowlist": "*"})
+            print(f"\n  Restarting server (script net allowlist '*') on {HOST}:{PORT} ...")
+            proc = bu.start_server(work_dir, log_path)
+            with admin_conn() as conn:
+                script_net_cases.test_net_wildcard_refuses_loopback(conn, PROJECT, net_fixture, log_path)
+        finally:
+            net_fixture.stop()
 
         bu.stop_server(proc)
         proc = None
@@ -2214,6 +2439,8 @@ def main():
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             script_files_cases.run_all(conn, PROJECT, OTHER_PROJECT, COLL)
+            script_stream_cases.test_fs_streams(conn, PROJECT)
+            script_edge_cases.test_edge_cases(conn, PROJECT)
 
         bu.stop_server(proc)
         proc = None

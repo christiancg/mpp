@@ -156,7 +156,7 @@ public final class Iteration {
             return false;
         }
         final var candidate = interp.getMemberByKey(iterable, JsSymbol.ITERATOR);
-        if (!interp.intrinsics().isDefaultIterator(iterable, candidate)) {
+        if (!interp.getIntrinsics().isDefaultIterator(iterable, candidate)) {
             return false;
         }
         final var probe = interp.callValue(candidate, iterable, List.of());

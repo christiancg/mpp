@@ -39,7 +39,7 @@ public final class PromiseBuiltins {
         }
 
         public JsValue defaultConstructor() {
-            return intrinsics.promiseProto.get("constructor");
+            return intrinsics.proto(Proto.PROMISE).get("constructor");
         }
     }
 
@@ -143,7 +143,7 @@ public final class PromiseBuiltins {
     private static JsValue withResolvers(Ctx ctx, JsValue receiver) {
         final var capability = newPromiseCapability(ctx, receiver);
         final var result = new JsObject();
-        result.setProto(ctx.intrinsics().objectProto);
+        result.setProto(ctx.intrinsics().proto(Proto.OBJECT));
         result.set("promise", capability.promise());
         result.set("resolve", capability.resolve());
         result.set("reject", capability.reject());

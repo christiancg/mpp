@@ -149,7 +149,7 @@ public final class DbModule {
         }
         final var iterator = JsIterators
                 .of(new BatchIterator(project, ops, projectName, collName, steps, batchSize(args, limits)));
-        return JsIterators.linkPrototype(iterator, intrinsics == null ? null : intrinsics.dbCursorProto);
+        return JsIterators.linkPrototype(iterator, intrinsics == null ? null : intrinsics.proto(Proto.DB_CURSOR));
     }
 
     private static int batchSize(List<JsValue> args, ResourceLimits limits) {

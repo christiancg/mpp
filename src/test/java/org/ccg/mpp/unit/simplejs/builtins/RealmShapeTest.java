@@ -60,5 +60,19 @@ public class RealmShapeTest {
                 shape("[].map; 'a'.at; new Map(); Promise.resolve(1); Temporal.Now; Symbol.iterator;\n"));
         assertSameShape(golden,
                 shape("Object.getPrototypeOf(function* () {}).prototype; new Uint8Array(1); /a/.flags;\n"));
+        assertSameShape(golden, shape("Response; typeof TransformStream; 'Blob' in globalThis;"
+                + " Object.getOwnPropertyDescriptor(globalThis, 'ReadableStream'); var URL;\n"));
+    }
+
+    @Test
+    public void test_a_deleted_and_redefined_deferred_global_moves_to_the_end_like_any_property() {
+        final var result = new SimpleJs().run("""
+                delete globalThis.Blob;
+                globalThis.Blob = 1;
+                const keys = Reflect.ownKeys(globalThis);
+                return keys.at(-1) + ":" + (keys.indexOf("ReadableStream") < keys.indexOf("Blob"));
+                """, SimpleHostBindings.empty());
+        assertFalse(result.isError(), () -> result.getErrorName() + ": " + result.getErrorMessage());
+        assertEquals("Blob:true", ((JsonString) result.getValue()).getValue());
     }
 }

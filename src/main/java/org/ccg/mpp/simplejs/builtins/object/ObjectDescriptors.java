@@ -8,6 +8,7 @@ import static org.ccg.mpp.simplejs.builtins.ObjectBuiltins.isNotCallable;
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
@@ -91,7 +92,7 @@ public final class ObjectDescriptors {
         if (proto == target.getProto()) {
             return true;
         }
-        if (intrinsics != null && target == intrinsics.objectProto) {
+        if (intrinsics != null && target == intrinsics.proto(Proto.OBJECT)) {
             return false;
         }
         if (!target.isExtensible()) {
@@ -164,7 +165,7 @@ public final class ObjectDescriptors {
             throw new TypeErrorException("Cannot convert undefined or null to object");
         }
         final var result = new JsObject();
-        result.setProto(intrinsics.objectProto);
+        result.setProto(intrinsics.proto(Proto.OBJECT));
         for (final var key : ops.ownKeys(target)) {
             final var descriptor = attachObjectProto(ops.getOwnPropertyDescriptor(target, key), intrinsics);
             if (descriptor instanceof JsUndefined) {

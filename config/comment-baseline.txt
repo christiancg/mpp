@@ -226,7 +226,6 @@ src/test/java/org/ccg/mpp/unit/simplejs/builtins/IntrinsicsDescriptorTest.java 3
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/IntrinsicsPrototypeTest.java 3
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/IntrinsicsWrapperTest.java 8
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/IteratorBuiltinsTest.java 1
-src/test/java/org/ccg/mpp/unit/simplejs/builtins/LocaleResolverTest.java 1
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/MapSetProgramTest.java 1
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/MathBuiltinsTest.java 2
 src/test/java/org/ccg/mpp/unit/simplejs/builtins/NumberBuiltinsTest.java 2

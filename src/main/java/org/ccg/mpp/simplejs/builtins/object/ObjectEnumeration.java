@@ -15,6 +15,7 @@ import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Invoker;
 import org.ccg.mpp.simplejs.builtins.IterableToList;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
@@ -29,6 +30,7 @@ import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsProxy;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsSymbol;
+import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -77,6 +79,7 @@ public final class ObjectEnumeration {
         final var count = switch (target) {
             case JsArray array -> array.populatedIndices().size() + array.namedPropertyKeys().size();
             case JsObject object -> object.keys().size();
+            case JsTypedArray typed -> typed.length();
             default -> 0L;
         };
         InterpreterOps.chargeElements(ops, count * perKey);
@@ -145,6 +148,9 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(key);
+                }
             }
         }
         return result;
@@ -189,6 +195,9 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(ops.getMember(first(args), key));
+                }
             }
         }
         return result;
@@ -235,9 +244,48 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(new JsArray(List.of(key, ops.getMember(first(args), key))));
+                }
             }
         }
         return result;
+    }
+
+    public static List<JsString> enumerableOwnStringKeys(JsValue value, InterpreterOps ops) {
+        if (value instanceof JsTypedArray typed) {
+            return typedArrayKeys(typed, ops);
+        }
+        final var keys = new ArrayList<JsString>();
+        var visited = 0L;
+        for (final var key : value.ownPropertyKeys()) {
+            InterpreterOps.pace(ops, ++visited);
+            if (key instanceof JsString name) {
+                final var descriptor = value.getOwnProperty(key);
+                if (descriptor != null && Boolean.TRUE.equals(descriptor.enumerable())) {
+                    keys.add(name);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private static List<JsString> typedArrayKeys(JsTypedArray typed, InterpreterOps ops) {
+        final var length = typed.length();
+        final var keys = new ArrayList<JsString>(length);
+        for (var i = 0; i < length; i++) {
+            InterpreterOps.pace(ops, i + 1L);
+            keys.add(new JsString(Integer.toString(i)));
+        }
+        final var named = typed.ownProperties();
+        if (named != null) {
+            for (final var key : named.keys()) {
+                if (named.isEnumerable(key)) {
+                    keys.add(new JsString(key));
+                }
+            }
+        }
+        return keys;
     }
 
     public static final List<String> METADATA_KEY_ORDER = List.of("length", "name", "prototype");
@@ -288,7 +336,7 @@ public final class ObjectEnumeration {
                     "Object.fromEntries requires that the first argument not be null or undefined");
         }
         final var result = new JsObject();
-        result.setProto(intrinsics.objectProto);
+        result.setProto(intrinsics.proto(Proto.OBJECT));
         final var zero = new JsString("0");
         final var one = new JsString("1");
         new Iteration(ops, source).forEach(entry -> {

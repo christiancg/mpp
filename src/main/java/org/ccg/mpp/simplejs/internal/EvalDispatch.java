@@ -97,7 +97,7 @@ final class EvalDispatch {
                     final var declaration = function.declaration();
                     final var name = declaration.getName().getName();
                     env.declareFunction(name,
-                            interpreter.functionFactory.makeFunction(name, declaration.getParams(),
+                            interpreter.getFunctionFactory().makeFunction(name, declaration.getParams(),
                                     declaration.getBody(), false, false, declaration.isAsync(),
                                     declaration.isGenerator(), env, declaration.getSourceText()));
                 }
@@ -106,28 +106,28 @@ final class EvalDispatch {
     }
 
     Completion evalStatement(Statement statement, Environment env) {
-        interpreter.callStack.setPosition(statement.getPosition());
-        final var stepper = interpreter.stepper;
+        interpreter.getCallStack().setPosition(statement.getPosition());
+        final var stepper = interpreter.getStepper();
         if (stepper != null) {
             stepper.beforeStatement(statement, env);
         }
         try {
             return dispatchStatement(statement, env);
         } catch (SimpleJsRuntimeException error) {
-            final var current = interpreter.stepper;
+            final var current = interpreter.getStepper();
             if (current != null) {
                 current.onThrow(error);
             }
-            throw interpreter.callStack.stamp(error);
+            throw interpreter.getCallStack().stamp(error);
         }
     }
 
     private Completion dispatchStatement(Statement statement, Environment env) {
         return switch (statement.getType()) {
-            case BLOCK_STATEMENT -> interpreter.statements.evalBlock((BlockStatement) statement, env);
+            case BLOCK_STATEMENT -> interpreter.getEvaluators().statements().evalBlock((BlockStatement) statement, env);
             case EMPTY_STATEMENT, FUNCTION_DECLARATION, EXPORT_ALL_DECLARATION -> Completion.empty();
             case DEBUGGER_STATEMENT -> {
-                final var stepper = interpreter.stepper;
+                final var stepper = interpreter.getStepper();
                 if (stepper != null) {
                     stepper.debuggerStatement();
                 }
@@ -135,23 +135,32 @@ final class EvalDispatch {
             }
             case EXPRESSION_STATEMENT ->
                 Completion.normal(eval(((ExpressionStatement) statement).getExpression(), env));
-            case VARIABLE_DECLARATION -> interpreter.evalVariableDeclaration((VariableDeclaration) statement, env);
-            case IF_STATEMENT -> interpreter.statements.evalIf((IfStatement) statement, env);
-            case WHILE_STATEMENT -> interpreter.statements.evalWhile((WhileStatement) statement, env, null);
-            case DO_WHILE_STATEMENT -> interpreter.statements.evalDoWhile((DoWhileStatement) statement, env, null);
-            case FOR_STATEMENT -> interpreter.statements.evalFor((ForStatement) statement, env, null);
-            case FOR_IN_STATEMENT -> interpreter.statements.evalForIn((ForInStatement) statement, env, null);
-            case FOR_OF_STATEMENT -> interpreter.statements.evalForOf((ForOfStatement) statement, env, null);
-            case LABELED_STATEMENT -> interpreter.statements.evalLabeled((LabeledStatement) statement, env);
-            case SWITCH_STATEMENT -> interpreter.statements.evalSwitch((SwitchStatement) statement, env, null);
+            case VARIABLE_DECLARATION ->
+                interpreter.getEvaluators().binding().evalVariableDeclaration((VariableDeclaration) statement, env);
+            case IF_STATEMENT -> interpreter.getEvaluators().statements().evalIf((IfStatement) statement, env);
+            case WHILE_STATEMENT ->
+                interpreter.getEvaluators().statements().evalWhile((WhileStatement) statement, env, null);
+            case DO_WHILE_STATEMENT ->
+                interpreter.getEvaluators().statements().evalDoWhile((DoWhileStatement) statement, env, null);
+            case FOR_STATEMENT -> interpreter.getEvaluators().statements().evalFor((ForStatement) statement, env, null);
+            case FOR_IN_STATEMENT ->
+                interpreter.getEvaluators().statements().evalForIn((ForInStatement) statement, env, null);
+            case FOR_OF_STATEMENT ->
+                interpreter.getEvaluators().statements().evalForOf((ForOfStatement) statement, env, null);
+            case LABELED_STATEMENT ->
+                interpreter.getEvaluators().statements().evalLabeled((LabeledStatement) statement, env);
+            case SWITCH_STATEMENT ->
+                interpreter.getEvaluators().statements().evalSwitch((SwitchStatement) statement, env, null);
             case BREAK_STATEMENT -> Completion.breakOut(labelName(((BreakStatement) statement).getLabel()));
             case CONTINUE_STATEMENT -> Completion.continueOut(labelName(((ContinueStatement) statement).getLabel()));
-            case RETURN_STATEMENT -> interpreter.statements.evalReturn((ReturnStatement) statement, env);
+            case RETURN_STATEMENT ->
+                interpreter.getEvaluators().statements().evalReturn((ReturnStatement) statement, env);
             case THROW_STATEMENT -> throw new JsThrowException(eval(((ThrowStatement) statement).getArgument(), env));
-            case TRY_STATEMENT -> interpreter.statements.evalTry((TryStatement) statement, env);
-            case CLASS_DECLARATION -> interpreter.classes.evalClassDeclaration((ClassDeclaration) statement, env);
+            case TRY_STATEMENT -> interpreter.getEvaluators().statements().evalTry((TryStatement) statement, env);
+            case CLASS_DECLARATION ->
+                interpreter.getEvaluators().classes().evalClassDeclaration((ClassDeclaration) statement, env);
             case IMPORT_DECLARATION -> {
-                interpreter.modules.bindImport((ImportDeclaration) statement, env);
+                interpreter.getEvaluators().modules().bindImport((ImportDeclaration) statement, env);
                 yield Completion.empty();
             }
             case EXPORT_NAMED_DECLARATION -> {
@@ -159,7 +168,7 @@ final class EvalDispatch {
                 yield declaration instanceof Statement inner ? evalStatement(inner, env) : Completion.empty();
             }
             case EXPORT_DEFAULT_DECLARATION -> {
-                interpreter.modules.evalExportDefault((ExportDefaultDeclaration) statement, env);
+                interpreter.getEvaluators().modules().evalExportDefault((ExportDefaultDeclaration) statement, env);
                 yield Completion.empty();
             }
             default -> throw new UnsupportedNodeException(statement.getType().name());
@@ -168,7 +177,7 @@ final class EvalDispatch {
 
     JsValue evalNamed(Expression expression, Environment env, String name) {
         if (name != null && expression instanceof ClassExpression classExpr && classExpr.getId() == null) {
-            return interpreter.classes.evalClassExpression(classExpr, env, name);
+            return interpreter.getEvaluators().classes().evalClassExpression(classExpr, env, name);
         }
         final var value = eval(expression, env);
         applyInferredName(expression, value, name);
@@ -185,35 +194,47 @@ final class EvalDispatch {
             case UNDEFINED_LITERAL -> JsUndefined.getInstance();
             case REGEX_LITERAL -> RegexTranslator.compile(((RegexLiteral) expression).getPattern(),
                     ((RegexLiteral) expression).getFlags());
-            case TEMPLATE_LITERAL -> interpreter.expressions.evalTemplate((TemplateLiteral) expression, env);
-            case TAGGED_TEMPLATE_EXPRESSION ->
-                interpreter.expressions.evalTaggedTemplate((TaggedTemplateExpression) expression, env);
+            case TEMPLATE_LITERAL ->
+                interpreter.getEvaluators().expressions().evalTemplate((TemplateLiteral) expression, env);
+            case TAGGED_TEMPLATE_EXPRESSION -> interpreter.getEvaluators().expressions()
+                    .evalTaggedTemplate((TaggedTemplateExpression) expression, env);
             case IDENTIFIER -> env.get(((Identifier) expression).getName());
             case THIS_EXPRESSION -> env.resolveThis();
             case FUNCTION_EXPRESSION ->
-                interpreter.functionFactory.evalFunctionExpression((FunctionExpression) expression, env);
+                interpreter.getFunctionFactory().evalFunctionExpression((FunctionExpression) expression, env);
             case ARROW_FUNCTION_EXPRESSION ->
-                interpreter.functionFactory.evalArrowFunction((ArrowFunctionExpression) expression, env);
-            case CALL_EXPRESSION -> interpreter.memberAccess
-                    .unwrapShortCircuit(interpreter.functionFactory.evalCall((CallExpression) expression, env));
-            case NEW_EXPRESSION -> interpreter.constructs.evalNew((NewExpression) expression, env);
-            case ARRAY_EXPRESSION -> interpreter.expressions.evalArray((ArrayExpression) expression, env);
-            case OBJECT_EXPRESSION -> interpreter.expressions.evalObject((ObjectExpression) expression, env);
-            case UNARY_EXPRESSION -> interpreter.expressions.evalUnary((UnaryExpression) expression, env);
-            case UPDATE_EXPRESSION -> interpreter.expressions.evalUpdate((UpdateExpression) expression, env);
-            case BINARY_EXPRESSION -> interpreter.expressions.evalBinary((BinaryExpression) expression, env);
-            case LOGICAL_EXPRESSION -> interpreter.expressions.evalLogical((LogicalExpression) expression, env);
+                interpreter.getFunctionFactory().evalArrowFunction((ArrowFunctionExpression) expression, env);
+            case CALL_EXPRESSION -> interpreter.getEvaluators().memberAccess()
+                    .unwrapShortCircuit(interpreter.getFunctionFactory().evalCall((CallExpression) expression, env));
+            case NEW_EXPRESSION -> interpreter.getEvaluators().constructs().evalNew((NewExpression) expression, env);
+            case ARRAY_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalArray((ArrayExpression) expression, env);
+            case OBJECT_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalObject((ObjectExpression) expression, env);
+            case UNARY_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalUnary((UnaryExpression) expression, env);
+            case UPDATE_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalUpdate((UpdateExpression) expression, env);
+            case BINARY_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalBinary((BinaryExpression) expression, env);
+            case LOGICAL_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalLogical((LogicalExpression) expression, env);
             case ASSIGNMENT_EXPRESSION ->
-                interpreter.expressions.evalAssignment((AssignmentExpression) expression, env);
+                interpreter.getEvaluators().expressions().evalAssignment((AssignmentExpression) expression, env);
             case CONDITIONAL_EXPRESSION ->
-                interpreter.expressions.evalConditional((ConditionalExpression) expression, env);
-            case SEQUENCE_EXPRESSION -> interpreter.expressions.evalSequence((SequenceExpression) expression, env);
-            case MEMBER_EXPRESSION -> interpreter.memberAccess
-                    .unwrapShortCircuit(interpreter.memberAccess.evalMember((MemberExpression) expression, env));
-            case CLASS_EXPRESSION -> interpreter.classes.evalClassExpression((ClassExpression) expression, env);
-            case YIELD_EXPRESSION -> interpreter.functions.evalYield((YieldExpression) expression, env);
-            case AWAIT_EXPRESSION -> interpreter.functions.evalAwait((AwaitExpression) expression, env);
-            case IMPORT_EXPRESSION -> interpreter.modules.evalImportExpression((ImportExpression) expression, env);
+                interpreter.getEvaluators().expressions().evalConditional((ConditionalExpression) expression, env);
+            case SEQUENCE_EXPRESSION ->
+                interpreter.getEvaluators().expressions().evalSequence((SequenceExpression) expression, env);
+            case MEMBER_EXPRESSION -> interpreter.getEvaluators().memberAccess().unwrapShortCircuit(
+                    interpreter.getEvaluators().memberAccess().evalMember((MemberExpression) expression, env));
+            case CLASS_EXPRESSION ->
+                interpreter.getEvaluators().classes().evalClassExpression((ClassExpression) expression, env);
+            case YIELD_EXPRESSION ->
+                interpreter.getEvaluators().functions().evalYield((YieldExpression) expression, env);
+            case AWAIT_EXPRESSION ->
+                interpreter.getEvaluators().functions().evalAwait((AwaitExpression) expression, env);
+            case IMPORT_EXPRESSION ->
+                interpreter.getEvaluators().modules().evalImportExpression((ImportExpression) expression, env);
             case META_PROPERTY -> evalMetaProperty((MetaProperty) expression, env);
             case SUPER_EXPRESSION -> throw new SyntaxErrorException("'super' keyword unexpected here");
             default -> throw new UnsupportedNodeException(expression.getType().name());
@@ -221,6 +242,8 @@ final class EvalDispatch {
     }
 
     JsValue evalMetaProperty(MetaProperty meta, Environment env) {
-        return "new".equals(meta.getMeta()) ? env.resolveNewTarget() : interpreter.modules.evalMetaProperty();
+        return "new".equals(meta.getMeta())
+                ? env.resolveNewTarget()
+                : interpreter.getEvaluators().modules().evalMetaProperty();
     }
 }

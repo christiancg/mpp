@@ -7,6 +7,10 @@ project it has no dependencies. The lexer, parser, interpreter and regex engine 
 This document is about writing scripts: what the language supports, where a script can run, what it receives and
 returns, the `db` module and the limits of the sandbox. The request formats live in [protocol.md](protocol.md).
 
+Every module and global described here has type declarations in `clients/vscode/media/`. The VS Code extension copies
+them into each mirror, so the editor completes and checks a procedure against exactly what the engine offers (see
+[its README](../clients/vscode/README.md#the-mirror)).
+
 ## The language
 
 The engine follows ES2026 and is always strict. There is no sloppy mode, so assigning to an undeclared name is a
@@ -23,16 +27,104 @@ What you get is the modern language:
 - `using` and `await using`
 - BigInt, typed arrays, `ArrayBuffer` and `DataView`
 - regular expressions with every flag (`dgimsuvy`)
-- the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto` and the whole `Temporal` API
+- the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto`, the whole `Temporal` API and
+  [`Intl`](#intl)
 
-`Date`, `Temporal.Now`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and en-US by
-default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
+`console` has Node's whole surface: `log`, `info`, `warn`, `error`, `debug`, `trace`, `dir`, `dirxml` and `table` write a
+line each (`table` prints its values, not a grid), `assert(condition, ...data)` writes `Assertion failed` when the condition
+is falsy, `count`/`countReset`, `time`/`timeLog`/`timeEnd` (milliseconds, three decimals) and `group`/`groupCollapsed`/
+`groupEnd` (two spaces of indentation per level) keep their state for the run, and `clear` and `timeStamp` do nothing.
+
+`Date`, `Temporal.Now`, `Intl`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and
+en-US by default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
 
-`crypto` has three functions: `crypto.randomUUID()`, `crypto.getRandomValues(typedArray)` and
-`crypto.hash(algorithm, data[, encoding])`. `hash` takes `sha-1`, `sha-256` or `sha-512` over a string or a
-`Uint8Array` and answers hex or base64. Unlike the browser's `crypto.subtle.digest` it is synchronous, because a
-procedure computing a hash wants the value, not a promise.
+`crypto` has ten functions of its own and [`crypto.subtle`](#web-crypto-cryptosubtle), the standard Web Crypto API:
+`crypto.randomUUID()`, `crypto.getRandomValues(typedArray)`,
+`crypto.hash(algorithm, data[, encoding])`, `crypto.hmac(algorithm, key, data[, encoding])`,
+`crypto.pbkdf2(algorithm, password, salt, iterations, keyLength[, encoding])`,
+`crypto.sign(algorithm, privateKey, data[, encoding])`, `crypto.verify(algorithm, publicKey, data, signature[,
+encoding])`, `crypto.encrypt(algorithm, key, data, options)`, `crypto.decrypt(algorithm, key, data, options)` and
+`crypto.timingSafeEqual(a, b)`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
+salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
+padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
+every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
+logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike
+`crypto.subtle` they are synchronous, because a procedure computing a hash wants the value, not a promise.
+
+`timingSafeEqual(a, b)` compares two `Buffer`s, typed arrays, `DataView`s or `ArrayBuffer`s in a time that doesn't
+depend on where they first differ, so checking a webhook signature or an API key doesn't leak how much of it was
+right. Both must have the same byte length, or it throws a `RangeError`; compare digests of equal size, such as two
+`crypto.hmac(..., "buffer")` results. Anything that isn't binary throws a `TypeError`.
+
+`sign` and `verify` take the JOSE algorithm names, because each one fixes the hash, the padding and the signature
+format, which is what a JWT, a cloud service account or a push service checks:
+
+| Algorithm | Scheme | Key |
+|---|---|---|
+| `RS256`, `RS384`, `RS512` | RSA PKCS#1 v1.5 with SHA-256/384/512 | RSA |
+| `PS256`, `PS384`, `PS512` | RSA-PSS with SHA-256/384/512, MGF1 with the same hash, a salt as long as the hash | RSA or RSA-PSS |
+| `ES256`, `ES384`, `ES512` | ECDSA with SHA-256/384/512; the signature is the raw `r` and `s` (64, 96 or 132 bytes), as JWT and WebCrypto use, not DER | EC on P-256, P-384 or P-521 |
+| `EdDSA` (or `Ed25519`) | Ed25519 (64-byte signatures) | Ed25519 |
+
+The private key is unencrypted PEM: `PRIVATE KEY` (PKCS#8), `RSA PRIVATE KEY` or `EC PRIVATE KEY`, the same formats as
+the `key` option of `net` and `fetch`. The public key is a `PUBLIC KEY`, an `RSA PUBLIC KEY` or a `CERTIFICATE`, whose
+key is used. Either key can also be a JWK object (`kty` `RSA`, `EC` or `OKP`), such as an entry of the JWK set Google,
+Auth0, Cognito, Okta or Azure AD publish, or a `CryptoKey` from `crypto.subtle`. `sign` answers like `hash` (hex, `base64`, `base64url` or `"buffer"`). `verify` answers `true` or `false`;
+the signature is a `Uint8Array` or a string in the `encoding` given (hex by default, `base64` or `base64url`), and one
+that can't be decoded or has the wrong length is just `false`. An unknown algorithm, a key that can't be read or that
+doesn't fit the algorithm (an EC key for `RS256`, a P-384 key for `ES256`) is a `TypeError`. A JWT is three lines:
+
+```js
+const segment = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+const input = segment({ alg: "RS256", typ: "JWT" }) + "." + segment({ iss: account, exp: now + 3600 });
+const jwt = input + "." + crypto.sign("RS256", privateKeyPem, input, "base64url");
+```
+
+`encrypt` and `decrypt` are AES-GCM, authenticated encryption: `aes-128-gcm`, `aes-192-gcm` or `aes-256-gcm`, with a
+key of exactly 16, 24 or 32 bytes (a `Uint8Array`, or a string taken as UTF-8). The options are `iv` (a non-empty
+`Uint8Array`, `ArrayBuffer` or `DataView`; 12 random bytes from `crypto.getRandomValues`, never reused with the same
+key), `additionalData` (authenticated but not encrypted), `tagLength` (96, 104, 112, 120 or 128 bits, 128 by default)
+and `encoding`. `encrypt` answers the ciphertext followed by the tag, the layout WebCrypto and most services use, as a
+`Buffer`, or as hex, `base64` or `base64url` when `encoding` says so. `decrypt` takes that ciphertext as a `Buffer`,
+or as a string in the `encoding` given, and answers the plaintext as a `Buffer`. A wrong key, iv or additional data,
+or a changed ciphertext, throws `crypto.decrypt: authentication failed`; nothing is ever returned unauthenticated.
+
+```js
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const sealed = crypto.encrypt("aes-256-gcm", key, JSON.stringify(secret), { iv, encoding: "base64" });
+const opened = JSON.parse(crypto.decrypt("aes-256-gcm", key, sealed, { iv, encoding: "base64" }).toString());
+```
+
+### Web Crypto (`crypto.subtle`)
+
+`crypto.subtle` is the W3C Web Crypto API, so JWT/OAuth libraries such as `jose` and code written for browsers or
+Node work unchanged. Every method returns a promise; a failure rejects with a `DOMException` (`NotSupportedError`,
+`SyntaxError`, `InvalidAccessError`, `DataError`, `OperationError`) or a `TypeError`, as in browsers. Keys are
+`CryptoKey` objects (`type`, `extractable`, `algorithm`, `usages`).
+
+| Method | Algorithms |
+|---|---|
+| `digest` | `SHA-1`, `SHA-256`, `SHA-384`, `SHA-512` |
+| `sign`, `verify` | `RSASSA-PKCS1-v1_5`, `RSA-PSS`, `ECDSA` (P-256, P-384, P-521), `Ed25519`, `HMAC` |
+| `encrypt`, `decrypt` | `RSA-OAEP`, `AES-GCM`, `AES-CBC`, `AES-CTR` |
+| `deriveBits`, `deriveKey` | `ECDH`, `X25519`, `HKDF`, `PBKDF2` |
+| `wrapKey`, `unwrapKey` | `AES-KW` and every `encrypt` algorithm |
+| `generateKey` | every key above but `HKDF` and `PBKDF2` |
+| `importKey`, `exportKey` | `raw` (secret keys, EC and Ed25519/X25519 public keys; compressed EC points are accepted), `spki`, `pkcs8` and `jwk` |
+
+```js
+const jwks = await (await fetch("https://www.googleapis.com/oauth2/v3/certs")).json();
+const [head, body, signature] = token.split(".");
+const jwk = jwks.keys.find((key) => key.kid === JSON.parse(Buffer.from(head, "base64url").toString()).kid);
+const key = await crypto.subtle.importKey("jwk", jwk, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
+const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5", key, Buffer.from(signature, "base64url"),
+    new TextEncoder().encode(head + "." + body));
+```
+
+The engine's own limits: `generateKey` makes RSA keys of 1024 to 4096 bits (importing larger keys works), because key
+generation can't be interrupted by the deadline; `PBKDF2` takes up to 10,000,000 iterations, each counted against the
+instruction budget like `crypto.pbkdf2`.
 
 ### Known gaps and divergences
 
@@ -42,13 +134,10 @@ procedure or trigger code.
 - `arr[i] = v` with an index at or past 2^31 creates a named property instead of growing the array. `length`,
   `new Array(n)` and `Object.defineProperty` do reach indexes up to 2^32 - 1.
 - `Object.defineProperty` with an object as the value of `length` throws a `RangeError`.
-- `super.m()` when the parent class is a built-in throws a `TypeError`.
 - A function written inside a template substitution (`${...}`) has no source text and no line number in a stack trace.
 - `\p{...}` property escapes come from the JDK's Unicode data and don't match every code point the Unicode tables say
   they should.
-- `localeCompare` and `toLocaleString` honour a locale but only `sensitivity` among the options. A locale tag is
-  reduced to its language, script and region and matched against the locales the JDK ships, so `'en-x-foo'` formats as
-  `en` and an unknown language falls back to `scriptLocale`. An ill-formed tag is a `RangeError`.
+- `Intl` formats with the JDK's CLDR data rather than ICU, so a few outputs differ from browsers; see [`Intl`](#intl).
 - `Temporal` doesn't support fixed offsets beyond ±18:00.
 
 ### Left out on purpose
@@ -59,20 +148,24 @@ single-threaded run.
 - `eval`, the `Function` constructor and its async and generator variants. No code is ever generated from a string.
   `Function` exists so `instanceof Function` works, but calling it throws.
 - `ShadowRealm`.
-- `Intl`, and with it the non-ISO `Temporal` calendars.
+- The non-Gregorian calendars, in `Intl.DateTimeFormat` and in `Temporal`, and `Intl.Locale`, `Intl.DisplayNames`,
+  `Intl.Segmenter` and `Intl.DurationFormat`.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
-  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), but most npm packages need more of
-  a Node runtime (sockets, streams, `process`, `require`, `__dirname`, `TextEncoder`, `Blob`), which is not what this
-  is. To reach another project, put HTTP in front of it and use `fetch`.
+  Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module),
+  [`events`, `util`, `url`, `querystring` and `crypto`](#events-util-url-querystring-and-crypto),
+  [`stream`](#streams) and the [web APIs](#web-apis), but most npm packages need more of
+  a Node runtime (Node's `net` and `tls` sockets, `process`, `require`, `__dirname`),
+  which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
+  `net.Socket` can be written in JS on top of it. UDP is not offered.
 - `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
   `with` statement, proper tail calls and leap seconds.
 - Proposals that missed ES2026, such as decorators, `Iterator.zip` and `JSON.rawJSON`.
 
 ## Where scripts run
 
-| Surface | Runs as | `db` and `fetch` | `fs` | Budgets | Console |
+| Surface | Runs as | `db`, `fetch` and `net` | `fs` | Budgets | Console |
 |---|---|---|---|---|---|
 | `RUN_SCRIPT` | the caller | yes | yes | `script*` | returned |
 | `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
@@ -83,8 +176,8 @@ single-threaded run.
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
 
-`Buffer` and `path` work everywhere, before-write hooks and pipeline scripts included, since they touch nothing but
-the script's own values.
+`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before-write hooks and pipeline scripts
+included, since they touch nothing but the script's own values.
 
 ### Ad-hoc scripts and stored procedures
 
@@ -139,6 +232,14 @@ return total(order);
 
 Only exported bindings can be imported. A procedure written for `CALL_PROCEDURE`, with a top-level `return`, imports
 as `{ default: undefined }`.
+
+A script with an `import` or `export` is a module, so what it declares at its top level stays its own. Its imports,
+`var`s, functions, classes and `let`/`const` never become properties of `globalThis`, and a procedure it imports can't
+see them. So `import crypto from "crypto"` replaces the global `crypto` only inside that script: an imported library
+still gets the global one, `crypto.subtle` and `crypto.hmac` included. An import binding is a constant, and assigning to
+it is a `TypeError`, and `this` at the top level of a module (and in its top-level arrow functions) is `undefined`. A
+script with neither keeps the rules of a classic script: a top-level `var` or function becomes a property of
+`globalThis`, and top-level `this` is `globalThis`.
 
 `SAVE_PROCEDURE` refuses an import it can't resolve (`400-18`), so install a library before the procedures that use
 it. At run time a missing or disabled procedure is `Cannot find module`. A module runs at most once per run, a module
@@ -277,8 +378,15 @@ return fs.readdirSync("/reports");
 
 Each also comes as `fs.promises.x` (a promise that is already settled when it returns) and as `fs.x(..., callback)`
 (the callback runs on a later turn of the event loop with `(err)` or `(null, value)`). Every call is one synchronous
-request underneath; nothing runs in parallel. File descriptors, streams, `watch`, `chmod`, `chown`, `utimes`, links,
+request underneath; nothing runs in parallel. File descriptors, `watch`, `chmod`, `chown`, `utimes`, links,
 `realpath`, `mkdtemp` and `cp` throw `Error: fs.<name> is not supported` (code `ENOSYS`).
+
+`fs.createReadStream(path, options)` and `fs.createWriteStream(path, options)` give [`node:stream`](#streams) objects.
+A read stream reads the file with one `readFile` (the windowed, version-checked read above) and then hands it out in
+`highWaterMark` chunks (64 KiB by default), honouring `start`, `end` and `encoding`; it emits `open` (with a `null` file
+descriptor) and `ready`. A write stream collects what is written and writes the file once, on `end()`, with
+`flags` `w` (the default), `wx`, `a` or `ax`: a reader never sees half of it, exactly like `writeFileSync`.
+`bytesRead`, `bytesWritten` and `path` are set as in Node.
 
 `/` is the project root. A script has no working directory, so a relative path resolves against `/`, and `..` stops at
 `/` (`/a/../b` is `/b`, `/../x` is `/x`): a path can't name anything outside the project. Names follow the
@@ -336,6 +444,230 @@ against `scriptMaxMemoryBytes` like any typed array, and `Buffer.from` of an arr
 `normalize`, `basename`, `dirname`, `extname`, `parse`, `format`, `isAbsolute`, `relative`, `toNamespacedPath`, `sep`
 (`/`), `delimiter` (`:`) and `posix`. It is Node's POSIX path, with `/` as the working directory: `path.resolve()` is
 `/`, and `path.join` output feeds `fs` unchanged. `path.win32` doesn't exist.
+
+### The `net` module
+
+`import net from "net"` opens TCP connections, so a script can speak any wire protocol: Postgres, MySQL, Redis, SMTP,
+LDAP or a service of your own. Bytes go in and out through `Buffer`s and `Uint8Array`s.
+
+```js
+import net from "net";
+
+const conn = await net.connect({ host: "pg.example.com", port: 5432 });
+const sslRequest = Buffer.alloc(8);
+sslRequest.writeInt32BE(8, 0);
+sslRequest.writeInt32BE(80877103, 4);
+await conn.write(sslRequest);
+const answer = Buffer.alloc(1);
+await conn.read(answer);
+if (answer.toString() === "S") {
+    await conn.startTls({ ca: caPem });
+}
+conn.close();
+```
+
+| Call | Answers |
+|---|---|
+| `net.connect({ host, port, tls?, serverName?, ca?, cert?, key?, rejectUnauthorized? })` | a socket; `tls: true` handshakes right after connecting, with the same options as `startTls` |
+| `socket.read(buffer)` | the number of bytes read into the `Buffer`/`Uint8Array`, or `null` at the end of the stream |
+| `socket.write(data)` | the number of bytes written; `data` is a `Buffer`, a `Uint8Array` or a string (UTF-8) |
+| `socket.startTls({ serverName?, ca?, cert?, key?, rejectUnauthorized? })` | nothing, once the live connection is upgraded to TLS |
+| `socket.close()` | nothing; closing twice is fine, and `using conn = await net.connect(...)` closes it at the block's end |
+
+`socket.host`, `socket.port` and `socket.tls` are read-only. `serverName` defaults to the connect host and is both the
+SNI name and the name checked against the certificate. `ca` is one or more PEM certificates trusted instead of the
+JDK's own store, for a private CA or a self-signed server. `cert` and `key` are the client certificate (PEM, the chain
+in order) and its private key (unencrypted PEM: `PRIVATE KEY`, `RSA PRIVATE KEY` or `EC PRIVATE KEY`). They are given
+together, and they are sent whenever the server asks for a client certificate, for Postgres or MySQL certificate logins,
+Kafka with mutual TLS and the like. A key that doesn't belong to the first certificate fails the connection before
+anything is sent, with the reason in the server log. `rejectUnauthorized: false` skips the certificate check altogether. With TLS 1.3 a
+server that refuses the client certificate does so after the handshake, so the refusal shows on the first read or
+write instead of on `startTls`. One read and one write may be pending at once on a socket; a second read, or a `startTls` while either is
+pending, rejects.
+
+Which hosts a script may reach is `scriptNetAllowlist`: `host:port`, `host:*`, `*.example.com:port`, `*:port`,
+`[::1]:port`, or `*` for every public host and port, which is the shipped default and is warned about at every
+startup. Loopback, private, link-local, CGNAT and unique-local addresses are refused, even through a DNS name, unless
+the exact host is listed. The socket connects to the address that was checked, so DNS can't move it in between.
+
+Every failure is an `Error` whose message says which, and no more: `net: host not allowed`, `net: connect failed`
+(refused, unreachable and unresolvable alike, so a script can't scan ports; the cause is in the server log),
+`net: connect timed out`, `net: read timed out` (the socket is then closed), `net: tls handshake failed`,
+`net: connection closed`, `net: too many sockets`, `net: byte budget exceeded` and `net is not available here`. Bad
+arguments are `TypeError`s.
+
+A run may hold `scriptNetMaxSockets` sockets at once and move `scriptNetMaxBytes` in total, reads and writes together.
+Every socket belongs to its run: when the run ends, however it ends (returned, threw, timed out, cancelled), the sockets
+it left open are closed. Nothing is pooled between runs, so each call opens its own connections.
+
+`net` is available where `fetch` is. In a before-write hook or a pipeline script `import net from "net"` still works,
+so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
+
+### The `zlib` module
+
+`import zlib from "zlib"` (also `"node:zlib"`, and named imports) compresses and decompresses in memory, with Node's
+synchronous function names. Every function takes a string (UTF-8), a `Buffer` or other typed array, a `DataView` or an
+`ArrayBuffer`, and answers a `Buffer`.
+
+| Call | Does |
+|---|---|
+| `zlib.gzipSync(data, { level? })` / `zlib.gunzipSync(data, { maxOutputLength? })` | gzip; `gunzipSync` reads concatenated members as one stream |
+| `zlib.deflateSync(data, { level? })` / `zlib.inflateSync(data, { maxOutputLength? })` | deflate inside the zlib wrapper (RFC 1950), what HTTP's `deflate` and most protocols mean |
+| `zlib.deflateRawSync(data, { level? })` / `zlib.inflateRawSync(data, { maxOutputLength? })` | bare deflate (RFC 1951), as in zip entries |
+| `zlib.unzipSync(data, { maxOutputLength? })` | gzip or zlib, told apart by the first two bytes |
+| `zlib.gzip(data, options?, callback)` and the other names without `Sync` | the same work, with Node's callback on a later turn |
+| `zlib.createGzip()`, `createGunzip`, `createDeflate`, `createInflate`, `createDeflateRaw`, `createInflateRaw`, `createUnzip` (and `zlib.Gzip()` and so on) | a [`node:stream`](#streams) `Transform` that compresses or decompresses as data flows through; the compressing ones take `level` (-1 to 9, a `RangeError` outside it), `bytesWritten` counts the input bytes taken in, and a corrupt input errors it with code `Z_DATA_ERROR` |
+| `zlib.crc32(data, value?)` | the CRC-32 as an unsigned number; `value` continues a running checksum |
+
+`level` is 0 (stored) to 9 (smallest), `-1` by default; `zlib.constants` has `Z_NO_COMPRESSION`, `Z_BEST_SPEED`,
+`Z_BEST_COMPRESSION` and `Z_DEFAULT_COMPRESSION`. Decompressed bytes count against `scriptMaxMemoryBytes` as they are
+produced, so a small input that inflates to gigabytes stops at the budget; `maxOutputLength` stops it earlier with a
+`RangeError`. Data that isn't in the format throws an `Error` with `code` `Z_DATA_ERROR` (`zlib: incorrect header
+check`, `zlib: Not in GZIP format`, `zlib: Corrupt GZIP trailer`...), and input that ends too early `Z_BUF_ERROR`
+(`zlib: unexpected end of file`). Bad arguments are `TypeError`s or `RangeError`s.
+
+Brotli, zstd, LZ4 and Snappy are not offered: the JDK has none of them and the server takes no dependencies.
+
+### `events`, `util`, `url`, `querystring` and `crypto`
+
+These five Node modules are written in JavaScript, ship inside the jar and import like any built-in module, by their
+bare name or with `node:` (`import EventEmitter, { once } from "events"`, `import { inspect } from "node:util"`). Each
+run gets its own instances, so state set on one (`EventEmitter.defaultMaxListeners`) doesn't reach the next run. They
+follow Node 26, and their outputs were checked against it, `util.inspect`'s layout included.
+
+| Module | Has |
+|---|---|
+| `events` | `EventEmitter` (the default export) with `on`, `once`, `prependListener`, `off`, `removeAllListeners`, `listeners`, `rawListeners`, `listenerCount`, `eventNames` and the max-listeners warning; an `error` event with no listener throws it. Statics `once(emitter, name)` (a promise), `on(emitter, name)` (an async iterator), `errorMonitor`, `getEventListeners`, `setMaxListeners`, `defaultMaxListeners` |
+| `util` | `inspect` (depth, `showHidden`, `showProxy`, `compact`, `breakLength`, `sorted`, circular `<ref *n>`, `inspect.custom`), `format` and `formatWithOptions` (`%s %d %i %f %j %o %O %c %%`), `promisify` (with `promisify.custom`), `callbackify`, `deprecate`, `inherits`, `isDeepStrictEqual`, `types.*`, `debuglog`, `stripVTControlCharacters`, `TextEncoder`, `TextDecoder` and the legacy `is*` checks |
+| `url` | `parse` (with the query parsed or not), `format`, `resolve`, `resolveObject`, `fileURLToPath`, `pathToFileURL`, `urlToHttpOptions`, `domainToASCII`, `domainToUnicode`, and `URL` and `URLSearchParams` |
+| `querystring` | `parse`/`decode` (repeated keys become arrays, `maxKeys`), `stringify`/`encode`, `escape`, `unescape`, `unescapeBuffer` (a `Buffer` of the decoded bytes) |
+| `crypto` | `createHash`, `createHmac`, `hash`, `randomBytes`, `randomFill(Sync)`, `randomInt`, `randomUUID`, `timingSafeEqual`, `pbkdf2(Sync)`, `scrypt(Sync)`, `hkdf(Sync)`, `createCipheriv`/`createDecipheriv`, `sign`/`verify`, `createSign`/`createVerify`, `publicEncrypt`/`privateDecrypt`, `diffieHellman`, `createPublicKey`/`createPrivateKey`/`createSecretKey`, `KeyObject` (with `KeyObject.from(cryptoKey)`), `generateKeyPair(Sync)`, `generateKey(Sync)`, `getHashes`, `getCiphers`, `getCurves`, `constants`, and `webcrypto`/`subtle` (the global [`crypto.subtle`](#web-crypto-cryptosubtle)) |
+
+`crypto` covers what JWT, session and password-hashing libraries use:
+
+- Digests: MD5, SHA-1, the SHA-2 family (`sha512-256` included) and SHA-3. Node's `RSA-` aliases (`RSA-SHA256`) work.
+- Ciphers: `aes-128/192/256` in `cbc`, `ctr`, `ecb` and `gcm`, and `chacha20-poly1305`, with `setAAD`, `setAuthTag`,
+  `getAuthTag` and `setAutoPadding`.
+- Keys: RSA, RSA-PSS, EC (`prime256v1`, `secp384r1`, `secp521r1`), Ed25519 and X25519. They are read from PEM
+  (`PUBLIC KEY`, `PRIVATE KEY`, `RSA PRIVATE KEY`, `RSA PUBLIC KEY`, `EC PRIVATE KEY`, `CERTIFICATE`), from DER
+  (`spki`, `pkcs8`, `pkcs1`, `sec1`) or from a JWK, and exported as PEM or DER (`spki`, `pkcs8`) or as a JWK. A public
+  key can be taken from a private one.
+- Signatures: ECDSA in DER or `ieee-p1363`, and RSA-PSS with `saltLength`. On verify, the default
+  `RSA_PSS_SALTLEN_AUTO` reads the salt length from the signature.
+
+Callback forms run the work at once, so a bad argument throws as in Node, and call back on a later turn of the event
+loop.
+
+Left out:
+
+- Encrypted private keys (a `passphrase` or `cipher`), and PKCS#1 and SEC1 export.
+- `createECDH` and `createDiffieHellman`, and `X509Certificate`.
+- The stream interfaces of `Hash`, `Cipher` and `Sign`; `update`/`digest` and `update`/`final` do the same work.
+- Errors carry Node's `code`, but not OpenSSL's `reason` and `library` fields.
+
+`scrypt` charges its working memory (`128 * N * r` bytes) to `scriptMaxMemoryBytes` while it runs. Node's defaults,
+`N` 16384 and `r` 8, need 16 MiB. `maxmem` defaults to 32 MiB, as in Node. RSA key generation takes 1024 to 4096-bit
+moduli. Every hash, cipher, KDF and signature is charged against the instruction budget and the deadline.
+
+### Web APIs
+
+These globals behave as in browsers and Node, so code written against them ports unchanged.
+
+| Global | What it gives |
+|---|---|
+| `TextEncoder` | `encode(string)` → a UTF-8 `Uint8Array` (a lone surrogate becomes U+FFFD), `encodeInto(string, uint8Array)` → `{ read, written }` |
+| `TextDecoder` | `new TextDecoder(label?, { fatal?, ignoreBOM? })`, `decode(bytes?, { stream? })`; labels for UTF-8, UTF-16LE/BE and windows-1252 (`latin1`, `ascii` and their aliases); `fatal` throws a `TypeError` on bad bytes, otherwise they become U+FFFD; `stream: true` keeps a character split across chunks |
+| `atob`, `btoa` | base64 of a binary string; `atob` is forgiving about whitespace and missing padding; anything else throws an error named `InvalidCharacterError` |
+| `URL` | the URL Standard parser: `new URL(input, base?)`, `href`, `origin`, `protocol`, `username`, `password`, `host`, `hostname`, `port`, `pathname`, `search`, `searchParams`, `hash` (all settable but `origin` and `searchParams`), `toString()`, `toJSON()`, `URL.canParse()`, `URL.parse()`; an unparseable URL throws `TypeError: Invalid URL` |
+| `URLSearchParams` | from a query string, a record or a list of pairs; `append`, `delete(name, value?)`, `get`, `getAll`, `has(name, value?)`, `set`, `sort`, `size`, `forEach`, `keys`, `values`, `entries`, `for...of`, `toString()` (form encoding, a space as `+`); a URL's `searchParams` and its `search` stay in step |
+| `Blob` | `new Blob(parts?, { type? })` from strings (UTF-8), buffers and other blobs; `size`, `type`, `slice(start?, end?, type?)`, `text()`, `arrayBuffer()`, `bytes()` |
+| `File` | a `Blob` with `name` and `lastModified`: `new File(parts, name, { type?, lastModified? })` |
+| `FormData` | `append(name, value, filename?)`, `set`, `get`, `getAll`, `has`, `delete`, `forEach`, `keys`, `values`, `entries`, `for...of`; a `Blob` value becomes a `File` named `blob` unless a filename is given |
+| `Headers` | from a record, a list of pairs or another `Headers`; `append`, `delete`, `get` (values of a repeated name joined with `, `), `getSetCookie()`, `has`, `set`, `forEach`, `keys`, `values`, `entries`, `for...of` in name order; names are lowercased and must be HTTP tokens, values are trimmed and may hold no NUL, CR or LF |
+| `Request` | `new Request(input, init?)` with `method` (uppercased when it is a standard one; `CONNECT`, `TRACE` and `TRACK` are refused), `headers`, `body`, `redirect`, `signal`; `url`, `clone()`, and the fixed `cache` (`default`), `credentials` (`same-origin`), `mode` (`cors`), `referrer` (`about:client`), `destination`, `integrity`, `keepalive` and `referrerPolicy` and the body readers below. A `GET` or `HEAD` can't have a body |
+| `Response` | `new Response(body?, { status?, statusText?, headers? })`, `Response.json(data, init?)`, `Response.redirect(url, status?)`, `Response.error()`; `ok`, `status`, `statusText`, `headers`, `type`, `url`, `redirected`, `clone()`. `Request` and `Response` read their body once with `text()`, `json()`, `arrayBuffer()`, `bytes()`, `blob()` or `formData()` (form-encoded or multipart), after which `bodyUsed` is `true` and a second read rejects with a `TypeError` |
+| `AbortController` | `signal` and `abort(reason?)`; the default reason is a `DOMException` named `AbortError` |
+| `AbortSignal` | `aborted`, `reason`, `onabort`, `throwIfAborted()`, the `abort` event; `AbortSignal.abort(reason?)`, `AbortSignal.timeout(ms)` (aborts with a `TimeoutError`), `AbortSignal.any(signals)` |
+| `EventTarget`, `Event`, `CustomEvent` | `addEventListener(type, listener, { once?, signal? })` with a function or a `{ handleEvent }` object, `removeEventListener`, `dispatchEvent`; `preventDefault()`, `defaultPrevented`, `returnValue`, `cancelBubble`, `srcElement`, the `NONE`/`CAPTURING_PHASE`/`AT_TARGET`/`BUBBLING_PHASE` constants, `stopImmediatePropagation()`, `detail`. There is no tree, so no capture or bubbling |
+| `DOMException` | `new DOMException(message?, name?)` or `new DOMException(message?, { name? })`, an `Error` with `name`, `message`, the legacy `code` and the `INDEX_SIZE_ERR`...`DATA_CLONE_ERR` constants |
+
+Every method checks its required arguments the way browsers do: `headers.append("a")`, `new URLSearchParams().get()`
+or `addEventListener("x")` throws a `TypeError` naming the missing argument, an `init` that is not an object (`new
+Response("a", 5)`) is a `TypeError`, and so is a listener that is neither a function nor an object.
+`structuredClone` fails with a `DataCloneError` `DOMException` on a function, a symbol or a proxy, as in browsers.
+
+`AbortSignal.timeout` does not keep a run alive on its own, as in Node: a script that returns while a timeout is still
+pending finishes at once, and the timer never fires. It does fire while the script is still awaiting something.
+
+Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
+a few non-ASCII names. Bodies are also streams: see [Streams](#streams).
+
+### Streams
+
+The WHATWG Streams standard is there as globals: `ReadableStream` (default and byte streams, BYOB readers with
+`min`, `tee`, `pipeTo`, `pipeThrough`, `ReadableStream.from` and async iteration with `values({ preventCancel })`),
+`WritableStream`, `TransformStream`, their readers, writers and controllers, `ByteLengthQueuingStrategy` and
+`CountQueuingStrategy`. They are written in JavaScript, ship inside the jar and are built the first time a run
+touches one, so a run that never uses them pays nothing.
+
+Bodies are streams: `response.body` and `request.body` are byte streams (`null` without a body), `blob.stream()` reads a
+`Blob`, and a `ReadableStream` of `Uint8Array` chunks is accepted wherever a body is (`new Response(stream)`,
+`new Request(url, { body: stream, duplex: "half" })`, [`fetch`](#fetch)). Reading a body through its stream makes
+`bodyUsed` true, and `text()` after that rejects; `clone()` tees the stream.
+
+`TextEncoderStream`, `TextDecoderStream` (the labels `TextDecoder` knows), `CompressionStream` and
+`DecompressionStream` (`gzip`, `deflate` and `deflate-raw`) are `TransformStream`s. Decompression is charged to the
+memory budget as it inflates, and corrupt, truncated or trailing input errors the stream with a `TypeError` after the
+output that came before it.
+
+`import stream from "stream"` (also `"node:stream"` and named imports) is Node's stream module, checked against Node 26:
+`Readable` (flowing and paused mode, `read(n)`, `setEncoding`, `pipe`/`unpipe`, async iteration, `Readable.from`, and the
+helpers `map`, `filter`, `take`, `drop`, `forEach`, `toArray`, `some`, `every`, `find` and `reduce`), `Writable`
+(`cork`/`uncork`, `_writev`, `_final`), `Duplex` (with `allowHalfOpen`), `Transform`, `PassThrough`, `pipeline` (Node
+streams, iterables and async-generator stages), `finished`, `addAbortSignal`, `Readable.fromWeb`/`toWeb`,
+`Writable.fromWeb`/`toWeb`, `isReadable`, `isErrored`, `isDisturbed` and the default high-water marks (64 KiB, 16 in
+object mode). `"stream/promises"` has `pipeline` and `finished`, and `"stream/web"` the WHATWG classes. Events fire in
+Node's order; where Node uses `process.nextTick` the engine uses a microtask.
+
+The web streams pass the web-platform-tests `streams/` suite except the tests that need what the engine does not have:
+the `owning` stream type (a tentative proposal), transferable streams (`postMessage`) and `WebAssembly.Memory`
+buffers. Left out: Brotli (`CompressionStream("brotli")`, the JDK has no Brotli codec), `Duplex.from`, `compose` and
+`duplexPair`.
+
+### Intl
+
+`Intl` follows ECMA-402 for the six constructors everyday code uses. `toLocaleString` on numbers, BigInts, dates,
+arrays and `Temporal` values, `toLocaleDateString`, `toLocaleTimeString` and `localeCompare` all go through them, so
+they take the same `locales` and `options`.
+
+| Constructor | What it does |
+|---|---|
+| `Intl.NumberFormat` | `style` `decimal`, `percent`, `currency` (`currencyDisplay`, `currencySign: "accounting"`) and `unit` (the 45 sanctioned units and any `x-per-y` pair, `unitDisplay`); `notation` `standard`, `scientific`, `engineering` and `compact` (`compactDisplay`); every digit option, `roundingMode`, `roundingIncrement`, `roundingPriority`, `trailingZeroDisplay`, `useGrouping` and `signDisplay`; `format` (numbers, BigInts and numeric strings, without losing digits), `formatToParts`, `formatRange`, `formatRangeToParts`. A numeric string may have at most 65,536 characters, the limit `BigInt("…")` has |
+| `Intl.DateTimeFormat` | `dateStyle`/`timeStyle` or any mix of `weekday`, `era`, `year`, `month`, `day`, `dayPeriod`, `hour`, `minute`, `second`, `fractionalSecondDigits` and `timeZoneName`; `hour12`/`hourCycle`; `timeZone` (IANA names, case-insensitive, and offsets up to ±23:59); `format`, `formatToParts`, `formatRange`, `formatRangeToParts` for `Date` values and every `Temporal` type but `ZonedDateTime` (format that one with its own `toLocaleString`) |
+| `Intl.Collator` | `usage`, `sensitivity`, `ignorePunctuation`, `numeric` and `caseFirst`; `compare` is bound, so `array.sort(collator.compare)` works |
+| `Intl.PluralRules` | cardinal and ordinal `select`, `selectRange`, the digit options and `notation` |
+| `Intl.RelativeTimeFormat` | `format(value, unit)` and `formatToParts`, `numeric: "auto"` (`yesterday`, `next month`) and the three styles |
+| `Intl.ListFormat` | `conjunction`, `disjunction` and `unit` lists in the three styles, `format` and `formatToParts` |
+
+`Intl.getCanonicalLocales`, `Intl.supportedValuesOf` and every constructor's `supportedLocalesOf` are there too. A
+locale tag is canonicalised with the CLDR aliases (`iw` is `he`, `sh` is `sr-Latn`) and matched against the locales
+the JDK ships; `-u-nu`, `-u-hc`, `-u-ca`, `-u-kn` and `-u-kf` extensions are honoured, and any numbering system with
+decimal digits can be asked for (`en-u-nu-thai`). An unknown language falls back to `scriptLocale`, and an ill-formed
+tag is a `RangeError`.
+
+Most locale data comes from the JDK, which bundles CLDR 48.2. The plural rules, the relative-time and unit patterns,
+grouping sizes and the tag aliases are not exposed by the JDK, so they ship with the engine in
+`src/main/resources/simplejs/intl/`, taken from the same CLDR release by `test_utils/tools/gen_intl_data.py`. The
+test262 `intl402` tests for these constructors all pass.
+
+Where it differs from browsers:
+
+- `currencyDisplay: "name"` uses the JDK's currency name as is: `12.00 US Dollar`, not `12.00 US dollars`.
+- The collator has no CLDR tailorings, so `-u-co-` types (`phonebk`, `pinyin`) and the German search collation are
+  not available; `collation` always resolves to `default`.
+- Only the Gregorian calendar (and `iso8601`) is supported.
+- `formatRange` on dates shares the year and month the way browsers do for a textual month (`Jan 3 – 5, 2019`), and
+  the date when only the time differs, but does not apply CLDR's interval patterns field by field.
 
 ### Triggers
 
@@ -742,7 +1074,10 @@ held while it is paused:
   wait (the `stopped` event's `holdsLocks` is true for a before hook, and for any other run while its transaction holds
   locks);
 - a trigger thread, for an after trigger;
-- for a schedule, its next occurrence, which is skipped while the run is still going.
+- for a schedule, its next occurrence, which is skipped while the run is still going;
+- its [`net`](#the-net-module) sockets, which stay open, so a server with an idle timeout may close one under a long
+  pause. The network doesn't pause either: a read that was waiting when the run paused keeps its
+  `scriptNetReadTimeoutMs` and may reject as `net: read timed out` on resume.
 
 Whoever is waiting for the run keeps waiting too: the client that sent `CALL_PROCEDURE` (its own request timeout
 applies) and the HTTP caller of an entrypoint (its timeout too).
@@ -826,9 +1161,48 @@ any public host. You should narrow it, and the server warns about it at every st
 - Only public addresses are reached. Loopback, private, link-local (the cloud metadata endpoint), CGNAT and other
   internal ranges are refused, even through a DNS name, unless the exact host is in the list. A wildcard never opens
   them.
+- `fetch(input, init?)` takes a URL string, a `URL` or a [`Request`](#web-apis), and answers a `Response`:
+  `res.headers.get("content-type")`, `res.ok`, `res.status`, and a body read once. Call `res.clone()` first to read it
+  twice.
 - Only `http` and `https`, and redirects are not followed.
-- The body is cut at `scriptFetchMaxResponseBytes`, the request at `scriptFetchTimeoutMs`, and a run can have at most
-  `scriptFetchMaxConcurrent` requests in flight.
+- `signal` cancels the request: `fetch(url, { signal: AbortSignal.timeout(2000) })`. An aborted signal rejects with
+  its `reason` (an `AbortError` or `TimeoutError` `DOMException` by default) and interrupts the request. A `signal`
+  that is not an `AbortSignal` rejects with a `TypeError`.
+- `ca` in the options trusts a private certificate authority, such as the one Elasticsearch 8 generates at its first
+  start: `fetch(url, { ca: caPem })`. It is one or more PEM certificates, like `ca` in `net`, and it replaces the
+  JDK's own store for that request instead of adding to it. The host name is still checked against the certificate.
+  A `ca` that is not a string rejects with a `TypeError`. A `ca` with no certificate in it, or a server it doesn't
+  trust, rejects with `fetch failed`. A request with a `ca` opens its own connection, which isn't reused.
+- `cert` and `key` present a client certificate, for an API behind mutual TLS: `fetch(url, { cert, key })`, with the
+  same formats as in `net`. They are given together or not at all, or the call rejects with a `TypeError`. A key that
+  can't be read or doesn't belong to the certificate, or a server that refuses the certificate, rejects with
+  `fetch failed`.
+- The response body is bytes: `text()` and `json()` decode it with the charset in `Content-Type` (UTF-8 when there is
+  none), `arrayBuffer()` answers an `ArrayBuffer` and `bytes()` a `Uint8Array`, each a new copy, so images, PDFs and
+  archives arrive intact. A request `body` may be a string (sent as UTF-8 with `content-type: text/plain;charset=UTF-8`
+unless the script sets one), an `ArrayBuffer`, a typed array such as a
+  `Buffer` or a `Uint8Array`, or a `DataView`; only the bytes the view covers are sent.
+- A `URLSearchParams` body is sent form-encoded with `content-type: application/x-www-form-urlencoded;charset=UTF-8`,
+  a `FormData` body as `multipart/form-data` with a generated boundary (files carry their name and type), and a `Blob`
+  body with its own type; a `content-type` the script sets itself wins. The response also has `blob()`, a `Blob`
+  typed by the response's `Content-Type`.
+- `scriptFetchProxy` sends every request through an HTTP proxy (https tunnels with `CONNECT`). The allowlist and the
+  private-address rule still apply to the target; a host that doesn't resolve on the server goes to the proxy only
+  when `scriptFetchAllowlist` names it exactly. Proxy authentication is not supported.
+- A compressed response is not decompressed for you: ask for it with `accept-encoding: gzip` and pass `await
+  res.bytes()` to [`zlib.gunzipSync`](#the-zlib-module). `scriptFetchMaxResponseBytes` counts the compressed bytes.
+- `res.body` is a byte [`ReadableStream`](#streams) read from the socket as the script asks for it, one chunk of up to
+  64 KiB per read, so a script can start on the first bytes, stop early with `reader.cancel()` (which closes the
+  connection) or abort with the request's `signal`. `text()`, `json()`, `arrayBuffer()`, `bytes()`, `blob()` and
+  `formData()` read the whole body and stop at `scriptFetchMaxResponseBytes`; a body read through `res.body` is not
+  bound by that cap, only by the memory budget (every chunk is charged to `scriptMaxMemoryBytes` as it arrives, and
+  that budget counts every byte the run ever allocated, so a streamed download can be as large as the budget, not
+  larger). `scriptFetchTimeoutMs` bounds the whole exchange, body included, and a run can have at most
+  `scriptFetchMaxConcurrent` requests in flight. A body the script never reads or cancels is closed when the run ends.
+  A read that fails partway rejects with `fetch: network error`, never ends the body early.
+- A `ReadableStream` body uploads as it is produced, with `Transfer-Encoding: chunked`; `fetch` (and `Request`) need
+  `duplex: "half"` for it, as in browsers. The stream is read on the script thread into the request, so a producer
+  faster than the network buffers in memory (charged like any allocation) rather than waiting.
 - A refused host rejects with `fetch: host not allowed`. Any other network failure is just `fetch failed`, with the
   cause in the server log, so a script can't use the error text to scan ports.
 
@@ -843,7 +1217,8 @@ These are the keys that shape scripting. What each one means and its default are
 | Sandbox | `scriptInstructionBudget`, `scriptTimeoutMs`, `scriptMaxDepth`, `scriptMaxMemoryBytes`, `scriptHeapCeilingPercent`, `scriptMaxSourceBytes`, `scriptMaxResultBytes`, `scriptMaxArrayLength`, `scriptMaxLogLines`, `scriptMaxLogLineChars` |
 | Imports | `scriptProcedureImportEnabled`, `scriptTextImportEnabled` |
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
-| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent` |
+| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent`, `scriptFetchProxy` |
+| `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `scriptNetMaxSockets`, `scriptNetMaxBytes` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
 | Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |
 | Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |

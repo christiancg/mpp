@@ -71,20 +71,20 @@ abstract class ExpressionProductions extends BindingProductions {
             final var op = ((JsOperator) current()).getValue();
             if (ParserTables.ASSIGNMENT_OPERATORS.contains(op)) {
                 final var resolvedLeft = left instanceof UndefinedLiteral ? new Identifier("undefined") : left;
-                final var targetParenthesized = parenthesised.contains(left);
-                final var target = patterns.resolveAssignmentTarget(resolvedLeft, op);
+                final var targetParenthesized = getParenthesised().contains(left);
+                final var target = getPatterns().resolveAssignmentTarget(resolvedLeft, op);
                 advance();
                 return new AssignmentExpression(op, target, parseAssignment(), targetParenthesized);
             }
         }
-        if (duplicateProto.contains(left)) {
+        if (getDuplicateProto().contains(left)) {
             throw new SyntaxErrorException("Duplicate __proto__ fields are not allowed in object literals");
         }
         return left;
     }
 
     protected Expression parseYield() {
-        if (!inGenerator) {
+        if (!isInGenerator()) {
             throw new SyntaxErrorException("yield is only valid inside a generator");
         }
         expectKeyword("yield");
@@ -157,7 +157,7 @@ abstract class ExpressionProductions extends BindingProductions {
     }
 
     protected void rejectCoalesceChain(String op, Expression operand) {
-        if (!(operand instanceof LogicalExpression logical) || parenthesised.contains(operand)) {
+        if (!(operand instanceof LogicalExpression logical) || getParenthesised().contains(operand)) {
             return;
         }
         final var inner = logical.getOperator();
@@ -184,7 +184,7 @@ abstract class ExpressionProductions extends BindingProductions {
         if (t.getType() == JsType.KEYWORD) {
             final var kw = ((JsKeyword) t).getValue();
             if ("in".equals(kw)) {
-                return Boolean.TRUE.equals(noInStack.peek()) ? null : "in";
+                return Boolean.TRUE.equals(getNoInStack().peek()) ? null : "in";
             }
             return "instanceof".equals(kw) ? kw : null;
         }
@@ -225,7 +225,7 @@ abstract class ExpressionProductions extends BindingProductions {
             }
             if ("await".equals(kw) && !awaitIsIdentifierReference()) {
                 advance();
-                if (!inAsync) {
+                if (!isInAsync()) {
                     throw new SyntaxErrorException("await is only valid inside an async function");
                 }
                 return rejectExponentiationBase(new AwaitExpression(unaryOperand()));
@@ -281,7 +281,7 @@ abstract class ExpressionProductions extends BindingProductions {
                 expectSeparator(']');
                 expr = new MemberExpression(expr, property, true, false);
             } else if (isSeparator('(')) {
-                final var callPosition = positionAt(pos);
+                final var callPosition = positionAt(getPos());
                 expr = new CallExpression(expr, parseArguments());
                 expr.setPosition(callPosition);
             } else if (current().getType() == JsType.TEMPLATE_STRING) {
@@ -299,7 +299,7 @@ abstract class ExpressionProductions extends BindingProductions {
 
     protected Expression parseOptionalTail(Expression object) {
         if (isSeparator('(')) {
-            final var callPosition = positionAt(pos);
+            final var callPosition = positionAt(getPos());
             final var call = new CallExpression(object, parseArguments(), true);
             call.setPosition(callPosition);
             return call;
@@ -337,10 +337,10 @@ abstract class ExpressionProductions extends BindingProductions {
     }
 
     protected PrivateIdentifier referencePrivateName(String name) {
-        if (privateScope == null) {
+        if (getPrivateScope() == null) {
             throw PrivateScope.undeclared(name);
         }
-        privateScope.reference(name);
+        getPrivateScope().reference(name);
         return new PrivateIdentifier(name);
     }
 
@@ -352,7 +352,7 @@ abstract class ExpressionProductions extends BindingProductions {
     }
 
     protected Expression parseNew() {
-        final var newPosition = positionAt(pos);
+        final var newPosition = positionAt(getPos());
         expectKeyword("new");
         if (matchOperator(".")) {
             if (!isContextualKeyword("target")) {

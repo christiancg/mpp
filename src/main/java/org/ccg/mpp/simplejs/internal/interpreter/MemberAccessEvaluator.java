@@ -4,6 +4,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.ArrayList;
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.exceptions.UnsupportedNodeException;
 import org.ccg.mpp.simplejs.internal.Environment;
@@ -27,7 +28,7 @@ import org.ccg.mpp.simplejs.values.JsValue;
 public record MemberAccessEvaluator(Interpreter interp) {
     public JsValue evalMember(MemberExpression member, Environment env) {
         if (member.getObject() instanceof SuperExpression) {
-            return interp.classes.evalSuperMemberRead(member, env);
+            return interp.getEvaluators().classes().evalSuperMemberRead(member, env);
         }
         final var target = evalChainObject(member.getObject(), env);
         if (target == Interpreter.SHORT_CIRCUIT) {
@@ -37,7 +38,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
             return Interpreter.SHORT_CIRCUIT;
         }
         if (member.getProperty() instanceof PrivateIdentifier priv) {
-            return interp.privateMembers.getPrivateMember(target, priv.getName(), env);
+            return interp.getEvaluators().privateMembers().getPrivateMember(target, priv.getName(), env);
         }
         return interp.getMemberByKey(target, memberKeyValue(member, env));
     }
@@ -56,7 +57,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
 
     public String memberKey(MemberExpression member, Environment env) {
         if (member.isComputed()) {
-            return JsCoercion.toStr(interp.eval(member.getProperty(), env), interp.ops);
+            return JsCoercion.toStr(interp.eval(member.getProperty(), env), interp.getOps());
         }
         if (member.getProperty() instanceof Identifier id) {
             return id.getName();
@@ -79,7 +80,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
         if (!(target instanceof JsProxy)) {
             requireObjectCoercible(target);
         }
-        return JsCoercion.toPropertyKey(rawKey, interp.ops);
+        return JsCoercion.toPropertyKey(rawKey, interp.getOps());
     }
 
     public void requireObjectCoercible(JsValue target) {
@@ -91,9 +92,9 @@ public record MemberAccessEvaluator(Interpreter interp) {
 
     public boolean setPrimitiveMember(JsValue target, String key, JsValue value, JsValue receiver) {
         final var keyValue = new JsString(key);
-        for (JsValue link = interp.intrinsics.protoFor(target); link != null;) {
+        for (JsValue link = interp.getIntrinsics().protoFor(target); link != null;) {
             if (link instanceof JsProxy proxy) {
-                return interp.proxies.set(proxy, keyValue, value, receiver);
+                return interp.getProxies().set(proxy, keyValue, value, receiver);
             }
             if (!(link instanceof JsObject object)) {
                 return false;
@@ -103,7 +104,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
                 if (setter == null) {
                     return false;
                 }
-                interp.functions.callValue(setter, receiver, List.of(value));
+                interp.getEvaluators().functions().callValue(setter, receiver, List.of(value));
                 return true;
             }
             link = object.getProto();
@@ -120,7 +121,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
         }
         final var getter = cls.findStaticGetter(key);
         if (getter != null) {
-            return interp.functions.callFunction(getter, cls, List.of());
+            return interp.getEvaluators().functions().callFunction(getter, cls, List.of());
         }
         final var method = cls.findStaticMethod(key);
         if (method != null) {
@@ -132,15 +133,15 @@ public record MemberAccessEvaluator(Interpreter interp) {
             }
         }
         final var nativeSuper = cls.findNativeSuperClass();
-        final JsValue target = nativeSuper != null ? nativeSuper : interp.intrinsics.functionProto;
+        final JsValue target = nativeSuper != null ? nativeSuper : interp.getIntrinsics().proto(Proto.FUNCTION);
         return interp.getMember(target, key);
     }
 
     public JsValue globalPropertyValue(String name) {
-        if (interp.globalObjectValue == null) {
+        if (interp.getGlobalObjectValue() == null) {
             return null;
         }
-        final var descriptor = interp.globalObjectValue.getOwnProperty(new JsString(name));
+        final var descriptor = interp.getGlobalObjectValue().getOwnProperty(new JsString(name));
         if (descriptor == null) {
             return null;
         }
@@ -148,24 +149,24 @@ public record MemberAccessEvaluator(Interpreter interp) {
             final var getter = descriptor.getter();
             return getter == null || getter instanceof JsUndefined
                     ? JsUndefined.getInstance()
-                    : interp.functions.callValue(getter, interp.globalObjectValue, List.of());
+                    : interp.getEvaluators().functions().callValue(getter, interp.getGlobalObjectValue(), List.of());
         }
         return descriptor.value();
     }
 
     public List<JsValue> ownKeysOf(JsValue target) {
         return target instanceof JsProxy proxy
-                ? interp.proxies.ownKeys(proxy)
+                ? interp.getProxies().ownKeys(proxy)
                 : new ArrayList<>(target.ownPropertyKeys());
     }
 
     public boolean deleteMemberValue(JsValue target, JsValue rawKey) {
-        final var keyValue = JsCoercion.toPropertyKey(rawKey, interp.ops);
+        final var keyValue = JsCoercion.toPropertyKey(rawKey, interp.getOps());
         if (target instanceof JsProxy proxy) {
-            return interp.proxies.delete(proxy, keyValue);
+            return interp.getProxies().delete(proxy, keyValue);
         }
         if (target instanceof JsArray array && !(keyValue instanceof JsSymbol)) {
-            return deleteArrayElement(array, JsCoercion.toStr(keyValue, interp.ops));
+            return deleteArrayElement(array, JsCoercion.toStr(keyValue, interp.getOps()));
         }
         return target.deleteOwnProperty(keyValue);
     }

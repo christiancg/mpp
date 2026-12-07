@@ -49,28 +49,28 @@ public final class ParserProductions extends LiteralProductions {
 
     @Override
     protected FunctionParts parseFunctionParts(boolean generator, boolean async, boolean superCall, boolean method) {
-        final var wasSuperPropertyAllowed = superPropertyAllowed;
-        superPropertyAllowed = method;
+        final var wasSuperPropertyAllowed = isSuperPropertyAllowed();
+        setSuperPropertyAllowed(method);
         try {
             return parseFunctionPartsInContext(generator, async, superCall);
         } finally {
-            superPropertyAllowed = wasSuperPropertyAllowed;
+            setSuperPropertyAllowed(wasSuperPropertyAllowed);
         }
     }
 
     private FunctionParts parseFunctionPartsInContext(boolean generator, boolean async, boolean superCall) {
-        final var wasInStaticBlock = inStaticBlock;
-        final var wasInGenerator = inGenerator;
-        final var wasInAsync = inAsync;
-        final var wasSuperCallAllowed = superCallAllowed;
-        final var wasInFunctionBody = inFunctionBody;
-        final var wasInNonArrowFunction = inNonArrowFunction;
-        final var wasAwaitReserved = awaitReserved;
-        inStaticBlock = false;
-        superCallAllowed = superCall;
-        inFunctionBody = true;
-        inNonArrowFunction = true;
-        awaitReserved = async;
+        final var wasInStaticBlock = isInStaticBlock();
+        final var wasInGenerator = isInGenerator();
+        final var wasInAsync = isInAsync();
+        final var wasSuperCallAllowed = isSuperCallAllowed();
+        final var wasInFunctionBody = isInFunctionBody();
+        final var wasInNonArrowFunction = isInNonArrowFunction();
+        final var wasAwaitReserved = isAwaitReserved();
+        setInStaticBlock(false);
+        setSuperCallAllowed(superCall);
+        setInFunctionBody(true);
+        setInNonArrowFunction(true);
+        setAwaitReserved(async);
         try {
             final var params = outsideGenerator(this::parseParams);
             setFunctionKind(generator, async);
@@ -78,13 +78,13 @@ public final class ParserProductions extends LiteralProductions {
             checkUseStrictWithSimpleParams(params, body);
             return new FunctionParts(params, body);
         } finally {
-            inStaticBlock = wasInStaticBlock;
-            inGenerator = wasInGenerator;
-            inAsync = wasInAsync;
-            superCallAllowed = wasSuperCallAllowed;
-            inFunctionBody = wasInFunctionBody;
-            inNonArrowFunction = wasInNonArrowFunction;
-            awaitReserved = wasAwaitReserved;
+            setInStaticBlock(wasInStaticBlock);
+            setInGenerator(wasInGenerator);
+            setInAsync(wasInAsync);
+            setSuperCallAllowed(wasSuperCallAllowed);
+            setInFunctionBody(wasInFunctionBody);
+            setInNonArrowFunction(wasInNonArrowFunction);
+            setAwaitReserved(wasAwaitReserved);
         }
     }
 
@@ -98,15 +98,15 @@ public final class ParserProductions extends LiteralProductions {
 
     public int[] parseStatementLines() {
         final var lines = new TreeSet<Integer>();
-        statementLineSink = lines::add;
+        setStatementLineSink(lines::add);
         parseProgram();
         return lines.stream().mapToInt(Integer::intValue).toArray();
     }
 
     public Expression parseLoneExpression() {
-        inAsync = false;
-        inGenerator = false;
-        awaitReserved = true;
+        setInAsync(false);
+        setInGenerator(false);
+        setAwaitReserved(true);
         final var expression = parseExpression();
         if (!atEnd()) {
             throw new SyntaxErrorException("Unexpected token after the expression");
@@ -154,7 +154,7 @@ public final class ParserProductions extends LiteralProductions {
                 return parseTemplate((JsTemplateString) t, false);
             }
             case IDENTIFIER -> {
-                if (inStaticBlock && "arguments".equals(((JsIdentifier) t).getValue())) {
+                if (isInStaticBlock() && "arguments".equals(((JsIdentifier) t).getValue())) {
                     throw new SyntaxErrorException("'arguments' is not allowed in a class static block");
                 }
                 return parseIdentifierOrArrow();
@@ -219,11 +219,11 @@ public final class ParserProductions extends LiteralProductions {
                 rejectOutsideFunctionCode("super");
                 advance();
                 if (isSeparator('(')) {
-                    if (!superCallAllowed) {
+                    if (!isSuperCallAllowed()) {
                         throw new SyntaxErrorException(
                                 "'super' keyword unexpected here: a super call belongs to a derived constructor");
                     }
-                } else if (!superPropertyAllowed) {
+                } else if (!isSuperPropertyAllowed()) {
                     throw new SyntaxErrorException(
                             "'super' keyword unexpected here: a super property belongs to a method");
                 }
@@ -271,7 +271,7 @@ public final class ParserProductions extends LiteralProductions {
             return false;
         }
         if (next.getType() == JsType.SEPARATOR && ((JsSeparator) next).getValue() == '(') {
-            return matchingParenFollowedByArrowFrom(pos + 1);
+            return matchingParenFollowedByArrowFrom(getPos() + 1);
         }
         if (next.getType() != JsType.IDENTIFIER
                 && !(next.getType() == JsType.KEYWORD && CONTEXTUAL_KEYWORDS.contains(((JsKeyword) next).getValue()))) {
@@ -329,6 +329,6 @@ public final class ParserProductions extends LiteralProductions {
             return next.getType() == JsType.OPERATOR && "=>".equals(((JsOperator) next).getValue());
         }
         return asyncPrefix && head.getType() == JsType.SEPARATOR && ((JsSeparator) head).getValue() == '('
-                && matchingParenFollowedByArrowFrom(pos + 1);
+                && matchingParenFollowedByArrowFrom(getPos() + 1);
     }
 }

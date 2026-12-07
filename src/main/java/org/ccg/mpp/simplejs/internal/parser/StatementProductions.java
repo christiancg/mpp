@@ -39,13 +39,13 @@ abstract class StatementProductions extends LoopProductions {
     protected Statement parseStatement() {
         enterNesting();
         try {
-            return positioned(positionAt(pos));
+            return positioned(positionAt(getPos()));
         } finally {
             leaveNesting();
         }
     }
 
-    protected IntConsumer statementLineSink;
+    private IntConsumer statementLineSink;
 
     private Statement positioned(SourcePosition position) {
         final var statement = parseStatementBody();
@@ -153,14 +153,14 @@ abstract class StatementProductions extends LoopProductions {
         rejectEscapedReserved();
         final var label = parseIdentifier();
         expectOperator(":");
-        if (labels.containsKey(label.getName())) {
+        if (getLabels().containsKey(label.getName())) {
             throw new SyntaxErrorException("Label '" + label.getName() + "' has already been declared");
         }
-        labels.put(label.getName(), labelsIterationStatement());
+        getLabels().put(label.getName(), labelsIterationStatement());
         try {
             return new LabeledStatement(label, parseNestedStatement());
         } finally {
-            labels.remove(label.getName());
+            getLabels().remove(label.getName());
         }
     }
 
@@ -221,7 +221,7 @@ abstract class StatementProductions extends LoopProductions {
             final var names = new ArrayList<String>();
             collectNames(param, names);
             for (final var name : names) {
-                scope.declareCatchParam(name);
+                getScope().declareCatchParam(name);
             }
         }
         return new CatchClause(param, parseBlockBody());
@@ -243,7 +243,7 @@ abstract class StatementProductions extends LoopProductions {
         final var discriminant = parseExpression();
         expectSeparator(')');
         expectSeparator('{');
-        switchDepth++;
+        setSwitchDepth(getSwitchDepth() + 1);
         final List<SwitchCase> cases;
         try {
             cases = inScope(() -> {
@@ -262,7 +262,7 @@ abstract class StatementProductions extends LoopProductions {
                 return parsed;
             });
         } finally {
-            switchDepth--;
+            setSwitchDepth(getSwitchDepth() - 1);
         }
         expectSeparator('}');
         return new SwitchStatement(discriminant, cases);
@@ -287,7 +287,7 @@ abstract class StatementProductions extends LoopProductions {
     }
 
     protected ReturnStatement parseReturn() {
-        if (inStaticBlock || strictScriptGoal && !inFunctionBody) {
+        if (isInStaticBlock() || isStrictScriptGoal() && !isInFunctionBody()) {
             throw new SyntaxErrorException("Illegal return statement");
         }
         expectKeyword("return");
@@ -305,10 +305,10 @@ abstract class StatementProductions extends LoopProductions {
                 ? parseIdentifier()
                 : null;
         if (label == null) {
-            if (iterationDepth == 0 && switchDepth == 0) {
+            if (getIterationDepth() == 0 && getSwitchDepth() == 0) {
                 throw new SyntaxErrorException("Illegal break statement");
             }
-        } else if (!labels.containsKey(label.getName())) {
+        } else if (!getLabels().containsKey(label.getName())) {
             throw undefinedLabel(label);
         }
         consumeSemicolon();
@@ -321,10 +321,10 @@ abstract class StatementProductions extends LoopProductions {
                 ? parseIdentifier()
                 : null;
         if (label == null) {
-            if (iterationDepth == 0) {
+            if (getIterationDepth() == 0) {
                 throw new SyntaxErrorException("Illegal continue statement");
             }
-        } else if (!Boolean.TRUE.equals(labels.get(label.getName()))) {
+        } else if (!Boolean.TRUE.equals(getLabels().get(label.getName()))) {
             throw undefinedLabel(label);
         }
         consumeSemicolon();
@@ -335,7 +335,7 @@ abstract class StatementProductions extends LoopProductions {
         expectKeyword("function");
         final var generator = matchOperator("*");
         final var name = parseBindingIdentifier();
-        declareBoundNames(name, !scope.isFunctionBoundary());
+        declareBoundNames(name, !getScope().isFunctionBoundary());
         final var parts = parseFunctionParts(generator, async);
         final var declaration = new FunctionDeclaration(name, parts.params(), parts.body(), async, generator);
         declaration.setSourceText(closureSource(start));
@@ -347,5 +347,9 @@ abstract class StatementProductions extends LoopProductions {
         rejectCoverInitializedName(expr);
         consumeSemicolon();
         return new ExpressionStatement(expr);
+    }
+
+    void setStatementLineSink(IntConsumer statementLineSink) {
+        this.statementLineSink = statementLineSink;
     }
 }

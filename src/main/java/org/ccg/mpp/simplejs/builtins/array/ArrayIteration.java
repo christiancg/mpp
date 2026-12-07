@@ -27,7 +27,8 @@ import org.ccg.mpp.simplejs.values.JsValue;
 import org.ccg.mpp.simplejs.values.SameValueZero;
 
 public final class ArrayIteration {
-    public static String toLocaleString(ArrayLike target, Invoker invoker, InterpreterOps ops) {
+    public static String toLocaleString(ArrayLike target, List<JsValue> localeArgs, Invoker invoker,
+            InterpreterOps ops) {
         final var length = target.length();
         final var sb = new StringBuilder();
         for (var i = 0L; i < length; i++) {
@@ -42,7 +43,7 @@ public final class ArrayIteration {
                     ? JsUndefined.getInstance()
                     : ops.getMember(element, new JsString("toLocaleString"));
             if (InterpreterUtils.isCallable(method)) {
-                sb.append(JsCoercion.toStr(invoker.call(method, element, List.of()), ops));
+                sb.append(JsCoercion.toStr(invoker.call(method, element, localeArgs), ops));
                 continue;
             }
             final var toString = ops == null ? JsUndefined.getInstance() : ops.getMember(element, TO_STRING);

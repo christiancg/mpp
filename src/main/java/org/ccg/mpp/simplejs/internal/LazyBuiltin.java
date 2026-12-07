@@ -11,6 +11,10 @@ public final class LazyBuiltin {
         this.factory = factory;
     }
 
+    public boolean isResolved() {
+        return factory == null;
+    }
+
     public JsValue get() {
         final var pending = factory;
         if (pending != null) {

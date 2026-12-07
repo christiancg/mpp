@@ -3,14 +3,17 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.collectBoundNames;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.builtins.DbModule;
 import org.ccg.mpp.simplejs.builtins.MiddlewareModule;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.ScriptModule;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.fs.FsModule;
+import org.ccg.mpp.simplejs.builtins.node.NodeNatives;
 import org.ccg.mpp.simplejs.builtins.path.PathModule;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
@@ -23,6 +26,7 @@ import org.ccg.mpp.simplejs.exceptions.UnterminatedRegexException;
 import org.ccg.mpp.simplejs.exceptions.UnterminatedStringException;
 import org.ccg.mpp.simplejs.exceptions.UnterminatedTemplateException;
 import org.ccg.mpp.simplejs.host.HostBindings;
+import org.ccg.mpp.simplejs.host.HostModuleContext;
 import org.ccg.mpp.simplejs.internal.Coroutine;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -48,6 +52,8 @@ import org.ccg.mpp.simplejs.nodes.Statement;
 import org.ccg.mpp.simplejs.nodes.StringLiteral;
 import org.ccg.mpp.simplejs.nodes.VariableDeclaration;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
+import org.ccg.mpp.simplejs.values.JsClass;
+import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsPromise;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -68,6 +74,7 @@ public final class ModuleEvaluator {
     }
 
     private static final String MIDDLEWARE_MODULE = "middleware";
+    private static final String IMPORT_BINDING_KIND = "const";
 
     private record ResolvedBinding(JsValue value, boolean moduleNamespace) {
     }
@@ -77,23 +84,68 @@ public final class ModuleEvaluator {
             case "args" -> builtin(interp.cacheBuiltinModule("builtin:args",
                     () -> host.args() == null
                             ? new JsObject()
-                            : EJsonInterop.fromEjson(host.args(), interp.intrinsics())));
+                            : EJsonInterop.fromEjson(host.args(), interp.getIntrinsics())));
             case "db" -> builtin(interp.cacheBuiltinModule("builtin:db", this::createDbModule));
-            case ModuleReferences.SCRIPT_MODULE -> builtin(interp.cacheBuiltinModule("builtin:script",
-                    () -> ScriptModule.create(this::importText, host.limits(), interp.intrinsics(), interp.ops())));
+            case ModuleReferences.SCRIPT_MODULE ->
+                builtin(interp.cacheBuiltinModule("builtin:script", () -> ScriptModule.create(this::importText,
+                        host.limits(), interp.getIntrinsics(), interp.getOps())));
             case "fs", "node:fs" -> builtin(fsModule());
+            case "stream/promises", "node:stream/promises" ->
+                builtin(interp.cacheBuiltinModule("builtin:stream/promises",
+                        () -> interp.getOps().getMember(bundledModule("stream", coroutine), new JsString("promises"))));
+            case "stream/web", "node:stream/web" ->
+                builtin(interp.cacheBuiltinModule("builtin:stream/web", this::webStreamsModule));
             case "fs/promises", "node:fs/promises" ->
                 builtin(interp.cacheBuiltinModule("builtin:fs/promises", () -> fsModule().get(FsModule.PROMISES)));
-            case "buffer", "node:buffer" -> builtin(interp.cacheBuiltinModule("builtin:buffer", () -> BufferBuiltins
-                    .module(interp.intrinsics().bufferProto.get("constructor"), interp.intrinsics())));
-            case "path", "node:path", "path/posix", "node:path/posix" -> builtin(interp
-                    .cacheBuiltinModule("builtin:path", () -> PathModule.create(interp.ops(), interp.intrinsics())));
+            case "buffer",
+                    "node:buffer" ->
+                builtin(interp.cacheBuiltinModule("builtin:buffer",
+                        () -> BufferBuiltins.module(interp.getIntrinsics().proto(Proto.BUFFER).get("constructor"),
+                                interp.getGlobalEnv().tryGetGlobalProperty("Blob"), interp.getIntrinsics())));
+            case "path", "node:path", "path/posix", "node:path/posix" ->
+                builtin(interp.cacheBuiltinModule("builtin:path",
+                        () -> PathModule.create(interp.getOps(), interp.getIntrinsics())));
             case MIDDLEWARE_MODULE -> host.middlewareDecision() == null
                     ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
                     : builtin(interp.cacheBuiltinModule("builtin:middleware",
-                            () -> MiddlewareModule.create(host.middlewareDecision(), interp.ops())));
-            default -> new ResolvedBinding(resolveHostModule(source, coroutine), true);
+                            () -> MiddlewareModule.create(host.middlewareDecision(), interp.getOps())));
+            default -> BundledModules.nameOf(source) == null
+                    ? registeredOrProcedure(source, coroutine)
+                    : builtin(bundledModule(BundledModules.nameOf(source), coroutine));
         };
+    }
+
+    public JsValue bundledExports(String name) {
+        return interp.cacheBuiltinModule("builtin:web:" + name, () -> {
+            final var namespace = interp.importModule("bundled:" + name, name, () -> BundledModules.program(name),
+                    null);
+            return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
+                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
+        });
+    }
+
+    public static String streamsModule() {
+        return BundledModules.STREAMS;
+    }
+
+    private JsValue bundledModule(String name, Coroutine coroutine) {
+        return interp.cacheBuiltinModule("builtin:node:" + name, () -> {
+            final var namespace = interp.importModule("bundled:" + name, "node:" + name,
+                    () -> BundledModules.program(name), coroutine);
+            return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
+                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
+        });
+    }
+
+    private ResolvedBinding registeredOrProcedure(String source, Coroutine coroutine) {
+        final var registry = host.modules();
+        final var module = registry == null ? null : registry.find(source);
+        if (module == null) {
+            return new ResolvedBinding(resolveHostModule(source, coroutine), true);
+        }
+        return builtin(interp.cacheBuiltinModule("builtin:" + source,
+                () -> module.create(new HostModuleContext(host, eventLoop, interp.getOps(), interp.getIntrinsics(),
+                        interp.getRunResources(), name -> bundledModule(name, null)))));
     }
 
     private ResolvedBinding builtin(JsValue value) {
@@ -103,29 +155,57 @@ public final class ModuleEvaluator {
     private JsValue createDbModule() {
         final var project = host.project();
         if (project == null) {
-            throw new JsThrowException(interp.intrinsics().makeError("Error", "Project access is not available"));
+            throw new JsThrowException(interp.getIntrinsics().makeError("Error", "Project access is not available"));
         }
-        project.useIntrinsics(interp.intrinsics());
-        return DbModule.create(project, interp.ops(), interp.intrinsics(), host.limits());
+        project.useIntrinsics(interp.getIntrinsics());
+        return DbModule.create(project, interp.getOps(), interp.getIntrinsics(), host.limits());
     }
 
     private JsObject fsModule() {
         return (JsObject) interp.cacheBuiltinModule("builtin:fs", () -> {
             final var files = host.files();
             if (files == null) {
-                throw new JsThrowException(interp.intrinsics().makeError("Error", "File access is not available here"));
+                throw new JsThrowException(
+                        interp.getIntrinsics().makeError("Error", "File access is not available here"));
             }
-            return FsModule.create(files, interp.ops(), interp.intrinsics(), eventLoop);
+            final var fs = FsModule.create(files, interp.getOps(), interp.getIntrinsics(), eventLoop);
+            for (final var factory : List.of("createReadStream", "createWriteStream")) {
+                final var helper = "createReadStream".equals(factory) ? "fsReadStream" : "fsWriteStream";
+                fs.set(factory, new JsNativeFunction(factory, (_, args) -> streamHelper(helper, fs, args)));
+            }
+            return fs;
         });
+    }
+
+    private JsValue streamHelper(String helper, JsValue first, List<JsValue> args) {
+        final var internals = interp.getOps().getMember(bundledModule("stream", null), new JsString("internals"));
+        final var arguments = new ArrayList<JsValue>();
+        arguments.add(first);
+        arguments.addAll(args);
+        return interp.getOps().call(interp.getOps().getMember(internals, new JsString(helper)),
+                JsUndefined.getInstance(), arguments);
+    }
+
+    private JsValue webStreamsModule() {
+        final var exports = (JsObject) bundledExports(BundledModules.STREAMS);
+        final var module = new JsObject();
+        module.setProto(interp.getIntrinsics().proto(Proto.OBJECT));
+        for (final var key : exports.keys()) {
+            if (!"internals".equals(key)) {
+                module.set(key, exports.get(key));
+            }
+        }
+        return module;
     }
 
     private JsValue resolveHostModule(String source, Coroutine coroutine) {
         final var resolver = host.moduleResolver();
         final var resolved = resolver == null ? null : resolver.resolve(source, "main");
         if (resolved == null) {
-            throw new JsThrowException(interp.intrinsics().makeError("Error", "Cannot find module '" + source + "'"));
+            throw new JsThrowException(
+                    interp.getIntrinsics().makeError("Error", "Cannot find module '" + source + "'"));
         }
-        final var stepper = interp.stepper;
+        final var stepper = interp.getStepper();
         if (stepper != null) {
             stepper.recordSource(resolved.displayName(), resolved.source());
         }
@@ -140,7 +220,7 @@ public final class ModuleEvaluator {
     }
 
     private JsValue importText(String moduleId, String source, Coroutine coroutine) {
-        final var stepper = interp.stepper;
+        final var stepper = interp.getStepper();
         if (stepper != null) {
             stepper.recordSource(moduleId, source);
         }
@@ -162,7 +242,7 @@ public final class ModuleEvaluator {
         } catch (SyntaxErrorException | UnexpectedTokenException | UnexpectedEndOfInputException
                 | UnexpectedCharacterException | UnterminatedStringException | UnterminatedTemplateException
                 | UnterminatedCommentException | UnterminatedRegexException error) {
-            throw new JsThrowException(interp.intrinsics().makeError("SyntaxError", error.getMessage()));
+            throw new JsThrowException(interp.getIntrinsics().makeError("SyntaxError", error.getMessage()));
         }
     }
 
@@ -179,6 +259,10 @@ public final class ModuleEvaluator {
             for (final var key : object.keys()) {
                 namespace.set(key, object.get(key));
             }
+        } else if (isFunctionLike(resolved.value())) {
+            for (final var key : enumerableOwnKeys(resolved.value())) {
+                namespace.set(key, moduleMember(resolved.value(), key));
+            }
         }
         namespace.set("default", resolved.value());
         return namespace;
@@ -187,7 +271,7 @@ public final class ModuleEvaluator {
     public JsValue evalImportExpression(ImportExpression expression, Environment env) {
         final var promise = new JsPromise(eventLoop);
         try {
-            final var specifier = JsCoercion.toStr(interp.eval(expression.getSource(), env), interp.ops());
+            final var specifier = JsCoercion.toStr(interp.eval(expression.getSource(), env), interp.getOps());
             promise.resolve(moduleNamespace(specifier, env.resolveCoroutine()));
         } catch (JsThrowException error) {
             promise.reject(error.getValue());
@@ -276,7 +360,7 @@ public final class ModuleEvaluator {
         }
     }
 
-    private void collectExportedNames(Statement declaration, java.util.List<String> names) {
+    private void collectExportedNames(Statement declaration, List<String> names) {
         switch (declaration) {
             case VariableDeclaration variableDeclaration -> {
                 for (final var declarator : variableDeclaration.getDeclarations()) {
@@ -294,7 +378,26 @@ public final class ModuleEvaluator {
         if (namespace instanceof JsObject object) {
             return object.get(name);
         }
+        if (isFunctionLike(namespace)) {
+            return interp.getOps().getMember(namespace, new JsString(name));
+        }
         return JsUndefined.getInstance();
+    }
+
+    private static boolean isFunctionLike(JsValue value) {
+        return InterpreterUtils.isCallable(value) || value instanceof JsClass;
+    }
+
+    private List<String> enumerableOwnKeys(JsValue value) {
+        final var ops = interp.getOps();
+        final var keys = new ArrayList<String>();
+        for (final var key : ops.ownKeys(value)) {
+            if (key instanceof JsString name && ops.getOwnPropertyDescriptor(value, key) instanceof JsObject descriptor
+                    && JsCoercion.toBoolean(descriptor.get("enumerable"))) {
+                keys.add(name.getValue());
+            }
+        }
+        return keys;
     }
 
     private String moduleName(JsNode node) {
@@ -307,8 +410,8 @@ public final class ModuleEvaluator {
 
     private void defineModuleBinding(Environment env, String name, JsValue value) {
         if (!env.hasLocal(name)) {
-            env.declareVar(name);
+            env.declareLexical(name, IMPORT_BINDING_KIND);
         }
-        env.assign(name, value);
+        env.initialize(name, value);
     }
 }

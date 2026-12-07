@@ -4,7 +4,9 @@ import java.util.List;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
+import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArrayBuffer;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNumber;
@@ -57,7 +59,7 @@ public final class BufferBuiltins {
         BufferSearch.install(proto, ops, intrinsics);
     }
 
-    public static JsObject module(JsValue bufferConstructor, Intrinsics intrinsics) {
+    public static JsObject module(JsValue bufferConstructor, JsValue blobConstructor, Intrinsics intrinsics) {
         final var module = new JsObject();
         module.set(NAME, bufferConstructor);
         final var constants = new JsObject();
@@ -67,7 +69,7 @@ public final class BufferBuiltins {
         module.set("kMaxLength", new JsNumber(MAX_LENGTH));
         module.set("kStringMaxLength", new JsNumber(MAX_STRING_LENGTH));
         module.set("transcode", unsupported("transcode", intrinsics));
-        module.set("Blob", unsupported("Blob", intrinsics));
+        module.set("Blob", blobConstructor == null ? unsupported("Blob", intrinsics) : blobConstructor);
         return module;
     }
 
@@ -101,7 +103,7 @@ public final class BufferBuiltins {
 
     static JsTypedArray view(JsArrayBuffer buffer, int offset, int length, InterpreterOps ops, Intrinsics intrinsics) {
         final var view = new JsTypedArray(JsTypedArray.Kind.UINT8, buffer, offset, length).withOps(ops);
-        view.setProto(intrinsics.bufferProto);
+        view.setProto(intrinsics.proto(Proto.BUFFER));
         return view;
     }
 
@@ -129,9 +131,25 @@ public final class BufferBuiltins {
         final var canonical = BufferEncodings.canonical(name);
         if (canonical == null) {
             throw NodeErrors.withCode(intrinsics, "TypeError", UNKNOWN_ENCODING,
-                    "Unknown encoding: " + (name == null ? String.valueOf(value) : name));
+                    "Unknown encoding: " + (name != null
+                            ? name
+                            : value instanceof JsSymbol symbol
+                                    ? "Symbol(" + symbol.getDescription() + ")"
+                                    : JsCoercion.describe(value)));
         }
         return canonical;
+    }
+
+    static String knownEncodingOrUtf8(JsValue value) {
+        final var canonical = value instanceof JsString string ? BufferEncodings.canonical(string.getValue()) : null;
+        return canonical == null ? BufferEncodings.UTF8 : canonical;
+    }
+
+    static String encodingOrUtf8(JsValue value, Intrinsics intrinsics) {
+        if (!(value instanceof JsString string) || string.getValue().isEmpty()) {
+            return BufferEncodings.UTF8;
+        }
+        return encodingOf(value, intrinsics);
     }
 
     static JsValue arg(List<JsValue> args, int index) {

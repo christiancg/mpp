@@ -19,42 +19,44 @@ final class MemberIo {
 
     JsValue getMemberByKey(JsValue target, JsValue keyValue) {
         if (target instanceof JsProxy proxy) {
-            return interpreter.proxies.get(proxy, JsCoercion.toPropertyKey(keyValue, interpreter.ops));
+            return interpreter.getProxies().get(proxy, JsCoercion.toPropertyKey(keyValue, interpreter.getOps()));
         }
-        interpreter.memberAccess.requireObjectCoercible(target);
-        final var key = JsCoercion.toPropertyKey(keyValue, interpreter.ops);
+        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        final var key = JsCoercion.toPropertyKey(keyValue, interpreter.getOps());
         if (key instanceof JsSymbol symbol) {
-            return interpreter.members.getSymbolMember(target, symbol);
+            return interpreter.getEvaluators().members().getSymbolMember(target, symbol);
         }
-        return interpreter.members.getMember(target, ((JsString) key).getValue());
+        return interpreter.getEvaluators().members().getMember(target, ((JsString) key).getValue());
     }
 
     JsValue getMemberByKey(JsValue target, JsValue keyValue, JsValue receiver) {
         if (target instanceof JsProxy proxy) {
-            return interpreter.proxies.get(proxy, JsCoercion.toPropertyKey(keyValue, interpreter.ops), receiver);
+            return interpreter.getProxies().get(proxy, JsCoercion.toPropertyKey(keyValue, interpreter.getOps()),
+                    receiver);
         }
         if (keyValue instanceof JsSymbol symbol) {
-            return interpreter.members.getSymbolMember(target, symbol);
+            return interpreter.getEvaluators().members().getSymbolMember(target, symbol);
         }
-        return interpreter.members.getMember(target, JsCoercion.toStr(keyValue, interpreter.ops), receiver);
+        return interpreter.getEvaluators().members().getMember(target, JsCoercion.toStr(keyValue, interpreter.getOps()),
+                receiver);
     }
 
     JsValue getMember(JsValue target, String key) {
-        return interpreter.members.getMember(target, key);
+        return interpreter.getEvaluators().members().getMember(target, key);
     }
 
     boolean setMemberByKey(JsValue target, JsValue rawKey, JsValue value) {
         if (target instanceof JsProxy proxy) {
-            return interpreter.proxies.set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.ops), value);
+            return interpreter.getProxies().set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.getOps()), value);
         }
-        interpreter.memberAccess.requireObjectCoercible(target);
-        final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.ops);
+        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.getOps());
         if (keyValue instanceof JsSymbol symbol) {
             if (target instanceof JsObject object) {
                 if (object.hasSymbolAccessor(symbol)) {
                     final var setter = object.getSymbolAccessorSetter(symbol);
                     if (setter != null) {
-                        interpreter.functions.callValue(setter, object, List.of(value));
+                        interpreter.getEvaluators().functions().callValue(setter, object, List.of(value));
                     }
                     return true;
                 }
@@ -62,7 +64,7 @@ final class MemberIo {
                 if (cls != null && !object.hasSymbol(symbol)) {
                     final var setter = cls.findInstanceSymbolSetter(symbol);
                     if (setter != null) {
-                        interpreter.functions.callFunction(setter, object, List.of(value));
+                        interpreter.getEvaluators().functions().callFunction(setter, object, List.of(value));
                         return true;
                     }
                 }
@@ -76,24 +78,27 @@ final class MemberIo {
             return table == null || table.setSymbol(symbol, value);
         }
         if (!isObjectLike(target)) {
-            return interpreter.memberAccess.setPrimitiveMember(target, ((JsString) keyValue).getValue(), value, target);
+            return interpreter.getEvaluators().memberAccess().setPrimitiveMember(target,
+                    ((JsString) keyValue).getValue(), value, target);
         }
-        return interpreter.members.setMember(target, ((JsString) keyValue).getValue(), value);
+        return interpreter.getEvaluators().members().setMember(target, ((JsString) keyValue).getValue(), value);
     }
 
     boolean setMemberByKey(JsValue target, JsValue rawKey, JsValue value, JsValue receiver) {
         if (target instanceof JsProxy proxy) {
-            return interpreter.proxies.set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.ops), value, receiver);
+            return interpreter.getProxies().set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.getOps()), value,
+                    receiver);
         }
-        interpreter.memberAccess.requireObjectCoercible(target);
-        final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.ops);
+        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.getOps());
         if (keyValue instanceof JsSymbol) {
             return setMemberByKey(target, keyValue, value);
         }
         if (!isObjectLike(target)) {
-            return interpreter.memberAccess.setPrimitiveMember(target, ((JsString) keyValue).getValue(), value,
-                    receiver);
+            return interpreter.getEvaluators().memberAccess().setPrimitiveMember(target,
+                    ((JsString) keyValue).getValue(), value, receiver);
         }
-        return interpreter.members.setMember(target, ((JsString) keyValue).getValue(), value, receiver);
+        return interpreter.getEvaluators().members().setMember(target, ((JsString) keyValue).getValue(), value,
+                receiver);
     }
 }

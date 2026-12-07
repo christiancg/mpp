@@ -1,5 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 import { STATE_FOLDER } from "./layout.js";
 
 export const JS_CONFIG_FILE = "jsconfig.json";
@@ -10,13 +10,17 @@ const JS_CONFIG = {
         target: "esnext",
         module: "esnext",
         moduleResolution: "bundler",
+        types: [],
         paths: { "procedures/*": ["./procedures/*.js"] },
     },
+    typeAcquisition: { enable: false },
     include: ["procedures/*.js", `${TYPES_FOLDER}/*.d.ts`],
 };
 
-export async function prepareJsProject(root: string, declarations: string): Promise<void> {
-    await copyDeclarations(root, declarations);
+const DECLARATION_SUFFIX = ".d.ts";
+
+export async function prepareJsProject(root: string, declarationsFolder: string): Promise<void> {
+    await copyDeclarations(root, declarationsFolder);
     await ensureJsConfig(root);
 }
 
@@ -32,13 +36,25 @@ export async function ensureJsConfig(root: string): Promise<boolean> {
     }
 }
 
-async function copyDeclarations(root: string, declarations: string): Promise<void> {
-    const content = await readFile(declarations, "utf8");
+async function copyDeclarations(root: string, declarationsFolder: string): Promise<void> {
+    const names = await declarationNames(declarationsFolder);
     const folder = join(root, TYPES_FOLDER);
-    const target = join(folder, basename(declarations));
-    if ((await readFile(target, "utf8").catch(() => undefined)) === content) {
-        return;
-    }
     await mkdir(folder, { recursive: true });
-    await writeFile(target, content);
+    for (const name of names) {
+        await copyIfChanged(join(declarationsFolder, name), join(folder, name));
+    }
+    for (const stale of (await declarationNames(folder)).filter((name) => !names.includes(name))) {
+        await rm(join(folder, stale), { force: true });
+    }
+}
+
+async function declarationNames(folder: string): Promise<string[]> {
+    return (await readdir(folder)).filter((name) => name.endsWith(DECLARATION_SUFFIX)).sort();
+}
+
+async function copyIfChanged(source: string, target: string): Promise<void> {
+    const content = await readFile(source, "utf8");
+    if ((await readFile(target, "utf8").catch(() => undefined)) !== content) {
+        await writeFile(target, content);
+    }
 }

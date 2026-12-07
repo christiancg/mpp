@@ -194,7 +194,7 @@ public class TemporalPlainYearMonthBuiltinsTest {
         assertEquals("2020-06-01[u-ca=iso8601]",
                 str("new Temporal.PlainYearMonth(2020, 6).toString({calendarName: 'always'})"));
         assertEquals("2020-06", str("new Temporal.PlainYearMonth(2020, 6).toJSON()"));
-        assertEquals("2020-06", str("new Temporal.PlainYearMonth(2020, 6).toLocaleString()"));
+        assertEquals("6/2020", str("new Temporal.PlainYearMonth(2020, 6).toLocaleString('en-US')"));
         assertEquals("iso8601,1,6,2020", str("var f = new Temporal.PlainYearMonth(2020, 6).getISOFields();"
                 + "f.calendar + ',' + f.isoDay + ',' + f.isoMonth + ',' + f.isoYear"));
     }

@@ -26,7 +26,7 @@ public final class ReducedFormParser {
             requireEnd(cursor);
             return new ParsedYearMonth(reduced, annotations.calendar());
         }
-        cursor.pos = 0;
+        cursor.setPos(0);
         final var full = parseDateTimeCore(cursor, false);
         requireEnd(cursor);
         rejectUtcDesignator(full, input);
@@ -41,7 +41,7 @@ public final class ReducedFormParser {
             requireEnd(cursor);
             return new ParsedMonthDay(reduced, annotations.calendar());
         }
-        cursor.pos = 0;
+        cursor.setPos(0);
         final var full = parseDateTimeCore(cursor, false);
         requireEnd(cursor);
         rejectUtcDesignator(full, input);
@@ -49,7 +49,7 @@ public final class ReducedFormParser {
     }
 
     static Iso8601Fields tryParseReducedYearMonth(TemporalCursor cursor) {
-        final var savedPos = cursor.pos;
+        final var savedPos = cursor.getPos();
         try {
             var sign = 1;
             var expanded = false;
@@ -68,21 +68,22 @@ public final class ReducedFormParser {
             }
             final var month = readDigits(cursor, 2);
             if (!cursor.atEnd() && (cursor.peek() == '-' || isDigit(cursor.peek()))) {
-                cursor.pos = savedPos;
+                cursor.setPos(savedPos);
                 return null;
             }
             return IsoCalendar.regulateCalendarDate(year, month, 1, RegulateOverflow.REJECT);
         } catch (RangeErrorException e) {
-            cursor.pos = savedPos;
+            cursor.setPos(savedPos);
             return null;
         }
     }
 
     static Iso8601Fields tryParseReducedMonthDay(TemporalCursor cursor) {
-        final var savedPos = cursor.pos;
+        final var savedPos = cursor.getPos();
         try {
             if (!cursor.atEnd() && cursor.peek() == '-') {
-                if (cursor.pos + 1 < cursor.source.length() && cursor.source.charAt(cursor.pos + 1) == '-') {
+                if (cursor.getPos() + 1 < cursor.getSource().length()
+                        && cursor.getSource().charAt(cursor.getPos() + 1) == '-') {
                     cursor.advance();
                     cursor.advance();
                 } else {
@@ -96,16 +97,16 @@ public final class ReducedFormParser {
             }
             final var day = readDigits(cursor, 2);
             if (!extended && !cursor.atEnd() && isDigit(cursor.peek())) {
-                cursor.pos = savedPos;
+                cursor.setPos(savedPos);
                 return null;
             }
             if (!cursor.atEnd() && cursor.peek() == '-') {
-                cursor.pos = savedPos;
+                cursor.setPos(savedPos);
                 return null;
             }
             return IsoCalendar.regulateDate(1972, month, day, RegulateOverflow.REJECT);
         } catch (RangeErrorException e) {
-            cursor.pos = savedPos;
+            cursor.setPos(savedPos);
             return null;
         }
     }

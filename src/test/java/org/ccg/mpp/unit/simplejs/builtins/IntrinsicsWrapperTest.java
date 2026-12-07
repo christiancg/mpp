@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.values.JsArray;
@@ -40,13 +41,13 @@ public class IntrinsicsWrapperTest {
     @Test
     public void test_wrong_receiver_throws_type_error() {
         final var realm = intrinsics();
-        final var push = (JsNativeFunction) realm.arrayProto.get("push");
+        final var push = (JsNativeFunction) realm.proto(Proto.ARRAY).get("push");
         final var error = assertThrows(TypeErrorException.class,
                 () -> push.invoke(JsUndefined.getInstance(), List.of(new JsNumber(2))));
         assertTrue(error.getMessage().startsWith("Array.prototype.push"), error.getMessage());
-        final var toFixed = (JsNativeFunction) realm.numberProto.get("toFixed");
+        final var toFixed = (JsNativeFunction) realm.proto(Proto.NUMBER).get("toFixed");
         assertThrows(TypeErrorException.class, () -> toFixed.invoke(new JsString("a"), List.of()));
-        final var mapGet = (JsNativeFunction) realm.mapProto.get("get");
+        final var mapGet = (JsNativeFunction) realm.proto(Proto.MAP).get("get");
         assertThrows(TypeErrorException.class, () -> mapGet.invoke(new JsObject(), List.of()));
     }
 

@@ -33,10 +33,13 @@ public final class EventLoop {
         private final boolean repeat;
         private final long seq;
         private final Runnable callback;
+        private final boolean unref;
         private boolean cancelled;
 
-        private Timer(long id, long dueNanos, long intervalNanos, boolean repeat, long seq, Runnable callback) {
+        private Timer(long id, long dueNanos, long intervalNanos, boolean repeat, long seq, Runnable callback,
+                boolean unref) {
             this.id = id;
+            this.unref = unref;
             this.dueNanos = dueNanos;
             this.intervalNanos = intervalNanos;
             this.repeat = repeat;
@@ -111,11 +114,20 @@ public final class EventLoop {
     }
 
     public long setTimer(Runnable callback, long delayMillis, boolean repeat) {
+        return addTimer(callback, delayMillis, repeat, false);
+    }
+
+    public long setUnrefTimer(Runnable callback, long delayMillis) {
+        return addTimer(callback, delayMillis, false, true);
+    }
+
+    private long addTimer(Runnable callback, long delayMillis, boolean repeat, boolean unref) {
         final var delay = Math.max(0, delayMillis);
         final var intervalNanos = delay * 1_000_000L;
         InterpreterOps.charge(ops, TIMER_BYTES);
         final var id = nextTimerId++;
-        final var timer = new Timer(id, System.nanoTime() + intervalNanos, intervalNanos, repeat, nextSeq++, callback);
+        final var timer = new Timer(id, System.nanoTime() + intervalNanos, intervalNanos, repeat, nextSeq++, callback,
+                unref);
         live.put(id, timer);
         timers.add(timer);
         return id;
@@ -128,15 +140,23 @@ public final class EventLoop {
         }
     }
 
+    private boolean onlyUnrefWorkLeft(Timer timer) {
+        return timer.unref && pendingAsyncJobs.get() == 0 && asyncCompletions.isEmpty() && noRefTimerLive();
+    }
+
     public void drain() {
-        drainUntil(() -> false);
+        drain(() -> false, false);
     }
 
     public void drainUntil(BooleanSupplier done) {
+        drain(done, true);
+    }
+
+    private void drain(BooleanSupplier done, boolean unrefTimersKeepAlive) {
         final var outer = drainThread;
         drainThread = Thread.currentThread();
         try {
-            drainLoop(done);
+            drainLoop(done, unrefTimersKeepAlive);
         } finally {
             drainThread = outer;
         }
@@ -146,7 +166,7 @@ public final class EventLoop {
         return ops == null ? -1 : ops.deadlineNanos();
     }
 
-    private void drainLoop(BooleanSupplier done) {
+    private void drainLoop(BooleanSupplier done, boolean unrefTimersKeepAlive) {
         while (!done.getAsBoolean()) {
             runMicrotasks(done);
             if (done.getAsBoolean()) {
@@ -166,6 +186,10 @@ public final class EventLoop {
                 if (!asyncCompletions.isEmpty()) {
                     continue;
                 }
+                return;
+            }
+            if (!unrefTimersKeepAlive && onlyUnrefWorkLeft(timer)) {
+                timers.add(timer);
                 return;
             }
             if (!awaitUntil(timer.dueNanos)) {
@@ -218,6 +242,15 @@ public final class EventLoop {
         if (cancellation != null && cancellation.isCancelled()) {
             throw new ScriptCancelledException("Script was cancelled");
         }
+    }
+
+    private boolean noRefTimerLive() {
+        for (final var timer : live.values()) {
+            if (!timer.unref) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private Timer pollNextLiveTimer() {

@@ -7,6 +7,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.collect
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.simplejs.exceptions.ScriptAbortException;
+import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
 import org.ccg.mpp.simplejs.internal.Completion;
 import org.ccg.mpp.simplejs.internal.Coroutine;
@@ -88,7 +89,7 @@ final class LoopEvaluator {
         var perIterationKind = "let";
         if (init instanceof VariableDeclaration declaration) {
             interp.hoist(List.of(declaration), loopEnv);
-            interp.evalVariableDeclaration(declaration, loopEnv);
+            interp.getEvaluators().binding().evalVariableDeclaration(declaration, loopEnv);
             if (statement.bindingsCapturable() && LEXICAL_KINDS.contains(declaration.getKind())) {
                 perIterationKind = declaration.getKind();
                 for (final var declarator : declaration.getDeclarations()) {
@@ -157,7 +158,7 @@ final class LoopEvaluator {
     Completion runForOfIteration(ForOfStatement statement, Environment env, Iteration iteration, JsValue value) {
         try {
             final var iterationEnv = env.child();
-            interp.bindForTarget(statement.getLeft(), value, iterationEnv);
+            interp.getEvaluators().binding().bindForTarget(statement.getLeft(), value, iterationEnv);
             return evalIterationBody(statement.getBody(), iterationEnv);
         } catch (ScriptAbortException abort) {
             throw abort;
@@ -167,6 +168,35 @@ final class LoopEvaluator {
         } catch (RuntimeException error) {
             iteration.closeAfterThrow();
             throw error;
+        }
+    }
+
+    private Completion runAsyncIteration(ForOfStatement statement, Environment env, JsValue value,
+            Runnable closeAfterThrow, Runnable closeOnReturn) {
+        try {
+            final var iterationEnv = env.child();
+            interp.getEvaluators().binding().bindForTarget(statement.getLeft(), value, iterationEnv);
+            return evalIterationBody(statement.getBody(), iterationEnv);
+        } catch (ScriptAbortException abort) {
+            throw abort;
+        } catch (Coroutine.ReturnSignal signal) {
+            closeOnReturn.run();
+            throw signal;
+        } catch (RuntimeException error) {
+            closeAfterThrow.run();
+            throw error;
+        }
+    }
+
+    private void closeGenerator(Coroutine coroutine, JsAsyncGenerator generator) {
+        coroutine.await(interp.toPromise(
+                members.driveAsyncGenerator(generator, MemberEvaluator.AsyncStep.RETURN, JsUndefined.getInstance())));
+    }
+
+    private void closeGeneratorAfterThrow(Coroutine coroutine, JsAsyncGenerator generator) {
+        try {
+            closeGenerator(coroutine, generator);
+        } catch (SimpleJsRuntimeException ignored) {
         }
     }
 
@@ -190,12 +220,11 @@ final class LoopEvaluator {
             if (step.done()) {
                 break;
             }
-            final var iterationEnv = env.child();
-            interp.bindForTarget(statement.getLeft(), step.value(), iterationEnv);
-            final var completion = evalIterationBody(statement.getBody(), iterationEnv);
+            final var completion = runAsyncIteration(statement, env, step.value(),
+                    () -> iteration.closeAfterThrow(coroutine), () -> iteration.close(coroutine));
             final var action = LoopAction.of(completion, label);
             if (action == LoopAction.PROPAGATE || action == LoopAction.BREAK_LOOP) {
-                iteration.close();
+                iteration.close(coroutine);
                 if (action == LoopAction.PROPAGATE) {
                     return completion;
                 }
@@ -214,16 +243,15 @@ final class LoopEvaluator {
             if (JsCoercion.toBoolean(members.getMember(step, "done"))) {
                 break;
             }
-            final var iterationEnv = env.child();
-            interp.bindForTarget(statement.getLeft(), members.getMember(step, "value"), iterationEnv);
-            final var completion = evalIterationBody(statement.getBody(), iterationEnv);
+            final var completion = runAsyncIteration(statement, env, members.getMember(step, "value"),
+                    () -> closeGeneratorAfterThrow(coroutine, generator), () -> closeGenerator(coroutine, generator));
             final var action = LoopAction.of(completion, label);
             if (action == LoopAction.PROPAGATE) {
-                members.driveAsyncGenerator(generator, MemberEvaluator.AsyncStep.RETURN, JsUndefined.getInstance());
+                closeGenerator(coroutine, generator);
                 return completion;
             }
             if (action == LoopAction.BREAK_LOOP) {
-                members.driveAsyncGenerator(generator, MemberEvaluator.AsyncStep.RETURN, JsUndefined.getInstance());
+                closeGenerator(coroutine, generator);
                 break;
             }
         }

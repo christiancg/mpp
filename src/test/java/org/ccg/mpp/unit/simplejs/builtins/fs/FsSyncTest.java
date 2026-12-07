@@ -165,10 +165,21 @@ public class FsSyncTest {
 
     @Test
     public void test_constants_and_unsupported_functions() {
-        assertEquals("[0,4,2,1,1,\"ENOSYS\",\"fs.createReadStream is not supported\",\"ENOSYS\"]",
+        assertEquals("[0,4,2,1,1,\"ENOSYS\",\"fs.watch is not supported\",\"ENOSYS\"]",
                 eval("const c = fs.constants; const out = [c.F_OK, c.R_OK, c.W_OK, c.X_OK, c.COPYFILE_EXCL];"
                         + " try { fs.symlinkSync('/a', '/b'); } catch (e) { out.push(e.code); }"
-                        + " try { fs.createReadStream('/a'); } catch (e) { out.push(e.message); }"
+                        + " try { fs.watch('/a'); } catch (e) { out.push(e.message); }"
                         + " return fs.promises.chmod('/a', 0o644).catch(e => [...out, e.code]);"));
+    }
+
+    @Test
+    public void test_an_empty_path_is_enoent_and_argument_errors_throw_before_any_callback() {
+        assertEquals(
+                "[false,\"ENOENT\",\"ENOENT\",\"ENOENT\",\"ENOENT\",\"ERR_INVALID_ARG_TYPE\","
+                        + "\"ERR_INVALID_ARG_TYPE\",\"ERR_INVALID_ARG_TYPE\"]",
+                eval("const out = [fs.existsSync('')]; for (const call of [() => fs.statSync(''), () => fs.readdirSync(''),"
+                        + " () => fs.readFileSync(''), () => fs.accessSync(''), () => fs.readFile(5, () => undefined),"
+                        + " () => fs.createReadStream(5), () => fs.createWriteStream('a', 5)]) {"
+                        + " try { call(); out.push('ok'); } catch (e) { out.push(e.code); } } return out;"));
     }
 }

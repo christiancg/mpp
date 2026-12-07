@@ -2,7 +2,9 @@ package org.ccg.mpp.unit.simplejs.builtins;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import org.ccg.mpp.simplejs.SimpleJs;
@@ -77,8 +79,35 @@ public class FetchBuiltinsTest {
         run(source, network, fetchLimits());
         assertEquals("POST", captured[0].method());
         assertEquals("http://x/y", captured[0].url());
-        assertEquals("1", captured[0].headers().get("X-A"));
-        assertEquals("payload", captured[0].bodyText());
+        assertEquals("1", captured[0].headers().get("x-a"));
+        assertEquals("payload", new String(captured[0].body(), StandardCharsets.UTF_8));
+    }
+
+    @Test
+    public void test_fetch_forwards_the_ca_option() {
+        final var captured = new FetchRequest[2];
+        final NetworkAccess network = request -> {
+            captured[request.url().endsWith("ca") ? 0 : 1] = request;
+            return ok("{}");
+        };
+        run("await fetch('https://x/ca', { ca: 'PEM' }); await fetch('https://x/none'); return 'done';", network,
+                fetchLimits());
+        assertEquals("PEM", captured[0].tls().caPem());
+        assertNull(captured[1].tls());
+    }
+
+    @Test
+    public void test_fetch_rejects_a_ca_that_is_not_a_string() {
+        final var called = new boolean[1];
+        final NetworkAccess network = _ -> {
+            called[0] = true;
+            return ok("{}");
+        };
+        final var source = "try { await fetch('https://x/', { ca: 42 }); return 'no'; }"
+                + " catch (e) { return e.name + ':' + e.message; }";
+        final var result = run(source, network, fetchLimits());
+        assertEquals("TypeError:fetch: ca must be a string", result.getValue().asJsonString().getValue());
+        assertFalse(called[0]);
     }
 
     @Test
@@ -119,9 +148,18 @@ public class FetchBuiltinsTest {
 
     @Test
     public void test_fetch_size_violation() {
-        final var source = "try { await fetch('http://x/'); return 'no'; } catch (e) { return e.message; }";
+        final var source = "const r = await fetch('http://x/');"
+                + " try { await r.text(); return 'no'; } catch (e) { return e.message; }";
         final var result = run(source, constant(ok("0123456789")), fetchLimits(List.of("*"), 4, -1));
         assertEquals("fetch response exceeds maximum size", result.getValue().asJsonString().getValue());
+    }
+
+    @Test
+    public void test_a_body_read_through_its_stream_is_not_bound_by_the_full_read_cap() {
+        final var source = "const r = await fetch('http://x/'); let n = 0;"
+                + " for await (const chunk of r.body) { n += chunk.length; } return n;";
+        final var result = run(source, constant(ok("0123456789")), fetchLimits(List.of("*"), 4, -1));
+        assertEquals(10, result.getValue().asJsonNumber().asInteger());
     }
 
     @Test
@@ -162,8 +200,8 @@ public class FetchBuiltinsTest {
     @Test
     public void test_fetch_invalid_json_rejects() {
         final var source = "const r = await fetch('http://x/');"
-                + " try { await r.json(); return 'no'; } catch (e) { return e.message; }";
+                + " try { await r.json(); return 'no'; } catch (e) { return e.name; }";
         final var result = run(source, constant(ok("not json")), fetchLimits());
-        assertEquals("invalid json response body", result.getValue().asJsonString().getValue());
+        assertEquals("SyntaxError", result.getValue().asJsonString().getValue());
     }
 }

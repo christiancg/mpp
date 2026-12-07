@@ -15,7 +15,10 @@ import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IdSet;
 import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
+import org.ccg.mpp.ejson.elements.JsonBaseElement;
+import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ejson.internal.JsonParser;
 import org.junit.jupiter.api.Test;
 
@@ -242,10 +245,6 @@ public class CacheSizeEstimatorTest {
         assertEquals(current.stringSize("an-id"), CacheSizeEstimator.fieldIndexIdSize("an-id"));
     }
 
-    private static JsonObject parsed(String json) {
-        return JsonParser.parse(json, 64, Integer.MAX_VALUE).asJsonObject();
-    }
-
     private static JsonObject ownedCopyOf(JsonObject shaped) {
         final var owned = new JsonObject(shaped.size());
         for (var i = 0; i < shaped.size(); i++) {
@@ -256,9 +255,12 @@ public class CacheSizeEstimatorTest {
 
     @Test
     public void test_a_mixed_collection_of_shared_and_owned_documents_is_estimated_like_the_sizer() {
-        final var shapedData = parsed("{\"_id\":\"mix1\",\"estimatorMixName\":\"a\",\"estimatorMixCount\":1}");
-        final var siblingData = parsed("{\"_id\":\"mix2\",\"estimatorMixName\":\"b\",\"estimatorMixCount\":2}");
+        final var shapedData = JsonParser
+                .parse("{\"_id\":\"mix1\",\"estimatorMixName\":\"a\",\"estimatorMixCount\":1}", 64, Integer.MAX_VALUE)
+                .asJsonObject();
         assertNotNull(shapedData.shape());
+        final var siblingData = JsonObject.withShape(shapedData.shape(),
+                new JsonBaseElement[]{new JsonString("mix2"), new JsonString("b"), new JsonNumber(2)});
         assertSame(shapedData.shape(), siblingData.shape());
         final var shaped = DbEntry.fromJsonObject(PROJECT, COLL, shapedData);
         final var owned = DbEntry.fromJsonObject(PROJECT, COLL, ownedCopyOf(shapedData));
