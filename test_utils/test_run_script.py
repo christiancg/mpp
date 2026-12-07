@@ -1608,6 +1608,16 @@ def test_procedure_imports(conn: Conn):
     check_result("a module's imports and top-level var never become globals",
                  conn.run("import db from 'db';\nvar leaked = 1;\nreturn ['leaked' in globalThis, 'db' in globalThis];"),
                  [False, False])
+    check_result("this is undefined at the top level of a module and in its arrows",
+                 conn.run("import db from 'db';\n"
+                          "const arrow = () => typeof this;\nreturn [typeof this, arrow(), typeof globalThis];"),
+                 ["undefined", "undefined", "object"])
+    check_result("this is the global object at the top level of a classic script",
+                 conn.run("return this === globalThis;"), True)
+    check_status("store a library that reports its top-level this",
+                 conn.save_procedure("lib_this", "export const seen = typeof this;"), "OK")
+    check_result("an imported procedure sees an undefined top-level this",
+                 conn.run("import { seen } from 'procedures/lib_this';\nreturn seen;"), "undefined")
     check_result("an import binding is a constant",
                  conn.run("import db from 'db';\ntry { db = null; return 'assigned'; } catch (e) { return e.name; }"),
                  "TypeError")

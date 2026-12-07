@@ -69,6 +69,7 @@ public record ModuleLifecycle(Interpreter interp) {
     private static Environment moduleScope(Environment global, Coroutine coroutine) {
         final var scope = global.functionChild();
         scope.defineCoroutine(coroutine);
+        scope.defineThis(JsUndefined.getInstance());
         return scope;
     }
 
@@ -187,8 +188,7 @@ public record ModuleLifecycle(Interpreter interp) {
     }
 
     public JsValue evaluateModule(Program program, Coroutine coroutine) {
-        final var env = interp.getGlobalEnv().functionChild();
-        env.defineCoroutine(coroutine);
+        final var env = moduleScope(interp.getGlobalEnv(), coroutine);
         final var result = new ModuleResult();
         evaluateModuleBody(program, env, result);
         final var namespace = new JsObject();

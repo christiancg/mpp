@@ -111,6 +111,30 @@ public class MainModuleScopeTest {
     }
 
     @Test
+    public void test_this_is_undefined_at_the_top_level_of_a_module_and_in_its_arrows() {
+        assertEquals("undefined|undefined", text(
+                "import args from 'args'; const arrow = () => typeof this;" + " return typeof this + '|' + arrow();"));
+    }
+
+    @Test
+    public void test_this_is_undefined_at_the_top_level_of_an_imported_procedure() {
+        final var result = run("import { seen } from 'procedures/lib'; return seen;",
+                Map.of("lib", "export const seen = typeof this;"));
+        assertEquals("undefined", result.getValue().asJsonString().getValue());
+    }
+
+    @Test
+    public void test_a_classic_script_keeps_this_as_the_global_object() {
+        assertTrue(run("return this === globalThis;", Map.of()).getValue().asJsonBoolean().getValue());
+    }
+
+    @Test
+    public void test_a_method_called_from_a_module_still_gets_its_receiver() {
+        assertEquals("box", text("import args from 'args'; const box = { name: 'box', who() { return this.name; } };"
+                + " return box.who();"));
+    }
+
+    @Test
     public void test_a_module_still_awaits_and_returns_at_its_top_level() {
         assertEquals("3",
                 text("import args from 'args'; const value = await Promise.resolve(3);" + " return String(value);"));
