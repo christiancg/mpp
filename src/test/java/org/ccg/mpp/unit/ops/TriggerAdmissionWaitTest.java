@@ -49,6 +49,7 @@ public class TriggerAdmissionWaitTest {
     private static final String OUTPUT_COLL = "waitOutput";
     private static final long DEADLINE_MS = 30_000L;
     private static final int BURST = 64;
+    private static final long WINDOW_PINNED_NANOS = TimeUnit.HOURS.toNanos(1);
     private static final Configuration configuration = Configuration.getInstance();
     private static final ScriptAdmission admission = IocContainer.get(ScriptAdmission.class);
     private final Cache cache = IocContainer.get(Cache.class);
@@ -156,16 +157,26 @@ public class TriggerAdmissionWaitTest {
     @Test
     public void test_admission_deferrals_are_logged_through_a_rate_limiter() throws Exception {
         admission.reconfigure(0, 0L, 1, 0);
-        try (var ignored = assertInstanceOf(ScriptAdmission.Permit.class,
-                admission.acquireSlices(OWNER, TestGlobals.PROJECT))) {
-            for (var i = 0; i < 100; i++) {
-                TriggerDispatcher.dispatch(event("deferred-" + i));
-            }
-        }
-
         final var limiter = TestUtils.getPrivateStaticField(TriggerDispatcher.class, "DEFERRAL_LOG",
                 LogRateLimiter.class);
-        assertNull(limiter.admit("probe"), "a hundred deferrals in a burst must have exhausted the window");
+        pinWindow(limiter, System.nanoTime() + WINDOW_PINNED_NANOS);
+        try {
+            try (var ignored = assertInstanceOf(ScriptAdmission.Permit.class,
+                    admission.acquireSlices(OWNER, TestGlobals.PROJECT))) {
+                for (var i = 0; i < 100; i++) {
+                    TriggerDispatcher.dispatch(event("deferred-" + i));
+                }
+            }
+            assertNull(limiter.admit("probe"), "a hundred deferrals in a burst must have exhausted the window");
+        } finally {
+            pinWindow(limiter, System.nanoTime());
+        }
+    }
+
+    private static void pinWindow(LogRateLimiter limiter, long windowStart) throws ReflectiveOperationException {
+        TestUtils.setPrivateField(limiter, "windowStart", windowStart);
+        TestUtils.setPrivateField(limiter, "admittedInWindow", 0);
+        TestUtils.setPrivateField(limiter, "suppressed", 0L);
     }
 
     @Test
