@@ -18,7 +18,7 @@ public class InterpreterBuiltinSuperTest {
             2,4 | class A extends Array { map(f) { return super.map(f); } } new A(1, 2).map(x => x * 2).join()
             E:Error: x | class E extends Error { toString() { return 'E:' + super.toString(); } } new E('x').toString()
             1 | class S extends Set { add(x) { return super.add(x); } } new S().add(1).size
-            1969 | class D extends Date { year() { return super.getFullYear(); } } new D(0).year()
+            2020 | class D extends Date { year() { return super.getFullYear(); } } new D(2020, 5, 15).year()
             true | class P extends Promise { static resolve(v) { return super.resolve(v); } } P.resolve(1) instanceof P
             7 | class U extends Uint8Array { fill7() { return super.fill(7); } } new U(2).fill7()[1]
             true | class R extends RegExp { exec(s) { return super.exec(s); } } new R('a').test('a')

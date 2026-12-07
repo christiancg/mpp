@@ -27,6 +27,10 @@ public final class DateTimeFormatState {
     private static final List<String> NUMERIC = List.of("2-digit", "numeric");
     private static final Pattern OFFSET = Pattern.compile("([+-])(\\d{2})(?::?(\\d{2}))?");
     private static final Set<String> SHORT_ZONES = Set.of("EST", "MST", "HST");
+    private static final String UTC = "UTC";
+    private static final Set<String> UTC_ALIASES = Set.of("ETC/UTC", "ETC/UCT", "UCT", "ETC/GMT", "GMT", "ETC/GMT0",
+            "GMT0", "ETC/GMT+0", "ETC/GMT-0", "GMT+0", "GMT-0", "ETC/UNIVERSAL", "UNIVERSAL", "ETC/ZULU", "ZULU",
+            "ETC/GREENWICH", "GREENWICH");
     private static final int SECONDS_PER_MINUTE = 60;
     private static final int SECONDS_PER_HOUR = 3600;
     private static final int MAX_OFFSET_HOURS = 23;
@@ -212,7 +216,7 @@ public final class DateTimeFormatState {
     static Zone timeZone(JsValue raw, InterpreterOps ops) {
         if (raw == null || raw instanceof JsUndefined) {
             final var id = InterpreterOps.timeZone(ops).getId();
-            return canonicalZone("Z".equals(id) ? "UTC" : id);
+            return canonicalZone("Z".equals(id) || UTC_ALIASES.contains(asciiUpper(id)) ? UTC : id);
         }
         return canonicalZone(JsCoercion.toStr(raw, ops));
     }
@@ -251,7 +255,7 @@ public final class DateTimeFormatState {
     static List<String> canonicalZones() {
         final var available = ZoneId.getAvailableZoneIds();
         return IntlData.zones().values().stream().distinct()
-                .filter(id -> "UTC".equals(id) || available.contains(id) && !id.equals("Etc/GMT")).sorted().toList();
+                .filter(id -> UTC.equals(id) || available.contains(id) && !id.equals("Etc/GMT")).sorted().toList();
     }
 
     private static String asciiUpper(String text) {
