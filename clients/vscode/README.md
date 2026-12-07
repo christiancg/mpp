@@ -49,8 +49,7 @@ in step with the extension. The editor then completes and checks everything a pr
 the web globals. What the engine refuses, such as `fs.watch` or `path.win32`, is left out, so it is not offered. The
 generated `jsconfig.json` turns off automatic type acquisition (`"typeAcquisition": { "enable": false }`, `"types": []`):
 otherwise VS Code downloads `@types/node` and merges Node's `fs`, `crypto`, `zlib` and `net` into these modules,
-offering functions the engine does not have. A mirror created before this keeps its own `jsconfig.json`; delete it
-and reopen the folder to get the new one.
+offering functions the engine does not have.
 
 ### Push, pull and conflicts
 
