@@ -228,6 +228,13 @@ return total(order);
 Only exported bindings can be imported. A procedure written for `CALL_PROCEDURE`, with a top-level `return`, imports
 as `{ default: undefined }`.
 
+A script with an `import` or `export` is a module, so what it declares at its top level stays its own. Its imports,
+`var`s, functions, classes and `let`/`const` never become properties of `globalThis`, and a procedure it imports can't
+see them. So `import crypto from "crypto"` replaces the global `crypto` only inside that script: an imported library
+still gets the global one, `crypto.subtle` and `crypto.hmac` included. An import binding is a constant, and assigning to
+it is a `TypeError`. A script with neither keeps the rules of a classic script: a top-level `var` or function becomes a
+property of `globalThis`.
+
 `SAVE_PROCEDURE` refuses an import it can't resolve (`400-18`), so install a library before the procedures that use
 it. At run time a missing or disabled procedure is `Cannot find module`. A module runs at most once per run, a module
 that threw keeps throwing the same error, and a cycle throws `Circular import of module '...'`. Imported code shares the

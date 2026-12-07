@@ -1595,6 +1595,23 @@ def test_procedure_imports(conn: Conn):
     check_result("a library may import another library",
                  conn.run("import { twiceCents } from 'procedures/lib_chain';\nreturn twiceCents(1.5);"), 300)
 
+    check_status("store a library that reads the global crypto",
+                 conn.save_procedure("lib_global_crypto",
+                                     "export const kind = () => typeof crypto.hmac + ':' + typeof crypto.createHash;"),
+                 "OK")
+    check_result("importing node:crypto shadows the global crypto only in the importing script",
+                 conn.run("import crypto from 'node:crypto';\n"
+                          "import { kind } from 'procedures/lib_global_crypto';\n"
+                          "return [kind(), typeof crypto.createHash, typeof globalThis.crypto.subtle,\n"
+                          "    typeof globalThis.crypto.createHash];"),
+                 ["function:undefined", "function", "object", "undefined"])
+    check_result("a module's imports and top-level var never become globals",
+                 conn.run("import db from 'db';\nvar leaked = 1;\nreturn ['leaked' in globalThis, 'db' in globalThis];"),
+                 [False, False])
+    check_result("an import binding is a constant",
+                 conn.run("import db from 'db';\ntry { db = null; return 'assigned'; } catch (e) { return e.name; }"),
+                 "TypeError")
+
     check_result("an unknown procedure throws a catchable error",
                  conn.run("try { await import('procedures/nope'); return 'resolved'; }\n"
                           "catch (e) { return e.message; }"),

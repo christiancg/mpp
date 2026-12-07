@@ -73,6 +73,7 @@ public final class ModuleEvaluator {
     }
 
     private static final String MIDDLEWARE_MODULE = "middleware";
+    private static final String IMPORT_BINDING_KIND = "const";
 
     private record ResolvedBinding(JsValue value, boolean moduleNamespace) {
     }
@@ -360,8 +361,8 @@ public final class ModuleEvaluator {
 
     private void defineModuleBinding(Environment env, String name, JsValue value) {
         if (!env.hasLocal(name)) {
-            env.declareVar(name);
+            env.declareLexical(name, IMPORT_BINDING_KIND);
         }
-        env.assign(name, value);
+        env.initialize(name, value);
     }
 }

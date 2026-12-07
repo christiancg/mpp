@@ -40,11 +40,12 @@ public record ModuleLifecycle(Interpreter interp) {
         coroutine.markAsync();
         env.defineCoroutine(coroutine);
         interp.getEvaluators().functions().runsAs(coroutine, null);
+        final var scope = declaresModule(program) ? moduleScope(env, coroutine) : env;
         coroutine.startAsync(() -> {
             if (interp.getModuleBodyWrapper() == null) {
-                evaluateModuleBody(program, env, result);
+                evaluateModuleBody(program, scope, result);
             } else {
-                interp.getModuleBodyWrapper().around(() -> evaluateModuleBody(program, env, result));
+                interp.getModuleBodyWrapper().around(() -> evaluateModuleBody(program, scope, result));
             }
             return JsUndefined.getInstance();
         });
@@ -53,6 +54,22 @@ public record ModuleLifecycle(Interpreter interp) {
         interp.getEventLoop().drain();
         return new ProgramOutcome(result.getLast(), result.hasReturn(), result.getReturnValue(),
                 result.getExportDefault(), result.getNamedExports());
+    }
+
+    private static boolean declaresModule(Program program) {
+        for (final var statement : program.getBody()) {
+            if (statement instanceof ImportDeclaration || statement instanceof ExportNamedDeclaration
+                    || statement instanceof ExportDefaultDeclaration || statement instanceof ExportAllDeclaration) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Environment moduleScope(Environment global, Coroutine coroutine) {
+        final var scope = global.functionChild();
+        scope.defineCoroutine(coroutine);
+        return scope;
     }
 
     private static JsValue contract(ModuleResult result) {
