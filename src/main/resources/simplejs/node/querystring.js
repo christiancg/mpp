@@ -2,7 +2,7 @@ export default () => {
     const HEX = /^[0-9a-fA-F]{2}$/;
 
     function escape(text) {
-        return encodeURIComponent(typeof text === "string" ? text : String(text));
+        return encodeURIComponent(typeof text === "string" ? text : `${text}`);
     }
 
     function decodeLeniently(text) {
@@ -29,11 +29,32 @@ export default () => {
     }
 
     function unescape(text) {
+        const source = `${text}`;
         try {
-            return decodeURIComponent(text);
+            return decodeURIComponent(source);
         } catch {
-            return decodeLeniently(text);
+            return decodeLeniently(source);
         }
+    }
+
+    function unescapeBuffer(text, decodeSpaces = false) {
+        if (typeof text !== "string") {
+            const error = new TypeError(`The "string" argument must be of type string. Received type ${typeof text}`);
+            error.code = "ERR_INVALID_ARG_TYPE";
+            throw error;
+        }
+        const bytes = [];
+        const encoded = new TextEncoder().encode(text);
+        for (let index = 0; index < encoded.length; index += 1) {
+            const code = String.fromCharCode(encoded[index + 1] ?? 0, encoded[index + 2] ?? 0);
+            if (encoded[index] === 0x25 && HEX.test(code)) {
+                bytes.push(parseInt(code, 16));
+                index += 2;
+            } else {
+                bytes.push(decodeSpaces && encoded[index] === 0x2b ? 0x20 : encoded[index]);
+            }
+        }
+        return Buffer.from(bytes);
     }
 
     function parse(text, separator = "&", equals = "=", options = undefined) {
@@ -106,5 +127,5 @@ export default () => {
         return parts.join(sep);
     }
 
-    return { parse, stringify, decode: parse, encode: stringify, escape, unescape, unescapeBuffer: unescape };
+    return { parse, stringify, decode: parse, encode: stringify, escape, unescape, unescapeBuffer };
 };

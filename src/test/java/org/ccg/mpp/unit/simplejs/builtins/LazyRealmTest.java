@@ -127,7 +127,7 @@ public class LazyRealmTest {
         final var loop = new EventLoop();
         assertEquals(TimerBuiltins.NAMES, declaredBy(sink -> TimerBuiltins.install(sink, loop, null)));
         assertEquals(GlobalFunctionsBuiltins.NAMES,
-                declaredBy(sink -> GlobalFunctionsBuiltins.install(sink, loop, null, null, realm)));
+                declaredBy(sink -> GlobalFunctionsBuiltins.install(sink, loop, null, null, realm, null)));
         assertEquals(FetchBuiltins.NAMES, declaredBy(
                 sink -> FetchBuiltins.install(sink, loop, null, ResourceLimits.unlimited(), realm, null, null)));
         assertEquals(TemporalBuiltins.NAMES, declaredBy(sink -> TemporalBuiltins.install(sink, realm, null)));

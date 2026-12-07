@@ -241,6 +241,9 @@ function readableFromWeb(webStream, options = {}) {
 }
 
 function readableToWeb(readable) {
+    if (!isReadableNodeStream(readable)) {
+        throw invalidArgType("streamReadable", "an instance of stream.Readable", readable);
+    }
     return new ReadableStream({
         start(controller) {
             readable.on("data", (chunk) => {
@@ -279,6 +282,9 @@ function writableFromWeb(webStream, options = {}) {
 }
 
 function writableToWeb(writable) {
+    if (!isWritableNodeStream(writable)) {
+        throw invalidArgType("streamWritable", "an instance of stream.Writable", writable);
+    }
     return new WritableStream({
         write(chunk) {
             return new Promise((resolve, reject) => {
@@ -296,8 +302,35 @@ function writableToWeb(writable) {
     });
 }
 
+function helperFunction(fn) {
+    if (typeof fn !== "function") {
+        throw invalidArgType("fn", "of type function or an instance of AsyncFunction", fn);
+    }
+}
+
+function helperOptions(options) {
+    if (options !== null && options !== undefined && (typeof options !== "object" || Array.isArray(options))) {
+        throw invalidArgType("options", "of type object", options);
+    }
+}
+
+function helperCount(number, options) {
+    helperOptions(options);
+    const count = Number(number);
+    if (Number.isNaN(count)) {
+        return 0;
+    }
+    if (count < 0) {
+        throw streamError(RangeError, "ERR_OUT_OF_RANGE",
+            `The value of "number" is out of range. It must be >= 0. Received ${count}`);
+    }
+    return Math.trunc(count);
+}
+
 const iteratorHelpers = {
-    map(fn) {
+    map(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         const source = this;
         return Readable.from((async function* mapped() {
             for await (const chunk of source) {
@@ -305,7 +338,9 @@ const iteratorHelpers = {
             }
         })());
     },
-    filter(fn) {
+    filter(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         const source = this;
         return Readable.from((async function* filtered() {
             for await (const chunk of source) {
@@ -315,7 +350,8 @@ const iteratorHelpers = {
             }
         })());
     },
-    take(limit) {
+    take(number, options) {
+        const limit = helperCount(number, options);
         const source = this;
         return Readable.from((async function* taken() {
             if (limit <= 0) {
@@ -330,7 +366,8 @@ const iteratorHelpers = {
             }
         })());
     },
-    drop(limit) {
+    drop(number, options) {
+        const limit = helperCount(number, options);
         const source = this;
         return Readable.from((async function* dropped() {
             let count = 0;
@@ -341,19 +378,24 @@ const iteratorHelpers = {
             }
         })());
     },
-    async forEach(fn) {
+    async forEach(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         for await (const chunk of this) {
             await fn(chunk);
         }
     },
-    async toArray() {
+    async toArray(options) {
+        helperOptions(options);
         const result = [];
         for await (const chunk of this) {
             result.push(chunk);
         }
         return result;
     },
-    async some(fn) {
+    async some(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         for await (const chunk of this) {
             if (await fn(chunk)) {
                 return true;
@@ -361,7 +403,9 @@ const iteratorHelpers = {
         }
         return false;
     },
-    async every(fn) {
+    async every(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         for await (const chunk of this) {
             if (!(await fn(chunk))) {
                 return false;
@@ -369,7 +413,9 @@ const iteratorHelpers = {
         }
         return true;
     },
-    async find(fn) {
+    async find(fn, options) {
+        helperFunction(fn);
+        helperOptions(options);
         for await (const chunk of this) {
             if (await fn(chunk)) {
                 return chunk;
@@ -377,7 +423,9 @@ const iteratorHelpers = {
         }
         return undefined;
     },
-    async reduce(fn, initial) {
+    async reduce(fn, initial, options) {
+        helperFunction(fn);
+        helperOptions(options);
         let accumulator = initial;
         let first = arguments.length < 2;
         for await (const chunk of this) {

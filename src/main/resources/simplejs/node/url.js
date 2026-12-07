@@ -264,6 +264,13 @@ export default () => {
     }
 
     function resolve(from, to) {
+        for (const value of [from, to]) {
+            if (typeof value !== "string") {
+                const error = new TypeError(`The "url" argument must be of type string. Received type ${typeof value}`);
+                error.code = "ERR_INVALID_ARG_TYPE";
+                throw error;
+            }
+        }
         const base = new URL(from, "resolve://");
         const resolved = new URL(to, base);
         if (resolved.protocol === "resolve:") {

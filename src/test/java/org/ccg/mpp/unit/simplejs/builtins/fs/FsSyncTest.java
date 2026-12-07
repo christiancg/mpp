@@ -171,4 +171,15 @@ public class FsSyncTest {
                         + " try { fs.watch('/a'); } catch (e) { out.push(e.message); }"
                         + " return fs.promises.chmod('/a', 0o644).catch(e => [...out, e.code]);"));
     }
+
+    @Test
+    public void test_an_empty_path_is_enoent_and_argument_errors_throw_before_any_callback() {
+        assertEquals(
+                "[false,\"ENOENT\",\"ENOENT\",\"ENOENT\",\"ENOENT\",\"ERR_INVALID_ARG_TYPE\","
+                        + "\"ERR_INVALID_ARG_TYPE\",\"ERR_INVALID_ARG_TYPE\"]",
+                eval("const out = [fs.existsSync('')]; for (const call of [() => fs.statSync(''), () => fs.readdirSync(''),"
+                        + " () => fs.readFileSync(''), () => fs.accessSync(''), () => fs.readFile(5, () => undefined),"
+                        + " () => fs.createReadStream(5), () => fs.createWriteStream('a', 5)]) {"
+                        + " try { call(); out.push('ok'); } catch (e) { out.push(e.code); } } return out;"));
+    }
 }

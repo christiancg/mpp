@@ -7,9 +7,9 @@ import java.util.Set;
 import java.util.function.Consumer;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsArray;
-import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsObject;
+import org.ccg.mpp.simplejs.values.JsSymbol;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -30,14 +30,11 @@ public final class ConsoleBuiltins {
 
     public static JsObject create(Consumer<String> consoleSink) {
         final var console = new JsObject();
-        Intrinsics.defineHidden(console, "log", new JsNativeFunction("log", (_, args) -> write(consoleSink, args)));
-        Intrinsics.defineHidden(console, "error", new JsNativeFunction("error", (_, args) -> write(consoleSink, args)));
-        Intrinsics.defineHidden(console, "warn", new JsNativeFunction("warn", (_, args) -> write(consoleSink, args)));
-        Intrinsics.defineHidden(console, "info", new JsNativeFunction("info", (_, args) -> write(consoleSink, args)));
+        ConsoleMethods.install(console, consoleSink, ConsoleBuiltins::line);
         return console;
     }
 
-    private static JsValue write(Consumer<String> consoleSink, List<JsValue> args) {
+    private static String line(List<JsValue> args) {
         final var line = new StringBuilder();
         for (final var arg : args) {
             if (!line.isEmpty()) {
@@ -45,12 +42,15 @@ public final class ConsoleBuiltins {
             }
             appendBounded(line, arg, Collections.newSetFromMap(new IdentityHashMap<>()));
         }
-        consoleSink.accept(line.length() > MAX_LINE_CHARS ? line.substring(0, MAX_LINE_CHARS) : line.toString());
-        return JsUndefined.getInstance();
+        return line.length() > MAX_LINE_CHARS ? line.substring(0, MAX_LINE_CHARS) : line.toString();
     }
 
     private static void appendBounded(StringBuilder line, JsValue value, Set<JsArray> enclosing) {
         if (line.length() > MAX_LINE_CHARS) {
+            return;
+        }
+        if (value instanceof JsSymbol symbol) {
+            line.append("Symbol(").append(symbol.getDescription() == null ? "" : symbol.getDescription()).append(')');
             return;
         }
         if (!(value instanceof JsArray array)) {

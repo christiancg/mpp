@@ -30,6 +30,11 @@ What you get is the modern language:
 - the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto`, the whole `Temporal` API and
   [`Intl`](#intl)
 
+`console` has Node's whole surface: `log`, `info`, `warn`, `error`, `debug`, `trace`, `dir`, `dirxml` and `table` write a
+line each (`table` prints its values, not a grid), `assert(condition, ...data)` writes `Assertion failed` when the condition
+is falsy, `count`/`countReset`, `time`/`timeLog`/`timeEnd` (milliseconds, three decimals) and `group`/`groupCollapsed`/
+`groupEnd` (two spaces of indentation per level) keep their state for the run, and `clear` and `timeStamp` do nothing.
+
 `Date`, `Temporal.Now`, `Intl`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and
 en-US by default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
 document.
@@ -535,7 +540,7 @@ follow Node 26, and their outputs were checked against it, `util.inspect`'s layo
 | `events` | `EventEmitter` (the default export) with `on`, `once`, `prependListener`, `off`, `removeAllListeners`, `listeners`, `rawListeners`, `listenerCount`, `eventNames` and the max-listeners warning; an `error` event with no listener throws it. Statics `once(emitter, name)` (a promise), `on(emitter, name)` (an async iterator), `errorMonitor`, `getEventListeners`, `setMaxListeners`, `defaultMaxListeners` |
 | `util` | `inspect` (depth, `showHidden`, `showProxy`, `compact`, `breakLength`, `sorted`, circular `<ref *n>`, `inspect.custom`), `format` and `formatWithOptions` (`%s %d %i %f %j %o %O %c %%`), `promisify` (with `promisify.custom`), `callbackify`, `deprecate`, `inherits`, `isDeepStrictEqual`, `types.*`, `debuglog`, `stripVTControlCharacters`, `TextEncoder`, `TextDecoder` and the legacy `is*` checks |
 | `url` | `parse` (with the query parsed or not), `format`, `resolve`, `resolveObject`, `fileURLToPath`, `pathToFileURL`, `urlToHttpOptions`, `domainToASCII`, `domainToUnicode`, and `URL` and `URLSearchParams` |
-| `querystring` | `parse`/`decode` (repeated keys become arrays, `maxKeys`), `stringify`/`encode`, `escape`, `unescape` |
+| `querystring` | `parse`/`decode` (repeated keys become arrays, `maxKeys`), `stringify`/`encode`, `escape`, `unescape`, `unescapeBuffer` (a `Buffer` of the decoded bytes) |
 | `crypto` | `createHash`, `createHmac`, `hash`, `randomBytes`, `randomFill(Sync)`, `randomInt`, `randomUUID`, `timingSafeEqual`, `pbkdf2(Sync)`, `scrypt(Sync)`, `hkdf(Sync)`, `createCipheriv`/`createDecipheriv`, `sign`/`verify`, `createSign`/`createVerify`, `publicEncrypt`/`privateDecrypt`, `diffieHellman`, `createPublicKey`/`createPrivateKey`/`createSecretKey`, `KeyObject` (with `KeyObject.from(cryptoKey)`), `generateKeyPair(Sync)`, `generateKey(Sync)`, `getHashes`, `getCiphers`, `getCurves`, `constants`, and `webcrypto`/`subtle` (the global [`crypto.subtle`](#web-crypto-cryptosubtle)) |
 
 `crypto` covers what JWT, session and password-hashing libraries use:
@@ -579,12 +584,17 @@ These globals behave as in browsers and Node, so code written against them ports
 | `File` | a `Blob` with `name` and `lastModified`: `new File(parts, name, { type?, lastModified? })` |
 | `FormData` | `append(name, value, filename?)`, `set`, `get`, `getAll`, `has`, `delete`, `forEach`, `keys`, `values`, `entries`, `for...of`; a `Blob` value becomes a `File` named `blob` unless a filename is given |
 | `Headers` | from a record, a list of pairs or another `Headers`; `append`, `delete`, `get` (values of a repeated name joined with `, `), `getSetCookie()`, `has`, `set`, `forEach`, `keys`, `values`, `entries`, `for...of` in name order; names are lowercased and must be HTTP tokens, values are trimmed and may hold no NUL, CR or LF |
-| `Request` | `new Request(input, init?)` with `method` (uppercased when it is a standard one; `CONNECT`, `TRACE` and `TRACK` are refused), `headers`, `body`, `redirect`, `signal`; `url`, `clone()` and the body readers below. A `GET` or `HEAD` can't have a body |
+| `Request` | `new Request(input, init?)` with `method` (uppercased when it is a standard one; `CONNECT`, `TRACE` and `TRACK` are refused), `headers`, `body`, `redirect`, `signal`; `url`, `clone()`, and the fixed `cache` (`default`), `credentials` (`same-origin`), `mode` (`cors`), `referrer` (`about:client`), `destination`, `integrity`, `keepalive` and `referrerPolicy` and the body readers below. A `GET` or `HEAD` can't have a body |
 | `Response` | `new Response(body?, { status?, statusText?, headers? })`, `Response.json(data, init?)`, `Response.redirect(url, status?)`, `Response.error()`; `ok`, `status`, `statusText`, `headers`, `type`, `url`, `redirected`, `clone()`. `Request` and `Response` read their body once with `text()`, `json()`, `arrayBuffer()`, `bytes()`, `blob()` or `formData()` (form-encoded or multipart), after which `bodyUsed` is `true` and a second read rejects with a `TypeError` |
 | `AbortController` | `signal` and `abort(reason?)`; the default reason is a `DOMException` named `AbortError` |
 | `AbortSignal` | `aborted`, `reason`, `onabort`, `throwIfAborted()`, the `abort` event; `AbortSignal.abort(reason?)`, `AbortSignal.timeout(ms)` (aborts with a `TimeoutError`), `AbortSignal.any(signals)` |
-| `EventTarget`, `Event`, `CustomEvent` | `addEventListener(type, listener, { once?, signal? })` with a function or a `{ handleEvent }` object, `removeEventListener`, `dispatchEvent`; `preventDefault()`, `defaultPrevented`, `stopImmediatePropagation()`, `detail`. There is no tree, so no capture or bubbling |
-| `DOMException` | `new DOMException(message?, name?)`, an `Error` with `name`, `message` and the legacy `code` |
+| `EventTarget`, `Event`, `CustomEvent` | `addEventListener(type, listener, { once?, signal? })` with a function or a `{ handleEvent }` object, `removeEventListener`, `dispatchEvent`; `preventDefault()`, `defaultPrevented`, `returnValue`, `cancelBubble`, `srcElement`, the `NONE`/`CAPTURING_PHASE`/`AT_TARGET`/`BUBBLING_PHASE` constants, `stopImmediatePropagation()`, `detail`. There is no tree, so no capture or bubbling |
+| `DOMException` | `new DOMException(message?, name?)` or `new DOMException(message?, { name? })`, an `Error` with `name`, `message`, the legacy `code` and the `INDEX_SIZE_ERR`...`DATA_CLONE_ERR` constants |
+
+Every method checks its required arguments the way browsers do: `headers.append("a")`, `new URLSearchParams().get()`
+or `addEventListener("x")` throws a `TypeError` naming the missing argument, an `init` that is not an object (`new
+Response("a", 5)`) is a `TypeError`, and so is a listener that is neither a function nor an object.
+`structuredClone` fails with a `DataCloneError` `DOMException` on a function, a symbol or a proxy, as in browsers.
 
 `AbortSignal.timeout` does not keep a run alive on its own, as in Node: a script that returns while a timeout is still
 pending finishes at once, and the timer never fires. It does fire while the script is still awaiting something.

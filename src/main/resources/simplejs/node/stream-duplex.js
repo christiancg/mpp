@@ -5,6 +5,10 @@ class Writable extends Stream {
         installWritableOptions(this, options);
     }
 
+    pipe() {
+        errorOrDestroy(this, streamError(Error, "ERR_STREAM_CANNOT_PIPE", "Cannot pipe, not readable"));
+    }
+
     static [Symbol.hasInstance](object) {
         if (this !== Writable) {
             return Function.prototype[Symbol.hasInstance].call(this, object);
@@ -215,7 +219,8 @@ class Duplex extends Readable {
 }
 
 for (const key of Reflect.ownKeys(Writable.prototype)) {
-    if (key === "constructor" || key === "destroyed" || Object.prototype.hasOwnProperty.call(Duplex.prototype, key)) {
+    if (key === "constructor" || key === "destroyed" || key === "pipe"
+        || Object.prototype.hasOwnProperty.call(Duplex.prototype, key)) {
         continue;
     }
     if (key === "_destroy" || key === "errored" || key === "closed" || key === "destroy") {

@@ -2,7 +2,26 @@ export default (natives) => {
     const customPromisify = Symbol.for("nodejs.util.promisify.custom");
     const { inspect, formatNumber } = createInspect(natives);
 
-    function formatWithOptions(options, first, ...args) {
+    function invalidArgType(name, expected, value) {
+        const error = new TypeError(`The "${name}" argument must be ${expected}. Received ${value === null ? "null"
+            : typeof value === "function" ? "function" : typeof value === "object" ? "an instance of Object"
+                : `type ${typeof value}`}`);
+        error.code = "ERR_INVALID_ARG_TYPE";
+        return error;
+    }
+
+    function formatWithOptions(options, ...args) {
+        if (options === null || typeof options !== "object") {
+            throw invalidArgType("inspectOptions", "of type object", options);
+        }
+        return formatValues(options, args);
+    }
+
+    function formatValues(options, values) {
+        if (values.length === 0) {
+            return "";
+        }
+        const [first, ...args] = values;
         if (typeof first !== "string") {
             return [first, ...args].map((item) => typeof item === "string" ? item : inspect(item, options)).join(" ");
         }
@@ -84,7 +103,7 @@ export default (natives) => {
     }
 
     function format(...args) {
-        return formatWithOptions({}, ...args);
+        return formatValues({}, args);
     }
 
     function promisify(original) {
@@ -136,6 +155,9 @@ export default (natives) => {
 
     const warned = new Set();
     function deprecate(fn, message, code) {
+        if (fn === null || (typeof fn !== "function" && typeof fn !== "object")) {
+            throw invalidArgType("fn", "of type function", fn);
+        }
         return function deprecated(...args) {
             const key = code ?? message;
             if (!warned.has(key)) {
@@ -298,9 +320,22 @@ export default (natives) => {
         isSymbol: (value) => typeof value === "symbol",
         isRegExp: types.isRegExp,
         isDate: types.isDate,
-        stripVTControlCharacters: (text) => String(text).replace(/\u001b\[[0-9;]*[A-Za-z]|\u009b[0-9;]*[A-Za-z]/g, ""),
-        styleText: (formatName, text) => String(text),
-        toUSVString: (text) => String(text).toWellFormed(),
+        stripVTControlCharacters: (text) => {
+            if (typeof text !== "string") {
+                throw invalidArgType("str", "of type string", text);
+            }
+            return text.replace(/\u001b\[[0-9;]*[A-Za-z]|\u009b[0-9;]*[A-Za-z]/g, "");
+        },
+        styleText: (formatName, text) => {
+            if (typeof text !== "string") {
+                throw invalidArgType("text", "of type string", text);
+            }
+            if (typeof formatName !== "string" && !Array.isArray(formatName)) {
+                throw invalidArgType("format", "of type string or an instance of Array", formatName);
+            }
+            return text;
+        },
+        toUSVString: (text) => `${text}`.toWellFormed(),
         TextEncoder,
         TextDecoder,
     };

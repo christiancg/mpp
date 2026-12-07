@@ -52,11 +52,8 @@ final class ZlibArguments {
     }
 
     private static JsValue option(JsValue options, String name, InterpreterOps ops) {
-        if (options instanceof JsUndefined) {
-            return null;
-        }
         if (!(options instanceof JsObject object)) {
-            throw new TypeErrorException("zlib: the options must be an object");
+            return null;
         }
         final var value = ops.getMember(object, new JsString(name));
         return value instanceof JsUndefined ? null : value;

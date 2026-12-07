@@ -30,4 +30,11 @@ public class ConsoleBuiltinsTest {
         Interpreter.run("console.error('e'); console.warn('w'); console.info('i');");
         assertEquals(List.of("e", "w", "i"), captured);
     }
+
+    @Test
+    public void test_a_symbol_prints_with_its_description_instead_of_throwing() {
+        ConsoleBuiltins.setSink(captured::add);
+        Interpreter.run("console.log(Symbol('s'), Symbol(), [Symbol('x')])");
+        assertEquals(List.of("Symbol(s) Symbol() Symbol(x)"), captured);
+    }
 }

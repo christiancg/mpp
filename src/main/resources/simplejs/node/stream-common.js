@@ -79,7 +79,8 @@ class StreamDecoder {
     #pending = Buffer.alloc(0);
 
     constructor(encoding) {
-        const normalized = String(encoding).toLowerCase();
+        const normalized = encoding === undefined || encoding === null || encoding === "" ? "utf8"
+            : String(encoding).toLowerCase();
         this.#encoding = normalized === "utf-8" ? "utf8" : normalized === "ucs2" || normalized === "ucs-2"
             || normalized === "utf-16le" ? "utf16le" : normalized === "binary" ? "latin1" : normalized;
         if (!Buffer.isEncoding(this.#encoding)) {

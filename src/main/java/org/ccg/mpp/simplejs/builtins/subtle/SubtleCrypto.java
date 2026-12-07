@@ -128,6 +128,10 @@ public final class SubtleCrypto {
             if (thisArg != subtle) {
                 throw new TypeErrorException("Illegal invocation: not the SubtleCrypto object");
             }
+            if (args.size() < length) {
+                throw new TypeErrorException("Failed to execute '" + name + "' on 'SubtleCrypto': " + length
+                        + " arguments required, but only " + args.size() + " present.");
+            }
             return body.apply(args);
         }));
         function.setLength(length);

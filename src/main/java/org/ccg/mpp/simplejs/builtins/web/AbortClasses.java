@@ -5,7 +5,6 @@ import static org.ccg.mpp.simplejs.builtins.BuiltinArgs.arg;
 import java.util.ArrayList;
 import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
-import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsBoolean;
@@ -32,7 +31,7 @@ final class AbortClasses {
                         throw new JsThrowException(state.getReason());
                     }
                     return JsUndefined.getInstance();
-                }).staticMethod("abort", (_, args) -> {
+                }).staticMethod("abort", 0, (_, args) -> {
                     final var signal = web.newSignal();
                     abort(web, NativeClass.stateOf(signal, AbortSignalState.class), arg(args, 0));
                     return signal;
@@ -69,8 +68,7 @@ final class AbortClasses {
     private static JsValue timeout(WebApis web, JsValue milliseconds) {
         final var delay = JsCoercion.toNumber(milliseconds, web.getOps());
         if (Double.isNaN(delay) || delay < 0 || delay > MAX_TIMEOUT) {
-            throw new RangeErrorException(
-                    "AbortSignal.timeout expects a delay from 0 to " + (long) MAX_TIMEOUT + " ms");
+            throw new TypeErrorException("AbortSignal.timeout expects a delay from 0 to " + (long) MAX_TIMEOUT + " ms");
         }
         final var signal = web.newSignal();
         final var state = NativeClass.stateOf(signal, AbortSignalState.class);
@@ -80,6 +78,9 @@ final class AbortClasses {
     }
 
     private static JsValue any(WebApis web, JsValue signals) {
+        if (!JsCoercion.isObject(signals)) {
+            throw new TypeErrorException("AbortSignal.any expects an iterable of AbortSignals");
+        }
         final var composite = web.newSignal();
         final var state = NativeClass.stateOf(composite, AbortSignalState.class);
         final var sources = new ArrayList<AbortSignalState>();

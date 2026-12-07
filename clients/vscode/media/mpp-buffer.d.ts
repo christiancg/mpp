@@ -126,6 +126,7 @@ declare namespace mppBuffer {
     const kMaxLength: number;
     const kStringMaxLength: number;
     const constants: { readonly MAX_LENGTH: number; readonly MAX_STRING_LENGTH: number };
+    const Blob: typeof globalThis.Blob;
 }
 
 declare module "buffer" {

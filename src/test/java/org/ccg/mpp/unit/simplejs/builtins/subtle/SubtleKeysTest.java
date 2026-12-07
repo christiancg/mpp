@@ -8,24 +8,26 @@ public class SubtleKeysTest {
 
     @Test
     public void test_generated_rsa_pairs_round_trip_through_every_format() {
-        assertRun("""
-                {"name":"RSASSA-PKCS1-v1_5","modulusLength":2048,"publicExponent":[1,0,1],"hash":{"name":"SHA-256"}}\
-                |public|private|true|false|verify|sign|RSA|RS256|AQAB|true|true|true""", """
-                const pair = await s.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
-                    publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['sign', 'verify']);
-                const data = te.encode('payload');
-                const signature = await s.sign('RSASSA-PKCS1-v1_5', pair.privateKey, data);
-                const jwk = await s.exportKey('jwk', pair.publicKey);
-                const fromJwk = await s.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true,
-                    ['verify']);
-                const fromSpki = await s.importKey('spki', await s.exportKey('spki', pair.publicKey),
-                    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true, ['verify']);
-                return [JSON.stringify(pair.privateKey.algorithm), pair.publicKey.type, pair.privateKey.type,
-                    pair.publicKey.extractable, pair.privateKey.extractable, pair.publicKey.usages.join(),
-                    pair.privateKey.usages.join(), jwk.kty, jwk.alg, jwk.e,
-                    await s.verify('RSASSA-PKCS1-v1_5', fromJwk, signature, data),
-                    await s.verify('RSASSA-PKCS1-v1_5', fromSpki, signature, data),
-                    pair.publicKey.algorithm === pair.publicKey.algorithm].join('|');""");
+        assertRun(
+                """
+                        {"name":"RSASSA-PKCS1-v1_5","modulusLength":2048,"publicExponent":{"0":1,"1":0,"2":1},"hash":{"name":"SHA-256"}}\
+                        |public|private|true|false|verify|sign|RSA|RS256|AQAB|true|true|true""",
+                """
+                        const pair = await s.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048,
+                            publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['sign', 'verify']);
+                        const data = te.encode('payload');
+                        const signature = await s.sign('RSASSA-PKCS1-v1_5', pair.privateKey, data);
+                        const jwk = await s.exportKey('jwk', pair.publicKey);
+                        const fromJwk = await s.importKey('jwk', jwk, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true,
+                            ['verify']);
+                        const fromSpki = await s.importKey('spki', await s.exportKey('spki', pair.publicKey),
+                            { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, true, ['verify']);
+                        return [JSON.stringify(pair.privateKey.algorithm), pair.publicKey.type, pair.privateKey.type,
+                            pair.publicKey.extractable, pair.privateKey.extractable, pair.publicKey.usages.join(),
+                            pair.privateKey.usages.join(), jwk.kty, jwk.alg, jwk.e,
+                            await s.verify('RSASSA-PKCS1-v1_5', fromJwk, signature, data),
+                            await s.verify('RSASSA-PKCS1-v1_5', fromSpki, signature, data),
+                            pair.publicKey.algorithm === pair.publicKey.algorithm].join('|');""");
     }
 
     @Test

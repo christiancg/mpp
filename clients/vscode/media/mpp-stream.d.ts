@@ -1,6 +1,27 @@
 /// <reference lib="dom" />
 /// <reference lib="esnext" />
 
+declare class mppStream extends mppStreamBase {}
+
+declare class mppStreamBase {
+    pipe<T extends mppStream.NodeJS.WritableStream>(destination: T, options?: { end?: boolean }): T;
+    on(event: string | symbol, listener: mppStream.Listener): this;
+    once(event: string | symbol, listener: mppStream.Listener): this;
+    off(event: string | symbol, listener: mppStream.Listener): this;
+    addListener(event: string | symbol, listener: mppStream.Listener): this;
+    prependListener(event: string | symbol, listener: mppStream.Listener): this;
+    prependOnceListener(event: string | symbol, listener: mppStream.Listener): this;
+    removeListener(event: string | symbol, listener: mppStream.Listener): this;
+    removeAllListeners(event?: string | symbol): this;
+    emit(event: string | symbol, ...args: any[]): boolean;
+    listeners(event: string | symbol): mppStream.Listener[];
+    rawListeners(event: string | symbol): mppStream.Listener[];
+    listenerCount(event: string | symbol): number;
+    eventNames(): (string | symbol)[];
+    setMaxListeners(n: number): this;
+    getMaxListeners(): number;
+}
+
 declare namespace mppStream {
     type Callback = (error?: Error | null) => void;
     type BufferEncodingName = BufferEncoding | "buffer";
@@ -50,24 +71,7 @@ declare namespace mppStream {
 
     type Listener = (...args: any[]) => void;
 
-    class Stream {
-        pipe<T extends NodeJS.WritableStream>(destination: T, options?: { end?: boolean }): T;
-        on(event: string | symbol, listener: Listener): this;
-        once(event: string | symbol, listener: Listener): this;
-        off(event: string | symbol, listener: Listener): this;
-        addListener(event: string | symbol, listener: Listener): this;
-        prependListener(event: string | symbol, listener: Listener): this;
-        prependOnceListener(event: string | symbol, listener: Listener): this;
-        removeListener(event: string | symbol, listener: Listener): this;
-        removeAllListeners(event?: string | symbol): this;
-        emit(event: string | symbol, ...args: any[]): boolean;
-        listeners(event: string | symbol): Listener[];
-        rawListeners(event: string | symbol): Listener[];
-        listenerCount(event: string | symbol): number;
-        eventNames(): (string | symbol)[];
-        setMaxListeners(n: number): this;
-        getMaxListeners(): number;
-    }
+    class Stream extends mppStreamBase {}
 
     namespace NodeJS {
         interface WritableStream {

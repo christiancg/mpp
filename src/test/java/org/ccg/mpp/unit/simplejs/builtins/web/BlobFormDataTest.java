@@ -53,6 +53,7 @@ public class BlobFormDataTest {
                     form.get("named") instanceof File, form.get("file").name].join("|");
                 """));
         assertEquals("TypeError: FormData: there is no HTML form to read here", error("new FormData({})"));
-        assertEquals("TypeError: FormData expects a name and a value", error("new FormData().append('only')"));
+        assertEquals("TypeError: Failed to execute 'append' on 'FormData': 2 arguments required, but only 1 present.",
+                error("new FormData().append('only')"));
     }
 }

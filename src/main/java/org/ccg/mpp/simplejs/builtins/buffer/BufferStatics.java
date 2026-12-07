@@ -72,8 +72,8 @@ final class BufferStatics {
         final var value = arg(args, 0);
         return switch (value) {
             case JsString text -> BufferBuiltins.wrap(
-                    BufferEncodings.encode(text.getValue(), BufferBuiltins.encodingOf(arg(args, 1), intrinsics)), ops,
-                    intrinsics);
+                    BufferEncodings.encode(text.getValue(), BufferBuiltins.encodingOrUtf8(arg(args, 1), intrinsics)),
+                    ops, intrinsics);
             case JsArrayBuffer buffer -> overArrayBuffer(buffer, arg(args, 1), arg(args, 2), ops, intrinsics);
             case JsTypedArray typed -> BufferBuiltins.wrap(elementBytes(typed), ops, intrinsics);
             case JsArray array -> BufferBuiltins.wrap(arrayLikeBytes(array, ops), ops, intrinsics);
@@ -184,7 +184,7 @@ final class BufferStatics {
     private static long byteLength(JsValue value, JsValue encoding, Intrinsics intrinsics) {
         return switch (value) {
             case JsString text ->
-                BufferEncodings.byteLength(text.getValue(), BufferBuiltins.encodingOf(encoding, intrinsics));
+                BufferEncodings.byteLength(text.getValue(), BufferBuiltins.knownEncodingOrUtf8(encoding));
             case JsTypedArray typed -> typed.byteLength();
             case JsArrayBuffer buffer -> buffer.byteLength();
             case JsDataView view -> view.byteLength();

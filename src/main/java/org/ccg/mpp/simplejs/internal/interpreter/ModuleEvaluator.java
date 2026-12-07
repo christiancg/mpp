@@ -97,8 +97,11 @@ public final class ModuleEvaluator {
                 builtin(interp.cacheBuiltinModule("builtin:stream/web", this::webStreamsModule));
             case "fs/promises", "node:fs/promises" ->
                 builtin(interp.cacheBuiltinModule("builtin:fs/promises", () -> fsModule().get(FsModule.PROMISES)));
-            case "buffer", "node:buffer" -> builtin(interp.cacheBuiltinModule("builtin:buffer", () -> BufferBuiltins
-                    .module(interp.getIntrinsics().proto(Proto.BUFFER).get("constructor"), interp.getIntrinsics())));
+            case "buffer",
+                    "node:buffer" ->
+                builtin(interp.cacheBuiltinModule("builtin:buffer",
+                        () -> BufferBuiltins.module(interp.getIntrinsics().proto(Proto.BUFFER).get("constructor"),
+                                interp.getGlobalEnv().tryGetGlobalProperty("Blob"), interp.getIntrinsics())));
             case "path", "node:path", "path/posix", "node:path/posix" ->
                 builtin(interp.cacheBuiltinModule("builtin:path",
                         () -> PathModule.create(interp.getOps(), interp.getIntrinsics())));

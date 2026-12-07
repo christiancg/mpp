@@ -7,6 +7,7 @@ import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.NewTargetSupport;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
+import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsSymbol;
@@ -15,6 +16,7 @@ import org.ccg.mpp.simplejs.values.JsValue;
 
 final class NativeClass<S> {
     private static final JsObject.PropertyFlags MEMBER = new JsObject.PropertyFlags(true, true, true);
+    private static final JsObject.PropertyFlags CONSTANT = new JsObject.PropertyFlags(false, true, false);
 
     interface Method<S> {
         JsValue call(S state, JsObject self, List<JsValue> args);
@@ -103,11 +105,29 @@ final class NativeClass<S> {
     }
 
     NativeClass<S> method(String member, int length, Method<S> body) {
-        final var function = new JsNativeFunction(member,
-                (thisArg, args) -> body.call(state(thisArg, member), (JsObject) thisArg, args));
+        final var function = new JsNativeFunction(member, (thisArg, args) -> {
+            final var state = state(thisArg, member);
+            requireArguments(member, length, args);
+            return body.call(state, (JsObject) thisArg, args);
+        });
         function.setLength(length);
         proto.defineValue(member, function);
         proto.setFlags(member, MEMBER);
+        return this;
+    }
+
+    void requireArguments(String member, int required, List<JsValue> args) {
+        if (args.size() < required) {
+            throw new TypeErrorException("Failed to execute '" + member + "' on '" + name + "': " + required
+                    + " argument" + (required == 1 ? "" : "s") + " required, but only " + args.size() + " present.");
+        }
+    }
+
+    NativeClass<S> constant(String member, int value) {
+        constructor.callableMetadata().table().defineValue(member, new JsNumber(value));
+        constructor.callableMetadata().table().setFlags(member, CONSTANT);
+        proto.defineValue(member, new JsNumber(value));
+        proto.setFlags(member, CONSTANT);
         return this;
     }
 
@@ -138,8 +158,15 @@ final class NativeClass<S> {
     }
 
     NativeClass<S> staticMethod(String member, BiFunction<JsValue, List<JsValue>, JsValue> body) {
-        final var function = new JsNativeFunction(member, body);
-        function.setLength(1);
+        return staticMethod(member, 1, body);
+    }
+
+    NativeClass<S> staticMethod(String member, int length, BiFunction<JsValue, List<JsValue>, JsValue> body) {
+        final var function = new JsNativeFunction(member, (thisArg, args) -> {
+            requireArguments(member, length, args);
+            return body.apply(thisArg, args);
+        });
+        function.setLength(length);
         constructor.setProperty(member, function);
         return this;
     }

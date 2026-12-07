@@ -420,7 +420,13 @@ public final class WebApis {
     }
 
     static JsNativeFunction unaryFunction(String name, BiFunction<JsValue, List<JsValue>, JsValue> body) {
-        final var function = new JsNativeFunction(name, body);
+        final var function = new JsNativeFunction(name, (thisArg, args) -> {
+            if (args.isEmpty()) {
+                throw new TypeErrorException(
+                        "Failed to execute '" + name + "': 1 argument required, but only 0 present.");
+            }
+            return body.apply(thisArg, args);
+        });
         function.setLength(1);
         return function;
     }

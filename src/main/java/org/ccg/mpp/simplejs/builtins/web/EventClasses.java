@@ -52,6 +52,9 @@ final class EventClasses {
         if (callback instanceof JsUndefined || callback instanceof JsNull) {
             return;
         }
+        if (!JsCoercion.isObject(callback)) {
+            throw new TypeErrorException("The provided listener is not a function or an object.");
+        }
         final var options = arg(args, 2);
         final var once = options instanceof JsObject object
                 && JsCoercion.toBoolean(web.getOps().getMember(object, new JsString("once")));
@@ -131,6 +134,7 @@ final class EventClasses {
         final var event = new NativeClass<>("Event", 1, EventState.class, web.getIntrinsics().proto(Proto.OBJECT),
                 web.getOps(), args -> newEvent(web, args, false));
         installEventMembers(event);
+        event.constant("NONE", 0).constant("CAPTURING_PHASE", 1).constant("AT_TARGET", 2).constant("BUBBLING_PHASE", 3);
         return event;
     }
 
@@ -166,7 +170,13 @@ final class EventClasses {
                 .getter("composed", state -> JsBoolean.of(state.isComposed()))
                 .getter("defaultPrevented", state -> JsBoolean.of(state.isDefaultPrevented()))
                 .getter("timeStamp", state -> new JsNumber(state.getTimeStamp()))
-                .getter("isTrusted", _ -> JsBoolean.FALSE).method("preventDefault", 0, (state, _, _) -> {
+                .getter("isTrusted", _ -> JsBoolean.FALSE).getter("srcElement", EventState::getTarget)
+                .accessor("cancelBubble", _ -> JsBoolean.FALSE, (_, _) -> {
+                }).accessor("returnValue", state -> JsBoolean.of(!state.isDefaultPrevented()), (state, value) -> {
+                    if (!JsCoercion.toBoolean(value)) {
+                        state.preventDefault();
+                    }
+                }).method("preventDefault", 0, (state, _, _) -> {
                     state.preventDefault();
                     return JsUndefined.getInstance();
                 }).method("stopPropagation", 0, (_, _, _) -> JsUndefined.getInstance())

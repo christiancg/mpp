@@ -30,6 +30,7 @@ import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsProxy;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsSymbol;
+import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -78,6 +79,7 @@ public final class ObjectEnumeration {
         final var count = switch (target) {
             case JsArray array -> array.populatedIndices().size() + array.namedPropertyKeys().size();
             case JsObject object -> object.keys().size();
+            case JsTypedArray typed -> typed.length();
             default -> 0L;
         };
         InterpreterOps.chargeElements(ops, count * perKey);
@@ -146,6 +148,9 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(key);
+                }
             }
         }
         return result;
@@ -190,6 +195,9 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(ops.getMember(first(args), key));
+                }
             }
         }
         return result;
@@ -236,9 +244,27 @@ public final class ObjectEnumeration {
                 }
             }
             default -> {
+                for (final var key : enumerableOwnStringKeys(first(args), ops)) {
+                    result.push(new JsArray(List.of(key, ops.getMember(first(args), key))));
+                }
             }
         }
         return result;
+    }
+
+    public static List<JsString> enumerableOwnStringKeys(JsValue value, InterpreterOps ops) {
+        final var keys = new ArrayList<JsString>();
+        var visited = 0L;
+        for (final var key : value.ownPropertyKeys()) {
+            InterpreterOps.pace(ops, ++visited);
+            if (key instanceof JsString name) {
+                final var descriptor = value.getOwnProperty(key);
+                if (descriptor != null && Boolean.TRUE.equals(descriptor.enumerable())) {
+                    keys.add(name);
+                }
+            }
+        }
+        return keys;
     }
 
     public static final List<String> METADATA_KEY_ORDER = List.of("length", "name", "prototype");

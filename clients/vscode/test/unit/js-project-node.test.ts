@@ -242,6 +242,26 @@ describe("node module typings: every module and the stream surface", () => {
         expect(errors).toEqual([]);
     });
 
+    test("the stream default export is the Stream class and the buffer and url extras are typed", () => {
+        const errors = check([
+            'import Stream, { Readable } from "stream";',
+            'import buffer from "buffer";',
+            'import url from "url";',
+            "class Custom extends Stream {}",
+            "const custom = new Custom();",
+            'custom.on("data", () => undefined);',
+            "/** @type {Readable} */",
+            "const readable = Stream.Readable.from([1]);",
+            'const blob = new buffer.Blob(["x"]);',
+            'const resolved = url.parse("https://h/a").resolve("b");',
+            'console.table([1]); console.count("c"); console.time("t"); console.timeEnd("t"); console.group("g");',
+            'const phase = Event.AT_TARGET + new Event("x").BUBBLING_PHASE + DOMException.ABORT_ERR;',
+            'const mode = new Request("https://h/").mode;',
+            "return { readable, size: blob.size, resolved, phase, mode };",
+        ]);
+        expect(errors).toEqual([]);
+    });
+
     test("the stream surface is a real type, so a misuse is reported", () => {
         const errors = check([
             'import { Readable } from "stream";',

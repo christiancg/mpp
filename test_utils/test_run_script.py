@@ -12,6 +12,7 @@ import time
 import base_utils as bu
 import script_crypto_cases
 import script_files_cases
+import script_edge_cases
 import script_stream_cases
 import script_intl_cases
 import script_zlib_cases
@@ -2439,6 +2440,7 @@ def main():
         with admin_conn() as conn:
             script_files_cases.run_all(conn, PROJECT, OTHER_PROJECT, COLL)
             script_stream_cases.test_fs_streams(conn, PROJECT)
+            script_edge_cases.test_edge_cases(conn, PROJECT)
 
         bu.stop_server(proc)
         proc = None

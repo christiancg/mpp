@@ -267,6 +267,9 @@ class Readable extends Stream {
     }
 
     iterator(options) {
+        if (options !== undefined && (options === null || typeof options !== "object" || Array.isArray(options))) {
+            throw invalidArgType("options", "of type object", options);
+        }
         return readableIterator(this, options);
     }
 

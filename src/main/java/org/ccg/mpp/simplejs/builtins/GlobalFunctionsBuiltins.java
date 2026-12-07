@@ -7,6 +7,7 @@ import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -53,7 +54,7 @@ public final class GlobalFunctionsBuiltins {
             "decodeURIComponent", "escape", "unescape", "structuredClone", "queueMicrotask");
 
     public static void install(GlobalSink global, EventLoop eventLoop, Invoker invoker, InterpreterOps ops,
-            Intrinsics intrinsics) {
+            Intrinsics intrinsics, Function<String, RuntimeException> cloneError) {
         define(global, "encodeURI", new JsNativeFunction("encodeURI",
                 (_, args) -> encode(str(args, ops), URI_UNESCAPED + URI_RESERVED, intrinsics, ops)));
         define(global, "encodeURIComponent", new JsNativeFunction("encodeURIComponent",
@@ -65,8 +66,17 @@ public final class GlobalFunctionsBuiltins {
         define(global, "escape", new JsNativeFunction("escape", (_, args) -> escape(str(args, ops), ops)));
         define(global, "unescape",
                 new JsNativeFunction("unescape", (_, args) -> charged(unescape(str(args, ops)), ops)));
-        define(global, "structuredClone",
-                new JsNativeFunction("structuredClone", (_, args) -> structuredClone(args, ops)));
+        define(global, "structuredClone", new JsNativeFunction("structuredClone", (_, args) -> {
+            if (args.isEmpty()) {
+                throw new TypeErrorException(
+                        "Failed to execute 'structuredClone': 1 argument required, but only 0 present.");
+            }
+            try {
+                return structuredClone(args, ops);
+            } catch (CloneFailure failure) {
+                throw cloneError == null ? failure : cloneError.apply(failure.getMessage());
+            }
+        }));
         define(global, "queueMicrotask", new JsNativeFunction("queueMicrotask", (_, args) -> {
             final var callback = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
             if (!(callback instanceof JsFunction) && !(callback instanceof JsNativeFunction)) {
@@ -288,6 +298,10 @@ public final class GlobalFunctionsBuiltins {
     private static JsValue structuredClone(List<JsValue> args, InterpreterOps ops) {
         final var seen = new IdentityHashMap<JsValue, JsValue>();
         final var options = args.size() > 1 ? args.get(1) : JsUndefined.getInstance();
+        if (!(options instanceof JsUndefined) && !(options instanceof JsNull)
+                && !"object".equals(JsCoercion.typeOf(options)) && !"function".equals(JsCoercion.typeOf(options))) {
+            throw new TypeErrorException("structuredClone: the options argument must be an object");
+        }
         final var transfer = options instanceof JsObject object ? object.get("transfer") : JsUndefined.getInstance();
         if (!(transfer instanceof JsUndefined)) {
             if (!(transfer instanceof JsArray list)) {
@@ -408,8 +422,14 @@ public final class GlobalFunctionsBuiltins {
         };
     }
 
-    private static TypeErrorException dataCloneError(JsValue value) {
-        return new TypeErrorException(JsCoercion.typeOf(value) + " could not be cloned");
+    private static CloneFailure dataCloneError(JsValue value) {
+        return new CloneFailure(JsCoercion.typeOf(value) + " could not be cloned");
+    }
+
+    private static final class CloneFailure extends TypeErrorException {
+        private CloneFailure(String message) {
+            super(message);
+        }
     }
 
     private static JsThrowException uriError(Intrinsics intrinsics) {

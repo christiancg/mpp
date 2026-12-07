@@ -49,7 +49,7 @@ public class ZlibErrorsTest {
     public void test_arguments_are_validated() {
         assertEquals("TypeError||zlib: the data must be a string, a Buffer, a TypedArray, a DataView or an ArrayBuffer",
                 failure("zlib.gzipSync(42)"));
-        assertEquals("TypeError||zlib: the options must be an object", failure("zlib.gzipSync('x', 9)"));
+        assertEquals("no error", failure("if (zlib.gunzipSync(zlib.gzipSync('x', 9)).toString() !== 'x') throw 1"));
         assertEquals("RangeError||zlib: level must be an integer from -1 to 9",
                 failure("zlib.gzipSync('x', { level: 10 })"));
         assertEquals("RangeError||zlib: level must be an integer from -1 to 9",

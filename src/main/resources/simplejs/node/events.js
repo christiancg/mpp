@@ -19,7 +19,12 @@ export default () => {
     }
 
     function checkMax(n) {
-        if (typeof n !== "number" || n < 0 || Number.isNaN(n)) {
+        if (typeof n !== "number") {
+            const error = new TypeError(`The "n" argument must be of type number. Received type ${typeof n}`);
+            error.code = "ERR_INVALID_ARG_TYPE";
+            throw error;
+        }
+        if (n < 0 || Number.isNaN(n)) {
             const error = new RangeError(`The value of "n" is out of range. It must be a non-negative number. Received ${String(n)}`);
             error.code = "ERR_OUT_OF_RANGE";
             throw error;
@@ -386,7 +391,14 @@ export default () => {
         once,
         on,
         listenerCount: (emitter, type) => emitter.listenerCount(type),
-        getEventListeners: (emitter, type) => typeof emitter.listeners === "function" ? emitter.listeners(type) : [],
+        getEventListeners: (emitter, type) => {
+            if (emitter === null || typeof emitter !== "object" || typeof emitter.listeners !== "function") {
+                const error = new TypeError('The "emitter" argument must be an instance of EventEmitter or EventTarget.');
+                error.code = "ERR_INVALID_ARG_TYPE";
+                throw error;
+            }
+            return emitter.listeners(type);
+        },
         setMaxListeners: (n = defaultMaxListeners, ...targets) => {
             checkMax(n);
             if (targets.length === 0) {

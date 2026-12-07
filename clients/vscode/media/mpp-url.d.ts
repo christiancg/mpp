@@ -29,6 +29,8 @@ declare namespace mppUrl {
         pathname: string | null;
         path: string | null;
         href: string | null;
+        format(): string;
+        resolve(to: string): string;
     }
     interface UrlWithParsedQuery extends Url {
         query: ParsedQuery;

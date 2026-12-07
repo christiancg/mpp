@@ -137,7 +137,15 @@ final class ForInEnumeration {
         if (target instanceof JsCallableProperties callable) {
             return callable.enumerablePropertyKeys();
         }
-        return List.of();
+        final var keys = new ArrayList<String>();
+        var visited = 0L;
+        for (final var key : target.ownPropertyKeys()) {
+            InterpreterOps.pace(interp.getOps(), ++visited);
+            if (key instanceof JsString name) {
+                keys.add(name.getValue());
+            }
+        }
+        return keys;
     }
 
     boolean isEnumerableOwn(JsValue target, String key) {
@@ -148,7 +156,11 @@ final class ForInEnumeration {
             case JsObject object -> object.isEnumerable(key);
             case JsArray array -> arrayKeyEnumerable(array, key);
             case JsTypedArray typed -> typedArrayKeyEnumerable(typed, key);
-            default -> true;
+            case JsString _, JsArguments _, JsCallableProperties _ -> true;
+            default -> {
+                final var descriptor = target.getOwnProperty(new JsString(key));
+                yield descriptor == null || !Boolean.FALSE.equals(descriptor.enumerable());
+            }
         };
     }
 

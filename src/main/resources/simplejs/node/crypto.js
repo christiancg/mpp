@@ -24,12 +24,39 @@ export default (natives) => {
             + " instance of Buffer, TypedArray, or DataView.");
     }
 
+    function updateBuffer(data, encoding) {
+        return toBuffer(data, typeof encoding === "string" && Buffer.isEncoding(encoding) ? encoding : undefined);
+    }
+
     function asBuffer(view) {
         return Buffer.from(view.buffer, view.byteOffset, view.byteLength);
     }
 
     function encode(buffer, encoding) {
-        return encoding === undefined || encoding === "buffer" ? buffer : asBuffer(buffer).toString(encoding);
+        return typeof encoding === "string" && Buffer.isEncoding(encoding) ? asBuffer(buffer).toString(encoding)
+            : buffer;
+    }
+
+    function requireString(value, name) {
+        if (typeof value !== "string") {
+            throw codedError(TypeError, "ERR_INVALID_ARG_TYPE", `The "${name}" argument must be of type string.`);
+        }
+        return value;
+    }
+
+    function requireBinary(value, name) {
+        if (!ArrayBuffer.isView(value) && !(value instanceof ArrayBuffer)) {
+            throw codedError(TypeError, "ERR_INVALID_ARG_TYPE",
+                `The "${name}" argument must be an instance of ArrayBuffer, Buffer, TypedArray, or DataView.`);
+        }
+        return value;
+    }
+
+    function afterCallback(callback, run) {
+        if (typeof callback !== "function") {
+            throw codedError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "callback" argument must be of type function.');
+        }
+        return later(callback, run);
     }
 
     function concat(views) {
@@ -48,7 +75,7 @@ export default (natives) => {
         return undefined;
     }
 
-    const { secretBytes, ...keys } = createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later });
+    const { secretBytes, ...keys } = createCryptoKeys(natives, { toBuffer, updateBuffer, concat, encode, codedError, later });
 
     class Hash {
         #handle;
@@ -66,7 +93,7 @@ export default (natives) => {
 
         update(data, encoding) {
             this.#open();
-            natives.digestUpdate(this.#handle, toBuffer(data, encoding));
+            natives.digestUpdate(this.#handle, updateBuffer(data, encoding));
             return this;
         }
 
@@ -93,7 +120,7 @@ export default (natives) => {
         }
 
         write(bytes, final) {
-            if (this.#encoding === undefined || this.#encoding === "buffer") {
+            if (!this.#encoding || this.#encoding === "buffer") {
                 return bytes;
             }
             if (this.#decoder !== null) {
@@ -128,7 +155,7 @@ export default (natives) => {
             if (this.#done) {
                 throw new Error("Trying to add data in unsupported state");
             }
-            return this.#output(natives.cipherUpdate(this.#handle, toBuffer(data, inputEncoding)), outputEncoding,
+            return this.#output(natives.cipherUpdate(this.#handle, updateBuffer(data, inputEncoding)), outputEncoding,
                 false);
         }
 
@@ -201,7 +228,12 @@ export default (natives) => {
         if (typeof max === "function" || max === undefined) {
             [min, max, callback] = [0, min, max];
         }
-        if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || max <= min) {
+        for (const [name, value] of [["min", min], ["max", max]]) {
+            if (!Number.isSafeInteger(value)) {
+                throw codedError(TypeError, "ERR_INVALID_ARG_TYPE", `The "${name}" argument must be a safe integer.`);
+            }
+        }
+        if (max <= min) {
             throw codedError(RangeError, "ERR_OUT_OF_RANGE",
                 `The value of "max" is out of range. It must be greater than the value of "min" (${min}).`);
         }
@@ -221,8 +253,8 @@ export default (natives) => {
     }
 
     function timingSafeEqual(a, b) {
-        const left = toBuffer(a, undefined, "buf1");
-        const right = toBuffer(b, undefined, "buf2");
+        const left = toBuffer(requireBinary(a, "buf1"), undefined, "buf1");
+        const right = toBuffer(requireBinary(b, "buf2"), undefined, "buf2");
         if (left.byteLength !== right.byteLength) {
             throw codedError(RangeError, "ERR_CRYPTO_TIMING_SAFE_EQUAL_LENGTH",
                 "Input buffers must have the same byte length");
@@ -252,10 +284,12 @@ export default (natives) => {
 
     return {
         ...keys,
-        createHash: (algorithm) => new Hash(natives.hash(String(algorithm))),
-        createHmac: (algorithm, key) => new Hash(natives.hmac(String(algorithm), secretBytes(key))),
-        hash: (algorithm, data, outputEncoding = "hex") => encode(new Hash(natives.hash(String(algorithm)))
-            .update(data).digest(), outputEncoding),
+        createHash: (algorithm) => new Hash(natives.hash(requireString(algorithm, "algorithm"))),
+        createHmac: (algorithm, key) => new Hash(natives.hmac(requireString(algorithm, "hmac"), secretBytes(key))),
+        createSign: (algorithm) => keys.createSign(requireString(algorithm, "algorithm")),
+        createVerify: (algorithm) => keys.createVerify(requireString(algorithm, "algorithm")),
+        hash: (algorithm, data, outputEncoding = "hex") => encode(new Hash(natives.hash(requireString(algorithm,
+            "algorithm"))).update(data).digest(), outputEncoding),
         getHashes: () => natives.hashes(),
         getCiphers: () => natives.ciphers(),
         getCurves: () => ["prime256v1", "secp384r1", "secp521r1"],
@@ -266,21 +300,26 @@ export default (natives) => {
         randomFillSync,
         randomFill: (buffer, ...rest) => {
             const callback = rest.pop();
-            return later(callback, () => randomFillSync(buffer, ...rest));
+            return afterCallback(callback, () => randomFillSync(buffer, ...rest));
         },
         randomInt,
-        randomUUID: () => webcrypto.randomUUID(),
+        randomUUID: (options) => {
+            if (options !== undefined && (options === null || typeof options !== "object" || Array.isArray(options))) {
+                throw codedError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object.');
+            }
+            return webcrypto.randomUUID();
+        },
         getRandomValues: (array) => webcrypto.getRandomValues(array),
         timingSafeEqual,
         pbkdf2Sync,
-        pbkdf2: (password, salt, iterations, keylen, digest, callback) => later(callback,
+        pbkdf2: (password, salt, iterations, keylen, digest, callback) => afterCallback(callback,
             () => pbkdf2Sync(password, salt, iterations, keylen, digest)),
         scryptSync,
         scrypt: (password, salt, keylen, options, callback) => typeof options === "function"
             ? later(options, () => scryptSync(password, salt, keylen))
-            : later(callback, () => scryptSync(password, salt, keylen, options)),
+            : afterCallback(callback, () => scryptSync(password, salt, keylen, options)),
         hkdfSync,
-        hkdf: (digest, ikm, salt, info, keylen, callback) => later(callback,
+        hkdf: (digest, ikm, salt, info, keylen, callback) => afterCallback(callback,
             () => hkdfSync(digest, ikm, salt, info, keylen)),
         webcrypto,
         subtle: webcrypto.subtle,

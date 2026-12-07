@@ -31,7 +31,7 @@ public class StreamEngineFixesTest {
 
     @Test
     public void test_structured_clone_transfer_validates_its_list() {
-        assertEquals("[\"TypeError\",\"TypeError\",\"TypeError\",false]", run("""
+        assertEquals("[\"TypeError\",\"DataCloneError\",\"DataCloneError\",false]", run("""
                 const kinds = [];
                 const buffer = new ArrayBuffer(2);
                 for (const options of [{ transfer: buffer }, { transfer: [{}] }, { transfer: [buffer, buffer] }]) {

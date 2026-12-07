@@ -52,7 +52,7 @@ function readableAddChunk(stream, chunk, encoding, addToFront) {
                     encoding = "";
                 }
             }
-        } else if (chunk instanceof Uint8Array) {
+        } else if (ArrayBuffer.isView(chunk)) {
             chunk = toBuffer(chunk);
             encoding = "";
         } else if (chunk !== null && chunk !== undefined) {
@@ -61,6 +61,7 @@ function readableAddChunk(stream, chunk, encoding, addToFront) {
     }
     if (error) {
         errorOrDestroy(stream, error);
+        return false;
     } else if (chunk === null) {
         state.reading = false;
         onEofChunk(stream, state);

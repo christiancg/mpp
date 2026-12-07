@@ -56,8 +56,11 @@ final class HeadersClass {
 
     static HeadersState from(WebApis web, JsValue init) {
         final var headers = new HeadersState();
-        if (init instanceof JsUndefined || init instanceof JsNull) {
+        if (init instanceof JsUndefined) {
             return headers;
+        }
+        if (init instanceof JsNull) {
+            throw new TypeErrorException("The provided value is not of type 'HeadersInit'.");
         }
         final var existing = NativeClass.stateOf(init, HeadersState.class);
         if (existing != null) {

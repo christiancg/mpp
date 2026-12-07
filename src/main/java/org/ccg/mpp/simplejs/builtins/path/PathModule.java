@@ -7,8 +7,10 @@ import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
+import org.ccg.mpp.simplejs.values.JsArray;
 import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
+import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsUndefined;
@@ -85,7 +87,8 @@ public final class PathModule {
     }
 
     private static String format(JsValue pathObject, InterpreterOps ops, Intrinsics intrinsics) {
-        if (!(pathObject instanceof JsObject)) {
+        if (!"object".equals(JsCoercion.typeOf(pathObject)) || pathObject instanceof JsNull
+                || pathObject instanceof JsArray) {
             throw NodeErrors.invalidArgType(intrinsics, "pathObject", "of type object", pathObject);
         }
         final var parts = new String[PARSED_KEYS.length];

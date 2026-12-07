@@ -6,12 +6,14 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import javax.crypto.Cipher;
+import javax.crypto.IllegalBlockSizeException;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.IvParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.NodeErrors;
+import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 
 final class NodeCiphers {
     static final List<String> NAMES = List.of("aes-128-cbc", "aes-192-cbc", "aes-256-cbc", "aes-128-ctr", "aes-192-ctr",
@@ -37,6 +39,7 @@ final class NodeCiphers {
         private boolean padding = true;
         private int tagBytes;
         private byte[] tag;
+        private long fed;
         private final ByteArrayOutputStream pendingAad = new ByteArrayOutputStream();
         private final ByteArrayOutputStream pendingData = new ByteArrayOutputStream();
 
@@ -132,6 +135,7 @@ final class NodeCiphers {
             handle.pendingData.writeBytes(data);
             return new byte[0];
         }
+        handle.fed += data.length;
         final var out = cipher(handle, intrinsics).update(data);
         return out == null ? new byte[0] : out;
     }
@@ -142,6 +146,9 @@ final class NodeCiphers {
                     "error:1C800077:Provider routines::tag not set");
         }
         final var cipher = cipher(handle, intrinsics);
+        if (handle.decrypt && handle.padding && handle.fed == 0 && !handle.isAead() && !"ctr".equals(handle.mode)) {
+            throw wrongFinalBlockLength(intrinsics);
+        }
         try {
             if (handle.buffers()) {
                 cipher.updateAAD(handle.pendingAad.toByteArray());
@@ -154,13 +161,19 @@ final class NodeCiphers {
                 return Arrays.copyOf(out, out.length - handle.tagBytes);
             }
             return out;
+        } catch (IllegalBlockSizeException rejected) {
+            throw wrongFinalBlockLength(intrinsics);
         } catch (GeneralSecurityException rejected) {
             throw handle.decrypt
                     ? NodeErrors.withCode(intrinsics, "Error", "ERR_OSSL_BAD_DECRYPT",
                             "error:1C800064:Provider routines::bad decrypt")
-                    : NodeErrors.withCode(intrinsics, "Error", "ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH",
-                            "error:1C80006B:Provider routines::wrong final block length");
+                    : wrongFinalBlockLength(intrinsics);
         }
+    }
+
+    private static JsThrowException wrongFinalBlockLength(Intrinsics intrinsics) {
+        return NodeErrors.withCode(intrinsics, "Error", "ERR_OSSL_WRONG_FINAL_BLOCK_LENGTH",
+                "error:1C80006B:Provider routines::wrong final block length");
     }
 
     private static Cipher cipher(Handle handle, Intrinsics intrinsics) {

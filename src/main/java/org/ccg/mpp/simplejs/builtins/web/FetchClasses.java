@@ -45,6 +45,10 @@ final class FetchClasses {
                 .getter("headers", state -> headersObject(web, state))
                 .getter("redirect", state -> new JsString(state.getRedirect()))
                 .getter("duplex", _ -> new JsString("half")).getter("signal", RequestState::getSignal)
+                .getter("cache", _ -> new JsString("default")).getter("credentials", _ -> new JsString("same-origin"))
+                .getter("destination", _ -> new JsString("")).getter("integrity", _ -> new JsString(""))
+                .getter("keepalive", _ -> JsBoolean.FALSE).getter("mode", _ -> new JsString("cors"))
+                .getter("referrer", _ -> new JsString("about:client")).getter("referrerPolicy", _ -> new JsString(""))
                 .method("clone", 0, (state, _, _) -> {
                     unusable(web, state);
                     final var copy = state.copy();
@@ -69,7 +73,7 @@ final class FetchClasses {
                     final var copy = state.copy();
                     teeInto(web, state, copy);
                     return response.instance(copy);
-                }).staticMethod("error", (_, _) -> {
+                }).staticMethod("error", 0, (_, _) -> {
                     final var state = new ResponseState();
                     state.setStatus(0);
                     state.setType("error");
@@ -172,6 +176,7 @@ final class FetchClasses {
             }
             state.setUrl(parsed.href());
         }
+        requireDictionary(init, "RequestInit");
         if (init instanceof JsObject options) {
             applyRequestInit(web, state, options);
         }
@@ -253,7 +258,14 @@ final class FetchClasses {
         }
     }
 
+    private static void requireDictionary(JsValue init, String type) {
+        if (!(init instanceof JsUndefined) && !(init instanceof JsNull) && !JsCoercion.isObject(init)) {
+            throw new TypeErrorException("The provided value is not of type '" + type + "'.");
+        }
+    }
+
     private static ResponseState newResponse(WebApis web, JsValue body, JsValue init) {
+        requireDictionary(init, "ResponseInit");
         final var state = new ResponseState();
         if (init instanceof JsObject options) {
             final var status = member(web, options, "status");

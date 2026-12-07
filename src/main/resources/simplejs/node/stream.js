@@ -2,11 +2,17 @@
 import EventEmitter from "events";
 
 function isReadable(stream) {
+    if (typeof stream?.readable !== "boolean") {
+        return null;
+    }
     return Boolean(stream && stream.readable !== false && isReadableNodeStream(stream) && !stream.destroyed
         && !stream._readableState?.endEmitted);
 }
 
 function isWritable(stream) {
+    if (typeof stream?.writable !== "boolean") {
+        return null;
+    }
     return Boolean(stream && isWritableNodeStream(stream) && stream.writable !== false && !stream.destroyed
         && !stream._writableState?.ending);
 }

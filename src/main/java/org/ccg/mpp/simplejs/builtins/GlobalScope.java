@@ -10,6 +10,7 @@ import org.ccg.mpp.simplejs.builtins.subtle.SubtleCrypto;
 import org.ccg.mpp.simplejs.builtins.typedarray.ArrayBufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.typedarray.DataViewBuiltins;
 import org.ccg.mpp.simplejs.builtins.web.WebApis;
+import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.NetworkAccess;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
@@ -130,8 +131,8 @@ public final class GlobalScope {
         define(global, "isNaN", () -> NumberBuiltins.isNaNFunction(ops));
         define(global, "isFinite", () -> NumberBuiltins.isFiniteFunction(ops));
         define(global, "eval", GlobalScope::evalStub);
-        group(global, GlobalFunctionsBuiltins.NAMES,
-                sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker, ops, intrinsics));
+        group(global, GlobalFunctionsBuiltins.NAMES, sink -> GlobalFunctionsBuiltins.install(sink, eventLoop, invoker,
+                ops, intrinsics, message -> new JsThrowException(web.domException(message, "DataCloneError"))));
         globalThis.setDeferred(new DeferredGlobals(WebApis.DEFERRED_GLOBALS, web::deferredGlobal));
         global.defineThis(globalThis);
         group(global, FetchBuiltins.NAMES,

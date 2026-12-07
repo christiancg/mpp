@@ -34,10 +34,11 @@ public class FsPathsTest {
 
     @Test
     public void test_every_spelling_of_the_root_lists_the_project_top_level() {
-        assertEquals("[true,true,true]",
+        assertEquals("[true,true,\"ENOENT\"]",
                 eval("fs.mkdirSync('/public'); fs.writeFileSync('/a.txt', '');"
-                        + " const root = JSON.stringify(fs.readdirSync('/')); return ['', '.', './'].map(p =>"
-                        + " JSON.stringify(fs.readdirSync(p)) === root);"));
+                        + " const root = JSON.stringify(fs.readdirSync('/')); const out = ['.', './'].map(p =>"
+                        + " JSON.stringify(fs.readdirSync(p)) === root);"
+                        + " try { fs.readdirSync(''); } catch (e) { out.push(e.code); } return out;"));
     }
 
     @Test

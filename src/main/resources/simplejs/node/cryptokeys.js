@@ -1,4 +1,4 @@
-function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later }) {
+function createCryptoKeys(natives, { toBuffer, updateBuffer, concat, encode, codedError, later }) {
     const TOKEN = Symbol("KeyObject");
     const constants = {
         RSA_PKCS1_PADDING: 1, RSA_NO_PADDING: 3, RSA_PKCS1_OAEP_PADDING: 4, RSA_PKCS1_PSS_PADDING: 6,
@@ -6,6 +6,7 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
     };
 
     // noinspection JSCheckFunctionSignatures
+    let handleOf;
     class NodeKeyObject {
         #handle;
         #info;
@@ -43,6 +44,9 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
         }
 
         export(options = undefined) {
+            if (options !== undefined && (options === null || typeof options !== "object" || Array.isArray(options))) {
+                throw codedError(TypeError, "ERR_INVALID_ARG_TYPE", 'The "options" argument must be of type object.');
+            }
             const { format, type = "", cipher, passphrase } = options ?? {};
             if (this.type === "secret") {
                 if (format !== undefined && format !== "buffer" && format !== "jwk") {
@@ -73,8 +77,8 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
             return "KeyObject";
         }
 
-        static handleOf(key) {
-            return key.#handle;
+        static {
+            handleOf = (key) => key.#handle;
         }
     }
 
@@ -118,10 +122,10 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
 
     function fromKeyObject(kind, key) {
         if (key.type === kind) {
-            return KeyObject.handleOf(key);
+            return handleOf(key);
         }
         if (kind === "public" && key.type === "private") {
-            return natives.keyDerive(KeyObject.handleOf(key));
+            return natives.keyDerive(handleOf(key));
         }
         throw codedError(TypeError, "ERR_INVALID_ARG_TYPE",
             `The "key" argument must be a ${kind} KeyObject or key material. Received a ${key.type} KeyObject`);
@@ -134,7 +138,7 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
                 return handleFor("private", input);
             }
         }
-        return input instanceof KeyObject && input.type === "private" ? KeyObject.handleOf(input)
+        return input instanceof KeyObject && input.type === "private" ? handleOf(input)
             : handleFor(kind, input);
     }
 
@@ -171,7 +175,7 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
         }
 
         update(data, encoding) {
-            this.#chunks.push(concat([toBuffer(data, encoding)]));
+            this.#chunks.push(concat([updateBuffer(data, encoding)]));
             return this;
         }
 
@@ -189,7 +193,7 @@ function createCryptoKeys(natives, { toBuffer, concat, encode, codedError, later
         }
 
         update(data, encoding) {
-            this.#chunks.push(concat([toBuffer(data, encoding)]));
+            this.#chunks.push(concat([updateBuffer(data, encoding)]));
             return this;
         }
 

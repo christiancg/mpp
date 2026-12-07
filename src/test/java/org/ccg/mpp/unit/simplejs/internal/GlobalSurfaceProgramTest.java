@@ -2,10 +2,8 @@ package org.ccg.mpp.unit.simplejs.internal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.values.JsArray;
 import org.ccg.mpp.simplejs.values.JsBoolean;
@@ -125,7 +123,8 @@ public class GlobalSurfaceProgramTest {
 
     @Test
     public void test_structured_clone_rejects_a_function() {
-        assertThrows(TypeErrorException.class, () -> Interpreter.run("structuredClone(() => {})"));
+        assertEquals("DataCloneError",
+                str("let result = 'cloned'; try { structuredClone(() => {}); } catch (e) { result = e.name; } result"));
     }
 
     @Test

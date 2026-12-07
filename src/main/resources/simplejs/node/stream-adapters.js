@@ -1,7 +1,18 @@
 let zlibNatives;
 
+function fsStreamSettings(path, options) {
+    if (typeof path !== "string") {
+        throw invalidArgType("path", "of type string", path);
+    }
+    if (options !== undefined && options !== null && typeof options !== "string" && typeof options !== "object"
+        && typeof options !== "function") {
+        throw invalidArgType("options", "one of type string or an instance of Object", options);
+    }
+    return typeof options === "string" ? { encoding: options } : typeof options === "function" ? {} : { ...options };
+}
+
 function fsReadStream(fs, path, options) {
-    const settings = typeof options === "string" ? { encoding: options } : { ...options };
+    const settings = fsStreamSettings(path, options);
     const highWaterMark = settings.highWaterMark ?? 65536;
     const start = settings.start ?? 0;
     const end = settings.end ?? Infinity;
@@ -43,7 +54,7 @@ function fsReadStream(fs, path, options) {
 }
 
 function fsWriteStream(fs, path, options) {
-    const settings = typeof options === "string" ? { encoding: options } : { ...options };
+    const settings = fsStreamSettings(path, options);
     const flag = settings.flags ?? "w";
     const chunks = [];
     const stream = new Writable({
