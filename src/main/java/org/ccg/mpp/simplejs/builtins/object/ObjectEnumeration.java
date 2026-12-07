@@ -253,6 +253,9 @@ public final class ObjectEnumeration {
     }
 
     public static List<JsString> enumerableOwnStringKeys(JsValue value, InterpreterOps ops) {
+        if (value instanceof JsTypedArray typed) {
+            return typedArrayKeys(typed, ops);
+        }
         final var keys = new ArrayList<JsString>();
         var visited = 0L;
         for (final var key : value.ownPropertyKeys()) {
@@ -261,6 +264,24 @@ public final class ObjectEnumeration {
                 final var descriptor = value.getOwnProperty(key);
                 if (descriptor != null && Boolean.TRUE.equals(descriptor.enumerable())) {
                     keys.add(name);
+                }
+            }
+        }
+        return keys;
+    }
+
+    private static List<JsString> typedArrayKeys(JsTypedArray typed, InterpreterOps ops) {
+        final var length = typed.length();
+        final var keys = new ArrayList<JsString>(length);
+        for (var i = 0; i < length; i++) {
+            InterpreterOps.pace(ops, i + 1L);
+            keys.add(new JsString(Integer.toString(i)));
+        }
+        final var named = typed.ownProperties();
+        if (named != null) {
+            for (final var key : named.keys()) {
+                if (named.isEnumerable(key)) {
+                    keys.add(new JsString(key));
                 }
             }
         }

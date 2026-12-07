@@ -19,6 +19,7 @@ import org.junit.jupiter.api.Test;
 public class ScriptBudgetHardeningTest {
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final long MEMORY_BUDGET = 8L * 1024 * 1024;
+    private static final long ENUMERATION_MEMORY = 512L * 1024 * 1024;
     private static final String DAG = "let a = [1]; for (let i = 0; i < 40; i++) { a = [a, a]; }";
 
     private record Bindings(ResourceLimits limits, Consumer<String> console) implements HostBindings {
@@ -51,6 +52,27 @@ public class ScriptBudgetHardeningTest {
                 }));
         assertFalse(result.isError(), result.getErrorMessage());
         assertEquals(1023, result.getValue().asJsonNumber().getValue().intValue());
+    }
+
+    @Test
+    public void test_enumerating_a_large_typed_array_pays_one_instruction_per_key() {
+        final var sources = List.of("return Object.keys(new Uint8Array(200000)).length;",
+                "return Object.values(new Uint8Array(200000)).length;",
+                "return Object.entries(new Uint8Array(200000)).length;",
+                "return JSON.stringify(new Uint8Array(200000)).length;",
+                "for (const key in new Uint8Array(200000)) { return key; }");
+        for (final var source : sources) {
+            final var tight = simpleJs.run(source,
+                    new Bindings(new ResourceLimits(50_000L, 30_000L, 200, ENUMERATION_MEMORY), _ -> {
+                    }));
+            assertTrue(tight.isError(), () -> source + " finished inside a 50,000 instruction budget");
+            assertEquals("ScriptLimitError", tight.getErrorName(), () -> source + ": " + tight.getErrorMessage());
+            assertTrue(tight.getErrorMessage().contains("instruction budget"), tight::getErrorMessage);
+            final var roomy = simpleJs.run(source,
+                    new Bindings(new ResourceLimits(10_000_000L, 30_000L, 200, ENUMERATION_MEMORY), _ -> {
+                    }));
+            assertFalse(roomy.isError(), () -> source + ": " + roomy.getErrorMessage());
+        }
     }
 
     @Test

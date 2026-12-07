@@ -123,6 +123,7 @@ final class ForInEnumeration {
         if (target instanceof JsTypedArray typed) {
             final var keys = new ArrayList<String>();
             for (var i = 0; i < typed.length(); i++) {
+                InterpreterOps.pace(interp.getOps(), i + 1L);
                 keys.add(Integer.toString(i));
             }
             final var table = typed.ownProperties();
