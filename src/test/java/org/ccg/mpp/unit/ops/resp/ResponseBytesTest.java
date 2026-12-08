@@ -103,9 +103,9 @@ public class ResponseBytesTest {
         result.setStartTime(1);
         result.setEndTime(5);
         result.setDurationMillis(4);
-        result.indexesUsed = List.of("name");
-        result.locksAcquired = List.of("db|coll");
-        result.suggestions = List.of("index 界");
+        result.setIndexesUsed(List.of("name"));
+        result.setLocksAcquired(List.of("db|coll"));
+        result.setSuggestions(List.of("index 界"));
         return result;
     }
 

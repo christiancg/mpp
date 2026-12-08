@@ -270,11 +270,11 @@ public final class ProjectStatsHelper {
     }
 
     private static final class Totals {
-        long collections;
-        long indexes;
-        long pages;
-        long entries;
-        long sizeBytes;
+        private long collections;
+        private long indexes;
+        private long pages;
+        private long entries;
+        private long sizeBytes;
     }
 
     private record CollectionStats(JsonObject json, long indexCount, long pageCount, long entryCount, long sizeBytes) {

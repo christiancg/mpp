@@ -7,7 +7,7 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class AggregateResponse extends OperationResponse {
-    public List<JsonObject> results;
+    private List<JsonObject> results;
 
     public AggregateResponse(String message, List<JsonObject> results) {
         super(OperationType.AGGREGATE, OperationStatus.OK, message);

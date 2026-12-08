@@ -30,7 +30,7 @@ public final class DeferredApplies {
 
     static void flagIfUnapplied(FilePaths paths, String projectName, String collName) {
         final var state = WalLogState.known(paths.writeAheadLog(projectName, collName).getAbsolutePath());
-        if (state != null && state.unapplied) {
+        if (state != null && state.isUnapplied()) {
             flag(projectName, collName);
         }
     }

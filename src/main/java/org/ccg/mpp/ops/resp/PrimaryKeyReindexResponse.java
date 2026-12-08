@@ -4,8 +4,8 @@ import java.util.List;
 import org.ccg.mpp.fs.PkRebuild;
 
 public class PrimaryKeyReindexResponse extends ReindexResponse {
-    public int primaryKeyEntries;
-    public int unversionedEntries;
+    private int primaryKeyEntries;
+    private int unversionedEntries;
 
     public PrimaryKeyReindexResponse(String message, List<String> rebuiltFields, PkRebuild rebuild) {
         super(message, rebuiltFields);

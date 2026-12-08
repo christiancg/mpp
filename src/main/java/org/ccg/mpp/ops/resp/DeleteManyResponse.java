@@ -1,7 +1,7 @@
 package org.ccg.mpp.ops.resp;
 
 public class DeleteManyResponse extends DeleteResponse {
-    public long deletedCount;
+    private final long deletedCount;
 
     public DeleteManyResponse(long deletedCount) {
         super("Deleted " + deletedCount + " document(s)");

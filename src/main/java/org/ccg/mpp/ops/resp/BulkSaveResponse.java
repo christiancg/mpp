@@ -5,8 +5,8 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class BulkSaveResponse extends OperationResponse {
-    public List<String> inserted;
-    public List<String> updated;
+    private List<String> inserted;
+    private List<String> updated;
 
     public BulkSaveResponse(String message, List<String> inserted, List<String> updated) {
         super(OperationType.BULK_SAVE, OperationStatus.OK, message);

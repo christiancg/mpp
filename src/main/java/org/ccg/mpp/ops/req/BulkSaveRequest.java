@@ -5,7 +5,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.OperationType;
 
 public class BulkSaveRequest extends OperationRequest {
-    public List<JsonObject> objects;
+    private List<JsonObject> objects;
     private transient boolean backgroundFollowOn;
 
     public BulkSaveRequest(String projectName, String collectionName) {

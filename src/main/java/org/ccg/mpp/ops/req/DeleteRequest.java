@@ -4,8 +4,8 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 
 public class DeleteRequest extends OperationRequest {
-    public String _id;
-    public BaseOperator condition;
+    private String _id;
+    private BaseOperator condition;
 
     public DeleteRequest(String projectName, String collectionName) {
         super(OperationType.DELETE, projectName, collectionName);

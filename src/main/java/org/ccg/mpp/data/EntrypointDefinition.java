@@ -30,18 +30,13 @@ public class EntrypointDefinition extends StoredDefinition {
     public EntrypointDefinition(String name, String method, String path, String procedureName, long timeoutMs,
             boolean enabled, String definer, String description, long version, long createdAt, long updatedAt,
             String updatedBy) {
-        this.name = name;
+        super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.method = method;
         this.path = path;
         this.procedureName = procedureName;
         this.timeoutMs = timeoutMs;
-        this.enabled = enabled;
         this.definer = definer;
         this.description = description;
-        this.version = version;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.updatedBy = updatedBy;
     }
 
     public static EntrypointDefinition fromJsonObject(JsonObject object) {
@@ -58,19 +53,19 @@ public class EntrypointDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         json.add(METHOD_FIELD, new JsonString(method));
         json.add(PATH_FIELD, new JsonString(path));
         json.add(PROCEDURE_NAME_FIELD, new JsonString(procedureName));
         json.add(TIMEOUT_MS_FIELD, new JsonNumber(timeoutMs));
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
         }
         if (description != null) {
             json.add(DESCRIPTION_FIELD, new JsonString(description));
         }
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         writeAuditFields(json);
         return json;
     }
@@ -113,23 +108,25 @@ public class EntrypointDefinition extends StoredDefinition {
         if (!(o instanceof EntrypointDefinition that)) {
             return false;
         }
-        return timeoutMs == that.timeoutMs && enabled == that.enabled && version == that.version
-                && createdAt == that.createdAt && updatedAt == that.updatedAt && Objects.equals(name, that.name)
-                && Objects.equals(method, that.method) && Objects.equals(path, that.path)
-                && Objects.equals(procedureName, that.procedureName) && Objects.equals(definer, that.definer)
-                && Objects.equals(description, that.description) && Objects.equals(updatedBy, that.updatedBy)
-                && Objects.equals(disabledReason, that.disabledReason);
+        return timeoutMs == that.timeoutMs && isEnabled() == that.isEnabled() && getVersion() == that.getVersion()
+                && getCreatedAt() == that.getCreatedAt() && getUpdatedAt() == that.getUpdatedAt()
+                && Objects.equals(getName(), that.getName()) && Objects.equals(method, that.method)
+                && Objects.equals(path, that.path) && Objects.equals(procedureName, that.procedureName)
+                && Objects.equals(definer, that.definer) && Objects.equals(description, that.description)
+                && Objects.equals(getUpdatedBy(), that.getUpdatedBy())
+                && Objects.equals(getDisabledReason(), that.getDisabledReason());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, method, path, procedureName, timeoutMs, enabled, definer, description, version,
-                createdAt, updatedAt, updatedBy, disabledReason);
+        return Objects.hash(getName(), method, path, procedureName, timeoutMs, isEnabled(), definer, description,
+                getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy(), getDisabledReason());
     }
 
     @Override
     public String toString() {
-        return "EntrypointDefinition(name=" + name + ", method=" + method + ", path=" + path + ", procedure="
-                + procedureName + ", enabled=" + enabled + ", definer=" + definer + ", version=" + version + ")";
+        return "EntrypointDefinition(name=" + getName() + ", method=" + method + ", path=" + path + ", procedure="
+                + procedureName + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion()
+                + ")";
     }
 }

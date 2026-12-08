@@ -5,10 +5,10 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 
 public class SaveRequest extends OperationRequest {
-    public String _id;
-    public JsonObject object;
-    public BaseOperator condition;
-    public boolean failOnUpdate;
+    private String _id;
+    private JsonObject object;
+    private BaseOperator condition;
+    private boolean failOnUpdate;
     private transient boolean backgroundFollowOn;
 
     public SaveRequest(String projectName, String collectionName) {

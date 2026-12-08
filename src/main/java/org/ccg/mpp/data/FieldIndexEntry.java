@@ -265,18 +265,19 @@ public class FieldIndexEntry<T> extends CollectionScopedEntry implements Compara
             return true;
         if (!(o instanceof FieldIndexEntry<?> that))
             return false;
-        return Objects.equals(projectName, that.projectName) && Objects.equals(collectionName, that.collectionName)
-                && Objects.equals(value, that.value) && Objects.equals(ids, that.ids);
+        return Objects.equals(getProjectName(), that.getProjectName())
+                && Objects.equals(getCollectionName(), that.getCollectionName()) && Objects.equals(value, that.value)
+                && Objects.equals(ids, that.ids);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectName, collectionName, value, ids);
+        return Objects.hash(getProjectName(), getCollectionName(), value, ids);
     }
 
     @Override
     public String toString() {
-        return "FieldIndexEntry(projectName=" + projectName + ", collectionName=" + collectionName + ", value=" + value
-                + ", ids=" + ids + ")";
+        return "FieldIndexEntry(projectName=" + getProjectName() + ", collectionName=" + getCollectionName()
+                + ", value=" + value + ", ids=" + ids + ")";
     }
 }

@@ -8,16 +8,16 @@ public class IndexedDbEntry extends JsonDocumentEntry {
 
     public DbEntry toDbEntry() {
         final var entry = new DbEntry();
-        entry.set_id(_id);
-        entry.setProjectName(projectName);
-        entry.setCollectionName(collectionName);
-        entry.setData(data);
+        entry.set_id(get_id());
+        entry.setProjectName(getProjectName());
+        entry.setCollectionName(getCollectionName());
+        entry.setData(getData());
         if (index != null) {
             entry.setPage(index.getPage());
             entry.rememberEncodedLength(Math.toIntExact(index.getLength()));
         }
         entry.setVersion(version);
-        entry.setPreviousByteSize(previousByteSize);
+        entry.setPreviousByteSize(getPreviousByteSize());
         return entry;
     }
 
@@ -43,19 +43,21 @@ public class IndexedDbEntry extends JsonDocumentEntry {
             return true;
         if (!(o instanceof IndexedDbEntry that))
             return false;
-        return previousByteSize == that.previousByteSize && Objects.equals(_id, that._id)
-                && Objects.equals(projectName, that.projectName) && Objects.equals(collectionName, that.collectionName)
-                && Objects.equals(data, that.data) && Objects.equals(index, that.index);
+        return getPreviousByteSize() == that.getPreviousByteSize() && Objects.equals(get_id(), that.get_id())
+                && Objects.equals(getProjectName(), that.getProjectName())
+                && Objects.equals(getCollectionName(), that.getCollectionName())
+                && Objects.equals(getData(), that.getData()) && Objects.equals(index, that.index);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(_id, projectName, collectionName, data, index, previousByteSize);
+        return Objects.hash(get_id(), getProjectName(), getCollectionName(), getData(), index, getPreviousByteSize());
     }
 
     @Override
     public String toString() {
-        return "IndexedDbEntry(id=" + _id + ", projectName=" + projectName + ", collectionName=" + collectionName
-                + ", data=" + data + ", index=" + index + ", previousByteSize=" + previousByteSize + ")";
+        return "IndexedDbEntry(id=" + get_id() + ", projectName=" + getProjectName() + ", collectionName="
+                + getCollectionName() + ", data=" + getData() + ", index=" + index + ", previousByteSize="
+                + getPreviousByteSize() + ")";
     }
 }

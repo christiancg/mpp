@@ -3,16 +3,16 @@ package org.ccg.mpp.analyze;
 import java.util.List;
 
 public class AnalyzeResult {
-    public long startTime;
-    public long endTime;
-    public long durationMillis;
-    public boolean indexUsed;
-    public List<String> indexesUsed;
-    public long documentsScanned;
-    public List<String> locksAcquired;
-    public long scriptInvocations;
-    public long scriptMillis;
-    public List<String> suggestions;
+    private long startTime;
+    private long endTime;
+    private long durationMillis;
+    private boolean indexUsed;
+    private List<String> indexesUsed;
+    private long documentsScanned;
+    private List<String> locksAcquired;
+    private long scriptInvocations;
+    private long scriptMillis;
+    private List<String> suggestions;
 
     public void recordTiming(long start, long end) {
         startTime = start;

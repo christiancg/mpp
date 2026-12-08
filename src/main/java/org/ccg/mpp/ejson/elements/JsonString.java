@@ -7,7 +7,7 @@ public class JsonString extends JsonPrimitive<String> {
     private static final byte PLAIN_ASCII = 1;
     private static final byte NEEDS_ENCODING = 2;
 
-    protected String value;
+    private String value;
     private byte asciiClass;
 
     public JsonString() {
@@ -21,6 +21,10 @@ public class JsonString extends JsonPrimitive<String> {
     @Override
     protected String get() {
         return value;
+    }
+
+    protected final void storeValue(String value) {
+        this.value = value;
     }
 
     public boolean isPlainAscii() {

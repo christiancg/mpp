@@ -39,7 +39,7 @@ public class JsonGeo extends JsonCustom<GeoPoint> {
 
     @Override
     public String canonicalSpelling() {
-        return wireValueOf(customValue);
+        return wireValueOf(getCustomValue());
     }
 
     @Override
@@ -80,25 +80,25 @@ public class JsonGeo extends JsonCustom<GeoPoint> {
     public Integer compareToCustom(JsonCustom<GeoPoint> another) {
         if (another instanceof JsonGeo otherGeo) {
             final var byHash = Long.compare(orderKey(), otherGeo.orderKey());
-            return byHash != 0 ? byHash : compareByCoordinates(otherGeo.customValue);
+            return byHash != 0 ? byHash : compareByCoordinates(otherGeo.getCustomValue());
         }
         return compare(another.getCustomValue());
     }
 
     private int compareByCoordinates(GeoPoint another) {
-        final var byLat = Double.compare(customValue.lat(), another.lat());
+        final var byLat = Double.compare(getCustomValue().lat(), another.lat());
         if (byLat != 0) {
             return byLat;
         }
-        return Double.compare(customValue.lng(), another.lng());
+        return Double.compare(getCustomValue().lng(), another.lng());
     }
 
     public GeoPoint point() {
-        return customValue;
+        return getCustomValue();
     }
 
     public boolean isFinitePoint() {
-        return Double.isFinite(customValue.lat()) && Double.isFinite(customValue.lng());
+        return Double.isFinite(getCustomValue().lat()) && Double.isFinite(getCustomValue().lng());
     }
 
     public static boolean containsNonFinitePoint(JsonBaseElement element) {
@@ -131,14 +131,14 @@ public class JsonGeo extends JsonCustom<GeoPoint> {
     public long orderKey() {
         var cached = orderKey;
         if (cached == NO_ORDER_KEY) {
-            cached = GeoUtils.geoHashBits(customValue.lat(), customValue.lng(), GEO_HASH_ORDER_PRECISION);
+            cached = GeoUtils.geoHashBits(getCustomValue().lat(), getCustomValue().lng(), GEO_HASH_ORDER_PRECISION);
             orderKey = cached;
         }
         return cached;
     }
 
     public String geoHash() {
-        return GeoUtils.geoHash(customValue.lat(), customValue.lng(), GEO_HASH_ORDER_PRECISION);
+        return GeoUtils.geoHash(getCustomValue().lat(), getCustomValue().lng(), GEO_HASH_ORDER_PRECISION);
     }
 
     @Override
@@ -160,7 +160,7 @@ public class JsonGeo extends JsonCustom<GeoPoint> {
         final var target = toGeoPoint(args.get("value"));
         final var comparator = GeoDistanceComparator.valueOf(args.get("comparator").asJsonString().getValue());
         final var threshold = args.get("distance").asJsonNumber().doubleValue();
-        final var distance = GeoUtils.haversineMeters(customValue, target);
+        final var distance = GeoUtils.haversineMeters(getCustomValue(), target);
         return switch (comparator) {
             case SMALLER_THAN -> distance < threshold;
             case SMALLER_THAN_EQUALS -> distance <= threshold;
@@ -176,7 +176,7 @@ public class JsonGeo extends JsonCustom<GeoPoint> {
         for (var vertex : polygonArray) {
             polygon.add(toGeoPoint(vertex));
         }
-        return GeoUtils.pointInPolygon(customValue, polygon);
+        return GeoUtils.pointInPolygon(getCustomValue(), polygon);
     }
 
     private static GeoPoint toGeoPoint(JsonBaseElement element) {

@@ -147,12 +147,12 @@ final class WalCheckpoints {
         final var state = stateOf(projectName, collName);
         final var delay = CheckpointBackoff.failed(state, System.currentTimeMillis());
         final var subject = WriteAheadLog.subject(projectName, collName);
-        if (state == null || state.checkpointFailures == 1) {
+        if (state == null || state.getCheckpointFailures() == 1) {
             logger.error("Could not checkpoint " + what + " of " + subject + " in the background; " + consequence,
                     failure);
             return;
         }
-        logger.warning("Still cannot checkpoint " + what + " of " + subject + " after " + state.checkpointFailures
+        logger.warning("Still cannot checkpoint " + what + " of " + subject + " after " + state.getCheckpointFailures()
                 + " attempts; next try in " + delay / 1000 + " s: " + failure.getMessage());
     }
 

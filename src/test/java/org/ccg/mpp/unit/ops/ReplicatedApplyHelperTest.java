@@ -282,7 +282,7 @@ public class ReplicatedApplyHelperTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("evicted");
         final var found = (org.ccg.mpp.ops.resp.FindByIdResponse) processor.processMessage(request);
-        assertEquals(2, found.object.get("v").asJsonNumber().getValue().intValue());
+        assertEquals(2, found.getObject().get("v").asJsonNumber().getValue().intValue());
     }
 
     private static List<JsonObject> batch(int value) {
@@ -299,7 +299,7 @@ public class ReplicatedApplyHelperTest {
         final var request = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id(id);
         final var found = (org.ccg.mpp.ops.resp.FindByIdResponse) processor.processMessage(request);
-        return found.object.get("v").asJsonNumber().getValue().intValue();
+        return found.getObject().get("v").asJsonNumber().getValue().intValue();
     }
 
     @Test

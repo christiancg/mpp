@@ -4,7 +4,7 @@ import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 
 public class ListenEndedResponse extends OperationResponse {
-    public String listenId;
+    private String listenId;
 
     public ListenEndedResponse(String listenId, String reason) {
         super(OperationType.LISTEN, ErrorCode.LISTEN_ENDED.getDefaultMessage() + ": " + reason, ErrorCode.LISTEN_ENDED);

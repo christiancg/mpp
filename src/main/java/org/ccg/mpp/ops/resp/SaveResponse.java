@@ -4,8 +4,8 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class SaveResponse extends OperationResponse {
-    public String _id;
-    public boolean inserted;
+    private String _id;
+    private final boolean inserted;
 
     public SaveResponse(String message, String _id) {
         this(message, _id, false);

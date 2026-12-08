@@ -63,7 +63,7 @@ public class CustomTypeFactoryTest {
 
         @Override
         public Integer compare(Locale another) {
-            return this.customValue.hashCode() == another.hashCode() ? 0 : -1;
+            return getCustomValue().hashCode() == another.hashCode() ? 0 : -1;
         }
 
         @Override
@@ -100,7 +100,7 @@ public class CustomTypeFactoryTest {
 
         @Override
         public Integer compare(Locale another) {
-            return this.customValue.hashCode() == another.hashCode() ? 0 : -1;
+            return getCustomValue().hashCode() == another.hashCode() ? 0 : -1;
         }
 
         @Override

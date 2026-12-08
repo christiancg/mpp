@@ -23,15 +23,10 @@ public class ProcedureDefinition extends StoredDefinition {
 
     public ProcedureDefinition(String name, String source, long version, String description, boolean enabled,
             long createdAt, long updatedAt, String updatedBy) {
-        this.name = name;
+        super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.source = source;
         this.sourceHash = JsonUtils.sha256(source);
-        this.version = version;
         this.description = description;
-        this.enabled = enabled;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.updatedBy = updatedBy;
     }
 
     public static ProcedureDefinition fromJsonObject(JsonObject object) {
@@ -45,14 +40,14 @@ public class ProcedureDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         json.add(SOURCE_FIELD, new JsonString(source));
         json.add(SOURCE_HASH_FIELD, new JsonString(sourceHash));
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         if (description != null) {
             json.add(DESCRIPTION_FIELD, new JsonString(description));
         }
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         writeAuditFields(json);
         return json;
     }
@@ -84,20 +79,22 @@ public class ProcedureDefinition extends StoredDefinition {
             return true;
         if (!(o instanceof ProcedureDefinition that))
             return false;
-        return version == that.version && enabled == that.enabled && createdAt == that.createdAt
-                && updatedAt == that.updatedAt && Objects.equals(name, that.name) && Objects.equals(source, that.source)
+        return getVersion() == that.getVersion() && isEnabled() == that.isEnabled()
+                && getCreatedAt() == that.getCreatedAt() && getUpdatedAt() == that.getUpdatedAt()
+                && Objects.equals(getName(), that.getName()) && Objects.equals(source, that.source)
                 && Objects.equals(sourceHash, that.sourceHash) && Objects.equals(description, that.description)
-                && Objects.equals(updatedBy, that.updatedBy);
+                && Objects.equals(getUpdatedBy(), that.getUpdatedBy());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, source, sourceHash, version, description, enabled, createdAt, updatedAt, updatedBy);
+        return Objects.hash(getName(), source, sourceHash, getVersion(), description, isEnabled(), getCreatedAt(),
+                getUpdatedAt(), getUpdatedBy());
     }
 
     @Override
     public String toString() {
-        return "ProcedureDefinition(name=" + name + ", version=" + version + ", enabled=" + enabled + ", sourceHash="
-                + sourceHash + ", updatedBy=" + updatedBy + ")";
+        return "ProcedureDefinition(name=" + getName() + ", version=" + getVersion() + ", enabled=" + isEnabled()
+                + ", sourceHash=" + sourceHash + ", updatedBy=" + getUpdatedBy() + ")";
     }
 }

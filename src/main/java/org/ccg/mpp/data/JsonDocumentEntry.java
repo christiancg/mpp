@@ -12,11 +12,11 @@ public abstract class JsonDocumentEntry extends CollectionScopedEntry {
     private static final VarHandle CACHED_HEAP_BYTES = heapBytesHandle();
 
     protected static final EJson eJson = IocContainer.get(EJson.class);
-    protected String _id;
-    protected JsonObject data;
-    protected volatile long previousByteSize;
-    protected int cachedByteSize = -1;
-    protected volatile long cachedHeapBytes = -1;
+    private String _id;
+    private JsonObject data;
+    private volatile long previousByteSize;
+    private int cachedByteSize = -1;
+    private volatile long cachedHeapBytes = -1;
 
     public String toFileEntry() {
         stampId();
@@ -51,6 +51,10 @@ public abstract class JsonDocumentEntry extends CollectionScopedEntry {
 
     void rememberEncodedLength(int length) {
         cachedByteSize = length;
+    }
+
+    int rememberedEncodedLength() {
+        return cachedByteSize;
     }
 
     public JsonObject getData() {

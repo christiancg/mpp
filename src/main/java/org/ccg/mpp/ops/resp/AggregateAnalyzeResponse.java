@@ -10,8 +10,8 @@ import org.ccg.mpp.ops.OperationType;
 // A dedicated subclass rather than a nullable analyzeResult on AggregateResponse: the EJson reflection
 // serializer emits every field including nulls, which would leak it onto every aggregation response.
 public class AggregateAnalyzeResponse extends OperationResponse {
-    public List<JsonObject> results;
-    public AnalyzeResult analyzeResult;
+    private List<JsonObject> results;
+    private AnalyzeResult analyzeResult;
 
     public AggregateAnalyzeResponse(String message, List<JsonObject> results, AnalyzeResult analyzeResult) {
         super(OperationType.AGGREGATE, OperationStatus.OK, message);

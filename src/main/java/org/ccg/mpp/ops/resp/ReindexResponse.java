@@ -5,7 +5,7 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class ReindexResponse extends OperationResponse {
-    public List<String> rebuiltFields;
+    private List<String> rebuiltFields;
 
     public ReindexResponse(String message, List<String> rebuiltFields) {
         super(OperationType.REINDEX, OperationStatus.OK, message);
