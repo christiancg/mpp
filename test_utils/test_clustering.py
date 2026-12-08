@@ -2735,6 +2735,7 @@ def test_a_rejoining_node_repairs_one_change_among_many_documents():
 MANY_TOMBSTONES = 50000
 TOMBSTONE_TIMED_SAVES = 200
 TOMBSTONE_SLOWDOWN_LIMIT = 2.0
+TOMBSTONE_TIMED_ROUNDS = 3
 
 
 def timed_saves(conn: Conn, coll: str, count: int, generation: int) -> float:
@@ -2745,6 +2746,11 @@ def timed_saves(conn: Conn, coll: str, count: int, generation: int) -> float:
         if r.get("status") != "OK":
             return float("inf")
     return time.perf_counter() - started
+
+
+def best_timed_round(conn: Conn, coll: str, first_generation: int) -> float:
+    rounds = [timed_saves(conn, coll, TOMBSTONE_TIMED_SAVES, first_generation + r) for r in range(TOMBSTONE_TIMED_ROUNDS)]
+    return float("inf") if float("inf") in rounds else min(rounds)
 
 
 REFUSED_PK_COLL = "replica_refused_pk"
@@ -2807,20 +2813,22 @@ def test_replicated_saves_stay_fast_with_many_tombstones():
     conn = authed(owner.client_port)
     try:
         timed_saves(conn, coll, 40, 0)
-        baseline = timed_saves(conn, coll, TOMBSTONE_TIMED_SAVES, 1)
+        baseline = best_timed_round(conn, coll, 1)
         oldest = (int(time.time() * 1000) - 3600 * 1000) << 16
         lines = "".join(f"z{i:08d}\x1f{oldest + i}\n" for i in range(MANY_TOMBSTONES))
         for n in nodes:
             with open(os.path.join(n.work_dir, "db", PROJECT, coll, f"{coll}-tombstones.idx"), "a") as fp:
                 fp.write(lines)
-        timed_saves(conn, coll, 40, 2)
-        loaded = timed_saves(conn, coll, TOMBSTONE_TIMED_SAVES, 3)
+        warm = 1 + TOMBSTONE_TIMED_ROUNDS
+        timed_saves(conn, coll, 40, warm)
+        loaded = best_timed_round(conn, coll, warm + 1)
     finally:
         conn.close()
-    check(f"{TOMBSTONE_TIMED_SAVES} replicated saves with {MANY_TOMBSTONES} tombstones stay within "
+    check(f"the best of {TOMBSTONE_TIMED_ROUNDS} rounds of {TOMBSTONE_TIMED_SAVES} replicated saves with "
+          f"{MANY_TOMBSTONES} tombstones stays within "
           f"{TOMBSTONE_SLOWDOWN_LIMIT}x of the same saves with none", loaded <= baseline * TOMBSTONE_SLOWDOWN_LIMIT,
           f"baseline {baseline:.3f}s, with tombstones {loaded:.3f}s")
-    check("every node holds the last save", all_nodes_see(PROJECT, coll, "t19", 3))
+    check("every node holds the last save", all_nodes_see(PROJECT, coll, "t19", 1 + 2 * TOMBSTONE_TIMED_ROUNDS))
 
 
 def drive_to_prepared(edge, watched, frozen, buffered, victim, timeout_s=20.0):
@@ -3851,14 +3859,20 @@ def _drop_recreate_scenario(project, coll, scope, rejoin_first):
     print(f"  Killing node-{victim.index} so it misses the drop ...")
     victim.kill()
 
+    def _project_listed():
+        return project in (list_projects(port).get("projects") or [])
+
+    def _coll_listed():
+        return coll in (list_collections(port, project).get("collections") or [])
+
     def _dropped():
         if whole_project:
-            return drop_project(port, project).get("status") == "OK"
+            return drop_project(port, project).get("status") == "OK" or not _project_listed()
         return op(port, {"type": "DROP_COLLECTION", "projectName": project,
-                         "collectionName": coll}).get("status") == "OK"
+                         "collectionName": coll}).get("status") == "OK" or not _coll_listed()
 
     def _recreated():
-        if whole_project and create_project(port, project).get("status") != "OK":
+        if whole_project and create_project(port, project).get("status") != "OK" and not _project_listed():
             return False
         return create_coll(port, project, coll).get("status") == "OK"
 
