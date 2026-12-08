@@ -3851,14 +3851,20 @@ def _drop_recreate_scenario(project, coll, scope, rejoin_first):
     print(f"  Killing node-{victim.index} so it misses the drop ...")
     victim.kill()
 
+    def _project_listed():
+        return project in (list_projects(port).get("projects") or [])
+
+    def _coll_listed():
+        return coll in (list_collections(port, project).get("collections") or [])
+
     def _dropped():
         if whole_project:
-            return drop_project(port, project).get("status") == "OK"
+            return drop_project(port, project).get("status") == "OK" or not _project_listed()
         return op(port, {"type": "DROP_COLLECTION", "projectName": project,
-                         "collectionName": coll}).get("status") == "OK"
+                         "collectionName": coll}).get("status") == "OK" or not _coll_listed()
 
     def _recreated():
-        if whole_project and create_project(port, project).get("status") != "OK":
+        if whole_project and create_project(port, project).get("status") != "OK" and not _project_listed():
             return False
         return create_coll(port, project, coll).get("status") == "OK"
 
