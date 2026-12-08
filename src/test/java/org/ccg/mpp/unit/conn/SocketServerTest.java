@@ -11,6 +11,7 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
@@ -18,6 +19,7 @@ import java.nio.file.Path;
 import java.security.cert.X509Certificate;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.SSLServerSocketFactory;
 import javax.net.ssl.SSLSocket;
@@ -32,29 +34,21 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 public class SocketServerTest {
-    private static final int BIND_ATTEMPTS = 5;
+    private static final String LOOPBACK = "127.0.0.1";
     private static final long BIND_WAIT_MS = 5_000L;
 
-    private static int freePort() throws IOException {
-        try (ServerSocket socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
-    }
-
     private static int startServing(ExecutorService executor, SSLServerSocketFactory factory) throws Exception {
-        for (var attempt = 0; attempt < BIND_ATTEMPTS; attempt++) {
-            final int port = freePort();
-            final var server = new SocketServer(port, factory);
-            final var serving = executor.submit(server::serve);
-            final var deadline = System.currentTimeMillis() + BIND_WAIT_MS;
-            while (!serving.isDone() && System.currentTimeMillis() < deadline) {
-                if (TestUtils.getPrivateField(server, "serverSocket", ServerSocket.class) != null) {
-                    return port;
-                }
-                Thread.onSpinWait();
+        final var server = new SocketServer(0, LOOPBACK, factory);
+        final var serving = executor.submit(server::serve);
+        final var deadline = System.currentTimeMillis() + BIND_WAIT_MS;
+        while (!serving.isDone() && System.currentTimeMillis() < deadline) {
+            final var bound = TestUtils.getPrivateField(server, "serverSocket", ServerSocket.class);
+            if (bound != null) {
+                return bound.getLocalPort();
             }
+            Thread.onSpinWait();
         }
-        return fail("no TLS server could bind a free port");
+        return fail("the server did not bind a loopback port");
     }
 
     private static SSLServerSocketFactory serverFactory(Path keystorePath) {
@@ -99,8 +93,7 @@ public class SocketServerTest {
         final var factory = serverFactory(tempDir.resolve("mpp.p12"));
         ExecutorService executor = Executors.newSingleThreadExecutor();
         final int port = startServing(executor, factory);
-        try (SSLSocket socket = (SSLSocket) trustAllClientContext().getSocketFactory().createSocket("localhost",
-                port)) {
+        try (SSLSocket socket = (SSLSocket) trustAllClientContext().getSocketFactory().createSocket(LOOPBACK, port)) {
             socket.startHandshake();
             assertTrue(socket.getSession().isValid());
             assertNotNull(socket.getSession().getCipherSuite());
@@ -117,7 +110,7 @@ public class SocketServerTest {
         final int port = startServing(executor, factory);
         try {
             String line;
-            try (Socket plain = new Socket("localhost", port)) {
+            try (Socket plain = new Socket(LOOPBACK, port)) {
                 final OutputStream out = plain.getOutputStream();
                 out.write("{\"type\":\"CLOSE_CONNECTION\"}\n".getBytes(StandardCharsets.UTF_8));
                 out.flush();
@@ -129,7 +122,7 @@ public class SocketServerTest {
             }
             assertTrue(line == null || !line.contains("status"),
                     "plaintext client must not receive a valid JSON response, got: " + line);
-            try (SSLSocket socket = (SSLSocket) trustAllClientContext().getSocketFactory().createSocket("localhost",
+            try (SSLSocket socket = (SSLSocket) trustAllClientContext().getSocketFactory().createSocket(LOOPBACK,
                     port)) {
                 socket.startHandshake();
                 assertTrue(socket.getSession().isValid());
@@ -138,15 +131,12 @@ public class SocketServerTest {
             executor.shutdownNow();
         }
     }
+
     @Test
-    public void test_server_starts_and_listens_on_specified_port() throws InterruptedException {
-        int port = 8080;
-        //noinspection resource
+    public void test_server_starts_and_listens_on_its_port() throws Exception {
         ExecutorService executor = Executors.newSingleThreadExecutor();
-        SocketServer server = new SocketServer(port);
-        executor.submit(server::serve);
-        Thread.sleep(100);
-        try (Socket socket = new Socket("localhost", port)) {
+        final int port = startServing(executor, null);
+        try (Socket socket = new Socket(LOOPBACK, port)) {
             assertTrue(socket.isConnected());
         } catch (IOException e) {
             fail("Server did not start or listen on the specified port");
@@ -156,16 +146,11 @@ public class SocketServerTest {
     }
 
     @Test
-    public void test_port_already_in_use_when_starting_server() {
-        int port = 8080;
-        try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
-            try (ServerSocket ignored = new ServerSocket(port)) {
-                SocketServer server = new SocketServer(port);
-                executor.submit(server::serve);
-                Thread.sleep(100);
-            } catch (IOException | InterruptedException e) {
-                fail("Unexpected exception occurred");
-            }
+    public void test_serving_on_a_port_already_in_use_returns_false() throws Exception {
+        try (ExecutorService executor = Executors.newSingleThreadExecutor();
+                ServerSocket taken = new ServerSocket(0, 1, InetAddress.getByName(LOOPBACK))) {
+            final var server = new SocketServer(taken.getLocalPort(), LOOPBACK, null);
+            assertFalse(executor.submit(server::serve).get(BIND_WAIT_MS, TimeUnit.MILLISECONDS));
         }
     }
 }
