@@ -22,7 +22,7 @@ public class PkIndexEntry extends CollectionScopedEntry implements Comparable<St
     }
 
     public PkIndexEntry detachedCopy() {
-        return new PkIndexEntry(projectName, collectionName, value, position, length, page, version);
+        return new PkIndexEntry(getProjectName(), getCollectionName(), value, position, length, page, version);
     }
 
     public PkIndexEntry(String projectName, String collectionName, String value, long position, long length, long page,
@@ -166,18 +166,18 @@ public class PkIndexEntry extends CollectionScopedEntry implements Comparable<St
         if (!(o instanceof PkIndexEntry that))
             return false;
         return position == that.position && length == that.length && page == that.page
-                && Objects.equals(projectName, that.projectName) && Objects.equals(collectionName, that.collectionName)
-                && Objects.equals(value, that.value);
+                && Objects.equals(getProjectName(), that.getProjectName())
+                && Objects.equals(getCollectionName(), that.getCollectionName()) && Objects.equals(value, that.value);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(projectName, collectionName, value, position, length, page);
+        return Objects.hash(getProjectName(), getCollectionName(), value, position, length, page);
     }
 
     @Override
     public String toString() {
-        return "PkIndexEntry(projectName=" + projectName + ", collectionName=" + collectionName + ", value=" + value
-                + ", position=" + position + ", length=" + length + ", page=" + page + ")";
+        return "PkIndexEntry(projectName=" + getProjectName() + ", collectionName=" + getCollectionName() + ", value="
+                + value + ", position=" + position + ", length=" + length + ", page=" + page + ")";
     }
 }

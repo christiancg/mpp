@@ -14,15 +14,20 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.OperationType;
 
 public abstract class PermissionsRequest extends OperationRequest {
-    protected String username;
-    protected Boolean admin;
-    protected JsonArray globalPermissions;
-    protected JsonObject projectPermissions;
-    protected JsonObject collectionPermissions;
-    protected JsonObject scriptPermissions;
+    private String username;
+    private Boolean admin;
+    private JsonArray globalPermissions;
+    private JsonObject projectPermissions;
+    private JsonObject collectionPermissions;
+    private JsonObject scriptPermissions;
 
-    protected PermissionsRequest(OperationType type, String projectName, String collectionName) {
-        super(type, projectName, collectionName);
+    protected PermissionsRequest(OperationType type) {
+        super(type, null, null);
+        this.admin = false;
+        this.globalPermissions = new JsonArray();
+        this.projectPermissions = new JsonObject();
+        this.collectionPermissions = new JsonObject();
+        this.scriptPermissions = new JsonObject();
     }
 
     public Boolean getAdmin() {

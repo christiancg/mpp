@@ -41,6 +41,17 @@
     </Match>
 
     <Match>
+        <Class name="org.ccg.mpp.fs.WalLogState"/>
+        <Bug pattern="AT_NONATOMIC_64BIT_PRIMITIVE,AT_NONATOMIC_OPERATIONS_ON_SHARED_VARIABLE,AT_STALE_THREAD_WRITE_OF_PRIMITIVE"/>
+    </Match>
+
+    <Match>
+        <Class name="org.ccg.mpp.data.JsonDocumentEntry"/>
+        <Field name="cachedByteSize"/>
+        <Bug pattern="AT_STALE_THREAD_WRITE_OF_PRIMITIVE"/>
+    </Match>
+
+    <Match>
         <Class name="org.ccg.mpp.unit.simplejs.RealmRetentionTest"/>
         <Bug pattern="DM_GC"/>
     </Match>

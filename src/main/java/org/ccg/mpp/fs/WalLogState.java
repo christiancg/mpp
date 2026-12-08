@@ -3,7 +3,9 @@ package org.ccg.mpp.fs;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -12,29 +14,169 @@ import java.util.concurrent.ConcurrentHashMap;
 final class WalLogState {
     private static final Map<String, WalLogState> states = new ConcurrentHashMap<>();
 
-    final String projectName;
-    final String collName;
-    final String path;
-    final Set<Long> touchedPages = new HashSet<>();
-    final Set<Long> openRewrites = ConcurrentHashMap.newKeySet();
-    long nextSeq = 1L;
-    volatile long knownLength;
-    long allocatedLength;
-    int recordsSinceCheckpoint;
-    boolean unapplied;
-    boolean groupBaseLogged;
-    boolean pendingLogged;
-    volatile long pendingFrameBytes;
-    WalWriteGroup group;
-    volatile long lastWriteMillis;
-    int checkpointFailures;
-    volatile long checkpointRetryAtMillis;
+    private final String projectName;
+    private final String collName;
+    private final String path;
+    private final Set<Long> touchedPages = new HashSet<>();
+    private final Set<Long> openRewrites = ConcurrentHashMap.newKeySet();
+    private long nextSeq = 1L;
+    private volatile long knownLength;
+    private long allocatedLength;
+    private int recordsSinceCheckpoint;
+    private boolean unapplied;
+    private boolean groupBaseLogged;
+    private boolean pendingLogged;
+    private volatile long pendingFrameBytes;
+    private WalWriteGroup group;
+    private volatile long lastWriteMillis;
+    private int checkpointFailures;
+    private volatile long checkpointRetryAtMillis;
     private volatile boolean seeded;
 
     private WalLogState(String projectName, String collName, String path) {
         this.projectName = projectName;
         this.collName = collName;
         this.path = path;
+    }
+
+    String getProjectName() {
+        return projectName;
+    }
+
+    String getCollName() {
+        return collName;
+    }
+
+    String getPath() {
+        return path;
+    }
+
+    long getNextSeq() {
+        return nextSeq;
+    }
+
+    long getKnownLength() {
+        return knownLength;
+    }
+
+    long getAllocatedLength() {
+        return allocatedLength;
+    }
+
+    void setAllocatedLength(long allocatedLength) {
+        this.allocatedLength = allocatedLength;
+    }
+
+    WalWriteGroup getGroup() {
+        return group;
+    }
+
+    boolean isGroupBaseLogged() {
+        return groupBaseLogged;
+    }
+
+    boolean isUnapplied() {
+        return unapplied;
+    }
+
+    void markUnapplied() {
+        unapplied = true;
+    }
+
+    void markApplied() {
+        unapplied = false;
+    }
+
+    long getLastWriteMillis() {
+        return lastWriteMillis;
+    }
+
+    Set<Long> getTouchedPages() {
+        return Collections.unmodifiableSet(touchedPages);
+    }
+
+    void appended(int length) {
+        //noinspection NonAtomicOperationOnVolatileField
+        knownLength += length;
+        lastWriteMillis = System.currentTimeMillis();
+    }
+
+    void recordedFrame() {
+        nextSeq++;
+        recordsSinceCheckpoint++;
+    }
+
+    void recordedChange(Collection<Long> pages) {
+        recordedFrame();
+        touchedPages.addAll(pages);
+    }
+
+    void recordedGroupBase() {
+        nextSeq++;
+        groupBaseLogged = true;
+        group.rebase(knownLength);
+    }
+
+    void rewriteOpened(long page) {
+        openRewrites.add(page);
+    }
+
+    void rewriteLanded(long page) {
+        openRewrites.remove(page);
+    }
+
+    void openGroup() {
+        if (group == null) {
+            group = new WalWriteGroup(knownLength);
+        }
+    }
+
+    void tookBack(int records, long lengthBefore) {
+        recordsSinceCheckpoint = Math.max(0, recordsSinceCheckpoint - records);
+        knownLength = lengthBefore;
+    }
+
+    void checkpointed(long length, boolean pendingLogged, long pendingFrameBytes) {
+        nextSeq += pendingLogged ? 2 : 1;
+        knownLength = length;
+        allocatedLength = length;
+        recordsSinceCheckpoint = 0;
+        groupBaseLogged = false;
+        this.pendingLogged = pendingLogged;
+        this.pendingFrameBytes = pendingFrameBytes;
+        touchedPages.clear();
+        if (group != null) {
+            group.restartFrom(knownLength);
+        }
+    }
+
+    boolean isDirty(CheckpointGuard guard) {
+        return recordsSinceCheckpoint > 0 || groupBaseLogged || knownLength == 0L
+                || pendingLogged && !guard.holdsIndexWork(projectName, collName)
+                || ForceFailures.hasFailed(Path.of(path));
+    }
+
+    long getCheckpointRetryAtMillis() {
+        return checkpointRetryAtMillis;
+    }
+
+    int getCheckpointFailures() {
+        return checkpointFailures;
+    }
+
+    int countCheckpointFailure() {
+        return ++checkpointFailures;
+    }
+
+    void retryCheckpointAt(long atMillis) {
+        checkpointRetryAtMillis = atMillis;
+    }
+
+    int resetCheckpointFailures() {
+        final var streak = checkpointFailures;
+        checkpointFailures = 0;
+        checkpointRetryAtMillis = 0L;
+        return streak;
     }
 
     void refuseWhileRewriting(String subject) throws RewriteOpenException {

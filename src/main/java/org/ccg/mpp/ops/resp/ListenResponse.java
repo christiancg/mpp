@@ -8,10 +8,10 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class ListenResponse extends OperationResponse implements DeliveryTracked {
-    public String listenId;
-    public List<JsonObject> results;
-    public String resultHash;
-    public boolean isUpdate;
+    private String listenId;
+    private List<JsonObject> results;
+    private String resultHash;
+    private boolean isUpdate;
 
     public ListenResponse(String listenId, List<JsonObject> results, String resultHash, boolean isUpdate) {
         super(OperationType.LISTEN, OperationStatus.OK, isUpdate ? "Query results updated" : "Listening for changes");

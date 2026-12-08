@@ -42,27 +42,27 @@ public class DbEntry extends JsonDocumentEntry {
     }
 
     public int byteSize() {
-        if (data == null) {
+        if (getData() == null) {
             return 0;
         }
-        if (cachedByteSize < 0) {
+        if (rememberedEncodedLength() < 0) {
             encodeLine();
         }
-        return cachedByteSize;
+        return rememberedEncodedLength();
     }
 
     public byte[] encodeLine() {
         stampId();
-        final var line = eJson.toJsonLine(data, encodeSizeHint(), Globals.NEWLINE);
-        cachedByteSize = line.length;
+        final var line = eJson.toJsonLine(getData(), encodeSizeHint(), Globals.NEWLINE);
+        rememberEncodedLength(line.length);
         return line;
     }
 
     private int encodeSizeHint() {
-        if (cachedByteSize > 0) {
-            return cachedByteSize;
+        if (rememberedEncodedLength() > 0) {
+            return rememberedEncodedLength();
         }
-        final var estimate = JsonSizeEstimator.estimate(data);
+        final var estimate = JsonSizeEstimator.estimate(getData());
         if (estimate <= ESTIMATED_PRESIZE_ABOVE) {
             return ENCODE_SIZE_HINT;
         }
@@ -91,19 +91,21 @@ public class DbEntry extends JsonDocumentEntry {
             return true;
         if (!(o instanceof DbEntry that))
             return false;
-        return page == that.page && previousByteSize == that.previousByteSize && Objects.equals(_id, that._id)
-                && Objects.equals(projectName, that.projectName) && Objects.equals(collectionName, that.collectionName)
-                && Objects.equals(data, that.data);
+        return page == that.page && getPreviousByteSize() == that.getPreviousByteSize()
+                && Objects.equals(get_id(), that.get_id()) && Objects.equals(getProjectName(), that.getProjectName())
+                && Objects.equals(getCollectionName(), that.getCollectionName())
+                && Objects.equals(getData(), that.getData());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(_id, projectName, collectionName, data, page, previousByteSize);
+        return Objects.hash(get_id(), getProjectName(), getCollectionName(), getData(), page, getPreviousByteSize());
     }
 
     @Override
     public String toString() {
-        return "DbEntry(id=" + _id + ", projectName=" + projectName + ", collectionName=" + collectionName + ", data="
-                + data + ", page=" + page + ", previousByteSize=" + previousByteSize + ")";
+        return "DbEntry(id=" + get_id() + ", projectName=" + getProjectName() + ", collectionName="
+                + getCollectionName() + ", data=" + getData() + ", page=" + page + ", previousByteSize="
+                + getPreviousByteSize() + ")";
     }
 }

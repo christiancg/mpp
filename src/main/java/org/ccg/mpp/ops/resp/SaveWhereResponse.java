@@ -4,7 +4,7 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class SaveWhereResponse extends OperationResponse {
-    public long updatedCount;
+    private final long updatedCount;
 
     public SaveWhereResponse(long updatedCount) {
         super(OperationType.SAVE, OperationStatus.OK, "Updated " + updatedCount + " document(s)");

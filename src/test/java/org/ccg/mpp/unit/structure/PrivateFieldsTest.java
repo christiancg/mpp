@@ -2,19 +2,12 @@ package org.ccg.mpp.unit.structure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.fail;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.TreeSet;
 import org.junit.jupiter.api.Test;
 
 public class PrivateFieldsTest {
-    private static final Path BASELINE = Path.of("config/field-visibility-baseline.txt");
-
     static TreeSet<String> nonPrivateFields(List<JavaSources.JavaSourceFile> files) {
         final var fields = new TreeSet<String>();
         for (final var file : files) {
@@ -26,21 +19,11 @@ public class PrivateFieldsTest {
     }
 
     @Test
-    public void test_no_new_instance_field_is_visible_outside_its_class_and_the_baseline_is_exact() throws Exception {
-        final var current = nonPrivateFields(JavaSources.under(JavaSources.MAIN));
-        if (!Files.exists(BASELINE)) {
-            fail(BASELINE + " is missing; create it with exactly these lines:\n" + String.join("\n", current));
-        }
-        final var baseline = new TreeSet<String>();
-        Files.readAllLines(BASELINE, StandardCharsets.UTF_8).stream().map(String::strip).filter(line -> !line.isEmpty())
-                .forEach(baseline::add);
-        final var problems = new ArrayList<String>();
-        current.stream().filter(field -> !baseline.contains(field))
-                .forEach(field -> problems.add("make it private and add a getter/setter: " + field));
-        baseline.stream().filter(field -> !current.contains(field))
-                .forEach(field -> problems.add("no longer exists, remove it from the baseline: " + field));
-        assertTrue(problems.isEmpty(), "Instance fields are private (see code-conventions.md); " + BASELINE
-                + " only goes down:\n" + String.join("\n", problems));
+    public void test_every_instance_field_is_private() {
+        final var visible = nonPrivateFields(JavaSources.under(JavaSources.MAIN));
+        assertTrue(visible.isEmpty(),
+                "Instance fields are private (see code-conventions.md); add a getter/setter or a method that names"
+                        + " the change:\n" + String.join("\n", visible));
     }
 
     @Test

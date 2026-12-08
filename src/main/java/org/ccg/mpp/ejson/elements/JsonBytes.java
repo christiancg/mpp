@@ -4,6 +4,7 @@ import java.util.Base64;
 
 public final class JsonBytes extends JsonString {
     private final byte[] bytes;
+    private String encoded;
 
     public JsonBytes(byte[] bytes) {
         super(null);
@@ -12,10 +13,10 @@ public final class JsonBytes extends JsonString {
 
     @Override
     protected String get() {
-        if (value == null) {
-            value = Base64.getEncoder().encodeToString(bytes);
+        if (encoded == null) {
+            encoded = Base64.getEncoder().encodeToString(bytes);
         }
-        return value;
+        return encoded;
     }
 
     public byte[] bytes() {

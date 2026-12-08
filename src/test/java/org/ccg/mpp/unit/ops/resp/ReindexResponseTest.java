@@ -35,7 +35,7 @@ public class ReindexResponseTest {
         List<String> fields = List.of("email", "status");
         ReindexResponse response = new ReindexResponse("ok", fields);
         assertEquals(fields, response.getRebuiltFields());
-        assertEquals(fields, response.rebuiltFields);
+        assertEquals(fields, response.getRebuiltFields());
     }
 
     @Test

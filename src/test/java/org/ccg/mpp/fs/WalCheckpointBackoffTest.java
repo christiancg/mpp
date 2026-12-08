@@ -65,11 +65,11 @@ public class WalCheckpointBackoffTest {
         failPkForces();
 
         assertEquals(0, checkpoints().idle(0L, 16, FREE));
-        assertEquals(1, state().checkpointFailures);
+        assertEquals(1, state().getCheckpointFailures());
         assertEquals(0, checkpoints().idle(0L, 16, FREE));
 
-        assertEquals(1, state().checkpointFailures, "the second pass waited out the backoff");
-        assertTrue(state().checkpointRetryAtMillis > System.currentTimeMillis());
+        assertEquals(1, state().getCheckpointFailures(), "the second pass waited out the backoff");
+        assertTrue(state().getCheckpointRetryAtMillis() > System.currentTimeMillis());
     }
 
     @Test
@@ -85,7 +85,7 @@ public class WalCheckpointBackoffTest {
         assertEquals(2 * Globals.WAL_CHECKPOINT_RETRY_BASE_MS, delays[1]);
         assertEquals(4 * Globals.WAL_CHECKPOINT_RETRY_BASE_MS, delays[2]);
         assertEquals(Globals.WAL_CHECKPOINT_RETRY_MAX_MS, delays[7]);
-        assertEquals(now + Globals.WAL_CHECKPOINT_RETRY_MAX_MS, state.checkpointRetryAtMillis);
+        assertEquals(now + Globals.WAL_CHECKPOINT_RETRY_MAX_MS, state.getCheckpointRetryAtMillis());
     }
 
     @Test
@@ -94,12 +94,12 @@ public class WalCheckpointBackoffTest {
         failPkForces();
         checkpoints().idle(0L, 16, FREE);
         recorder.failingFor(null);
-        state().checkpointRetryAtMillis = 0L;
+        state().retryCheckpointAt(0L);
 
         assertEquals(1, checkpoints().idle(0L, 16, FREE));
 
-        assertEquals(0, state().checkpointFailures);
-        assertEquals(0L, state().checkpointRetryAtMillis);
+        assertEquals(0, state().getCheckpointFailures());
+        assertEquals(0L, state().getCheckpointRetryAtMillis());
     }
 
     @Test
@@ -111,7 +111,7 @@ public class WalCheckpointBackoffTest {
 
         assertEquals(0, checkpoints().requested(FREE));
 
-        assertEquals(1, state().checkpointFailures, "the request did not try while the log backs off");
+        assertEquals(1, state().getCheckpointFailures(), "the request did not try while the log backs off");
         assertTrue(log.statusesUnder(tmp.getAbsolutePath()).stream().anyMatch(WriteAheadLog.WalLogStatus::dirty));
     }
 

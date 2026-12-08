@@ -3,7 +3,6 @@ package org.ccg.mpp.fs;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -54,28 +53,26 @@ final class WriteAheadLog {
             throws IOException {
         final var log = logOf(projectName, collName);
         var state = stateOf(log);
-        if (state.group != null && state.group.failed()) {
+        if (state.getGroup() != null && state.getGroup().failed()) {
             throw new IOException("An earlier write grouped with this one on " + subject(projectName, collName)
                     + " could not be made durable, so the group is refused");
         }
-        if (state.knownLength == 0L || ForceFailures.hasFailed(log.file().toPath())) {
+        if (state.getKnownLength() == 0L || ForceFailures.hasFailed(log.file().toPath())) {
             checkpoint(projectName, collName);
             state = stateOf(log);
         }
-        if (state.group != null && state.group.idle()) {
-            state.group.restartFrom(state.knownLength);
+        if (state.getGroup() != null && state.getGroup().idle()) {
+            state.getGroup().restartFrom(state.getKnownLength());
         }
-        if (state.group != null && !state.groupBaseLogged) {
+        if (state.getGroup() != null && !state.isGroupBaseLogged()) {
             logGroupBase(projectName, collName, log.file(), state);
         }
-        final var seq = state.nextSeq;
+        final var seq = state.getNextSeq();
         record.frame(seq);
-        write(log.file(), state, record.bytes(), record.size(), state.group == null);
-        state.nextSeq++;
-        state.recordsSinceCheckpoint++;
-        state.touchedPages.addAll(pages);
-        if (state.group != null) {
-            state.group.recorded();
+        write(log.file(), state, record.bytes(), record.size(), state.getGroup() == null);
+        state.recordedChange(pages);
+        if (state.getGroup() != null) {
+            state.getGroup().recorded();
         }
         faultInjector.at(FaultPoint.WAL_APPENDED, projectName, collName);
         return seq;
@@ -84,29 +81,23 @@ final class WriteAheadLog {
     void abort(String projectName, String collName, long seq) throws IOException {
         final var log = logOf(projectName, collName);
         final var state = stateOf(log);
-        final var frame = WalCodec.encodeAbort(state.nextSeq, seq);
-        write(log.file(), state, frame, frame.length, state.group == null);
-        state.nextSeq++;
-        state.recordsSinceCheckpoint++;
+        final var frame = WalCodec.encodeAbort(state.getNextSeq(), seq);
+        write(log.file(), state, frame, frame.length, state.getGroup() == null);
+        state.recordedFrame();
     }
 
     private void logGroupBase(String projectName, String collName, File log, WalLogState state) throws IOException {
         final var pkIndex = paths.pkIndexFile(projectName, collName);
-        final var frame = WalCodec.encodeGroupBase(state.nextSeq, pkIndex.exists() ? pkIndex.length() : 0L);
+        final var frame = WalCodec.encodeGroupBase(state.getNextSeq(), pkIndex.exists() ? pkIndex.length() : 0L);
         write(log, state, frame, frame.length, true);
-        state.nextSeq++;
-        state.groupBaseLogged = true;
-        state.group.rebase(state.knownLength);
+        state.recordedGroupBase();
     }
 
     void openGroup(String projectName, String collName) throws IOException {
         final var log = logOf(projectName, collName);
         final var lock = FileLocks.lockWrite(log.file());
         try {
-            final var state = stateOf(log);
-            if (state.group == null) {
-                state.group = new WalWriteGroup(state.knownLength);
-            }
+            stateOf(log).openGroup();
         } finally {
             lock.unlock();
         }
@@ -118,7 +109,7 @@ final class WriteAheadLog {
         final var walLock = FileLocks.lockWrite(log.file());
         try {
             final var state = stateOf(log);
-            if (state.group == null) {
+            if (state.getGroup() == null) {
                 return true;
             }
             try {
@@ -136,7 +127,7 @@ final class WriteAheadLog {
         final var log = logOf(projectName, collName);
         final var walLock = FileLocks.lockWrite(log.file());
         try {
-            final var group = stateOf(log).group;
+            final var group = stateOf(log).getGroup();
             if (group == null || group.forced() || !group.failed() && group.idle()) {
                 return true;
             }
@@ -148,11 +139,11 @@ final class WriteAheadLog {
 
     WalWriteGroup openGroupOf(String projectName, String collName) {
         final var state = WalLogState.known(logOf(projectName, collName).key());
-        return state == null ? null : state.group;
+        return state == null ? null : state.getGroup();
     }
 
     private boolean settle(String projectName, String collName, File log, WalLogState state) {
-        final var group = state.group;
+        final var group = state.getGroup();
         if (group.failed()) {
             takeBack(projectName, collName, log, state);
             return false;
@@ -165,9 +156,9 @@ final class WriteAheadLog {
             return false;
         }
         if (!group.applyBlanks()) {
-            state.unapplied = true;
+            state.markUnapplied();
         }
-        group.restartFrom(state.knownLength);
+        group.restartFrom(state.getKnownLength());
         return true;
     }
 
@@ -187,29 +178,29 @@ final class WriteAheadLog {
     }
 
     private void takeBack(String projectName, String collName, File log, WalLogState state) {
-        final var group = state.group;
-        if (group.takeBack(log, state.knownLength, paths.pkIndexFile(projectName, collName))) {
-            state.recordsSinceCheckpoint = Math.max(0, state.recordsSinceCheckpoint - group.records());
-            state.knownLength = group.logLengthBefore();
+        final var group = state.getGroup();
+        if (group.takeBack(log, state.getKnownLength(), paths.pkIndexFile(projectName, collName))) {
+            state.tookBack(group.records(), group.logLengthBefore());
         } else {
-            state.unapplied = true;
+            state.markUnapplied();
             logger.error("Could not take back a failed group of writes to " + subject(projectName, collName)
                     + "; they are" + " applied before the next write to the collection, or at the next startup");
         }
-        group.restartFrom(state.knownLength);
+        group.restartFrom(state.getKnownLength());
     }
 
     private static void write(File log, WalLogState state, byte[] frame, int length, boolean force) throws IOException {
-        final var at = state.knownLength;
+        final var at = state.getKnownLength();
         var written = false;
         try {
-            if (state.group == null) {
+            if (state.getGroup() == null) {
                 try (var channel = WalWriteGroup.openWritable(log)) {
-                    state.allocatedLength = WalWriteGroup.writeFrame(channel, log, at, state.allocatedLength, frame,
-                            length, force);
+                    state.setAllocatedLength(WalWriteGroup.writeFrame(channel, log, at, state.getAllocatedLength(),
+                            frame, length, force));
                 }
             } else {
-                state.allocatedLength = state.group.write(log, at, state.allocatedLength, frame, length, force);
+                state.setAllocatedLength(
+                        state.getGroup().write(log, at, state.getAllocatedLength(), frame, length, force));
             }
             written = true;
         } finally {
@@ -219,25 +210,23 @@ final class WriteAheadLog {
                                 + "; the next startup cuts it")) {
                     state.reseedOnNextUse();
                 }
-                state.allocatedLength = Math.max(at, log.length());
+                state.setAllocatedLength(Math.max(at, log.length()));
             }
         }
-        //noinspection NonAtomicOperationOnVolatileField
-        state.knownLength += length;
-        state.lastWriteMillis = System.currentTimeMillis();
+        state.appended(length);
     }
 
     void markUnapplied(String projectName, String collName) {
         final var state = WalLogState.known(logOf(projectName, collName).key());
         if (state != null) {
-            state.unapplied = true;
+            state.markUnapplied();
         }
     }
 
     boolean requireApplied(String projectName, String collName) throws IOException {
         final var log = logOf(projectName, collName);
         final var known = WalLogState.known(log.key());
-        if (known == null || !known.unapplied) {
+        if (known == null || !known.isUnapplied()) {
             DeferredApplies.clear(projectName, collName);
             return false;
         }
@@ -245,20 +234,20 @@ final class WriteAheadLog {
         final var walLock = FileLocks.lockWrite(log.file());
         try {
             final var state = stateOf(log);
-            if (state.unapplied && !log.file().exists()) {
-                state.unapplied = false;
+            if (state.isUnapplied() && !log.file().exists()) {
+                state.markApplied();
                 DeferredApplies.clear(projectName, collName);
                 logger.warning("The write-ahead log of " + subject(projectName, collName) + " is gone, so the writes it"
                         + " held can no longer be applied");
-            } else if (state.unapplied) {
-                if (state.group != null && !settle(projectName, collName, log.file(), state)) {
+            } else if (state.isUnapplied()) {
+                if (state.getGroup() != null && !settle(projectName, collName, log.file(), state)) {
                     throw new IOException("Could not make the open write group of " + subject(projectName, collName)
                             + " durable before applying its logged writes");
                 }
                 WalWriteGroup.forceUnheld(log.file());
                 DeferredApplies.replay(paths, projectName, collName,
                         WalCodec.decodeAll(Files.readAllBytes(log.file().toPath())));
-                state.unapplied = false;
+                state.markApplied();
                 DeferredApplies.clear(projectName, collName);
                 logger.warning("Applied the logged writes of " + subject(projectName, collName)
                         + " that an earlier write" + " could not");
@@ -278,10 +267,10 @@ final class WriteAheadLog {
         try {
             requireApplied(projectName, collName);
             final var state = stateOf(log);
-            if (state.knownLength == 0L || ForceFailures.hasFailed(log.file().toPath())) {
+            if (state.getKnownLength() == 0L || ForceFailures.hasFailed(log.file().toPath())) {
                 checkpoint(projectName, collName);
             }
-            if (state.group != null) {
+            if (state.getGroup() != null) {
                 if (!settle(projectName, collName, log.file(), state)) {
                     throw new IOException("Could not force the open write group of " + subject(projectName, collName)
                             + " before rewriting one of its pages; its writes were taken back");
@@ -307,7 +296,7 @@ final class WriteAheadLog {
     void rewriteLanded(String projectName, String collName, long page) {
         final var state = WalLogState.known(logOf(projectName, collName).key());
         if (state != null) {
-            state.openRewrites.remove(page);
+            state.rewriteLanded(page);
         }
     }
 
@@ -323,13 +312,12 @@ final class WriteAheadLog {
         final var walLock = FileLocks.lockWrite(log.file());
         try {
             final var state = stateOf(log);
-            final var seq = state.nextSeq;
+            final var seq = state.getNextSeq();
             final var bytes = frame.apply(seq);
             write(log.file(), state, bytes, bytes.length, force);
-            state.nextSeq++;
-            state.recordsSinceCheckpoint++;
+            state.recordedFrame();
             if (openedRewrite != null) {
-                state.openRewrites.add(openedRewrite);
+                state.rewriteOpened(openedRewrite);
             }
             return seq;
         } finally {
@@ -382,8 +370,8 @@ final class WriteAheadLog {
             requireApplied(projectName, collName);
             final var state = stateOf(log);
             state.refuseWhileRewriting(subject(projectName, collName));
-            if (state.group != null) {
-                final var carriedWrites = !state.group.idle();
+            if (state.getGroup() != null) {
+                final var carriedWrites = !state.getGroup().idle();
                 if (!settle(projectName, collName, log.file(), state)) {
                     throw new IOException("Could not force the open write group of " + subject(projectName, collName)
                             + " before a checkpoint; its writes were taken back");
@@ -393,12 +381,12 @@ final class WriteAheadLog {
                 }
             }
             FailedForceRebuild.rebuildFailed(paths, projectName, collName, log.file());
-            if (!isDirty(state)) {
+            if (!state.isDirty(guard)) {
                 return;
             }
             final var pending = List.copyOf(guard.pendingIds(projectName, collName));
             final var group = new ForceGroup();
-            for (final var page : state.touchedPages) {
+            for (final var page : state.getTouchedPages()) {
                 final var file = paths.collectionPage(projectName, collName, page);
                 if (file.exists()) {
                     group.add(file.toPath());
@@ -410,22 +398,12 @@ final class WriteAheadLog {
             FieldIndexLog.forceUnforced(paths.collectionFolder(projectName, collName), group);
             group.force();
             faultInjector.at(FaultPoint.WAL_CHECKPOINT_FORCED, projectName, collName);
-            final var checkpointFrame = WalCodec.encode(
-                    new WalCheckpoint(state.nextSeq, projectName, collName, pkIndex.exists() ? pkIndex.length() : 0L,
-                            DocumentPageStore.pageFileLengths(paths, projectName, collName)));
-            final var bytes = WalCodec.withPending(checkpointFrame, state.nextSeq + 1, pending);
+            final var checkpointFrame = WalCodec.encode(new WalCheckpoint(state.getNextSeq(), projectName, collName,
+                    pkIndex.exists() ? pkIndex.length() : 0L,
+                    DocumentPageStore.pageFileLengths(paths, projectName, collName)));
+            final var bytes = WalCodec.withPending(checkpointFrame, state.getNextSeq() + 1, pending);
             FileLocks.rewriteFileAtomically(log.file().toPath(), bytes);
-            state.nextSeq += pending.isEmpty() ? 1 : 2;
-            state.knownLength = bytes.length;
-            state.allocatedLength = bytes.length;
-            state.recordsSinceCheckpoint = 0;
-            state.groupBaseLogged = false;
-            state.pendingLogged = !pending.isEmpty();
-            state.pendingFrameBytes = bytes.length - checkpointFrame.length;
-            state.touchedPages.clear();
-            if (state.group != null) {
-                state.group.restartFrom(state.knownLength);
-            }
+            state.checkpointed(bytes.length, !pending.isEmpty(), bytes.length - checkpointFrame.length);
         } finally {
             walLock.unlock();
             pkLock.unlock();
@@ -438,18 +416,12 @@ final class WriteAheadLog {
     List<WalLogStatus> statusesUnder(String root) {
         final var statuses = new ArrayList<WalLogStatus>();
         for (final var state : WalLogState.all()) {
-            if (state.path.startsWith(root)) {
-                statuses.add(new WalLogStatus(state.projectName, state.collName, isDirty(state), state.group != null,
-                        state.lastWriteMillis));
+            if (state.getPath().startsWith(root)) {
+                statuses.add(new WalLogStatus(state.getProjectName(), state.getCollName(), state.isDirty(guard),
+                        state.getGroup() != null, state.getLastWriteMillis()));
             }
         }
         return statuses;
-    }
-
-    private static boolean isDirty(WalLogState state) {
-        return state.recordsSinceCheckpoint > 0 || state.groupBaseLogged || state.knownLength == 0L
-                || state.pendingLogged && !guard.holdsIndexWork(state.projectName, state.collName)
-                || ForceFailures.hasFailed(Path.of(state.path));
     }
 
     static boolean holdsIndexWork(String projectName, String collName) {
@@ -457,12 +429,12 @@ final class WriteAheadLog {
     }
 
     boolean checkpointIfIdle(String projectName, String collName, long idleMillis) throws IOException {
-        return checkpointWhen(projectName, collName, state -> state.group == null && isDirty(state)
-                && System.currentTimeMillis() - state.lastWriteMillis >= idleMillis);
+        return checkpointWhen(projectName, collName, state -> state.getGroup() == null && state.isDirty(guard)
+                && System.currentTimeMillis() - state.getLastWriteMillis() >= idleMillis);
     }
 
     boolean checkpointRequested(String projectName, String collName) throws IOException {
-        return checkpointWhen(projectName, collName, state -> state.group == null && !state.unapplied
+        return checkpointWhen(projectName, collName, state -> state.getGroup() == null && !state.isUnapplied()
                 && state.lengthBeyondPending() > configuration.getWalCheckpointBytes());
     }
 

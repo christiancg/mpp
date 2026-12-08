@@ -32,19 +32,14 @@ public class ScheduleDefinition extends StoredDefinition {
     public ScheduleDefinition(String name, String procedureName, String cron, long intervalMs, JsonObject args,
             long timeoutMs, boolean enabled, String definer, String description, long version, long createdAt,
             long updatedAt, String updatedBy) {
-        this.name = name;
+        super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.procedureName = procedureName;
         this.cron = cron;
         this.intervalMs = intervalMs;
         this.args = args == null ? new JsonObject() : args;
         this.timeoutMs = timeoutMs;
-        this.enabled = enabled;
         this.definer = definer;
         this.description = description;
-        this.version = version;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.updatedBy = updatedBy;
     }
 
     public static ScheduleDefinition fromJsonObject(JsonObject object) {
@@ -64,7 +59,7 @@ public class ScheduleDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         json.add(PROCEDURE_NAME_FIELD, new JsonString(procedureName));
         if (cron != null) {
             json.add(CRON_FIELD, new JsonString(cron));
@@ -72,14 +67,14 @@ public class ScheduleDefinition extends StoredDefinition {
         json.add(INTERVAL_MS_FIELD, new JsonNumber(intervalMs));
         json.add(ARGS_FIELD, args == null ? new JsonObject() : args);
         json.add(TIMEOUT_MS_FIELD, new JsonNumber(timeoutMs));
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
         }
         if (description != null) {
             json.add(DESCRIPTION_FIELD, new JsonString(description));
         }
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         writeAuditFields(json);
         return json;
     }
@@ -130,23 +125,24 @@ public class ScheduleDefinition extends StoredDefinition {
             return true;
         if (!(o instanceof ScheduleDefinition that))
             return false;
-        return intervalMs == that.intervalMs && timeoutMs == that.timeoutMs && enabled == that.enabled
-                && version == that.version && createdAt == that.createdAt && updatedAt == that.updatedAt
-                && Objects.equals(name, that.name) && Objects.equals(procedureName, that.procedureName)
-                && Objects.equals(cron, that.cron) && Objects.equals(getArgs(), that.getArgs())
-                && Objects.equals(definer, that.definer) && Objects.equals(description, that.description)
-                && Objects.equals(updatedBy, that.updatedBy);
+        return intervalMs == that.intervalMs && timeoutMs == that.timeoutMs && isEnabled() == that.isEnabled()
+                && getVersion() == that.getVersion() && getCreatedAt() == that.getCreatedAt()
+                && getUpdatedAt() == that.getUpdatedAt() && Objects.equals(getName(), that.getName())
+                && Objects.equals(procedureName, that.procedureName) && Objects.equals(cron, that.cron)
+                && Objects.equals(getArgs(), that.getArgs()) && Objects.equals(definer, that.definer)
+                && Objects.equals(description, that.description) && Objects.equals(getUpdatedBy(), that.getUpdatedBy());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, procedureName, cron, intervalMs, getArgs(), timeoutMs, enabled, definer, description,
-                version, createdAt, updatedAt, updatedBy);
+        return Objects.hash(getName(), procedureName, cron, intervalMs, getArgs(), timeoutMs, isEnabled(), definer,
+                description, getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy());
     }
 
     @Override
     public String toString() {
-        return "ScheduleDefinition(name=" + name + ", procedure=" + procedureName + ", cron=" + cron + ", intervalMs="
-                + intervalMs + ", enabled=" + enabled + ", definer=" + definer + ", version=" + version + ")";
+        return "ScheduleDefinition(name=" + getName() + ", procedure=" + procedureName + ", cron=" + cron
+                + ", intervalMs=" + intervalMs + ", enabled=" + isEnabled() + ", definer=" + definer + ", version="
+                + getVersion() + ")";
     }
 }

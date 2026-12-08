@@ -10,18 +10,18 @@ import org.ccg.mpp.ejson.exceptions.WrongFormatCustomTypeException;
 public abstract class JsonCustom<T> extends JsonString {
     private static final Pattern CUSTOM_JSON = Pattern.compile(Globals.CUSTOM_JSON_REGEX);
 
-    protected T customValue;
+    private T customValue;
 
     public JsonCustom(T customValue) {
         this.customValue = customValue;
-        this.value = "#" + getCustomTypeName() + "(" + customValue + ")";
+        storeValue("#" + getCustomTypeName() + "(" + customValue + ")");
     }
 
     public JsonCustom(String strValue) {
         if (!matchesCustomFormat(strValue)) {
             throw new WrongFormatCustomTypeException(getClass().getName());
         }
-        this.value = strValue;
+        storeValue(strValue);
         this.customValue = parse();
     }
 
@@ -38,6 +38,7 @@ public abstract class JsonCustom<T> extends JsonString {
     }
 
     public String stringDataValue() {
+        final var value = get();
         return value.substring(value.indexOf('(') + 1, value.length() - 1);
     }
 

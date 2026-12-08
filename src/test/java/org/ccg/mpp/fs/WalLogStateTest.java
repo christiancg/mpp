@@ -34,21 +34,21 @@ public class WalLogStateTest {
     @Test
     public void test_a_seeded_state_is_answered_without_reading_the_log() throws IOException {
         final var seeded = state();
-        final var known = seeded.knownLength;
+        final var known = seeded.getKnownLength();
         Files.write(log.toPath(), new byte[]{'W', 'R', 0}, StandardOpenOption.APPEND);
 
         assertSame(seeded, state());
-        assertEquals(known, state().knownLength, "the log is not statted again");
+        assertEquals(known, state().getKnownLength(), "the log is not statted again");
     }
 
     @Test
     public void test_a_state_marked_for_reseeding_reads_the_log_again() throws IOException {
-        final var known = state().knownLength;
+        final var known = state().getKnownLength();
         Files.write(log.toPath(), new byte[]{'W', 'R', 0}, StandardOpenOption.APPEND);
 
         state().reseedOnNextUse();
 
-        assertEquals(known, state().knownLength);
+        assertEquals(known, state().getKnownLength());
         final var bytes = Files.readAllBytes(log.toPath());
         assertEquals(bytes.length, WalWriteGroup.writtenEnd(bytes, known) == known ? bytes.length : -1,
                 "the reseed erases the torn end it finds");

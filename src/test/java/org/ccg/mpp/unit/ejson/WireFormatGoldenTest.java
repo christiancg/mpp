@@ -31,6 +31,7 @@ public class WireFormatGoldenTest {
             Map.entry("org.ccg.mpp.ops.resp.ResolveTriggerRunResponse", FINAL_PRIMITIVE),
             Map.entry("org.ccg.mpp.ops.resp.TestTriggerResponse", FINAL_PRIMITIVE),
             Map.entry("org.ccg.mpp.ops.resp.ReadSnapshotResponse", FINAL_PRIMITIVE),
+            Map.entry("org.ccg.mpp.ops.resp.SaveResponse", FINAL_PRIMITIVE),
             Map.entry("org.ccg.mpp.ops.resp.CloseConnectionResponse", NO_ARG_CONSTRUCTOR),
             Map.entry("org.ccg.mpp.ops.resp.StopListenResponse", NO_ARG_CONSTRUCTOR),
             Map.entry("org.ccg.mpp.ops.resp.SaveMiddlewareResponse", FINAL_PRIMITIVE),

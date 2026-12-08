@@ -52,18 +52,13 @@ public class TriggerDefinition extends StoredDefinition {
     public TriggerDefinition(String name, Set<EventType> events, String procedureName, String mode, String timing,
             boolean allowCascade, boolean enabled, String definer, long version, long createdAt, long updatedAt,
             String updatedBy) {
-        this.name = name;
+        super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.events = events == null ? new LinkedHashSet<>() : events;
         this.procedureName = procedureName;
         this.mode = mode == null ? MODE_DOCUMENT : mode;
         this.timing = timing == null ? TIMING_AFTER : timing;
         this.allowCascade = allowCascade;
-        this.enabled = enabled;
         this.definer = definer;
-        this.version = version;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.updatedBy = updatedBy;
     }
 
     public static TriggerDefinition fromJsonObject(JsonObject object) {
@@ -87,7 +82,7 @@ public class TriggerDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         final var eventsArray = new JsonArray();
         events.forEach(event -> eventsArray.add(new JsonString(event.name())));
         json.add(EVENTS_FIELD, eventsArray);
@@ -95,11 +90,11 @@ public class TriggerDefinition extends StoredDefinition {
         json.add(MODE_FIELD, new JsonString(mode));
         json.add(TIMING_FIELD, new JsonString(timing));
         json.add(ALLOW_CASCADE_FIELD, JsonBoolean.of(allowCascade));
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
         }
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         writeAuditFields(json);
         return json;
     }
@@ -166,23 +161,24 @@ public class TriggerDefinition extends StoredDefinition {
             return true;
         if (!(o instanceof TriggerDefinition that))
             return false;
-        return allowCascade == that.allowCascade && enabled == that.enabled && version == that.version
-                && createdAt == that.createdAt && updatedAt == that.updatedAt && Objects.equals(name, that.name)
-                && Objects.equals(events, that.events) && Objects.equals(procedureName, that.procedureName)
-                && Objects.equals(mode, that.mode) && Objects.equals(timing, that.timing)
-                && Objects.equals(definer, that.definer) && Objects.equals(updatedBy, that.updatedBy);
+        return allowCascade == that.allowCascade && isEnabled() == that.isEnabled() && getVersion() == that.getVersion()
+                && getCreatedAt() == that.getCreatedAt() && getUpdatedAt() == that.getUpdatedAt()
+                && Objects.equals(getName(), that.getName()) && Objects.equals(events, that.events)
+                && Objects.equals(procedureName, that.procedureName) && Objects.equals(mode, that.mode)
+                && Objects.equals(timing, that.timing) && Objects.equals(definer, that.definer)
+                && Objects.equals(getUpdatedBy(), that.getUpdatedBy());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, events, procedureName, mode, timing, allowCascade, enabled, definer, version,
-                createdAt, updatedAt, updatedBy);
+        return Objects.hash(getName(), events, procedureName, mode, timing, allowCascade, isEnabled(), definer,
+                getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy());
     }
 
     @Override
     public String toString() {
-        return "TriggerDefinition(name=" + name + ", events=" + events + ", procedureName=" + procedureName + ", mode="
-                + mode + ", timing=" + timing + ", allowCascade=" + allowCascade + ", enabled=" + enabled + ", definer="
-                + definer + ", version=" + version + ")";
+        return "TriggerDefinition(name=" + getName() + ", events=" + events + ", procedureName=" + procedureName
+                + ", mode=" + mode + ", timing=" + timing + ", allowCascade=" + allowCascade + ", enabled="
+                + isEnabled() + ", definer=" + definer + ", version=" + getVersion() + ")";
     }
 }

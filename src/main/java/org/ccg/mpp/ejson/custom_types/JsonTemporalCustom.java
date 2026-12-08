@@ -29,6 +29,6 @@ public abstract class JsonTemporalCustom<T extends Comparable<? super T>> extend
 
     @Override
     public Integer compare(T another) {
-        return customValue.compareTo(another);
+        return getCustomValue().compareTo(another);
     }
 }

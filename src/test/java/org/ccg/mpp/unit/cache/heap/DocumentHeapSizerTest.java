@@ -306,7 +306,7 @@ public class DocumentHeapSizerTest {
 
         @Override
         public Integer compare(Locale another) {
-            return customValue.toLanguageTag().compareTo(another.toLanguageTag());
+            return getCustomValue().toLanguageTag().compareTo(another.toLanguageTag());
         }
     }
 

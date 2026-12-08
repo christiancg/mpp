@@ -31,23 +31,19 @@ public class MiddlewareDefinition extends StoredDefinition {
 
     public MiddlewareDefinition(String name, MiddlewarePhase phase, int order, MiddlewareMatch match,
             String procedureName, long timeoutMs, boolean enabled, String definer, String description) {
-        this.name = name;
+        super(name, enabled);
         this.phase = phase;
         this.order = order;
         this.match = match == null ? MiddlewareMatch.EVERYTHING : match;
         this.procedureName = procedureName;
         this.timeoutMs = timeoutMs;
-        this.enabled = enabled;
         this.definer = definer;
         this.description = description;
     }
 
     public MiddlewareDefinition stamped(long version, long createdAt, long updatedAt, String updatedBy) {
         final var copy = fromJsonObject(toJsonObject());
-        copy.version = version;
-        copy.createdAt = createdAt;
-        copy.updatedAt = updatedAt;
-        copy.updatedBy = updatedBy;
+        copy.stampAudit(version, createdAt, updatedAt, updatedBy);
         return copy;
     }
 
@@ -69,7 +65,7 @@ public class MiddlewareDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         json.add(PHASE_FIELD, new JsonString(phase.name()));
         json.add(ORDER_FIELD, new JsonNumber(order));
         if (!match.isEverything()) {
@@ -77,14 +73,14 @@ public class MiddlewareDefinition extends StoredDefinition {
         }
         json.add(PROCEDURE_NAME_FIELD, new JsonString(procedureName));
         json.add(TIMEOUT_MS_FIELD, new JsonNumber(timeoutMs));
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
         }
         if (description != null) {
             json.add(DESCRIPTION_FIELD, new JsonString(description));
         }
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         writeAuditFields(json);
         return json;
     }
@@ -96,11 +92,11 @@ public class MiddlewareDefinition extends StoredDefinition {
     }
 
     public boolean isSkipped() {
-        return !enabled && disabledReason == null;
+        return !isEnabled() && getDisabledReason() == null;
     }
 
     public boolean isRevoked() {
-        return !enabled && disabledReason != null;
+        return !isEnabled() && getDisabledReason() != null;
     }
 
     public MiddlewarePhase getPhase() {
@@ -139,23 +135,25 @@ public class MiddlewareDefinition extends StoredDefinition {
         if (!(o instanceof MiddlewareDefinition that)) {
             return false;
         }
-        return order == that.order && timeoutMs == that.timeoutMs && enabled == that.enabled && version == that.version
-                && createdAt == that.createdAt && updatedAt == that.updatedAt && phase == that.phase
-                && Objects.equals(name, that.name) && Objects.equals(match, that.match)
+        return order == that.order && timeoutMs == that.timeoutMs && isEnabled() == that.isEnabled()
+                && getVersion() == that.getVersion() && getCreatedAt() == that.getCreatedAt()
+                && getUpdatedAt() == that.getUpdatedAt() && phase == that.phase
+                && Objects.equals(getName(), that.getName()) && Objects.equals(match, that.match)
                 && Objects.equals(procedureName, that.procedureName) && Objects.equals(definer, that.definer)
-                && Objects.equals(description, that.description) && Objects.equals(updatedBy, that.updatedBy)
-                && Objects.equals(disabledReason, that.disabledReason);
+                && Objects.equals(description, that.description) && Objects.equals(getUpdatedBy(), that.getUpdatedBy())
+                && Objects.equals(getDisabledReason(), that.getDisabledReason());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, phase, order, match, procedureName, timeoutMs, enabled, definer, description, version,
-                createdAt, updatedAt, updatedBy, disabledReason);
+        return Objects.hash(getName(), phase, order, match, procedureName, timeoutMs, isEnabled(), definer, description,
+                getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy(), getDisabledReason());
     }
 
     @Override
     public String toString() {
-        return "MiddlewareDefinition(name=" + name + ", phase=" + phase + ", order=" + order + ", procedure="
-                + procedureName + ", enabled=" + enabled + ", definer=" + definer + ", version=" + version + ")";
+        return "MiddlewareDefinition(name=" + getName() + ", phase=" + phase + ", order=" + order + ", procedure="
+                + procedureName + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion()
+                + ")";
     }
 }

@@ -36,15 +36,10 @@ public class StaticMountDefinition extends StoredDefinition {
 
     public StaticMountDefinition(String name, Serving serving, boolean enabled, String definer, String description,
             long version, long createdAt, long updatedAt, String updatedBy) {
-        this.name = name;
+        super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.serving = serving;
-        this.enabled = enabled;
         this.definer = definer;
         this.description = description;
-        this.version = version;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.updatedBy = updatedBy;
     }
 
     public static StaticMountDefinition fromJsonObject(JsonObject object) {
@@ -65,21 +60,21 @@ public class StaticMountDefinition extends StoredDefinition {
 
     public JsonObject toJsonObject() {
         final var json = new JsonObject();
-        json.add(NAME_FIELD, new JsonString(name));
+        json.add(NAME_FIELD, new JsonString(getName()));
         json.add(PATH_PREFIX_FIELD, new JsonString(serving.pathPrefix()));
         json.add(FOLDER_FIELD, new JsonString(serving.folder()));
         json.add(INDEX_FILE_FIELD, stringOrJsonNull(serving.indexFile()));
         json.add(FALLBACK_FILE_FIELD, stringOrJsonNull(serving.fallbackFile()));
         json.add(CACHE_CONTROL_FIELD, new JsonString(serving.cacheControl()));
         json.add(SERVE_HIDDEN_FIELD, JsonBoolean.of(serving.serveHidden()));
-        json.add(ENABLED_FIELD, JsonBoolean.of(enabled));
+        json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
         }
         if (description != null) {
             json.add(DESCRIPTION_FIELD, new JsonString(description));
         }
-        json.add(VERSION_FIELD, new JsonNumber(version));
+        json.add(VERSION_FIELD, new JsonNumber(getVersion()));
         writeAuditFields(json);
         return json;
     }
@@ -118,22 +113,24 @@ public class StaticMountDefinition extends StoredDefinition {
         if (!(o instanceof StaticMountDefinition that)) {
             return false;
         }
-        return enabled == that.enabled && version == that.version && createdAt == that.createdAt
-                && updatedAt == that.updatedAt && Objects.equals(name, that.name)
-                && Objects.equals(serving, that.serving) && Objects.equals(definer, that.definer)
-                && Objects.equals(description, that.description) && Objects.equals(updatedBy, that.updatedBy)
-                && Objects.equals(disabledReason, that.disabledReason);
+        return isEnabled() == that.isEnabled() && getVersion() == that.getVersion()
+                && getCreatedAt() == that.getCreatedAt() && getUpdatedAt() == that.getUpdatedAt()
+                && Objects.equals(getName(), that.getName()) && Objects.equals(serving, that.serving)
+                && Objects.equals(definer, that.definer) && Objects.equals(description, that.description)
+                && Objects.equals(getUpdatedBy(), that.getUpdatedBy())
+                && Objects.equals(getDisabledReason(), that.getDisabledReason());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, serving, enabled, definer, description, version, createdAt, updatedAt, updatedBy,
-                disabledReason);
+        return Objects.hash(getName(), serving, isEnabled(), definer, description, getVersion(), getCreatedAt(),
+                getUpdatedAt(), getUpdatedBy(), getDisabledReason());
     }
 
     @Override
     public String toString() {
-        return "StaticMountDefinition(name=" + name + ", pathPrefix=" + serving.pathPrefix() + ", folder="
-                + serving.folder() + ", enabled=" + enabled + ", definer=" + definer + ", version=" + version + ")";
+        return "StaticMountDefinition(name=" + getName() + ", pathPrefix=" + serving.pathPrefix() + ", folder="
+                + serving.folder() + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion()
+                + ")";
     }
 }

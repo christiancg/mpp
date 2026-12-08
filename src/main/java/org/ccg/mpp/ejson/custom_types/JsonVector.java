@@ -38,7 +38,7 @@ public class JsonVector extends JsonCustom<double[]> {
 
     private JsonVector(String indexKey, int signature) {
         super();
-        this.value = indexKey;
+        storeValue(indexKey);
         this.signature = signature;
     }
 
@@ -59,14 +59,14 @@ public class JsonVector extends JsonCustom<double[]> {
     }
 
     public boolean isIndexKey() {
-        return customValue == null && value != null;
+        return getCustomValue() == null && get() != null;
     }
 
     public String indexKey() {
         if (isIndexKey()) {
-            return value;
+            return get();
         }
-        return indexKeyOf(signature(), customValue);
+        return indexKeyOf(signature(), getCustomValue());
     }
 
     private static String indexKeyOf(int signature, double[] components) {
@@ -75,8 +75,8 @@ public class JsonVector extends JsonCustom<double[]> {
 
     public long contentHash() {
         return isIndexKey()
-                ? HexFormat.fromHexDigitsToLong(value, SIGNATURE_DIGITS, INDEX_KEY_LENGTH)
-                : contentHashOf(customValue);
+                ? HexFormat.fromHexDigitsToLong(get(), SIGNATURE_DIGITS, INDEX_KEY_LENGTH)
+                : contentHashOf(getCustomValue());
     }
 
     public static long contentHashOf(double[] components) {
@@ -111,7 +111,7 @@ public class JsonVector extends JsonCustom<double[]> {
 
     @Override
     public String canonicalSpelling() {
-        return isIndexKey() ? value : buildWireValue(customValue);
+        return isIndexKey() ? get() : buildWireValue(getCustomValue());
     }
 
     @Override
@@ -145,7 +145,7 @@ public class JsonVector extends JsonCustom<double[]> {
         if (bySignature != 0) {
             return bySignature;
         }
-        return isIndexKey() ? value.compareTo(indexKeyOf(anotherSignature, another)) : compareByComponents(another);
+        return isIndexKey() ? get().compareTo(indexKeyOf(anotherSignature, another)) : compareByComponents(another);
     }
 
     @Override
@@ -157,37 +157,37 @@ public class JsonVector extends JsonCustom<double[]> {
             }
             return isIndexKey() || otherVector.isIndexKey()
                     ? indexKey().compareTo(otherVector.indexKey())
-                    : compareByComponents(otherVector.customValue);
+                    : compareByComponents(otherVector.getCustomValue());
         }
         return compare(another.getCustomValue());
     }
 
     private int compareByComponents(double[] another) {
-        final var minLength = Math.min(customValue.length, another.length);
+        final var minLength = Math.min(getCustomValue().length, another.length);
         for (var i = 0; i < minLength; i++) {
-            final var byComponent = Double.compare(customValue[i], another[i]);
+            final var byComponent = Double.compare(getCustomValue()[i], another[i]);
             if (byComponent != 0) {
                 return byComponent;
             }
         }
-        return Integer.compare(customValue.length, another.length);
+        return Integer.compare(getCustomValue().length, another.length);
     }
 
     public double[] vector() {
-        return customValue;
+        return getCustomValue();
     }
 
     public int signature() {
         var cached = signature;
         if (cached == NO_SIGNATURE) {
-            cached = VectorUtils.simHashBits(customValue, SIMHASH_BITS);
+            cached = VectorUtils.simHashBits(getCustomValue(), SIMHASH_BITS);
             signature = cached;
         }
         return cached;
     }
 
     public String simHash() {
-        return VectorUtils.simHash(customValue, SIMHASH_BITS);
+        return VectorUtils.simHash(getCustomValue(), SIMHASH_BITS);
     }
 
     @Override
@@ -198,7 +198,7 @@ public class JsonVector extends JsonCustom<double[]> {
     @Override
     public double applyCustomRankingOperator(String operatorName, Map<String, JsonBaseElement> args) {
         if (OPERATOR_NEAREST.equals(operatorName)) {
-            return VectorUtils.cosineSimilarity(customValue, toVector(args.get("value")));
+            return VectorUtils.cosineSimilarity(getCustomValue(), toVector(args.get("value")));
         }
         throw new UnsupportedOperationException(
                 getCustomTypeName() + " does not support ranking operator " + operatorName);

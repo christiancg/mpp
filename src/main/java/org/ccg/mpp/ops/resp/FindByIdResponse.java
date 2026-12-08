@@ -6,7 +6,7 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class FindByIdResponse extends OperationResponse {
-    public JsonObject object;
+    private JsonObject object;
 
     public FindByIdResponse(String message, JsonObject object) {
         super(OperationType.FIND_BY_ID, OperationStatus.OK, message);

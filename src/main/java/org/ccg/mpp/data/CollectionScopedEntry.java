@@ -1,8 +1,8 @@
 package org.ccg.mpp.data;
 
 public abstract class CollectionScopedEntry {
-    protected String projectName;
-    protected String collectionName;
+    private String projectName;
+    private String collectionName;
 
     protected CollectionScopedEntry() {
     }
