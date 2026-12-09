@@ -16,6 +16,7 @@ import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
 import org.ccg.mpp.data.auth.ScriptPermissionLevel;
+import org.ccg.mpp.ejson.elements.JsonBoolean;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -148,6 +149,20 @@ public class SharedModuleListingTest {
         assertEquals(List.of("text"), names(response));
         assertEquals(List.of(), projectsOf(named(response, "text")));
         assertFalse(named(response, "text").has("sourceHash"));
+    }
+
+    @Test
+    public void test_a_disabled_module_is_still_listed_and_says_so() {
+        final var dormant = sharedWith("dormant", LIB, PROJECT);
+        dormant.setEnabled(false);
+        save(dormant);
+        try {
+            assertEquals(JsonBoolean.FALSE, named(list(ADMIN, null, false), "dormant").get("enabled"));
+            assertEquals(JsonBoolean.FALSE, named(list(READER, PROJECT, false), "dormant").get("enabled"));
+            assertEquals(JsonBoolean.TRUE, named(list(READER, PROJECT, false), "postgres").get("enabled"));
+        } finally {
+            SharedModuleOperationHelper.process(new DeleteSharedModuleRequest("dormant"), null);
+        }
     }
 
     @Test

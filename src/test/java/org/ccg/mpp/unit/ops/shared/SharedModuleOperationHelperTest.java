@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.stream.Stream;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
@@ -30,6 +31,7 @@ import org.ccg.mpp.ops.req.ListSharedModulesRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.SaveSharedModuleRequest;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
+import org.ccg.mpp.ops.resp.ListSharedModulesResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveSharedModuleResponse;
 import org.ccg.mpp.test.SharedModuleFixtures;
@@ -123,6 +125,24 @@ public class SharedModuleOperationHelperTest {
         assertEquals(ErrorCode.PROJECT_NOT_FOUND, codeOf(response));
         assertTrue(response.getMessage().contains("sm_missing"));
         assertNull(stored("postgres"));
+    }
+
+    @Test
+    public void test_a_project_name_must_match_its_registered_casing_exactly() {
+        final var response = save(sharedWith("postgres", LIB, PROJECT.toUpperCase(Locale.ROOT)));
+        assertEquals(ErrorCode.PROJECT_NOT_FOUND, codeOf(response));
+        assertNull(stored("postgres"));
+        assertEquals(OperationStatus.OK, save(sharedWith("postgres", LIB, PROJECT)).getStatus());
+        assertEquals(List.of(PROJECT), stored("postgres").getProjects());
+    }
+
+    @Test
+    public void test_an_unreadable_module_fails_the_listing_instead_of_being_left_out() throws Exception {
+        save(everywhere("text", LIB));
+        fs.metadataFiles().writeSharedModule("broken", "not json at all");
+        final var listed = SharedModuleOperationHelper.process(new ListSharedModulesRequest(), null);
+        assertEquals(ErrorCode.ERROR_RETRIEVING, codeOf(listed));
+        assertFalse(listed instanceof ListSharedModulesResponse);
     }
 
     @Test

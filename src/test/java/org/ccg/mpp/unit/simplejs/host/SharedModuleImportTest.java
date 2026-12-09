@@ -19,6 +19,8 @@ import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
 import org.ccg.mpp.data.auth.ScriptPermissionLevel;
+import org.ccg.mpp.fs.FileSystem;
+import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
@@ -27,6 +29,7 @@ import org.ccg.mpp.simplejs.host.HostModule;
 import org.ccg.mpp.simplejs.host.HostModuleRegistry;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectModuleResolver;
+import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.ccg.mpp.simplejs.host.SharedModuleResolver;
 import org.ccg.mpp.test.SharedModuleFixtures;
 import org.ccg.mpp.test.TestGlobals;
@@ -75,11 +78,14 @@ public class SharedModuleImportTest {
                 new HashMap<>(Map.of(PROJECT, level))));
     }
 
-    private static String run(String username, String project, String script) {
+    private static ScriptResult execute(String username, String project, String script) {
         final var access = new EnforcingProjectAccess(username, null, project);
-        final var result = new SimpleJs().run(script,
+        return new SimpleJs().run(script,
                 ProjectHostBindings.of(null, access, null, ProjectHostBindings.limitsFromConfiguration(), null));
-        return result.getValue().asJsonString().getValue();
+    }
+
+    private static String run(String username, String project, String script) {
+        return execute(username, project, script).getValue().asJsonString().getValue();
     }
 
     private static String runAsManager(String script) {
@@ -126,6 +132,16 @@ public class SharedModuleImportTest {
         assertEquals("found", runAsManager(script));
         TestUtils.setPrivateField(configuration, "scriptProcedureImportEnabled", false);
         assertEquals("Cannot find module 'shared/mathlib'", runAsManager(script));
+    }
+
+    @Test
+    public void test_an_unreadable_module_fails_the_import_without_reading_as_missing() throws Exception {
+        IocContainer.get(FileSystem.class).metadataFiles().writeSharedModule("broken", "not json at all");
+        final var result = execute(MANAGER, PROJECT,
+                "try { await import('shared/broken'); return 'found'; } catch (e) { return e.message; }");
+        assertTrue(result.isError());
+        assertEquals("InternalError", result.getErrorName());
+        assertFalse(result.getErrorMessage().contains("Cannot find module"), result.getErrorMessage());
     }
 
     @Test

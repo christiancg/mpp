@@ -6,6 +6,7 @@ import static org.ccg.mpp.test.SharedModuleFixtures.sharedWith;
 import static org.ccg.mpp.test.SharedModuleFixtures.stored;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Comparator;
@@ -17,6 +18,8 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
+import org.ccg.mpp.ex.MetadataReadException;
+import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.admin.AdminRecordKey;
@@ -103,6 +106,21 @@ public class SharedModuleScopesTest {
         IocContainer.get(SharedModuleCache.class).remove("only");
         assertNotNull(stored("only"));
         assertEquals(List.of(), stored("only").getProjects());
+    }
+
+    @Test
+    public void test_an_unreadable_module_does_not_stop_the_others_from_being_pruned() throws Exception {
+        final var fs = IocContainer.get(FileSystem.class);
+        fs.metadataFiles().writeSharedModule("aaa_broken", "not json at all");
+
+        SharedModuleScopes.forDroppedProject(PROJECT, GrantRewrite.KEEP);
+
+        assertEquals(List.of(OTHER), stored("both").getProjects());
+        assertEquals(List.of(), stored("only").getProjects());
+        final var untouched = fs.metadataFiles().readSharedModule("aaa_broken");
+        assertNotNull(untouched);
+        assertEquals("not json at all", untouched.strip());
+        assertThrows(MetadataReadException.class, () -> stored("aaa_broken"));
     }
 
     @Test

@@ -5,6 +5,7 @@ import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.SharedModuleDefinition;
+import org.ccg.mpp.ex.MetadataReadException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.admin.AdminRecordKey;
@@ -43,10 +44,21 @@ public final class SharedModuleScopes {
     }
 
     private static void pruneHoldingLock(String projectName, GrantRewrite rewrite) throws Exception {
-        for (final var definition : sharedModules.all()) {
-            if (definition.listsProject(projectName)) {
+        for (final var name : sharedModules.names()) {
+            final var definition = readable(name, projectName);
+            if (definition != null && definition.listsProject(projectName)) {
                 rewrite(definition.withoutProject(projectName), rewrite);
             }
+        }
+    }
+
+    private static SharedModuleDefinition readable(String name, String projectName) {
+        try {
+            return sharedModules.get(name);
+        } catch (MetadataReadException unreadable) {
+            logger.error("Could not read shared module '" + name + "' to remove dropped project '" + projectName
+                    + "' from it; a project created later under that name would import it", unreadable);
+            return null;
         }
     }
 
