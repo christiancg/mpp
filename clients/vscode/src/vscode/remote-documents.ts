@@ -44,7 +44,7 @@ export class RemoteDocuments implements vscode.TextDocumentContentProvider, vsco
             return "";
         }
         const content = await this.#connections.use(target.connection, (client) =>
-            new ClientGateway(client.project(target.project)).read(target.item),
+            ClientGateway.of(client, target.project).read(target.item),
         );
         return content === undefined ? "" : Buffer.from(content).toString("utf8");
     }

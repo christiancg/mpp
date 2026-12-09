@@ -6,6 +6,7 @@ import { sha256 } from "../state.js";
 import type { Source } from "./dap-protocol.js";
 
 export const PROCEDURE_MODULE_PREFIX = "procedures/";
+export const SHARED_MODULE_PREFIX = "shared/";
 export const STALE_BREAKPOINT_MESSAGE = "the local file differs from the server's version; push it first";
 
 function onDisk(path: string): string {
@@ -50,6 +51,19 @@ export class SourceMap {
             : join(this.#root, pathOf({ kind: ItemKind.PROCEDURE, name: procedure }));
     }
 
+    localPathOfModule(module: string): string | undefined {
+        if (module.startsWith(PROCEDURE_MODULE_PREFIX)) {
+            return this.localPathOf(module.slice(PROCEDURE_MODULE_PREFIX.length));
+        }
+        if (this.#root === undefined || !module.startsWith(SHARED_MODULE_PREFIX)) {
+            return undefined;
+        }
+        return join(
+            this.#root,
+            pathOf({ kind: ItemKind.SHARED_MODULE, name: module.slice(SHARED_MODULE_PREFIX.length) }),
+        );
+    }
+
     async localHash(path: string): Promise<string | undefined> {
         try {
             return sha256(new Uint8Array(await readFile(path)));
@@ -63,9 +77,7 @@ export class SourceMap {
     }
 
     async sourceOf(runId: string, module: string, sourceHash: string | undefined): Promise<Source> {
-        const local = module.startsWith(PROCEDURE_MODULE_PREFIX)
-            ? this.localPathOf(module.slice(PROCEDURE_MODULE_PREFIX.length))
-            : undefined;
+        const local = this.localPathOfModule(module);
         if (local !== undefined && sourceHash !== undefined && (await this.localHash(local)) === sourceHash) {
             return { name: basename(local), path: local };
         }

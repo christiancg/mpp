@@ -57,6 +57,10 @@ Raises:
 
 Returns the administration operations: users, distributed transactions, scripts and trigger runs.
 
+## shared_modules
+
+Returns the server's shared modules. Saving and deleting one is admin only; anyone can list them.
+
 ## begin_transaction
 
 Starts a transaction on a connection it pins until the transaction ends.

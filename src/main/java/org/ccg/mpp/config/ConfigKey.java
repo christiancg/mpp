@@ -135,6 +135,7 @@ public enum ConfigKey {
     SCRIPT_NET_MAX_SOCKETS("scriptNetMaxSockets", ValueType.INT, "8", Rule.atLeast(1)),
     SCRIPT_NET_MAX_BYTES("scriptNetMaxBytes", ValueType.SIZE, "64Mb", Rule.positiveSize()),
     MAX_PROCEDURES_PER_PROJECT("maxProceduresPerProject", ValueType.INT, "500", Rule.atLeast(1)),
+    MAX_SHARED_MODULES("maxSharedModules", ValueType.INT, "5000", Rule.atLeast(1)),
     MAX_COLLECTIONS_PER_PROJECT("maxCollectionsPerProject", ValueType.INT, "1000", Rule.atLeast(1)),
     MAX_PROJECTS("maxProjects", ValueType.INT, "1000", Rule.atLeast(1)),
     MAX_INDEXES_PER_COLLECTION("maxIndexesPerCollection", ValueType.INT, "64", Rule.atLeast(1)),

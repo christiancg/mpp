@@ -16,6 +16,7 @@ internal sealed class Recorder
         TypedOrders = Shop.Collection<Order>("orders");
         Customers = Shop.Collection<Customer>("customers");
         Admin = new Admin.Admin(Context);
+        SharedModules = new Scripting.SharedModules(Context);
     }
 
     public RecordingChannel Channel { get; } = new();
@@ -31,6 +32,8 @@ internal sealed class Recorder
     public Collection<Customer> Customers { get; }
 
     public Admin.Admin Admin { get; }
+
+    public Scripting.SharedModules SharedModules { get; }
 
     public RequestEncoder Encoder => Context.Encoder;
 

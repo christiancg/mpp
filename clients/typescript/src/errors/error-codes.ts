@@ -70,6 +70,8 @@ const CATALOGUE = [
     ["INVALID_STATIC_MOUNT", "400-53", "ERROR", false, "The static mount definition is not valid"],
     ["TOO_MANY_STATIC_MOUNTS", "400-54", "ERROR", false, "The project has the maximum number of static mounts"],
     ["DEBUG_EVALUATION_FAILED", "400-55", "ERROR", false, "The expression could not be evaluated"],
+    ["INVALID_SHARED_MODULE", "400-56", "ERROR", false, "The shared module definition is not valid"],
+    ["TOO_MANY_SHARED_MODULES", "400-57", "ERROR", false, "The server has the maximum number of shared modules"],
     ["MUST_AUTHENTICATE_FIRST", "401-1", "UNAUTHENTICATED", false, "Must authenticate first"],
     ["USER_NO_LONGER_EXISTS", "401-2", "UNAUTHENTICATED", false, "User no longer exists"],
     [
@@ -310,6 +312,8 @@ const CATALOGUE = [
     ["ERROR_ACCESSING_FILES", "500-43", "ERROR", false, "Error while accessing the project's files"],
     ["ERROR_SAVING_STATIC_MOUNT", "500-44", "ERROR", false, "Error while saving the static mount"],
     ["ERROR_DELETING_STATIC_MOUNT", "500-45", "ERROR", false, "Error while deleting the static mount"],
+    ["ERROR_SAVING_SHARED_MODULE", "500-46", "ERROR", false, "Error while saving the shared module"],
+    ["ERROR_DELETING_SHARED_MODULE", "500-47", "ERROR", false, "Error while deleting the shared module"],
     ["MAX_CONNECTIONS_REACHED", "503-1", "ERROR", false, "Max number of connections reached"],
     ["NO_QUORUM", "503-2", "ERROR", true, "Cluster does not have a write quorum"],
     ["REPLICATION_TIMEOUT", "503-3", "ERROR", false, "Timed out waiting for the replication quorum"],

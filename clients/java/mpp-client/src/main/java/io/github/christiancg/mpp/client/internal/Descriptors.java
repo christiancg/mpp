@@ -15,6 +15,7 @@ import io.github.christiancg.mpp.client.scripting.MiddlewareMatch;
 import io.github.christiancg.mpp.client.scripting.ProcedureInfo;
 import io.github.christiancg.mpp.client.scripting.ScheduleInfo;
 import io.github.christiancg.mpp.client.scripting.TriggerInfo;
+import io.github.christiancg.mpp.client.shared.SharedModuleInfo;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -66,6 +67,13 @@ public final class Descriptors {
                 flag(row, "serveHidden", false), flag(row, "enabled", true), text(row, "url"), whole(row, "version"),
                 row.getString("definer"), row.getString("description"), instant(row, "createdAt"),
                 instant(row, "updatedAt"), row.getString("updatedBy"), row.getString("disabledReason"), row);
+    }
+
+    public static SharedModuleInfo sharedModule(Document row) {
+        return new SharedModuleInfo(text(row, NAME), row.getString("description"), flag(row, "allProjects", false),
+                strings(row, "projects"), whole(row, "version"), flag(row, "enabled", true),
+                row.getString("sourceHash"), row.getString("source"), instant(row, "createdAt"),
+                instant(row, "updatedAt"), row.getString("updatedBy"), row);
     }
 
     public static UserInfo user(Document row) {

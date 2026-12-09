@@ -8,6 +8,7 @@ from typing import Self
 
 from mpp._async.admin import AsyncAdmin
 from mpp._async.project import AsyncProject
+from mpp._async.shared_modules import AsyncSharedModules
 from mpp._async.transaction import AsyncTransaction
 from mpp._internal.client_context import ClientContext
 from mpp._internal.connection_factory import ConnectionFactory, Opener, open_streams
@@ -89,6 +90,9 @@ class AsyncMppClient:
 
     def admin(self) -> AsyncAdmin:
         return AsyncAdmin(self._context)
+
+    def shared_modules(self) -> AsyncSharedModules:
+        return AsyncSharedModules(self._context)
 
     async def begin_transaction(self) -> AsyncTransaction:
         return await AsyncTransaction._start(await self._pool.borrow(), self._context)

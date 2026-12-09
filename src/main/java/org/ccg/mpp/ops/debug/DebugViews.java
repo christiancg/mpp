@@ -2,6 +2,7 @@ package org.ccg.mpp.ops.debug;
 
 import java.util.HashMap;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.SharedModuleCache;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
@@ -25,6 +26,7 @@ import org.ccg.mpp.utils.JsonUtils;
 
 final class DebugViews {
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
 
     private DebugViews() {
     }
@@ -71,6 +73,11 @@ final class DebugViews {
         final var recorded = view.source(module);
         if (recorded != null) {
             return recorded;
+        }
+        final var sharedName = ModuleReferences.sharedModuleNameOf(module);
+        if (sharedName != null) {
+            final var shared = sharedModules.get(sharedName);
+            return shared == null || !shared.isSharedWith(project) ? null : shared.getSource();
         }
         final var name = ModuleReferences.procedureNameOf(module);
         final var definition = name == null ? null : cache.getProcedure(project, name);

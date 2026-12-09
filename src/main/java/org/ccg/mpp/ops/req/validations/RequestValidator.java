@@ -104,6 +104,8 @@ public class RequestValidator {
                 ScriptRequestValidator.validateDeleteMiddleware((DeleteMiddlewareRequest) request);
             case SAVE_STATIC_MOUNT -> MountRequestValidator.validateSave((SaveStaticMountRequest) request);
             case DELETE_STATIC_MOUNT -> MountRequestValidator.validateDelete((DeleteStaticMountRequest) request);
+            case SAVE_SHARED_MODULE, DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
+                SharedModuleRequestValidator.validate(request);
             case CANCEL_SCRIPT -> ControlRequestValidator.validateCancelScript((CancelScriptRequest) request);
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
                     DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->

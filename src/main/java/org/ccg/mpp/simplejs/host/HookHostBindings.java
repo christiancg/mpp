@@ -27,7 +27,7 @@ public record HookHostBindings(ResourceLimits limits, ZoneId timeZone, Locale lo
     private static HookHostBindings of(String scopedProject, ResourceLimits limits, Consumer<String> sink,
             CancellationToken cancellation) {
         final var resolver = configuration.isScriptProcedureImportEnabled() && scopedProject != null
-                ? new ProcedureModuleResolver(scopedProject)
+                ? new ProjectModuleResolver(scopedProject, true)
                 : null;
         return new HookHostBindings(limits, ZoneId.of(configuration.getScriptTimeZone()),
                 Locale.forLanguageTag(configuration.getScriptLocale()), sink, resolver, cancellation, null);

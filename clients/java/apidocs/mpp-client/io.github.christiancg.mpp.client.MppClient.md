@@ -60,6 +60,11 @@ stored the same way everywhere.
 
 @return the admin-only operations
 
+## sharedModules()
+
+@return the shared modules: SimpleJS modules stored once on the server and imported by the scripts of the projects they
+are shared with
+
 ## beginTransaction()
 
 Starts a transaction on a connection it keeps until commit or rollback. Prefer `transaction(body)`.

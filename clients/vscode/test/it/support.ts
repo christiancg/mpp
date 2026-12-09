@@ -85,7 +85,7 @@ export class MirrorHarness {
     state: MirrorState;
 
     constructor(client: MppClient, project: string) {
-        this.gateway = new ClientGateway(client.project(project));
+        this.gateway = ClientGateway.of(client, project);
         this.state = { connection: "it", project, items: {} };
     }
 

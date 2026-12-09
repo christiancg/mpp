@@ -11,10 +11,10 @@ const JS_CONFIG = {
         module: "esnext",
         moduleResolution: "bundler",
         types: [],
-        paths: { "procedures/*": ["./procedures/*.js"] },
+        paths: { "procedures/*": ["./procedures/*.js"], "shared/*": ["./shared/*.js"] },
     },
     typeAcquisition: { enable: false },
-    include: ["procedures/*.js", `${TYPES_FOLDER}/*.d.ts`],
+    include: ["procedures/*.js", "shared/*.js", `${TYPES_FOLDER}/*.d.ts`],
 };
 
 const DECLARATION_SUFFIX = ".d.ts";

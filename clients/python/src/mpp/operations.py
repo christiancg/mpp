@@ -32,6 +32,7 @@ _READS = frozenset(
         Operation.STAT_FILE,
         Operation.LIST_FILES,
         Operation.LIST_STATIC_MOUNTS,
+        Operation.LIST_SHARED_MODULES,
     }
 )
 

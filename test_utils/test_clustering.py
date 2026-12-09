@@ -2292,6 +2292,9 @@ def make_admin_changes_while_a_node_is_down():
     check_status("CREATE_COLLECTION re-creates it under the same name",
                  _admin({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": STALE_GRANT_COLL}),
                  "OK")
+    check_status("SAVE_SHARED_MODULE", _admin({"type": "SAVE_SHARED_MODULE", "name": DOWN_SHARED,
+                                               "script": "export const during = 'the outage';",
+                                               "projects": [PROJECT]}), "OK")
 
 
 def _schema_file(node) -> str:
@@ -2309,6 +2312,44 @@ def test_a_schema_saved_while_a_node_is_down_reaches_it():
         return '"required"' in content
 
     check("node-2 holds the schema saved during its outage", wait_until(_has_schema, timeout_s=60.0))
+
+
+DOWN_SHARED = "outage_shared"
+
+
+def _shared_module_names(port: int) -> list:
+    return [m.get("name") for m in (op(port, {"type": "LIST_SHARED_MODULES"}).get("sharedModules") or [])]
+
+
+def test_a_shared_module_saved_while_a_node_is_down_reaches_it():
+    section("A shared module saved while a node was down reaches it once it rejoins")
+
+    check("node-2 lists the shared module saved during its outage",
+          wait_until(lambda: DOWN_SHARED in _shared_module_names(nodes[2].client_port), timeout_s=60.0),
+          detail=str(_shared_module_names(nodes[2].client_port)))
+    check_status("delete it", _admin({"type": "DELETE_SHARED_MODULE", "name": DOWN_SHARED}), "OK")
+
+
+def test_a_shared_module_replicates_and_runs_on_every_node():
+    section("Shared modules — one saved through node-1 is listed and imported on every node")
+    name = "cluster_shared"
+    script = "import { greet } from 'shared/cluster_shared'; return greet('node');"
+    check_status("save the module through node-1", op_with_retry(lambda: op(nodes[1].client_port, {
+        "type": "SAVE_SHARED_MODULE", "name": name, "script": "export const greet = (s) => 'hello ' + s;",
+        "projects": [PROJECT]})), "OK")
+    check("every node lists it", wait_until(
+        lambda: all(name in _shared_module_names(n.client_port) for n in nodes if n.alive), timeout_s=30.0),
+        detail=str({n.index: _shared_module_names(n.client_port) for n in nodes if n.alive}))
+    check("a script importing it runs through every node", wait_until(
+        lambda: all(run_script(n.client_port, script).get("result") == "hello node" for n in nodes if n.alive),
+        timeout_s=30.0), detail=str([run_script(n.client_port, script) for n in nodes if n.alive]))
+    check_status("delete it through node-0", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DELETE_SHARED_MODULE", "name": name})), "OK")
+    missing = f"Cannot find module 'shared/{name}'"
+    check("every node stops resolving it", wait_until(
+        lambda: all(missing in (run_script(n.client_port, script).get("message") or "")
+                    for n in nodes if n.alive), timeout_s=30.0),
+        detail=str([run_script(n.client_port, script) for n in nodes if n.alive]))
 
 
 def test_a_procedure_deleted_while_a_node_is_down_stays_deleted():
@@ -4842,6 +4883,7 @@ GROUPS = {
         test_entrypoint_replicates_and_every_node_serves_it,
         test_middleware_replicates_and_every_node_applies_it,
         test_a_static_mount_serves_the_same_bytes_on_every_node,
+        test_a_shared_module_replicates_and_runs_on_every_node,
         test_script_placement_forwards_runs,
         test_script_run_history_still_reaches_the_collection_owner,
         test_forwarded_script_reads_and_writes,
@@ -4870,6 +4912,7 @@ GROUPS = {
         test_node_rejoin,
         test_a_schema_saved_while_a_node_is_down_reaches_it,
         test_a_procedure_deleted_while_a_node_is_down_stays_deleted,
+        test_a_shared_module_saved_while_a_node_is_down_reaches_it,
         test_a_password_changed_while_a_node_is_down_reaches_it,
         test_permission_changes_and_dropped_indexes_replicate,
         test_a_grant_on_a_collection_dropped_while_a_node_is_down_is_pruned_there,

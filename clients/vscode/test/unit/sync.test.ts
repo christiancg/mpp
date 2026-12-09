@@ -46,7 +46,7 @@ async function pushAll(allowDeletes = false): Promise<Awaited<ReturnType<typeof 
 beforeEach(async () => {
     root = mkdtempSync(join(tmpdir(), "mpp-vscode-sync-"));
     remote = new FakeProject();
-    gateway = new ClientGateway(remote.asProject());
+    gateway = new ClientGateway(remote.asProject(), remote.asSharedModules());
     state = { connection: "local", project: "shop", items: {} };
     remote.procedures$.put("lib", { source: "export default 1;" }, 1);
     remote.procedures$.put("app", { source: 'import l from "procedures/lib";\nreturn l;' }, 1);

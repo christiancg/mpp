@@ -21,6 +21,7 @@ import io.github.christiancg.mpp.client.scripting.ProcedureDefinition;
 import io.github.christiancg.mpp.client.scripting.ScheduleDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerEvent;
+import io.github.christiancg.mpp.client.shared.SharedModuleDefinition;
 import io.github.christiancg.mpp.testsupport.ProtocolFixtures;
 import java.time.Instant;
 import java.util.HashMap;
@@ -295,6 +296,60 @@ public class FacadeDecodingTest {
         assertFalse(bare.serveHidden());
         assertEquals(Instant.EPOCH, bare.createdAt());
         assertTrue(bare.definer().isEmpty());
+    }
+
+    @Test
+    public void test_shared_module_replies_decode() {
+        final var saved = recorder.sharedModules
+                .save(SharedModuleDefinition.builder("postgres", "export const one = 1;").sharedWith("shop").build());
+        assertEquals(1, saved.version());
+        final var module = recorder.sharedModules.list().get(0);
+        assertEquals("postgres", module.name());
+        assertEquals(1, module.version());
+        assertTrue(module.enabled());
+        assertFalse(module.allProjects());
+        assertEquals(List.of("shop"), module.projects());
+        assertTrue(module.description().isEmpty());
+        assertTrue(module.sourceHash().isEmpty());
+        assertTrue(module.source().isEmpty());
+        assertTrue(module.updatedBy().isEmpty());
+    }
+
+    @Test
+    public void test_a_shared_module_row_decodes_every_field_and_defaults_the_missing_ones() {
+        final var row = Document.parse("""
+                {"name":"text","description":"helpers","allProjects":true,"projects":[],"sourceHash":"abc",
+                "source":"export const one = 1;","version":3,"enabled":false,"createdAt":1000,"updatedAt":2000,
+                "updatedBy":"admin"}""");
+        final var module = Descriptors.sharedModule(row);
+        assertEquals("text", module.name());
+        assertEquals("helpers", module.description().orElseThrow());
+        assertTrue(module.allProjects());
+        assertTrue(module.projects().isEmpty());
+        assertEquals("abc", module.sourceHash().orElseThrow());
+        assertEquals("export const one = 1;", module.source().orElseThrow());
+        assertEquals(3, module.version());
+        assertFalse(module.enabled());
+        assertEquals(Instant.ofEpochMilli(1000), module.createdAt());
+        assertEquals(Instant.ofEpochMilli(2000), module.updatedAt());
+        assertEquals("admin", module.updatedBy().orElseThrow());
+        assertEquals(row, module.raw());
+        final var bare = Descriptors.sharedModule(Document.parse("{\"name\":\"m\"}"));
+        assertTrue(bare.enabled());
+        assertFalse(bare.allProjects());
+        assertTrue(bare.projects().isEmpty());
+        assertEquals(0, bare.version());
+        assertEquals(Instant.EPOCH, bare.updatedAt());
+    }
+
+    @Test
+    public void test_list_shared_module_variants_send_their_fields() {
+        recorder.sharedModules.list(true);
+        assertTrue(recorder.channel.last().get("includeSource").asBoolean());
+        assertFalse(recorder.channel.last().has("projectName"));
+        recorder.sharedModules.listFor("shop");
+        assertEquals("shop", recorder.channel.last().get("projectName").asString());
+        assertFalse(recorder.channel.last().has("includeSource"));
     }
 
     @Test

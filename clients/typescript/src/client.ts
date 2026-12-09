@@ -13,6 +13,7 @@ import { jitteredBackoff, PooledChannel, type Backoff } from "./internal/request
 import { RequestEncoder } from "./internal/request-encoder.js";
 import { document, strings } from "./internal/response-decoder.js";
 import { ScriptRequestEncoder } from "./internal/script-request-encoder.js";
+import { SharedModules } from "./shared/shared-modules.js";
 import { resolveSettings, type ClientSettings, type ResolvedSettings } from "./settings.js";
 import { Transaction } from "./transaction.js";
 
@@ -31,6 +32,7 @@ export function connectWith(settings: ClientSettings, dependencies: ClientDepend
 
 export class MppClient implements AsyncDisposable {
     readonly settings: ResolvedSettings;
+    readonly sharedModules: SharedModules;
     readonly #pool: ConnectionPool;
     readonly #listens: Listens;
     readonly #debuggers: Debuggers;
@@ -57,6 +59,7 @@ export class MppClient implements AsyncDisposable {
             username: settings.credentials?.username,
             requestTimeoutMs: settings.requestTimeoutMs,
         };
+        this.sharedModules = new SharedModules(this.#context);
     }
 
     static {

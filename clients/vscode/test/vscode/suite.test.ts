@@ -1,10 +1,13 @@
 import { strict as assert } from "node:assert";
+import { chmodSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { ADMIN, PASSWORD, ServerProcess } from "../../../typescript/test/support/server-process.js";
+import { SHARED_MODULE_REFUSAL } from "../../src/core/classify.js";
 import type { MppApi } from "../../src/extension.js";
-import type { TreeNode } from "../../src/vscode/server-tree.js";
+import { REMOTE_SCHEME } from "../../src/vscode/remote-documents.js";
+import { SHOW_HIDDEN_SOURCE, type TreeNode } from "../../src/vscode/server-tree.js";
 
 interface MochaGlobals {
     readonly suite: (name: string, body: () => void) => void;
@@ -19,6 +22,7 @@ const CONNECTION = "suite";
 const PROJECT = "suite_shop";
 const MINIMUM_NODE_MAJOR = 22;
 const MINIMUM_NODE_MINOR = 12;
+const SHARED_SOURCE = "export const one = 1;\nexport function double(n = 0) { return n * 2; }\n";
 
 async function until<V>(read: () => Promise<V> | V, done: (value: V) => boolean, what: string): Promise<V> {
     const deadline = Date.now() + 30_000;
@@ -40,6 +44,87 @@ async function replaceText(uri: vscode.Uri, text: string): Promise<void> {
     edit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), text);
     await vscode.workspace.applyEdit(edit);
     await document.save();
+}
+
+async function checkSharedModule(api: MppApi, client: MppClient, root: string): Promise<void> {
+    await client.sharedModules.save({
+        name: "suite_lib",
+        source: SHARED_SOURCE,
+        description: "helpers",
+        projects: [PROJECT],
+    });
+    const group: TreeNode = { type: "group", connection: CONNECTION, project: PROJECT, group: "shared" };
+    const [node, ...others] = await api.tree.getChildren(group);
+    assert.ok(node?.type === "item");
+    assert.deepEqual(others, []);
+    assert.deepEqual(node.item, { kind: "sharedModule", name: "suite_lib" });
+    const treeItem = api.tree.getTreeItem(node);
+    const tooltip = treeItem.tooltip instanceof vscode.MarkdownString ? treeItem.tooltip.value : "";
+    assert.match(tooltip, /helpers/);
+    assert.match(tooltip, new RegExp(`shared with\\*\\*: ${PROJECT}`));
+    assert.equal(treeItem.contextValue, "sharedModule");
+    const hiddenNode: TreeNode = { ...node, info: { name: "suite_lib", version: 1 } };
+    assert.equal(api.tree.getTreeItem(hiddenNode).command?.command, SHOW_HIDDEN_SOURCE);
+    await vscode.commands.executeCommand(SHOW_HIDDEN_SOURCE, hiddenNode);
+    const remote = treeItem.command?.arguments?.[0] as vscode.Uri;
+    assert.equal(remote.scheme, REMOTE_SCHEME);
+    const opened = await vscode.workspace.openTextDocument(remote);
+    assert.equal(opened.getText(), SHARED_SOURCE);
+    assert.equal(opened.languageId, "javascript");
+    assert.notEqual(vscode.workspace.fs.isWritableFileSystem(REMOTE_SCHEME), true);
+
+    await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(root));
+    const shared = join(root, "shared", "suite_lib.js");
+    await until(
+        () => statSync(shared, { throwIfNoEntry: false })?.mode,
+        (mode) => mode !== undefined,
+        "the shared module to be pulled",
+    );
+    assert.equal(statSync(shared).mode & 0o222, 0);
+
+    const importer = vscode.Uri.file(join(root, "procedures", "uses_lib.js"));
+    const importing = 'import { double } from "shared/suite_lib";\nreturn double(2);\n';
+    writeFileSync(importer.fsPath, importing);
+    const document = await vscode.workspace.openTextDocument(importer);
+    await vscode.window.showTextDocument(document);
+    const inBraces = document.positionAt(importing.indexOf("double"));
+    const completions = await until(
+        async () =>
+            await vscode.commands.executeCommand<vscode.CompletionList>(
+                "vscode.executeCompletionItemProvider",
+                importer,
+                inBraces,
+            ),
+        (list) => list.items.some((item) => (typeof item.label === "string" ? item.label : item.label.label) === "one"),
+        "the shared module's exports to complete",
+    );
+    assert.ok(completions.items.length > 0);
+    const call = document.positionAt(importing.indexOf("double(2)") + 1);
+    const definitions = await until(
+        async () =>
+            await vscode.commands.executeCommand<(vscode.Location | vscode.LocationLink)[]>(
+                "vscode.executeDefinitionProvider",
+                importer,
+                call,
+            ),
+        (found) => found.length > 0,
+        "the definition of the shared module's export",
+    );
+    const target = definitions[0];
+    const targetUri = target === undefined ? undefined : "targetUri" in target ? target.targetUri : target.uri;
+    assert.equal(targetUri?.fsPath, vscode.Uri.file(shared).fsPath);
+
+    chmodSync(shared, 0o644);
+    writeFileSync(shared, "export const one = 'mine';\n");
+    await vscode.commands.executeCommand("mpp.push", vscode.Uri.file(root));
+    const refusals = await until(
+        () => vscode.languages.getDiagnostics(vscode.Uri.file(shared)).filter((found) => found.source === "MPP"),
+        (found) => found.length > 0,
+        "the refusal of the edited shared module",
+    );
+    assert.equal(refusals[0]?.message, SHARED_MODULE_REFUSAL);
+    const [stored] = await client.sharedModules.list({ project: PROJECT, includeSource: true });
+    assert.equal(stored?.source, SHARED_SOURCE);
 }
 
 suite("MPP extension", () => {
@@ -218,4 +303,7 @@ suite("MPP extension", () => {
         assert.deepEqual(await childrenOf("plain"), ["message:no schema", "triggers", "documents"]);
         assert.deepEqual(await childrenOf("script_runs"), ["documents"]);
     });
+
+    test("a shared module is listed and opens read-only, mirrors read-only, completes, resolves and is refused on push", () =>
+        checkSharedModule(api, client, root));
 });

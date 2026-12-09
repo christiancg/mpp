@@ -77,6 +77,25 @@ function procedures(cases: Map<string, FixtureCall>): void {
     cases.set("scripting.call_procedure_no_args", (r) => r.shop.procedures().call("recalc"));
 }
 
+function sharedModules(cases: Map<string, FixtureCall>): void {
+    cases.set("scripting.save_shared_module", (r) =>
+        r.sharedModules.save({
+            name: "postgres",
+            source: "export const one = 1;",
+            description: "driver",
+            projects: ["shop", "billing"],
+            enabled: true,
+            ifVersion: 2,
+        }),
+    );
+    cases.set("scripting.save_shared_module_all_projects", (r) =>
+        r.sharedModules.save({ name: "text", source: "export const one = 1;", allProjects: true }),
+    );
+    cases.set("scripting.delete_shared_module", (r) => r.sharedModules.delete("postgres"));
+    cases.set("scripting.list_shared_modules", (r) => r.sharedModules.list({ project: "shop", includeSource: true }));
+    cases.set("scripting.list_shared_modules_default", (r) => r.sharedModules.list());
+}
+
 function triggersAndSchedules(cases: Map<string, FixtureCall>): void {
     cases.set("scripting.save_trigger", (r) =>
         r.orders.triggers().save({
@@ -236,6 +255,7 @@ export function addAdminCases(cases: Map<string, FixtureCall>): void {
     ddl(cases);
     listenAndTransactions(cases);
     procedures(cases);
+    sharedModules(cases);
     triggersAndSchedules(cases);
     entrypoints(cases);
     middlewares(cases);

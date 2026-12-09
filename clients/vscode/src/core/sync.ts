@@ -1,4 +1,5 @@
 import { ConflictError, MppError } from "mpp-client";
+import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { CodecError, textOf } from "./codecs.js";
 import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { ItemKind, itemOf, type MirrorItem } from "./layout.js";
@@ -203,7 +204,14 @@ export async function push(
     plan: PushPlan,
 ): Promise<PushResult> {
     const session = new Session(root, state);
-    const outcomes: PushOutcome[] = [];
+    const outcomes: PushOutcome[] = plan.refused.map((entry) => ({
+        path: entry.path,
+        kind: "refused",
+        message: SHARED_MODULE_REFUSAL,
+        code: undefined,
+        line: undefined,
+        column: undefined,
+    }));
     try {
         const writeOrder = procedureOrder(await procedureSources(root, plan.writes, true));
         for (const entry of sortForWrite(plan.writes, writeOrder)) {

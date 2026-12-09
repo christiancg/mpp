@@ -21,6 +21,7 @@ import io.github.christiancg.mpp.client.scripting.TriggerDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerEvent;
 import io.github.christiancg.mpp.client.scripting.TriggerMode;
 import io.github.christiancg.mpp.client.scripting.TriggerTiming;
+import io.github.christiancg.mpp.client.shared.SharedModuleDefinition;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ final class WireFixtureAdminCases {
         ddl(cases);
         listenAndTransactions(cases);
         scripting(cases);
+        sharedModules(cases);
         entrypoints(cases);
         middlewares(cases);
         users(cases);
@@ -123,6 +125,17 @@ final class WireFixtureAdminCases {
                 r -> r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.REPLAY));
         cases.put("scripting.resolve_trigger_run_discard",
                 r -> r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.DISCARD));
+    }
+
+    private static void sharedModules(Map<String, Consumer<Recorder>> cases) {
+        cases.put("scripting.save_shared_module",
+                r -> r.sharedModules.save(SharedModuleDefinition.builder("postgres", "export const one = 1;")
+                        .description("driver").sharedWith("shop", "billing").enabled(true).ifVersion(2).build()));
+        cases.put("scripting.save_shared_module_all_projects", r -> r.sharedModules
+                .save(SharedModuleDefinition.builder("text", "export const one = 1;").sharedWithAllProjects().build()));
+        cases.put("scripting.delete_shared_module", r -> r.sharedModules.delete("postgres"));
+        cases.put("scripting.list_shared_modules", r -> r.sharedModules.listFor("shop", true));
+        cases.put("scripting.list_shared_modules_default", r -> r.sharedModules.list());
     }
 
     private static void entrypoints(Map<String, Consumer<Recorder>> cases) {

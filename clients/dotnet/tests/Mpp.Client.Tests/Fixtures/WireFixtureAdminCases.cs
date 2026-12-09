@@ -20,6 +20,7 @@ internal static class WireFixtureAdminCases
         Ddl(cases);
         ListenAndTransactions(cases);
         Procedures(cases);
+        SharedModules(cases);
         TriggersAndSchedules(cases);
         Entrypoints(cases);
         Middlewares(cases);
@@ -79,6 +80,22 @@ internal static class WireFixtureAdminCases
         cases["scripting.list_procedures_default"] = r => r.Shop.Procedures().ListAsync();
         cases["scripting.call_procedure"] = r => r.Shop.Procedures().CallAsync("recalc", Document.Of("id", "o-1"));
         cases["scripting.call_procedure_no_args"] = r => r.Shop.Procedures().CallAsync("recalc");
+    }
+
+    private static void SharedModules(Dictionary<string, FixtureCall> cases)
+    {
+        cases["scripting.save_shared_module"] = r => r.SharedModules.SaveAsync(new SharedModuleDefinition("postgres", "export const one = 1;")
+        {
+            Description = "driver",
+            Projects = ["shop", "billing"],
+            Enabled = true,
+            IfVersion = 2,
+        });
+        cases["scripting.save_shared_module_all_projects"] = r => r.SharedModules.SaveAsync(
+            new SharedModuleDefinition("text", "export const one = 1;") { AllProjects = true });
+        cases["scripting.delete_shared_module"] = r => r.SharedModules.DeleteAsync("postgres");
+        cases["scripting.list_shared_modules"] = r => r.SharedModules.ListAsync("shop", includeSource: true);
+        cases["scripting.list_shared_modules_default"] = r => r.SharedModules.ListAsync();
     }
 
     private static void TriggersAndSchedules(Dictionary<string, FixtureCall> cases)

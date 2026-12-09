@@ -23,14 +23,14 @@ public final class AuthorizationChecker {
             OperationType.LIST_USERS, OperationType.RESOLVE_TRANSACTION, OperationType.LIST_TRANSACTIONS,
             OperationType.LIST_SCRIPTS, OperationType.CANCEL_SCRIPT, OperationType.LIST_TRIGGER_RUNS,
             OperationType.RESOLVE_TRIGGER_RUN, OperationType.ARM_FAULT, OperationType.AWAIT_FAULT,
-            OperationType.RELEASE_FAULT);
+            OperationType.RELEASE_FAULT, OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE);
     private static final Set<OperationType> ALWAYS_ALLOWED_OPERATIONS = Set.of(OperationType.LIST_PROJECTS,
             OperationType.GET_PROJECT_STATS, OperationType.CLOSE_CONNECTION, OperationType.SET_PASSWORD,
             OperationType.STOP_LISTEN, OperationType.START_TRANSACTION, OperationType.COMMIT_TRANSACTION,
             OperationType.ROLLBACK_TRANSACTION, OperationType.DEBUG_CONFIGURE, OperationType.DEBUG_SET_BREAKPOINTS,
             OperationType.DEBUG_CONTROL, OperationType.DEBUG_STACK_TRACE, OperationType.DEBUG_SCOPES,
             OperationType.DEBUG_VARIABLES, OperationType.DEBUG_EVALUATE, OperationType.DEBUG_SOURCE,
-            OperationType.DEBUG_DETACH);
+            OperationType.DEBUG_DETACH, OperationType.LIST_SHARED_MODULES);
     private static final Set<OperationType> SCRIPT_MANAGEMENT_OPERATIONS = Set.of(OperationType.SAVE_PROCEDURE,
             OperationType.DELETE_PROCEDURE, OperationType.SAVE_TRIGGER, OperationType.DELETE_TRIGGER,
             OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE, OperationType.TEST_TRIGGER,

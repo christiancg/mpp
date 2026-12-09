@@ -18,6 +18,7 @@ import org.ccg.mpp.ops.admin.GrantPruner;
 import org.ccg.mpp.ops.admin.GrantRewrite;
 import org.ccg.mpp.ops.admin.LeftoverFolders;
 import org.ccg.mpp.ops.admin.ProjectOperationHelper;
+import org.ccg.mpp.ops.shared.SharedModuleScopes;
 
 final class ProjectRecordApplier {
     private static final Logger logger = Logger.logFor(ProjectRecordApplier.class);
@@ -106,6 +107,7 @@ final class ProjectRecordApplier {
             return false;
         }
         GrantPruner.forDroppedProject(projectName, GrantRewrite.KEEP);
+        SharedModuleScopes.forDroppedProject(projectName, GrantRewrite.KEEP);
         return true;
     }
 

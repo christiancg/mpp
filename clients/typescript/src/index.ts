@@ -129,6 +129,14 @@ export { Middlewares } from "./scripting/middlewares.js";
 export { Procedures } from "./scripting/procedures.js";
 export { Schedules } from "./scripting/schedules.js";
 export { Triggers } from "./scripting/triggers.js";
+export { SharedModules } from "./shared/shared-modules.js";
+export type {
+    SharedModuleDefinition,
+    SharedModuleFields,
+    SharedModuleInfo,
+    SharedModuleListOptions,
+    SharedModuleSaved,
+} from "./shared/types.js";
 export {
     EntrypointMethod,
     MiddlewarePhase,

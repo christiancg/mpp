@@ -27,6 +27,7 @@ A mirror holds one project of one connection:
 | Path                                            | What it is                                                                                    |
 | ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
 | `procedures/<name>.js`                          | the procedure's source                                                                        |
+| `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))     |
 | `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `timeoutMs`, `description`, `enabled`) |
 | `middlewares/<name>.json`                       | a middleware (`phase`, `order`, `match`, `procedureName`, ...)                                |
 | `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)     |
@@ -70,6 +71,24 @@ offering functions the engine does not have.
 The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's gutter
 shows changes against the server, and the Explorer badges changed files. Mirrors check the server every
 `mpp.remotePollSeconds` (30 by default, `0` turns it off).
+
+### Shared modules
+
+A shared module is a SimpleJS module an admin saves once on the server, with `SAVE_SHARED_MODULE`, and shares with some
+projects or with every one; their scripts import it as `shared/<name>`, the way they import `procedures/<name>`.
+
+- The tree lists the ones shared with each project under **Shared modules**, right after **Procedures**. The hover shows
+  the description, version, who last saved it and which projects it is shared with; a disabled one says so. Clicking one
+  opens the server's copy read-only. Reading the source needs script `MANAGE` on the project (or an admin); without it
+  clicking one shows a notification saying the source is hidden, and no editor opens.
+- **MPP: Pull** writes every module shared with the project to `shared/<name>.js`, read-only, and removes the ones that
+  were deleted or are no longer shared. The server owns them: a pull always overwrites the local copy, so they are
+  never a conflict.
+- The generated `jsconfig.json` maps `shared/*` onto that folder, so an `import { connect } from "shared/postgres"`
+  type-checks, completes the module's exports and goes to their definition. While debugging, a frame in a shared module
+  opens the mirrored file when it matches the server's copy.
+- They are never pushed. A local change under `shared/` is reported as refused: shared modules are saved by an admin,
+  for example with `client.sharedModules.save(...)` from the TypeScript client.
 
 ## Seeing what happens
 

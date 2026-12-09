@@ -37,6 +37,7 @@ public sealed class ClientTests : IAsyncLifetime
         Assert.Equal("alice", (await _server.NextRequestAsync("AUTHENTICATE"))["username"]!.GetValue<string>());
         Assert.Equal("pw", client.Settings.Credentials!.Password);
         Assert.NotNull(client.Admin());
+        Assert.NotNull(client.SharedModules());
         await client.TransactionAsync((transaction, ct) => transaction.Collection("shop", "orders").DeleteAsync("o-1", ct));
         Assert.Equal(1, _server.Count("COMMIT_TRANSACTION"));
     }

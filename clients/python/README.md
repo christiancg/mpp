@@ -169,6 +169,22 @@ for mount in mounts.list():
     print(mount.name, mount.url)
 ```
 
+## Shared modules
+
+An admin saves a SimpleJS module once and shares it with some projects, or with all of them; their scripts import it
+as `shared/<name>`:
+
+```python
+modules = client.shared_modules()
+modules.save(SharedModuleDefinition("postgres", source, projects=["shop", "billing"]))
+for module in modules.list("shop"):
+    print(module.name, module.version)
+```
+
+A definition takes exactly one of `all_projects=True` and a non-empty `projects`. Saving and deleting are admin only;
+any user can list the modules shared with the projects they see, and `include_source=True` needs script `MANAGE` on
+the listed project.
+
 ## Live queries
 
 ```python

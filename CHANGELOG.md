@@ -14,6 +14,15 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- Shared modules: a SimpleJS module an admin saves once for the whole server and shares with a list of projects or
+  with every project, which their scripts import as `shared/<name>`, so a driver or utility library no longer has to
+  be copied into every project. New operations `SAVE_SHARED_MODULE` and `DELETE_SHARED_MODULE` (admin only) and
+  `LIST_SHARED_MODULES` (any user, filtered to the projects they can see), error codes `400-56`, `400-57`, `500-46`
+  and `500-47`, and configuration key `maxSharedModules`. A shared module imports only built-ins and other shared
+  modules, dropping a project takes it off every module, and modules replicate across a cluster like the other admin
+  definitions (see [docs/simplejs.md](docs/simplejs.md#shared-modules)). Every client library has a shared-modules
+  API, the MCP server has three new tools, and the VS Code extension lists them under each project and mirrors them
+  read-only into `shared/`, with completion and go-to-definition.
 - A debugger for stored procedures. A user with script `MANAGE` attaches a debug session to a project
   (`DEBUG_ATTACH`) and every run of its procedures pauses at the session's breakpoints, whatever started it:
   `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. A

@@ -3821,6 +3821,77 @@ http://localhost:8990/test/uploads/logo.png -o back.png`
 {"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "uploadFile", "method": "POST", "path": "/uploads/{name}", "procedure": {"name": "uploadFile", "script": "import fs from \"fs\";\nimport args from \"args\";\nfs.mkdirSync('/uploads', { recursive: true });\nfs.writeFileSync('/uploads/' + args.pathParams.name, args.body);\nreturn {status: 201, headers: {'content-type': 'image/png'}, body: fs.readFileSync('/uploads/' + args.pathParams.name)};"}}
 ```
 
+Shared modules
+
+A shared module is a server-level module an admin saves once and shares with chosen projects (`projects`) or with
+every project (`"allProjects": true`). Scripts of those projects import it as `shared/<name>`. Saving and deleting
+are admin only; any authenticated user lists what reaches the projects they can see.
+
+```json
+{"type": "SAVE_SHARED_MODULE", "name": "pricing", "script": "export function total(qty, price) { return qty * price; }", "description": "pricing helpers", "projects": ["test"], "ifVersion": 0}
+```
+
+```json
+{"type": "SAVE_SHARED_MODULE", "status": "OK", "message": "Shared module saved successfully", "version": 1}
+```
+
+A procedure of `test` imports it, and calling it answers `12`
+
+```json
+{"type": "SAVE_PROCEDURE", "projectName": "test", "name": "priced", "script": "import { total } from \"shared/pricing\";\nreturn total(3, 4);"}
+```
+
+```json
+{"type": "CALL_PROCEDURE", "projectName": "test", "procedureName": "priced"}
+```
+
+```json
+{"type": "LIST_SHARED_MODULES", "projectName": "test"}
+```
+
+```json
+{"type": "LIST_SHARED_MODULES", "status": "OK", "message": "Ok", "sharedModules": [{"name": "pricing", "sourceHash": "<sha-256 of the source>", "version": 1, "description": "pricing helpers", "enabled": true, "allProjects": false, "projects": ["test"], "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin"}]}
+```
+
+`"includeSource": true` adds `source`; a non-admin needs a `projectName` they hold script `MANAGE` on, or → `403-6`.
+A non-admin naming a project they can't see → `403-1`; one that doesn't exist → `404-4`. Without `projectName` a
+non-admin gets the modules of every project they can see plus the ones shared with every project, and `projects`
+lists only the projects they can see.
+
+The same save from a non-admin, even with script `MANAGE` → `403-1`
+
+```json
+{"type": "SAVE_SHARED_MODULE", "status": "FORBIDDEN", "message": "Action is forbidden, no permissions", "errorCode": "403-1"}
+```
+
+Both `projects` and `allProjects`, or neither, or a module that imports a procedure, the `script` module or a computed
+name → `400-56`
+
+```json
+{"type": "SAVE_SHARED_MODULE", "name": "bad", "script": "import { x } from \"procedures/lib\"; export const y = x;", "allProjects": true}
+```
+
+```json
+{"type": "SAVE_SHARED_MODULE", "status": "ERROR", "message": "The shared module definition is not valid: a shared module cannot import procedures, it imported 'procedures/lib'", "errorCode": "400-56"}
+```
+
+A `shared/` import that is missing, disabled or not shared with every project the saving module is → `400-18`, and a
+procedure importing a module not shared with its project → `400-18` too. A listed project that doesn't exist →
+`404-4`; a stale `ifVersion` → `409-8`; more modules than `maxSharedModules` (5000) → `400-57`. `500-46` and `500-47`
+are a save or delete that failed on disk.
+
+Dropping a project takes it off every module's `projects`; a module left with none stays listed to admins and no
+script can import it. Delete — idempotent; scripts still importing the module answer `400-9` with
+`Cannot find module 'shared/pricing'` at their next run
+
+```json
+{"type": "DELETE_SHARED_MODULE", "name": "pricing"}
+```
+
+```json
+{"type": "DELETE_SHARED_MODULE", "status": "OK", "message": "Shared module deleted successfully"}
+```
+
 Answers only a cluster gives
 
 These need `clusterEnabled=true` and at least three nodes. A client may connect to any node: writes and

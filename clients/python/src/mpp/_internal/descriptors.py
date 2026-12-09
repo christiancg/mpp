@@ -16,6 +16,7 @@ from mpp.scripting_types import (
     ScheduleInfo,
     TriggerInfo,
 )
+from mpp.shared_types import SharedModuleInfo
 
 _METHODS = {method.value: method for method in EntrypointMethod}
 
@@ -172,6 +173,23 @@ def static_mount(row: Document) -> StaticMountInfo:
         updated_at=_number(row, "updatedAt"),
         updated_by=_optional_text(row, "updatedBy"),
         disabled_reason=_optional_text(row, "disabledReason"),
+        raw=row,
+    )
+
+
+def shared_module(row: Document) -> SharedModuleInfo:
+    return SharedModuleInfo(
+        name=_text(row, "name"),
+        description=_optional_text(row, "description"),
+        all_projects=_flag(row, "allProjects", fallback=False),
+        projects=_list(row, "projects"),
+        version=_number(row, "version"),
+        enabled=_flag(row, "enabled", fallback=True),
+        source_hash=_optional_text(row, "sourceHash"),
+        source=_optional_text(row, "source"),
+        created_at=_number(row, "createdAt"),
+        updated_at=_number(row, "updatedAt"),
+        updated_by=_optional_text(row, "updatedBy"),
         raw=row,
     )
 

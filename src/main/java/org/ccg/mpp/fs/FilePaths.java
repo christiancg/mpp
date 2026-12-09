@@ -185,6 +185,16 @@ final class FilePaths {
                 + Globals.MOUNT_FILE_EXTENSION);
     }
 
+    File sharedModulesFolder() {
+        return new File(projectFolder(Globals.ADMIN_PROJECT_NAME).getPath() + Globals.FILE_SEPARATOR
+                + Globals.SHARED_MODULES_FOLDER);
+    }
+
+    File sharedModuleFile(String name) {
+        return new File(sharedModulesFolder().getPath() + Globals.FILE_SEPARATOR + segment(name)
+                + Globals.SHARED_MODULE_FILE_EXTENSION);
+    }
+
     private String collectionPrefix(String projectName, String collectionName) {
         final var hit = prefixes.get(projectName, collectionName);
         if (hit != null) {

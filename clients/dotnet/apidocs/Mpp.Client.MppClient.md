@@ -83,5 +83,10 @@ Runs a body inside a transaction and returns its result. The transaction commits
 @returns the body's result, once the commit succeeded
 @exception Mpp.Client.Errors.ConflictException when the commit is refused, for example `409-5` on a lock timeout
 
+## SharedModules()
+Returns the server's shared modules: SimpleJS modules an admin saves once and shares with many projects. Saving and deleting one is admin only; anyone can list.
+
+@returns the shared modules facade
+
 ## Settings
 The validated settings the client was created with.

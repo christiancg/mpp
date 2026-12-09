@@ -5,6 +5,7 @@ import threading
 import time
 
 import base_utils as bu
+import shared_module_cases as shared
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
 HOST = "127.0.0.1"
@@ -1000,8 +1001,8 @@ def test_before_hooks(conn: Conn):
                               "export default (doc) => ({ ...doc, total: doc.qty * doc.price });",
                               ["CREATED", "UPDATED"]), "OK")
     listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
-    row = next((x for x in listed.get("triggers", []) if x.get("name") == "normalize"), None)
-    check("the row reports its timing", row is not None and row.get("timing") == "before", f"got {row}")
+    timings = [x.get("timing") for x in listed.get("triggers", []) if x.get("name") == "normalize"]
+    check("the row reports its timing", timings == ["before"], f"got {listed.get('triggers')}")
 
     saved = conn.save_doc({"_id": "h1", "qty": 2, "price": 10})
     check_status("the write succeeds", saved, "OK")
@@ -2638,6 +2639,17 @@ def test_switches_off(conn: Conn):
           "beforeApplied" in triggers and "beforeRejected" in triggers, f"got {triggers}")
 
 
+def test_shared_modules(conn: Conn):
+    shared.test_admins_share_modules_with_projects(conn, PROJECT, OTHER_PROJECT)
+    shared.test_shared_module_rules(conn, PROJECT)
+    shared.install_show_total(conn, PROJECT)
+    shared.test_who_can_change_and_list(user_conn, PROJECT, RUNNER, MANAGER, WRITER)
+    shared.test_triggers_and_hooks_import_shared_modules(conn, await_doc, PROJECT, AUDIT)
+    shared.test_dropping_a_project_unshares_it(conn, "proc_shared_scratch")
+    shared.test_deleting_a_module_breaks_its_importers(conn)
+    shared.test_the_module_count_is_capped(conn)
+
+
 def main():
     bu.banner("Stored procedures & triggers test suite")
 
@@ -2651,7 +2663,7 @@ def main():
     proc = None
     try:
         print(f"work dir: {work_dir}")
-        write_config(work_dir, scripts_enabled=True, triggers_enabled=True)
+        write_config(work_dir, scripts_enabled=True, triggers_enabled=True, maxSharedModules=shared.CAP)
         proc = bu.start_server(work_dir, log_path)
 
         with admin_conn() as conn:
@@ -2717,6 +2729,7 @@ def main():
             test_storage_placement(work_dir)
             test_cascade_deletes(conn, work_dir)
             test_before_hook_definer_is_not_enforced(conn)
+            test_shared_modules(conn)
 
         bu.stop_server(proc)
         proc = None
@@ -2735,6 +2748,7 @@ def main():
               "with no marker there is nothing for the restart to finish, so what follows would be vacuous")
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
+            shared.test_shared_modules_survive_a_restart(conn, work_dir, PROJECT)
             test_a_recovered_commit_fires_its_triggers(conn)
             test_a_custom_shaped_history_row_survives_the_restart(conn)
             test_an_unreadable_trigger_file_is_not_an_empty_one(conn, work_dir)

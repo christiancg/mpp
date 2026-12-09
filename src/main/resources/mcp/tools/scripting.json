@@ -63,6 +63,44 @@
       }
     },
     {
+      "name": "save_shared_module", "operation": "SAVE_SHARED_MODULE", "title": "Save a shared module",
+      "description": "Creates or replaces a server-level SimpleJS module that scripts of the listed projects, or of every project with allProjects, import as shared/<name>. Admin only.",
+      "reference": "mpp://protocol/save_shared_module-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["name", "script"],
+        "properties": {
+          "name": {"type": "string"},
+          "script": {"type": "string", "description": "SimpleJS module source"},
+          "description": {"type": "string"},
+          "projects": {"type": "array", "items": {"type": "string"}, "description": "The projects that may import it; leave out with allProjects"},
+          "allProjects": {"type": "boolean", "description": "Share it with every project instead of a list"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer", "description": "Only replace while the module is at this version"}
+        }
+      }
+    },
+    {
+      "name": "delete_shared_module", "operation": "DELETE_SHARED_MODULE", "title": "Delete a shared module",
+      "description": "Deletes a shared module; scripts still importing it fail with Cannot find module. Admin only.",
+      "reference": "mpp://protocol/delete_shared_module-admin-only", "adminOnly": true,
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["name"],
+        "properties": {"name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_shared_modules", "operation": "LIST_SHARED_MODULES", "title": "List shared modules",
+      "description": "Lists the shared modules available to the projects this user can see, or to one project with projectName; includeSource needs script MANAGE on that project.",
+      "reference": "mpp://protocol/list_shared_modules",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object",
+        "properties": {"projectName": {"type": "string"}, "includeSource": {"type": "boolean"}}
+      }
+    },
+    {
       "name": "list_scripts", "operation": "LIST_SCRIPTS", "title": "List running scripts",
       "description": "Lists the scripts running on the server. Admin only.",
       "reference": "mpp://protocol/list_scripts-admin-only", "adminOnly": true,

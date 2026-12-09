@@ -57,6 +57,8 @@ class ErrorCode(StrEnum):
     INVALID_STATIC_MOUNT = '400-53'
     TOO_MANY_STATIC_MOUNTS = '400-54'
     DEBUG_EVALUATION_FAILED = '400-55'
+    INVALID_SHARED_MODULE = '400-56'
+    TOO_MANY_SHARED_MODULES = '400-57'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -165,6 +167,8 @@ class ErrorCode(StrEnum):
     ERROR_ACCESSING_FILES = '500-43'
     ERROR_SAVING_STATIC_MOUNT = '500-44'
     ERROR_DELETING_STATIC_MOUNT = '500-45'
+    ERROR_SAVING_SHARED_MODULE = '500-46'
+    ERROR_DELETING_SHARED_MODULE = '500-47'
     MAX_CONNECTIONS_REACHED = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
@@ -245,6 +249,8 @@ ERROR_CODES = (
     ('INVALID_STATIC_MOUNT', '400-53', 'ERROR', False, 'The static mount definition is not valid'),
     ('TOO_MANY_STATIC_MOUNTS', '400-54', 'ERROR', False, 'The project has the maximum number of static mounts'),
     ('DEBUG_EVALUATION_FAILED', '400-55', 'ERROR', False, 'The expression could not be evaluated'),
+    ('INVALID_SHARED_MODULE', '400-56', 'ERROR', False, 'The shared module definition is not valid'),
+    ('TOO_MANY_SHARED_MODULES', '400-57', 'ERROR', False, 'The server has the maximum number of shared modules'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),
@@ -353,6 +359,8 @@ ERROR_CODES = (
     ('ERROR_ACCESSING_FILES', '500-43', 'ERROR', False, "Error while accessing the project's files"),
     ('ERROR_SAVING_STATIC_MOUNT', '500-44', 'ERROR', False, 'Error while saving the static mount'),
     ('ERROR_DELETING_STATIC_MOUNT', '500-45', 'ERROR', False, 'Error while deleting the static mount'),
+    ('ERROR_SAVING_SHARED_MODULE', '500-46', 'ERROR', False, 'Error while saving the shared module'),
+    ('ERROR_DELETING_SHARED_MODULE', '500-47', 'ERROR', False, 'Error while deleting the shared module'),
     ('MAX_CONNECTIONS_REACHED', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),

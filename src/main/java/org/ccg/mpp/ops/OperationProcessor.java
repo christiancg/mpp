@@ -154,6 +154,8 @@ public class OperationProcessor {
                 MiddlewareOperationHelper.process(operationRequest, actingUser);
             case SAVE_STATIC_MOUNT, DELETE_STATIC_MOUNT, LIST_STATIC_MOUNTS ->
                 StaticMountOperationHelper.process(operationRequest, actingUser);
+            case SAVE_SHARED_MODULE, DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
+                SharedModuleOperationHelper.process(operationRequest, actingUser);
             case WRITE_FILE, READ_FILE, STAT_FILE, LIST_FILES, DELETE_FILE, MOVE_FILE, MAKE_DIRECTORY ->
                 FileOperationHelper.process(operationRequest);
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,

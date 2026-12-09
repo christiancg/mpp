@@ -18,6 +18,7 @@ from mpp._async.project import AsyncProject
 from mpp._async.query import AsyncQuery
 from mpp._async.schedules import AsyncSchedules
 from mpp._async.schema import AsyncSchema
+from mpp._async.shared_modules import AsyncSharedModules
 from mpp._async.subscription import AsyncSubscription
 from mpp._async.transaction import AsyncTransaction, AsyncTransactionCollection
 from mpp._async.triggers import AsyncTriggers
@@ -33,6 +34,7 @@ from mpp._sync.mounts import StaticMounts
 from mpp._sync.project import Project
 from mpp._sync.query import Query
 from mpp._sync.scripting import Entrypoints, Middlewares, Procedures, Schedules
+from mpp._sync.shared_modules import SharedModules
 from mpp._sync.subscription import Subscription
 from mpp._sync.transaction import Transaction, TransactionCollection
 from mpp.admin_types import (
@@ -175,6 +177,7 @@ from mpp.settings import (
     ServerAddress,
     TlsSettings,
 )
+from mpp.shared_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
 from mpp.status import Status
 from mpp.values import CustomType, GeoDistanceComparator, GeoPoint, LocalDateTime, LocalTime, Vector
 
@@ -204,6 +207,7 @@ __all__ = [
     "AsyncSchedules",
     "AsyncSchema",
     "AsyncScripts",
+    "AsyncSharedModules",
     "AsyncStaticMounts",
     "AsyncSubscription",
     "AsyncTransaction",
@@ -327,6 +331,10 @@ __all__ = [
     "ServerAddress",
     "ServerClosedConnectionError",
     "ServerInfo",
+    "SharedModuleDefinition",
+    "SharedModuleInfo",
+    "SharedModuleSaved",
+    "SharedModules",
     "StackFrame",
     "StackTrace",
     "StaticMountDefinition",

@@ -25,6 +25,8 @@
     {"name":"ok.call_procedure","frame":{"type":"CALL_PROCEDURE","status":"OK","message":"Procedure executed successfully","result":42,"logs":[],"logsTruncated":false,"runId":"550e8400-e29b-41d4-a716-446655440000"},"expect":"ok"},
     {"name":"ok.save_procedure","frame":{"type":"SAVE_PROCEDURE","status":"OK","message":"Procedure saved successfully","version":4},"expect":"ok"},
     {"name":"ok.list_procedures","frame":{"type":"LIST_PROCEDURES","status":"OK","message":"Ok","procedures":[{"name":"recalc","version":4,"enabled":true}]},"expect":"ok"},
+    {"name":"ok.save_shared_module","frame":{"type":"SAVE_SHARED_MODULE","status":"OK","message":"Shared module saved successfully","version":1},"expect":"ok"},
+    {"name":"ok.list_shared_modules","frame":{"type":"LIST_SHARED_MODULES","status":"OK","message":"Ok","sharedModules":[{"name":"postgres","version":1,"enabled":true,"allProjects":false,"projects":["shop"]}]},"expect":"ok"},
     {"name":"ok.save_trigger","frame":{"type":"SAVE_TRIGGER","status":"OK","message":"Trigger saved successfully","version":2,"definer":"alice"},"expect":"ok"},
     {"name":"ok.list_triggers","frame":{"type":"LIST_TRIGGERS","status":"OK","message":"Ok","triggers":[{"name":"audit","collectionName":"orders"}]},"expect":"ok"},
     {"name":"ok.test_trigger","frame":{"type":"TEST_TRIGGER","status":"OK","message":"Trigger tested successfully","decision":"replace","document":{"_id":"o-1"},"logs":[],"logsTruncated":false},"expect":"ok"},

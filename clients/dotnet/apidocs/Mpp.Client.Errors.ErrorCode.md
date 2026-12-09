@@ -167,6 +167,12 @@ Code `400-54` (`TOO_MANY_STATIC_MOUNTS`). The project has the maximum number of 
 ## DebugEvaluationFailed
 Code `400-55` (`DEBUG_EVALUATION_FAILED`). The expression could not be evaluated.
 
+## InvalidSharedModule
+Code `400-56` (`INVALID_SHARED_MODULE`). The shared module definition is not valid.
+
+## TooManySharedModules
+Code `400-57` (`TOO_MANY_SHARED_MODULES`). The server has the maximum number of shared modules.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 
@@ -490,6 +496,12 @@ Code `500-44` (`ERROR_SAVING_STATIC_MOUNT`). Error while saving the static mount
 
 ## ErrorDeletingStaticMount
 Code `500-45` (`ERROR_DELETING_STATIC_MOUNT`). Error while deleting the static mount.
+
+## ErrorSavingSharedModule
+Code `500-46` (`ERROR_SAVING_SHARED_MODULE`). Error while saving the shared module.
+
+## ErrorDeletingSharedModule
+Code `500-47` (`ERROR_DELETING_SHARED_MODULE`). Error while deleting the shared module.
 
 ## MaxConnectionsReached
 Code `503-1` (`MAX_CONNECTIONS_REACHED`). Max number of connections reached.

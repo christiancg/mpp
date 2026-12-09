@@ -175,6 +175,7 @@ public class ConfigReaderTest {
         expectedConfig.put("procedureCacheSize", "128");
         expectedConfig.put("procedureCacheMaxBytes", "16Mb");
         expectedConfig.put("maxProceduresPerProject", "500");
+        expectedConfig.put("maxSharedModules", "5000");
         expectedConfig.put("maxCollectionsPerProject", "1000");
         expectedConfig.put("maxProjects", "1000");
         expectedConfig.put("maxIndexesPerCollection", "64");

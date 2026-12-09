@@ -12,6 +12,7 @@ const KIND_RANK: Readonly<Record<ItemKind, number>> = {
     mount: 6,
     file: 7,
     document: 8,
+    sharedModule: 9,
 };
 
 export function importsOf(source: string): Set<string> {

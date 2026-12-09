@@ -5,7 +5,9 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.req.DebugConfigureRequest;
@@ -25,6 +27,8 @@ import org.ccg.mpp.ops.resp.DebugSourceResponse;
 import org.ccg.mpp.ops.resp.DebugStackTraceResponse;
 import org.ccg.mpp.ops.resp.DebugVariablesResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.test.SharedModuleFixtures;
+import org.ccg.mpp.test.TestGlobals;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -134,6 +138,34 @@ public class DebugOperationsTest {
         final JsonObject ended = debugger.frames().nextEvent("ended");
         assertEquals("ok", ended.get("outcome").asJsonString().getValue());
         assertEquals(ErrorCode.DEBUG_RUN_NOT_PAUSED.getCode(), send(debugger, stack(sessionId, runId)).getErrorCode());
+    }
+
+    @Test
+    public void test_a_paused_run_reads_the_source_of_a_shared_module_its_project_can_import() throws Exception {
+        SharedModuleFixtures
+                .save(SharedModuleFixtures.sharedWith("dbgshared", "export const one = 1;", TestGlobals.PROJECT));
+        AdminOperationHelper.saveProjectEntry(new AdminProjectEntry("dbg_other_project"));
+        SharedModuleFixtures
+                .save(SharedModuleFixtures.sharedWith("dbgforeign", "export const two = 2;", "dbg_other_project"));
+        try {
+            final var debugger = client(ADMIN);
+            final var sessionId = attach(debugger);
+            breakAt(debugger, sessionId, "dbgmain", 4);
+            final var call = callInBackground(ADMIN, "dbgmain", 1);
+            final var runId = runIdOf(debugger.frames().nextEvent("stopped"));
+
+            final var shared = (DebugSourceResponse) send(debugger, source(sessionId, runId, "shared/dbgshared"));
+            assertEquals("export const one = 1;", shared.getSource());
+            assertEquals(ErrorCode.PROCEDURE_NOT_FOUND.getCode(),
+                    send(debugger, source(sessionId, runId, "shared/dbgforeign")).getErrorCode());
+            assertEquals(ErrorCode.PROCEDURE_NOT_FOUND.getCode(),
+                    send(debugger, source(sessionId, runId, "shared/dbgmissing")).getErrorCode());
+
+            control(debugger, sessionId, runId, "CONTINUE");
+            call.get(15, TimeUnit.SECONDS);
+        } finally {
+            SharedModuleFixtures.clear();
+        }
     }
 
     @Test

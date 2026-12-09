@@ -11,7 +11,7 @@ import { guarded, Output } from "./vscode/output.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
 import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
-import { ServerTree, type TreeNode } from "./vscode/server-tree.js";
+import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
 import { pickProject } from "./vscode/targets.js";
 
 type Handler = (...args: never[]) => Promise<void> | void;
@@ -114,6 +114,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
             }
         },
         "mpp.showRun": (row: RunRow) => activity.showRun(row),
+        [SHOW_HIDDEN_SOURCE]: (node: Extract<TreeNode, { type: "item" }>) => {
+            showHiddenSource(node);
+        },
         "mpp.cancelScript": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
         "mpp.retryTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
         "mpp.discardTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, false),
