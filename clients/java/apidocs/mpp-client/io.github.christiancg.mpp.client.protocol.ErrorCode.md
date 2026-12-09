@@ -221,6 +221,14 @@ unavailable) and the number is sequential.
 
 `400-55`: The expression could not be evaluated.
 
+## INVALID_SHARED_MODULE
+
+`400-56`: The shared module definition is not valid.
+
+## TOO_MANY_SHARED_MODULES
+
+`400-57`: The server has the maximum number of shared modules.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.
@@ -652,6 +660,14 @@ unavailable) and the number is sequential.
 ## ERROR_DELETING_STATIC_MOUNT
 
 `500-45`: Error while deleting the static mount.
+
+## ERROR_SAVING_SHARED_MODULE
+
+`500-46`: Error while saving the shared module.
+
+## ERROR_DELETING_SHARED_MODULE
+
+`500-47`: Error while deleting the shared module.
 
 ## MAX_CONNECTIONS_REACHED
 

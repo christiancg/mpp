@@ -1,4 +1,4 @@
-import { Admin, type Collection, Project, type Document, type Stored } from "../../src/index.js";
+import { Admin, type Collection, Project, SharedModules, type Document, type Stored } from "../../src/index.js";
 import type { ClientContext } from "../../src/internal/client-context.js";
 import { RecordingChannel, recordingContext } from "../support/recording-channel.js";
 
@@ -8,6 +8,7 @@ export class Recorder {
     readonly shop = new Project(this.context, "shop");
     readonly orders: Collection<Document, Stored<Document>> = this.shop.collection("orders");
     readonly admin = new Admin(this.context);
+    readonly sharedModules = new SharedModules(this.context);
     readonly encoder = this.context.encoder;
     readonly scripts = this.context.scripts;
 

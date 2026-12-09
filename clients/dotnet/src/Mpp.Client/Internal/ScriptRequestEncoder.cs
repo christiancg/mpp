@@ -35,6 +35,39 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
     public static JsonObject CallProcedure(string project, string name, Document? args) =>
         Args(With(Request("CALL_PROCEDURE", project), "procedureName", name), args);
 
+    public static JsonObject SaveSharedModule(SharedModuleDefinition module)
+    {
+        ArgumentNullException.ThrowIfNull(module);
+        var everyProject = module.AllProjects == true;
+        if (everyProject == module.Projects is { Count: > 0 })
+        {
+            throw new ArgumentException("a shared module takes exactly one of AllProjects and a non-empty Projects", nameof(module));
+        }
+        var frame = Request("SAVE_SHARED_MODULE");
+        frame["name"] = module.Name;
+        frame["script"] = module.Source;
+        Optional(frame, "description", module.Description);
+        if (everyProject)
+        {
+            frame["allProjects"] = true;
+        }
+        else
+        {
+            frame["projects"] = Strings(module.Projects!);
+        }
+        Optional(frame, "enabled", module.Enabled);
+        Optional(frame, "ifVersion", module.IfVersion);
+        return frame;
+    }
+
+    public static JsonObject DeleteSharedModule(string name) => With(Request("DELETE_SHARED_MODULE"), "name", name);
+
+    public static JsonObject ListSharedModules(string? project, bool includeSource)
+    {
+        var frame = Request("LIST_SHARED_MODULES", project is null ? null : Names.Project(project));
+        return includeSource ? With(frame, "includeSource", true) : frame;
+    }
+
     public static JsonObject SaveTrigger(string project, string collection, TriggerDefinition trigger)
     {
         if (trigger.Events.Count == 0)
@@ -212,7 +245,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         var encoded = Criteria(match.Methods, match.PathPrefix, match.Entrypoints);
         if (match.Exclude is { } exclude)
         {
-            encoded["exclude"] = new JsonArray([.. exclude.Select(rule => (JsonNode)Criteria(rule.Methods, rule.PathPrefix, rule.Entrypoints))]);
+            encoded["exclude"] = new JsonArray([.. exclude.Select<MiddlewareCriteria, JsonNode>(rule => Criteria(rule.Methods, rule.PathPrefix, rule.Entrypoints))]);
         }
         return encoded;
     }

@@ -33,6 +33,7 @@ import org.ccg.mpp.ops.req.DropProjectRequest;
 import org.ccg.mpp.ops.req.SetProjectOwnersRequest;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.ops.shared.SharedModuleScopes;
 
 public final class ProjectOperationHelper {
     private static final Logger logger = Logger.logFor(ProjectOperationHelper.class);
@@ -222,6 +223,7 @@ public final class ProjectOperationHelper {
         triggerExecutor.discardQueuedFor(projectName, null);
         TriggerRunLog.discardAllFor(projectName, null);
         GrantPruner.forDroppedProject(projectName, grantRewrite);
+        SharedModuleScopes.forDroppedProject(projectName, grantRewrite);
         return OperationResponse.ok(OperationType.DROP_PROJECT, "Project dropped successfully");
     }
 

@@ -13,6 +13,7 @@ import org.ccg.mpp.simplejs.internal.Lexer;
 
 public record ModuleReferences(Set<String> procedureNames, boolean opaque) {
     public static final String PROCEDURE_SPECIFIER_PREFIX = "procedures/";
+    public static final String SHARED_SPECIFIER_PREFIX = "shared/";
     public static final String SCRIPT_MODULE = "script";
     private static final String IMPORT = "import";
 
@@ -27,10 +28,18 @@ public record ModuleReferences(Set<String> procedureNames, boolean opaque) {
     }
 
     public static String procedureNameOf(String specifier) {
-        if (specifier == null || !specifier.startsWith(PROCEDURE_SPECIFIER_PREFIX)) {
+        return nameAfter(PROCEDURE_SPECIFIER_PREFIX, specifier);
+    }
+
+    public static String sharedModuleNameOf(String specifier) {
+        return nameAfter(SHARED_SPECIFIER_PREFIX, specifier);
+    }
+
+    private static String nameAfter(String prefix, String specifier) {
+        if (specifier == null || !specifier.startsWith(prefix)) {
             return null;
         }
-        final var name = specifier.substring(PROCEDURE_SPECIFIER_PREFIX.length());
+        final var name = specifier.substring(prefix.length());
         return name.isEmpty() || name.indexOf('/') >= 0 ? null : name;
     }
 

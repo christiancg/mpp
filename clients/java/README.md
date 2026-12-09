@@ -179,6 +179,25 @@ or `ReleasedEvent` on the session's dispatcher thread, and `onEnded` when the se
 session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused runs. The wire
 operations are described in [Debugging stored procedures](../../docs/protocol.md#debugging-stored-procedures).
 
+## Shared modules
+
+A shared module is a SimpleJS module an admin saves once for the whole server and shares with a list of projects, or
+with all of them. Their procedures, triggers and other scripts import it as `shared/{name}`:
+
+```java
+client.sharedModules().save(SharedModuleDefinition.builder("money", "export const cents = n => Math.round(n * 100);")
+        .sharedWith("shop", "billing").build());
+shop.procedures().save(ProcedureDefinition.builder("total",
+        "import args from \"args\";\nimport { cents } from \"shared/money\";\nreturn cents(args.total);").build());
+for (SharedModuleInfo module : client.sharedModules().listFor("shop")) {
+    System.out.println(module.name() + " " + module.version());
+}
+```
+
+Saving and deleting one is reserved to admins; any user lists the ones shared with the projects they can see, and
+asking for the source needs script MANAGE on the project. See
+[Shared modules](../../docs/protocol.md#shared-modules) for the wire operations.
+
 ## Files
 
 Each project has a tree of folders and files beside its collections. `Project.files()` reads and writes it.

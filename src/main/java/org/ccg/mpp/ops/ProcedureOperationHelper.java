@@ -3,9 +3,9 @@ package org.ccg.mpp.ops;
 import static org.ccg.mpp.simplejs.host.ProcedureModuleResolver.SPECIFIER_PREFIX;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.SharedModuleCache;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
@@ -24,19 +24,13 @@ import org.ccg.mpp.ops.resp.ListProceduresResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveProcedureResponse;
 import org.ccg.mpp.simplejs.CompiledScript;
+import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.SimpleJs;
-import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
-import org.ccg.mpp.simplejs.exceptions.UnexpectedCharacterException;
-import org.ccg.mpp.simplejs.exceptions.UnexpectedEndOfInputException;
-import org.ccg.mpp.simplejs.exceptions.UnexpectedTokenException;
-import org.ccg.mpp.simplejs.exceptions.UnterminatedCommentException;
-import org.ccg.mpp.simplejs.exceptions.UnterminatedRegexException;
-import org.ccg.mpp.simplejs.exceptions.UnterminatedStringException;
-import org.ccg.mpp.simplejs.exceptions.UnterminatedTemplateException;
 
 public final class ProcedureOperationHelper {
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     private static final CompiledProcedureCache compiledProcedures = IocContainer.get(CompiledProcedureCache.class);
@@ -66,24 +60,11 @@ public final class ProcedureOperationHelper {
     }
 
     static OperationResponse refusalBeforeSave(OperationType type, SaveProcedureRequest request) {
-        final var source = request.getScript();
-        if (source.getBytes(StandardCharsets.UTF_8).length > configuration.getScriptMaxSourceBytes()) {
-            return new OperationResponse(type, ErrorCode.SCRIPT_TOO_LARGE);
+        final var compilation = SourceCompilation.compile(type, request.getScript());
+        if (compilation.refusal() != null) {
+            return compilation.refusal();
         }
-        final CompiledScript compiled;
-        try {
-            compiled = simpleJs.compile(source, false);
-        } catch (SimpleJsRuntimeException | UnexpectedTokenException | UnexpectedEndOfInputException
-                | UnexpectedCharacterException | UnterminatedStringException | UnterminatedTemplateException
-                | UnterminatedCommentException | UnterminatedRegexException parseFailure) {
-            return new OperationResponse(type,
-                    ErrorCode.INVALID_PROCEDURE.getDefaultMessage() + ": " + parseFailure.getMessage(),
-                    ErrorCode.INVALID_PROCEDURE);
-        } catch (StackOverflowError tooDeep) {
-            return new OperationResponse(type,
-                    ErrorCode.INVALID_PROCEDURE.getDefaultMessage() + ": " + CompiledScriptCache.NESTING_TOO_DEEP,
-                    ErrorCode.INVALID_PROCEDURE);
-        }
+        final var compiled = compilation.compiled();
         final var missingImport = firstUnresolvableImport(request, request.getProjectName(), compiled);
         if (missingImport != null) {
             return new OperationResponse(type,
@@ -151,6 +132,14 @@ public final class ProcedureOperationHelper {
     private static String firstUnresolvableImport(SaveProcedureRequest request, String projectName,
             CompiledScript compiled) {
         for (final var specifier : simpleJs.moduleSpecifiers(compiled)) {
+            final var sharedName = ModuleReferences.sharedModuleNameOf(specifier);
+            if (sharedName != null) {
+                final var shared = sharedModules.get(sharedName);
+                if (shared == null || !shared.isEnabled() || !shared.isSharedWith(projectName)) {
+                    return specifier;
+                }
+                continue;
+            }
             if (!specifier.startsWith(SPECIFIER_PREFIX)) {
                 continue;
             }

@@ -217,6 +217,18 @@ Scope project.
 
 Scope project.
 
+## SAVE_SHARED_MODULE
+
+Scope none; admin only.
+
+## DELETE_SHARED_MODULE
+
+Scope none; admin only.
+
+## LIST_SHARED_MODULES
+
+Scope none.
+
 ## WRITE_FILE
 
 Scope project.

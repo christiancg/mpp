@@ -192,6 +192,29 @@ const [site] = await mounts.list();
 console.log(site?.url);
 ```
 
+## Shared modules
+
+A shared module is a SimpleJS module an admin saves once on the server and shares with some projects, or with every
+one. The scripts of those projects import it as `shared/{name}`, the way they import `procedures/{name}`:
+
+```ts
+await client.sharedModules.save({
+    name: "pricing",
+    source: "export const vat = 0.21;",
+    projects: ["shop", "billing"],
+});
+await client.project("shop").procedures().save({
+    name: "total",
+    script: 'import { vat } from "shared/pricing";\nimport args from "args";\nreturn args.net * (1 + vat);',
+});
+const modules = await client.sharedModules.list({ project: "shop", includeSource: true });
+await client.sharedModules.delete("pricing");
+```
+
+A definition takes exactly one of `allProjects: true` and a non-empty `projects`. Saving and deleting need an admin;
+any user can list the modules shared with the projects it can see, and reading their source with `includeSource` needs
+script `MANAGE` on the `project` listed.
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:

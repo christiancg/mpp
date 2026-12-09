@@ -5,8 +5,8 @@ import static org.junit.jupiter.api.Assertions.*;
 import org.ccg.mpp.config.ConfigReader;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
-import org.ccg.mpp.simplejs.host.ProcedureModuleResolver;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
+import org.ccg.mpp.simplejs.host.ProjectModuleResolver;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterAll;
@@ -40,7 +40,7 @@ public class ProjectHostBindingsModuleResolverTest {
 
     @Test
     void resolverPresentWhenEnabledAndScoped() {
-        assertInstanceOf(ProcedureModuleResolver.class, hostFor(TestGlobals.PROJECT).moduleResolver());
+        assertInstanceOf(ProjectModuleResolver.class, hostFor(TestGlobals.PROJECT).moduleResolver());
     }
 
     @Test

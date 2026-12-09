@@ -1,5 +1,5 @@
 import type { Document } from "mpp-client";
-import { classify, ItemStatus, type RemoteVersion } from "./classify.js";
+import { classify, classifyServerOwned, isServerOwned, ItemStatus, type RemoteVersion } from "./classify.js";
 import { itemOf, type ItemKind, type MirrorItem } from "./layout.js";
 import type { BaseEntry, MirrorState } from "./state.js";
 
@@ -30,6 +30,7 @@ export interface PullPlan {
 
 export interface PushPlan {
     readonly writes: readonly Entry[];
+    readonly refused: readonly Entry[];
     readonly deletes: readonly Entry[];
     readonly skippedDeletes: readonly Entry[];
     readonly conflicts: readonly Entry[];
@@ -40,6 +41,14 @@ const PULLED: ReadonlySet<ItemStatus> = new Set([
     ItemStatus.REMOTE_ONLY,
     ItemStatus.REMOTE_DELETED,
     ItemStatus.BOTH_DELETED,
+]);
+
+const RESTORED: ReadonlySet<ItemStatus> = new Set([ItemStatus.LOCAL_MODIFIED, ItemStatus.LOCAL_DELETED]);
+
+const LOCAL_CHANGES: ReadonlySet<ItemStatus> = new Set([
+    ItemStatus.LOCAL_MODIFIED,
+    ItemStatus.LOCAL_ONLY,
+    ItemStatus.LOCAL_DELETED,
 ]);
 
 export function statusesOf(local: ReadonlyMap<string, string>, state: MirrorState, listing: Listing): Entry[] {
@@ -53,7 +62,8 @@ export function statusesOf(local: ReadonlyMap<string, string>, state: MirrorStat
         const localHash = local.get(path);
         const base = state.items[path];
         const remote = listing.entries.get(path);
-        entries.push({ path, item, status: classify(localHash, base, remote), localHash, base, remote });
+        const status = (isServerOwned(item.kind) ? classifyServerOwned : classify)(localHash, base, remote);
+        entries.push({ path, item, status, localHash, base, remote });
     }
     return entries;
 }
@@ -74,6 +84,14 @@ function wanted(entries: readonly Entry[], only: ReadonlySet<string> | undefined
     return only === undefined ? entries : entries.filter((entry) => only.has(entry.path));
 }
 
+function pulled(entry: Entry): boolean {
+    return (
+        PULLED.has(entry.status) ||
+        (entry.status === ItemStatus.UNCHANGED && entry.base === undefined) ||
+        (isServerOwned(entry.item.kind) && RESTORED.has(entry.status))
+    );
+}
+
 export function pullPlan(
     entries: readonly Entry[],
     options: { readonly only?: ReadonlySet<string>; readonly caseInsensitive?: boolean } = {},
@@ -85,11 +103,7 @@ export function pullPlan(
     const colliding = new Set(collisions);
     const selected = wanted(entries, options.only);
     return {
-        apply: selected.filter(
-            (entry) =>
-                !colliding.has(entry.path) &&
-                (PULLED.has(entry.status) || (entry.status === ItemStatus.UNCHANGED && entry.base === undefined)),
-        ),
+        apply: selected.filter((entry) => !colliding.has(entry.path) && pulled(entry)),
         conflicts: selected.filter((entry) => entry.status === ItemStatus.CONFLICT),
         collisions,
     };
@@ -99,12 +113,14 @@ export function pushPlan(
     entries: readonly Entry[],
     options: { readonly only?: ReadonlySet<string>; readonly allowDeletes?: boolean } = {},
 ): PushPlan {
-    const selected = wanted(entries, options.only);
+    const chosen = wanted(entries, options.only);
+    const selected = chosen.filter((entry) => !isServerOwned(entry.item.kind));
     const deleted = selected.filter((entry) => entry.status === ItemStatus.LOCAL_DELETED);
     return {
         writes: selected.filter(
             (entry) => entry.status === ItemStatus.LOCAL_MODIFIED || entry.status === ItemStatus.LOCAL_ONLY,
         ),
+        refused: chosen.filter((entry) => isServerOwned(entry.item.kind) && LOCAL_CHANGES.has(entry.status)),
         deletes: options.allowDeletes === true ? deleted : [],
         skippedDeletes: options.allowDeletes === true ? [] : deleted,
         conflicts: selected.filter((entry) => entry.status === ItemStatus.CONFLICT),

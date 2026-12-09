@@ -6,9 +6,11 @@ import {
     type Document,
     type EntrypointDefinition,
     type MiddlewareDefinition,
+    type MppClient,
     type Project,
     type ProcedureDefinition,
     type ScheduleDefinition,
+    type SharedModules,
     type StaticMountDefinition,
     type TriggerDefinition,
 } from "mpp-client";
@@ -24,9 +26,11 @@ import {
     textOf,
     type DefinitionKind,
 } from "./codecs.js";
+import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { contentVersion, RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { ItemKind, pathOf, SCHEMA_NAME, type MirrorItem } from "./layout.js";
 import type { Listing, RemoteEntry } from "./plans.js";
+import { SOURCE_HIDDEN, SOURCE_HIDDEN_CODE } from "./shared-modules.js";
 import { sha256, type BaseEntry, type Version } from "./state.js";
 
 export const RUN_HISTORY_COLLECTION = "script_runs";
@@ -60,9 +64,15 @@ async function* once(content: Uint8Array): AsyncGenerator<Uint8Array> {
 
 export class ClientGateway implements ProjectGateway {
     readonly #remote: Project;
+    readonly #shared: SharedModules;
 
-    constructor(remote: Project) {
+    constructor(remote: Project, shared: SharedModules) {
         this.#remote = remote;
+        this.#shared = shared;
+    }
+
+    static of(client: MppClient, project: string): ClientGateway {
+        return new ClientGateway(client.project(project), client.sharedModules);
     }
 
     get project(): string {
@@ -83,6 +93,7 @@ export class ClientGateway implements ProjectGateway {
             }
         };
         await guard([ItemKind.PROCEDURE], () => this.#listProcedures(entries));
+        await guard([ItemKind.SHARED_MODULE], () => this.#listShared(entries));
         await guard([ItemKind.ENTRYPOINT], () =>
             this.#listDefinitions(entries, ItemKind.ENTRYPOINT, this.#remote.entrypoints().list()),
         );
@@ -112,6 +123,9 @@ export class ClientGateway implements ProjectGateway {
         switch (item.kind) {
             case ItemKind.PROCEDURE:
                 await this.#listProcedures(entries);
+                break;
+            case ItemKind.SHARED_MODULE:
+                await this.#listShared(entries);
                 break;
             case ItemKind.ENTRYPOINT:
                 await this.#listDefinitions(entries, item.kind, this.#remote.entrypoints().list());
@@ -154,6 +168,9 @@ export class ClientGateway implements ProjectGateway {
                 throw failure;
             }
         }
+        if (item.kind === ItemKind.SHARED_MODULE) {
+            return this.#readShared(item);
+        }
         return (await this.entry(item))?.content;
     }
 
@@ -165,6 +182,8 @@ export class ClientGateway implements ProjectGateway {
     ): Promise<Version> {
         const path = pathOf(item);
         switch (item.kind) {
+            case ItemKind.SHARED_MODULE:
+                throw new Error(`${path}: ${SHARED_MODULE_REFUSAL}`);
             case ItemKind.PROCEDURE:
                 return this.#writeProcedure(item, textOf(path, content), base, info);
             case ItemKind.FILE:
@@ -180,6 +199,8 @@ export class ClientGateway implements ProjectGateway {
 
     async remove(item: MirrorItem): Promise<void> {
         switch (item.kind) {
+            case ItemKind.SHARED_MODULE:
+                throw new Error(`${pathOf(item)}: ${SHARED_MODULE_REFUSAL}`);
             case ItemKind.PROCEDURE:
                 return this.#remote.procedures().delete(item.name);
             case ItemKind.ENTRYPOINT:
@@ -209,6 +230,24 @@ export class ClientGateway implements ProjectGateway {
         for (const procedure of await this.#remote.procedures().list(true)) {
             const path = pathOf({ kind: ItemKind.PROCEDURE, name: procedure.name });
             entries.set(path, entryOf(bytesOf(procedure.source ?? ""), procedure.version, procedure.raw));
+        }
+    }
+
+    async #listShared(entries: Map<string, RemoteEntry>): Promise<void> {
+        for (const module of await this.#shared.list({ project: this.#remote.name, includeSource: true })) {
+            const path = pathOf({ kind: ItemKind.SHARED_MODULE, name: module.name });
+            entries.set(path, entryOf(bytesOf(module.source ?? ""), module.version, module.raw));
+        }
+    }
+
+    async #readShared(item: MirrorItem): Promise<Uint8Array | undefined> {
+        try {
+            return (await this.entry(item))?.content;
+        } catch (failure) {
+            if (failure instanceof ForbiddenError && failure.rawCode === SOURCE_HIDDEN_CODE) {
+                return bytesOf(SOURCE_HIDDEN);
+            }
+            throw failure;
         }
     }
 

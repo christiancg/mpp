@@ -164,6 +164,15 @@ The `DELETE_STATIC_MOUNT` operation. Deletes a static mount.
 ## ListStaticMounts
 The `LIST_STATIC_MOUNTS` operation. Lists a project's static mounts.
 
+## SaveSharedModule
+The `SAVE_SHARED_MODULE` operation. Saves a shared module.
+
+## DeleteSharedModule
+The `DELETE_SHARED_MODULE` operation. Deletes a shared module.
+
+## ListSharedModules
+The `LIST_SHARED_MODULES` operation. Lists the shared modules.
+
 ## WriteFile
 The `WRITE_FILE` operation. Writes, creates or appends to a project file.
 

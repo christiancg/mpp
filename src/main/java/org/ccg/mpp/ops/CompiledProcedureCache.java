@@ -24,6 +24,14 @@ public class CompiledProcedureCache {
         return cache.admit(key, simpleJs.compile(source, false), source, sameSource);
     }
 
+    public CompiledScript getShared(String name, long version, String source) {
+        return get(Globals.SHARED_MODULES_FOLDER, name, version, source);
+    }
+
+    public void invalidateShared(String name) {
+        invalidateProcedure(Globals.SHARED_MODULES_FOLDER, name);
+    }
+
     public void invalidateProject(String projectName) {
         final var prefix = projectName + Globals.COLL_IDENTIFIER_SEPARATOR;
         cache.removeIf(key -> key.startsWith(prefix));

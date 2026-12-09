@@ -1,8 +1,17 @@
 import { describe, expect, test } from "vitest";
-import { ItemKind, itemOf, normalizePath, pathOf, remoteFilePath, type MirrorItem } from "../../src/core/layout.js";
+import {
+    ItemKind,
+    itemOf,
+    MIRRORED_FOLDERS,
+    normalizePath,
+    pathOf,
+    remoteFilePath,
+    type MirrorItem,
+} from "../../src/core/layout.js";
 
 const ITEMS: readonly [MirrorItem, string][] = [
     [{ kind: ItemKind.PROCEDURE, name: "getOrder" }, "procedures/getOrder.js"],
+    [{ kind: ItemKind.SHARED_MODULE, name: "pg-driver" }, "shared/pg-driver.js"],
     [{ kind: ItemKind.ENTRYPOINT, name: "get-order" }, "entrypoints/get-order.json"],
     [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, "middlewares/auth.json"],
     [{ kind: ItemKind.MOUNT, name: "site" }, "mounts/site.json"],
@@ -26,6 +35,10 @@ describe("layout", () => {
         "procedures/bad name.js",
         "procedures/.js",
         "entrypoints/x.js",
+        "shared/bad name.js",
+        "shared/a/b.js",
+        "shared/lib.json",
+        "shared/.js",
         "collections/orders/other.json",
         "collections/orders/triggers/a/b.json",
         "collections/orders/schema.json/extra",
@@ -44,6 +57,10 @@ describe("layout", () => {
         "",
     ])("%s is not a mirrored item", (path) => {
         expect(itemOf(path)).toBeUndefined();
+    });
+
+    test("shared modules are a mirrored folder", () => {
+        expect(MIRRORED_FOLDERS).toContain("shared");
     });
 
     test("Windows separators are normalised", () => {

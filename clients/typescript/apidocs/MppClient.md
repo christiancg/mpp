@@ -14,6 +14,11 @@ const orders = client.project("shop").collection("orders");
 
 The validated settings the client runs with, defaults filled in.
 
+## sharedModules
+
+The server's shared modules: SimpleJS modules an admin saves once and shares with some projects or with every one,
+which their scripts import as `shared/{name}`.
+
 ## connect
 
 Opens one connection, authenticates it and returns the client. Further connections open as requests need them.

@@ -33,6 +33,10 @@ public final class StoredDefinitions {
         return parsed(fs.metadataFiles().readMount(projectName, name));
     }
 
+    public static JsonObject sharedModule(String name) throws IOException {
+        return parsed(fs.metadataFiles().readSharedModule(name));
+    }
+
     public static JsonObject triggers(String projectName, String collName) throws IOException {
         return parsed(fs.metadataFiles().readTriggers(projectName, collName));
     }
@@ -66,6 +70,15 @@ public final class StoredDefinitions {
                 eJson.toJson(restamped(definition, versionOrZero(() -> mount(projectName, name)))));
     }
 
+    public static void writeSharedModule(String name, JsonObject definition) throws IOException {
+        fs.metadataFiles().writeSharedModule(name, eJson.toJson(restamped(definition, sharedModuleVersion(name))));
+    }
+
+    public static void rewriteSharedModuleKeepingVersion(String name, JsonObject definition) throws IOException {
+        fs.metadataFiles().writeSharedModule(name,
+                eJson.toJson(AdminStamp.stamped(definition, sharedModuleVersion(name))));
+    }
+
     public static void writeTriggers(String projectName, String collName, JsonObject file) throws IOException {
         fs.metadataFiles().writeTriggers(projectName, collName,
                 eJson.toJson(restamped(file, triggersVersion(projectName, collName))));
@@ -87,6 +100,10 @@ public final class StoredDefinitions {
 
     private static long procedureVersion(String projectName, String name) {
         return versionOrZero(() -> procedure(projectName, name));
+    }
+
+    private static long sharedModuleVersion(String name) {
+        return versionOrZero(() -> sharedModule(name));
     }
 
     private static long scheduleVersion(String projectName, String name) {

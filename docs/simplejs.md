@@ -250,9 +250,39 @@ never what it is allowed to do.
 Reading the code is a separate right. If the caller doesn't have `MANAGE` on the project (and isn't its owner or an
 admin), they can run imported code but `toString()` of an imported function shows only the `[native code]` stub.
 
-Besides `procedures/<name>` there are three built-in modules: `args` (the request's `args`), `db` and `script`.
-`script` has `importText(source[, moduleId])`, which runs a string as a module. It is off unless
-`scriptTextImportEnabled` is on. Procedure imports can be switched off with `scriptProcedureImportEnabled`.
+Besides `procedures/<name>` and [`shared/<name>`](#shared-modules) there are three built-in modules: `args` (the
+request's `args`), `db` and `script`. `script` has `importText(source[, moduleId])`, which runs a string as a module.
+It is off unless `scriptTextImportEnabled` is on. Procedure and shared-module imports can be switched off with
+`scriptProcedureImportEnabled`.
+
+### Shared modules
+
+A driver or a utility library that many projects need is saved once, by an admin, as a shared module
+([`SAVE_SHARED_MODULE`](protocol.md#save_shared_module-admin-only)), and shared with a list of projects or with every
+project. A script of any of those projects imports it with the `shared/` prefix:
+
+```js
+import { connect } from "shared/postgres";
+const client = await connect({ host: "pg", user: "app" });
+return await client.query("select 1");
+```
+
+It works wherever procedure imports work: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers, before-write hooks, schedules,
+entrypoints and middlewares. A project the module isn't shared with gets `Cannot find module 'shared/postgres'`, and
+`SAVE_PROCEDURE` refuses the import (`400-18`). [`LIST_SHARED_MODULES`](protocol.md#list_shared_modules) tells anyone
+what is available to the projects they can see.
+
+Imported code runs exactly like an imported procedure: with the importer's authority, budgets and deadline, once per
+run, and with its source hidden from `toString()` for a caller without script `MANAGE` on the running project. A
+re-saved module is picked up by the next run, never in the middle of one.
+
+A shared module can import the built-in modules and other shared modules, but not a procedure, not the `script`
+module and not a name computed at run time, so its behaviour never depends on the project that imports it. Each
+`shared/` import must be shared with at least every project the importing module is.
+
+Deleting a shared module, or taking a project off its list, is never refused: scripts that still import it fail when
+they run. Dropping a project takes it off every module's list, so a project created later under that name starts
+with nothing.
 
 ### The `db` module
 
@@ -769,6 +799,8 @@ change that procedure changes what runs with the definer's authority. While a bi
 procedure, directly or through its imports, only that definer, a project owner or an admin can save, disable or delete
 it (`403-4` for everyone else). A procedure that imports by a computed name, or imports the `script` module, could reach
 any procedure, so it counts as reaching all of them. Procedures nobody else has bound stay freely editable.
+Only admins save shared modules, so a change to one reaches every binding that imports it with the same authority an
+admin already has over the procedures those bindings run.
 
 Only the definer, an owner or an admin can replace or delete someone else's trigger, schedule, entrypoint or middleware
 (`403-5`).

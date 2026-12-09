@@ -1,4 +1,7 @@
+import { ItemKind } from "./layout.js";
 import type { BaseEntry, Version } from "./state.js";
+
+export const SHARED_MODULE_REFUSAL = "Shared modules are saved by an admin with SAVE_SHARED_MODULE";
 
 export const ItemStatus = {
     UNCHANGED: "unchanged",
@@ -54,4 +57,32 @@ export function classify(
         return ItemStatus.LOCAL_MODIFIED;
     }
     return remoteChanged ? ItemStatus.REMOTE_MODIFIED : ItemStatus.UNCHANGED;
+}
+
+export function isServerOwned(kind: ItemKind): boolean {
+    return kind === ItemKind.SHARED_MODULE;
+}
+
+export function classifyServerOwned(
+    localHash: string | undefined,
+    base: BaseEntry | undefined,
+    remote: RemoteVersion | undefined,
+): ItemStatus {
+    if (remote === undefined) {
+        if (localHash === undefined) {
+            return ItemStatus.BOTH_DELETED;
+        }
+        return base === undefined ? ItemStatus.LOCAL_ONLY : ItemStatus.REMOTE_DELETED;
+    }
+    if (localHash === remote.hash) {
+        return ItemStatus.UNCHANGED;
+    }
+    if (base === undefined) {
+        return localHash === undefined ? ItemStatus.REMOTE_ONLY : ItemStatus.REMOTE_MODIFIED;
+    }
+    const remoteChanged = remote.version !== base.version;
+    if (localHash === undefined) {
+        return remoteChanged ? ItemStatus.REMOTE_MODIFIED : ItemStatus.LOCAL_DELETED;
+    }
+    return remoteChanged || localHash === base.hash ? ItemStatus.REMOTE_MODIFIED : ItemStatus.LOCAL_MODIFIED;
 }

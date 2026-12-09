@@ -46,6 +46,7 @@ import org.ccg.mpp.ops.resp.ListProceduresResponse;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
 import org.ccg.mpp.ops.resp.ListSchedulesResponse;
 import org.ccg.mpp.ops.resp.ListScriptsResponse;
+import org.ccg.mpp.ops.resp.ListSharedModulesResponse;
 import org.ccg.mpp.ops.resp.ListStaticMountsResponse;
 import org.ccg.mpp.ops.resp.ListTransactionsResponse;
 import org.ccg.mpp.ops.resp.ListTriggerRunsResponse;
@@ -68,6 +69,7 @@ import org.ccg.mpp.ops.resp.SaveProcedureResponse;
 import org.ccg.mpp.ops.resp.SaveResponse;
 import org.ccg.mpp.ops.resp.SaveScheduleResponse;
 import org.ccg.mpp.ops.resp.SaveSchemaResponse;
+import org.ccg.mpp.ops.resp.SaveSharedModuleResponse;
 import org.ccg.mpp.ops.resp.SaveStaticMountResponse;
 import org.ccg.mpp.ops.resp.SaveTriggerResponse;
 import org.ccg.mpp.ops.resp.SaveWhereResponse;
@@ -133,6 +135,7 @@ public class ResponseBytesTest {
                 new ListSchedulesResponse("ok", rows), new ListEntrypointsResponse("ok", rows),
                 new ListMiddlewaresResponse("ok", rows), new SaveMiddlewareResponse("ok", 3L, 4L),
                 new ListStaticMountsResponse("ok", rows), new SaveStaticMountResponse("ok", 5L),
+                new ListSharedModulesResponse("ok", rows), new SaveSharedModuleResponse("ok", 5L),
                 new ListScriptsResponse("ok", rows), new ListTransactionsResponse("ok", rows),
                 new ListTriggerRunsResponse("ok", rows), new ListTriggersResponse("ok", rows),
                 new ListUsersResponse("ok", rows), new ListenEndedResponse("listen-1", "collection dropped"),

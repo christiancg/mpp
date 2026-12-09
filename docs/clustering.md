@@ -199,7 +199,7 @@ collected a tombstone brings the deleted document back.
 ## Admin and DDL replication
 
 Projects, collections, indexes, schemas, users, permissions, procedures, triggers, schedules, entrypoints,
-middlewares and static mounts belong to the whole cluster, not to a collection owner. One node, the admin coordinator, serializes every
+middlewares, static mounts and shared modules belong to the whole cluster, not to a collection owner. One node, the admin coordinator, serializes every
 change to them, and the other nodes forward those requests to it. The coordinator applies the change, sends the changed
 records to every node and waits for a majority, so a node without quorum refuses admin changes with `503-2`, like
 writes.
@@ -212,6 +212,9 @@ delete them yourself.
 
 A coordinator that has just started, or just taken the role over, answers `503-5` until it has merged the admin records
 of a majority, so it can't create something that collides with a change it hasn't seen yet. Clients retry it.
+
+A shared module belongs to no project, so it never waits for one to arrive, and the coordinator ships the modules a
+`DROP_PROJECT` took the project off together with the drop.
 
 `REINDEX` is the exception: every node rebuilds its own indexes from its own documents.
 

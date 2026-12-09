@@ -211,7 +211,7 @@ export class Mirrors implements vscode.Disposable {
         return this.#queue.run(mirror.root, async () => {
             mirror.state = (await readState(mirror.root)) ?? mirror.state;
             return this.#connections.use(mirror.state.connection, (client) =>
-                action(new ClientGateway(client.project(mirror.state.project))),
+                action(ClientGateway.of(client, mirror.state.project)),
             );
         });
     }

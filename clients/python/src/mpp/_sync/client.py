@@ -12,6 +12,7 @@ from mpp._internal.portal import SyncRuntime
 from mpp._internal.request_channel import Backoff, jittered_backoff
 from mpp._sync.admin import Admin
 from mpp._sync.project import Project
+from mpp._sync.shared_modules import SharedModules
 from mpp._sync.transaction import Transaction
 from mpp.admin_types import ServerInfo
 from mpp.document import Document
@@ -58,6 +59,9 @@ class MppClient:
 
     def admin(self) -> Admin:
         return Admin(self._runtime, self._inner.admin())
+
+    def shared_modules(self) -> SharedModules:
+        return SharedModules(self._runtime, self._inner.shared_modules())
 
     def begin_transaction(self) -> Transaction:
         return Transaction(self._runtime, self._runtime.run(self._inner.begin_transaction()))

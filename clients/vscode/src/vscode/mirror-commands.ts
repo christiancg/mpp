@@ -137,7 +137,7 @@ export class MirrorCommands implements vscode.Disposable {
             return;
         }
         await this.#connections.use(node.connection, (client) =>
-            new ClientGateway(client.project(node.project)).remove(node.item),
+            ClientGateway.of(client, node.project).remove(node.item),
         );
         this.#output.info(`deleted ${pathOf(node.item)} on ${node.project}@${node.connection}`);
     }

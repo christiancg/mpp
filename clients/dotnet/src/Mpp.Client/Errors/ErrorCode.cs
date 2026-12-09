@@ -63,6 +63,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode InvalidStaticMount = new("400-53", "INVALID_STATIC_MOUNT", Status.Error, false, "The static mount definition is not valid");
     public static readonly ErrorCode TooManyStaticMounts = new("400-54", "TOO_MANY_STATIC_MOUNTS", Status.Error, false, "The project has the maximum number of static mounts");
     public static readonly ErrorCode DebugEvaluationFailed = new("400-55", "DEBUG_EVALUATION_FAILED", Status.Error, false, "The expression could not be evaluated");
+    public static readonly ErrorCode InvalidSharedModule = new("400-56", "INVALID_SHARED_MODULE", Status.Error, false, "The shared module definition is not valid");
+    public static readonly ErrorCode TooManySharedModules = new("400-57", "TOO_MANY_SHARED_MODULES", Status.Error, false, "The server has the maximum number of shared modules");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");
@@ -171,6 +173,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorAccessingFiles = new("500-43", "ERROR_ACCESSING_FILES", Status.Error, false, "Error while accessing the project's files");
     public static readonly ErrorCode ErrorSavingStaticMount = new("500-44", "ERROR_SAVING_STATIC_MOUNT", Status.Error, false, "Error while saving the static mount");
     public static readonly ErrorCode ErrorDeletingStaticMount = new("500-45", "ERROR_DELETING_STATIC_MOUNT", Status.Error, false, "Error while deleting the static mount");
+    public static readonly ErrorCode ErrorSavingSharedModule = new("500-46", "ERROR_SAVING_SHARED_MODULE", Status.Error, false, "Error while saving the shared module");
+    public static readonly ErrorCode ErrorDeletingSharedModule = new("500-47", "ERROR_DELETING_SHARED_MODULE", Status.Error, false, "Error while deleting the shared module");
     public static readonly ErrorCode MaxConnectionsReached = new("503-1", "MAX_CONNECTIONS_REACHED", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");

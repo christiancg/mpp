@@ -12,6 +12,7 @@ import type {
     ScheduleInfo,
     TriggerInfo,
 } from "../scripting/definitions.js";
+import type { SharedModuleInfo } from "../shared/types.js";
 import { booleanOf, strings, textOf } from "./response-decoder.js";
 import { decodeValue, type JsonObject } from "./values-codec.js";
 
@@ -170,6 +171,23 @@ export function staticMount(row: Document): StaticMountInfo {
         updatedAt: whole(row, "updatedAt"),
         updatedBy: optionalText(row, "updatedBy"),
         disabledReason: optionalText(row, "disabledReason"),
+        raw: row,
+    };
+}
+
+export function sharedModule(row: Document): SharedModuleInfo {
+    return {
+        name: text(row, "name"),
+        description: optionalText(row, "description"),
+        allProjects: flag(row, "allProjects", false),
+        projects: list(row, "projects"),
+        version: whole(row, "version"),
+        enabled: flag(row, "enabled", true),
+        sourceHash: optionalText(row, "sourceHash"),
+        source: optionalText(row, "source"),
+        createdAt: whole(row, "createdAt"),
+        updatedAt: whole(row, "updatedAt"),
+        updatedBy: optionalText(row, "updatedBy"),
         raw: row,
     };
 }

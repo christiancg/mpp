@@ -16,6 +16,7 @@ import io.github.christiancg.mpp.client.internal.ResponseDecoder;
 import io.github.christiancg.mpp.client.internal.ScriptRequestEncoder;
 import io.github.christiancg.mpp.client.mapping.JacksonCodec;
 import io.github.christiancg.mpp.client.protocol.Operation;
+import io.github.christiancg.mpp.client.shared.SharedModules;
 import java.util.List;
 import java.util.Objects;
 
@@ -91,6 +92,10 @@ public final class MppClient implements AutoCloseable {
 
     public Admin admin() {
         return new Admin(context);
+    }
+
+    public SharedModules sharedModules() {
+        return new SharedModules(context);
     }
 
     public Transaction beginTransaction() {

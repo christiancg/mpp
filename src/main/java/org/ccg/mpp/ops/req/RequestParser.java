@@ -58,6 +58,11 @@ public final class RequestParser {
             OperationType.DEBUG_VARIABLES, DebugVariablesRequest.class, OperationType.DEBUG_EVALUATE,
             DebugEvaluateRequest.class, OperationType.DEBUG_SOURCE, DebugSourceRequest.class,
             OperationType.DEBUG_DETACH, DebugDetachRequest.class);
+    private static final Map<OperationType, Class<? extends OperationRequest>> MOUNT_AND_SHARED_MODULE_REQUESTS = Map
+            .of(OperationType.SAVE_STATIC_MOUNT, SaveStaticMountRequest.class, OperationType.DELETE_STATIC_MOUNT,
+                    DeleteStaticMountRequest.class, OperationType.LIST_STATIC_MOUNTS, ListStaticMountsRequest.class,
+                    OperationType.SAVE_SHARED_MODULE, SaveSharedModuleRequest.class, OperationType.DELETE_SHARED_MODULE,
+                    DeleteSharedModuleRequest.class, OperationType.LIST_SHARED_MODULES, ListSharedModulesRequest.class);
     private static final String CONDITION_FIELD = "condition";
     private static final Set<String> CONDITION_KEY = Set.of(CONDITION_FIELD);
     private static final String PHASE_FIELD = "phase";
@@ -144,9 +149,9 @@ public final class RequestParser {
                 case SAVE_ENTRYPOINT -> eJson.fromJson(root, SaveEntrypointRequest.class);
                 case DELETE_ENTRYPOINT -> eJson.fromJson(root, DeleteEntrypointRequest.class);
                 case LIST_ENTRYPOINTS -> eJson.fromJson(root, ListEntrypointsRequest.class);
-                case SAVE_STATIC_MOUNT -> eJson.fromJson(root, SaveStaticMountRequest.class);
-                case DELETE_STATIC_MOUNT -> eJson.fromJson(root, DeleteStaticMountRequest.class);
-                case LIST_STATIC_MOUNTS -> eJson.fromJson(root, ListStaticMountsRequest.class);
+                case SAVE_STATIC_MOUNT, DELETE_STATIC_MOUNT, LIST_STATIC_MOUNTS, SAVE_SHARED_MODULE,
+                        DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
+                    eJson.fromJson(root, MOUNT_AND_SHARED_MODULE_REQUESTS.get(type));
                 case SAVE_MIDDLEWARE -> parseSaveMiddlewareRequest(root);
                 case DELETE_MIDDLEWARE -> eJson.fromJson(root, DeleteMiddlewareRequest.class);
                 case LIST_MIDDLEWARES -> eJson.fromJson(root, ListMiddlewaresRequest.class);

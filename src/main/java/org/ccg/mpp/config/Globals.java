@@ -51,6 +51,8 @@ public final class Globals {
     public static final String MOUNTS_FOLDER = ".mounts";
     public static final String MOUNT_FILE_EXTENSION = JSON_FILE_EXTENSION;
     public static final int MOUNT_MAX_CACHE_CONTROL_CHARS = 256;
+    public static final String SHARED_MODULES_FOLDER = ".shared_modules";
+    public static final String SHARED_MODULE_FILE_EXTENSION = JSON_FILE_EXTENSION;
     public static final int HTTP_FILE_WINDOW_BYTES = 256 * 1024;
     public static final int HTTP_MAX_HEAD_BYTES = 16384;
     public static final int HTTP_RETRY_AFTER_SECONDS = 1;

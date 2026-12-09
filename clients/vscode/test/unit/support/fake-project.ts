@@ -1,4 +1,12 @@
-import { ConflictError, ForbiddenError, NotFoundError, type Document, type FileStat, type Project } from "mpp-client";
+import {
+    ConflictError,
+    ForbiddenError,
+    NotFoundError,
+    type Document,
+    type FileStat,
+    type Project,
+    type SharedModules,
+} from "mpp-client";
 
 interface Versioned {
     version: number;
@@ -65,12 +73,14 @@ export class FakeProject {
     readonly mounts$ = new Definitions();
     readonly schedules$ = new Definitions();
     readonly triggers$ = new Definitions();
+    readonly shared$ = new Definitions();
     readonly schemas = new Map<string, Document>();
     readonly documents = new Map<string, Map<string, Document>>();
     readonly files$ = new Map<string, StoredFile>();
     readonly collections = new Set<string>();
     readonly calls: string[] = [];
     schemasForbidden = false;
+    sharedSourceHidden = false;
     failNextWrite: Error | undefined;
     #fileClock = 100;
 
@@ -80,6 +90,30 @@ export class FakeProject {
 
     asProject(): Project {
         return this as unknown as Project;
+    }
+
+    asSharedModules(): SharedModules {
+        const store = this.shared$;
+        const sharedWith = (raw: Document, project: string | undefined): boolean =>
+            project === undefined ||
+            raw.allProjects === true ||
+            (Array.isArray(raw.projects) && raw.projects.includes(project));
+        return {
+            list: async (options: { project?: string; includeSource?: boolean } = {}) => {
+                this.calls.push(`LIST_SHARED_MODULES ${options.project ?? "*"} ${String(options.includeSource)}`);
+                if (options.includeSource === true && this.sharedSourceHidden) {
+                    throw new ForbiddenError("reading the source needs MANAGE", { code: "403-6" });
+                }
+                const rows = await store.list();
+                return rows
+                    .filter((row) => sharedWith(row.raw, options.project))
+                    .map((row) => ({
+                        ...row,
+                        enabled: row.raw.enabled !== false,
+                        source: options.includeSource === true ? row.source : undefined,
+                    }));
+            },
+        } as unknown as SharedModules;
     }
 
     putFile(path: string, text: string): string {

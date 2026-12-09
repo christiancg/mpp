@@ -15,7 +15,7 @@ function text(content: Uint8Array | undefined): string {
 
 beforeEach(() => {
     remote = new FakeProject();
-    gateway = new ClientGateway(remote.asProject());
+    gateway = new ClientGateway(remote.asProject(), remote.asSharedModules());
     remote.procedures$.put("getOrder", { source: "return 1;", description: "orders", enabled: false }, 4);
     remote.entrypoints$.put(
         "getOrder",

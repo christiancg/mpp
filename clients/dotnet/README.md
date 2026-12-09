@@ -179,6 +179,21 @@ steps or releases it. `PauseAsync` pauses the next run, `ConfigureAsync` changes
 the session detaches it and releases its paused runs. A breakpoint can carry a `Condition`, a `HitCondition` or a
 `LogMessage`, which logs a `DebugOutput` instead of stopping.
 
+## Shared modules
+
+A shared module is a SimpleJS module an admin saves once and shares with some projects, or with every project; their
+scripts import it as `shared/<name>`:
+
+```csharp
+await client.SharedModules().SaveAsync(new SharedModuleDefinition("postgres", driverSource) { Projects = ["shop", "billing"] });
+foreach (var module in await client.SharedModules().ListAsync("shop"))
+{
+    Console.WriteLine($"{module.Name} v{module.Version}");
+}
+```
+
+Saving and deleting are admin only; any user can list the modules shared with the projects they can see.
+
 ## Project files
 
 ```csharp

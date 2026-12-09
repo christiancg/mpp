@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from mpp import (
     DataPermission,
+    Document,
     EntrypointDefinition,
     EntrypointMethod,
     GlobalPermission,
@@ -13,6 +14,7 @@ from mpp import (
     ProcedureDefinition,
     ScheduleDefinition,
     ScriptPermission,
+    SharedModuleDefinition,
     TransactionDecision,
     TriggerDefinition,
     TriggerEvent,
@@ -26,6 +28,7 @@ from tests.fixtures.recorder import FixtureCall
 
 LISTEN_ID = "550e8400-e29b-41d4-a716-446655440000"
 RUN_ID = "8f0e1a2b"
+NIGHTLY_ARGS: Document = {"days": 1}
 
 
 def _ddl(cases: dict[str, FixtureCall]) -> None:
@@ -84,6 +87,25 @@ def _procedures(cases: dict[str, FixtureCall]) -> None:
     cases["scripting.call_procedure_no_args"] = lambda r: r.shop.procedures().call("recalc")
 
 
+def _shared_modules(cases: dict[str, FixtureCall]) -> None:
+    cases["scripting.save_shared_module"] = lambda r: r.shared_modules.save(
+        SharedModuleDefinition(
+            "postgres",
+            "export const one = 1;",
+            description="driver",
+            projects=("shop", "billing"),
+            enabled=True,
+            if_version=2,
+        )
+    )
+    cases["scripting.save_shared_module_all_projects"] = lambda r: r.shared_modules.save(
+        SharedModuleDefinition("text", "export const one = 1;", all_projects=True)
+    )
+    cases["scripting.delete_shared_module"] = lambda r: r.shared_modules.delete("postgres")
+    cases["scripting.list_shared_modules"] = lambda r: r.shared_modules.list("shop", include_source=True)
+    cases["scripting.list_shared_modules_default"] = lambda r: r.shared_modules.list()
+
+
 def _triggers_and_schedules(cases: dict[str, FixtureCall]) -> None:
     cases["scripting.save_trigger"] = lambda r: r.orders.triggers().save(
         TriggerDefinition(
@@ -114,7 +136,7 @@ def _triggers_and_schedules(cases: dict[str, FixtureCall]) -> None:
             "nightly",
             "rollup",
             cron="0 3 * * *",
-            args={"days": 1},
+            args=NIGHTLY_ARGS,
             timeout_ms=60_000,
             description="rollup",
             enabled=True,
@@ -235,6 +257,7 @@ def add_admin_cases(cases: dict[str, FixtureCall]) -> None:
     _ddl(cases)
     _listen_and_transactions(cases)
     _procedures(cases)
+    _shared_modules(cases)
     _triggers_and_schedules(cases)
     _entrypoints(cases)
     _middlewares(cases)

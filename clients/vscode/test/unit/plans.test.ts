@@ -109,6 +109,63 @@ describe("pushPlan", () => {
     });
 });
 
+describe("shared modules", () => {
+    function shared(name: string, status: ItemStatus, withBase = true, withRemote = true): Entry {
+        return {
+            ...entry(`shared/${name}.js`, status, withBase, withRemote),
+            item: { kind: ItemKind.SHARED_MODULE, name },
+        };
+    }
+
+    const entries = [
+        shared("edited", ItemStatus.LOCAL_MODIFIED),
+        shared("added", ItemStatus.LOCAL_ONLY, false, false),
+        shared("removed", ItemStatus.LOCAL_DELETED),
+        shared("moved", ItemStatus.REMOTE_MODIFIED),
+        shared("gone", ItemStatus.REMOTE_DELETED, true, false),
+        shared("same", ItemStatus.UNCHANGED),
+        entry("procedures/a.js", ItemStatus.LOCAL_MODIFIED),
+    ];
+
+    test("a local change to a shared module is refused and never written or deleted", () => {
+        const plan = pushPlan(entries, { allowDeletes: true });
+        expect(plan.refused.map((found) => found.path)).toEqual([
+            "shared/edited.js",
+            "shared/added.js",
+            "shared/removed.js",
+        ]);
+        expect(plan.writes.map((found) => found.path)).toEqual(["procedures/a.js"]);
+        expect(plan.deletes).toEqual([]);
+        expect(plan.conflicts).toEqual([]);
+        expect(pushPlan(entries, { only: new Set(["shared/edited.js"]) }).refused).toHaveLength(1);
+    });
+
+    test("a pull restores the server's copy over a local change and never reports a conflict", () => {
+        const plan = pullPlan(entries);
+        expect(plan.apply.map((found) => found.path)).toEqual([
+            "shared/edited.js",
+            "shared/removed.js",
+            "shared/moved.js",
+            "shared/gone.js",
+        ]);
+        expect(plan.conflicts).toEqual([]);
+    });
+
+    test("statusesOf classifies a shared module as server-owned", () => {
+        const state: MirrorState = {
+            connection: "c",
+            project: "p",
+            items: { "shared/a.js": { version: 1, hash: "h1" } },
+        };
+        const listing: Listing = {
+            entries: new Map([["shared/a.js", { version: 2, hash: "h2" }]]),
+            forbidden: new Set(),
+        };
+        const [found] = statusesOf(new Map([["shared/a.js", "h9"]]), state, listing);
+        expect(found?.status).toBe(ItemStatus.REMOTE_MODIFIED);
+    });
+});
+
 describe("caseCollisions", () => {
     test("finds paths equal after case folding, including nested folders", () => {
         expect(caseCollisions(["files/A/x", "files/a/x", "files/b", "files/c"])).toEqual(["files/A/x", "files/a/x"]);

@@ -41,7 +41,7 @@ guide describes what the server does today, not a promise that it is ready for d
 | Shutdown | `shutdownTimeoutMs` below the supervisor's kill grace period | Docker kills after 10 s, the default budget is 15 s ([Shutdown and restart](#shutdown-and-restart)) |
 | Memory | A container memory limit or `-Xmx`, and `maxMemory=auto` unless you measured | [Sizing](#sizing) |
 | Monitoring | `metricsPort`, a `metricsToken` if it leaves loopback, and the alerts below | [Monitoring](#monitoring) |
-| Backups | A scheduled `--dump`, a script that recreates users and grants, and a restore drill | A dump carries no users ([Backups](#backups)) |
+| Backups | A scheduled `--dump`, a script that recreates users, grants and shared modules, and a restore drill | A dump carries no users and no shared modules ([Backups](#backups)) |
 | Logs | `logPath` with room for `(maxLogFiles + 1) x 2 x maxLogFileSize` | [Logs](#logs) |
 | Health check | The image's `HEALTHCHECK`, or `--health` from your supervisor | [Health checks](#health-checks) |
 
@@ -268,6 +268,7 @@ shutdownTimeoutMs=8000
 | `maxCollectionsPerProject` | `1000` | Collections per project, then `400-40` |
 | `maxIndexesPerCollection` | `64` | Field indexes per collection, then `400-42` |
 | `maxProceduresPerProject` | `500` | Stored procedures per project, then `400-34` |
+| `maxSharedModules` | `5000` | Shared modules on the server, then `400-57` |
 
 ### Scripts
 
@@ -739,6 +740,10 @@ finished the index work the crash interrupted.
 
 A dump is the backup. [`--dump`](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp) reads each project from one snapshot
 while writes go on, and writes plain requests that `--restore` replays. The README describes the flags and the format.
+
+A dump holds projects only. Users and [shared modules](simplejs.md#shared-modules) belong to the server, so keep the
+script that recreates them next to the dumps, and run it before `--restore`: a restored procedure that imports a
+shared module the server doesn't have is refused with `400-18`.
 
 ### A scheduled dump
 

@@ -264,7 +264,7 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Documents and queries | `save`, `bulk_save`, `find_by_id`, `delete`, `aggregate` |
 | Indexes and schemas | `create_index`, `drop_index`, `reindex`, `save_schema`, `delete_schema`, `get_schema` |
 | Transactions | `start_transaction`, `commit_transaction`, `rollback_transaction`, `list_transactions`, `resolve_transaction` |
-| Scripts and procedures | `run_script`, `save_procedure`, `delete_procedure`, `list_procedures`, `call_procedure`, `list_scripts`, `cancel_script` |
+| Scripts and procedures | `run_script`, `save_procedure`, `delete_procedure`, `list_procedures`, `call_procedure`, `save_shared_module`, `delete_shared_module`, `list_shared_modules`, `list_scripts`, `cancel_script` |
 | Triggers and schedules | `save_trigger`, `test_trigger`, `delete_trigger`, `list_triggers`, `list_trigger_runs`, `resolve_trigger_run`, `save_schedule`, `delete_schedule`, `list_schedules` |
 | HTTP entrypoints and middlewares | `save_entrypoint`, `delete_entrypoint`, `list_entrypoints`, `save_middleware`, `delete_middleware`, `list_middlewares` |
 | Static mounts | `save_static_mount`, `delete_static_mount`, `list_static_mounts` |

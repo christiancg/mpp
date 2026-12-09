@@ -49,7 +49,8 @@ public final class HostModuleRegistry {
             if (specifier == null || specifier.isBlank()) {
                 throw new IllegalArgumentException("A host module needs a specifier");
             }
-            if (RESERVED.contains(specifier) || specifier.startsWith(ModuleReferences.PROCEDURE_SPECIFIER_PREFIX)) {
+            if (RESERVED.contains(specifier) || specifier.startsWith(ModuleReferences.PROCEDURE_SPECIFIER_PREFIX)
+                    || specifier.startsWith(ModuleReferences.SHARED_SPECIFIER_PREFIX)) {
                 throw new IllegalArgumentException("The specifier '" + specifier + "' is reserved");
             }
             if (modules.putIfAbsent(specifier, module) != null) {

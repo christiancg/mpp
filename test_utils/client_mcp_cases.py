@@ -210,6 +210,16 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
                                              "object": {"_id": "t3"}}), "400-")
         check_tool_ok("save_procedure", mcp.call("save_procedure", {"projectName": PROJECT, "name": "listTodos",
                                                                     "script": LIST_TODOS}))
+        check_tool_ok("save_shared_module", mcp.call("save_shared_module", {
+            "name": "mcp_helpers", "script": "export const shout = (s) => s.toUpperCase();",
+            "projects": [PROJECT]}))
+        shared = wire(mcp.call("list_shared_modules", {"projectName": PROJECT, "includeSource": True}))
+        check("list_shared_modules returns what save_shared_module stored",
+              [m.get("name") for m in shared.get("sharedModules", [])] == ["mcp_helpers"]
+              and "shout" in shared["sharedModules"][0].get("source", ""), detail=str(shared))
+        ran = wire(mcp.call("run_script", {"projectName": PROJECT,
+                                           "script": "import { shout } from 'shared/mcp_helpers'; return shout('hi');"}))
+        check("a script imports the shared module", ran.get("result") == "HI", detail=str(ran))
         check_tool_ok("save_entrypoint", mcp.call("save_entrypoint", {
             "projectName": PROJECT, "name": "listTodos", "method": "GET", "path": "/todos",
             "procedureName": "listTodos"}))
@@ -290,6 +300,15 @@ def test_permissions_are_the_servers(cwd: str, port: int):
     try:
         names = tool_names(reader)
         check("a non-admin does not see create_user", "create_user" not in names)
+        check("a non-admin does not see the shared-module write tools",
+              not ({"save_shared_module", "delete_shared_module"} & names))
+        check("a non-admin sees list_shared_modules", "list_shared_modules" in names)
+        listed = wire(reader.call("list_shared_modules", {}))
+        check("the reader lists the module shared with their project",
+              [m.get("name") for m in listed.get("sharedModules", [])] == ["mcp_helpers"], detail=str(listed))
+        check_tool_refused("a hidden save_shared_module called by name is refused by the server",
+                           reader.call("save_shared_module", {"name": "mcp_sneaky", "script": "export const x = 1;",
+                                                              "allProjects": True}), "403-")
         check("a non-admin still sees the data tools", {"aggregate", "save", "save_entrypoint"} <= names)
         rows = wire(reader.call("aggregate", {"projectName": PROJECT, "collectionName": "todos",
                                               "aggregationSteps": [{"type": "COUNT"}]}))
@@ -346,6 +365,7 @@ def test_login_refused(cwd: str, port: int):
 
 def drop_what_the_cases_made(port: int):
     with Conn.authenticated(port=port) as conn:
+        conn.send({"type": "DELETE_SHARED_MODULE", "name": "mcp_helpers"})
         conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
         for user in (READER, RUNNER):
             conn.send({"type": "DELETE_USER", "username": user})

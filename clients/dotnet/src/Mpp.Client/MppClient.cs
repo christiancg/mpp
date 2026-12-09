@@ -73,6 +73,8 @@ public sealed class MppClient : IAsyncDisposable
 
     public Admin.Admin Admin() => new(_context);
 
+    public Scripting.SharedModules SharedModules() => new(_context);
+
     public async Task<Transaction> BeginTransactionAsync(CancellationToken ct = default) =>
         await Transaction.StartAsync(await _pool.AcquireAsync(ct).ConfigureAwait(false), _context, ct).ConfigureAwait(false);
 

@@ -1,5 +1,6 @@
 export const ItemKind = {
     PROCEDURE: "procedure",
+    SHARED_MODULE: "sharedModule",
     ENTRYPOINT: "entrypoint",
     MIDDLEWARE: "middleware",
     MOUNT: "mount",
@@ -24,10 +25,11 @@ export const SCHEMA_NAME = "schema";
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_FILE_CHARACTERS = /[\\:*?"<>|%#]|[^ -~]/;
 
-type NamedKind = "procedure" | "entrypoint" | "middleware" | "mount" | "schedule";
+type NamedKind = "procedure" | "sharedModule" | "entrypoint" | "middleware" | "mount" | "schedule";
 
 const PLACEMENTS: Readonly<Record<NamedKind, { readonly folder: string; readonly extension: string }>> = {
     procedure: { folder: "procedures", extension: ".js" },
+    sharedModule: { folder: "shared", extension: ".js" },
     entrypoint: { folder: "entrypoints", extension: ".json" },
     middleware: { folder: "middlewares", extension: ".json" },
     mount: { folder: "mounts", extension: ".json" },

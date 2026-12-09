@@ -49,7 +49,7 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
         if (!configuration.isScriptProcedureImportEnabled() || project() == null || project.scopedProject() == null) {
             return null;
         }
-        return new ProcedureModuleResolver(project.scopedProject(), project.mayReadProcedureSource());
+        return new ProjectModuleResolver(project.scopedProject(), project.mayReadProcedureSource());
     }
 
     public static ResourceLimits limitsFromConfiguration() {

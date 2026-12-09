@@ -897,6 +897,8 @@ Saving an existing name replaces it and raises its `version`.
 - A procedure that exports instead of returning is a library other scripts can import. Imports must resolve when the
   procedure is saved (`400-18`), so install libraries first. A caller without `MANAGE` can run imported code but can't
   read its source.
+- A `shared/<name>` import must name an enabled [shared module](#shared-modules) shared with this project (`400-18`
+  otherwise).
 - While a trigger, before hook, schedule or entrypoint of another user runs the procedure, directly or through imports,
   only that user, an owner or an admin can change it (`403-4`). Otherwise that user's trigger would run code they never
   saw.
@@ -939,6 +941,81 @@ plus `404-8` when the procedure doesn't exist or is disabled.
 {"type":"CALL_PROCEDURE","status":"OK","message":"Procedure executed successfully","result":42,"logs":[],"logsTruncated":false,"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}
 ```
 The procedure runs with the caller's permissions, so calling one never grants more than the caller already has.
+
+### Shared modules
+
+A shared module is a SimpleJS module an admin saves once for the whole server and shares with a list of projects, or
+with every project. A script of a project it is shared with imports it as `shared/<name>`, the way it imports a
+[procedure library](simplejs.md#imports-between-procedures). See [Shared modules](simplejs.md#shared-modules) for what
+the code may do.
+
+### `SAVE_SHARED_MODULE` (admin only)
+Stores a shared module, or replaces it and raises its `version`. The source is parsed when it is saved. A module gives
+either `projects`, which must name existing projects, or `"allProjects": true`, never both.
+
+```json
+{
+  "type": "SAVE_SHARED_MODULE",
+  "name": "postgres",
+  "script": "import net from \"net\";\nexport function connect(options) { return net.connect(options); }",
+  "description": "Postgres wire driver",
+  "projects": ["shop", "billing"],
+  "enabled": true,
+  "ifVersion": 0
+}
+```
+```json
+{"type":"SAVE_SHARED_MODULE","status":"OK","message":"Shared module saved successfully","version":1}
+```
+
+- `enabled` defaults to `true`. A disabled module can't be imported.
+- `ifVersion` works as in [`SAVE_PROCEDURE`](#save_procedure): a mismatch is `409-8`, and `0` means the module must
+  not exist yet.
+- A shared module imports only built-in modules and other shared modules. Each `shared/` import must exist, be
+  enabled and be shared with at least every project the saved module is (`400-18`). Importing a procedure, importing
+  by a computed name or importing the `script` module is `400-56`.
+- Dropping a project removes it from every module's `projects`. A module left with none stays stored, for admins to
+  list, and no script can import it.
+- Deleting a module, or narrowing its `projects`, is never refused: a script that still imports it fails when it runs
+  with `Cannot find module 'shared/<name>'`.
+
+Errors: `403-2` scripting disabled, `403-1` not an admin, `400-1` an invalid name or project name or an empty script,
+`400-10` source too big, `400-13` doesn't parse, `400-18` a `shared/` import that doesn't resolve, `400-56` both or
+neither of `projects` and `allProjects`, or a refused import, `400-57` more than `maxSharedModules`, `404-4` a listed
+project doesn't exist, `409-8` version conflict, `409-11` the name collides on disk with another module's.
+
+### `DELETE_SHARED_MODULE` (admin only)
+```json
+{"type":"DELETE_SHARED_MODULE","name":"postgres"}
+```
+Answers `OK` whether or not the module existed.
+
+### `LIST_SHARED_MODULES`
+```json
+{"type":"LIST_SHARED_MODULES","projectName":"shop","includeSource":false}
+```
+```json
+{
+  "type": "LIST_SHARED_MODULES",
+  "status": "OK",
+  "message": "Ok",
+  "sharedModules": [
+    {"name":"postgres","description":"Postgres wire driver","allProjects":false,"projects":["shop"],
+     "sourceHash":"9f2...","version":1,"enabled":true,"createdAt":1765100000000,"updatedAt":1765100000000,
+     "updatedBy":"admin"}
+  ]
+}
+```
+Any authenticated user can list. Both fields are optional:
+
+- With `projectName`, the answer holds the modules that project can import. The caller must see the project (`403-1`
+  otherwise, `404-4` when it doesn't exist).
+- Without it, an admin gets every module, and anyone else the modules shared with a project they can see plus the
+  ones shared with every project.
+- For a non-admin, `projects` names only the projects they can see.
+- `sourceHash` shows to callers who could read the source: admins, and users with script `MANAGE` (or ownership) on
+  a project the module is shared with. `"includeSource": true` adds `source`. An admin can always ask for it; anyone
+  else needs a `projectName` they hold `MANAGE` on, or the answer is `403-6`.
 
 ### `LIST_SCRIPTS` (admin only)
 Lists every script running anywhere in the cluster right now: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers and schedules. A
@@ -2185,7 +2262,8 @@ deny reads on a single collection.
 | `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
 | `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
 | Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
-| Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS` (both filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password, the `DEBUG_*` operations on a session their connection attached (each also re-checks `MANAGE`) |
+| Admin only | `SAVE_SHARED_MODULE`, `DELETE_SHARED_MODULE`, and the other operations marked admin only |
+| Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS`, `LIST_SHARED_MODULES` (all filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password, the `DEBUG_*` operations on a session their connection attached (each also re-checks `MANAGE`) |
 
 A `JOIN` also needs `READ` on the joined collection, and a pipeline with a script operator also needs script `RUN`.
 Inside a transaction every operation is checked on its own, so a `READ` user can open one but not write in it. Because
@@ -2332,6 +2410,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-53` | `ERROR` |  | The static mount's `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl` isn't valid |
 | `400-54` | `ERROR` |  | The project has the maximum number of static mounts |
 | `400-55` | `ERROR` |  | A debug expression threw or did not parse; the message is `Name: message` |
+| `400-56` | `ERROR` |  | The shared module gives both or neither of `projects` and `allProjects`, or imports a procedure, the `script` module or a computed name |
+| `400-57` | `ERROR` |  | The server has the maximum number of shared modules (`maxSharedModules`) |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |
@@ -2440,6 +2520,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-43` | `ERROR` |  | Error while accessing the project's files |
 | `500-44` | `ERROR` |  | Error saving the static mount |
 | `500-45` | `ERROR` |  | Error deleting the static mount |
+| `500-46` | `ERROR` |  | Error saving the shared module |
+| `500-47` | `ERROR` |  | Error deleting the shared module |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |

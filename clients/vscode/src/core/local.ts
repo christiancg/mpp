@@ -1,6 +1,6 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { itemOf, MIRRORED_FOLDERS } from "./layout.js";
+import { ItemKind, itemOf, MIRRORED_FOLDERS } from "./layout.js";
 import { sha256 } from "./state.js";
 
 async function entriesOf(folder: string): Promise<{ name: string; isDirectory: boolean }[]> {
@@ -46,12 +46,39 @@ export async function readLocal(root: string, path: string): Promise<Uint8Array>
     return new Uint8Array(await readFile(join(root, path)));
 }
 
+const READ_ONLY = 0o444;
+const WRITABLE = 0o644;
+
+function isReadOnly(path: string): boolean {
+    return itemOf(path)?.kind === ItemKind.SHARED_MODULE;
+}
+
+async function makeWritable(target: string): Promise<void> {
+    try {
+        await chmod(target, WRITABLE);
+    } catch (failure) {
+        if ((failure as NodeJS.ErrnoException).code !== "ENOENT") {
+            throw failure;
+        }
+    }
+}
+
 export async function writeLocal(root: string, path: string, content: Uint8Array): Promise<void> {
     const target = join(root, path);
     await mkdir(dirname(target), { recursive: true });
+    if (!isReadOnly(path)) {
+        await writeFile(target, content);
+        return;
+    }
+    await makeWritable(target);
     await writeFile(target, content);
+    await chmod(target, READ_ONLY);
 }
 
 export async function removeLocal(root: string, path: string): Promise<void> {
-    await rm(join(root, path), { force: true });
+    const target = join(root, path);
+    if (isReadOnly(path)) {
+        await makeWritable(target);
+    }
+    await rm(target, { force: true });
 }

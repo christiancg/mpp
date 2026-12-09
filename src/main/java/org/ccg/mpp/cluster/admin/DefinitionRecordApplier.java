@@ -3,6 +3,7 @@ package org.ccg.mpp.cluster.admin;
 import java.io.IOException;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.SharedModuleCache;
 import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
@@ -30,6 +31,7 @@ final class DefinitionRecordApplier {
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
+    private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
     private static final String NOT_A_DEFINITION = "Not a definition record: ";
 
     private DefinitionRecordApplier() {
@@ -79,6 +81,7 @@ final class DefinitionRecordApplier {
             case ENTRYPOINT -> fs.metadataFiles().writeEntrypoint(key.projectName(), key.name(), json);
             case MIDDLEWARE -> fs.metadataFiles().writeMiddleware(key.projectName(), key.name(), json);
             case STATIC_MOUNT -> fs.metadataFiles().writeMount(key.projectName(), key.name(), json);
+            case SHARED_MODULE -> fs.metadataFiles().writeSharedModule(key.name(), json);
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -92,6 +95,7 @@ final class DefinitionRecordApplier {
             case ENTRYPOINT -> fs.metadataFiles().deleteEntrypoint(key.projectName(), key.name());
             case MIDDLEWARE -> fs.metadataFiles().deleteMiddleware(key.projectName(), key.name());
             case STATIC_MOUNT -> fs.metadataFiles().deleteMount(key.projectName(), key.name());
+            case SHARED_MODULE -> fs.metadataFiles().deleteSharedModule(key.name());
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -120,6 +124,10 @@ final class DefinitionRecordApplier {
                 cache.removeMount(key.projectName(), key.name());
                 mountTable.reload(key.projectName());
             }
+            case SHARED_MODULE -> {
+                sharedModules.remove(key.name());
+                compiledProcedures.invalidateShared(key.name());
+            }
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -131,14 +139,20 @@ final class DefinitionRecordApplier {
             case ENTRYPOINT -> Globals.ENTRYPOINTS_FOLDER;
             case MIDDLEWARE -> Globals.MIDDLEWARES_FOLDER;
             case STATIC_MOUNT -> Globals.MOUNTS_FOLDER;
+            case SHARED_MODULE -> Globals.SHARED_MODULES_FOLDER;
             default -> key.name();
         };
+    }
+
+    private static String lockProject(AdminRecordKey key) {
+        return key.kind() == AdminRecordKey.Kind.SHARED_MODULE ? Globals.ADMIN_PROJECT_NAME : key.projectName();
     }
 
     private static boolean underLock(AdminRecordKey key, FileChange change) throws Exception {
         final var waitMillis = clusterConfig.replicationAckTimeoutMs();
         final var lockName = lockName(key);
-        if (!locks.tryLockWrite(key.projectName(), lockName, waitMillis)) {
+        final var lockProject = lockProject(key);
+        if (!locks.tryLockWrite(lockProject, lockName, waitMillis)) {
             logger.warning("Skipping " + key.id() + ": its lock stayed held for " + waitMillis
                     + "ms. The next round retries it.");
             return false;
@@ -147,7 +161,7 @@ final class DefinitionRecordApplier {
             change.apply();
             return true;
         } finally {
-            locks.release(key.projectName(), lockName);
+            locks.release(lockProject, lockName);
         }
     }
 }

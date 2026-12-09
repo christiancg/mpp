@@ -118,6 +118,25 @@ public final class MetadataFiles {
         return MetadataFileStore.listNames(paths.mountsFolder(projectName), Globals.MOUNT_FILE_EXTENSION);
     }
 
+    public void writeSharedModule(String name, String json) throws IOException {
+        MetadataFileStore.ensureFolder(paths.sharedModulesFolder(), "shared modules", Globals.ADMIN_PROJECT_NAME);
+        MetadataFileStore.write(paths.sharedModuleFile(name), json);
+    }
+
+    public String readSharedModule(String name) throws IOException {
+        final var file = paths.sharedModuleFile(name);
+        return MetadataFileStore.isListedExactly(file) ? MetadataFileStore.read(file) : null;
+    }
+
+    public boolean deleteSharedModule(String name) throws IOException {
+        final var file = paths.sharedModuleFile(name);
+        return MetadataFileStore.isListedExactly(file) && MetadataFileStore.delete(file);
+    }
+
+    public List<String> listSharedModuleNames() throws IOException {
+        return MetadataFileStore.listNames(paths.sharedModulesFolder(), Globals.SHARED_MODULE_FILE_EXTENSION);
+    }
+
     public void writeTriggers(String projectName, String collName, String json) throws IOException {
         MetadataFileStore.write(paths.triggersFile(projectName, collName), json);
     }

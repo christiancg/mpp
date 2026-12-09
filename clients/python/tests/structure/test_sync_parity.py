@@ -23,6 +23,7 @@ PAIRS: list[tuple[type, type]] = [
     (mpp.AsyncMiddlewares, mpp.Middlewares),
     (mpp.AsyncProjectFiles, mpp.ProjectFiles),
     (mpp.AsyncStaticMounts, mpp.StaticMounts),
+    (mpp.AsyncSharedModules, mpp.SharedModules),
     (mpp.AsyncAdmin, mpp.Admin),
     (mpp.AsyncUsers, mpp.Users),
     (mpp.AsyncScripts, mpp.Scripts),

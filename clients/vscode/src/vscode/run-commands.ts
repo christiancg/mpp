@@ -140,9 +140,7 @@ export class RunCommands {
 
     async #definition(target: Target, item: MirrorItem): Promise<Record<string, unknown>> {
         const text = await textOfTarget(target, () =>
-            this.#connections.use(target.connection, (client) =>
-                new ClientGateway(client.project(target.project)).read(item),
-            ),
+            this.#connections.use(target.connection, (client) => ClientGateway.of(client, target.project).read(item)),
         );
         if (item.kind !== ItemKind.ENTRYPOINT && item.kind !== ItemKind.MOUNT) {
             throw new Error(`${item.name} is not an entrypoint or a mount`);

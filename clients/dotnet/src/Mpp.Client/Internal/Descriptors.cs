@@ -88,6 +88,20 @@ internal static class Descriptors
         row.GetString("disabledReason"),
         row);
 
+    public static SharedModuleInfo SharedModule(Document row) => new(
+        Text(row, "name"),
+        row.GetString("description"),
+        row.GetBoolean("allProjects") ?? false,
+        List(row, "projects"),
+        Whole(row, "version"),
+        row.GetBoolean("enabled") ?? true,
+        row.GetString("sourceHash"),
+        row.GetString("source"),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "createdAt")),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "updatedAt")),
+        row.GetString("updatedBy"),
+        row);
+
     public static UserInfo User(Document row) => new(
         Text(row, "_id"),
         row.GetBoolean("admin") ?? false,
