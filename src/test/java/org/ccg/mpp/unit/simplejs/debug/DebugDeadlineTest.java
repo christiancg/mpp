@@ -9,17 +9,23 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.ccg.mpp.simplejs.debug.ResumeCommand;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.ScriptErrorNames;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class DebugDeadlineTest {
-    private static final long TIMEOUT_MS = 200;
-    private static final long PAUSE_MS = 500;
+    private static final long TIMEOUT_MS = 1000;
+    private static final long PAUSE_MS = 1500;
     private static final String LOOP = """
             let b = 2;
             let a = 1;
             for (let i = 0; i < 100; i++) { b += i; }
             return b;
             """;
+
+    @BeforeAll
+    public static void warmUpTheEngineSoNoBudgetPaysForItsColdStart() {
+        DebugRuns.run(LOOP, null);
+    }
 
     private static ScriptedController sleeping() {
         return new ScriptedController(_ -> {
