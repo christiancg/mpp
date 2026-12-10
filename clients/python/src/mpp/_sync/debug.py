@@ -15,6 +15,7 @@ from mpp.debug_types import (
     DebugScope,
     DebugSource,
     DebugVariable,
+    ScriptBreakpointsSet,
     StackTrace,
     VariablesFilter,
 )
@@ -44,6 +45,9 @@ class DebugSession:
 
     def set_breakpoints(self, procedure_name: str, breakpoints: Sequence[Breakpoint]) -> BreakpointsSet:
         return self._runtime.run(self._inner.set_breakpoints(procedure_name, breakpoints))
+
+    def set_script_breakpoints(self, script: str, breakpoints: Sequence[Breakpoint]) -> ScriptBreakpointsSet:
+        return self._runtime.run(self._inner.set_script_breakpoints(script, breakpoints))
 
     def control(self, run_id: str, action: DebugAction) -> None:
         self._runtime.run(self._inner.control(run_id, action))

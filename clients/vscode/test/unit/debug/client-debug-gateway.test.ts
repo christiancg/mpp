@@ -20,6 +20,7 @@ class Recorder {
         return {
             configure: record("configure"),
             setBreakpoints: record("setBreakpoints"),
+            setScriptBreakpoints: record("setScriptBreakpoints"),
             control: record("control"),
             pause: record("pause"),
             stackTrace: record("stackTrace"),
@@ -41,6 +42,10 @@ class Recorder {
                     return this.attachFailure === undefined
                         ? Promise.resolve(this.session())
                         : Promise.reject(this.attachFailure);
+                },
+                runScript: (source: string, ...rest: unknown[]) => {
+                    this.calls.push(`runScript:${project}:${source}:${JSON.stringify(rest)}`);
+                    return Promise.resolve({ value: 2 });
                 },
                 procedures: () => ({
                     call: (name: string, args: unknown) => {
@@ -87,6 +92,7 @@ describe("the client debug gateway", () => {
         await gateway.attach(CONFIGURATION, listener([]));
         await gateway.configure({ pauseOnThrow: false });
         expect(await gateway.setBreakpoints("quote", [{ line: 1 }])).toEqual({ from: "setBreakpoints" });
+        expect(await gateway.setScriptBreakpoints("it();", [{ line: 1 }])).toEqual({ from: "setScriptBreakpoints" });
         await gateway.control("r", "CONTINUE");
         await gateway.pause();
         await gateway.stackTrace("r", { levels: 1 });
@@ -97,6 +103,7 @@ describe("the client debug gateway", () => {
         expect(recorder.calls.slice(2).map((call) => call.split(":")[0])).toEqual([
             "configure",
             "setBreakpoints",
+            "setScriptBreakpoints",
             "control",
             "pause",
             "stackTrace",
@@ -116,6 +123,23 @@ describe("the client debug gateway", () => {
         expect(recorder.calls.slice(2)).toEqual([
             `open:local:${UNBOUNDED_TIMEOUT_MS}`,
             'call:shop:quote:{"at":{"lat":1,"lng":2}}',
+            "close:local",
+        ]);
+    });
+
+    test("runScript runs the test file on a client without a request timeout, with or without arguments", async () => {
+        const recorder = new Recorder();
+        const gateway = new ClientDebugGateway(recorder.open);
+        await expect(gateway.runScript("it();", undefined)).rejects.toThrow(/not attached/);
+        await gateway.attach(CONFIGURATION, listener([]));
+        expect(await gateway.runScript("it();", undefined)).toEqual({ value: 2 });
+        await gateway.runScript("it();", { testNamePatterns: ["^a$"] });
+        expect(recorder.calls.slice(2)).toEqual([
+            `open:local:${UNBOUNDED_TIMEOUT_MS}`,
+            "runScript:shop:it();:[]",
+            "close:local",
+            `open:local:${UNBOUNDED_TIMEOUT_MS}`,
+            'runScript:shop:it();:[{"testNamePatterns":["^a$"]}]',
             "close:local",
         ]);
     });

@@ -82,4 +82,14 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     public DebugTarget debugTarget() {
         return delegate.debugTarget();
     }
+
+    @Override
+    public boolean runsTests() {
+        return delegate.runsTests();
+    }
+
+    @Override
+    public NetLimits netLimits() {
+        return delegate.netLimits();
+    }
 }

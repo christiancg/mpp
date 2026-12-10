@@ -155,7 +155,7 @@ single-threaded run.
 - Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
   Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module),
   [`events`, `util`, `url`, `querystring` and `crypto`](#events-util-url-querystring-and-crypto),
-  [`stream`](#streams) and the [web APIs](#web-apis), but most npm packages need more of
+  [`assert` and `test`](#assert-and-test), [`stream`](#streams) and the [web APIs](#web-apis), but most npm packages need more of
   a Node runtime (Node's `net` and `tls` sockets, `process`, `require`, `__dirname`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
@@ -599,6 +599,137 @@ Left out:
 `N` 16384 and `r` 8, need 16 MiB. `maxmem` defaults to 32 MiB, as in Node. RSA key generation takes 1024 to 4096-bit
 moduli. Every hash, cipher, KDF and signature is charged against the instruction budget and the deadline.
 
+### `assert` and `test`
+
+`assert` (`node:assert`, `assert/strict`, `node:assert/strict`) and `test` (`node:test`) are written in JavaScript and
+ship in the jar like the modules above. They follow Node 26, and their messages were checked against it, the
+`+ actual - expected` diff included.
+
+| Module | Has |
+|---|---|
+| `assert` | The callable `assert` (= `ok`), `ok`, `equal`, `notEqual`, `strictEqual`, `notStrictEqual`, `deepEqual`, `notDeepEqual`, `deepStrictEqual`, `notDeepStrictEqual`, `partialDeepStrictEqual`, `throws`, `doesNotThrow`, `rejects`, `doesNotReject`, `match`, `doesNotMatch`, `fail`, `ifError`, `AssertionError` and `strict` (the loose names bound to the strict ones). A message can be a string with `%` substitutions, a function of `(actual, expected)` or an `Error`, which is thrown as is |
+| `test` | `test` (also the default export), `it`, `describe`, `suite`, `before`, `after`, `beforeEach`, `afterEach` and `mock`, with `.skip`, `.todo` and `.only` and the `skip`, `todo`, `only` and `timeout` options. A test gets a context `t` with `name`, `fullName`, `signal`, `skip()`, `todo()`, `diagnostic()`, `test()` for subtests, its own hooks, `t.mock` and `t.assert`. A test function with a second parameter is callback style (`done`) |
+| `mock` | `mock.fn(original?, implementation?, { times })` with `mock.calls`, `callCount()`, `mockImplementation`, `mockImplementationOnce`, `resetCalls` and `restore`; `mock.method`, `mock.getter` and `mock.setter`; `mock.reset()` and `mock.restoreAll()`; and two MPP additions, `mock.fetch(handler)` and `mock.net(handler)` |
+
+Deep equality compares `Geo`, `Vector`, `DbDateTime` and `DbTime` by value, in `assert` and in
+`util.isDeepStrictEqual` alike, and `util.inspect` shows them as `[Geo: #geo(1.0,2.0)]`.
+
+**Where tests run.** A test file is an ordinary `RUN_SCRIPT`. When the script registers at least one test, the run
+executes them after the script's body (top-level tests one after another, as Node does) and the run's result is the
+report below; the file's own `return` or `export` is ignored. Elsewhere (`CALL_PROCEDURE`, triggers, hooks, schedules,
+entrypoints, middlewares) `import "test"` still loads, so a library that imports it keeps working, but `test()`,
+`describe()`, the hooks, `mock.fetch` and `mock.net` throw `Error: tests run only from RUN_SCRIPT`. `assert` and
+`mock.fn` work everywhere.
+
+```js
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { quote } from "procedures/pricing";
+
+describe("pricing", () => {
+    it("asks the rates service", async (t) => {
+        t.mock.fetch((request) => Response.json({ rate: 0.9 }));
+        assert.equal(await quote(100), 90);
+    });
+});
+```
+
+**The report.** `tests` lists every test that ran or was skipped, in the order they started:
+
+```json
+{
+  "tests": [
+    {
+      "name": "asks the rates service", "path": ["pricing", "asks the rates service"], "status": "failed",
+      "line": 7, "durationMs": 3, "logs": [2, 5],
+      "error": { "name": "AssertionError", "code": "ERR_ASSERTION", "operator": "strictEqual",
+                 "message": "Expected values to be strictly equal:\n\n95 !== 90\n", "actual": "95", "expected": "90",
+                 "stack": "AssertionError [ERR_ASSERTION]: ...\n    at <anonymous> (main:9:16)" }
+    }
+  ],
+  "summary": { "passed": 0, "failed": 1, "skipped": 0, "todo": 0, "cancelled": 0, "durationMs": 41 },
+  "logLinesEmitted": 7
+}
+```
+
+- `status` is `passed`, `failed`, `skipped`, `todo` (it runs, but a failure doesn't count) or `cancelled` (its suite's
+  `before` hook failed). A suite whose callback throws or whose `before`/`after` hook fails gets an entry of its own,
+  `failed`. A test whose subtests failed fails with `1 subtest failed`.
+- `line` is where the test was registered, so tests generated in a loop share it. `reason` carries the skip or todo
+  message.
+- `actual` and `expected` are `util.inspect` strings, present when the error carries them. Every error field is cut at
+  `scriptMaxLogLineChars`.
+- `logs` is the range `[first, end)` of console lines the test printed (its `beforeEach` and `afterEach` hooks
+  included), counted over the whole run. The run returns only the newest `scriptMaxLogLines` lines, so the first
+  returned line is number `logLinesEmitted - logs.length`; a range below it fell out of the kept window.
+- `args.testNamePatterns`, an array of regular expressions, selects tests by their full name (the path joined with
+  ` > `), like Node's `--test-name-pattern`. A matching suite runs all its tests, the hooks of a selected test's suites
+  still run, and tests that weren't selected are left out of the report. `only` works inside a file, as with Node's
+  `--test-only`: when anything is marked `only`, the rest is reported `skipped` with `'only' option not set`.
+- A test's `timeout` fails it with `test timed out after <n>ms` and aborts `t.signal`. Its timer keeps running while
+  the run is paused at a breakpoint, so a long pause can fail a test that has a `timeout`.
+
+**Doubles.** Named imports are bound once, when a module is imported, so replacing `net.connect` with `mock.method`
+would not reach a procedure that already did `import { connect } from "net"`. `mock.fetch` and `mock.net` answer at
+the platform instead, so they reach every `fetch` and every socket of the run, in the test file, in the procedures it
+imports and in shared modules. Each returns a handle with `restore()`; `t.mock` restores what it installed when its test
+ends, and the newest install wins until it is restored.
+
+- `mock.fetch(handler)` calls `handler(request)` with the `Request` the call would have sent and resolves with its
+  answer: a `Response`, a promise of one, or a plain `{ status, headers, body }` object (an object `body` becomes
+  JSON). `undefined` rejects with `fetch: no double answered GET https://api.example.com/x`; any other answer is a
+  `TypeError`. A bad argument still rejects with the usual `TypeError`, and `signal` still aborts.
+- `mock.net(handler)` calls `handler(peer, { host, port, tls })` for each `connect`. `peer` is the other end of an
+  in-memory socket with the same `read`, `write` and `close`, so the handler plays the server. Answering `false`
+  rejects the connect with `net: no double answered pg.example.com:5432`. `tls: true` and `startTls()` succeed without
+  a handshake and set `socket.tls`. The client end counts against `scriptNetMaxSockets` and `scriptNetMaxBytes` and
+  times out after `scriptNetReadTimeoutMs`, like a real socket, and both ends are closed when the tests finish.
+- A double never touches the network, so it works with `scriptFetchEnabled=false` or `scriptNetEnabled=false` and
+  doesn't consult the allowlists. While one is installed, a request it doesn't answer fails instead of going out.
+
+**Isolation.** Tests run against the project's real data, and there is no rollback: `db.transaction` takes only a
+synchronous function, and tests are async. Run them against a development server or a project kept for tests, and
+seed and clean up in `before` and `after` hooks.
+
+**Left out:** `assert.CallTracker` (deprecated in Node), the `assert.Assert` class, `mock.module`, `mock.timers`,
+snapshots, coverage, reporters, `run()` and test concurrency. `assert.ok(value)` without a message says
+`false == true` instead of quoting the expression, since the engine doesn't keep the script's text.
+
+#### Running tests in CI
+
+The jar can deploy a project and run its tests by itself, so a pipeline needs only the jar or the Docker image.
+
+`java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared]` deploys a folder laid out like a VS Code
+mirror (`procedures/`, `collections/`, `files/`, `data/` and the rest), creating the project and its collections when
+they are missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A definition
+whose `name` (or a document whose `_id`) disagrees with its file name, or that has a field the layout doesn't know,
+stops the push before anything is sent. The first write the server refuses stops it with the file's path and exit
+`1`. `--with-shared` also saves `shared/*.js` as shared modules (admin only), adding the project to each module's list.
+
+`java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex>]... [--junit <file>]` runs every
+`*.test.js` under the paths (default `tests`; a file is taken as is), one `RUN_SCRIPT` per file, one file at a time. It
+prints `PASS`, `FAIL`, `SKIP` and `TODO` per test, with the assertion diff and that test's logs under a failure. It
+exits `1` when a test failed or was cancelled, when a file couldn't run (a syntax error, a top-level throw, `408`,
+`403`) or when no test file was found. `--test-name-pattern` becomes `args.testNamePatterns`. `--junit` writes a JUnit
+XML report, one `testsuite` per file. With `GITHUB_ACTIONS=true` (GitHub sets it) each failure is also printed as an
+`::error file=...,line=...,title=...::` annotation, which GitHub shows on the pull request when the paths are relative
+to the repository.
+
+A GitHub job, with the mirror in the repository's `shop/` folder:
+
+```yaml
+- uses: actions/checkout@v4
+- run: |
+    printf 'defaultAdminPassword=%s\n' "$MPP_PASSWORD" > ci.cfg
+    docker run -d --name mpp -p 8989:8989 -v "$PWD/ci.cfg:/app/mpp.cfg:ro" -v "$PWD:/work" mpp
+    until docker exec mpp java -jar /app/app.jar --health; do sleep 1; done
+- run: docker exec -e MPP_PASSWORD mpp java -jar /app/app.jar --push /work/shop --project shop --with-shared
+- run: docker exec -w /work -e MPP_PASSWORD -e GITHUB_ACTIONS mpp java -jar /app/app.jar --test shop/tests --project shop --junit junit.xml
+```
+
+Each pipeline run starts from an empty server, so the tests' data never leaks between runs. `junit.xml` lands in the
+checkout, where a test-report action can pick it up.
+
 ### Web APIs
 
 These globals behave as in browsers and Node, so code written against them ports unchanged.
@@ -1011,7 +1142,7 @@ there. A before hook runs on the collection's owner. More in [clustering.md](clu
 ## What a run returns
 
 The result is the top-level `return` if the script runs one, else `export default`, else an object of the named
-exports, else `null`. A promise there is awaited, and one still pending when everything else has finished fails the run
+exports, else `null`. A `RUN_SCRIPT` that registers tests answers [the test report](#assert-and-test) instead. A promise there is awaited, and one still pending when everything else has finished fails the run
 with `400-20`. The result is measured against `scriptMaxResultBytes` (`400-15`).
 
 `Infinity`, `-Infinity` and `NaN` can't go into a result or a document and are a `TypeError`. `JSON.stringify` still
@@ -1059,8 +1190,11 @@ Anything else would let a `MANAGE` user read another user's `args` (an HTTP requ
 written) or evaluate `db` calls with a definer's authority. A run the session may not see just runs.
 
 A breakpoint names a procedure and a line, so it pauses the procedure however it was reached, imported ones included.
-Each line moves to the first statement at or after it. A `debugger;` statement pauses too, with no breakpoint set,
-including in an ad-hoc `RUN_SCRIPT` (whose own lines can't hold breakpoints, since it has no name).
+Each line moves to the first statement at or after it. An ad-hoc `RUN_SCRIPT` has no name, so its breakpoints name its
+full source instead: the server keys them by the source's SHA-256 and pauses the top level of any `RUN_SCRIPT` of the
+project whose script is that exact text, so a test file debugged from an editor pauses at its own lines and an edited
+file simply stops matching. Its frames show the module `main` with that hash as `sourceHash`. A `debugger;` statement
+pauses too, with no breakpoint set.
 
 Breakpoints take a `condition` (pause only when the expression is truthy; one that throws pauses and reports the error),
 a hit count (`3` means from the third hit on, `== 3` only the third, `% 2` every other one) and a log message: a

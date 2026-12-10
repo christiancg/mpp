@@ -14,7 +14,7 @@ const JS_CONFIG = {
         paths: { "procedures/*": ["./procedures/*.js"], "shared/*": ["./shared/*.js"] },
     },
     typeAcquisition: { enable: false },
-    include: ["procedures/*.js", "shared/*.js", `${TYPES_FOLDER}/*.d.ts`],
+    include: ["procedures/*.js", "shared/*.js", "tests/**/*.js", `${TYPES_FOLDER}/*.d.ts`],
 };
 
 const DECLARATION_SUFFIX = ".d.ts";

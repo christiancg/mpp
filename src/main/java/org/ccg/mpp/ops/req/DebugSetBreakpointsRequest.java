@@ -5,6 +5,7 @@ import org.ccg.mpp.ops.OperationType;
 
 public class DebugSetBreakpointsRequest extends DebugSessionRequest {
     private String procedureName;
+    private String script;
     private List<DebugBreakpointSpec> breakpoints;
 
     public DebugSetBreakpointsRequest() {
@@ -17,6 +18,14 @@ public class DebugSetBreakpointsRequest extends DebugSessionRequest {
 
     public void setProcedureName(String procedureName) {
         this.procedureName = procedureName;
+    }
+
+    public String getScript() {
+        return script;
+    }
+
+    public void setScript(String script) {
+        this.script = script;
     }
 
     public List<DebugBreakpointSpec> getBreakpoints() {

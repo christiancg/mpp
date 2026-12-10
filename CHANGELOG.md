@@ -14,6 +14,21 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- Testing support for procedures: the bundled SimpleJS modules `assert` (`node:assert`, `assert/strict`) and `test`
+  (`node:test`: `describe`/`it`/`test`, hooks, `skip`/`todo`/`only`, timeouts, subtests, `mock.fn`/`mock.method`),
+  following Node 26, plus `mock.fetch` and `mock.net`, doubles that answer every `fetch` and socket of the run without
+  touching the network. A `RUN_SCRIPT` that registers tests answers a test report as its result, selected with
+  `args.testNamePatterns`; elsewhere `test()` refuses to run. Deep equality now compares `Geo`, `Vector`, `DbDateTime`
+  and `DbTime` by value, in `util.isDeepStrictEqual` too. The VS Code extension adds a Test Explorer runner for a
+  mirror's `tests/**/*.test.js`, with Run and Debug profiles (see [docs/simplejs.md](docs/simplejs.md#assert-and-test)).
+- The jar's own client gets `--push`, which deploys a mirror folder into a project, and `--test`, which runs test
+  files, prints the results, exits `1` on a failure, writes JUnit XML with `--junit` and annotates GitHub pull requests,
+  so a pipeline needs only the jar or the Docker image. `clients/protocol/mirror-layout.json` keeps the jar's and the
+  extension's reading of the mirror layout equal.
+- Breakpoints in ad-hoc scripts: `DEBUG_SET_BREAKPOINTS` takes `script` (the full source) instead of `procedureName`,
+  answers `scriptHash`, and any `RUN_SCRIPT` with that exact source pauses at them; frames of the run keep the module
+  `main` and carry the source's hash. A session holds at most 64 scripts. Every client library has
+  `setScriptBreakpoints`.
 - Shared modules: a SimpleJS module an admin saves once for the whole server and shares with a list of projects or
   with every project, which their scripts import as `shared/<name>`, so a driver or utility library no longer has to
   be copied into every project. New operations `SAVE_SHARED_MODULE` and `DELETE_SHARED_MODULE` (admin only) and

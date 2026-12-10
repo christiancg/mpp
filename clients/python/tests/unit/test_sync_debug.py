@@ -71,6 +71,7 @@ def test_a_sync_session_calls_back_on_its_own_thread_which_may_use_the_session(
         assert arrived.wait(5)
         assert session.configure(pause_on_throw=True) == ("local",)
         assert session.set_breakpoints("getOrder", [Breakpoint(12)]).version == 3
+        assert session.set_script_breakpoints("return 1;", [Breakpoint(1)]).script_hash
         session.control(RUN_ID, DebugAction.CONTINUE)
         session.pause(RUN_ID)
         assert session.stack_trace(RUN_ID, levels=1).total_frames == 2

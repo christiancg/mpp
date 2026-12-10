@@ -58,6 +58,23 @@ public sealed class DebugSession : IAsyncDisposable
         return placed;
     }
 
+    public async Task<ScriptBreakpointsSet> SetScriptBreakpointsAsync(
+        string script,
+        IEnumerable<Breakpoint> breakpoints,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(script);
+        ArgumentNullException.ThrowIfNull(breakpoints);
+        var reply = await SendAsync(
+                Operation.DebugSetBreakpoints,
+                DebugRequestEncoder.SetScriptBreakpoints(Id, script, breakpoints),
+                ct)
+            .ConfigureAwait(false);
+        var placed = DebugDecoder.ScriptBreakpoints(reply);
+        Track(placed.Nodes);
+        return placed;
+    }
+
     public async Task ControlAsync(string runId, DebugAction action, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(runId);

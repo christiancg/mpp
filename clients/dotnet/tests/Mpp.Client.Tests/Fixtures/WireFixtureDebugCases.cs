@@ -24,6 +24,9 @@ internal static class WireFixtureDebugCases
             new Breakpoint(31) { LogMessage = "total is {order.total}" },
         ]);
         cases["debugging.clear_breakpoints"] = r => Session(r).SetBreakpointsAsync("getOrder", []);
+        cases["debugging.set_script_breakpoints"] = r => Session(r).SetScriptBreakpointsAsync(
+            "import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n",
+            [new Breakpoint(2), new Breakpoint(3) { Condition = "total > 10" }]);
         cases["debugging.continue"] = r => Session(r).ControlAsync(RunId, DebugAction.Continue);
         cases["debugging.step_over"] = r => Session(r).ControlAsync(RunId, DebugAction.StepOver);
         cases["debugging.step_into"] = r => Session(r).ControlAsync(RunId, DebugAction.StepInto);

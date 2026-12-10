@@ -232,6 +232,10 @@ receives a `DebugSessionEndedError` when the server ends the session, or a `Conn
 pauses the next run that reaches a statement. Detaching, or leaving the `with` block, releases the paused runs and
 closes the connection.
 
+`set_script_breakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
+`run_script` of exactly that text pauses at them, and its frames report the module `main` with the returned
+`script_hash` as their `source_hash`.
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:

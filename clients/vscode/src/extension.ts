@@ -13,6 +13,7 @@ import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
 import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
 import { pickProject } from "./vscode/targets.js";
+import { TestExplorer, type TestingApi } from "./vscode/test-explorer.js";
 
 type Handler = (...args: never[]) => Promise<void> | void;
 
@@ -28,6 +29,7 @@ export interface MppApi {
     readonly mirrors: Mirrors;
     readonly connections: ConnectionStore;
     readonly tree: ServerTree;
+    readonly testing: TestingApi;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -42,7 +44,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const run = new RunCommands(connections, mirrors, output, context.workspaceState);
     const scm = new MirrorScm(mirrors, output);
     const debugging = new MppDebugging(connections, mirrors, context.workspaceState);
+    const testing = new TestExplorer(connections, mirrors, mirrorCommands);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
+    context.subscriptions.push(testing);
     context.subscriptions.push(
         ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppServers", tree),
@@ -138,7 +142,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     }
 
     await discover();
-    return { mirrors, connections, tree };
+    await testing.refresh();
+    return { mirrors, connections, tree, testing };
 }
 
 export function deactivate(): void {

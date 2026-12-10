@@ -1,3 +1,4 @@
+import { basename } from "node:path";
 import type { Document } from "mpp-client";
 import { fromPlain } from "../codecs.js";
 
@@ -12,6 +13,7 @@ export interface MirrorRef {
 export interface ActiveFile {
     readonly mirror: MirrorRef;
     readonly procedure: string | undefined;
+    readonly testFile?: string;
 }
 
 export type DebugConfigurationShape = Readonly<Record<string, unknown>>;
@@ -38,6 +40,29 @@ export function launchConfiguration(mirror: MirrorRef, procedure: string, args: 
         procedure,
         args,
     };
+}
+
+export function testLaunchConfiguration(
+    mirror: MirrorRef,
+    testFile: string,
+    testNamePatterns?: readonly string[],
+    launchId?: string,
+): DebugConfigurationShape {
+    return {
+        type: DEBUG_TYPE,
+        request: "launch",
+        name: `Debug ${basename(testFile)}`,
+        connection: mirror.connection,
+        project: mirror.project,
+        root: mirror.root,
+        testFile,
+        ...(testNamePatterns === undefined ? {} : { testNamePatterns: [...testNamePatterns] }),
+        ...(launchId === undefined ? {} : { launchId }),
+    };
+}
+
+function isTextList(value: unknown): boolean {
+    return Array.isArray(value) && value.every((entry) => typeof entry === "string");
 }
 
 function text(configuration: DebugConfigurationShape, field: string): string | undefined {
@@ -69,6 +94,9 @@ export function completeConfiguration(
     active: ActiveFile | undefined,
 ): DebugConfigurationShape | string {
     if (configuration.type === undefined && configuration.request === undefined) {
+        if (active?.testFile !== undefined) {
+            return testLaunchConfiguration(active.mirror, active.testFile);
+        }
         if (active?.procedure !== undefined) {
             return launchConfiguration(active.mirror, active.procedure, {});
         }
@@ -90,11 +118,21 @@ export function completeConfiguration(
     if (text(filled, "connection") === undefined || text(filled, "project") === undefined) {
         return "the debug configuration needs a connection and a project, and no MPP mirror in the workspace names them";
     }
-    if (filled.request === "launch" && text(filled, "procedure") === undefined) {
-        if (active?.procedure === undefined) {
-            return "a launch configuration needs the procedure to call";
+    if (
+        filled.request === "launch" &&
+        text(filled, "procedure") === undefined &&
+        text(filled, "testFile") === undefined
+    ) {
+        if (active?.testFile !== undefined) {
+            filled.testFile = active.testFile;
+        } else if (active?.procedure !== undefined) {
+            filled.procedure = active.procedure;
+        } else {
+            return "a launch configuration needs the procedure to call or the testFile to run";
         }
-        filled.procedure = active.procedure;
+    }
+    if (filled.testNamePatterns !== undefined && !isTextList(filled.testNamePatterns)) {
+        return "testNamePatterns must be a list of regular expressions";
     }
     return filled;
 }

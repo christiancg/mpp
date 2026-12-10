@@ -30,6 +30,11 @@ public interface HostBindings {
         return null;
     }
 
+    default NetLimits netLimits() {
+        final var sockets = sockets();
+        return sockets == null ? null : sockets.limits();
+    }
+
     default HostModuleRegistry modules() {
         return HostModuleRegistry.builtIn();
     }
@@ -60,5 +65,9 @@ public interface HostBindings {
 
     default DebugTarget debugTarget() {
         return null;
+    }
+
+    default boolean runsTests() {
+        return false;
     }
 }

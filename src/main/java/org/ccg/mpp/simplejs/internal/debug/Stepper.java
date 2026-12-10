@@ -21,6 +21,7 @@ public final class Stepper {
     private final Interpreter interpreter;
     private final DebugTarget target;
     private final DebugController controller;
+    private final String breakpointModule;
     private final Map<Integer, Long> hits = new HashMap<>();
     private final Map<String, String> sources = new HashMap<>();
     private ResumeCommand mode = ResumeCommand.CONTINUE;
@@ -33,6 +34,7 @@ public final class Stepper {
         this.interpreter = interpreter;
         this.target = target;
         this.controller = controller;
+        this.breakpointModule = target.breakpointModule();
     }
 
     public static Stepper attach(Interpreter interpreter, DebugTarget target) {
@@ -98,7 +100,7 @@ public final class Stepper {
     }
 
     String sourceOf(String module) {
-        if (module != null && module.equals(target.module())) {
+        if (module != null && module.equals(moduleName(CallStack.TOP_LEVEL_MODULE)) && target.source() != null) {
             return target.source();
         }
         return sources.get(module);
@@ -124,11 +126,12 @@ public final class Stepper {
     }
 
     private void checkBreakpoint(int line, Environment environment) {
-        final var module = moduleName(interpreter.getCallStack().currentModule());
-        if (module == null) {
+        final var raw = interpreter.getCallStack().currentModule();
+        final var key = CallStack.TOP_LEVEL_MODULE.equals(raw) && breakpointModule != null ? breakpointModule : raw;
+        if (key == null) {
             return;
         }
-        final var spec = controller.breakpoints().at(module, line);
+        final var spec = controller.breakpoints().at(key, line);
         if (spec == null) {
             return;
         }
@@ -146,7 +149,7 @@ public final class Stepper {
             return;
         }
         if (spec.isLogpoint() && conditionError == null) {
-            controller.logpoint(module, line,
+            controller.logpoint(moduleName(raw), line,
                     LogMessage.render(spec.logMessage(), expression -> evaluate(environment, expression)));
             return;
         }

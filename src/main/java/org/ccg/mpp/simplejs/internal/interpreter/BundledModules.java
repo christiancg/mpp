@@ -14,11 +14,13 @@ final class BundledModules {
     private static final String FOLDER = "/simplejs/";
     static final String STREAMS = "streams";
     private static final Map<String, List<String>> NODE_SOURCES = Map.of("events", List.of("node/events"), "util",
-            List.of("node/inspect", "node/util"), "url", List.of("node/url"), "querystring",
-            List.of("node/querystring"), "crypto", List.of("node/cryptokeys", "node/crypto"), "stream",
+            List.of("node/inspect-layout", "node/inspect", "node/compare", "node/util"), "url", List.of("node/url"),
+            "querystring", List.of("node/querystring"), "crypto", List.of("node/cryptokeys", "node/crypto"), "stream",
             List.of("node/stream-common", "node/stream-lifecycle", "node/stream-readable", "node/stream-readable-class",
                     "node/stream-writable", "node/stream-duplex", "node/stream-utils", "node/stream-adapters",
-                    "node/stream"));
+                    "node/stream"),
+            "assert", List.of("node/compare", "node/assert-diff", "node/assert"), "test",
+            List.of("node/test-mock", "node/test-runner", "node/test"));
     private static final Map<String, List<String>> SOURCES = sources();
     private static final Map<String, String> NAMES = names();
     private static final Map<String, Program> PROGRAMS = new ConcurrentHashMap<>();

@@ -64,7 +64,7 @@ class DebugServer:
         if kind == "DEBUG_ATTACH" and self.refusal is not None:
             session.send(error(request, "FORBIDDEN", self.refusal))
             return
-        reply = REPLIES.get(kind)
+        reply = "ok.debug_set_script_breakpoints" if "script" in request else REPLIES.get(kind)
         if reply is None:
             session.send(ok(request))
             return
@@ -171,6 +171,10 @@ async def test_every_request_of_a_session_decodes_its_reply(client: AsyncMppClie
         assert placed.source_hash is not None
         assert [(spot.id, spot.line, spot.verified) for spot in placed.breakpoints] == [(1, 12, True), (2, 99, False)]
         assert placed.breakpoints[1].message == "No statement at or after line 99"
+        scripted = await session.set_script_breakpoints("return 1;", [Breakpoint(2), Breakpoint(3, condition="t > 10")])
+        assert scripted.script_hash.startswith("c41d0f2b")
+        assert scripted.nodes == ("local",)
+        assert [(spot.id, spot.line, spot.verified) for spot in scripted.breakpoints] == [(3, 2, True), (4, 3, True)]
         await session.control(RUN_ID, DebugAction.STEP_OVER)
         await session.pause()
         trace = await session.stack_trace(RUN_ID, start_frame=0, levels=20)

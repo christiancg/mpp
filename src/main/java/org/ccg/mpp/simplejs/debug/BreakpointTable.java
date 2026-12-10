@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 
 public final class BreakpointTable {
+    public static final String SCRIPT_MODULE_PREFIX = "script:";
     private static final BreakpointTable EMPTY = new BreakpointTable(Map.of());
 
     private final Map<String, Map<Integer, BreakpointSpec>> byModule;
@@ -15,6 +16,14 @@ public final class BreakpointTable {
 
     public static BreakpointTable empty() {
         return EMPTY;
+    }
+
+    public static String scriptModule(String sourceHash) {
+        return SCRIPT_MODULE_PREFIX + sourceHash;
+    }
+
+    public static boolean isScriptModule(String module) {
+        return module != null && module.startsWith(SCRIPT_MODULE_PREFIX);
     }
 
     public static BreakpointTable of(Map<String, List<BreakpointSpec>> specsByModule) {

@@ -9,6 +9,7 @@ import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.debug.DebugSource;
 import io.github.christiancg.mpp.client.debug.DebugVariable;
 import io.github.christiancg.mpp.client.debug.Evaluation;
+import io.github.christiancg.mpp.client.debug.ScriptBreakpointsSet;
 import io.github.christiancg.mpp.client.debug.StackTrace;
 import io.github.christiancg.mpp.client.debug.VariablesFilter;
 import io.github.christiancg.mpp.client.protocol.Operation;
@@ -71,6 +72,12 @@ public final class DebugChannelSession implements DebugSession {
     @Override
     public BreakpointsSet clearBreakpoints(String procedureName) {
         return setBreakpoints(procedureName, List.of());
+    }
+
+    @Override
+    public ScriptBreakpointsSet setScriptBreakpoints(String script, List<Breakpoint> breakpoints) {
+        return DebugReplies.scriptBreakpoints(channel.send(Operation.DEBUG_SET_BREAKPOINTS, DebugRequests
+                .setScriptBreakpoints(id, Objects.requireNonNull(script, "script"), List.copyOf(breakpoints))));
     }
 
     @Override

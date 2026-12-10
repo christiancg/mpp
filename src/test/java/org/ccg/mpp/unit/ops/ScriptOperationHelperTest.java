@@ -417,4 +417,21 @@ public class ScriptOperationHelperTest {
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         assertEquals("ok", response.getResult().asJsonString().getValue());
     }
+
+    @Test
+    public void test_run_script_runs_registered_tests_and_answers_the_report() {
+        final var response = run("""
+                import { test } from "node:test";
+                import assert from "node:assert/strict";
+                test("passes", () => assert.equal(1, 1));
+                test("fails", () => { console.log("inside"); assert.equal(1, 2); });
+                """);
+        assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
+        final var report = response.getResult().asJsonObject();
+        final var summary = report.get("summary").asJsonObject();
+        assertEquals(1, summary.get("passed").asJsonNumber().getValue().intValue());
+        assertEquals(1, summary.get("failed").asJsonNumber().getValue().intValue());
+        assertEquals(1, report.get("logLinesEmitted").asJsonNumber().getValue().intValue());
+        assertEquals(java.util.List.of("inside"), response.getLogs());
+    }
 }

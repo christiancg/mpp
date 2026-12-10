@@ -11,7 +11,8 @@ import org.ccg.mpp.utils.ProxyAddress;
 
 public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consumer<String> console,
         ResourceLimits limits, ZoneId timeZone, Locale locale, CancellationToken cancellation, NetworkAccess network,
-        SocketAccess sockets, FileAccess files, boolean keepsBytes, DebugTarget debugTarget) implements HostBindings {
+        SocketAccess sockets, FileAccess files, boolean keepsBytes, DebugTarget debugTarget,
+        boolean runsTests) implements HostBindings {
     private static final Configuration configuration = Configuration.getInstance();
     private static final JdkNetworkAccess SHARED_NETWORK = JdkNetworkAccess
             .through(ProxyAddress.parse(configuration.stringValue(ConfigKey.SCRIPT_FETCH_PROXY)));
@@ -26,7 +27,7 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
         return new ProjectHostBindings(args, project, console, limits, ZoneId.of(configuration.getScriptTimeZone()),
                 Locale.forLanguageTag(configuration.getScriptLocale()), cancellation,
                 configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null, socketsFromConfiguration(), files, false,
-                null);
+                null, false);
     }
 
     private static SocketAccess socketsFromConfiguration() {
@@ -36,12 +37,22 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
 
     public ProjectHostBindings keepingBytes() {
         return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, sockets,
-                files, true, debugTarget);
+                files, true, debugTarget, runsTests);
     }
 
     public ProjectHostBindings debugging(DebugTarget target) {
         return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, sockets,
-                files, keepsBytes, target);
+                files, keepsBytes, target, runsTests);
+    }
+
+    public ProjectHostBindings withTests() {
+        return new ProjectHostBindings(args, project, console, limits, timeZone, locale, cancellation, network, sockets,
+                files, keepsBytes, debugTarget, true);
+    }
+
+    @Override
+    public NetLimits netLimits() {
+        return sockets == null ? NetLimits.fromConfiguration(configuration) : sockets.limits();
     }
 
     @Override

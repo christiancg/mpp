@@ -9,6 +9,7 @@ import io.github.christiancg.mpp.client.debug.Breakpoint;
 import io.github.christiancg.mpp.client.debug.DebugKind;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
 import io.github.christiancg.mpp.client.debug.DebugSession;
+import io.github.christiancg.mpp.client.debug.PlacedBreakpoint;
 import io.github.christiancg.mpp.client.debug.VariablesFilter;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
@@ -25,6 +26,7 @@ import tools.jackson.databind.node.ObjectNode;
 public class DebugFacadeTest {
     private static final String RUN_ID = "r-1";
     private static final String HASH = "5a1bbe35a7b00cb3fafe71f3dbbbf5ca94feaa31a2e4beaa2b0b4667bf0d9b8f";
+    private static final String SCRIPT_REPLY = "ok.debug_set_script_breakpoints";
     private final Recorder recorder = new Recorder();
     private DebugSession session;
 
@@ -34,9 +36,11 @@ public class DebugFacadeTest {
         ProtocolFixtures.responses().stream().filter(fixture -> fixture.name().startsWith("ok.debug_"))
                 .forEach(fixture -> {
                     final var frame = (ObjectNode) fixture.body().get("frame");
-                    byType.put(frame.get("type").asString(), frame);
+                    byType.put(fixture.name().equals(SCRIPT_REPLY) ? SCRIPT_REPLY : frame.get("type").asString(),
+                            frame);
                 });
-        recorder.channel.replyWith(request -> byType.get(request.get("type").asString()).deepCopy());
+        recorder.channel.replyWith(request -> byType
+                .get(request.has("script") ? SCRIPT_REPLY : request.get("type").asString()).deepCopy());
         session = recorder.shop.debug(DebugOptions.builder().kinds(DebugKind.ENTRYPOINT).build(), event -> {
         });
     }
@@ -75,6 +79,16 @@ public class DebugFacadeTest {
         final var cleared = session.clearBreakpoints("getOrder");
         assertEquals("getOrder", cleared.procedureName());
         assertTrue(recorder.channel.last().get("breakpoints").isEmpty());
+    }
+
+    @Test
+    public void test_set_script_breakpoints_sends_the_source_and_decodes_its_hash() {
+        final var placed = session.setScriptBreakpoints("return 1;", List.of(Breakpoint.at(2), Breakpoint.at(3)));
+        assertEquals("return 1;", recorder.channel.last().get("script").asString());
+        assertFalse(recorder.channel.last().has("procedureName"));
+        assertTrue(placed.scriptHash().startsWith("c41d0f2b"));
+        assertEquals(List.of("local"), placed.nodes());
+        assertEquals(List.of(2, 3), placed.breakpoints().stream().map(PlacedBreakpoint::line).toList());
     }
 
     @Test

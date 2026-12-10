@@ -10,6 +10,7 @@ import type {
     DebugVariable,
     Document,
     EvaluateResult,
+    ScriptBreakpointsSet,
     ScriptResult,
     StackTrace,
     StackTraceOptions,
@@ -25,6 +26,9 @@ export interface MppDebugConfiguration {
     readonly pauseOnThrow?: boolean;
     readonly procedure?: string;
     readonly args?: Document;
+    readonly testFile?: string;
+    readonly testNamePatterns?: readonly string[];
+    readonly launchId?: string;
 }
 
 export interface DebugListener {
@@ -36,6 +40,7 @@ export interface DebugGateway {
     attach(configuration: MppDebugConfiguration, listener: DebugListener): Promise<void>;
     configure(settings: DebugSettings): Promise<void>;
     setBreakpoints(procedure: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced>;
+    setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet>;
     control(runId: string, action: DebugAction): Promise<void>;
     pause(): Promise<void>;
     stackTrace(runId: string, options: StackTraceOptions): Promise<StackTrace>;
@@ -44,5 +49,6 @@ export interface DebugGateway {
     evaluate(runId: string, frameId: number, expression: string): Promise<EvaluateResult>;
     source(runId: string, module: string): Promise<DebugSource>;
     call(procedure: string, args: Document): Promise<ScriptResult>;
+    runScript(source: string, args: Document | undefined): Promise<ScriptResult>;
     detach(): Promise<void>;
 }

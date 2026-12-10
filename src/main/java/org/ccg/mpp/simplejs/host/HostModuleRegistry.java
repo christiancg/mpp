@@ -12,7 +12,8 @@ public final class HostModuleRegistry {
             "fs/promises", "node:fs/promises", "buffer", "node:buffer", "path", "node:path", "path/posix",
             "node:path/posix", "middleware", "events", "node:events", "util", "node:util", "url", "node:url",
             "querystring", "node:querystring", "crypto", "node:crypto", "stream", "node:stream", "stream/promises",
-            "node:stream/promises", "stream/web", "node:stream/web");
+            "node:stream/promises", "stream/web", "node:stream/web", "assert", "node:assert", "assert/strict",
+            "node:assert/strict", "test", "node:test");
     private static final HostModuleRegistry BUILT_IN = builder().register(new NetModule())
             .register(new ZlibModule(ZlibModule.SPECIFIER)).register(new ZlibModule(ZlibModule.NODE_SPECIFIER)).build();
 

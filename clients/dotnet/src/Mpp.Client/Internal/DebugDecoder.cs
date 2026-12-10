@@ -15,12 +15,18 @@ internal static class DebugDecoder
         Text(reply, "procedureName"),
         ResponseDecoder.WholeOf(reply["version"]) ?? -1,
         Optional(reply, "sourceHash"),
+        Placements(reply),
+        Nodes(reply));
+
+    public static ScriptBreakpointsSet ScriptBreakpoints(JsonObject reply) =>
+        new(Text(reply, "scriptHash"), Placements(reply), Nodes(reply));
+
+    private static IReadOnlyList<BreakpointPlacement> Placements(JsonObject reply) =>
         [.. Objects(reply, "breakpoints").Select(row => new BreakpointPlacement(
             Whole(row, "id"),
             Whole(row, "line"),
             ResponseDecoder.BooleanOf(row["verified"], false),
-            Optional(row, "message")))],
-        Nodes(reply));
+            Optional(row, "message")))];
 
     public static DebugStackTrace StackTrace(JsonObject reply) => new(
         [.. Objects(reply, "frames").Select(row => new DebugStackFrame(

@@ -137,6 +137,7 @@ public final class Globals {
     public static final long FAULT_PAUSE_LIMIT_MS = 120_000L;
     public static final long DEBUG_SESSION_LEASE_MS = 15_000L;
     public static final int DEBUG_MAX_BREAKPOINTS = 1000;
+    public static final int DEBUG_MAX_SCRIPT_SOURCES = 64;
     public static final long DEBUG_COMMAND_POLL_MS = 50L;
     public static final long HANDSHAKE_DEADLINE_GRACE_MS = 1000L;
     public static final long PAGE_ROWS_WRITE_BACK_MS = 1000L;

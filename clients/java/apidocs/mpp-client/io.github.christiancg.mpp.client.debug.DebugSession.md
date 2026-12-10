@@ -34,6 +34,15 @@ Replaces every breakpoint of one procedure. A procedure that does not exist yet 
 @param procedureName the procedure
 @return the procedure's now empty set
 
+## setScriptBreakpoints(String, List)
+
+Replaces every breakpoint of one ad-hoc script, named by its full source. They pause any `runScript` of the project
+whose script is exactly that text; an empty list removes them. A session holds breakpoints in at most 64 scripts.
+
+@param script the script's full source
+@param breakpoints the breakpoints
+@return the breakpoints as placed, with the SHA-256 the server keys them by
+
 ## control(String, DebugAction)
 
 Moves a paused run on, or pauses a running one.

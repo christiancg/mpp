@@ -45,6 +45,7 @@ export {
     type DebugVariable,
     type EvaluateResult,
     type PlacedBreakpoint,
+    type ScriptBreakpointsSet,
     type StackTrace,
     type StackTraceOptions,
     type VariablesOptions,

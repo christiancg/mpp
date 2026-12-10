@@ -36,6 +36,17 @@ Replaces the breakpoints of one procedure; an empty list clears them.
 @param breakpoints the lines, each with an optional condition, hit condition or log message
 @returns where each breakpoint landed, and the procedure's version and source hash
 
+## setScriptBreakpoints
+
+Replaces the breakpoints of an ad-hoc script, identified by its source: any `RUN_SCRIPT` of the session's project
+whose source is exactly this text stops at them. An empty list clears them. A session holds the breakpoints of at most
+64 scripts.
+
+@param script the script's full source, as it will be sent to `runScript`
+@param breakpoints the lines, each with an optional condition, hit condition or log message
+@returns where each breakpoint landed, and the sha-256 hex of the source
+@throws MppError when the session already holds the breakpoints of 64 other scripts
+
 ## control
 
 Resumes, steps or releases a paused run, or pauses a running one.

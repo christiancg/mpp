@@ -12,13 +12,16 @@ import java.util.regex.Pattern;
 import org.ccg.mpp.ejson.elements.JsonObject;
 
 public final class ProcedureOrder {
-    private static final Pattern IMPORT = Pattern.compile("[\"']procedures/([A-Za-z0-9_-]+)[\"']");
+    public static final String PROCEDURES = "procedures";
+    public static final String SHARED = "shared";
     private static final String SOURCE = "source";
 
+    private final Pattern importPattern;
     private final Map<String, JsonObject> byName = new LinkedHashMap<>();
     private final Map<String, Set<String>> imports = new LinkedHashMap<>();
 
-    public ProcedureOrder(List<JsonObject> listed) {
+    public ProcedureOrder(List<JsonObject> listed, String prefix) {
+        importPattern = Pattern.compile("[\"']" + Pattern.quote(prefix) + "/([A-Za-z0-9_-]+)[\"']");
         for (final var procedure : listed) {
             final var name = Connection.stringOf(procedure, Requests.NAME);
             if (name != null) {
@@ -28,10 +31,10 @@ public final class ProcedureOrder {
         }
     }
 
-    private static Set<String> importsOf(String source) {
+    private Set<String> importsOf(String source) {
         final var found = new LinkedHashSet<String>();
         if (source != null) {
-            final var matcher = IMPORT.matcher(source);
+            final var matcher = importPattern.matcher(source);
             while (matcher.find()) {
                 found.add(matcher.group(1));
             }

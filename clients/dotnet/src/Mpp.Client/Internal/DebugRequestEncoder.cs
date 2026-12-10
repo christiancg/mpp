@@ -24,6 +24,12 @@ internal static class DebugRequestEncoder
         return With(frame, "breakpoints", new JsonArray([.. breakpoints.Select(BreakpointOf)]));
     }
 
+    public static JsonObject SetScriptBreakpoints(string sessionId, string script, IEnumerable<Breakpoint> breakpoints)
+    {
+        var frame = With(Session("DEBUG_SET_BREAKPOINTS", sessionId), "script", script);
+        return With(frame, "breakpoints", new JsonArray([.. breakpoints.Select(BreakpointOf)]));
+    }
+
     public static JsonObject Control(string sessionId, string? runId, DebugAction action)
     {
         var frame = Session("DEBUG_CONTROL", sessionId);

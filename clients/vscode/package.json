@@ -469,9 +469,6 @@
                         }
                     },
                     "launch": {
-                        "required": [
-                            "procedure"
-                        ],
                         "properties": {
                             "connection": {
                                 "type": "string",
@@ -508,12 +505,27 @@
                             },
                             "procedure": {
                                 "type": "string",
-                                "description": "The procedure to call"
+                                "description": "The procedure to call (or give testFile instead)"
                             },
                             "args": {
                                 "type": "object",
                                 "default": {},
                                 "description": "The arguments the procedure is called with"
+                            },
+                            "testFile": {
+                                "type": "string",
+                                "description": "A test file of the mirror to run instead of a procedure, such as tests/pricing.test.js"
+                            },
+                            "testNamePatterns": {
+                                "type": "array",
+                                "description": "Regular expressions matched against the full test names (suites joined with ' > '); only matching tests run",
+                                "items": {
+                                    "type": "string"
+                                }
+                            },
+                            "launchId": {
+                                "type": "string",
+                                "description": "Set by the Test Explorer's Debug profile to receive the test report"
                             }
                         }
                     }
@@ -545,6 +557,16 @@
                             "name": "Debug ${1:procedure}",
                             "procedure": "${1:procedure}",
                             "args": {}
+                        }
+                    },
+                    {
+                        "label": "MPP: Debug a test file",
+                        "description": "Run a test file of the mirror under the debugger",
+                        "body": {
+                            "type": "mpp",
+                            "request": "launch",
+                            "name": "Debug ${1:pricing}.test.js",
+                            "testFile": "tests/${1:pricing}.test.js"
                         }
                     }
                 ]

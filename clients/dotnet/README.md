@@ -178,6 +178,9 @@ run, for a project owner or an admin) pause at its breakpoints and arrive as `De
 steps or releases it. `PauseAsync` pauses the next run, `ConfigureAsync` changes which kinds of run stop, and disposing
 the session detaches it and releases its paused runs. A breakpoint can carry a `Condition`, a `HitCondition` or a
 `LogMessage`, which logs a `DebugOutput` instead of stopping.
+`SetScriptBreakpointsAsync(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
+`RunScriptAsync` of exactly that text stops at them, and its frames report the module `main` with the returned
+`ScriptHash` as their `SourceHash`.
 
 ## Shared modules
 

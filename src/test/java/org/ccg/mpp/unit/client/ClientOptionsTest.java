@@ -233,4 +233,69 @@ public class ClientOptionsTest {
         assertUsageError("--mcp", "--local-root", "--tls");
         assertUsageError("--shell", "--local-root", "/work");
     }
+
+    @Test
+    public void test_push_parses_its_folder_project_and_shared_flag() {
+        final var push = parse("--push", "./mirror", "--project", "shop", "--with-shared", "--port", "9000");
+        assertEquals(ClientMode.PUSH, push.mode());
+        assertEquals(new ClientOptions.PushOptions("./mirror", "shop", true), push.push());
+        assertEquals(9000, push.port());
+        assertFalse(parse("--push", "m", "--project", "shop").push().withShared());
+        assertNull(push.tests());
+        assertNull(push.transfer());
+        assertNull(parse("--dump").push());
+    }
+
+    @Test
+    public void test_push_flags_are_checked() {
+        assertUsageError("--push", "./mirror");
+        assertUsageError("--push", "--project", "shop");
+        assertUsageError("--push", "m", "--project", "shop", "--to", "/x");
+        assertUsageError("--push", "m", "--project", "shop", "--delete-extra");
+        assertUsageError("--upload", "a", "--project", "shop", "--to", "/x", "--with-shared");
+        assertUsageError("--dump", "--with-shared");
+    }
+
+    @Test
+    public void test_test_takes_zero_one_or_several_paths_up_to_the_next_flag() {
+        assertEquals(List.of(ClientOptions.DEFAULT_TEST_PATH), parse("--test", "--project", "shop").tests().paths());
+        assertEquals(List.of(ClientOptions.DEFAULT_TEST_PATH), parse("--project", "shop", "--test").tests().paths());
+        assertEquals(List.of("a.test.js"), parse("--test", "a.test.js", "--project", "shop").tests().paths());
+        final var several = parse("--test", "tests/a", "tests/b.test.js", "--project", "shop", "--test", "more");
+        assertEquals(ClientMode.TEST, several.mode());
+        assertEquals(List.of("tests/a", "tests/b.test.js", "more"), several.tests().paths());
+    }
+
+    @Test
+    public void test_test_patterns_repeat_and_junit_is_kept() {
+        final var options = parse("--test", "--project", "shop", "--test-name-pattern", "^a$", "--test-name-pattern",
+                "b > c", "--junit", "out/junit.xml");
+        assertEquals(new ClientOptions.TestOptions(List.of("tests"), "shop", List.of("^a$", "b > c"), "out/junit.xml"),
+                options.tests());
+        assertEquals(List.of(), parse("--test", "--project", "shop").tests().namePatterns());
+        assertNull(parse("--test", "--project", "shop").tests().junit());
+    }
+
+    @Test
+    public void test_test_flags_are_checked() {
+        assertUsageError("--test");
+        assertUsageError("--test", "--project", "shop", "--junit");
+        assertUsageError("--test", "--project", "shop", "--test-name-pattern");
+        assertUsageError("--push", "m", "--project", "shop", "--junit", "x.xml");
+        assertUsageError("--dump", "--test-name-pattern", "x");
+        assertUsageError("--test", "--project", "shop", "--to", "/x");
+        assertUsageError("--shell", "--project", "shop");
+    }
+
+    @Test
+    public void test_push_and_test_obey_the_one_mode_rule() {
+        assertUsageError("--push", "m", "--test", "--project", "shop");
+        assertUsageError("--test", "--push", "m", "--project", "shop");
+        assertUsageError("--test", "--exec", "{}", "--project", "shop");
+        assertUsageError("--push", "a", "--push", "b", "--project", "shop");
+        final var error = assertThrows(ClientException.class, () -> parse("--push", "m", "--mcp"));
+        assertTrue(error.getMessage().contains("--push, --test and --mcp"), error.getMessage());
+        final var missing = assertThrows(ClientException.class, () -> parse("--port", "1"));
+        assertTrue(missing.getMessage().contains("--push, --test or --mcp is required"), missing.getMessage());
+    }
 }

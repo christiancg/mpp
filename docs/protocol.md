@@ -832,7 +832,9 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
 - `script` is required. `args` is any object, read with `import args from "args"`. `db.name` is the project the
   script runs in.
 - `result` is the top-level `return`, else `export default`, else an object of the named exports, else `null`. A
-  returned promise is awaited, and one that never settles fails the run with `400-20`.
+  returned promise is awaited, and one that never settles fails the run with `400-20`. When the script registers
+  tests with the `test` module, they run after its body and `result` is the test report instead (see
+  [Testing in docs/simplejs.md](simplejs.md#assert-and-test)); `args.testNamePatterns` selects tests by name.
 - `logs` keeps the newest `scriptMaxLogLines` lines of `console` output, each cut to `scriptMaxLogLineChars`, and
   `logsTruncated` says whether anything was dropped. `metrics` shows the usage next to each budget. On a failure,
   `stack` lists the frames the error came from, innermost first. All of them come back on every outcome, failures
@@ -1108,7 +1110,7 @@ Changes a session's `kinds` and `pauseOnThrow`; a missing field keeps its value.
 ```
 
 ### `DEBUG_SET_BREAKPOINTS`
-Replaces the breakpoints of one procedure. An empty `breakpoints` clears them.
+Replaces the breakpoints of one procedure, or of one ad-hoc script. An empty `breakpoints` clears them.
 ```json
 {"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f…","procedureName":"getOrder","breakpoints":[
   {"line":12},{"line":20,"condition":"args.pathParams.id === 'o1'","hitCondition":">= 2"},
@@ -1124,9 +1126,24 @@ Replaces the breakpoints of one procedure. An empty `breakpoints` clears them.
 - `condition` is an expression evaluated in the paused frame. `hitCondition` is a count with an optional `==`, `>`,
   `>=`, `<`, `<=` or `%` (a bare count means `>=`). `logMessage` makes a logpoint: it never pauses and reports its text,
   with every `{expression}` replaced by its value, as an `output` event. Expressions are at most 4,096 characters, and a
-  procedure holds at most 1,000 breakpoints.
+  procedure or script holds at most 1,000 breakpoints.
 - `sourceHash` is the SHA-256 of the procedure's source, the same value [`LIST_PROCEDURES`](#list_procedures) reports,
   so a debugger can tell whether its local copy is what runs.
+- The request names exactly one of `procedureName` and `script` (`400-1` otherwise). `script` is the full source of an
+  ad-hoc script, at most `scriptMaxSourceBytes` (`400-10`), and its breakpoints pause the top level of every
+  `RUN_SCRIPT` of the session's project whose `script` is that exact text:
+
+```json
+{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f…","script":"import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n","breakpoints":[{"line":2}]}
+{"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","scriptHash":"c41d…",
+ "breakpoints":[{"id":1,"line":2,"verified":true,"message":null}],"nodes":["local"]}
+```
+
+- `scriptHash` is the SHA-256 of `script`, computed like `sourceHash`; the server keys the breakpoints by it, so two
+  scripts with the same text share them and an edited script stops matching. Lines are checked against `script`; one
+  that doesn't parse answers every breakpoint `verified: false` with the syntax error. Sending the same `script` again
+  replaces its breakpoints, and an empty list removes them. A session holds breakpoints in at most 64 scripts; one more
+  is refused with `400-1`, like a 1,001st breakpoint.
 
 ### `DEBUG_CONTROL`
 Resumes, steps or pauses a run.
@@ -1146,8 +1163,10 @@ The paused run's frames, innermost first. `levels` `0` means all of them.
   {"id":0,"name":"total","module":"procedures/pricing","line":4,"column":5,"sourceHash":"5a1b…"},
   {"id":1,"name":"main","module":"procedures/getOrder","line":12,"column":1,"sourceHash":"77c0…"}],"totalFrames":2}
 ```
-A module is `procedures/<name>`; the top level of an ad-hoc `RUN_SCRIPT` is `main`. Frame and variable ids are valid
-until the run resumes; using one afterwards answers `409-25`.
+A module is `procedures/<name>`; the top level of an ad-hoc `RUN_SCRIPT` is `main`, and its `sourceHash` is the
+SHA-256 of the run's `script`, the same value as the `scriptHash` of [script breakpoints](#debug_set_breakpoints), so a
+debugger can map the frame back to its local file. Frame and variable ids are valid until the run resumes; using one
+afterwards answers `409-25`.
 
 ### `DEBUG_SCOPES`
 The scopes of a frame: `Block`, `Local` (with `this`), `Closure` and `Module`.
@@ -1184,7 +1203,8 @@ The source of a module of the paused run, as that run compiled it.
 {"type":"DEBUG_SOURCE","sessionId":"9b2f…","runId":"3c9e…","module":"procedures/pricing"}
 {"type":"DEBUG_SOURCE","status":"OK","message":"Source","module":"procedures/pricing","source":"export function total(o) {…}","sourceHash":"5a1b…"}
 ```
-`404-8` when the module has no source (a built-in module).
+`module` `main` of an ad-hoc `RUN_SCRIPT` answers the run's `script`. `404-8` when the module has no source (a built-in
+module).
 
 ### `DEBUG_DETACH`
 Ends the session. Its paused runs resume and none of its runs pauses again.

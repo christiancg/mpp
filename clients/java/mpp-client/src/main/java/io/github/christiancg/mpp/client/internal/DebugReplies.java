@@ -11,6 +11,7 @@ import io.github.christiancg.mpp.client.debug.OutputEvent;
 import io.github.christiancg.mpp.client.debug.PlacedBreakpoint;
 import io.github.christiancg.mpp.client.debug.ReleasedEvent;
 import io.github.christiancg.mpp.client.debug.RunEndedEvent;
+import io.github.christiancg.mpp.client.debug.ScriptBreakpointsSet;
 import io.github.christiancg.mpp.client.debug.StackFrame;
 import io.github.christiancg.mpp.client.debug.StackTrace;
 import io.github.christiancg.mpp.client.debug.StoppedEvent;
@@ -43,10 +44,17 @@ final class DebugReplies {
     }
 
     static BreakpointsSet breakpoints(ObjectNode reply) {
-        final var placed = list(reply.get("breakpoints"), entry -> new PlacedBreakpoint(entry.path("id").asInt(0),
-                entry.path(LINE).asInt(0), entry.path("verified").asBoolean(false), optional(entry, "message")));
         return new BreakpointsSet(text(reply, "procedureName"), reply.path("version").asLong(-1),
-                optional(reply, SOURCE_HASH), placed, nodes(reply));
+                optional(reply, SOURCE_HASH), placed(reply), nodes(reply));
+    }
+
+    static ScriptBreakpointsSet scriptBreakpoints(ObjectNode reply) {
+        return new ScriptBreakpointsSet(text(reply, "scriptHash"), placed(reply), nodes(reply));
+    }
+
+    private static List<PlacedBreakpoint> placed(ObjectNode reply) {
+        return list(reply.get("breakpoints"), entry -> new PlacedBreakpoint(entry.path("id").asInt(0),
+                entry.path(LINE).asInt(0), entry.path("verified").asBoolean(false), optional(entry, "message")));
     }
 
     static StackTrace stackTrace(ObjectNode reply) {

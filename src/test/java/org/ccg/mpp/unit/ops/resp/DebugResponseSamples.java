@@ -13,6 +13,7 @@ import org.ccg.mpp.ops.resp.DebugPlacedBreakpoint;
 import org.ccg.mpp.ops.resp.DebugReleasedEvent;
 import org.ccg.mpp.ops.resp.DebugScope;
 import org.ccg.mpp.ops.resp.DebugScopesResponse;
+import org.ccg.mpp.ops.resp.DebugScriptBreakpointsResponse;
 import org.ccg.mpp.ops.resp.DebugSessionEndedResponse;
 import org.ccg.mpp.ops.resp.DebugSetBreakpointsResponse;
 import org.ccg.mpp.ops.resp.DebugSourceResponse;
@@ -32,6 +33,8 @@ final class DebugResponseSamples {
         return List.of(new DebugAttachResponse(DEBUG_ID, List.of("local")),
                 new DebugCoverageResponse(OperationType.DEBUG_CONFIGURE, "ok", List.of("local", "界")),
                 new DebugSetBreakpointsResponse("p", 3L, "abc", List.of(new DebugPlacedBreakpoint(1, 2, true, null)),
+                        List.of("local")),
+                new DebugScriptBreakpointsResponse("c41d", List.of(new DebugPlacedBreakpoint(1, 7, true, null)),
                         List.of("local")),
                 new DebugStackTraceResponse(List.of(new DebugFrame(0, "main", "procedures/p", 4, 1, null)), 1),
                 new DebugScopesResponse(List.of(new DebugScope("Local", 1, false))),

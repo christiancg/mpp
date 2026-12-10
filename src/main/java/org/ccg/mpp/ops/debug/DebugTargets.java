@@ -14,8 +14,8 @@ public final class DebugTargets {
         return new DebugTarget(run.debugPort(), ModuleReferences.PROCEDURE_SPECIFIER_PREFIX + procedureName, source);
     }
 
-    public static DebugTarget adHoc(ScriptRun run) {
-        return new DebugTarget(run.debugPort(), null, null);
+    public static DebugTarget adHoc(ScriptRun run, String source) {
+        return new DebugTarget(run.debugPort(), null, source);
     }
 
     public static Consumer<String> teeConsole(ScriptRun run, Consumer<String> console) {

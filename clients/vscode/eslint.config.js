@@ -10,7 +10,10 @@ export default defineConfig(
     {
         languageOptions: {
             parserOptions: {
-                projectService: { allowDefaultProject: ["eslint.config.js", ".vscode-test.mjs", "media/*.d.ts"] },
+                projectService: {
+                    allowDefaultProject: ["eslint.config.js", ".vscode-test.mjs", "media/*.d.ts"],
+                    maximumDefaultProjectFileMatchCount_THIS_WILL_SLOW_DOWN_LINTING: 16,
+                },
                 tsconfigRootDir: import.meta.dirname,
             },
         },

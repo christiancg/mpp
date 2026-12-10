@@ -93,6 +93,8 @@ public final class ModuleEvaluator {
             case "stream/promises", "node:stream/promises" ->
                 builtin(interp.cacheBuiltinModule("builtin:stream/promises",
                         () -> interp.getOps().getMember(bundledModule("stream", coroutine), new JsString("promises"))));
+            case "assert/strict", "node:assert/strict" -> builtin(interp.cacheBuiltinModule("builtin:assert/strict",
+                    () -> interp.getOps().getMember(bundledModule("assert", coroutine), new JsString("strict"))));
             case "stream/web", "node:stream/web" ->
                 builtin(interp.cacheBuiltinModule("builtin:stream/web", this::webStreamsModule));
             case "fs/promises", "node:fs/promises" ->
@@ -133,7 +135,8 @@ public final class ModuleEvaluator {
             final var namespace = interp.importModule("bundled:" + name, "node:" + name,
                     () -> BundledModules.program(name), coroutine);
             return interp.getOps().call(moduleMember(namespace, "default"), JsUndefined.getInstance(),
-                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics())));
+                    List.of(NodeNatives.forModule(name, interp.getOps(), interp.getIntrinsics(), host,
+                            interp.getRunResources())));
         });
     }
 

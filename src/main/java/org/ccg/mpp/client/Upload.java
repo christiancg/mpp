@@ -38,7 +38,8 @@ public final class Upload {
         }
         var bytes = 0L;
         for (final var relative : tree.files()) {
-            bytes += upload(LocalTrees.resolve(local, relative), childOf(remote, relative));
+            bytes += writeFile(connection, transfer.project(), LocalTrees.resolve(local, relative),
+                    childOf(remote, relative));
         }
         final var deleted = transfer.deleteExtra() ? deleteExtra(remote, tree) : 0L;
         err.println("uploaded " + tree.files().size() + " files (" + bytes + " bytes) to " + transfer.project() + ":"
@@ -86,8 +87,8 @@ public final class Upload {
         return (folder.endsWith(FilePathGrammar.SEPARATOR) ? folder : folder + FilePathGrammar.SEPARATOR) + relative;
     }
 
-    private long upload(Path file, String path) {
-        final var write = new StagedWrite(transfer.project(), path, connection::sendOk);
+    static long writeFile(Connection connection, String project, Path file, String path) {
+        final var write = new StagedWrite(project, path, connection::sendOk);
         try (var content = LocalTrees.open(file)) {
             return write.copy(content);
         } catch (IOException e) {

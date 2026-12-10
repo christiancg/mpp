@@ -5,7 +5,7 @@ import { ClientGateway } from "../core/catalogue.js";
 import type { ProjectGateway } from "../core/gateway.js";
 import { prepareJsProject } from "../core/js-project.js";
 import { normalizePath } from "../core/layout.js";
-import { pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
+import { hasLocalChanges, pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
 import { SerialQueue } from "../core/serial-queue.js";
 import { readLocal, writeLocal } from "../core/local.js";
 import { readState, sha256, updateState, writeState, type MirrorState, type Version } from "../core/state.js";
@@ -122,6 +122,10 @@ export class Mirrors implements vscode.Disposable {
 
     inspect(mirror: Mirror): Promise<Entry[]> {
         return this.#run(mirror, (gateway) => inspect(mirror.root, mirror.state, gateway));
+    }
+
+    async hasLocalChanges(mirror: Mirror): Promise<boolean> {
+        return hasLocalChanges(await this.inspect(mirror));
     }
 
     pull(mirror: Mirror, only?: ReadonlySet<string>): Promise<PullReport> {

@@ -15,6 +15,8 @@ public interface DebugSession extends AutoCloseable {
 
     BreakpointsSet clearBreakpoints(String procedureName);
 
+    ScriptBreakpointsSet setScriptBreakpoints(String script, List<Breakpoint> breakpoints);
+
     void control(String runId, DebugAction action);
 
     void pause();

@@ -25,6 +25,8 @@ HOOK = ("export default function (document, context) {\n    const total = docume
 AFTER = 'import args from "args";\nconst seen = args.id;\nconsole.log("after " + seen);\n'
 STATEMENT = "const a = 2;\ndebugger;\nreturn a;\n"
 THROWER = "const value = 1;\nthrow new TypeError('bad value ' + value);\n"
+SCRIPTED = ('import { double } from "procedures/dbglib";\nimport args from "args";\nconst first = args.n;\n'
+            "const doubled = double(first);\nreturn doubled + 1;\n")
 SPIN = "let n = 0;\nwhile (n >= 0) {\n    n++;\n}\nreturn n;\n"
 TRANSACTIONAL = ('import db from "db";\nimport args from "args";\nconst before = args.n;\nreturn db.transaction(() => {\n'
                  f'    db.save(db.name, "{DEBUG_COLL}", {{ _id: "dbg-tx", n: before }});\n    return before;\n}});\n')
@@ -202,6 +204,63 @@ def test_breakpoints_and_inspection() -> None:
         check_code("asking about a finished run answers 409-25",
                    debugger.run_op("DEBUG_STACK_TRACE", session, run, startFrame=0, levels=0), "ERROR", "409-25")
         check_status("DEBUG_DETACH", debugger.detach(session), "OK")
+
+
+def run_script_in_background(script: str, n: int) -> Background:
+    return Background(lambda: send_once({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": script,
+                                         "args": {"n": n}}))
+
+
+def test_script_breakpoints() -> None:
+    section("Debugging — breakpoints keyed by an ad-hoc script's source pause its RUN_SCRIPT")
+    with debug_conn() as debugger:
+        session = attached(debugger, kinds=["RUN_SCRIPT"])
+        placed = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "script": SCRIPTED,
+                                "breakpoints": [{"line": 4}, {"line": 99}]})
+        check_status("DEBUG_SET_BREAKPOINTS with a script succeeds", placed, "OK")
+        script_hash = placed.get("scriptHash")
+        check("the answer carries the script's hash and no procedure",
+              isinstance(script_hash, str) and len(script_hash) == 64 and "procedureName" not in placed,
+              f"got {placed!r}")
+        verified = [b.get("verified") for b in placed.get("breakpoints") or []]
+        check("line 4 is verified and line 99 is not", verified == [True, False], f"got {placed!r}")
+
+        other = run_script_in_background(SCRIPTED + "\n", 1).join() or {}
+        check("a script with other text runs through", other.get("result") == 3, f"got {other!r}")
+        run = run_script_in_background(SCRIPTED, 5)
+        stopped = debugger.event("stopped") or {}
+        run_id = stopped.get("runId", "")
+        check("the run stops at line 4 of main",
+              stopped.get("module") == "main" and stopped.get("line") == 4 and stopped.get("kind") == "RUN_SCRIPT"
+              and stopped.get("reason") == "breakpoint", f"got {stopped!r}")
+        trace = debugger.run_op("DEBUG_STACK_TRACE", session, run_id, startFrame=0, levels=0)
+        top = (trace.get("frames") or [{}])[0]
+        check("the frame is main with the script's hash", top.get("module") == "main"
+              and top.get("sourceHash") == script_hash, f"got {trace!r}")
+        source = debugger.run_op("DEBUG_SOURCE", session, run_id, module="main")
+        check("DEBUG_SOURCE of main answers the script", source.get("source") == SCRIPTED, f"got {source!r}")
+        check_status("STEP_INTO", debugger.control(session, run_id, "STEP_INTO"), "OK")
+        stepped = debugger.event("stopped") or {}
+        check("the step lands in the imported procedure", stepped.get("module") == "procedures/dbglib",
+              f"got {stepped!r}")
+        check_status("CONTINUE", debugger.control(session, run_id, "CONTINUE"), "OK")
+        answer = run.join() or {}
+        check("the script answers 11", answer.get("result") == 11, f"got {answer!r}")
+
+        cleared = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "script": SCRIPTED,
+                                 "breakpoints": []})
+        check_field("an empty list answers the same hash", cleared, "scriptHash", script_hash)
+        again = run_script_in_background(SCRIPTED, 2).join() or {}
+        check("once cleared the script runs through", again.get("result") == 5, f"got {again!r}")
+        check_code("procedureName and script together answer 400-1",
+                   debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "procedureName": "dbgmain",
+                                  "script": SCRIPTED, "breakpoints": []}), "ERROR", "400-1")
+        unparsed = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "script": "const = ;",
+                                  "breakpoints": [{"line": 1}]})
+        message = ((unparsed.get("breakpoints") or [{}])[0]).get("message") or ""
+        check("a script that does not parse leaves its breakpoints unverified",
+              message.startswith("The script does not parse"), f"got {unparsed!r}")
+        debugger.detach(session)
 
 
 def test_entrypoint_pause_outlives_its_timeout() -> None:
@@ -408,6 +467,7 @@ def test_disabled() -> None:
 def run_all(admin) -> None:
     setup(admin)
     test_breakpoints_and_inspection()
+    test_script_breakpoints()
     test_entrypoint_pause_outlives_its_timeout()
     test_hooks_triggers_and_schedules()
     test_transaction_locks()

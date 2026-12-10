@@ -173,76 +173,7 @@ export default (natives) => {
         Object.setPrototypeOf(ctor.prototype, superCtor.prototype);
     }
 
-    function isDeepStrictEqual(a, b, seen = new Map()) {
-        if (Object.is(a, b)) {
-            return true;
-        }
-        if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) {
-            return false;
-        }
-        if (Object.getPrototypeOf(a) !== Object.getPrototypeOf(b)) {
-            return false;
-        }
-        if (seen.get(a) === b) {
-            return true;
-        }
-        seen.set(a, b);
-        const kind = natives.kindOf(a);
-        if (kind !== natives.kindOf(b)) {
-            return false;
-        }
-        if (kind === "date" && a.getTime() !== b.getTime()) {
-            return false;
-        }
-        if (kind === "regexp" && String(a) !== String(b)) {
-            return false;
-        }
-        if (kind.startsWith("boxed:") && !Object.is(natives.primitiveOf(a), natives.primitiveOf(b))) {
-            return false;
-        }
-        if (kind === "error" && (a.message !== b.message || a.name !== b.name)) {
-            return false;
-        }
-        if (kind === "typedarray" || kind === "arraybuffer" || kind === "dataview") {
-            const left = new Uint8Array(kind === "typedarray" ? a.buffer : a, kind === "arraybuffer" ? 0 : a.byteOffset,
-                a.byteLength);
-            const right = new Uint8Array(kind === "typedarray" ? b.buffer : b, kind === "arraybuffer" ? 0 : b.byteOffset,
-                b.byteLength);
-            if (left.length !== right.length || left.some((byte, index) => byte !== right[index])) {
-                return false;
-            }
-        }
-        if (kind === "map") {
-            if (a.size !== b.size) {
-                return false;
-            }
-            for (const [key, value] of a) {
-                if (!b.has(key) || !isDeepStrictEqual(value, b.get(key), seen)) {
-                    return false;
-                }
-            }
-        }
-        if (kind === "set") {
-            if (a.size !== b.size) {
-                return false;
-            }
-            for (const value of a) {
-                if (!b.has(value) && ![...b].some((other) => isDeepStrictEqual(value, other, seen))) {
-                    return false;
-                }
-            }
-        }
-        if (Array.isArray(a) && a.length !== b.length) {
-            return false;
-        }
-        const keysA = Reflect.ownKeys(a).filter((key) => Object.prototype.propertyIsEnumerable.call(a, key));
-        const keysB = Reflect.ownKeys(b).filter((key) => Object.prototype.propertyIsEnumerable.call(b, key));
-        if (keysA.length !== keysB.length) {
-            return false;
-        }
-        return keysA.every((key) => Object.prototype.propertyIsEnumerable.call(b, key)
-            && isDeepStrictEqual(a[key], b[key], seen));
-    }
+    const { isDeepStrictEqual } = createComparisons(natives);
 
     const kind = (value) => value !== null && (typeof value === "object" || typeof value === "function")
         ? natives.kindOf(value) : "primitive";

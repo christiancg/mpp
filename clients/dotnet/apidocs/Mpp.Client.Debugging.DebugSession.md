@@ -71,6 +71,14 @@ Replaces a procedure's breakpoints. An empty set clears them. Breakpoints of a p
 @param ct cancels the wait
 @returns the breakpoints as placed
 
+## SetScriptBreakpointsAsync(string, IEnumerable<Breakpoint>, CancellationToken)
+Replaces the breakpoints of an ad-hoc script, named by its full source. A `RunScriptAsync` of exactly that text pauses at them. An empty set clears them, and a session holds breakpoints in at most 64 scripts.
+
+@param script the script's full source
+@param breakpoints the breakpoints
+@param ct cancels the wait
+@returns the breakpoints as placed, with the hash the server keys them by
+
 ## SourceAsync(string, string, CancellationToken)
 Reads the source of a module a paused run executes.
 

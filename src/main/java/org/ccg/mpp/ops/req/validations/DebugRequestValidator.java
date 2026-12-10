@@ -116,16 +116,31 @@ public final class DebugRequestValidator {
         return mandatory && text.isBlank() ? ValidationResult.fail(field + " is required") : ValidationResult.ok();
     }
 
+    private static ValidationResult breakpointTarget(DebugSetBreakpointsRequest request) {
+        final var script = request.getScript();
+        if ((request.getProcedureName() == null) == (script == null)) {
+            return ValidationResult.fail("exactly one of procedureName and script is required");
+        }
+        if (script != null) {
+            return script.isBlank() ? ValidationResult.fail("script must not be blank") : ValidationResult.ok();
+        }
+        return NameValidations.isValidProcedureName(request.getProcedureName())
+                ? ValidationResult.ok()
+                : ValidationResult.fail("procedureName must be a valid procedure name");
+    }
+
     private static ValidationResult breakpoints(DebugSetBreakpointsRequest request) {
-        if (!NameValidations.isValidProcedureName(request.getProcedureName())) {
-            return ValidationResult.fail("procedureName must be a valid procedure name");
+        final var target = breakpointTarget(request);
+        if (!target.isValid()) {
+            return target;
         }
         final var breakpoints = request.getBreakpoints();
         if (breakpoints == null) {
             return ValidationResult.fail("breakpoints is required");
         }
         if (breakpoints.size() > Globals.DEBUG_MAX_BREAKPOINTS) {
-            return ValidationResult.fail("a procedure holds at most " + Globals.DEBUG_MAX_BREAKPOINTS + " breakpoints");
+            return ValidationResult
+                    .fail("a procedure or script holds at most " + Globals.DEBUG_MAX_BREAKPOINTS + " breakpoints");
         }
         for (final var breakpoint : breakpoints) {
             final var result = breakpoint(breakpoint);

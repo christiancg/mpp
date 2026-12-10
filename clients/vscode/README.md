@@ -36,6 +36,7 @@ A mirror holds one project of one connection:
 | `collections/<collection>/triggers/<name>.json` | a trigger (`procedureName`, `events`, `timing`, `mode`, ...)                                  |
 | `files/...`                                     | the project's files, byte for byte                                                            |
 | `data/<collection>/<id>.json`                   | a document, only the ones you chose **Edit in Mirror** for                                    |
+| `tests/**/*.test.js`                            | test files, run from the Test Explorer and never pushed (see [Testing](#testing))             |
 | `.mpp/state.json`                               | what was last synced (ignored by git)                                                         |
 
 Definition files hold exactly the fields the definition takes, in a fixed order, so a mirror can be committed to git
@@ -46,7 +47,7 @@ Entrypoints and middlewares always name their procedure with `procedureName`. A 
 A mirror also gets a `jsconfig.json` (only when it has none) and the engine's type declarations in `.mpp/types/`, kept
 in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`,
 `args`, `script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`,
-`crypto` (each also under its `node:` name), the `Buffer`, `Geo`, `Vector`, `DbDateTime` and `DbTime` globals, and
+`crypto`, `assert`, `assert/strict`, `test` (each also under its `node:` name), the `Buffer`, `Geo`, `Vector`, `DbDateTime` and `DbTime` globals, and
 the web globals. What the engine refuses, such as `fs.watch` or `path.win32`, is left out, so it is not offered. The
 generated `jsconfig.json` turns off automatic type acquisition (`"typeAcquisition": { "enable": false }`, `"types": []`):
 otherwise VS Code downloads `@types/node` and merges Node's `fs`, `crypto`, `zlib` and `net` into these modules,
@@ -154,6 +155,55 @@ short as this:
 `kinds` limits which runs stop (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_HOOK`, `ENTRYPOINT`,
 `MIDDLEWARE`; all of them when omitted). The server must have `scriptDebugEnabled` on (the default), and it releases a
 run that stays paused longer than `scriptDebugMaxPauseMs`.
+
+A launch can run a test file instead of a procedure: give `testFile` (its path in the mirror) and, optionally,
+`testNamePatterns`. F5 in an open test file does the same, and so does the Test Explorer's **Debug** profile (see
+[Testing](#testing)). Such a launch stops only `RUN_SCRIPT` runs unless `kinds` says otherwise, prints the test report in
+the Debug Console and ends when the file has run.
+
+```json
+{ "type": "mpp", "request": "launch", "name": "Debug the pricing tests", "testFile": "tests/pricing.test.js" }
+```
+
+Breakpoints in a file under `tests/` are set by the file's saved content: the server keys them by the source's hash,
+so a run of exactly that text stops at them, and its frames open the local file. Save a test file before you debug
+it; an edited, unsaved file no longer matches. Two test files with identical content share their breakpoints.
+
+## Testing
+
+Tests live in the mirror's `tests/` folder, as `tests/**/*.test.js` files written with the engine's `test` and `assert`
+modules (Node's `node:test` and `node:assert` API):
+
+```js
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { quote } from "procedures/pricing";
+
+describe("pricing", () => {
+    it("asks the rates service", async (t) => {
+        t.mock.fetch(() => Response.json({ rate: 0.9 }));
+        assert.equal(await quote(100), 90);
+    });
+});
+```
+
+- The **Testing** view lists each mirror's test files and the suites and tests it finds in them; a test whose name is
+  built at run time, such as one in a loop, appears once the file has run. The editor completes and checks the test
+  files like the procedures, `test`, `assert` and the `mock.fetch`/`mock.net` doubles included.
+- **Run** sends each file as a `RUN_SCRIPT` to the mirror's own connection and project, one file at a time, and shows
+  every test's result: a failed assertion opens a diff of the expected and actual values at the failing line, each
+  test's console lines are attached to it, and the file's whole output follows. Running a suite or a single test sends
+  only its name (`testNamePatterns`). A file that does not parse, throws at its top level or times out marks its tests
+  as errored with the server's message.
+- The tests run against what is on the server, never against an emulator. Before a mirror's first file, pending
+  push-on-save writes are sent and awaited; if the mirror still has local changes that are not pushed, the run's output
+  says the tests ran against the server's copy.
+- `tests/` is never pushed: test files are only sent to be run.
+- **Debug** saves the file and runs it under the debugger (see [Debugging](#debugging)): breakpoints in the test file
+  and in the procedures it imports pause, and the results land in the Testing view exactly as with **Run**.
+- Tests run against the project's real data, with no implicit rollback. Use a development server or a project of your
+  own, and seed and clean up in `before`/`after` hooks. `mock.fetch` and `mock.net` answer at the platform level, so a
+  test never reaches a real outside service.
 
 ## Settings
 

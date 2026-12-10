@@ -1,7 +1,15 @@
 import { describe, expect, test } from "vitest";
 import { ItemStatus } from "../../src/core/classify.js";
 import { ItemKind } from "../../src/core/layout.js";
-import { caseCollisions, pullPlan, pushPlan, statusesOf, type Entry, type Listing } from "../../src/core/plans.js";
+import {
+    caseCollisions,
+    hasLocalChanges,
+    pullPlan,
+    pushPlan,
+    statusesOf,
+    type Entry,
+    type Listing,
+} from "../../src/core/plans.js";
 import type { MirrorState } from "../../src/core/state.js";
 
 function entry(path: string, status: ItemStatus, withBase = true, withRemote = true): Entry {
@@ -106,6 +114,20 @@ describe("pushPlan", () => {
 
     test("only touches the named paths", () => {
         expect(pushPlan(entries, { only: new Set(["b"]) }).writes.map((found) => found.path)).toEqual(["b"]);
+    });
+
+    test("local changes are any unpushed write, delete or conflict", () => {
+        expect(hasLocalChanges(entries)).toBe(true);
+        expect(hasLocalChanges([entry("d", ItemStatus.CONFLICT)])).toBe(true);
+        expect(hasLocalChanges([entry("e", ItemStatus.REMOTE_MODIFIED), entry("f", ItemStatus.UNCHANGED)])).toBe(false);
+        expect(
+            hasLocalChanges([
+                {
+                    ...entry("shared/x.js", ItemStatus.LOCAL_MODIFIED),
+                    item: { kind: ItemKind.SHARED_MODULE, name: "x" },
+                },
+            ]),
+        ).toBe(false);
     });
 });
 

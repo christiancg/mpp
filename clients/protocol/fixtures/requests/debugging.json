@@ -6,6 +6,7 @@
     {"name":"debugging.configure","request":{"type":"DEBUG_CONFIGURE","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","kinds":["TRIGGER"],"pauseOnThrow":true}},
     {"name":"debugging.set_breakpoints","request":{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","procedureName":"getOrder","breakpoints":[{"line":12},{"line":20,"condition":"args.pathParams.id === 'o1'","hitCondition":">= 2"},{"line":31,"logMessage":"total is {order.total}"}]}},
     {"name":"debugging.clear_breakpoints","request":{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","procedureName":"getOrder","breakpoints":[]}},
+    {"name":"debugging.set_script_breakpoints","request":{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","script":"import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n","breakpoints":[{"line":2},{"line":3,"condition":"total > 10"}]}},
     {"name":"debugging.continue","request":{"type":"DEBUG_CONTROL","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","runId":"3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35","action":"CONTINUE"}},
     {"name":"debugging.step_over","request":{"type":"DEBUG_CONTROL","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","runId":"3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35","action":"STEP_OVER"}},
     {"name":"debugging.step_into","request":{"type":"DEBUG_CONTROL","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","runId":"3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35","action":"STEP_INTO"}},

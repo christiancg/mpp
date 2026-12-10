@@ -48,6 +48,7 @@ export interface Source {
     readonly name?: string;
     readonly path?: string;
     readonly sourceReference?: number;
+    readonly presentationHint?: "normal" | "emphasize" | "deemphasize";
 }
 
 export interface SourceBreakpoint {
@@ -95,6 +96,7 @@ export interface StackFrame {
     readonly source?: Source;
     readonly line: number;
     readonly column: number;
+    readonly presentationHint?: "normal" | "label" | "subtle";
 }
 
 export interface ScopesArguments {

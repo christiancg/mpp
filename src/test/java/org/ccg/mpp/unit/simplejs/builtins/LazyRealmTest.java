@@ -18,6 +18,7 @@ import org.ccg.mpp.simplejs.builtins.TemporalBuiltins;
 import org.ccg.mpp.simplejs.builtins.TimerBuiltins;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.RunResources;
+import org.ccg.mpp.simplejs.host.ScriptDoubles;
 import org.ccg.mpp.simplejs.internal.Environment;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
@@ -128,8 +129,8 @@ public class LazyRealmTest {
         assertEquals(TimerBuiltins.NAMES, declaredBy(sink -> TimerBuiltins.install(sink, loop, null)));
         assertEquals(GlobalFunctionsBuiltins.NAMES,
                 declaredBy(sink -> GlobalFunctionsBuiltins.install(sink, loop, null, null, realm, null)));
-        assertEquals(FetchBuiltins.NAMES, declaredBy(
-                sink -> FetchBuiltins.install(sink, loop, null, ResourceLimits.unlimited(), realm, null, null)));
+        assertEquals(FetchBuiltins.NAMES, declaredBy(sink -> FetchBuiltins.install(sink, loop, null,
+                ResourceLimits.unlimited(), realm, null, null, new ScriptDoubles())));
         assertEquals(TemporalBuiltins.NAMES, declaredBy(sink -> TemporalBuiltins.install(sink, realm, null)));
     }
 }

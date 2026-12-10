@@ -7,6 +7,7 @@ import type {
     DebugVariable,
     EvaluateResult,
     PlacedBreakpoint,
+    ScriptBreakpointsSet,
     StackTrace,
 } from "../debug/types.js";
 import { booleanOf, numberOf, strings, textOf } from "./response-decoder.js";
@@ -55,6 +56,14 @@ export function breakpointsPlaced(reply: JsonObject): BreakpointsPlaced {
         procedureName: text(reply, "procedureName"),
         version: numberOf(reply.version) ?? -1,
         sourceHash: optionalText(reply, "sourceHash"),
+        breakpoints: objects(reply, "breakpoints").map(placed),
+        nodes: nodesOf(reply),
+    };
+}
+
+export function scriptBreakpointsSet(reply: JsonObject): ScriptBreakpointsSet {
+    return {
+        scriptHash: text(reply, "scriptHash"),
         breakpoints: objects(reply, "breakpoints").map(placed),
         nodes: nodesOf(reply),
     };
