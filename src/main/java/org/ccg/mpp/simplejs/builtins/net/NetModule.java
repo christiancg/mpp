@@ -26,7 +26,7 @@ public final class NetModule implements HostModule {
     @Override
     public JsValue create(HostModuleContext context) {
         final var sockets = context.host().sockets();
-        final var run = sockets == null ? null : new NetRun(sockets.limits());
+        final var run = NetDoubles.runFor(context.host().netLimits());
         final var module = new JsObject();
         module.defineValue("connect",
                 new JsNativeFunction("connect", (_, args) -> connect(context, sockets, run, args)));
@@ -37,7 +37,8 @@ public final class NetModule implements HostModule {
     private static JsValue connect(HostModuleContext context, SocketAccess sockets, NetRun run, List<JsValue> args) {
         final var promise = new JsPromise(context.eventLoop());
         final var intrinsics = context.intrinsics();
-        if (sockets == null || !run.limits().enabled()) {
+        final var handler = context.resources().doubles().netHandler();
+        if (handler == null && (sockets == null || !run.limits().enabled())) {
             promise.reject(NetErrors.error(intrinsics, NetErrors.NOT_AVAILABLE));
             return promise;
         }
@@ -47,6 +48,10 @@ public final class NetModule implements HostModule {
                     context.ops());
         } catch (NetOptions.InvalidOption invalid) {
             promise.reject(NetErrors.typeError(intrinsics, invalid.getMessage()));
+            return promise;
+        }
+        if (handler != null) {
+            NetDoubles.connect(context, run, handler, options, promise);
             return promise;
         }
         final var limits = run.limits();

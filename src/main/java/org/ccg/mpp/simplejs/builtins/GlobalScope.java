@@ -66,7 +66,10 @@ public final class GlobalScope {
         global.declareLazyBuiltin("CryptoKey", new LazyBuiltin(webCrypto::cryptoKeyConstructor));
         global.declareLazyBuiltin("SubtleCrypto", new LazyBuiltin(webCrypto::subtleCryptoConstructor));
         namespace(global, "console",
-                () -> consoleSink == null ? ConsoleBuiltins.create() : ConsoleBuiltins.create(consoleSink), intrinsics);
+                () -> consoleSink == null
+                        ? ConsoleBuiltins.create()
+                        : ConsoleBuiltins.create(countingLines(consoleSink, runResources)),
+                intrinsics);
         constructor(global, "Promise", () -> PromiseBuiltins.create(eventLoop, invoker, intrinsics),
                 intrinsics.proto(Proto.PROMISE));
         group(global, TimerBuiltins.NAMES, sink -> TimerBuiltins.install(sink, eventLoop, invoker));
@@ -135,8 +138,8 @@ public final class GlobalScope {
                 ops, intrinsics, message -> new JsThrowException(web.domException(message, "DataCloneError"))));
         globalThis.setDeferred(new DeferredGlobals(WebApis.DEFERRED_GLOBALS, web::deferredGlobal));
         global.defineThis(globalThis);
-        group(global, FetchBuiltins.NAMES,
-                sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics, ops, web));
+        group(global, FetchBuiltins.NAMES, sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics,
+                ops, web, runResources.doubles()));
         global.declareBuiltin("globalThis", globalThis);
         staticLengths("Iterator", iteratorCtor);
         staticLengths("AsyncIterator", asyncIteratorCtor);
@@ -186,6 +189,13 @@ public final class GlobalScope {
         if (BuiltinLengths.plainGlobals().contains(name) && value instanceof JsNativeFunction function) {
             setLength(function, BuiltinLengths.globalLength(name, 1));
         }
+    }
+
+    private static Consumer<String> countingLines(Consumer<String> sink, RunResources runResources) {
+        return line -> {
+            runResources.countConsoleLine();
+            sink.accept(line);
+        };
     }
 
     private static void setLength(JsNativeFunction function, int length) {

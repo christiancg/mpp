@@ -5,6 +5,7 @@ import {
     attachConfiguration,
     completeConfiguration,
     launchConfiguration,
+    testLaunchConfiguration,
     type MirrorRef,
 } from "../../../src/core/debug/debug-configuration.js";
 
@@ -80,6 +81,36 @@ describe("debug configurations", () => {
         expect(
             completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], { mirror: SHOP, procedure: "quote" }),
         ).toMatchObject({ procedure: "quote" });
+    });
+
+    test("a test file launches by its path in the mirror, from the configuration or the open file", () => {
+        expect(testLaunchConfiguration(SHOP, "tests/pricing.test.js", ["^a$"], "l-1")).toEqual({
+            type: "mpp",
+            request: "launch",
+            name: "Debug pricing.test.js",
+            connection: "local",
+            project: "shop",
+            root: "/work/shop",
+            testFile: "tests/pricing.test.js",
+            testNamePatterns: ["^a$"],
+            launchId: "l-1",
+        });
+        expect(testLaunchConfiguration(SHOP, "tests/a.test.js")).not.toHaveProperty("launchId");
+        const active = { mirror: SHOP, procedure: undefined, testFile: "tests/pricing.test.js" };
+        expect(completeConfiguration({}, [SHOP], active)).toMatchObject({ testFile: "tests/pricing.test.js" });
+        expect(completeConfiguration({ type: "mpp", request: "launch" }, [SHOP], active)).toMatchObject({
+            testFile: "tests/pricing.test.js",
+        });
+        expect(
+            completeConfiguration({ type: "mpp", request: "launch", testFile: "tests/x.test.js" }, [SHOP], undefined),
+        ).toMatchObject({ testFile: "tests/x.test.js", project: "shop" });
+        expect(
+            completeConfiguration(
+                { type: "mpp", request: "launch", testFile: "tests/x.test.js", testNamePatterns: "^a$" },
+                [SHOP],
+                undefined,
+            ),
+        ).toMatch(/testNamePatterns must be a list/);
     });
 
     test("arguments are a JSON object, text or not, with custom values decoded", () => {

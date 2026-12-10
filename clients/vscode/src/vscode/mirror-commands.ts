@@ -24,7 +24,11 @@ export class MirrorCommands implements vscode.Disposable {
     readonly #mirrors: Mirrors;
     readonly #feedback: Feedback;
     readonly #output: Output;
-    readonly #pending = new Map<string, NodeJS.Timeout>();
+    readonly #pending = new Map<
+        string,
+        { readonly mirror: Mirror; readonly path: string; readonly timer: NodeJS.Timeout }
+    >();
+    readonly #running = new Set<{ readonly mirror: Mirror; readonly done: Promise<void> }>();
     readonly #disposables: vscode.Disposable[] = [];
 
     constructor(connections: ConnectionStore, mirrors: Mirrors, feedback: Feedback, output: Output) {
@@ -197,8 +201,8 @@ export class MirrorCommands implements vscode.Disposable {
     }
 
     dispose(): void {
-        this.#pending.forEach((timer) => {
-            clearTimeout(timer);
+        this.#pending.forEach((pending) => {
+            clearTimeout(pending.timer);
         });
         this.#disposables.forEach((disposable) => {
             disposable.dispose();
@@ -225,17 +229,35 @@ export class MirrorCommands implements vscode.Disposable {
         if (itemOf(path) === undefined) {
             return;
         }
-        clearTimeout(this.#pending.get(uri.fsPath));
-        this.#pending.set(
-            uri.fsPath,
-            setTimeout(() => {
-                this.#pending.delete(uri.fsPath);
-                void this.#pushIfChanged(mirror, path).catch((failure: unknown) => {
-                    this.#output.fail(`Pushing ${path}`, failure);
-                    this.#feedback.idle(mirror);
-                });
-            }, DEBOUNCE_MS),
-        );
+        clearTimeout(this.#pending.get(uri.fsPath)?.timer);
+        const timer = setTimeout(() => {
+            this.#pending.delete(uri.fsPath);
+            void this.#startPush(mirror, path);
+        }, DEBOUNCE_MS);
+        this.#pending.set(uri.fsPath, { mirror, path, timer });
+    }
+
+    async flush(mirror: Mirror): Promise<void> {
+        for (const [key, pending] of this.#pending) {
+            if (pending.mirror.root === mirror.root) {
+                clearTimeout(pending.timer);
+                this.#pending.delete(key);
+                void this.#startPush(pending.mirror, pending.path);
+            }
+        }
+        const running = [...this.#running].filter((push) => push.mirror.root === mirror.root);
+        await Promise.all(running.map((push) => push.done));
+    }
+
+    #startPush(mirror: Mirror, path: string): Promise<void> {
+        const done = this.#pushIfChanged(mirror, path).catch((failure: unknown) => {
+            this.#output.fail(`Pushing ${path}`, failure);
+            this.#feedback.idle(mirror);
+        });
+        const push = { mirror, done };
+        this.#running.add(push);
+        void done.then(() => this.#running.delete(push));
+        return done;
     }
 
     async #pushIfChanged(mirror: Mirror, path: string): Promise<void> {

@@ -79,7 +79,7 @@ public final class ScriptOperationHelper {
                 final var compilation = compiledScripts.get(source);
                 final var project = new EnforcingProjectAccess(username, clientId, projectName);
                 final var host = hostFor(request.getArgs(), project, ProjectHostBindings.limitsFromConfiguration(),
-                        null, run).debugging(DebugTargets.adHoc(run));
+                        null, run).debugging(DebugTargets.adHoc(run, source)).withTests();
                 final var start = System.currentTimeMillis();
                 final var raw = compilation.failure() == null
                         ? simpleJs.run(compilation.compiled(), host)

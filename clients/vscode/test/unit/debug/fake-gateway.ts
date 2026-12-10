@@ -10,6 +10,7 @@ import type {
     DebugVariable,
     Document,
     EvaluateResult,
+    ScriptBreakpointsSet,
     ScriptResult,
     StackTrace,
     StackTraceOptions,
@@ -18,6 +19,7 @@ import type {
 import { MppDebugAdapterCore } from "../../../src/core/debug/debug-adapter-core.js";
 import type { DapMessage, DapResponse } from "../../../src/core/debug/dap-protocol.js";
 import type { DebugGateway, DebugListener, MppDebugConfiguration } from "../../../src/core/debug/debug-gateway.js";
+import { LaunchOutcomes } from "../../../src/core/debug/launch-outcomes.js";
 
 export const RUN = "3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35";
 
@@ -108,6 +110,25 @@ export class FakeGateway implements DebugGateway {
         return Promise.resolve(this.placed(procedure, breakpoints));
     }
 
+    scripts: string[] = [];
+    scriptPlaced: (script: string, breakpoints: readonly DebugBreakpoint[]) => ScriptBreakpointsSet = (_, sent) => ({
+        scriptHash: "hash",
+        breakpoints: sent.map((breakpoint, index) => ({
+            id: index + 10,
+            line: breakpoint.line,
+            verified: true,
+            message: undefined,
+        })),
+        nodes: ["local"],
+    });
+
+    setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet> {
+        this.calls.push(`setScriptBreakpoints:${breakpoints.length}`);
+        this.scripts.push(script);
+        this.breakpoints = breakpoints;
+        return Promise.resolve(this.scriptPlaced(script, breakpoints));
+    }
+
     control(runId: string, action: DebugAction): Promise<void> {
         this.calls.push(`control:${action}:${runId}`);
         return Promise.resolve();
@@ -148,6 +169,16 @@ export class FakeGateway implements DebugGateway {
         return this.result instanceof Error ? Promise.reject(this.result) : Promise.resolve(this.result);
     }
 
+    scriptResult: ScriptResult | Error = { value: 1, logs: [], logsTruncated: false, runId: RUN };
+
+    runScript(source: string, args: Document | undefined): Promise<ScriptResult> {
+        this.calls.push(`runScript:${JSON.stringify(args ?? null)}`);
+        this.scripts.push(source);
+        return this.scriptResult instanceof Error
+            ? Promise.reject(this.scriptResult)
+            : Promise.resolve(this.scriptResult);
+    }
+
     detachFailure: Error | undefined;
 
     detach(): Promise<void> {
@@ -167,12 +198,14 @@ export class FakeGateway implements DebugGateway {
 export class AdapterHarness {
     readonly gateway = new FakeGateway();
     readonly sent: DapMessage[] = [];
+    readonly outcomes = new LaunchOutcomes();
     readonly core = new MppDebugAdapterCore(
         this.gateway,
         (message) => {
             this.sent.push(message);
         },
         0,
+        this.outcomes,
     );
     #seq = 1;
 

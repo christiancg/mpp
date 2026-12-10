@@ -7,6 +7,7 @@ import tempfile
 
 import base_utils as bu
 import client_dump_file_cases as dump_file_cases
+import client_push_test_cases as push_cases
 import client_snapshot_cases as snapshots
 import client_upload_cases as upload_cases
 import format_version_cases as formats
@@ -652,6 +653,7 @@ def main():
         test_dump_halves_a_page_past_the_reply_cap(client_dir)
         snapshots.test_dump_is_a_point_in_time_cut_under_writes(client_dir, client, SOURCE_PORT, TARGET_PORT)
         upload_cases.test_upload_and_download(client_dir, client, SOURCE_PORT)
+        push_cases.test_push_and_test(client_dir, SOURCE_PORT)
         dump_file_cases.test_files_ride_the_dump(client_dir, client, SOURCE_PORT, TARGET_PORT)
         test_hygiene(client_dir, plain_dump)
         bu.stop_server(source, port=SOURCE_PORT)

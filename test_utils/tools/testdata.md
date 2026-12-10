@@ -1661,6 +1661,30 @@ List the collections of the scoped project
 {"type": "RUN_SCRIPT", "projectName": "test", "script": "import db from \"db\";\nreturn db.listCollections(db.name);"}
 ```
 
+Testing scripts — a script that registers tests with `node:test` answers the test report as its `result`:
+`tests[]` (name, path, status, line, durationMs, logs range, error with `actual`/`expected`), `summary` and
+`logLinesEmitted`. One passing and one failing test:
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import { describe, it } from \"node:test\";\nimport assert from \"node:assert/strict\";\ndescribe(\"math\", () => {\n  it(\"adds\", () => assert.equal(1 + 1, 2));\n  it(\"fails\", () => { console.log(\"about to fail\"); assert.deepEqual({ a: 1 }, { a: 2 }); });\n});"}
+```
+
+Only the tests whose full name (`suite > test`) matches one of `args.testNamePatterns` run
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import { describe, it } from \"node:test\";\ndescribe(\"math\", () => {\n  it(\"adds\", () => {});\n  it(\"skipped by the pattern\", () => { throw new Error(\"not run\"); });\n});", "args": {"testNamePatterns": ["^math > adds$"]}}
+```
+
+A `fetch` double: `t.mock.fetch` answers the request without touching the network (works with
+`scriptFetchEnabled=false`); an unanswered request rejects with `fetch: no double answered GET <url>`
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import { test } from \"node:test\";\nimport assert from \"node:assert/strict\";\ntest(\"rates\", async (t) => {\n  t.mock.fetch((request) => Response.json({ url: request.url, rate: 0.9 }));\n  const response = await fetch(\"https://rates.example.com/eur\");\n  assert.equal((await response.json()).rate, 0.9);\n});"}
+```
+
+Outside `RUN_SCRIPT` (a procedure called with `CALL_PROCEDURE`, a trigger...) `test()` throws
+`Error: tests run only from RUN_SCRIPT`.
+
 Save a document and read it back
 
 ```json
@@ -2184,6 +2208,31 @@ Continue: connection A's `CALL_PROCEDURE` answers `11`, and D receives `continue
 ```json
 {"type": "DEBUG_CONTROL", "sessionId": "00000000-0000-0000-0000-000000000000", "runId": "00000000-0000-0000-0000-000000000000", "action": "CONTINUE"}
 ```
+
+An ad-hoc `RUN_SCRIPT` has no name, so its breakpoints name the script's full text instead. Set one on
+line 3; the answer carries `scriptHash` (the SHA-256 of the text) instead of `procedureName`
+
+```json
+{"type": "DEBUG_SET_BREAKPOINTS", "sessionId": "00000000-0000-0000-0000-000000000000", "script": "import args from \"args\";\nconst a = args.n;\nconst b = a * 2;\nreturn b + 1;\n", "breakpoints": [{"line": 3}]}
+```
+
+On connection A, run exactly that text (leave it waiting): D receives `stopped` with `kind: "RUN_SCRIPT"`,
+`module: "main"` and `line: 3`, and `DEBUG_STACK_TRACE` shows `main` with `sourceHash` equal to `scriptHash`.
+`DEBUG_SOURCE` with `module: "main"` answers the script. The same script with one character changed doesn't pause.
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import args from \"args\";\nconst a = args.n;\nconst b = a * 2;\nreturn b + 1;\n", "args": {"n": 5}}
+```
+
+Continue it as above: the run answers `11`. Both `procedureName` and `script`, or neither → `400-1`
+
+```json
+{"type": "DEBUG_SET_BREAKPOINTS", "sessionId": "00000000-0000-0000-0000-000000000000", "procedureName": "dbgmain", "script": "return 1;", "breakpoints": []}
+```
+
+A session holds breakpoints in at most 64 different scripts; a 65th → `400-1`. A script that doesn't parse
+answers every breakpoint `verified: false` with the syntax error, and an empty `breakpoints` removes the
+script's breakpoints.
 
 A `sessionId` this connection did not attach (from connection A, say) → `404-15`
 

@@ -109,6 +109,14 @@ export function pullPlan(
     };
 }
 
+export function hasLocalChanges(entries: readonly Entry[]): boolean {
+    return entries.some(
+        (entry) =>
+            !isServerOwned(entry.item.kind) &&
+            (LOCAL_CHANGES.has(entry.status) || entry.status === ItemStatus.CONFLICT),
+    );
+}
+
 export function pushPlan(
     entries: readonly Entry[],
     options: { readonly only?: ReadonlySet<string>; readonly allowDeletes?: boolean } = {},

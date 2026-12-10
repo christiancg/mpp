@@ -26,7 +26,15 @@ final class DebugRequests {
     }
 
     static ObjectNode setBreakpoints(String sessionId, String procedureName, List<Breakpoint> breakpoints) {
-        final var request = session(Operation.DEBUG_SET_BREAKPOINTS, sessionId).put("procedureName", procedureName);
+        return withBreakpoints(session(Operation.DEBUG_SET_BREAKPOINTS, sessionId).put("procedureName", procedureName),
+                breakpoints);
+    }
+
+    static ObjectNode setScriptBreakpoints(String sessionId, String script, List<Breakpoint> breakpoints) {
+        return withBreakpoints(session(Operation.DEBUG_SET_BREAKPOINTS, sessionId).put("script", script), breakpoints);
+    }
+
+    private static ObjectNode withBreakpoints(ObjectNode request, List<Breakpoint> breakpoints) {
         final var array = request.putArray("breakpoints");
         for (final var breakpoint : breakpoints) {
             final var entry = array.addObject().put("line", breakpoint.line());

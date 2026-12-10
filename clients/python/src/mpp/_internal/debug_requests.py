@@ -58,6 +58,14 @@ def set_breakpoints(session_id: str, procedure_name: str, breakpoints: Sequence[
     }
 
 
+def set_script_breakpoints(session_id: str, script: str, breakpoints: Sequence[Breakpoint]) -> JsonObject:
+    return {
+        **_session("DEBUG_SET_BREAKPOINTS", session_id),
+        "script": script,
+        "breakpoints": [_breakpoint(placed) for placed in breakpoints],
+    }
+
+
 def control(session_id: str, run_id: str | None, action: DebugAction) -> JsonObject:
     return {**_session("DEBUG_CONTROL", session_id), **_optional(runId=run_id), "action": str(action)}
 

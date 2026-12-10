@@ -13,6 +13,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ops.ScriptRunKind;
 import org.ccg.mpp.ops.req.validations.NameValidations;
 import org.ccg.mpp.simplejs.debug.BreakpointSpec;
+import org.ccg.mpp.simplejs.debug.BreakpointTable;
 import org.ccg.mpp.simplejs.debug.DebugLimits;
 import org.ccg.mpp.simplejs.debug.HitCondition;
 
@@ -64,6 +65,10 @@ final class DebugDescriptors {
                 return null;
             }
             breakpoints.computeIfAbsent(entry.getModule(), _ -> new ArrayList<>()).add(spec);
+        }
+        if (breakpoints.keySet().stream().filter(BreakpointTable::isScriptModule)
+                .count() > Globals.DEBUG_MAX_SCRIPT_SOURCES) {
+            return null;
         }
         return new Accepted(kinds, breakpoints);
     }

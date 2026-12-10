@@ -55,6 +55,13 @@ class BreakpointsSet:
 
 
 @dataclass(frozen=True, slots=True)
+class ScriptBreakpointsSet:
+    script_hash: str
+    breakpoints: tuple[PlacedBreakpoint, ...]
+    nodes: tuple[str, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class StackFrame:
     id: int
     name: str

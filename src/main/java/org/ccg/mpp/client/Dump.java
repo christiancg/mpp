@@ -263,7 +263,7 @@ public final class Dump {
 
     private static List<JsonObject> proceduresToKeep(DumpScope.ProjectPlan plan, List<JsonObject> procedures,
             List<JsonObject> triggers) {
-        final var order = new ProcedureOrder(procedures);
+        final var order = new ProcedureOrder(procedures, ProcedureOrder.PROCEDURES);
         if (plan.whole()) {
             return order.order();
         }

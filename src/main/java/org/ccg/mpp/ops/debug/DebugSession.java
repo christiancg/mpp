@@ -96,6 +96,18 @@ public final class DebugSession {
         return breakpointIds.incrementAndGet();
     }
 
+    synchronized boolean setScriptBreakpoints(String module, List<BreakpointSpec> moduleSpecs, int maxScripts) {
+        if (!moduleSpecs.isEmpty() && !specs.containsKey(module) && scriptModules() >= maxScripts) {
+            return false;
+        }
+        setBreakpoints(module, moduleSpecs);
+        return true;
+    }
+
+    private long scriptModules() {
+        return specs.keySet().stream().filter(BreakpointTable::isScriptModule).count();
+    }
+
     void setBreakpoints(String module, List<BreakpointSpec> moduleSpecs) {
         if (moduleSpecs.isEmpty()) {
             specs.remove(module);

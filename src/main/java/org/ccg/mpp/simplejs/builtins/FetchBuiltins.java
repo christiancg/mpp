@@ -15,6 +15,7 @@ import org.ccg.mpp.simplejs.host.JdkNetworkAccess;
 import org.ccg.mpp.simplejs.host.JdkNetworkAccess.NetworkException;
 import org.ccg.mpp.simplejs.host.NetworkAccess;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
+import org.ccg.mpp.simplejs.host.ScriptDoubles;
 import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.GlobalSink;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
@@ -33,14 +34,31 @@ public final class FetchBuiltins {
     public static final List<String> NAMES = List.of("fetch");
 
     public static void install(GlobalSink global, EventLoop eventLoop, NetworkAccess network, ResourceLimits limits,
-            Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
+            Intrinsics intrinsics, InterpreterOps ops, WebApis web, ScriptDoubles doubles) {
         final var inFlight = new AtomicInteger();
+        final var settlement = new Settlement(intrinsics, ops, web);
         final var fetch = new JsNativeFunction("fetch",
-                (_, args) -> fetch(eventLoop, network, limits, args, new Settlement(intrinsics, ops, web), inFlight));
+                (_, args) -> doubles.fetchHandler() == null
+                        ? fetch(eventLoop, network, limits, args, settlement, inFlight)
+                        : fetchFromDouble(doubles.fetchHandler(), eventLoop, args, settlement));
         global.declareBuiltin("fetch", fetch);
     }
 
     private record Settlement(Intrinsics intrinsics, InterpreterOps ops, WebApis web) {
+    }
+
+    private static JsValue fetchFromDouble(JsValue dispatcher, EventLoop eventLoop, List<JsValue> args,
+            Settlement settlement) {
+        final var input = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
+        final var init = args.size() > 1 && args.get(1) instanceof JsObject object ? object : null;
+        try {
+            FetchOptions.of(input, init, settlement.ops(), settlement.web());
+        } catch (FetchOptions.InvalidOption | TypeErrorException invalid) {
+            final var promise = new JsPromise(eventLoop);
+            promise.reject(error(invalid.getMessage(), settlement.intrinsics()));
+            return promise;
+        }
+        return settlement.ops().call(dispatcher, JsUndefined.getInstance(), args);
     }
 
     private record Flight(JsPromise promise, AbortSignalState signal, Runnable onAbort, AtomicReference<Thread> worker,

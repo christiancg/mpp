@@ -17,6 +17,7 @@ from mpp.debug_types import (
     DebugStopped,
     DebugVariable,
     PlacedBreakpoint,
+    ScriptBreakpointsSet,
     StackFrame,
     StackTrace,
 )
@@ -44,20 +45,32 @@ def _wholes(node: Json | None) -> tuple[int, ...]:
     return tuple(_whole(item) for item in node) if isinstance(node, list) else ()
 
 
+def _placed(reply: JsonObject) -> tuple[PlacedBreakpoint, ...]:
+    return tuple(
+        PlacedBreakpoint(
+            id=_whole(row.get("id")),
+            line=_whole(row.get("line")),
+            verified=_flag(row, "verified"),
+            message=text_of(row.get("message")),
+        )
+        for row in _rows(reply, "breakpoints")
+    )
+
+
 def breakpoints_set(reply: JsonObject) -> BreakpointsSet:
     return BreakpointsSet(
         procedure_name=_text(reply, "procedureName"),
         version=_whole(reply.get("version"), -1),
         source_hash=text_of(reply.get("sourceHash")),
-        breakpoints=tuple(
-            PlacedBreakpoint(
-                id=_whole(row.get("id")),
-                line=_whole(row.get("line")),
-                verified=_flag(row, "verified"),
-                message=text_of(row.get("message")),
-            )
-            for row in _rows(reply, "breakpoints")
-        ),
+        breakpoints=_placed(reply),
+        nodes=strings(reply.get("nodes")),
+    )
+
+
+def script_breakpoints_set(reply: JsonObject) -> ScriptBreakpointsSet:
+    return ScriptBreakpointsSet(
+        script_hash=_text(reply, "scriptHash"),
+        breakpoints=_placed(reply),
         nodes=strings(reply.get("nodes")),
     )
 

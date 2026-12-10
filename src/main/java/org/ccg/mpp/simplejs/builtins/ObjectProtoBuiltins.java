@@ -267,6 +267,9 @@ public final class ObjectProtoBuiltins {
             final var proto = ops.getPrototypeOf(value);
             return proto instanceof JsNull ? null : proto;
         }
+        if (value instanceof JsNativeFunction nativeFunction && nativeFunction.getOwnProto() != null) {
+            return nativeFunction.getOwnProto();
+        }
         final var proto = value.getProto();
         if (proto != null) {
             return proto;

@@ -4,6 +4,7 @@ import {
     evaluated,
     nodesOf,
     scopes,
+    scriptBreakpointsSet,
     source,
     stackTrace,
     variables,
@@ -18,6 +19,7 @@ import type {
     DebugSource,
     DebugVariable,
     EvaluateResult,
+    ScriptBreakpointsSet,
     StackTrace,
     StackTraceOptions,
     VariablesOptions,
@@ -60,6 +62,14 @@ export class DebugSession implements AsyncDisposable {
     async setBreakpoints(procedureName: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced> {
         const placed = breakpointsPlaced(
             await this.#transport.request(this.#encoder.setBreakpoints(this.id, procedureName, breakpoints)),
+        );
+        this.#nodes = placed.nodes;
+        return placed;
+    }
+
+    async setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet> {
+        const placed = scriptBreakpointsSet(
+            await this.#transport.request(this.#encoder.setScriptBreakpoints(this.id, script, breakpoints)),
         );
         this.#nodes = placed.nodes;
         return placed;

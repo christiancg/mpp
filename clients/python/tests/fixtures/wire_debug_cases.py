@@ -29,6 +29,10 @@ def add_debug_cases(cases: dict[str, FixtureCall]) -> None:
         ],
     )
     cases["debugging.clear_breakpoints"] = lambda r: r.debug_session(SESSION_ID).set_breakpoints("getOrder", [])
+    cases["debugging.set_script_breakpoints"] = lambda r: r.debug_session(SESSION_ID).set_script_breakpoints(
+        'import args from "args";\nconst total = args.qty * 2;\nreturn total;\n',
+        [Breakpoint(2), Breakpoint(3, condition="total > 10")],
+    )
     cases["debugging.continue"] = _controlled(DebugAction.CONTINUE)
     cases["debugging.step_over"] = _controlled(DebugAction.STEP_OVER)
     cases["debugging.step_into"] = _controlled(DebugAction.STEP_INTO)

@@ -185,6 +185,42 @@ describe("debug sessions", () => {
         expect((await session.variables(RUN_ID, 1))[0]?.value).toBe("");
     });
 
+    test("script breakpoints send the source and decode the script's hash", async () => {
+        const script = 'import { it } from "node:test";\nit("works", () => {});\n';
+        const session = await (
+            await start((request, session) => {
+                if (request.type !== "DEBUG_SET_BREAKPOINTS") {
+                    return false;
+                }
+                session.send(
+                    ok(request, {
+                        message: "Breakpoints set",
+                        scriptHash: "c41d",
+                        breakpoints: [{ id: 4, line: 2, verified: true, message: null }],
+                        nodes: ["local", "10.0.0.2:9989"],
+                    }),
+                );
+                return true;
+            })
+        )
+            .project("shop")
+            .debug();
+        const placed = await session.setScriptBreakpoints(script, [{ line: 2, condition: "x > 1" }]);
+        expect(placed).toEqual({
+            scriptHash: "c41d",
+            breakpoints: [{ id: 4, line: 2, verified: true, message: undefined }],
+            nodes: ["local", "10.0.0.2:9989"],
+        });
+        expect(session.nodes).toEqual(["local", "10.0.0.2:9989"]);
+        expect(lastSession().requests.at(-1)).toEqual({
+            type: "DEBUG_SET_BREAKPOINTS",
+            sessionId: SESSION_ID,
+            script,
+            breakpoints: [{ line: 2, condition: "x > 1" }],
+        });
+        expect(await session.setScriptBreakpoints(script, [])).toMatchObject({ scriptHash: "c41d" });
+    });
+
     test("events arrive in order with the session, even when they follow the reply at once", async () => {
         const stopped = fixture("frames.debug_stopped");
         const exception = fixture("frames.debug_stopped_exception");

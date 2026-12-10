@@ -11,6 +11,11 @@ public sealed record BreakpointsSet(
     IReadOnlyList<BreakpointPlacement> Breakpoints,
     IReadOnlyList<string> Nodes);
 
+public sealed record ScriptBreakpointsSet(
+    string ScriptHash,
+    IReadOnlyList<BreakpointPlacement> Breakpoints,
+    IReadOnlyList<string> Nodes);
+
 public sealed record DebugStackFrame(int Id, string Name, string Module, int Line, int Column, string? SourceHash);
 
 public sealed record DebugStackTrace(IReadOnlyList<DebugStackFrame> Frames, int TotalFrames);

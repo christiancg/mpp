@@ -1,6 +1,7 @@
 function createInspect(natives) {
     const customInspect = Symbol.for("nodejs.util.inspect.custom");
     const IDENTIFIER = /^[a-zA-Z_][a-zA-Z_0-9]*$/;
+    const { reduceToSingleString } = createInspectLayout();
     const defaultOptions = {
         showHidden: false, depth: 2, colors: false, customInspect: true, showProxy: false, maxArrayLength: 100,
         maxStringLength: 10000, breakLength: 80, compact: 3, sorted: false, getters: false, numericSeparator: false,
@@ -13,25 +14,33 @@ function createInspect(natives) {
         }
         let out = "";
         for (const char of text) {
-            const code = char.codePointAt(0);
-            if (char === mark || char === "\\") {
-                out += `\\${char}`;
-            } else if (char === "\n") {
-                out += "\\n";
-            } else if (char === "\t") {
-                out += "\\t";
-            } else if (char === "\r") {
-                out += "\\r";
-            } else if (char === "\b") {
-                out += "\\b";
-            } else if (char === "\f") {
-                out += "\\f";
-            } else if (char === "\v") {
-                out += "\\v";
-            } else if (code < 0x20 || code === 0x7f) {
-                out += `\\x${code.toString(16).padStart(2, "0").toUpperCase()}`;
-            } else {
-                out += char;
+            switch (char) {
+                case mark:
+                case "\\":
+                    out += `\\${char}`;
+                    break;
+                case "\n":
+                    out += "\\n";
+                    break;
+                case "\t":
+                    out += "\\t";
+                    break;
+                case "\r":
+                    out += "\\r";
+                    break;
+                case "\b":
+                    out += "\\b";
+                    break;
+                case "\f":
+                    out += "\\f";
+                    break;
+                case "\v":
+                    out += "\\v";
+                    break;
+                default: {
+                    const code = char.codePointAt(0);
+                    out += code < 0x20 || code === 0x7f ? `\\x${code.toString(16).padStart(2, "0").toUpperCase()}` : char;
+                }
             }
         }
         return mark + out + mark;
@@ -183,6 +192,20 @@ function createInspect(natives) {
         return `[${name === null ? `${kind}: null prototype` : name || kind}]`;
     }
 
+    function kindFamily(kind) {
+        const separator = kind.indexOf(":");
+        return separator < 0 ? kind : kind.slice(0, separator);
+    }
+
+    function kindLabel(kind) {
+        return kind.slice(kind.indexOf(":") + 1);
+    }
+
+    function objectBraces(name, tag) {
+        const label = name === "Object" ? (tag !== "" ? `Object [${tag}] ` : "") : prefix(name, tag, "Object");
+        return [`${label}{`, "}"];
+    }
+
     function formatRaw(ctx, value, level) {
         const name = constructorName(value);
         const toStringTag = value[Symbol.toStringTag];
@@ -199,119 +222,148 @@ function createInspect(natives) {
         }
         ctx.seen.push(value);
         ctx.currentDepth = level;
-        if (Array.isArray(value)) {
-            isArrayLike = true;
-            braces = [`${name === "Array" ? "" : prefix(name, tag, "Array", `(${value.length})`)}[`, "]"];
-            keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key || key === "4294967295");
-            output = formatArray(ctx, value, level);
-        } else if (kind === "typedarray") {
-            isArrayLike = true;
-            if (name === "Buffer") {
-                ctx.seen.pop();
-                return `<Buffer${value.length === 0 ? "" : ` ${hexBytes(value, 50)}`}>`;
-            }
-            braces = [`${prefix(name, tag, "TypedArray", `(${value.length})`)}[`, "]"];
-            keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key);
-            const shown = Math.min(value.length, ctx.maxArrayLength);
-            for (let index = 0; index < shown; index += 1) {
-                output.push(formatPrimitive(ctx, value[index]));
-            }
-            if (value.length > shown) {
-                output.push(`... ${value.length - shown} more item${value.length - shown > 1 ? "s" : ""}`);
-            }
-        } else if (kind === "map") {
-            braces = [`${prefix(name, tag, "Map", `(${value.size})`)}{`, "}"];
-            ctx.indentationLvl += 2;
-            for (const [key, entry] of value) {
-                output.push(`${formatValue(ctx, key, level + 1)} => ${formatValue(ctx, entry, level + 1)}`);
-            }
-            ctx.indentationLvl -= 2;
-        } else if (kind === "set") {
-            braces = [`${prefix(name, tag, "Set", `(${value.size})`)}{`, "}"];
-            ctx.indentationLvl += 2;
-            for (const entry of value) {
-                output.push(formatValue(ctx, entry, level + 1));
-            }
-            ctx.indentationLvl -= 2;
-        } else if (kind === "weakmap" || kind === "weakset") {
-            braces = [`${prefix(name, tag, kind === "weakmap" ? "WeakMap" : "WeakSet")}{`, "}"];
-            output.push("<items unknown>");
-        } else if (kind === "function") {
-            base = functionBase(value, name);
-            keys = keys.filter((key) => key !== "prototype");
-            if (keys.length === 0) {
-                ctx.seen.pop();
-                return base;
-            }
-            braces = ["{", "}"];
-        } else if (kind === "regexp") {
-            base = RegExp.prototype.toString.call(value);
-            if (keys.length === 0) {
-                ctx.seen.pop();
-                return base;
-            }
-            braces = ["{", "}"];
-        } else if (kind === "date") {
-            base = Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
-            if (keys.length === 0) {
-                ctx.seen.pop();
-                return base;
-            }
-            braces = ["{", "}"];
-        } else if (kind === "error") {
-            const stack = typeof value.stack === "string" && value.stack.length > 0 ? value.stack
-                : `${value.name}: ${value.message}`;
-            base = stack.includes(value.message ?? "") ? stack : `${value.name}: ${value.message}\n${stack}`;
-            keys = keys.filter((key) => key !== "stack" && key !== "message");
-            if ("cause" in value && !keys.includes("cause")) {
-                extras.push(`[cause]: ${formatValue(ctx, value.cause, level + 1)}`);
-            }
-            if (keys.length === 0 && extras.length === 0) {
-                ctx.seen.pop();
-                return base;
-            }
-            braces = ["{", "}"];
-        } else if (kind === "promise") {
-            braces = [`${prefix(name, tag, "Promise")}{`, "}"];
-            const [state, result] = natives.promiseState(value);
-            if (state === "pending") {
-                output.push("<pending>");
-            } else {
-                ctx.indentationLvl += 2;
-                const text = formatValue(ctx, result, level + 1);
-                ctx.indentationLvl -= 2;
-                output.push(state === "rejected" ? `<rejected> ${text}` : text);
-            }
-        } else if (kind === "arraybuffer") {
-            braces = [`${prefix(name, tag, "ArrayBuffer")}{`, "}"];
-            output.push(`[Uint8Contents]: <${hexBytes(new Uint8Array(value), ctx.maxArrayLength)}>`,
-                `[byteLength]: ${formatNumber(value.byteLength)}`);
-        } else if (kind === "dataview") {
-            braces = [`${prefix(name, tag, "DataView")}{`, "}"];
-            output.push(`[byteLength]: ${value.byteLength}`, `[byteOffset]: ${value.byteOffset}`,
-                `[buffer]: ${formatValue(ctx, value.buffer, level + 1)}`);
-        } else if (kind.startsWith("boxed:")) {
-            const primitive = natives.primitiveOf(value);
-            const label = kind.slice("boxed:".length);
-            base = `[${label}: ${formatPrimitive({ ...ctx, maxStringLength: Infinity }, primitive)}]`;
-            if (label === "String") {
+        switch (kindFamily(kind)) {
+            case "array":
+                isArrayLike = true;
+                braces = [`${name === "Array" ? "" : prefix(name, tag, "Array", `(${value.length})`)}[`, "]"];
+                keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key || key === "4294967295");
+                output = formatArray(ctx, value, level);
+                break;
+            case "typedarray": {
+                isArrayLike = true;
+                if (name === "Buffer") {
+                    ctx.seen.pop();
+                    return `<Buffer${value.length === 0 ? "" : ` ${hexBytes(value, 50)}`}>`;
+                }
+                braces = [`${prefix(name, tag, "TypedArray", `(${value.length})`)}[`, "]"];
                 keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key);
+                const shown = Math.min(value.length, ctx.maxArrayLength);
+                for (let index = 0; index < shown; index += 1) {
+                    output.push(formatPrimitive(ctx, value[index]));
+                }
+                if (value.length > shown) {
+                    output.push(`... ${value.length - shown} more item${value.length - shown > 1 ? "s" : ""}`);
+                }
+                break;
             }
-            if (keys.length === 0) {
-                ctx.seen.pop();
-                return base;
+            case "map":
+                braces = [`${prefix(name, tag, "Map", `(${value.size})`)}{`, "}"];
+                ctx.indentationLvl += 2;
+                for (const [key, entry] of value) {
+                    output.push(`${formatValue(ctx, key, level + 1)} => ${formatValue(ctx, entry, level + 1)}`);
+                }
+                ctx.indentationLvl -= 2;
+                break;
+            case "set":
+                braces = [`${prefix(name, tag, "Set", `(${value.size})`)}{`, "}"];
+                ctx.indentationLvl += 2;
+                for (const entry of value) {
+                    output.push(formatValue(ctx, entry, level + 1));
+                }
+                ctx.indentationLvl -= 2;
+                break;
+            case "weakmap":
+            case "weakset":
+                braces = [`${prefix(name, tag, kind === "weakmap" ? "WeakMap" : "WeakSet")}{`, "}"];
+                output.push("<items unknown>");
+                break;
+            case "function":
+                base = functionBase(value, name);
+                keys = keys.filter((key) => key !== "prototype");
+                if (keys.length === 0) {
+                    ctx.seen.pop();
+                    return base;
+                }
+                braces = ["{", "}"];
+                break;
+            case "regexp":
+                base = RegExp.prototype.toString.call(value);
+                if (keys.length === 0) {
+                    ctx.seen.pop();
+                    return base;
+                }
+                braces = ["{", "}"];
+                break;
+            case "date":
+                base = Number.isNaN(value.getTime()) ? "Invalid Date" : value.toISOString();
+                if (keys.length === 0) {
+                    ctx.seen.pop();
+                    return base;
+                }
+                braces = ["{", "}"];
+                break;
+            case "error": {
+                const stack = typeof value.stack === "string" && value.stack.length > 0 ? value.stack
+                    : `${value.name}: ${value.message}`;
+                base = stack.includes(value.message ?? "") ? stack : `${value.name}: ${value.message}\n${stack}`;
+                if (!base.includes("\n    at")) {
+                    base = `[${base}]`;
+                }
+                keys = keys.filter((key) => key !== "stack" && key !== "message");
+                if ("cause" in value && !keys.includes("cause")) {
+                    extras.push(`[cause]: ${formatValue(ctx, value.cause, level + 1)}`);
+                }
+                if (keys.length === 0 && extras.length === 0) {
+                    ctx.seen.pop();
+                    return base;
+                }
+                braces = ["{", "}"];
+                break;
             }
-            braces = ["{", "}"];
-        } else if (kind === "arguments") {
-            isArrayLike = true;
-            braces = ["[Arguments] [", "]"];
-            output = formatArray(ctx, value, level);
-            keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key);
-        } else if (kind === "module") {
-            braces = ["[Module: null prototype] {", "}"];
-        } else {
-            const label = name === "Object" ? (tag !== "" ? `Object [${tag}] ` : "") : prefix(name, tag, "Object");
-            braces = [`${label}{`, "}"];
+            case "promise": {
+                braces = [`${prefix(name, tag, "Promise")}{`, "}"];
+                const [state, result] = natives.promiseState(value);
+                if (state === "pending") {
+                    output.push("<pending>");
+                } else {
+                    ctx.indentationLvl += 2;
+                    const text = formatValue(ctx, result, level + 1);
+                    ctx.indentationLvl -= 2;
+                    output.push(state === "rejected" ? `<rejected> ${text}` : text);
+                }
+                break;
+            }
+            case "arraybuffer":
+                braces = [`${prefix(name, tag, "ArrayBuffer")}{`, "}"];
+                output.push(`[Uint8Contents]: <${hexBytes(new Uint8Array(value), ctx.maxArrayLength)}>`,
+                    `[byteLength]: ${formatNumber(value.byteLength)}`);
+                break;
+            case "dataview":
+                braces = [`${prefix(name, tag, "DataView")}{`, "}"];
+                output.push(`[byteLength]: ${value.byteLength}`, `[byteOffset]: ${value.byteOffset}`,
+                    `[buffer]: ${formatValue(ctx, value.buffer, level + 1)}`);
+                break;
+            case "value":
+                if (keys.length === 0) {
+                    ctx.seen.pop();
+                    return `[${kindLabel(kind)}: ${String(value)}]`;
+                }
+                braces = objectBraces(name, tag);
+                break;
+            case "boxed": {
+                const label = kindLabel(kind);
+                base = `[${label}: ${formatPrimitive({ ...ctx, maxStringLength: Infinity }, natives.primitiveOf(value))}]`;
+                if (label === "String") {
+                    keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key);
+                }
+                if (keys.length === 0) {
+                    ctx.seen.pop();
+                    return base;
+                }
+                braces = ["{", "}"];
+                break;
+            }
+            case "arguments":
+                isArrayLike = true;
+                braces = ["[Arguments] [", "]"];
+                output = formatArray(ctx, value, level);
+                keys = keys.filter((key) => typeof key !== "string" || String(key >>> 0) !== key);
+                break;
+            case "module":
+                braces = ["[Module: null prototype] {", "}"];
+                break;
+            default:
+                braces = objectBraces(name, tag);
         }
         for (const key of keys) {
             output.push(formatProperty(ctx, value, level, key, false));
@@ -352,94 +404,6 @@ function createInspect(natives) {
             output.push(`... ${length - shown} more item${length - shown > 1 ? "s" : ""}`);
         }
         return output;
-    }
-
-    function isBelowBreakLength(ctx, output, start, base) {
-        let total = output.length + start;
-        if (total + output.length > ctx.breakLength) {
-            return false;
-        }
-        for (const entry of output) {
-            total += entry.length;
-            if (total > ctx.breakLength) {
-                return false;
-            }
-        }
-        return base === "" || !base.includes("\n");
-    }
-
-    function groupArrayElements(ctx, output, value) {
-        let totalLength = 0;
-        let maxLength = 0;
-        let outputLength = output.length;
-        if (ctx.maxArrayLength < output.length) {
-            outputLength -= 1;
-        }
-        const separatorSpace = 2;
-        const dataLen = [];
-        for (let index = 0; index < outputLength; index += 1) {
-            const length = output[index].length;
-            dataLen.push(length);
-            totalLength += length + separatorSpace;
-            maxLength = Math.max(maxLength, length);
-        }
-        const actualMax = maxLength + separatorSpace;
-        if (actualMax * 3 + ctx.indentationLvl < ctx.breakLength
-            && (totalLength / actualMax > 5 || maxLength <= 6)) {
-            const averageBias = Math.sqrt(actualMax - totalLength / output.length);
-            const biasedMax = Math.max(actualMax - 3 - averageBias, 1);
-            const columns = Math.min(Math.round(Math.sqrt(2.5 * biasedMax * outputLength) / biasedMax),
-                Math.floor((ctx.breakLength - ctx.indentationLvl) / actualMax), ctx.compact * 4, 15);
-            if (columns <= 1) {
-                return output;
-            }
-            const maxLineLength = [];
-            for (let column = 0; column < columns; column += 1) {
-                let lineLength = 0;
-                for (let index = column; index < output.length; index += columns) {
-                    lineLength = Math.max(lineLength, dataLen[index] ?? 0);
-                }
-                maxLineLength.push(lineLength + separatorSpace);
-            }
-            const numeric = value !== undefined && Array.from({ length: outputLength }, (_, index) => value[index])
-                .every((item) => typeof item === "number" || typeof item === "bigint");
-            const grouped = [];
-            for (let row = 0; row < outputLength; row += columns) {
-                const max = Math.min(row + columns, outputLength);
-                let line = "";
-                let index = row;
-                for (; index < max - 1; index += 1) {
-                    const cell = `${output[index]}, `;
-                    line += numeric ? cell.padStart(maxLineLength[index - row]) : cell.padEnd(maxLineLength[index - row]);
-                }
-                line += numeric ? output[index].padStart(maxLineLength[index - row] - separatorSpace) : output[index];
-                grouped.push(line);
-            }
-            if (ctx.maxArrayLength < output.length) {
-                grouped.push(output[outputLength]);
-            }
-            return grouped;
-        }
-        return output;
-    }
-
-    function reduceToSingleString(ctx, output, base, braces, isArrayLike, level, value) {
-        let entries = output;
-        if (isArrayLike && output.length > 6) {
-            entries = groupArrayElements(ctx, output, value);
-        }
-        if (ctx.currentDepth - level < ctx.compact && entries.length === output.length) {
-            const start = entries.length + ctx.indentationLvl + braces[0].length + base.length + 10;
-            if (isBelowBreakLength(ctx, entries, start, base)) {
-                const joined = entries.join(", ");
-                if (!joined.includes("\n")) {
-                    return `${base ? `${base} ` : ""}${braces[0]} ${joined} ${braces[1]}`;
-                }
-            }
-        }
-        const indentation = `\n${" ".repeat(ctx.indentationLvl)}`;
-        return `${base ? `${base} ` : ""}${braces[0]}${indentation}  ${entries.join(`,${indentation}  `)}${indentation}`
-            + braces[1];
     }
 
     function inspect(value, options, ...legacy) {

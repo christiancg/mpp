@@ -371,6 +371,9 @@ public final class SimpleJs {
     }
 
     private JsValue contractResult(ProgramOutcome outcome) {
+        if (outcome.testReport() != null) {
+            return settled(outcome.testReport());
+        }
         if (outcome.hasReturn()) {
             return settled(outcome.returnValue());
         }

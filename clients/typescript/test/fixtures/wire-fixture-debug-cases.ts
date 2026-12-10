@@ -8,6 +8,7 @@ import type { FixtureCall, Recorder } from "./recorder.js";
 const SESSION_ID = "9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11";
 const RUN_ID = "3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35";
 const ENCODER = new DebugRequestEncoder();
+const SCRIPT = 'import args from "args";\nconst total = args.qty * 2;\nreturn total;\n';
 
 function transport(channel: RecordingChannel): DebugTransport {
     const send = (frame: JsonObject): Promise<JsonObject> => channel.send(frame.type as Operation, frame);
@@ -46,6 +47,10 @@ export function addDebugCases(cases: Map<string, FixtureCall>): void {
     cases.set(
         "debugging.clear_breakpoints",
         debugged((s) => s.setBreakpoints("getOrder", [])),
+    );
+    cases.set(
+        "debugging.set_script_breakpoints",
+        debugged((s) => s.setScriptBreakpoints(SCRIPT, [{ line: 2 }, { line: 3, condition: "total > 10" }])),
     );
     cases.set(
         "debugging.continue",

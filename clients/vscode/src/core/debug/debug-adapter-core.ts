@@ -1,5 +1,7 @@
-import type { DebugAction, DebugEvent, DebugSettings } from "mpp-client";
+import { readFile } from "node:fs/promises";
+import type { DebugAction, DebugBreakpoint, DebugEvent, DebugSettings, PlacedBreakpoint } from "mpp-client";
 import { formatScriptResult } from "../results.js";
+import { argumentsFor, describeOutcome, failureOutcome, outcomeOf, type FileOutcome } from "../testing/runner.js";
 import type {
     Breakpoint,
     DapMessage,
@@ -28,13 +30,17 @@ import {
     THROWN_FILTER,
     threadName,
 } from "./debug-events.js";
+import { LAUNCH_OUTCOMES, type LaunchOutcomes } from "./launch-outcomes.js";
 import { RunHandles } from "./run-handles.js";
-import { SourceMap, STALE_BREAKPOINT_MESSAGE } from "./source-map.js";
+import { isPlatformModule, SourceMap, STALE_BREAKPOINT_MESSAGE } from "./source-map.js";
 import { ThreadIds } from "./thread-ids.js";
 
 type Handler = (args: never) => unknown;
 
 export const LAUNCH_DRAIN_MS = 250;
+export const NOT_RUN_MESSAGE = "the debug session ended before the test file ran";
+export const UNPLACEABLE_MESSAGE =
+    "only the procedures (procedures/<name>.js) and test files (tests/...) of an MPP mirror can have breakpoints";
 
 const STEPS: Readonly<Record<string, DebugAction>> = {
     continue: "CONTINUE",
@@ -50,6 +56,7 @@ export class MppDebugAdapterCore {
     readonly #handles = new RunHandles();
     readonly #handlers: Readonly<Record<string, Handler>>;
     readonly #drainMs: number;
+    readonly #outcomes: LaunchOutcomes;
     #sources = new SourceMap(undefined);
     #configuration: MppDebugConfiguration | undefined;
     #pauseOnThrow = false;
@@ -58,11 +65,19 @@ export class MppDebugAdapterCore {
     #sequence = 1;
     #ended = false;
     #outcome: OutputEventBody | undefined;
+    #launchId: string | undefined;
+    #launched = false;
 
-    constructor(gateway: DebugGateway, send: (message: DapMessage) => void, drainMs = LAUNCH_DRAIN_MS) {
+    constructor(
+        gateway: DebugGateway,
+        send: (message: DapMessage) => void,
+        drainMs = LAUNCH_DRAIN_MS,
+        outcomes: LaunchOutcomes = LAUNCH_OUTCOMES,
+    ) {
         this.#gateway = gateway;
         this.#send = send;
         this.#drainMs = drainMs;
+        this.#outcomes = outcomes;
         this.#handlers = {
             initialize: (args: InitializeArguments) => this.#initialize(args),
             attach: (args: MppDebugConfiguration) => this.#attach({ ...args, request: "attach" }),
@@ -95,6 +110,9 @@ export class MppDebugAdapterCore {
         try {
             body = await handler((request.arguments ?? {}) as never);
         } catch (failure) {
+            if (request.command === "launch") {
+                this.#settleLaunch(failureOutcome(failure, 0));
+            }
             this.#respond(request, false, undefined, messageOf(failure));
             return;
         }
@@ -113,13 +131,16 @@ export class MppDebugAdapterCore {
         return CAPABILITIES;
     }
 
-    async #attach(configuration: MppDebugConfiguration): Promise<void> {
-        if (!configuration.connection || !configuration.project) {
+    async #attach(requested: MppDebugConfiguration): Promise<void> {
+        this.#launchId = requested.launchId;
+        if (!requested.connection || !requested.project) {
             throw new Error("the debug configuration needs a connection and a project");
         }
-        if (configuration.request === "launch" && !configuration.procedure) {
-            throw new Error("a launch configuration needs the procedure to call");
+        if (requested.request === "launch" && !requested.procedure && !requested.testFile) {
+            throw new Error("a launch configuration needs the procedure to call or the testFile to run");
         }
+        const configuration: MppDebugConfiguration =
+            requested.testFile && requested.kinds === undefined ? { ...requested, kinds: ["RUN_SCRIPT"] } : requested;
         this.#configuration = configuration;
         this.#pauseOnThrow = configuration.pauseOnThrow === true;
         this.#sources = new SourceMap(configuration.root);
@@ -137,36 +158,40 @@ export class MppDebugAdapterCore {
         const requested = args.breakpoints ?? [];
         const path = args.source.path;
         const procedure = path === undefined ? undefined : this.#sources.procedureOf(path);
-        if (path === undefined || procedure === undefined) {
-            return {
-                breakpoints: requested.map((breakpoint) => ({
-                    verified: false,
-                    line: breakpoint.line,
-                    message: "only the procedures of an MPP mirror (procedures/<name>.js) can have breakpoints",
-                })),
-            };
+        const unplaced = (message: string): { breakpoints: Breakpoint[] } => ({
+            breakpoints: requested.map((breakpoint) => ({ verified: false, line: breakpoint.line, message })),
+        });
+        const sent: DebugBreakpoint[] = requested.map((breakpoint) => ({
+            line: breakpoint.line + this.#lineOffset,
+            ...(breakpoint.condition === undefined ? {} : { condition: breakpoint.condition }),
+            ...(breakpoint.hitCondition === undefined ? {} : { hitCondition: breakpoint.hitCondition }),
+            ...(breakpoint.logMessage === undefined ? {} : { logMessage: breakpoint.logMessage }),
+        }));
+        if (path !== undefined && procedure === undefined && this.#sources.isScriptPath(path)) {
+            const source = await readFile(path, "utf8").catch(() => undefined);
+            if (source === undefined) {
+                return unplaced("the test file cannot be read");
+            }
+            this.#sources.registerScript(path, source);
+            const placed = await this.#gateway.setScriptBreakpoints(source, sent);
+            return { breakpoints: placed.breakpoints.map((breakpoint) => this.#placed(args, breakpoint, false)) };
         }
-        const placed = await this.#gateway.setBreakpoints(
-            procedure,
-            requested.map((breakpoint) => ({
-                line: breakpoint.line + this.#lineOffset,
-                ...(breakpoint.condition === undefined ? {} : { condition: breakpoint.condition }),
-                ...(breakpoint.hitCondition === undefined ? {} : { hitCondition: breakpoint.hitCondition }),
-                ...(breakpoint.logMessage === undefined ? {} : { logMessage: breakpoint.logMessage }),
-            })),
-        );
+        if (path === undefined || procedure === undefined) {
+            return unplaced(UNPLACEABLE_MESSAGE);
+        }
+        const placed = await this.#gateway.setBreakpoints(procedure, sent);
         const stale = await this.#sources.differs(path, placed.sourceHash);
+        return { breakpoints: placed.breakpoints.map((breakpoint) => this.#placed(args, breakpoint, stale)) };
+    }
+
+    #placed(args: SetBreakpointsArguments, breakpoint: PlacedBreakpoint, stale: boolean): Breakpoint {
+        const message = stale ? STALE_BREAKPOINT_MESSAGE : breakpoint.message;
         return {
-            breakpoints: placed.breakpoints.map((breakpoint) => {
-                const message = stale ? STALE_BREAKPOINT_MESSAGE : breakpoint.message;
-                return {
-                    id: breakpoint.id,
-                    verified: breakpoint.verified && !stale,
-                    line: breakpoint.line - this.#lineOffset,
-                    source: args.source,
-                    ...(message === undefined ? {} : { message }),
-                };
-            }),
+            id: breakpoint.id,
+            verified: breakpoint.verified && !stale,
+            line: breakpoint.line - this.#lineOffset,
+            source: args.source,
+            ...(message === undefined ? {} : { message }),
         };
     }
 
@@ -193,6 +218,7 @@ export class MppDebugAdapterCore {
                 source: await this.#sources.sourceOf(runId, frame.module, frame.sourceHash),
                 line: frame.line - this.#lineOffset,
                 column: frame.column - this.#columnOffset,
+                ...(isPlatformModule(frame.module) ? { presentationHint: "subtle" as const } : {}),
             });
         }
         return { stackFrames, totalFrames: trace.totalFrames };
@@ -269,20 +295,15 @@ export class MppDebugAdapterCore {
 
     async #disconnect(): Promise<void> {
         this.#ended = true;
+        this.#settleUnlaunched();
         await this.#gateway.detach();
     }
 
     async #launch(configuration: MppDebugConfiguration): Promise<void> {
-        const procedure = configuration.procedure ?? "";
-        const started = Date.now();
-        let outcome: OutputEventBody;
-        try {
-            const result = await this.#gateway.call(procedure, configuration.args ?? {});
-            const title = `${configuration.project}: ${procedure}`;
-            outcome = { category: "console", output: `${formatScriptResult(title, result, Date.now() - started)}\n` };
-        } catch (failure) {
-            outcome = { category: "stderr", output: `${procedure} failed: ${messageOf(failure)}\n` };
-        }
+        this.#launched = true;
+        const outcome = configuration.testFile
+            ? await this.#runTestFile(configuration.testFile, configuration.testNamePatterns)
+            : await this.#callProcedure(configuration);
         await new Promise((resolve) => setTimeout(resolve, this.#drainMs));
         if (this.#ended) {
             this.#output(outcome);
@@ -293,6 +314,47 @@ export class MppDebugAdapterCore {
             await this.#gateway.detach();
         } catch {
             this.#onEnded(undefined);
+        }
+    }
+
+    async #callProcedure(configuration: MppDebugConfiguration): Promise<OutputEventBody> {
+        const procedure = configuration.procedure ?? "";
+        const started = Date.now();
+        try {
+            const result = await this.#gateway.call(procedure, configuration.args ?? {});
+            const title = `${configuration.project}: ${procedure}`;
+            return { category: "console", output: `${formatScriptResult(title, result, Date.now() - started)}\n` };
+        } catch (failure) {
+            return { category: "stderr", output: `${procedure} failed: ${messageOf(failure)}\n` };
+        }
+    }
+
+    async #runTestFile(testFile: string, patterns: readonly string[] | undefined): Promise<OutputEventBody> {
+        const started = Date.now();
+        let outcome: FileOutcome;
+        try {
+            const path = this.#sources.resolve(testFile);
+            const source = await readFile(path, "utf8");
+            this.#sources.registerScript(path, source);
+            outcome = outcomeOf(await this.#gateway.runScript(source, argumentsFor(patterns)), Date.now() - started);
+        } catch (failure) {
+            outcome = failureOutcome(failure, Date.now() - started);
+        }
+        this.#settleLaunch(outcome);
+        const logs = outcome.kind === "report" && outcome.logs.length > 0 ? ["logs:", ...outcome.logs] : [];
+        return {
+            category: outcome.kind === "error" ? "stderr" : "console",
+            output: `${[describeOutcome(outcome, testFile), ...logs].join("\n")}\n`,
+        };
+    }
+
+    #settleLaunch(outcome: FileOutcome): void {
+        this.#outcomes.settle(this.#launchId, outcome);
+    }
+
+    #settleUnlaunched(): void {
+        if (!this.#launched) {
+            this.#settleLaunch(failureOutcome(new Error(NOT_RUN_MESSAGE), 0));
         }
     }
 
@@ -345,6 +407,7 @@ export class MppDebugAdapterCore {
             return;
         }
         this.#ended = true;
+        this.#settleUnlaunched();
         if (reason !== undefined) {
             this.#output({ category: "stderr", output: `the debug session ended: ${reason.message}\n` });
         }

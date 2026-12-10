@@ -11,24 +11,26 @@ import org.ccg.mpp.client.mcp.McpServer;
 import org.ccg.mpp.config.ConfigKey;
 
 public final class ClientMain {
-    public static final String USAGE = String.format(
-            "Usage:%n" + "  java -jar mpp.jar --shell   [connection]%n"
-                    + "  java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]%n"
-                    + "  java -jar mpp.jar --exec [connection]                          < commands%n"
-                    + "  java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress]"
-                    + " [--no-files] [connection] > backup.ldump%n"
-                    + "  java -jar mpp.jar --restore [connection]                       < backup.ldump%n"
-                    + "  java -jar mpp.jar --health [connection]%n"
-                    + "  java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder>"
-                    + " [--delete-extra] [connection]%n"
-                    + "  java -jar mpp.jar --download <remote folder> --project <name> --to <local folder>"
-                    + " [--force] [connection]%n" + "  java -jar mpp.jar --mcp [--local-root <folder>] [connection]%n"
-                    + "%n" + "Connection:%n" + "  --host <host>          default %s%n"
-                    + "  --port <port>          default %s%n" + "  --user <user>          default %s%n"
-                    + "  --password <password>  or the %s environment variable; --shell prompts on a terminal%n"
-                    + "  --tls [--insecure]     TLS, verified against the JVM trust store unless --insecure%n" + "%n"
-                    + "Exit codes: 0 success, 1 a command, the dump/restore or the transfer failed or the server is not"
-                    + " READY," + " 2 usage error," + " 3 cannot connect or authenticate%n",
+    public static final String USAGE = String.format("Usage:%n" + "  java -jar mpp.jar --shell   [connection]%n"
+            + "  java -jar mpp.jar --exec '<json>' [--exec '<json>' ...] [connection]%n"
+            + "  java -jar mpp.jar --exec [connection]                          < commands%n"
+            + "  java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress]"
+            + " [--no-files] [connection] > backup.ldump%n"
+            + "  java -jar mpp.jar --restore [connection]                       < backup.ldump%n"
+            + "  java -jar mpp.jar --health [connection]%n"
+            + "  java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder>"
+            + " [--delete-extra] [connection]%n"
+            + "  java -jar mpp.jar --download <remote folder> --project <name> --to <local folder>"
+            + " [--force] [connection]%n"
+            + "  java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared] [connection]%n"
+            + "  java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex>]..."
+            + " [--junit <file>] [connection]%n" + "  java -jar mpp.jar --mcp [--local-root <folder>] [connection]%n"
+            + "%n" + "Connection:%n" + "  --host <host>          default %s%n" + "  --port <port>          default %s%n"
+            + "  --user <user>          default %s%n"
+            + "  --password <password>  or the %s environment variable; --shell prompts on a terminal%n"
+            + "  --tls [--insecure]     TLS, verified against the JVM trust store unless --insecure%n" + "%n"
+            + "Exit codes: 0 success, 1 a command, the dump/restore, the transfer or the push failed, a test"
+            + " failed or the server is not READY, 2 usage error, 3 cannot connect or authenticate%n",
             ClientOptions.DEFAULT_HOST, ConfigKey.PORT.defaultValue(), ClientOptions.DEFAULT_USER,
             ClientOptions.PASSWORD_ENV);
 
@@ -57,7 +59,7 @@ public final class ClientMain {
                 if (password != null) {
                     connection.authenticate(options.user(), password);
                 }
-                return dispatch(options, password, connection, in, out, err);
+                return dispatch(options, password, connection, env, in, out, err);
             }
         } catch (ClientException e) {
             err.println(e.getMessage());
@@ -89,8 +91,8 @@ public final class ClientMain {
         throw ClientOptions.usage("a password is required: pass --password or set " + ClientOptions.PASSWORD_ENV);
     }
 
-    private static int dispatch(ClientOptions options, String password, Connection connection, InputStream in,
-            PrintStream out, PrintStream err) {
+    private static int dispatch(ClientOptions options, String password, Connection connection, Map<String, String> env,
+            InputStream in, PrintStream out, PrintStream err) {
         return switch (options.mode()) {
             case SHELL -> new Shell(connection, in, out).run();
             case EXEC -> new CommandRunner(connection, out, true, false).run(commandsOf(options, in));
@@ -99,6 +101,8 @@ public final class ClientMain {
             case HEALTH -> Health.check(connection, out);
             case UPLOAD -> new Upload(connection, options.transfer(), err).run();
             case DOWNLOAD -> new Download(connection, options.transfer(), err).run();
+            case PUSH -> new Push(connection, options.push(), err).run();
+            case TEST -> new TestCommand(connection, options.tests(), env, out, err).run();
             case MCP -> McpServer.serve(options, password, connection, in, out, err);
         };
     }

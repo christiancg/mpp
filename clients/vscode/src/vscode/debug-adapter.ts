@@ -12,6 +12,7 @@ import {
     type MirrorRef,
 } from "../core/debug/debug-configuration.js";
 import { ItemKind, itemOf } from "../core/layout.js";
+import { isTestFile } from "../core/testing/test-files.js";
 import type { ConnectionStore } from "./connection-store.js";
 import type { Mirror, Mirrors } from "./mirrors.js";
 import { pickProject, targetOf } from "./targets.js";
@@ -154,8 +155,13 @@ export class MppDebugging implements vscode.DebugAdapterDescriptorFactory, vscod
         if (uri === undefined || mirror === undefined) {
             return undefined;
         }
-        const item = itemOf(this.#mirrors.relativePath(mirror, uri));
-        return { mirror: mirrorRef(mirror), procedure: item?.kind === ItemKind.PROCEDURE ? item.name : undefined };
+        const relativePath = this.#mirrors.relativePath(mirror, uri);
+        const item = itemOf(relativePath);
+        return {
+            mirror: mirrorRef(mirror),
+            procedure: item?.kind === ItemKind.PROCEDURE ? item.name : undefined,
+            ...(isTestFile(relativePath) ? { testFile: relativePath } : {}),
+        };
     }
 
     #folderOf(root: string): vscode.WorkspaceFolder | undefined {

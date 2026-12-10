@@ -207,7 +207,7 @@ The `DEBUG_ATTACH` operation. Attaches a debug session to a project.
 The `DEBUG_CONFIGURE` operation. Changes which runs a debug session stops.
 
 ## DebugSetBreakpoints
-The `DEBUG_SET_BREAKPOINTS` operation. Replaces a procedure's breakpoints.
+The `DEBUG_SET_BREAKPOINTS` operation. Replaces a procedure's or an ad-hoc script's breakpoints.
 
 ## DebugControl
 The `DEBUG_CONTROL` operation. Resumes, steps, pauses or releases a run.

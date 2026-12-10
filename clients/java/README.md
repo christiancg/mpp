@@ -179,6 +179,10 @@ or `ReleasedEvent` on the session's dispatcher thread, and `onEnded` when the se
 session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused runs. The wire
 operations are described in [Debugging stored procedures](../../docs/protocol.md#debugging-stored-procedures).
 
+`session.setScriptBreakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source:
+a `runScript` of exactly that text pauses at them, and its frames report the module `main` with the returned
+`scriptHash` as their `sourceHash`.
+
 ## Shared modules
 
 A shared module is a SimpleJS module an admin saves once for the whole server and shares with a list of projects, or

@@ -35,6 +35,10 @@ final class WireFixtureDebugCases {
                                 Breakpoint.at(20).withCondition("args.pathParams.id === 'o1'").withHitCondition(">= 2"),
                                 Breakpoint.at(31).withLogMessage("total is {order.total}")))));
         cases.put("debugging.clear_breakpoints", onSession(session -> session.clearBreakpoints("getOrder")));
+        cases.put("debugging.set_script_breakpoints",
+                onSession(session -> session.setScriptBreakpoints(
+                        "import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n",
+                        List.of(Breakpoint.at(2), Breakpoint.at(3).withCondition("total > 10")))));
         cases.put("debugging.continue", control(DebugAction.CONTINUE));
         cases.put("debugging.step_over", control(DebugAction.STEP_OVER));
         cases.put("debugging.step_into", control(DebugAction.STEP_INTO));

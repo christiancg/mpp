@@ -246,6 +246,8 @@ public sealed class DebugSessionTests : IAsyncLifetime
         Assert.Equal(["a", "b"], session.Nodes);
         var placed = await session.SetBreakpointsAsync("getOrder", [new Breakpoint(3)]);
         Assert.Equal(["a", "b"], placed.Nodes);
+        var scripted = await session.SetScriptBreakpointsAsync("return 1;", [new Breakpoint(1)]);
+        Assert.Equal(["a", "b"], scripted.Nodes);
         var configure = await _server.NextRequestAsync("DEBUG_CONFIGURE");
         Assert.Null(configure["kinds"]);
     }
@@ -316,6 +318,8 @@ public sealed class DebugSessionTests : IAsyncLifetime
         Assert.Equal("DEBUG_DETACH", recorder.Channel.Last["type"]!.GetValue<string>());
         await Assert.ThrowsAsync<ArgumentNullException>(() => session.ControlAsync(null!, DebugAction.Continue));
         await Assert.ThrowsAsync<ArgumentNullException>(() => session.SetBreakpointsAsync("p", null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => session.SetScriptBreakpointsAsync(null!, []));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => session.SetScriptBreakpointsAsync("return 1;", null!));
         Assert.Equal(["DEBUG_DETACH"], recorder.Channel.Requests.Select(request => request["type"]!.GetValue<string>()));
     }
 }

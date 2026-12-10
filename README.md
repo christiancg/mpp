@@ -144,6 +144,8 @@ java -jar mpp.jar --restore [connection] < backup.ldump
 java -jar mpp.jar --health [connection]
 java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder> [--delete-extra] [connection]
 java -jar mpp.jar --download <remote folder> --project <name> --to <local folder> [--force] [connection]
+java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared] [connection]
+java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex>]... [--junit <file>] [connection]
 java -jar mpp.jar --mcp [--local-root <folder>] [connection]
 ```
 
@@ -163,6 +165,19 @@ certificate, only for the dev self-signed one).
   `--to` the local folder doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
 - `--download` copies a project folder into a local one, read window by window and started again if a file changes
   meanwhile. It refuses to replace a local file unless `--force` is given.
+- `--push` deploys a folder laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
+  `collections/`, `files/`, `data/` and the rest) into `--project`, creating the project and its collections when
+  missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A procedure keeps its
+  stored description and `enabled`. Definitions are checked (a `name` or `_id` that disagrees with the file name, an
+  unknown field) before anything is sent, and the first write the server refuses stops it with the file's path.
+  `--with-shared` also saves `shared/*.js` as [shared modules](docs/protocol.md#shared-modules) (admin only), adding
+  `--project` to each module's list.
+- `--test` runs every `*.test.js` under the given paths (default `tests`; a file is taken as is), one
+  [`RUN_SCRIPT`](docs/protocol.md#run_script) each in `--project`, prints each test as `PASS`, `FAIL` (with the
+  assertion diff and that test's logs), `SKIP` or `TODO`, and exits `1` when a test failed or was cancelled, a file
+  could not run or no test file was found. `--test-name-pattern` (repeatable) runs only the tests whose full name
+  (`suite > test`) matches, `--junit` writes a JUnit XML report, and with `GITHUB_ACTIONS=true` each failure is also
+  printed as a GitHub `::error` annotation.
 - `--mcp` runs a [Model Context Protocol](docs/mcp.md) server on standard input and output, so an AI assistant such as
   Claude Code or Claude Desktop can create and run projects as `--user`, with the server checking that user's grants on
   every call. `--local-root` is the only local folder its upload and download tools may touch (default: the working
@@ -172,8 +187,8 @@ certificate, only for the dev self-signed one).
   claude mcp add --transport stdio mpp --env MPP_PASSWORD="$MPP_PASSWORD" -- java -jar /path/to/mpp.jar --mcp --host db.example.com --user assistant
   ```
 
-Exit codes are `0` for success, `1` when a request failed, `2` for a usage error and `3` when the server can't be
-reached or refused the login.
+Exit codes are `0` for success, `1` when a request or a test failed, `2` for a usage error and `3` when the server
+can't be reached or refused the login.
 
 A dump is just a list of ordinary requests (`CREATE_PROJECT`, `CREATE_COLLECTION`, `BULK_SAVE`, `SAVE_SCHEMA`,
 `CREATE_INDEX`, procedures, triggers, schedules, static mounts, entrypoints, middlewares and the project's files),

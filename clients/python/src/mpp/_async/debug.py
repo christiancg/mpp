@@ -16,6 +16,7 @@ from mpp.debug_types import (
     DebugScope,
     DebugSource,
     DebugVariable,
+    ScriptBreakpointsSet,
     StackTrace,
     VariablesFilter,
 )
@@ -61,6 +62,12 @@ class AsyncDebugSession:
             "DEBUG_SET_BREAKPOINTS", debug_requests.set_breakpoints(self._id, procedure_name, breakpoints)
         )
         return debug_descriptors.breakpoints_set(reply)
+
+    async def set_script_breakpoints(self, script: str, breakpoints: Sequence[Breakpoint]) -> ScriptBreakpointsSet:
+        reply = await self._channel.send(
+            "DEBUG_SET_BREAKPOINTS", debug_requests.set_script_breakpoints(self._id, script, breakpoints)
+        )
+        return debug_descriptors.script_breakpoints_set(reply)
 
     async def control(self, run_id: str, action: DebugAction) -> None:
         await self._channel.send("DEBUG_CONTROL", debug_requests.control(self._id, run_id, action))

@@ -203,7 +203,7 @@ public final class Requests {
         }
     }
 
-    private static JsonObject typed(String type) {
+    static JsonObject typed(String type) {
         final var request = new JsonObject();
         request.add(TYPE, new JsonString(type));
         return request;
@@ -215,7 +215,7 @@ public final class Requests {
         return request;
     }
 
-    private static JsonObject onCollection(String type, String project, String collection) {
+    static JsonObject onCollection(String type, String project, String collection) {
         final var request = onProject(type, project);
         request.add(COLLECTION, new JsonString(collection));
         return request;

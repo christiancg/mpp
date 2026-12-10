@@ -90,6 +90,26 @@ public class DebugRequestValidatorTest {
     }
 
     @Test
+    public void test_breakpoints_name_exactly_one_of_a_procedure_and_a_script() {
+        final var script = breakpoints(null, List.of(new DebugBreakpointSpec(2, null, null, null)));
+        script.setScript("const a = 1;\nreturn a;");
+        assertTrue(valid(script));
+        script.setProcedureName("getOrder");
+        assertEquals("exactly one of procedureName and script is required", failure(script));
+        assertEquals("exactly one of procedureName and script is required", failure(breakpoints(null, List.of())));
+        script.setProcedureName(null);
+        script.setScript("  ");
+        assertEquals("script must not be blank", failure(script));
+        final var many = new ArrayList<DebugBreakpointSpec>();
+        for (var i = 1; i <= 1001; i++) {
+            many.add(new DebugBreakpointSpec(i, null, null, null));
+        }
+        script.setScript("return 1;");
+        script.setBreakpoints(many);
+        assertEquals("a procedure or script holds at most 1000 breakpoints", failure(script));
+    }
+
+    @Test
     public void test_control_needs_a_known_action_and_a_run_unless_pausing_the_session() {
         assertTrue(valid(control(RUN, "STEP_OVER")));
         assertTrue(valid(control(null, DebugControlRequest.PAUSE)));

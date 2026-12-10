@@ -53,6 +53,14 @@ export class DebugRequestEncoder {
         };
     }
 
+    setScriptBreakpoints(sessionId: string, script: string, breakpoints: readonly DebugBreakpoint[]): JsonObject {
+        return {
+            ...session("DEBUG_SET_BREAKPOINTS", sessionId),
+            script,
+            breakpoints: breakpoints.map(breakpoint),
+        };
+    }
+
     control(sessionId: string, runId: string | undefined, action: DebugAction): JsonObject {
         return { ...session("DEBUG_CONTROL", sessionId), ...optional("runId", runId), action };
     }

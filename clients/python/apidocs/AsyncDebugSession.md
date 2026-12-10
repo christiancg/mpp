@@ -25,6 +25,12 @@ Changes the run kinds that can pause and whether a run pauses where it throws; r
 
 Replaces the breakpoints of one procedure (an empty list clears them) and returns where each one was placed.
 
+## set_script_breakpoints
+
+Replaces the breakpoints of one ad-hoc script, named by its full source (an empty list clears them), and returns where
+each one was placed with the SHA-256 the server keys them by. A `run_script` of exactly that text pauses at them; a
+session holds breakpoints in at most 64 scripts.
+
 ## control
 
 Resumes, steps or releases a paused run, or pauses a running one, with a `DebugAction`.
