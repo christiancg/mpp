@@ -164,6 +164,11 @@ public class ServiceInstancesLifecycleTest extends ServiceInstancesFixture {
         final var project = new EnforcingProjectAccess(ResourceFixtures.ADMIN, null, PROJECT);
         final var host = ProjectHostBindings.of(null, project, null, ProjectHostBindings.limitsFromConfiguration(),
                 cancelled::get);
+        assertEquals("pong", new SimpleJs().run("""
+                import resources from "resources";
+                return await resources.get("echoPool").ping();
+                """, host).getValue().asJsonString().getValue(),
+                "the engine and the instance are warm before the clock");
         Thread.ofVirtual().start(() -> {
             try {
                 Thread.sleep(200);
