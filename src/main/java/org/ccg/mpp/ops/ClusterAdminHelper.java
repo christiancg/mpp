@@ -29,7 +29,8 @@ public final class ClusterAdminHelper {
             OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE, OperationType.DELETE_MIDDLEWARE,
             OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT, OperationType.CREATE_USER,
             OperationType.DELETE_USER, OperationType.SET_PASSWORD, OperationType.CHANGE_PERMISSIONS,
-            OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE);
+            OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE, OperationType.SAVE_RESOURCE,
+            OperationType.DELETE_RESOURCE);
     private static final Logger logger = Logger.logFor(ClusterAdminHelper.class);
     private static final ClusterCoordinator coordinator = IocContainer.get(ClusterCoordinator.class);
     private static final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);

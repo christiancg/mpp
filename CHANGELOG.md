@@ -14,6 +14,28 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- Project resources: named configs, secrets and services that every script of a project reads through the new
+  `resources` module (`get`, `has`, `names`). A config is any JSON value; a secret is sealed with AES-256-GCM under a
+  per-server key file (`resourceKeyPath`), never returned over the wire and masked as `[secret:<name>]` in a run's
+  console, error, stack, run history, server log lines, debugger output and test report; a service is a long-running
+  module, one instance per node started by its first call, whose exported functions the project's scripts call, so a
+  connection pool written on `net` is kept between runs. A service runs as its definer, has per-turn budgets instead of
+  a deadline, and is retired by a re-save, delete, drop, definer revocation, idleness or shutdown, letting the calls it
+  is running finish first. New operations `SAVE_RESOURCE`, `DELETE_RESOURCE` and `LIST_RESOURCES`, error codes
+  `400-58`, `400-59`, `404-16`, `500-48`, `500-49` and `503-24`, configuration keys `resourceKeyPath`,
+  `maxResourcesPerProject`, `resourceMaxValueBytes`, `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`,
+  `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`,
+  `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`,
+  `serviceNetMaxSockets` and `serviceRestartBackoffMs`, and the `SERVICE` run history kind, recorded by default.
+  `node:test` gets `mock.resource` and `RUN_SCRIPT` gets `resources.instantiate`, to test code that uses them (see
+  [docs/simplejs.md](docs/simplejs.md#project-resources)). A server whose projects hold a secret refuses to start
+  without its key file rather than generate one that couldn't read them. Resources replicate across a cluster like the
+  other definitions; a secret is sealed on the node that receives it, so only ciphertext crosses between nodes, every
+  node must hold the same key file, a cluster node without one refuses to start, and the `HELLO` handshake refuses a
+  peer with another key. Dumps carry configs and services but no secret values, and name each
+  secret to set again after a restore. Every client library has a resources API, the MCP server has three new tools,
+  and the VS Code extension lists resources, mirrors configs and services into `resources/`, and sets secrets from a
+  password box without writing them to disk.
 - Testing support for procedures: the bundled SimpleJS modules `assert` (`node:assert`, `assert/strict`) and `test`
   (`node:test`: `describe`/`it`/`test`, hooks, `skip`/`todo`/`only`, timeouts, subtests, `mock.fn`/`mock.method`),
   following Node 26, plus `mock.fetch` and `mock.net`, doubles that answer every `fetch` and socket of the run without
@@ -121,9 +143,25 @@ Protocol version 2, storage format version 2: both moved.
     `@MppEntity(project = ...)` and `mpp.project`.
 - The `admin` metadata keeps its projects in `admin/projects`. A folder written by an earlier release, stamped or not,
   is refused at startup. A dump taken by 0.1.0 still uses the old operation and field names.
+- The default messages of `400-13`, `400-18`, `403-4`, `403-5`, `403-6` and `409-8` name every definition they now
+  cover (services, shared modules, static mounts, schedule args and resource values) instead of only procedures and
+  triggers. The codes and their names are unchanged.
+- A server whose secrets were sealed with another resource key than the one it loaded logs a
+  `RESOURCE KEY WARNING` at startup naming each of them, instead of failing only when a script reads one.
+- The Python client's keyword arguments no longer shadow built-ins: `find_by_id` and `delete` of `Collection`,
+  `AsyncCollection`, `TransactionCollection` and `AsyncTransactionCollection` take `document_id` instead of `id`,
+  `Users.list`, `AsyncUsers.list` and the query builder's `filter` take `condition` instead of `filter`, and
+  `DebugSession.variables` and `AsyncDebugSession.variables` take `kind` instead of `filter`. A call that passes them
+  by position is unaffected. Its private packages are now `mpp.internal`, `mpp.aio` and `mpp.blocking` (they were
+  `mpp._internal`, `mpp._async` and `mpp._sync`); nothing exported from `mpp` moved.
 
 ### Fixed
 
+- `Object.getPrototypeOf` answered `null` for a document, a config or a service result a script received from the
+  server, though such an object inherits `Object.prototype`'s methods, so `assert.deepStrictEqual` failed against an
+  equal object literal.
+- The VS Code extension kept a refused push's error marker on a file after it went back to the server's content or
+  was deleted, and its Servers tree showed what was there before a push until refreshed by hand.
 - The client libraries (released on their own) read a project-wide `LIST_TRIGGERS` entry's collection from
   `collection`, but the server sends `collectionName`, so every trigger's collection came back empty.
 - A write that could not be applied or taken back on a full disk (`500-34`) could leave a document whose primary-key

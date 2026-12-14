@@ -3,6 +3,7 @@ package org.ccg.mpp.cluster.admin;
 import java.io.IOException;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.ResourceCache;
 import org.ccg.mpp.cache.SharedModuleCache;
 import org.ccg.mpp.cluster.ClusterConfig;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -17,6 +18,7 @@ import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.site.MountTable;
 
 final class DefinitionRecordApplier {
@@ -32,6 +34,8 @@ final class DefinitionRecordApplier {
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
     private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
+    private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
+    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
     private static final String NOT_A_DEFINITION = "Not a definition record: ";
 
     private DefinitionRecordApplier() {
@@ -82,6 +86,7 @@ final class DefinitionRecordApplier {
             case MIDDLEWARE -> fs.metadataFiles().writeMiddleware(key.projectName(), key.name(), json);
             case STATIC_MOUNT -> fs.metadataFiles().writeMount(key.projectName(), key.name(), json);
             case SHARED_MODULE -> fs.metadataFiles().writeSharedModule(key.name(), json);
+            case RESOURCE -> fs.metadataFiles().writeResource(key.projectName(), key.name(), json);
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -96,6 +101,7 @@ final class DefinitionRecordApplier {
             case MIDDLEWARE -> fs.metadataFiles().deleteMiddleware(key.projectName(), key.name());
             case STATIC_MOUNT -> fs.metadataFiles().deleteMount(key.projectName(), key.name());
             case SHARED_MODULE -> fs.metadataFiles().deleteSharedModule(key.name());
+            case RESOURCE -> fs.metadataFiles().deleteResource(key.projectName(), key.name());
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -128,6 +134,10 @@ final class DefinitionRecordApplier {
                 sharedModules.remove(key.name());
                 compiledProcedures.invalidateShared(key.name());
             }
+            case RESOURCE -> {
+                resources.remove(key.projectName(), key.name());
+                serviceHooks.retire(key.projectName(), key.name());
+            }
             default -> throw new IllegalArgumentException(NOT_A_DEFINITION + key.id());
         }
     }
@@ -140,6 +150,7 @@ final class DefinitionRecordApplier {
             case MIDDLEWARE -> Globals.MIDDLEWARES_FOLDER;
             case STATIC_MOUNT -> Globals.MOUNTS_FOLDER;
             case SHARED_MODULE -> Globals.SHARED_MODULES_FOLDER;
+            case RESOURCE -> Globals.RESOURCES_FOLDER;
             default -> key.name();
         };
     }

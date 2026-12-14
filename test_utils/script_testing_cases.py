@@ -62,6 +62,50 @@ describe("a", () => {
     it("two", () => { throw new Error("not selected"); });
 });"""
 
+PRICE_PROCEDURE = """import resources from "resources";
+export default async function (sku) {
+    const flags = resources.get("testingFlags");
+    const rows = await resources.get("testingPricing").query("select price from items where sku = $1", [sku]);
+    return flags.discount ? rows[0].price * 0.9 : rows[0].price;
+}"""
+
+PRICE_TEST = """import { test } from "node:test";
+import assert from "node:assert/strict";
+import price from "procedures/testing_price";
+test("doubles a config and a service", async (t) => {
+    const seen = [];
+    t.mock.resource("testingFlags", { discount: true });
+    t.mock.resource("testingPricing", { query: (sql, params) => { seen.push(params[0]); return [{ price: 100 }]; } });
+    assert.equal(await price("sku-1"), 90);
+    assert.deepEqual(seen, ["sku-1"]);
+});"""
+
+ECHO_SERVICE = """import net from "net";
+let conn;
+export async function start() { conn = await net.connect({ host: "cache.internal", port: 6379 }); }
+export async function echo(text) {
+    await conn.write(text);
+    const buffer = new Uint8Array(64);
+    const count = await conn.read(buffer);
+    return new TextDecoder().decode(buffer.subarray(0, count));
+}
+export function stop() { conn.close(); }"""
+
+INSTANTIATE_TEST = """import { test } from "node:test";
+import assert from "node:assert/strict";
+import resources from "resources";
+test("runs the service's own code against a net double", async (t) => {
+    t.mock.net(async (peer) => {
+        const buffer = new Uint8Array(64);
+        const count = await peer.read(buffer);
+        await peer.write(buffer.subarray(0, count));
+    });
+    const service = resources.instantiate("testingEcho");
+    await service.start();
+    assert.equal(await service.echo("hello"), "hello");
+    service.stop();
+});"""
+
 PROCEDURE_CALLING_TEST = """import { test } from "node:test";
 test("inside a procedure", () => {});
 return "registered";"""
@@ -121,6 +165,32 @@ def test_doubles(conn: bu.Conn, project: str):
     conn.send({"type": "DELETE_SHARED_MODULE", "name": "testing_ping"})
 
 
+def test_resource_doubles(conn: bu.Conn, project: str):
+    section("Tests: mock.resource doubles resources and resources.instantiate runs a service in the test")
+    check_status("save a procedure that reads a config and calls a service",
+                 conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_price",
+                            "script": PRICE_PROCEDURE}), "OK")
+    response = run(conn, project, PRICE_TEST)
+    check("mock.resource answers a config and a service stub that neither exists",
+          statuses(response.get("result") or {}) == {"doubles a config and a service": "passed"}, repr(response))
+    check_status("save a service that talks over net", conn.send({
+        "type": "SAVE_RESOURCE", "projectName": project, "name": "testingEcho", "kind": "service",
+        "source": ECHO_SERVICE}), "OK")
+    response = run(conn, project, INSTANTIATE_TEST)
+    check("resources.instantiate runs the service's code with the test's net double",
+          statuses(response.get("result") or {}) == {"runs the service's own code against a net double": "passed"},
+          repr(response))
+    called = conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_instantiate",
+                        "script": "import resources from 'resources';\n"
+                                  "try { resources.instantiate('testingEcho'); return 'ran'; }"
+                                  " catch (e) { return e.name + ': ' + e.message; }"})
+    check_status("save a procedure that instantiates", called, "OK")
+    called = conn.send({"type": "CALL_PROCEDURE", "projectName": project, "procedureName": "testing_instantiate"})
+    check("resources.instantiate is refused outside a test run",
+          called.get("result") == "TypeError: resources.instantiate is available only in tests", repr(called))
+    conn.send({"type": "DELETE_RESOURCE", "projectName": project, "name": "testingEcho"})
+
+
 def test_selection_and_scope(conn: bu.Conn, project: str):
     section("Tests: selection by name and where tests may run")
     response = run(conn, project, SELECTED, {"testNamePatterns": ["^a > one$"]})
@@ -160,5 +230,6 @@ def test_permissions(conn: bu.Conn, project: str, conn_class):
 def test_script_testing(conn: bu.Conn, project: str, conn_class):
     test_report_over_the_wire(conn, project)
     test_doubles(conn, project)
+    test_resource_doubles(conn, project)
     test_selection_and_scope(conn, project)
     test_permissions(conn, project, conn_class)

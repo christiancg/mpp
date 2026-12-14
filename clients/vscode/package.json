@@ -1,7 +1,7 @@
 {
     "name": "mpp-vscode",
     "displayName": "MPP",
-    "description": "Browse an MPP server and work on its projects from a local mirror: procedures, entrypoints, middlewares, static mounts, files and documents",
+    "description": "Browse an MPP server and work on its projects from a local mirror: procedures, resources, entrypoints, middlewares, static mounts, files and documents",
     "version": "0.0.0-dev",
     "publisher": "christiancg",
     "license": "MIT",
@@ -111,6 +111,12 @@
                 "command": "mpp.deleteOnServer",
                 "title": "Delete on Server",
                 "category": "MPP"
+            },
+            {
+                "command": "mpp.setSecretValue",
+                "title": "Set Secret Value...",
+                "category": "MPP",
+                "icon": "$(key)"
             },
             {
                 "command": "mpp.newProcedure",
@@ -265,6 +271,16 @@
                 {
                     "command": "mpp.editDocument",
                     "when": "view == mppServers && viewItem == item.document"
+                },
+                {
+                    "command": "mpp.setSecretValue",
+                    "when": "view == mppServers && viewItem == item.resource.secret",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.setSecretValue",
+                    "when": "view == mppServers && viewItem =~ /^(item\\.resource\\.secret|group\\.resources)$/",
+                    "group": "resource@1"
                 },
                 {
                     "command": "mpp.callProcedure",

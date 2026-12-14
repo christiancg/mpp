@@ -76,6 +76,11 @@ Returns the project's stored procedures.
 
 @returns the procedures facade
 
+## Resources()
+Returns the project's resources: configs, secrets and services its scripts reach through the `resources` module.
+
+@returns the resources facade
+
 ## RunScriptAsync(string, Document, CancellationToken)
 Runs a script on the server's embedded JavaScript engine (`RUN_SCRIPT`). It needs the script permission and `scriptsEnabled` on the server.
 

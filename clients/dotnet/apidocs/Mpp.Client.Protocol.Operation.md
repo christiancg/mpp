@@ -173,6 +173,15 @@ The `DELETE_SHARED_MODULE` operation. Deletes a shared module.
 ## ListSharedModules
 The `LIST_SHARED_MODULES` operation. Lists the shared modules.
 
+## SaveResource
+The `SAVE_RESOURCE` operation. Saves a resource.
+
+## DeleteResource
+The `DELETE_RESOURCE` operation. Deletes a resource.
+
+## ListResources
+The `LIST_RESOURCES` operation. Lists a project's resources.
+
 ## WriteFile
 The `WRITE_FILE` operation. Writes, creates or appends to a project file.
 

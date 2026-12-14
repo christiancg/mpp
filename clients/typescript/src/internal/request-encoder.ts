@@ -1,6 +1,6 @@
 import type { Filter, PipelineStep } from "../query/types.js";
 import { PipelineEncoder } from "./pipeline-encoder.js";
-import { encodeDocument, type EncodeOptions, type JsonObject } from "./values-codec.js";
+import { encodeDocument, encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
 
 export function request(type: string, project?: string, collection?: string): JsonObject {
     return {
@@ -25,6 +25,10 @@ export class RequestEncoder {
 
     document(value: unknown): JsonObject {
         return encodeDocument(value, this.#options);
+    }
+
+    value(value: unknown, path: string): Json {
+        return encodeValue(value, path, this.#options);
     }
 
     authenticate(username: string, password: string): JsonObject {

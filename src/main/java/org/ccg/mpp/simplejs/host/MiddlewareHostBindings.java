@@ -92,4 +92,9 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     public NetLimits netLimits() {
         return delegate.netLimits();
     }
+
+    @Override
+    public ResourceAccess resources() {
+        return delegate.resources();
+    }
 }

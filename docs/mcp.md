@@ -268,6 +268,7 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Triggers and schedules | `save_trigger`, `test_trigger`, `delete_trigger`, `list_triggers`, `list_trigger_runs`, `resolve_trigger_run`, `save_schedule`, `delete_schedule`, `list_schedules` |
 | HTTP entrypoints and middlewares | `save_entrypoint`, `delete_entrypoint`, `list_entrypoints`, `save_middleware`, `delete_middleware`, `list_middlewares` |
 | Static mounts | `save_static_mount`, `delete_static_mount`, `list_static_mounts` |
+| Project resources | `save_resource`, `delete_resource`, `list_resources` |
 | Project files | `write_file`, `read_file`, `stat_file`, `list_files`, `delete_file`, `move_file`, `make_directory` |
 | Users | `create_user`, `delete_user`, `change_permissions`, `set_password`, `set_project_owners`, `list_users` |
 | Server | `server_info`, `get_project_stats` |
@@ -286,6 +287,12 @@ it, and with the listener off (`httpPort=0`) it answers an error. The `path` sta
 (`/todo/todos?done=true`), a string `body` goes out as `text/plain` and any other JSON value as `application/json`,
 `bodyBase64` carries raw bytes, and a `Host` header tests `httpHostProjects` routing. The request is anonymous, like any
 HTTP caller's, and the entrypoint runs as its definer, so a `POST` or a `DELETE` changes data.
+
+`save_resource` stores a project's configs, secrets and services (see [`SAVE_RESOURCE`](protocol.md#save_resource)). A
+secret's value is never listed back, but one you hand the assistant passes through the model's context like anything
+else you type, and so through the host and its provider: set secrets yourself with a client or the VS Code extension,
+and let the assistant work with their names. `list_resources` shows `hasValue` for a secret, so the assistant can see
+that it is set without reading it.
 
 The server also hands the assistant the protocol, scripting and project-files references as MCP resources, one per
 heading (`mpp://protocol/save_entrypoint`, `mpp://simplejs/the-db-module`, `mpp://files/static-sites`), so it can look

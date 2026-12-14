@@ -48,8 +48,12 @@ public final class Push {
         }
         final var items = all.stream()
                 .filter(item -> options.withShared() || item.kind() != MirrorItem.Kind.SHARED_MODULE).toList();
-        final var prepared = ordered(prepare(root, items));
-        ensureProject();
+        final var local = ordered(prepare(root, items));
+        final var projectExists = projectExists();
+        final var prepared = withResources(local, projectExists);
+        if (!projectExists) {
+            createProject();
+        }
         ensureCollections(items);
         carryOver(prepared);
         var pushed = 0;
@@ -144,17 +148,39 @@ public final class Push {
         return value == null ? "" : value;
     }
 
-    private void ensureProject() {
-        final var existing = DumpScope.stringsOf(connection.sendOk(Requests.listProjects()), PROJECTS);
-        if (existing.contains(options.project())) {
-            return;
-        }
+    private boolean projectExists() {
+        return DumpScope.stringsOf(connection.sendOk(Requests.listProjects()), PROJECTS).contains(options.project());
+    }
+
+    private void createProject() {
         final var reply = connection.send(Requests.createProject(options.project()));
         if (!Connection.isOk(reply) && !PROJECT_EXISTS.equals(Connection.errorCodeOf(reply))) {
             throw new ClientException("cannot create the project " + options.project() + ": " + refusalOf(reply),
                     ClientException.FAILED);
         }
         err.println("created project " + options.project());
+    }
+
+    private List<Prepared> withResources(List<Prepared> prepared, boolean projectExists) {
+        if (prepared.stream().noneMatch(entry -> PushResources.isResource(entry.item()))) {
+            return prepared;
+        }
+        final var resources = new PushResources(options.project(),
+                projectExists
+                        ? listedByName(Requests.listResources(options.project(), true), PushResources.RESOURCES)
+                        : Map.of());
+        for (final var entry : prepared) {
+            if (PushResources.isResource(entry.item())) {
+                resources.addLocal(entry.item(), entry.request());
+            }
+        }
+        final var resolved = new ArrayList<Prepared>();
+        for (final var entry : prepared) {
+            resolved.add(PushResources.isResource(entry.item())
+                    ? new Prepared(entry.item(), resources.resolved(entry.item(), entry.request()))
+                    : entry);
+        }
+        return resolved;
     }
 
     private void ensureCollections(List<MirrorItem> items) {
@@ -241,6 +267,9 @@ public final class Push {
     private String send(Path root, Prepared entry) {
         final var item = entry.item();
         if (item.kind() != MirrorItem.Kind.FILE) {
+            if (entry.request() == null) {
+                return null;
+            }
             final var reply = connection.send(entry.request());
             return Connection.isOk(reply) ? null : refusalOf(reply);
         }

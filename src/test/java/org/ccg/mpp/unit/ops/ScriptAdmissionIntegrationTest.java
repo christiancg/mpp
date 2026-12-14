@@ -24,6 +24,7 @@ import org.ccg.mpp.ops.ScriptOperationHelper;
 import org.ccg.mpp.ops.UserOperationHelper;
 import org.ccg.mpp.ops.req.CreateUserRequest;
 import org.ccg.mpp.ops.req.RunScriptRequest;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -56,6 +57,7 @@ public class ScriptAdmissionIntegrationTest {
 
     @AfterAll
     static void tearDown() throws Exception {
+        IocContainer.get(ServiceInstances.class).resume();
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();

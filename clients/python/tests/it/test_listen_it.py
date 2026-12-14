@@ -7,6 +7,10 @@ from typing import Any
 import pytest
 
 from mpp import AsyncMppClient, ListenEndedError, ListenUpdate, MppClient, field
+from mpp.internal.client_core import ClientCore
+from tests.it.conftest import settings_for
+from tests.support.clients import open_core
+from tests.support.server_process import ServerProcess
 
 pytestmark = pytest.mark.it
 SERVER_CONFIG = {"maxListensPerConnection": "2"}
@@ -83,17 +87,23 @@ async def test_dropping_the_collection_ends_the_listen(client: AsyncMppClient) -
     await subscription.close()
 
 
-async def test_listens_past_the_per_connection_limit_spread_over_connections(client: AsyncMppClient) -> None:
-    orders = await _orders(client, "listen_spread")
-    collectors = [Collected() for _ in range(5)]
-    subscriptions = [await orders.listen(collected) for collected in collectors]
-    assert client._listens.open_channels == 3
-    await orders.save({"_id": "x"})
-    for collected in collectors:
-        await collected.until(lambda collected=collected: any(update.results for update in collected.updates))
-    for subscription in subscriptions:
-        await subscription.close()
-    assert client._listens.open_channels == 0
+def _open_channels(core: ClientCore) -> int:
+    return core.listens.open_channels
+
+
+async def test_listens_past_the_per_connection_limit_spread_over_connections(server: ServerProcess) -> None:
+    core = await open_core(settings_for(server))
+    async with AsyncMppClient(core) as client:
+        orders = await _orders(client, "listen_spread")
+        collectors = [Collected() for _ in range(5)]
+        subscriptions = [await orders.listen(collected) for collected in collectors]
+        assert _open_channels(core) == 3
+        await orders.save({"_id": "x"})
+        for collected in collectors:
+            await collected.until(lambda collected=collected: any(update.results for update in collected.updates))
+        for subscription in subscriptions:
+            await subscription.close()
+        assert _open_channels(core) == 0
 
 
 def test_a_sync_handler_receives_updates_in_order_and_may_call_the_client(sync_client: MppClient) -> None:

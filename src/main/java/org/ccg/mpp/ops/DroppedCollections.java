@@ -14,6 +14,7 @@ import org.ccg.mpp.ops.admin.DeferredWrites;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.index.IdleIndexFolds;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.site.MountTable;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 
@@ -28,6 +29,7 @@ public final class DroppedCollections {
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
     private static final MiddlewareChains middlewareChains = IocContainer.get(MiddlewareChains.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
+    private static final ServiceHooks serviceHooks = IocContainer.get(ServiceHooks.class);
 
     private interface UsageRowDelete {
         void run() throws IOException, InterruptedException;
@@ -56,10 +58,12 @@ public final class DroppedCollections {
         locks.removeCollectionLock(projectName, Globals.ENTRYPOINTS_FOLDER);
         locks.removeCollectionLock(projectName, Globals.MIDDLEWARES_FOLDER);
         locks.removeCollectionLock(projectName, Globals.MOUNTS_FOLDER);
+        locks.removeCollectionLock(projectName, Globals.RESOURCES_FOLDER);
         entrypointRouter.forgetProject(projectName);
         middlewareChains.forgetProject(projectName);
         mountTable.forgetProject(projectName);
         cache.evictProject(projectName);
+        serviceHooks.retireProject(projectName);
         cache.forgetScanRefusals(projectName);
         pendingIndexWrites.clearProject(projectName);
         GroupCommit.forgetProject(projectName);

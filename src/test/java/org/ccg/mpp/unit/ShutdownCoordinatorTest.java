@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
 import org.ccg.mpp.ShutdownCoordinator;
+import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.EventProcessorHelper;
 import org.ccg.mpp.bckg_ops.ScheduleExecutor;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
@@ -46,6 +47,7 @@ import org.ccg.mpp.ops.ScriptRunRegistry;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.admin.CollectionIncarnation;
 import org.ccg.mpp.ops.req.SaveRequest;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterAll;
@@ -67,6 +69,7 @@ public class ShutdownCoordinatorTest {
     @AfterAll
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
+        IocContainer.get(ServiceInstances.class).resume();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -283,6 +286,33 @@ public class ShutdownCoordinatorTest {
         final var order = inOrder(triggers);
         order.verify(triggers).stopSweep();
         order.verify(triggers).drain(anyLong());
+    }
+
+    @Test
+    public void test_services_stop_after_triggers_and_schedules_drain_and_before_the_write_ahead_logs_settle()
+            throws Exception {
+        final var triggers = mock(TriggerExecutor.class);
+        when(triggers.drain(anyLong())).thenReturn(true);
+        final var schedules = mock(ScheduleExecutor.class);
+        final var services = mock(ServiceInstances.class);
+        final var background = mock(BackgroundTaskManager.class);
+        final var files = mock(FileSystem.class);
+        final var coordinator = coordinator();
+        TestUtils.setPrivateField(coordinator, "triggerExecutor", triggers);
+        TestUtils.setPrivateField(coordinator, "scheduleExecutor", schedules);
+        TestUtils.setPrivateField(coordinator, "serviceInstances", services);
+        TestUtils.setPrivateField(coordinator, "backgroundTaskManager", background);
+        TestUtils.setPrivateField(coordinator, "fileSystem", files);
+
+        coordinator.shutdown(null, null);
+
+        final var order = inOrder(services, triggers, schedules, background, files);
+        order.verify(services).stopIdleSweep();
+        order.verify(triggers).drain(anyLong());
+        order.verify(schedules).drain(anyLong());
+        order.verify(services).stopAll(anyLong());
+        order.verify(background).drain(anyLong());
+        order.verify(files).checkpointWriteAheadLogs(anyLong());
     }
 
     @Test

@@ -13,7 +13,7 @@ from mpp import (
     UnavailableError,
     UnknownOutcomeError,
 )
-from mpp._internal.response_decoder import (
+from mpp.internal.response_decoder import (
     boolean_of,
     check,
     document,
@@ -23,6 +23,7 @@ from mpp._internal.response_decoder import (
     strings,
     text_of,
 )
+from mpp.internal.values_codec import JsonObject
 
 
 @pytest.mark.parametrize(
@@ -61,13 +62,14 @@ def test_without_a_code_the_status_picks_the_class() -> None:
 def test_the_message_falls_back_to_the_catalogue_default() -> None:
     error = raise_for({"status": "ERROR", "errorCode": "400-3"})
     assert str(error) == "Duplicate _id in bulk save request (400-3)"
-    assert error.code is not None
-    assert error.code.name == "DUPLICATE_ID"
+    code = error.code
+    assert code is not None
+    assert code.name == "DUPLICATE_ID"
     assert raise_for({"status": "ERROR", "errorCode": "999-9"}).code is None
 
 
 def test_check_passes_successes_and_raises_failures() -> None:
-    frame = {"status": "OK"}
+    frame: JsonObject = {"status": "OK"}
     assert check(frame) is frame
     assert check({"type": "X"}) == {"type": "X"}
     assert check({"status": "NO_OPERATION"}) == {"status": "NO_OPERATION"}
@@ -76,7 +78,7 @@ def test_check_passes_successes_and_raises_failures() -> None:
 
 
 def test_reply_readers_are_lenient() -> None:
-    frame = {"rows": [{"a": "#geo(1,2)"}, 3], "one": {"b": 1}, "list": ["x", 1, None, True, {"k": 1}]}
+    frame: JsonObject = {"rows": [{"a": "#geo(1,2)"}, 3], "one": {"b": 1}, "list": ["x", 1, None, True, {"k": 1}]}
     assert documents(frame, "rows") == [{"a": documents({"r": [{"a": "#geo(1,2)"}]}, "r")[0]["a"]}]
     assert documents(frame, "missing") == []
     assert document(frame, "one") == {"b": 1}

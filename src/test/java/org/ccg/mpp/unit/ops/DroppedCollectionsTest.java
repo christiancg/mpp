@@ -3,15 +3,21 @@ package org.ccg.mpp.unit.ops;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.ResourceCache;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
+import org.ccg.mpp.data.ResourceDefinition;
+import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.ops.OperationProcessor;
@@ -20,6 +26,8 @@ import org.ccg.mpp.ops.TriggerDeadLetterCap;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.DropCollectionRequest;
 import org.ccg.mpp.ops.req.DropProjectRequest;
+import org.ccg.mpp.ops.resource.ServiceHooks;
+import org.ccg.mpp.ops.resource.ServiceLifecycle;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.ccg.mpp.utils.ReflectionUtils;
@@ -101,7 +109,7 @@ public class DroppedCollectionsTest {
     @Test
     public void dropProjectEvictsTheDefinitionFolderLocks() throws Exception {
         final var folders = List.of(Globals.PROCEDURES_FOLDER, Globals.ENTRYPOINTS_FOLDER, Globals.MIDDLEWARES_FOLDER,
-                Globals.MOUNTS_FOLDER);
+                Globals.MOUNTS_FOLDER, Globals.RESOURCES_FOLDER);
         for (final var folder : folders) {
             locks.lock(TestGlobals.PROJECT, folder);
             locks.release(TestGlobals.PROJECT, folder);
@@ -121,6 +129,42 @@ public class DroppedCollectionsTest {
         }
         assertNotSame(remembered, Cache.canonicalNames(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER),
                 "evicting the lock looks the identifier up again, so the drop forgets it afterwards");
+    }
+
+    @Test
+    public void dropProjectStopsItsServicesAndForgetsItsResources() throws Exception {
+        final var stopped = new ArrayList<String>();
+        final var hooks = IocContainer.get(ServiceHooks.class);
+        hooks.install(new ServiceLifecycle() {
+            @Override
+            public void retire(String projectName, String name) {
+                stopped.add(projectName + "|" + name);
+            }
+
+            @Override
+            public void retireProject(String projectName) {
+                stopped.add(projectName);
+            }
+
+            @Override
+            public JsonObject instanceOf(String projectName, String name) {
+                return new JsonObject();
+            }
+        });
+        final var body = new JsonObject();
+        body.add("value", new JsonString("v"));
+        final var resources = IocContainer.get(ResourceCache.class);
+        resources.put(TestGlobals.PROJECT,
+                new ResourceDefinition("flags", ResourceDefinition.CONFIG, true, null, body, 1L, 1L, 1L, null));
+        try {
+            assertEquals(OperationStatus.OK,
+                    processor.processMessage(new DropProjectRequest(TestGlobals.PROJECT)).getStatus());
+
+            assertEquals(List.of(TestGlobals.PROJECT), stopped);
+            assertNull(resources.get(TestGlobals.PROJECT, "flags"));
+        } finally {
+            hooks.reset();
+        }
     }
 
     @Test

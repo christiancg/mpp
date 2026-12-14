@@ -16,8 +16,8 @@ from mpp import (
     MappingError,
     NotFoundError,
 )
-from mpp._internal.file_transfer import chunks, staging_path
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.file_transfer import chunks, staging_path
+from mpp.internal.values_codec import JsonObject
 from tests.support.fake_files import FakeFiles
 from tests.support.protocol_fixtures import responses
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
@@ -28,7 +28,7 @@ STAGING = re.compile(r"^/data/\.big\.bin\.upload-[A-Za-z0-9]{8}$")
 
 @pytest.fixture
 def small_chunks(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("mpp._async.files.CHUNK_BYTES", 4)
+    monkeypatch.setattr("mpp.aio.files.CHUNK_BYTES", 4)
 
 
 def _files(channel: RecordingChannel) -> AsyncProjectFiles:
@@ -44,8 +44,8 @@ def _faked() -> tuple[RecordingChannel, FakeFiles, AsyncProjectFiles]:
 
 def _replying(*frames: str) -> RecordingChannel:
     channel = RecordingChannel()
-    by_type = {FRAMES[name]["type"]: FRAMES[name] for name in frames}
-    channel.replies = lambda request: by_type.get(request["type"], ok(request))
+    by_type = {str(FRAMES[name]["type"]): FRAMES[name] for name in frames}
+    channel.replies = lambda request: by_type.get(str(request["type"]), ok(request))
     return channel
 
 
@@ -183,10 +183,10 @@ async def test_a_failed_upload_deletes_its_sibling() -> None:
 async def test_a_failing_cleanup_keeps_the_original_error() -> None:
     channel, _, files = _faked()
 
-    def refuse(request: JsonObject) -> JsonObject | None:
+    def refuse(request: JsonObject) -> JsonObject:
         if request["type"] == "DELETE_FILE":
             return error(request, "ERROR", "500-43")
-        return error(request, "ERROR", "413-2") if request["mode"] == "CREATE" else None
+        return error(request, "ERROR", "413-2") if request["mode"] == "CREATE" else ok(request)
 
     channel.replies = refuse
     with pytest.raises(Exception, match="413-2"):

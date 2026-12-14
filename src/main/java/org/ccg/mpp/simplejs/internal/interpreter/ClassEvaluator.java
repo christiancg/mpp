@@ -112,6 +112,7 @@ public final class ClassEvaluator {
         if (nullHeritage) {
             cls.markNullHeritage();
             cls.setProto(interp.getIntrinsics().proto(Proto.FUNCTION));
+            cls.getPrototype().setProto(null);
         } else if (superConstructor != null) {
             final var parentPrototype = interp.getMember(superConstructor, "prototype");
             if (!isObjectLike(parentPrototype) && !(parentPrototype instanceof JsNull)) {

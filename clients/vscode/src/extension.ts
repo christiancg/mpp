@@ -9,6 +9,7 @@ import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
+import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js";
 import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
 import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
@@ -53,6 +54,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
         vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
+        feedback.onDidChangeServer(() => {
+            tree.refresh();
+        }),
         vscode.window.onDidChangeActiveTextEditor((editor) => {
             feedback.idle(editor === undefined ? undefined : mirrors.mirrorOf(editor.document.uri));
         }),
@@ -92,6 +96,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.deleteOnServer": async (node: Extract<TreeNode, { type: "item" }>) => {
             await mirrorCommands.deleteOnServer(node);
             tree.refresh();
+        },
+        "mpp.setSecretValue": async (node: SecretTarget | undefined) => {
+            if (await setSecretValue(connections, output, node)) {
+                tree.refresh();
+            }
         },
         "mpp.newProcedure": () => mirrorCommands.newItem("procedure"),
         "mpp.newEntrypoint": () => mirrorCommands.newItem("entrypoint"),

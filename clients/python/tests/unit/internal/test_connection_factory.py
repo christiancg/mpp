@@ -7,7 +7,7 @@ import ssl
 import pytest
 
 from mpp import AuthenticationError, ConnectionLostError, Credentials, InsecureTlsWarning, ServerAddress, TlsSettings
-from mpp._internal.connection_factory import (
+from mpp.internal.connection_factory import (
     ConnectionFactory,
     ResetTolerantSocket,
     Streams,
@@ -15,8 +15,8 @@ from mpp._internal.connection_factory import (
     open_streams,
     ssl_context,
 )
-from mpp._internal.request_encoder import RequestEncoder
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.request_encoder import RequestEncoder
+from mpp.internal.values_codec import JsonObject
 from mpp.settings import ClientSettings
 from tests.support.fake_server import FakeServer, Session
 from tests.support.recording_channel import error

@@ -39,7 +39,7 @@ Code `400-11` (`SCRIPT_LIMIT_EXCEEDED`). Script exceeded a sandbox limit.
 Code `400-12` (`SCRIPT_MEMORY_EXCEEDED`). Script exceeded its memory budget.
 
 ## InvalidProcedure
-Code `400-13` (`INVALID_PROCEDURE`). The procedure source could not be parsed.
+Code `400-13` (`INVALID_PROCEDURE`). The script source could not be parsed.
 
 ## InvalidTrigger
 Code `400-14` (`INVALID_TRIGGER`). The trigger definition is not valid.
@@ -54,7 +54,7 @@ Code `400-16` (`INVALID_SCHEDULE`). The schedule definition is not valid.
 Code `400-17` (`TOO_MANY_SCHEDULES`). The project already has the maximum number of schedules.
 
 ## ProcedureImportNotFound
-Code `400-18` (`PROCEDURE_IMPORT_NOT_FOUND`). The procedure imports a procedure that does not exist.
+Code `400-18` (`PROCEDURE_IMPORT_NOT_FOUND`). The source imports a procedure or shared module that does not exist.
 
 ## ScriptNotAllowedInListen
 Code `400-19` (`SCRIPT_NOT_ALLOWED_IN_LISTEN`). A SCRIPT operator is not allowed in a LISTEN pipeline.
@@ -173,6 +173,12 @@ Code `400-56` (`INVALID_SHARED_MODULE`). The shared module definition is not val
 ## TooManySharedModules
 Code `400-57` (`TOO_MANY_SHARED_MODULES`). The server has the maximum number of shared modules.
 
+## InvalidResource
+Code `400-58` (`INVALID_RESOURCE`). The resource definition is not valid.
+
+## TooManyResources
+Code `400-59` (`TOO_MANY_RESOURCES`). The project has the maximum number of resources.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 
@@ -195,13 +201,13 @@ Code `403-2` (`SCRIPTS_DISABLED`). Script execution is disabled on this server.
 Code `403-3` (`FAULT_INJECTION_DISABLED`). Fault injection is disabled on this server.
 
 ## ProcedureBoundByOtherDefiner
-Code `403-4` (`PROCEDURE_BOUND_BY_OTHER_DEFINER`). Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user.
+Code `403-4` (`PROCEDURE_BOUND_BY_OTHER_DEFINER`). Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user.
 
 ## DefinitionOwnedByOtherDefiner
-Code `403-5` (`DEFINITION_OWNED_BY_OTHER_DEFINER`). The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it.
+Code `403-5` (`DEFINITION_OWNED_BY_OTHER_DEFINER`). The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it.
 
 ## SourceRequiresManage
-Code `403-6` (`SOURCE_REQUIRES_MANAGE`). Procedure source requires script MANAGE.
+Code `403-6` (`SOURCE_REQUIRES_MANAGE`). Sources, schedule args and resource values require script MANAGE.
 
 ## DebuggingDisabled
 Code `403-7` (`DEBUGGING_DISABLED`). Script debugging is disabled on this server.
@@ -248,6 +254,9 @@ Code `404-14` (`FILE_NOT_FOUND`). No such file or folder.
 ## DebugSessionNotFound
 Code `404-15` (`DEBUG_SESSION_NOT_FOUND`). No debug session with this id on this connection.
 
+## ResourceNotFound
+Code `404-16` (`RESOURCE_NOT_FOUND`). Resource not found.
+
 ## ScriptTimeout
 Code `408-1` (`SCRIPT_TIMEOUT`). Script exceeded its time budget.
 
@@ -288,7 +297,7 @@ Code `409-6` (`OPERATION_NOT_ALLOWED_IN_TRANSACTION`). Operation not allowed whi
 Code `409-7` (`TRANSACTION_ABORTED`). Transaction aborted: a participant could not prepare.
 
 ## ProcedureVersionConflict
-Code `409-8` (`PROCEDURE_VERSION_CONFLICT`). The procedure or trigger was modified by someone else.
+Code `409-8` (`PROCEDURE_VERSION_CONFLICT`). The definition was modified by someone else.
 
 ## TransactionNotUsable
 Code `409-9` (`TRANSACTION_NOT_USABLE`). The transaction was aborted and must be rolled back before continuing.
@@ -503,6 +512,12 @@ Code `500-46` (`ERROR_SAVING_SHARED_MODULE`). Error while saving the shared modu
 ## ErrorDeletingSharedModule
 Code `500-47` (`ERROR_DELETING_SHARED_MODULE`). Error while deleting the shared module.
 
+## ErrorSavingResource
+Code `500-48` (`ERROR_SAVING_RESOURCE`). Error while saving the resource.
+
+## ErrorDeletingResource
+Code `500-49` (`ERROR_DELETING_RESOURCE`). Error while deleting the resource.
+
 ## MaxConnectionsReached
 Code `503-1` (`MAX_CONNECTIONS_REACHED`). Max number of connections reached.
 
@@ -568,6 +583,9 @@ Code `503-22` (`SNAPSHOT_LIMIT_REACHED`). The server holds the maximum number of
 
 ## DebugSessionLimit
 Code `503-23` (`DEBUG_SESSION_LIMIT`). The server holds the maximum number of debug sessions; retry shortly. Safe to retry.
+
+## TooManyServices
+Code `503-24` (`TOO_MANY_SERVICES`). The node runs the maximum number of services; retry shortly.
 
 ## Of(string)
 Looks a code up in the catalogue.

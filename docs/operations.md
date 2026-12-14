@@ -31,7 +31,8 @@ guide describes what the server does today, not a promise that it is ready for d
 | Admin password | `defaultAdminPassword` for the first start, then a second admin with [`CREATE_USER`](protocol.md#create_user-admin-only) | The server won't start without one, and a lost admin password can't be reset ([Bootstrap](#bootstrap), [Recovery](#a-lost-admin-password)) |
 | Data folder | `filePath` on a local disk that honours `fsync`, with `syncWrites=true` | Otherwise a power loss can lose acknowledged writes ([Durability](#durability)) |
 | Files folder | `filesPath` on its own volume (`/app/files` in Docker), on a disk that honours `fsync` | Uploaded files never share space or I/O with the documents, and a full files volume doesn't stop document writes ([files.md](files.md)) |
-| File modes | `chmod 700` on `filePath`, `filesPath` and `logPath`, `chmod 600` on `mpp.cfg` and the keystore | They hold password hashes, data and secrets ([File permissions](#file-permissions)) |
+| File modes | `chmod 700` on `filePath`, `filesPath` and `logPath`, `chmod 600` on `mpp.cfg`, the keystore and the resource key | They hold password hashes, data and secrets ([File permissions](#file-permissions)) |
+| Resource key | `resourceKeyPath` on a volume that outlives the container (mount `/app/certs` in Docker), backed up with the data, and the same file copied to every node of a cluster before it starts | Every [secret](simplejs.md#configs-and-secrets) is sealed with it: without the file no secret can be read, so a server whose projects hold a secret, and every cluster node, refuses to start without it ([Backups](#backups)) |
 | Network | `bindAddress` set to the interface clients use | Blank binds every interface |
 | HTTP entrypoints | `httpPort=0` if you don't use [entrypoints](protocol.md#http-entrypoints), otherwise `httpBindAddress` and a firewall rule for `8990` | The listener is on by default on every interface, HTTPS-only with the client port's keystore when `tlsEnabled=true` |
 | TLS | `tlsEnabled=true`, a CA-issued keystore and your own `tlsKeystorePassword` | Without it passwords and documents travel in plaintext ([TLS](#tls--secure-connections)) |
@@ -41,7 +42,7 @@ guide describes what the server does today, not a promise that it is ready for d
 | Shutdown | `shutdownTimeoutMs` below the supervisor's kill grace period | Docker kills after 10 s, the default budget is 15 s ([Shutdown and restart](#shutdown-and-restart)) |
 | Memory | A container memory limit or `-Xmx`, and `maxMemory=auto` unless you measured | [Sizing](#sizing) |
 | Monitoring | `metricsPort`, a `metricsToken` if it leaves loopback, and the alerts below | [Monitoring](#monitoring) |
-| Backups | A scheduled `--dump`, a script that recreates users, grants and shared modules, and a restore drill | A dump carries no users and no shared modules ([Backups](#backups)) |
+| Backups | A scheduled `--dump`, a script that recreates users, grants, shared modules and secrets, and a restore drill | A dump carries no users, no shared modules and no secret values ([Backups](#backups)) |
 | Logs | `logPath` with room for `(maxLogFiles + 1) x 2 x maxLogFileSize` | [Logs](#logs) |
 | Health check | The image's `HEALTHCHECK`, or `--health` from your supervisor | [Health checks](#health-checks) |
 
@@ -75,6 +76,12 @@ The image runs as the unprivileged `mpp` user, so a host folder mounted over `/a
 must be writable by its uid, and so must one over `/app/files`, the projects' files (`docker run --rm --entrypoint id mpp` prints it). It also has a `HEALTHCHECK`, see
 [Health checks](#health-checks).
 
+`/app/certs` is not a volume, but it holds the resource key the server generates on its first start
+(`certs/resources.key`), and the projects' [secrets](simplejs.md#configs-and-secrets) can't be read without it. Once a
+project holds a secret, mount it (`-v ./certs:/app/certs`): a container created again from the image without it
+refuses to start with `The server will not start: the resource key ... does not exist (resourceKeyPath)` until the file
+is back.
+
 ### On Windows
 
 The jar runs unchanged on Windows with a JDK 27 for its architecture (Temurin for x64, Zulu or Liberica for ARM64). Start
@@ -83,8 +90,8 @@ Windows, Linux and macOS as they are. What differs:
 
 - Java can't sync a folder to disk on Windows, so the server logs a `DURABILITY WARNING` and runs with
   `syncWrites=false` ([Durability](#durability)). Set `syncWrites=false` yourself to silence it.
-- The owner-only file modes are POSIX only. On NTFS put `filePath`, `logPath` and the keystore under a folder only the
-  server's account can read.
+- The owner-only file modes are POSIX only. On NTFS put `filePath`, `logPath`, the keystore and the resource key under
+  a folder only the server's account can read.
 - Windows Defender Firewall blocks `java.exe` until you allow it:
   `New-NetFirewallRule -DisplayName mpp -Direction Inbound -Protocol TCP -LocalPort 8989 -Action Allow`.
 - Ctrl+C in the server's console runs the normal shutdown. `Stop-Process` or Task Manager is a hard kill, and the next
@@ -332,7 +339,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | Key | Default | What it does |
 |---|---|---|
 | `scriptRunHistoryEnabled` | `true` | Record finished runs in each project's `script_runs` collection, best effort |
-| `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE` | Kinds recorded. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_HOOK` (failures only) can be added |
+| `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_HOOK` (failures only) can be added |
 | `scriptRunHistoryIncludeLogs` | `false` | Keep the run's console output on its row |
 | `scriptRunHistoryMaxErrorChars` | `2000` | Characters of an error message kept |
 | `scriptRunHistoryMaxQueued` | `10000` | Rows waiting to be written. More are dropped and counted |
@@ -411,6 +418,33 @@ What project files are and how they behave is in [files.md](files.md).
 | `filesMaxBytesPerProject` | `0` | Most bytes of files one project holds, then `413-3`. `0` means no cap |
 | `filesMaxEntriesPerProject` | `100000` | Most files and folders one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
 
+### Project resources
+
+Configs, secrets and services a project's scripts reach through the `resources` module, managed with
+[`SAVE_RESOURCE`](protocol.md#save_resource), [`DELETE_RESOURCE`](protocol.md#delete_resource) and
+[`LIST_RESOURCES`](protocol.md#list_resources). How services start, run and stop is in
+[simplejs.md](simplejs.md#a-services-lifecycle). An option a service sets in its definition wins over the matching
+default below, within the `serviceMax*` ceilings.
+
+| Key | Default | What it does |
+|---|---|---|
+| `resourceKeyPath` | `certs/resources.key` | The key every secret is sealed with: 32 random bytes in Base64 on one line, relative to the working directory. A standalone server creates it owner-only when it is missing and no project holds a secret yet, forced to the device with its folder before it is used (a failed force removes it and stops the start, and the next start creates it again), and never rewrites it. Back it up with the data ([Backups](#backups)): a new key can't read what the old one sealed, so once some project holds a secret a missing file stops the start instead. A cluster node never creates one: without the file it refuses to start, and every node must hold the same file. A file that can't be read stops the start when some project holds a secret, and is a warning otherwise |
+| `maxResourcesPerProject` | `256` | Resources per project, then `400-59` |
+| `resourceMaxValueBytes` | `64Kb` | Largest config or secret value, serialized as JSON, then `400-58` |
+| `servicesEnabled` | `true` | Whether this node starts service instances. With `false`, a script's `resources.get` of a service throws, while services can still be saved |
+| `maxServicesPerNode` | `64` | Service instances running on one node at once; a call that would start one more rejects, and a run that lets it escape answers `503-24` (never retried, since the run may have written first) |
+| `serviceIdleTimeoutMs` | `300000` | A service instance with no call for this long is stopped, unless the service sets `idleTimeoutMs` |
+| `serviceStartTimeoutMs` | `10000` | Budget of a service's `start()` |
+| `serviceStopTimeoutMs` | `2000` | When an instance is retired, how long the calls it is running get to finish, and then how long its `stop()` may take, before what is left is rejected and its sockets are closed |
+| `serviceCallTimeoutMs` | `5000` | Longest wait for one call into a service, unless the service sets `callTimeoutMs`. A caller with less time left waits only that long |
+| `serviceMaxCallTimeoutMs` | `60000` | Largest `callTimeoutMs` a service may set, then `400-58` |
+| `serviceMaxPendingCalls` | `256` | Calls one instance may have waiting or running at once, and the largest `maxPendingCalls` a service may set (then `400-58`) |
+| `serviceTurnInstructionBudget` | `10000000` | Instructions one service turn (a call, a timer or a finished read, with its promise callbacks) may run before the instance fails |
+| `serviceTurnTimeoutMs` | `5000` | Time one service turn may spend running JavaScript before the instance fails. Waiting on I/O between turns doesn't count |
+| `serviceTurnMemoryBytes` | `64Mb` | Memory one service turn may allocate, less what the instance's event loop still holds, before the instance fails |
+| `serviceNetMaxSockets` | `32` | Sockets one service instance may hold open. A service has no `scriptNetMaxBytes` budget |
+| `serviceRestartBackoffMs` | `1000` | How long a failed instance keeps answering its failure before the next call starts a new one |
+
 ### Cluster
 
 How a cluster behaves is in [clustering.md](clustering.md).
@@ -460,6 +494,10 @@ The heap holds four things:
 - script sockets, up to `maxConcurrentScripts x scriptNetMaxSockets` (64 x 8) open connections, each holding a virtual
   thread and one read's worth of bytes while a read is pending; a busy `net` user needs a file-descriptor limit to
   match;
+- [services](simplejs.md#services), up to `maxServicesPerNode x serviceTurnMemoryBytes` (64 x 64 MB) while every
+  instance runs a greedy turn, plus whatever each one keeps between turns, which only `scriptHeapCeilingPercent` bounds,
+  and up to `maxServicesPerNode x serviceNetMaxSockets` (64 x 32) more open connections. Services don't take script
+  slots, so this comes on top of the scripts' share;
 - everything else: the collector's headroom, requests and responses in flight, open transactions and running
   aggregates (the last two capped at a quarter of the heap each).
 
@@ -552,7 +590,7 @@ clean startup log:
 | `SECURITY WARNING: tlsEnabled=false, so client connections are plaintext` | `tlsEnabled=true` and a CA-issued keystore ([TLS](#tls--secure-connections)) |
 | `SECURITY WARNING: tlsKeystorePassword is still the shipped value` | Your own `tlsKeystorePassword` |
 | `SECURITY WARNING: these limits are set to 0, which turns them off` | A positive value for each key it names, unless something in front of the server enforces it |
-| `SECURITY WARNING: the data folder (filePath) at ... is accessible by group or other users` (also the log folder, the keystore and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
+| `SECURITY WARNING: the data folder (filePath) at ... is accessible by group or other users` (also the log folder, the keystore, the resource key and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
 | `SECURITY WARNING: the metrics endpoint on port ... without a metricsToken` | `metricsToken`, or `metricsBindAddress=127.0.0.1` |
 | `SECURITY WARNING: clusterTlsEnabled=false` | `clusterTlsEnabled=true` with one keystore shared by every node |
 | `SECURITY WARNING: scriptFetchAllowlist names ... exactly` | Removing that internal host from `scriptFetchAllowlist`, unless scripts must reach it |
@@ -575,6 +613,11 @@ Beyond that:
 - Give an AI assistant connected through [`--mcp`](mcp.md#choose-the-user-it-acts-as) its own user with the narrowest
   grants that work, and pass its password through `MPP_PASSWORD`. The triggers, schedules, entrypoints and mounts it
   installs run as that user afterwards.
+- Grant script `RUN` only to people you would hand the project's [secrets](simplejs.md#configs-and-secrets): any script
+  of the project can read every secret. Masking keeps them out of logs, errors and run history by accident, not from a
+  script written to return them. Save services as a user with only the grants they need, since they run as that user.
+- Anyone holding both the resource key and a copy of the data folder can unseal every secret, so don't keep the key's
+  backup next to the data's.
 - Remove the admin password from `mpp.cfg` once the first admin exists.
 
 ### TLS / secure connections
@@ -594,10 +637,11 @@ Without TLS, passwords and documents cross the network in plaintext, so keep suc
 
 ### File permissions
 
-On POSIX filesystems every folder the server creates (data, logs, the keystore's folder) is `0700` and a generated
-keystore is `0600`. The server never changes the mode of something that already exists. Instead it warns about the data
-folder, the log folder, the keystore and `mpp.cfg` (which holds the admin, keystore and cluster secrets) when group
-or other users can read them, and prints the `chmod` that fixes it. A Docker volume is often created `0755`, so expect
+On POSIX filesystems every folder the server creates (data, logs, the keystore's and the resource key's folders) is
+`0700`, and a generated keystore or resource key is `0600`. The server never changes the mode of something that already
+exists. Instead it warns about the data folder, the log folder, the keystore, the resource key and `mpp.cfg` (which
+holds the admin, keystore and cluster secrets) when group or other users can read them, and prints the `chmod` that
+fixes it. A Docker volume is often created `0755`, so expect
 that warning until you tighten it.
 
 Log cleanup only deletes old `yyyy-MM-dd.log` files, never anything else in `logPath`, and dropping a project or
@@ -702,6 +746,9 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `Insecure configuration, the application will not start:` | A weak or missing `defaultAdminPassword` ([Bootstrap](#bootstrap)), or script fetch outside the jar. The line says which |
 | `The server will not start: .../format.json says this folder holds storage format` | The data folder belongs to another release. The line says which one to run ([compatibility.md](compatibility.md#the-format-stamp)) |
 | `The server will not start: could not bind the HTTP entrypoint listener to port` | `httpPort` is taken, or can't be bound on `httpBindAddress`. Pick a free port, or `httpPort=0` to turn the listener off |
+| `The server will not start: the resource key ... does not exist. Every node of a cluster` | A cluster node never generates the key. Copy `resourceKeyPath` from a running node and start again ([clustering.md](clustering.md#project-resources)) |
+| `The server will not start: the resource key ... does not exist (resourceKeyPath), and the projects hold secrets` | The key file is gone (a container recreated without `/app/certs`, a lost volume) and a new key couldn't read the stored secrets, so the server doesn't make one. Restore the file from the backup and start again. To give those secrets up, write a new key there yourself (32 random bytes in Base64 on one line), start, and save or delete each secret again |
+| `The server will not start: the resource key ... cannot be read` | The file is unreadable or doesn't hold 32 bytes in Base64, and some project holds a secret. Restore the file from the backup |
 | `The server will not start:` followed by anything else | The server can't prepare `filePath` or `logPath`, for example a missing permission. The line names the path |
 | `I/O error while starting server on port` | The client port is taken, or can't be bound on `bindAddress` |
 | `Failed to start the cluster server` | The cluster port couldn't open. The exception that follows says why |
@@ -720,6 +767,9 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `The primary-key index of ... needs at least` | That collection's keys don't fit in `maxMemory`, so keyed access reads from disk. Raise `maxMemory` |
 | `These names share one on-disk path and collide on a case-insensitive filesystem` | Two names differ only in case on a filesystem that ignores case. Move the data to a case-sensitive one |
 | `Project '...' is stored in the folder this node keeps its cluster state in` | Copy that project's data elsewhere before enabling clustering |
+| `the resource key ... cannot be read (...). No project holds a secret yet` | The server started, but saving a secret answers `500-48` until `resourceKeyPath` holds 32 bytes in Base64. Restore or delete the file and restart |
+| `Created the resource key ...` | Nothing: no project held a secret, so nothing was sealed with an earlier key. Back the file up with the data |
+| `RESOURCE KEY WARNING: ... secret(s) were sealed with another resource key than the loaded` | `resourceKeyPath` holds a different key from the one those secrets were sealed with (the line names each, with its key id), so a script reading one fails. Restore the key file they were sealed with and restart, or save each of them again |
 
 ### Errors while running
 
@@ -732,6 +782,10 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `Trigger queue full; dropped` / `Schedule queue full; dropped` | A run was dropped, see the alerts above |
 | `The shutdown budget ran out with ... write-ahead log(s) not checkpointed` | Nothing is lost, the next start replays them. Raise `shutdownTimeoutMs` if it happens every time |
 | `... request(s) still running at the end of the shutdown budget` / `Shutdown step '...' failed` | Check the next start for the index warnings above |
+| `The secret '...' of project '...' cannot be unsealed` | A script read a secret sealed under another key (the line names both) or whose file was changed. Restore the key file it was sealed with, or save the secret again |
+| `Rejected cluster connection: the peer seals secrets with resource key` | Two nodes hold different resource keys and won't connect. Copy one key file to every node and restart the others ([clustering.md](clustering.md#project-resources)) |
+| `SERVICE name=... project=... runId=... outcome=` | A service instance failed. The line has its error, and the project's `script_runs` has a `SERVICE` row with it. The next call starts a new instance, so act when it repeats |
+| `Service '...' did not stop within the shutdown budget and was cancelled` | A service's `stop()` or its last calls outlived `shutdownTimeoutMs`, so its loop was cancelled before the background queue drained: whatever `stop()` had not written yet is not written. Raise `shutdownTimeoutMs` if it repeats. Its sockets close with the process |
 
 After a crash, `Repaired the field indexes of project|coll for N document(s) in X ms` is the healthy line: the start
 finished the index work the crash interrupted.
@@ -744,6 +798,10 @@ while writes go on, and writes plain requests that `--restore` replays. The READ
 A dump holds projects only. Users and [shared modules](simplejs.md#shared-modules) belong to the server, so keep the
 script that recreates them next to the dumps, and run it before `--restore`: a restored procedure that imports a
 shared module the server doesn't have is refused with `400-18`.
+
+The resource key (`resourceKeyPath`) is not in a dump or in the data folder either. A dump doesn't need it, since it
+carries no secret values, but a copy of the data folder does: back the key up once, when the server creates it, and
+keep it apart from the data's backups.
 
 ### A scheduled dump
 
@@ -774,6 +832,13 @@ schedules and entrypoints belong to the user who ran the restore, and run with t
 
 Script run history, pending trigger runs and in-doubt transactions aren't dumped either.
 
+[Configs and services](simplejs.md#project-resources) are dumped with their project, after its procedures and
+triggers and before its schedules (a service may import a procedure, and an import is checked when it is saved), but no
+secret value ever leaves the server: a secret can't be read over the wire. The dump prints the name of each secret on
+standard error; set each one again with [`SAVE_RESOURCE`](protocol.md#save_resource) after the restore, from wherever
+you keep the originals. Until then a script reading one throws `resources: no resource`. A restored service belongs to
+the user who ran the restore, like the other definitions.
+
 Project files are dumped with their project (not with `--collections`, and not with `--no-files`), read one file at
 a time after the documents, so unlike the documents they are not one point in time across the project. To back them up
 as one cut instead, copy the files folder (`filesPath`, `/app/files` in Docker) while the server is stopped, or snapshot
@@ -800,7 +865,7 @@ delete `/tmp/drill`. A restore merges into what the server already has. To repla
 
 A copy of `filePath` is only a valid backup when the server is stopped, and only as a whole: the `.wal` files,
 `format.json` and everything under `admin/` belong to it. Copying a running server's folder isn't supported. Restore
-such a copy only into the same release.
+such a copy only into the same release, with the resource key it was running with, or its secrets can't be read.
 
 ## Shutdown and restart
 
@@ -808,7 +873,8 @@ such a copy only into the same release.
 `Shutting down; up to 15000ms to finish outstanding work` and, at the end, `Shutdown complete`.
 
 In that time the server stops accepting connections, rolls back open transactions, lets the HTTP entrypoint requests in
-flight finish (closing idle HTTP connections), finishes the queued trigger and index work, releases snapshots and
+flight finish (closing idle HTTP connections), finishes the queued trigger work and the schedules, stops the
+[services](simplejs.md#a-services-lifecycle) (each runs its `stop()`), finishes the index work, releases snapshots and
 checkpoints the write-ahead logs. Whatever is still pending when `shutdownTimeoutMs` runs out is dropped with a warning.
 If that was index work, run `REINDEX` on the collections it names. Keep `shutdownTimeoutMs` below your supervisor's kill
 grace period (Docker's is 10 s, so lower the budget or raise `--stop-timeout`).
@@ -839,8 +905,8 @@ write cache don't.
 
 The rules are in [compatibility.md](compatibility.md): compare the new release's `storageFormatVersion` with what
 [`SERVER_INFO`](protocol.md#server_info) reports. If it's the same, stop the server, replace the jar or image and start
-it on the same folder. If it's different, [dump](#backups), start the new release on an empty folder, recreate the
-users and restore.
+it on the same folder. If it's different, [dump](#backups), start the new release on an empty folder, recreate the users and restore, then set the
+secrets again.
 
 ## Recovery runbook
 
@@ -935,7 +1001,8 @@ admin. Without one, dump the data as any user who can read it, start a new serve
 
 A cluster node runs like a single server, plus what [clustering.md](clustering.md#operations-runbook) describes:
 
-- every node runs the same release, with the same `clusterSecret` and one shared keystore for cluster TLS;
+- every node runs the same release, with the same `clusterSecret`, one shared keystore for cluster TLS and the same
+  resource key file (`resourceKeyPath`), copied before the node's first start;
 - `clusterExpectedSize` is the steady node count;
 - `--dump` against a node reads what that node has applied;
 - move a node's traffic away before removing it, since its peers wait `deadTimeoutMs` before taking over its

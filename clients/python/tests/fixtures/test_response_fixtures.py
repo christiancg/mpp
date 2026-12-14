@@ -14,11 +14,11 @@ from mpp import (
     UnknownOutcomeError,
     Vector,
 )
-from mpp._internal.debug_descriptors import debug_event
-from mpp._internal.frame_router import Route, is_debug_session_end, is_listen_end, route
-from mpp._internal.response_decoder import check, document, raise_for
-from mpp._internal.values_codec import JsonObject
 from mpp.error_codes import RETRYABLE_CODES
+from mpp.internal.debug_descriptors import debug_event
+from mpp.internal.frame_router import Route, is_debug_session_end, is_listen_end, route
+from mpp.internal.response_decoder import check, document, raise_for
+from mpp.internal.values_codec import JsonObject
 from tests.support.protocol_fixtures import FixtureCase, responses
 
 ERROR_PREFIX = "error:"

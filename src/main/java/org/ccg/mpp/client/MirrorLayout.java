@@ -15,23 +15,27 @@ public final class MirrorLayout {
     public static final String COLLECTIONS_FOLDER = "collections";
     public static final String DATA_FOLDER = "data";
     public static final String SCHEMA_NAME = "schema";
+    public static final String RESOURCES_FOLDER = "resources";
     private static final String SEPARATOR = "/";
     private static final String JSON = ".json";
+    private static final String JS = ".js";
     private static final Pattern NAME = Pattern.compile("^[A-Za-z0-9_-]{1,64}$");
     private static final Pattern FORBIDDEN_FILE_CHARACTERS = Pattern.compile("[\\\\:*?\"<>|%#]|[^ -~]");
 
     private record Placement(MirrorItem.Kind kind, String extension) {
     }
 
-    private static final Map<String, Placement> NAMED_FOLDERS = Map.of("procedures",
-            new Placement(MirrorItem.Kind.PROCEDURE, ".js"), "shared",
-            new Placement(MirrorItem.Kind.SHARED_MODULE, ".js"), "entrypoints",
-            new Placement(MirrorItem.Kind.ENTRYPOINT, JSON), "middlewares",
-            new Placement(MirrorItem.Kind.MIDDLEWARE, JSON), "mounts", new Placement(MirrorItem.Kind.MOUNT, JSON),
-            "schedules", new Placement(MirrorItem.Kind.SCHEDULE, JSON));
+    private static final Map<String, List<Placement>> NAMED_FOLDERS = Map.of("procedures",
+            List.of(new Placement(MirrorItem.Kind.PROCEDURE, JS)), "shared",
+            List.of(new Placement(MirrorItem.Kind.SHARED_MODULE, JS)), "entrypoints",
+            List.of(new Placement(MirrorItem.Kind.ENTRYPOINT, JSON)), "middlewares",
+            List.of(new Placement(MirrorItem.Kind.MIDDLEWARE, JSON)), "mounts",
+            List.of(new Placement(MirrorItem.Kind.MOUNT, JSON)), "schedules",
+            List.of(new Placement(MirrorItem.Kind.SCHEDULE, JSON)), RESOURCES_FOLDER,
+            List.of(new Placement(MirrorItem.Kind.RESOURCE, JSON), new Placement(MirrorItem.Kind.SERVICE_SOURCE, JS)));
 
     public static final List<String> MIRRORED_FOLDERS = List.of("procedures", "shared", "entrypoints", "middlewares",
-            "mounts", "schedules", COLLECTIONS_FOLDER, FILES_FOLDER, DATA_FOLDER);
+            "mounts", "schedules", RESOURCES_FOLDER, COLLECTIONS_FOLDER, FILES_FOLDER, DATA_FOLDER);
 
     private MirrorLayout() {
     }
@@ -56,12 +60,21 @@ public final class MirrorLayout {
     }
 
     private static MirrorItem namedItem(String folder, List<String> rest, String normalized) {
-        final var placement = NAMED_FOLDERS.get(folder);
-        if (placement == null || rest.size() != 1) {
+        final var placements = NAMED_FOLDERS.get(folder);
+        if (placements == null || rest.size() != 1) {
             return null;
         }
-        final var name = withExtension(rest.getFirst(), placement.extension());
-        return name == null ? null : new MirrorItem(placement.kind(), name, null, normalized);
+        for (final var placement : placements) {
+            final var name = withExtension(rest.getFirst(), placement.extension());
+            if (name != null) {
+                return new MirrorItem(placement.kind(), name, null, normalized);
+            }
+        }
+        return null;
+    }
+
+    public static String resourcePathOf(MirrorItem.Kind kind, String name) {
+        return RESOURCES_FOLDER + SEPARATOR + name + (kind == MirrorItem.Kind.SERVICE_SOURCE ? JS : JSON);
     }
 
     private static boolean isFilePath(List<String> segments) {

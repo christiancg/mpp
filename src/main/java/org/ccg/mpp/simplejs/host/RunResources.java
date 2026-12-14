@@ -15,7 +15,20 @@ public final class RunResources {
     private final AtomicLong consoleLines = new AtomicLong();
     private final TestRunSlot testRun = new TestRunSlot();
     private final ScriptDoubles doubles = new ScriptDoubles();
+    private final SecretRedaction redaction;
     private boolean closed;
+
+    public RunResources() {
+        this(null);
+    }
+
+    public RunResources(SecretRedaction redaction) {
+        this.redaction = redaction == null ? new SecretRedaction() : redaction;
+    }
+
+    public SecretRedaction redaction() {
+        return redaction;
+    }
 
     public TestRunSlot testRun() {
         return testRun;

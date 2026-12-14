@@ -68,6 +68,31 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         return includeSource ? With(frame, "includeSource", true) : frame;
     }
 
+    public static JsonObject SaveResource(string project, ResourceDefinition resource, TimeZoneInfo? zone)
+    {
+        ArgumentNullException.ThrowIfNull(resource);
+        RequireKindFields(resource);
+        var frame = Request("SAVE_RESOURCE", project);
+        frame["name"] = resource.Name;
+        frame["kind"] = Lower(resource.Kind);
+        Optional(frame, "value", DocumentValues.Encode(resource.Value, "value", zone));
+        Optional(frame, "source", resource.Source);
+        Optional(frame, "options", Options(resource.Options));
+        Optional(frame, "description", resource.Description);
+        Optional(frame, "enabled", resource.Enabled);
+        Optional(frame, "ifVersion", resource.IfVersion);
+        return frame;
+    }
+
+    public static JsonObject DeleteResource(string project, string name) =>
+        With(Request("DELETE_RESOURCE", project), "name", name);
+
+    public static JsonObject ListResources(string project, IEnumerable<string>? names, bool includeValues)
+    {
+        var frame = Optional(Request("LIST_RESOURCES", project), "names", names is null ? null : Strings(names));
+        return includeValues ? With(frame, "includeValues", true) : frame;
+    }
+
     public static JsonObject SaveTrigger(string project, string collection, TriggerDefinition trigger)
     {
         if (trigger.Events.Count == 0)
@@ -234,6 +259,35 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         {
             throw new ArgumentException("an inline procedure takes no IfVersion", parameter);
         }
+    }
+
+    private static void RequireKindFields(ResourceDefinition resource)
+    {
+        var refusal = resource.Kind switch
+        {
+            ResourceKind.Service when resource.Source is null || resource.Value is not null => "a service resource takes a Source and no Value",
+            ResourceKind.Service => null,
+            _ when resource.Source is not null || resource.Options is not null => "only a service resource takes a Source or Options",
+            ResourceKind.Config when resource.Value is null => "a config resource takes a Value",
+            _ => null,
+        };
+        if (refusal is not null)
+        {
+            throw new ArgumentException(refusal, nameof(resource));
+        }
+    }
+
+    private static JsonObject? Options(ServiceOptions? options)
+    {
+        if (options is null)
+        {
+            return null;
+        }
+        var encoded = new JsonObject();
+        Optional(encoded, "idleTimeoutMs", Millis(options.IdleTimeout));
+        Optional(encoded, "callTimeoutMs", Millis(options.CallTimeout));
+        Optional(encoded, "maxPendingCalls", options.MaxPendingCalls);
+        return encoded;
     }
 
     private static JsonObject? Match(MiddlewareMatch? match)

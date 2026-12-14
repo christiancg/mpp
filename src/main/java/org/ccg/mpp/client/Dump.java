@@ -27,6 +27,8 @@ public final class Dump {
     private static final String RESPONSE_BUDGET_EXHAUSTED = "503-17";
     private static final Set<String> SKIPPABLE_LISTINGS = Set.of("403-2", "403-6");
     private static final int SIZE_HINT = 256;
+    private static final String KIND = "kind";
+    private static final String SECRET = "secret";
     private static final EJson eJson = IocContainer.get(EJson.class);
 
     private final Connection connection;
@@ -217,6 +219,7 @@ public final class Dump {
             err.println("note: triggers of " + project + " were not dumped: their procedures could not be listed");
         }
         if (plan.whole()) {
+            dumpResources(project);
             for (final var schedule : listedOrEmpty(Requests.listSchedules(project, true), "schedules")) {
                 emit(Requests.saveScheduleFrom(project, schedule));
             }
@@ -229,6 +232,18 @@ public final class Dump {
             } else {
                 err.println("note: entrypoints and middlewares of " + project
                         + " were not dumped: their procedures could not be listed");
+            }
+        }
+    }
+
+    private void dumpResources(String project) throws IOException {
+        for (final var resource : listedOrEmpty(Requests.listResources(project, true), PushResources.RESOURCES)) {
+            final var name = Connection.stringOf(resource, Requests.NAME);
+            if (SECRET.equals(Connection.stringOf(resource, KIND))) {
+                err.println("note: the secret " + project + "." + name
+                        + " was not dumped: save its value again after the restore");
+            } else {
+                emit(Requests.saveResourceFrom(project, resource));
             }
         }
     }

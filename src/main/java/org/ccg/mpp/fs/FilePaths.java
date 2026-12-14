@@ -185,6 +185,15 @@ final class FilePaths {
                 + Globals.MOUNT_FILE_EXTENSION);
     }
 
+    File resourcesFolder(String projectName) {
+        return new File(projectFolder(projectName).getPath() + Globals.FILE_SEPARATOR + Globals.RESOURCES_FOLDER);
+    }
+
+    File resourceFile(String projectName, String name) {
+        return new File(resourcesFolder(projectName).getPath() + Globals.FILE_SEPARATOR + segment(name)
+                + Globals.RESOURCE_FILE_EXTENSION);
+    }
+
     File sharedModulesFolder() {
         return new File(projectFolder(Globals.ADMIN_PROJECT_NAME).getPath() + Globals.FILE_SEPARATOR
                 + Globals.SHARED_MODULES_FOLDER);

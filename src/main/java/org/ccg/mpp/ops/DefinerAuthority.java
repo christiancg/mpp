@@ -11,6 +11,7 @@ import org.ccg.mpp.cluster.admin.AdminRecords;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
+import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
@@ -55,6 +56,12 @@ public final class DefinerAuthority {
         disable(AdminRecordKey.schedule(projectName, schedule.getName()),
                 "Schedule '" + schedule.getName() + "' in " + projectName, reason,
                 () -> ScheduleOperationHelper.disable(projectName, schedule, reason));
+    }
+
+    public static void disableService(String projectName, ResourceDefinition service, String reason) {
+        disable(AdminRecordKey.resource(projectName, service.getName()),
+                "Service '" + service.getName() + "' in " + projectName, reason,
+                () -> ResourceOperationHelper.disable(projectName, service, reason));
     }
 
     public static String mountRefusal(String definer, String projectName) {

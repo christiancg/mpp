@@ -72,6 +72,10 @@ Runs a SimpleJS script against the project.
 
 @returns the project's static mounts, which serve its files over HTTP
 
+## resources
+
+@returns the project's resources: configs, secrets and services its scripts reach through the `resources` module
+
 ## debug
 
 Attaches a debugger to the project on a connection of its own.

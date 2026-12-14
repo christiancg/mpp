@@ -1,7 +1,8 @@
 import { ForbiddenError, type Document, type MppClient, type Project } from "mpp-client";
 import * as vscode from "vscode";
 import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
-import { ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
+import { companionOf, ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
+import { resourceState, resourceSummary } from "../core/resources.js";
 import { SOURCE_HIDDEN, sharedModuleSummary, sourceIsReadable } from "../core/shared-modules.js";
 import { ConnectionStore } from "./connection-store.js";
 import { remoteUri } from "./remote-documents.js";
@@ -29,7 +30,16 @@ export type TreeNode =
     | { readonly type: "more"; readonly parent: Extract<TreeNode, { type: "documents" }> }
     | { readonly type: "message"; readonly text: string; readonly icon: string };
 
-type Group = "collections" | "procedures" | "shared" | "entrypoints" | "middlewares" | "mounts" | "schedules" | "files";
+type Group =
+    | "collections"
+    | "procedures"
+    | "shared"
+    | "resources"
+    | "entrypoints"
+    | "middlewares"
+    | "mounts"
+    | "schedules"
+    | "files";
 
 export const SHOW_HIDDEN_SOURCE = "mpp.showHiddenSource";
 
@@ -41,6 +51,7 @@ const GROUPS: readonly { group: Group; label: string; icon: string }[] = [
     { group: "collections", label: "Collections", icon: "table" },
     { group: "procedures", label: "Procedures", icon: "symbol-function" },
     { group: "shared", label: "Shared modules", icon: "library" },
+    { group: "resources", label: "Resources", icon: "key" },
     { group: "entrypoints", label: "Entrypoints", icon: "globe" },
     { group: "middlewares", label: "Middlewares", icon: "filter" },
     { group: "mounts", label: "Static mounts", icon: "file-symlink-directory" },
@@ -55,10 +66,18 @@ const ICON_BY_KIND: Readonly<Record<ItemKind, string>> = {
     middleware: "filter",
     mount: "file-symlink-directory",
     schedule: "watch",
+    resource: "symbol-constant",
+    serviceSource: "server-process",
     trigger: "zap",
     schema: "symbol-structure",
     file: "file",
     document: "json",
+};
+
+const ICON_BY_RESOURCE_KIND: Readonly<Record<string, string>> = {
+    config: "settings",
+    secret: "lock",
+    service: "server-process",
 };
 
 const SERVER_OWNED = ["version", "definer", "updatedBy", "updatedAt", "createdAt", "url", "disabledReason"];
@@ -187,6 +206,11 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     kind: ItemKind.SHARED_MODULE,
                     name,
                 }));
+            case "resources":
+                return ServerTree.#items(node, await project.resources().list(), (name) => ({
+                    kind: ItemKind.RESOURCE,
+                    name,
+                }));
             case "entrypoints":
                 return ServerTree.#items(node, await project.entrypoints().list(), (name) => ({
                     kind: ItemKind.ENTRYPOINT,
@@ -305,10 +329,33 @@ function hoverOf(kind: ItemKind, info: Document | undefined): vscode.MarkdownStr
     if (kind === ItemKind.SHARED_MODULE) {
         return new vscode.MarkdownString(sharedModuleSummary(info).join("\n"));
     }
+    if (kind === ItemKind.RESOURCE) {
+        return new vscode.MarkdownString(resourceSummary(info).join("\n"));
+    }
     const lines = SERVER_OWNED.concat(["size", "modifiedAt"])
         .filter((key) => info[key] !== undefined && info[key] !== null)
         .map((key) => `- **${key}**: ${JSON.stringify(info[key])}`);
     return lines.length === 0 ? undefined : new vscode.MarkdownString(lines.join("\n"));
+}
+
+function resourceTreeItem(node: Extract<TreeNode, { type: "item" }>, tree: vscode.TreeItem): vscode.TreeItem {
+    const kind = typeof node.info?.kind === "string" ? node.info.kind : "";
+    tree.iconPath = new vscode.ThemeIcon(ICON_BY_RESOURCE_KIND[kind] ?? ICON_BY_KIND[node.item.kind]);
+    tree.contextValue = `item.resource.${kind}`;
+    const state = node.info === undefined ? undefined : resourceState(node.info);
+    if (state !== undefined) {
+        tree.description = state;
+    }
+    if (kind === "secret") {
+        return tree;
+    }
+    const opened = kind === "service" ? (companionOf(node.item) ?? node.item) : node.item;
+    tree.command = {
+        command: "vscode.open",
+        title: "Open",
+        arguments: [remoteUri(node.connection, node.project, opened)],
+    };
+    return tree;
 }
 
 function itemTreeItem(node: Extract<TreeNode, { type: "item" }>): vscode.TreeItem {
@@ -318,6 +365,9 @@ function itemTreeItem(node: Extract<TreeNode, { type: "item" }>): vscode.TreeIte
     tree.iconPath = new vscode.ThemeIcon(ICON_BY_KIND[node.item.kind]);
     tree.contextValue = node.item.kind === ItemKind.SHARED_MODULE ? "sharedModule" : `item.${node.item.kind}`;
     tree.tooltip = hoverOf(node.item.kind, node.info);
+    if (node.item.kind === ItemKind.RESOURCE) {
+        return resourceTreeItem(node, tree);
+    }
     if (node.info?.enabled === false) {
         tree.description = "disabled";
     }
@@ -346,7 +396,7 @@ function treeItemOf(node: TreeNode): vscode.TreeItem {
         case "group": {
             const group = GROUPS.find((candidate) => candidate.group === node.group);
             return Object.assign(new vscode.TreeItem(group?.label ?? node.group, collapsed), {
-                contextValue: "group",
+                contextValue: node.group === "resources" ? "group.resources" : "group",
                 iconPath: new vscode.ThemeIcon(group?.icon ?? "folder"),
             });
         }

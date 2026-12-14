@@ -10,6 +10,7 @@ import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.builtins.DbModule;
 import org.ccg.mpp.simplejs.builtins.MiddlewareModule;
 import org.ccg.mpp.simplejs.builtins.Proto;
+import org.ccg.mpp.simplejs.builtins.ResourcesModule;
 import org.ccg.mpp.simplejs.builtins.ScriptModule;
 import org.ccg.mpp.simplejs.builtins.buffer.BufferBuiltins;
 import org.ccg.mpp.simplejs.builtins.fs.FsModule;
@@ -86,6 +87,8 @@ public final class ModuleEvaluator {
                             ? new JsObject()
                             : EJsonInterop.fromEjson(host.args(), interp.getIntrinsics())));
             case "db" -> builtin(interp.cacheBuiltinModule("builtin:db", this::createDbModule));
+            case ResourcesModule.SPECIFIER ->
+                builtin(interp.cacheBuiltinModule("builtin:resources", this::createResourcesModule));
             case ModuleReferences.SCRIPT_MODULE ->
                 builtin(interp.cacheBuiltinModule("builtin:script", () -> ScriptModule.create(this::importText,
                         host.limits(), interp.getIntrinsics(), interp.getOps())));
@@ -162,6 +165,16 @@ public final class ModuleEvaluator {
         }
         project.useIntrinsics(interp.getIntrinsics());
         return DbModule.create(project, interp.getOps(), interp.getIntrinsics(), host.limits());
+    }
+
+    private JsValue createResourcesModule() {
+        return ResourcesModule.create(new ResourcesModule.Wiring(host.resources(), interp.getRunResources().redaction(),
+                interp.getOps(), interp.getIntrinsics(), eventLoop, interp.getRunResources().doubles(),
+                host.runsTests() ? this::instantiateService : null));
+    }
+
+    private JsValue instantiateService(String name, String source) {
+        return interp.importModule("resource:" + name, "resources/" + name, () -> parseWithoutSourceText(source), null);
     }
 
     private JsObject fsModule() {

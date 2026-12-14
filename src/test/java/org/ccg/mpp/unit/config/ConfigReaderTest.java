@@ -79,6 +79,7 @@ public class ConfigReaderTest {
         expectedConfig.put("tlsEnabled", "false");
         expectedConfig.put("tlsKeystorePath", "certs/mpp.p12");
         expectedConfig.put("tlsKeystorePassword", "change_it");
+        expectedConfig.put("resourceKeyPath", "certs/resources.key");
         expectedConfig.put("clusterEnabled", "false");
         expectedConfig.put("clusterPort", "9990");
         expectedConfig.put("clusterBindAddress", "0.0.0.0");
@@ -97,6 +98,7 @@ public class ConfigReaderTest {
         expectedConfig.put("maxEntrypointsPerProject", "1000");
         expectedConfig.put("maxMiddlewaresPerProject", "64");
         expectedConfig.put("maxStaticMountsPerProject", "64");
+        putResourceDefaults(expectedConfig);
         expectedConfig.put("httpHostProjects", "");
         expectedConfig.put("clusterAdvertisedAddress", "127.0.0.1");
         expectedConfig.put("clusterSeeds", "");
@@ -127,6 +129,24 @@ public class ConfigReaderTest {
         assertEquals(expectedConfig, actualConfig);
     }
 
+    private static void putResourceDefaults(Map<String, String> expectedConfig) {
+        expectedConfig.put("maxResourcesPerProject", "256");
+        expectedConfig.put("resourceMaxValueBytes", "64Kb");
+        expectedConfig.put("servicesEnabled", "true");
+        expectedConfig.put("maxServicesPerNode", "64");
+        expectedConfig.put("serviceIdleTimeoutMs", "300000");
+        expectedConfig.put("serviceStartTimeoutMs", "10000");
+        expectedConfig.put("serviceStopTimeoutMs", "2000");
+        expectedConfig.put("serviceCallTimeoutMs", "5000");
+        expectedConfig.put("serviceMaxCallTimeoutMs", "60000");
+        expectedConfig.put("serviceMaxPendingCalls", "256");
+        expectedConfig.put("serviceTurnInstructionBudget", "10000000");
+        expectedConfig.put("serviceTurnTimeoutMs", "5000");
+        expectedConfig.put("serviceTurnMemoryBytes", "64Mb");
+        expectedConfig.put("serviceNetMaxSockets", "32");
+        expectedConfig.put("serviceRestartBackoffMs", "1000");
+    }
+
     private static void putScriptingDefaults(Map<String, String> expectedConfig) {
         expectedConfig.put("scriptTimeZone", "UTC");
         expectedConfig.put("scriptLocale", "en-US");
@@ -151,7 +171,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptDebugMaxPausedRunsPerSession", "8");
         expectedConfig.put("scriptDebugMaxPauseMs", "600000");
         expectedConfig.put("scriptRunHistoryEnabled", "true");
-        expectedConfig.put("scriptRunHistoryKinds", "CALL_PROCEDURE,TRIGGER,SCHEDULE");
+        expectedConfig.put("scriptRunHistoryKinds", "CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE");
         expectedConfig.put("scriptRunHistoryRetentionMs", "604800000");
         expectedConfig.put("scriptRunHistoryIncludeLogs", "false");
         expectedConfig.put("scriptRunHistoryMaxErrorChars", "2000");

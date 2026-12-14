@@ -3,10 +3,12 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable
 
+from mpp.internal.shown import shown
+
 
 def _component(index: int, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float):
-        raise TypeError(f"vector component {index} must be a number, was {value!r}")
+        raise TypeError(f"vector component {index} must be a number, was {shown(value)}")
     number = float(value)
     if not math.isfinite(number):
         raise ValueError(f"vector component {index} is not finite: {value!r}")

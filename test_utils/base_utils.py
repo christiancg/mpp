@@ -1,3 +1,4 @@
+import base64
 import ctypes
 import json
 import os
@@ -51,8 +52,12 @@ def server_pids(port: int) -> list:
         out = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True).stdout
         listening = [line.split() for line in out.splitlines() if "LISTENING" in line]
         return sorted({int(fields[-1]) for fields in listening if fields[1].endswith(f":{port}")})
-    out = subprocess.run(["pgrep", "-f", "mpp.jar"], capture_output=True, text=True).stdout
-    return [int(pid) for pid in out.split()]
+    try:
+        out = subprocess.run(["lsof", "-nP", "-t", f"-iTCP:{port}", "-sTCP:LISTEN"], capture_output=True,
+                             text=True).stdout
+    except FileNotFoundError:
+        out = subprocess.run(["pgrep", "-f", "mpp.jar"], capture_output=True, text=True).stdout
+    return sorted({int(pid) for pid in out.split()})
 
 
 def stop_pid(pid: int) -> None:
@@ -482,6 +487,16 @@ def write_config(work_dir: str, port: int, *, admin_password: Optional[str] = No
     lines += [f"{key}={_config_value(value)}" for key, value in settings.items()]
     with open(os.path.join(work_dir, "mpp.cfg"), "w") as fp:
         fp.write("\n".join(lines) + "\n")
+
+
+def write_resource_key(folder: str) -> str:
+    path = os.path.join(folder, "resources.key")
+    if not os.path.exists(path):
+        os.makedirs(folder, exist_ok=True)
+        with open(path, "w") as fp:
+            fp.write(base64.b64encode(os.urandom(32)).decode("ascii") + "\n")
+        os.chmod(path, 0o600)
+    return path
 
 
 PK_FIELD_SEPARATOR = "\x1f"

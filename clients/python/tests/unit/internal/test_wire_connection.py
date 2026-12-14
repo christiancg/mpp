@@ -5,8 +5,8 @@ import asyncio
 import pytest
 
 from mpp import ConnectionLostError, MappingError, MppError, RequestTimeoutError, ServerClosedConnectionError
-from mpp._internal.values_codec import JsonObject
-from mpp._internal.wire_connection import WireConnection, decode_line
+from mpp.internal.values_codec import JsonObject
+from mpp.internal.wire_connection import WireConnection, decode_line
 from tests.support.fake_server import FakeServer, Session
 from tests.support.recording_channel import ok
 

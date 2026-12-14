@@ -96,6 +96,7 @@ public final class CombineState {
 
     public JsValue keyedResult() {
         final var result = new JsObject();
+        result.setProto(null);
         for (var i = 0; i < keys.size(); i++) {
             final var key = keys.get(i);
             if (key instanceof JsSymbol symbol) {

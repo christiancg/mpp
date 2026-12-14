@@ -59,7 +59,7 @@ public final class NetModule implements HostModule {
             promise.reject(NetErrors.error(intrinsics, NetErrors.HOST_NOT_ALLOWED));
             return promise;
         }
-        if (!run.tryOpen()) {
+        if (run.refusesNewSocket()) {
             promise.reject(NetErrors.error(intrinsics, NetErrors.TOO_MANY_SOCKETS));
             return promise;
         }

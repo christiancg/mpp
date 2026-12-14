@@ -7,6 +7,8 @@ import org.ccg.mpp.config.Configuration;
 
 public record NetLimits(boolean enabled, List<String> allowlist, long connectTimeoutMillis, long readTimeoutMillis,
         int maxSockets, long maxBytes) {
+    public static final long UNLIMITED_BYTES = -1;
+
     public NetLimits {
         allowlist = allowlist == null ? List.of() : List.copyOf(allowlist);
     }
@@ -18,6 +20,12 @@ public record NetLimits(boolean enabled, List<String> allowlist, long connectTim
                 configuration.longValue(ConfigKey.SCRIPT_NET_READ_TIMEOUT_MS),
                 configuration.intValue(ConfigKey.SCRIPT_NET_MAX_SOCKETS),
                 configuration.sizeValue(ConfigKey.SCRIPT_NET_MAX_BYTES));
+    }
+
+    public static NetLimits forService(Configuration configuration) {
+        final var base = fromConfiguration(configuration);
+        return new NetLimits(base.enabled(), base.allowlist(), base.connectTimeoutMillis(), base.readTimeoutMillis(),
+                configuration.intValue(ConfigKey.SERVICE_NET_MAX_SOCKETS), UNLIMITED_BYTES);
     }
 
     private static List<String> entries(String value) {

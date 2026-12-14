@@ -156,6 +156,8 @@ public class OperationProcessor {
                 StaticMountOperationHelper.process(operationRequest, actingUser);
             case SAVE_SHARED_MODULE, DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
                 SharedModuleOperationHelper.process(operationRequest, actingUser);
+            case SAVE_RESOURCE, DELETE_RESOURCE, LIST_RESOURCES ->
+                processResourceOperation(operationRequest, actingUser);
             case WRITE_FILE, READ_FILE, STAT_FILE, LIST_FILES, DELETE_FILE, MOVE_FILE, MAKE_DIRECTORY ->
                 FileOperationHelper.process(operationRequest);
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
@@ -204,6 +206,10 @@ public class OperationProcessor {
 
     private OperationResponse processResolveTransaction(ResolveTransactionRequest request) {
         return RunDirectoryHelper.processResolveTransaction(request);
+    }
+
+    private OperationResponse processResourceOperation(OperationRequest request, String actingUser) {
+        return ResourceOperationHelper.process(request, actingUser);
     }
 
     private OperationResponse processListScripts() {

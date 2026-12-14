@@ -20,6 +20,7 @@ export interface ProjectGateway {
         content: Uint8Array,
         base: BaseEntry | undefined,
         info: Document | undefined,
+        companion?: Uint8Array,
     ): Promise<Version>;
     remove(item: MirrorItem): Promise<void>;
 }

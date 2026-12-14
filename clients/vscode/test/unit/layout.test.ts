@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import {
+    companionOf,
     ItemKind,
     itemOf,
     MIRRORED_FOLDERS,
@@ -16,6 +17,8 @@ const ITEMS: readonly [MirrorItem, string][] = [
     [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, "middlewares/auth.json"],
     [{ kind: ItemKind.MOUNT, name: "site" }, "mounts/site.json"],
     [{ kind: ItemKind.SCHEDULE, name: "nightly" }, "schedules/nightly.json"],
+    [{ kind: ItemKind.RESOURCE, name: "pgPool" }, "resources/pgPool.json"],
+    [{ kind: ItemKind.SERVICE_SOURCE, name: "pgPool" }, "resources/pgPool.js"],
     [{ kind: ItemKind.TRIGGER, name: "audit", collection: "orders" }, "collections/orders/triggers/audit.json"],
     [{ kind: ItemKind.SCHEMA, name: "schema", collection: "orders" }, "collections/orders/schema.json"],
     [{ kind: ItemKind.FILE, name: "/public/index.html" }, "files/public/index.html"],
@@ -39,6 +42,10 @@ describe("layout", () => {
         "shared/a/b.js",
         "shared/lib.json",
         "shared/.js",
+        "resources/pgPool.mjs",
+        "resources/pg/pool.js",
+        "resources/bad.name.json",
+        "resources/.json",
         "collections/orders/other.json",
         "collections/orders/triggers/a/b.json",
         "collections/orders/schema.json/extra",
@@ -61,6 +68,22 @@ describe("layout", () => {
 
     test("shared modules are a mirrored folder", () => {
         expect(MIRRORED_FOLDERS).toContain("shared");
+    });
+
+    test("resources are one mirrored folder holding both files of a resource", () => {
+        expect(MIRRORED_FOLDERS.filter((folder) => folder === "resources")).toEqual(["resources"]);
+    });
+
+    test("a resource's definition and a service's source are each other's companion", () => {
+        expect(companionOf({ kind: ItemKind.RESOURCE, name: "pg" })).toEqual({
+            kind: ItemKind.SERVICE_SOURCE,
+            name: "pg",
+        });
+        expect(companionOf({ kind: ItemKind.SERVICE_SOURCE, name: "pg" })).toEqual({
+            kind: ItemKind.RESOURCE,
+            name: "pg",
+        });
+        expect(companionOf({ kind: ItemKind.PROCEDURE, name: "pg" })).toBeUndefined();
     });
 
     test("Windows separators are normalised", () => {

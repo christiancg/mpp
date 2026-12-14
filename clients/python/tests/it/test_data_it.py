@@ -6,7 +6,7 @@ from enum import Enum
 
 import pytest
 
-from mpp import AsyncMppClient, ConflictError, MppClient, MppError, and_, field
+from mpp import AsyncMppClient, ConflictError, Document, MppClient, MppError, and_, field
 
 pytestmark = pytest.mark.it
 
@@ -121,7 +121,10 @@ async def test_save_all_reports_inserted_and_updated_ids(client: AsyncMppClient)
     orders = shop.collection("orders")
     await orders.create()
     await orders.save({"_id": "b-1", "n": 0})
-    result = await orders.save_all([{"_id": "b-1", "n": 1}, {"_id": "b-2", "n": 2}, {"n": 3}])
+    updated: Document = {"_id": "b-1", "n": 1}
+    inserted: Document = {"_id": "b-2", "n": 2}
+    unnamed: Document = {"n": 3}
+    result = await orders.save_all([updated, inserted, unnamed])
     assert result.updated == ("b-1",)
     assert result.inserted[0] == "b-2"
     assert len(result.inserted) == 2

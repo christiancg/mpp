@@ -9,9 +9,9 @@ from hatchling.builders.config import BuilderConfig
 from hatchling.builders.hooks.plugin.interface import BuildHookInterface
 
 ROOT = Path(__file__).resolve().parent
-sys.path.insert(0, str(ROOT / "build_tools"))
+sys.path.insert(0, str(ROOT))
 
-from inject_docs import inject  # noqa: E402
+from build_tools.inject_docs import inject  # noqa: E402
 
 
 class CustomBuildHook(BuildHookInterface[BuilderConfig]):

@@ -15,12 +15,12 @@ final class NetRun {
         return limits;
     }
 
-    boolean tryOpen() {
+    boolean refusesNewSocket() {
         if (openSockets >= limits.maxSockets()) {
-            return false;
+            return true;
         }
         openSockets++;
-        return true;
+        return false;
     }
 
     void socketClosed() {
@@ -28,14 +28,18 @@ final class NetRun {
     }
 
     long bytesLeft() {
-        return Math.max(0, limits.maxBytes() - bytesReserved);
+        return limits.maxBytes() < 0 ? Long.MAX_VALUE : Math.max(0, limits.maxBytes() - bytesReserved);
     }
 
     void reserve(long bytes) {
-        bytesReserved += bytes;
+        if (limits.maxBytes() >= 0) {
+            bytesReserved += bytes;
+        }
     }
 
     void refund(long bytes) {
-        bytesReserved -= bytes;
+        if (limits.maxBytes() >= 0) {
+            bytesReserved -= bytes;
+        }
     }
 }

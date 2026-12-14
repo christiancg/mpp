@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from mpp import (
-    AsyncProject,
     DirectoryUploadResult,
     FileEncoding,
     FileWriteMode,
@@ -15,7 +14,7 @@ from mpp import (
     Project,
     ProjectFiles,
 )
-from mpp._internal.portal import SyncRuntime
+from mpp.internal.portal import SyncRuntime
 from tests.support.fake_files import FakeFiles
 from tests.support.recording_channel import RecordingChannel, recording_context
 
@@ -41,7 +40,7 @@ def channel(fake: FakeFiles) -> RecordingChannel:
 
 @pytest.fixture
 def files(runtime: SyncRuntime, channel: RecordingChannel) -> ProjectFiles:
-    return Project(runtime, AsyncProject(recording_context(channel), "shop")).files()
+    return Project(runtime, recording_context(channel), "shop").files()
 
 
 def test_the_sync_api_writes_and_reads_bytes_and_text(files: ProjectFiles, fake: FakeFiles) -> None:
@@ -60,7 +59,7 @@ def test_the_sync_api_writes_and_reads_bytes_and_text(files: ProjectFiles, fake:
 def test_the_sync_api_uploads_downloads_and_lists(
     files: ProjectFiles, channel: RecordingChannel, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr("mpp._async.files.CHUNK_BYTES", 3)
+    monkeypatch.setattr("mpp.aio.files.CHUNK_BYTES", 3)
     uploaded = files.upload("/up/data.bin", io.BytesIO(b"abcdefgh"))
     assert (uploaded.path, uploaded.size) == ("/up/data.bin", 8)
     target = io.BytesIO()

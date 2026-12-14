@@ -1,12 +1,16 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from mpp import (
+    CastOperation,
     CastType,
     Conjunction,
     ConjunctionFilter,
     CustomType,
+    DistanceFilter,
     FieldFilter,
     FieldOperator,
     GeoDistanceComparator,
@@ -59,29 +63,31 @@ def test_conjunctions_need_filters() -> None:
     with pytest.raises(ValueError, match="at least one operand"):
         and_()
     with pytest.raises(TypeError, match="eq\\(value\\)"):
-        and_(field("a") == 1)
+        and_(cast(Any, field("a") == 1))
 
 
 def test_geo_and_vector_filters_validate_their_arguments() -> None:
     point = GeoPoint(1, 2)
-    assert distance("loc", point, GeoDistanceComparator.EQUALS, 0).metres == 0
+    exact = distance("loc", point, GeoDistanceComparator.EQUALS, 0)
+    assert isinstance(exact, DistanceFilter)
+    assert exact.metres == 0
     with pytest.raises(ValueError, match="non-negative"):
         distance("loc", point, GeoDistanceComparator.EQUALS, -1)
     with pytest.raises(ValueError):
         distance("loc", point, GeoDistanceComparator.EQUALS, True)
     with pytest.raises(TypeError, match="GeoPoint"):
-        distance("loc", (1, 2), GeoDistanceComparator.EQUALS, 1)
+        distance("loc", cast(Any, (1, 2)), GeoDistanceComparator.EQUALS, 1)
     with pytest.raises(ValueError, match="at least 3 points"):
         within("loc", point, point)
     with pytest.raises(TypeError, match="polygon point"):
-        within("loc", point, point, (1, 2))
+        within("loc", point, point, cast(Any, (1, 2)))
     with pytest.raises(ValueError, match="k > 0"):
         nearest("emb", Vector.of(1), 0)
     with pytest.raises(TypeError, match="Vector"):
-        nearest("emb", [1.0], 1)
+        nearest("emb", cast(Any, [1.0]), 1)
     assert nearest("emb", Vector.of(1), 2).exact().is_exact
     with pytest.raises(TypeError, match="field must be a string"):
-        field(3)
+        field(cast(Any, 3))
 
 
 def test_mid_and_map_operations_validate() -> None:
@@ -90,12 +96,14 @@ def test_mid_and_map_operations_validate() -> None:
     with pytest.raises(TypeError, match="JSON_CUSTOM"):
         MidOps.cast("raw", CastType.JSON_CUSTOM)
     with pytest.raises(TypeError):
-        MidOps.cast("raw", "geo")
-    assert MidOps.cast("raw", CustomType.GEO).custom_type is CustomType.GEO
+        MidOps.cast("raw", cast(Any, "geo"))
+    geo = MidOps.cast("raw", CustomType.GEO)
+    assert isinstance(geo, CastOperation)
+    assert geo.custom_type is CustomType.GEO
     with pytest.raises(TypeError, match="MidOps"):
-        MapOps.set("x", 3)
+        MapOps.set("x", cast(Any, 3))
     removal = MapOps.remove("secret")
     assert removal.removes
     assert not MapOps.set("x", MidOps.abs("y")).removes
     with pytest.raises(TypeError, match="needs a Filter"):
-        removal.when("status")
+        removal.when(cast(Any, "status"))

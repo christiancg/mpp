@@ -1,3 +1,4 @@
+import { sep } from "node:path";
 import * as vscode from "vscode";
 import { itemOf } from "../core/layout.js";
 import type { Entry } from "../core/plans.js";
@@ -16,12 +17,18 @@ export class Feedback implements vscode.Disposable {
     readonly #remote: RemoteDocuments;
     readonly #status = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 50);
     readonly #diagnostics = vscode.languages.createDiagnosticCollection("mpp");
+    readonly #serverChanged = new vscode.EventEmitter<Mirror>();
+    readonly onDidChangeServer = this.#serverChanged.event;
+    readonly #deletions = vscode.workspace.createFileSystemWatcher("**/*", true, true, false);
 
     constructor(mirrors: Mirrors, output: Output, remote: RemoteDocuments) {
         this.#mirrors = mirrors;
         this.#output = output;
         this.#remote = remote;
         this.#status.command = "mpp.showOutput";
+        this.#deletions.onDidDelete((uri) => {
+            this.#clearMarkersUnder(uri.fsPath);
+        });
     }
 
     idle(mirror: Mirror | undefined): void {
@@ -47,7 +54,16 @@ export class Feedback implements vscode.Disposable {
         await vscode.commands.executeCommand("vscode.diff", remote, this.#mirrors.uriOf(mirror, path), title);
     }
 
-    reportPush(mirror: Mirror, result: PushResult): void {
+    clearMarkers(mirror: Mirror, path: string): void {
+        this.#diagnostics.delete(this.#mirrors.uriOf(mirror, path));
+    }
+
+    reportPush(mirror: Mirror, result: PushResult, inspectedPath?: string): void {
+        if (inspectedPath === undefined) {
+            this.#clearMarkersUnder(mirror.root);
+        } else {
+            this.clearMarkers(mirror, inspectedPath);
+        }
         const pushed = result.outcomes.filter((outcome) => outcome.kind === "pushed" || outcome.kind === "deleted");
         for (const outcome of result.outcomes) {
             this.#reportOutcome(mirror, outcome);
@@ -56,6 +72,9 @@ export class Feedback implements vscode.Disposable {
         const summary = refused === 0 ? `pushed ${pushed.length}` : `pushed ${pushed.length}, ${refused} not pushed`;
         this.#show(refused === 0 ? "$(check)" : "$(warning)", `${mirror.state.project}: ${summary}`, mirror.root);
         this.#remote.refreshAll();
+        if (pushed.length > 0) {
+            this.#serverChanged.fire(mirror);
+        }
     }
 
     reportPull(mirror: Mirror, report: PullReport): void {
@@ -90,7 +109,8 @@ export class Feedback implements vscode.Disposable {
             if (choice === COMPARE) {
                 await this.compare(mirror, entry.path);
             } else if (choice === OVERWRITE) {
-                this.reportPush(mirror, await this.#mirrors.overwrite(mirror, await this.#fresh(mirror, entry)));
+                const result = await this.#mirrors.overwrite(mirror, await this.#fresh(mirror, entry));
+                this.reportPush(mirror, result, entry.path);
             } else if (choice === TAKE_SERVER) {
                 const pulled = await this.#mirrors.takeServerVersion(mirror, await this.#fresh(mirror, entry));
                 this.#output.info(`took the server version of ${pulled.pulled.join(", ") || entry.path}`);
@@ -103,6 +123,8 @@ export class Feedback implements vscode.Disposable {
     dispose(): void {
         this.#status.dispose();
         this.#diagnostics.dispose();
+        this.#serverChanged.dispose();
+        this.#deletions.dispose();
     }
 
     async #fresh(mirror: Mirror, entry: Entry): Promise<Entry> {
@@ -113,7 +135,6 @@ export class Feedback implements vscode.Disposable {
         const uri = this.#mirrors.uriOf(mirror, outcome.path);
         switch (outcome.kind) {
             case "pushed":
-                this.#diagnostics.delete(uri);
                 this.#output.info(`pushed ${outcome.path} (version ${String(outcome.version)})`);
                 return;
             case "deleted":
@@ -147,6 +168,18 @@ export class Feedback implements vscode.Disposable {
         diagnostic.source = "MPP";
         this.#diagnostics.set(uri, [diagnostic]);
         void vscode.window.showErrorMessage(`MPP refused ${outcome.path}${code}: ${outcome.message}`);
+    }
+
+    #clearMarkersUnder(folder: string): void {
+        const marked: vscode.Uri[] = [];
+        this.#diagnostics.forEach((uri) => {
+            if (uri.fsPath === folder || uri.fsPath.startsWith(folder + sep)) {
+                marked.push(uri);
+            }
+        });
+        marked.forEach((uri) => {
+            this.#diagnostics.delete(uri);
+        });
     }
 
     #show(icon: string, text: string, tooltip: string): void {

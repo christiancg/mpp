@@ -14,12 +14,14 @@ import java.util.Set;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.ResourceCache;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewareMatch;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
@@ -27,6 +29,8 @@ import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
 import org.ccg.mpp.data.auth.ScriptPermissionLevel;
 import org.ccg.mpp.ejson.EJson;
+import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
@@ -372,6 +376,39 @@ public class DefinerRevocationTest {
             fs.metadataFiles().deleteMount(TestGlobals.PROJECT, "site");
             cache.removeMount(TestGlobals.PROJECT, "site");
             IocContainer.get(MountTable.class).forgetProject(TestGlobals.PROJECT);
+        }
+    }
+
+    @Test
+    public void test_a_definer_who_lost_run_has_their_service_disabled_and_restamped() throws Exception {
+        final var body = new JsonObject();
+        body.add("source", new JsonString("export function query() { return 1; }"));
+        body.add("definer", new JsonString(DEFINER));
+        final var service = new ResourceDefinition("pgPool", ResourceDefinition.SERVICE, true, null, body, 1L, 1L, 1L,
+                DEFINER);
+        final var config = new ResourceDefinition("flags", ResourceDefinition.CONFIG, true, null, new JsonObject(), 1L,
+                1L, 1L, DEFINER);
+        fs.metadataFiles().writeResource(TestGlobals.PROJECT, "pgPool", eJson.toJson(service.toJsonObject()));
+        fs.metadataFiles().writeResource(TestGlobals.PROJECT, "flags", eJson.toJson(config.toJsonObject()));
+        final var resources = IocContainer.get(ResourceCache.class);
+        resources.remove(TestGlobals.PROJECT, "pgPool");
+        resources.remove(TestGlobals.PROJECT, "flags");
+        grant(DEFINER, false);
+        final var restamped = new RestampedRecords();
+
+        try {
+            DefinerRevocation.forDefiner(DEFINER, restamped);
+
+            final var stored = resources.get(TestGlobals.PROJECT, "pgPool");
+            assertFalse(stored.isEnabled());
+            assertTrue(stored.getDisabledReason().contains("script RUN on project"), stored.getDisabledReason());
+            assertTrue(resources.get(TestGlobals.PROJECT, "flags").isEnabled(), "a config has no definer to revoke");
+            assertEquals(List.of(AdminRecordKey.resource(TestGlobals.PROJECT, "pgPool")), restamped.keys());
+        } finally {
+            for (final var name : List.of("pgPool", "flags")) {
+                fs.metadataFiles().deleteResource(TestGlobals.PROJECT, name);
+                resources.remove(TestGlobals.PROJECT, name);
+            }
         }
     }
 }

@@ -202,6 +202,30 @@ Saving and deleting one is reserved to admins; any user lists the ones shared wi
 asking for the source needs script MANAGE on the project. See
 [Shared modules](../../docs/protocol.md#shared-modules) for the wire operations.
 
+## Resources
+
+A project's resources are what its scripts reach through the `resources` module: a `config` holds any JSON value, a
+`secret` a value the server seals and never sends back, and a `service` a long-running module whose exported functions
+other scripts call. `Project.resources()` saves, lists and deletes them:
+
+```java
+shop.resources().save(ResourceDefinition.config("featureFlags", Map.of("beta", true)).build());
+shop.resources().save(ResourceDefinition.secret("stripeKey", "sk_live_123").build());
+shop.resources().save(ResourceDefinition.service("pgPool", "export async function query(sql) { return [sql]; }")
+        .callTimeout(Duration.ofSeconds(5)).maxPendingCalls(64).build());
+shop.resources().save(ResourceDefinition.secret("stripeKey").description("rotated").build());
+for (ResourceInfo resource : shop.resources().list()) {
+    System.out.println(resource.name() + " " + resource.kind() + " " + resource.version());
+}
+```
+
+A resource never changes kind, so delete it before saving another kind under its name. `secret(name)` without a value
+updates a secret and keeps its sealed value. `list(true)` adds each config's value and each service's source, which
+needs script MANAGE; a service's row also says how its instance on the answering node is doing. A node that already
+runs `maxServicesPerNode` services answers `503-24`, which the client never retries, since the run may have written
+before its service call. See
+[Project resources](../../docs/protocol.md#project-resources) for the wire operations.
+
 ## Files
 
 Each project has a tree of folders and files beside its collections. `Project.files()` reads and writes it.

@@ -13,8 +13,8 @@ from mpp import (
     nearest,
     within,
 )
-from mpp._internal.custom_values import DETECTION
-from mpp._internal.pipeline_encoder import PipelineEncoder
+from mpp.internal.custom_values import DETECTION
+from mpp.internal.pipeline_encoder import PipelineEncoder
 from tests.support.protocol_fixtures import read
 
 

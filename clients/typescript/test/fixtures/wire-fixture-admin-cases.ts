@@ -4,6 +4,7 @@ import {
     field,
     GlobalPermission,
     MiddlewarePhase,
+    ResourceKind,
     ScriptPermission,
     TransactionDecision,
     TriggerEvent,
@@ -94,6 +95,31 @@ function sharedModules(cases: Map<string, FixtureCall>): void {
     cases.set("scripting.delete_shared_module", (r) => r.sharedModules.delete("postgres"));
     cases.set("scripting.list_shared_modules", (r) => r.sharedModules.list({ project: "shop", includeSource: true }));
     cases.set("scripting.list_shared_modules_default", (r) => r.sharedModules.list());
+}
+
+function resources(cases: Map<string, FixtureCall>): void {
+    cases.set("scripting.save_resource_config", (r) =>
+        r.shop
+            .resources()
+            .save({ name: "featureFlags", kind: ResourceKind.CONFIG, value: { beta: true }, description: "flags" }),
+    );
+    cases.set("scripting.save_resource_secret", (r) =>
+        r.shop.resources().save({ name: "stripeKey", kind: ResourceKind.SECRET, value: "sk_live_123" }),
+    );
+    cases.set("scripting.save_resource_service", (r) =>
+        r.shop.resources().save({
+            name: "pgPool",
+            kind: ResourceKind.SERVICE,
+            description: "Postgres pool",
+            source: "export async function query(sql, params) { return [sql, params]; }",
+            options: { idleTimeoutMs: 300000, callTimeoutMs: 5000, maxPendingCalls: 256 },
+            ifVersion: 3,
+            enabled: true,
+        }),
+    );
+    cases.set("scripting.delete_resource", (r) => r.shop.resources().delete("pgPool"));
+    cases.set("scripting.list_resources", (r) => r.shop.resources().list({ names: ["pgPool"], includeValues: true }));
+    cases.set("scripting.list_resources_default", (r) => r.shop.resources().list());
 }
 
 function triggersAndSchedules(cases: Map<string, FixtureCall>): void {
@@ -256,6 +282,7 @@ export function addAdminCases(cases: Map<string, FixtureCall>): void {
     listenAndTransactions(cases);
     procedures(cases);
     sharedModules(cases);
+    resources(cases);
     triggersAndSchedules(cases);
     entrypoints(cases);
     middlewares(cases);

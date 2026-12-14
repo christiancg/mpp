@@ -119,8 +119,7 @@ function createTestRunner({ natives, assert, inspect, args, MockTracker }) {
     }
 
     function describeError(error) {
-        const max = natives.maxMessageChars();
-        const cut = (text) => (max > 0 && text.length > max ? text.slice(0, max) : text);
+        const cut = (text) => natives.redact(text);
         const show = (value) => cut(inspect(value, { compact: false, sorted: true, depth: 1000,
             maxArrayLength: Infinity, customInspect: false, getters: true }));
         if (error === null || (typeof error !== "object" && typeof error !== "function")) {
@@ -291,7 +290,7 @@ function createTestRunner({ natives, assert, inspect, args, MockTracker }) {
         }
 
         diagnostic(message) {
-            (this.#entry.diagnostics ??= []).push(String(message));
+            (this.#entry.diagnostics ??= []).push(natives.redact(String(message)));
         }
 
         skip(message) {

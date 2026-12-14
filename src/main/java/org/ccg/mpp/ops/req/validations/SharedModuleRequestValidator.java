@@ -41,7 +41,7 @@ public final class SharedModuleRequestValidator {
         final var projects = request.getProjects();
         final var listsProjects = projects != null && !projects.isEmpty();
         if (request.isAllProjects() == listsProjects) {
-            return ValidationResult.fail(ErrorCode.INVALID_SHARED_MODULE,
+            return ValidationResult.failBecause(ErrorCode.INVALID_SHARED_MODULE,
                     "a shared module needs either allProjects or a non-empty projects list, not both");
         }
         if (!listsProjects) {
@@ -49,7 +49,7 @@ public final class SharedModuleRequestValidator {
         }
         final var maxProjects = configuration.intValue(ConfigKey.MAX_PROJECTS);
         if (projects.size() > maxProjects) {
-            return ValidationResult.fail(ErrorCode.INVALID_SHARED_MODULE,
+            return ValidationResult.failBecause(ErrorCode.INVALID_SHARED_MODULE,
                     "a shared module can list at most " + maxProjects + " projects");
         }
         for (final var projectName : projects) {

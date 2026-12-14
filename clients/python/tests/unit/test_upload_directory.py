@@ -7,8 +7,8 @@ from pathlib import Path
 import pytest
 
 from mpp import AsyncProject, AsyncProjectFiles, DirectoryUploadResult, FileInfo, FileKind
-from mpp._internal.directory_upload import local_tree, normalised, top_most_extras
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.directory_upload import local_tree, normalised, top_most_extras
+from mpp.internal.values_codec import JsonObject
 from tests.support.fake_files import FakeFiles
 from tests.support.recording_channel import RecordingChannel, error, recording_context
 
@@ -80,7 +80,7 @@ async def test_the_root_and_untidy_remote_paths_are_normalised(tmp_path: Path) -
 
 
 async def test_files_travel_in_chunks_through_a_hidden_sibling(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr("mpp._async.files.CHUNK_BYTES", 4)
+    monkeypatch.setattr("mpp.aio.files.CHUNK_BYTES", 4)
     local = _tree(tmp_path, {"big.bin": b"0123456789", "empty.bin": b""})
     channel, fake, files = _faked()
     await files.upload_directory(local, "/data")

@@ -65,7 +65,7 @@ public final class ProcedureOperationHelper {
             return compilation.refusal();
         }
         final var compiled = compilation.compiled();
-        final var missingImport = firstUnresolvableImport(request, request.getProjectName(), compiled);
+        final var missingImport = firstUnresolvableImport(request.getProjectName(), request.getName(), compiled);
         if (missingImport != null) {
             return new OperationResponse(type,
                     ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + missingImport + "'",
@@ -129,8 +129,7 @@ public final class ProcedureOperationHelper {
                 ErrorCode.PROJECT_NOT_FOUND);
     }
 
-    private static String firstUnresolvableImport(SaveProcedureRequest request, String projectName,
-            CompiledScript compiled) {
+    public static String firstUnresolvableImport(String projectName, String selfName, CompiledScript compiled) {
         for (final var specifier : simpleJs.moduleSpecifiers(compiled)) {
             final var sharedName = ModuleReferences.sharedModuleNameOf(specifier);
             if (sharedName != null) {
@@ -144,7 +143,7 @@ public final class ProcedureOperationHelper {
                 continue;
             }
             final var name = specifier.substring(SPECIFIER_PREFIX.length());
-            if (name.equals(request.getName())) {
+            if (name.equals(selfName)) {
                 continue;
             }
             final var target = cache.getProcedure(projectName, name);

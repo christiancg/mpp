@@ -4,10 +4,12 @@ import os
 import subprocess
 import sys
 import tempfile
+from typing import Any
 
 import base_utils as bu
 import client_dump_file_cases as dump_file_cases
 import client_push_test_cases as push_cases
+import client_resource_cases as resource_cases
 import client_snapshot_cases as snapshots
 import client_upload_cases as upload_cases
 import format_version_cases as formats
@@ -76,9 +78,9 @@ def snapshot(port: int, skip_documents=()) -> dict:
         indexes = {(project["name"], coll["name"]): sorted(coll.get("indexes", [])) for project in stats
                    for coll in project.get("collections", [])}
         for project in projects:
-            collections = sorted(conn.send({"type": "LIST_COLLECTIONS",
-                                            "projectName": project}).get("collections") or [])
-            entry = {"collections": collections, "documents": {}, "schemas": {}, "indexes": {}}
+            listed = conn.send({"type": "LIST_COLLECTIONS", "projectName": project}).get("collections") or []
+            collections = sorted(str(name) for name in listed)
+            entry: dict[str, Any] = {"collections": collections, "documents": {}, "schemas": {}, "indexes": {}}
             for coll in collections:
                 if (project, coll) not in skip_documents and coll != "script_runs":
                     entry["documents"][coll] = documents_of(conn, project, coll)
@@ -655,6 +657,7 @@ def main():
         upload_cases.test_upload_and_download(client_dir, client, SOURCE_PORT)
         push_cases.test_push_and_test(client_dir, SOURCE_PORT)
         dump_file_cases.test_files_ride_the_dump(client_dir, client, SOURCE_PORT, TARGET_PORT)
+        resource_cases.test_resources_ride_dump_and_push(client_dir, client, SOURCE_PORT, TARGET_PORT)
         test_hygiene(client_dir, plain_dump)
         bu.stop_server(source, port=SOURCE_PORT)
         source = None
@@ -675,7 +678,11 @@ def main():
         bu.stop_server(source, port=SOURCE_PORT)
         bu.stop_server(target, port=TARGET_PORT)
 
-    bu.summary(on_failure=lambda: (bu.dump_log(source_log), bu.dump_log(target_log)))
+    def dump_both_logs():
+        bu.dump_log(source_log)
+        bu.dump_log(target_log)
+
+    bu.summary(on_failure=dump_both_logs)
 
 
 if __name__ == "__main__":

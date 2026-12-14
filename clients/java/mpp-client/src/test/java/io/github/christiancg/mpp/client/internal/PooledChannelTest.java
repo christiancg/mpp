@@ -57,6 +57,16 @@ public class PooledChannelTest {
     }
 
     @Test
+    public void test_a_node_at_its_service_limit_is_never_retried() throws Exception {
+        try (var server = failingFirst(1, "503-24");
+                var pool = new ConnectionPool(Wire.factory(Wire.settings(server).build()))) {
+            assertThrows(UnavailableException.class, () -> channel(pool, RetryPolicy.defaults())
+                    .send(Operation.CALL_PROCEDURE, Wire.request("CALL_PROCEDURE")));
+            assertEquals(List.of(), pauses);
+        }
+    }
+
+    @Test
     public void test_an_unknown_outcome_and_a_non_retryable_503_are_never_retried() throws Exception {
         try (var server = failingFirst(1, "500-34");
                 var pool = new ConnectionPool(Wire.factory(Wire.settings(server).build()))) {

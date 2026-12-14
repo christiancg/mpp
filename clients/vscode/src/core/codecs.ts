@@ -9,7 +9,7 @@ export class CodecError extends Error {
     }
 }
 
-type FieldType = "string" | "number" | "boolean" | "object" | "stringArray";
+type FieldType = "string" | "number" | "boolean" | "object" | "stringArray" | "json";
 
 interface FieldSpec {
     readonly key: string;
@@ -75,6 +75,21 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
         { key: "allowCascade", type: "boolean" },
         ENABLED,
     ],
+};
+
+export const ResourceFileKind = { CONFIG: "config", SECRET: "secret", SERVICE: "service" } as const;
+export type ResourceFileKind = (typeof ResourceFileKind)[keyof typeof ResourceFileKind];
+
+export const SECRET_VALUE_REFUSAL =
+    "a secret's value never goes in the mirror: set it with MPP: Set Secret Value... in the MPP view";
+
+const KIND: FieldSpec = { key: "kind", type: "string", required: true };
+const VALUE_KEY = "value";
+
+const RESOURCE_SPECS: Readonly<Record<ResourceFileKind, readonly FieldSpec[]>> = {
+    config: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: VALUE_KEY, type: "json" }],
+    secret: [NAME_FIELD, KIND, DESCRIPTION, ENABLED],
+    service: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: "options", type: "object" }],
 };
 
 const encoder = new TextEncoder();
@@ -145,6 +160,8 @@ function hasType(value: unknown, type: FieldType): boolean {
             return Array.isArray(value) && value.every((item) => typeof item === "string");
         case "object":
             return typeof value === "object" && value !== null && !Array.isArray(value);
+        case "json":
+            return true;
         default:
             return typeof value === type;
     }
@@ -170,10 +187,12 @@ export function encodeDefinition(kind: DefinitionKind, raw: Document): string {
     return prettyJson(picked);
 }
 
-export function decodeDefinition(kind: DefinitionKind, item: MirrorItem, text: string): Record<string, unknown> {
-    const path = pathOf(item);
-    const fields = parseObject(path, text);
-    const specs = SPECS[kind];
+function decodeFields(
+    path: string,
+    item: MirrorItem,
+    fields: Record<string, unknown>,
+    specs: readonly FieldSpec[],
+): Record<string, unknown> {
     const unknown = Object.keys(fields).filter((key) => !specs.some((spec) => spec.key === key));
     if (unknown.length > 0) {
         throw new CodecError(path, `unknown field(s) ${unknown.map((key) => `"${key}"`).join(", ")}`);
@@ -196,6 +215,57 @@ export function decodeDefinition(kind: DefinitionKind, item: MirrorItem, text: s
         }
     }
     return fromPlain(decoded) as Record<string, unknown>;
+}
+
+export function decodeDefinition(kind: DefinitionKind, item: MirrorItem, text: string): Record<string, unknown> {
+    const path = pathOf(item);
+    return decodeFields(path, item, parseObject(path, text), SPECS[kind]);
+}
+
+function isResourceFileKind(kind: unknown): kind is ResourceFileKind {
+    return typeof kind === "string" && kind in RESOURCE_SPECS;
+}
+
+function isNonEmptyObject(value: unknown): value is Record<string, unknown> {
+    return hasType(value, "object") && Object.keys(value as object).length > 0;
+}
+
+export function encodeResource(raw: Document): string {
+    const picked: Record<string, unknown> = { name: raw.name, kind: raw.kind };
+    if (typeof raw.description === "string") {
+        picked.description = raw.description;
+    }
+    if (typeof raw.enabled === "boolean") {
+        picked.enabled = raw.enabled;
+    }
+    if (raw.kind === ResourceFileKind.CONFIG) {
+        picked.value = raw.value ?? null;
+    }
+    const options = raw.options;
+    if (raw.kind === ResourceFileKind.SERVICE && isNonEmptyObject(options)) {
+        picked.options = options;
+    }
+    return prettyJson(picked);
+}
+
+export function decodeResource(item: MirrorItem, text: string): Record<string, unknown> & { kind: ResourceFileKind } {
+    const path = pathOf(item);
+    const fields = parseObject(path, text);
+    const kind = fields.kind;
+    if (!isResourceFileKind(kind)) {
+        throw new CodecError(path, `"kind" must be one of ${Object.keys(RESOURCE_SPECS).join(", ")}`);
+    }
+    if (kind === ResourceFileKind.SECRET && Object.hasOwn(fields, VALUE_KEY)) {
+        throw new CodecError(path, SECRET_VALUE_REFUSAL);
+    }
+    if (kind === ResourceFileKind.CONFIG && !Object.hasOwn(fields, VALUE_KEY)) {
+        throw new CodecError(path, `"${VALUE_KEY}" is required`);
+    }
+    const decoded = decodeFields(path, item, fields, RESOURCE_SPECS[kind]);
+    if (kind === ResourceFileKind.CONFIG && fields.value === null) {
+        decoded.value = null;
+    }
+    return { ...decoded, kind };
 }
 
 export function encodeDocument(document: Document): string {

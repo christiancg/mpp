@@ -12,8 +12,11 @@ from mpp import (
     MiddlewareRule,
     Permissions,
     ProcedureDefinition,
+    ResourceDefinition,
+    ResourceKind,
     ScheduleDefinition,
     ScriptPermission,
+    ServiceOptions,
     SharedModuleDefinition,
     TransactionDecision,
     TriggerDefinition,
@@ -29,6 +32,7 @@ from tests.fixtures.recorder import FixtureCall
 LISTEN_ID = "550e8400-e29b-41d4-a716-446655440000"
 RUN_ID = "8f0e1a2b"
 NIGHTLY_ARGS: Document = {"days": 1}
+SERVICE_SOURCE = "export async function query(sql, params) { return [sql, params]; }"
 
 
 def _ddl(cases: dict[str, FixtureCall]) -> None:
@@ -104,6 +108,29 @@ def _shared_modules(cases: dict[str, FixtureCall]) -> None:
     cases["scripting.delete_shared_module"] = lambda r: r.shared_modules.delete("postgres")
     cases["scripting.list_shared_modules"] = lambda r: r.shared_modules.list("shop", include_source=True)
     cases["scripting.list_shared_modules_default"] = lambda r: r.shared_modules.list()
+
+
+def _resources(cases: dict[str, FixtureCall]) -> None:
+    cases["scripting.save_resource_config"] = lambda r: r.shop.resources().save(
+        ResourceDefinition("featureFlags", ResourceKind.CONFIG, value={"beta": True}, description="flags")
+    )
+    cases["scripting.save_resource_secret"] = lambda r: r.shop.resources().save(
+        ResourceDefinition("stripeKey", ResourceKind.SECRET, value="sk_live_123")
+    )
+    cases["scripting.save_resource_service"] = lambda r: r.shop.resources().save(
+        ResourceDefinition(
+            "pgPool",
+            ResourceKind.SERVICE,
+            source=SERVICE_SOURCE,
+            options=ServiceOptions(idle_timeout_ms=300_000, call_timeout_ms=5000, max_pending_calls=256),
+            description="Postgres pool",
+            enabled=True,
+            if_version=3,
+        )
+    )
+    cases["scripting.delete_resource"] = lambda r: r.shop.resources().delete("pgPool")
+    cases["scripting.list_resources"] = lambda r: r.shop.resources().list(["pgPool"], include_values=True)
+    cases["scripting.list_resources_default"] = lambda r: r.shop.resources().list()
 
 
 def _triggers_and_schedules(cases: dict[str, FixtureCall]) -> None:
@@ -258,6 +285,7 @@ def add_admin_cases(cases: dict[str, FixtureCall]) -> None:
     _listen_and_transactions(cases)
     _procedures(cases)
     _shared_modules(cases)
+    _resources(cases)
     _triggers_and_schedules(cases)
     _entrypoints(cases)
     _middlewares(cases)

@@ -59,6 +59,8 @@ class ErrorCode(StrEnum):
     DEBUG_EVALUATION_FAILED = '400-55'
     INVALID_SHARED_MODULE = '400-56'
     TOO_MANY_SHARED_MODULES = '400-57'
+    INVALID_RESOURCE = '400-58'
+    TOO_MANY_RESOURCES = '400-59'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -84,6 +86,7 @@ class ErrorCode(StrEnum):
     SNAPSHOT_NOT_FOUND = '404-13'
     FILE_NOT_FOUND = '404-14'
     DEBUG_SESSION_NOT_FOUND = '404-15'
+    RESOURCE_NOT_FOUND = '404-16'
     SCRIPT_TIMEOUT = '408-1'
     SCRIPT_CANCELLED = '408-2'
     FAULT_NOT_REACHED = '408-3'
@@ -169,6 +172,8 @@ class ErrorCode(StrEnum):
     ERROR_DELETING_STATIC_MOUNT = '500-45'
     ERROR_SAVING_SHARED_MODULE = '500-46'
     ERROR_DELETING_SHARED_MODULE = '500-47'
+    ERROR_SAVING_RESOURCE = '500-48'
+    ERROR_DELETING_RESOURCE = '500-49'
     MAX_CONNECTIONS_REACHED = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
@@ -191,6 +196,7 @@ class ErrorCode(StrEnum):
     TRANSACTION_BUDGET_EXHAUSTED = '503-21'
     SNAPSHOT_LIMIT_REACHED = '503-22'
     DEBUG_SESSION_LIMIT = '503-23'
+    TOO_MANY_SERVICES = '503-24'
 
 
 ERROR_CODES = (
@@ -206,12 +212,12 @@ ERROR_CODES = (
     ('SCRIPT_TOO_LARGE', '400-10', 'ERROR', False, 'Script exceeds the maximum allowed size'),
     ('SCRIPT_LIMIT_EXCEEDED', '400-11', 'ERROR', False, 'Script exceeded a sandbox limit'),
     ('SCRIPT_MEMORY_EXCEEDED', '400-12', 'ERROR', False, 'Script exceeded its memory budget'),
-    ('INVALID_PROCEDURE', '400-13', 'ERROR', False, 'The procedure source could not be parsed'),
+    ('INVALID_PROCEDURE', '400-13', 'ERROR', False, 'The script source could not be parsed'),
     ('INVALID_TRIGGER', '400-14', 'ERROR', False, 'The trigger definition is not valid'),
     ('SCRIPT_RESULT_TOO_LARGE', '400-15', 'ERROR', False, 'Script result exceeds the maximum allowed size'),
     ('INVALID_SCHEDULE', '400-16', 'ERROR', False, 'The schedule definition is not valid'),
     ('TOO_MANY_SCHEDULES', '400-17', 'ERROR', False, 'The project already has the maximum number of schedules'),
-    ('PROCEDURE_IMPORT_NOT_FOUND', '400-18', 'ERROR', False, 'The procedure imports a procedure that does not exist'),
+    ('PROCEDURE_IMPORT_NOT_FOUND', '400-18', 'ERROR', False, 'The source imports a procedure or shared module that does not exist'),
     ('SCRIPT_NOT_ALLOWED_IN_LISTEN', '400-19', 'ERROR', False, 'A SCRIPT operator is not allowed in a LISTEN pipeline'),
     ('SCRIPT_RESULT_PENDING', '400-20', 'ERROR', False, "The script's result promise never settled"),
     ('BEFORE_HOOK_REJECTED', '400-21', 'ERROR', False, 'A before trigger rejected this write'),
@@ -251,6 +257,8 @@ ERROR_CODES = (
     ('DEBUG_EVALUATION_FAILED', '400-55', 'ERROR', False, 'The expression could not be evaluated'),
     ('INVALID_SHARED_MODULE', '400-56', 'ERROR', False, 'The shared module definition is not valid'),
     ('TOO_MANY_SHARED_MODULES', '400-57', 'ERROR', False, 'The server has the maximum number of shared modules'),
+    ('INVALID_RESOURCE', '400-58', 'ERROR', False, 'The resource definition is not valid'),
+    ('TOO_MANY_RESOURCES', '400-59', 'ERROR', False, 'The project has the maximum number of resources'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),
@@ -258,9 +266,9 @@ ERROR_CODES = (
     ('NO_PERMISSIONS', '403-1', 'FORBIDDEN', False, 'Action is forbidden, no permissions'),
     ('SCRIPTS_DISABLED', '403-2', 'FORBIDDEN', False, 'Script execution is disabled on this server'),
     ('FAULT_INJECTION_DISABLED', '403-3', 'FORBIDDEN', False, 'Fault injection is disabled on this server'),
-    ('PROCEDURE_BOUND_BY_OTHER_DEFINER', '403-4', 'FORBIDDEN', False, 'Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user'),
-    ('DEFINITION_OWNED_BY_OTHER_DEFINER', '403-5', 'FORBIDDEN', False, 'The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it'),
-    ('SOURCE_REQUIRES_MANAGE', '403-6', 'FORBIDDEN', False, 'Procedure source requires script MANAGE'),
+    ('PROCEDURE_BOUND_BY_OTHER_DEFINER', '403-4', 'FORBIDDEN', False, 'Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user'),
+    ('DEFINITION_OWNED_BY_OTHER_DEFINER', '403-5', 'FORBIDDEN', False, 'The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it'),
+    ('SOURCE_REQUIRES_MANAGE', '403-6', 'FORBIDDEN', False, 'Sources, schedule args and resource values require script MANAGE'),
     ('DEBUGGING_DISABLED', '403-7', 'FORBIDDEN', False, 'Script debugging is disabled on this server'),
     ('USER_NOT_FOUND', '404-1', 'NOT_FOUND', False, 'User not found'),
     ('ENTRY_NOT_FOUND', '404-2', 'NOT_FOUND', False, 'Entry not found'),
@@ -276,6 +284,7 @@ ERROR_CODES = (
     ('SNAPSHOT_NOT_FOUND', '404-13', 'NOT_FOUND', False, 'The snapshot does not exist: it was released or expired, or it belongs to another connection'),
     ('FILE_NOT_FOUND', '404-14', 'NOT_FOUND', False, 'No such file or folder'),
     ('DEBUG_SESSION_NOT_FOUND', '404-15', 'NOT_FOUND', False, 'No debug session with this id on this connection'),
+    ('RESOURCE_NOT_FOUND', '404-16', 'NOT_FOUND', False, 'Resource not found'),
     ('SCRIPT_TIMEOUT', '408-1', 'ERROR', False, 'Script exceeded its time budget'),
     ('SCRIPT_CANCELLED', '408-2', 'ERROR', False, 'Script was cancelled'),
     ('FAULT_NOT_REACHED', '408-3', 'ERROR', False, 'The armed fault point was not reached in time'),
@@ -289,7 +298,7 @@ ERROR_CODES = (
     ('TRANSACTION_LOCK_TIMEOUT', '409-5', 'ERROR', False, 'Could not acquire the collection lock in time; transaction aborted'),
     ('OPERATION_NOT_ALLOWED_IN_TRANSACTION', '409-6', 'ERROR', False, 'Operation not allowed while a transaction is open'),
     ('TRANSACTION_ABORTED', '409-7', 'ERROR', False, 'Transaction aborted: a participant could not prepare'),
-    ('PROCEDURE_VERSION_CONFLICT', '409-8', 'ERROR', False, 'The procedure or trigger was modified by someone else'),
+    ('PROCEDURE_VERSION_CONFLICT', '409-8', 'ERROR', False, 'The definition was modified by someone else'),
     ('TRANSACTION_NOT_USABLE', '409-9', 'ERROR', False, 'The transaction was aborted and must be rolled back before continuing'),
     ('TRANSACTION_INDETERMINATE', '409-10', 'ERROR', False, "The transaction's outcome is indeterminate: part of it did not apply and recovery will re-drive it"),
     ('NAME_COLLIDES_ON_DISK', '409-11', 'ERROR', False, 'A name that differs only by case already exists and would share storage with it'),
@@ -361,6 +370,8 @@ ERROR_CODES = (
     ('ERROR_DELETING_STATIC_MOUNT', '500-45', 'ERROR', False, 'Error while deleting the static mount'),
     ('ERROR_SAVING_SHARED_MODULE', '500-46', 'ERROR', False, 'Error while saving the shared module'),
     ('ERROR_DELETING_SHARED_MODULE', '500-47', 'ERROR', False, 'Error while deleting the shared module'),
+    ('ERROR_SAVING_RESOURCE', '500-48', 'ERROR', False, 'Error while saving the resource'),
+    ('ERROR_DELETING_RESOURCE', '500-49', 'ERROR', False, 'Error while deleting the resource'),
     ('MAX_CONNECTIONS_REACHED', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),
@@ -383,4 +394,5 @@ ERROR_CODES = (
     ('TRANSACTION_BUDGET_EXHAUSTED', '503-21', 'ERROR', True, 'The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly'),
     ('SNAPSHOT_LIMIT_REACHED', '503-22', 'ERROR', True, 'The server holds the maximum number of open snapshots; retry shortly'),
     ('DEBUG_SESSION_LIMIT', '503-23', 'ERROR', True, 'The server holds the maximum number of debug sessions; retry shortly'),
+    ('TOO_MANY_SERVICES', '503-24', 'ERROR', False, 'The node runs the maximum number of services; retry shortly'),
 )

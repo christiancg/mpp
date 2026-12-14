@@ -8,6 +8,7 @@ import java.util.function.Predicate;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
+import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.StaticMountDefinition;
 import org.ccg.mpp.data.StoredDefinition;
@@ -48,7 +49,8 @@ public final class DefinerRevocation {
                 && revokeSchedules(projectName, definerInScope, restamped)
                 && revokeAll(ENTRYPOINTS, projectName, definerInScope, restamped)
                 && revokeAll(MIDDLEWARES, projectName, definerInScope, restamped)
-                && revokeAll(MOUNTS, projectName, definerInScope, restamped);
+                && revokeAll(MOUNTS, projectName, definerInScope, restamped)
+                && revokeAll(SERVICES, projectName, definerInScope, restamped);
     }
 
     private static boolean revokeTriggers(String projectName, Predicate<String> definerInScope,
@@ -133,6 +135,9 @@ public final class DefinerRevocation {
     private static final Revocable<StaticMountDefinition> MOUNTS = new Revocable<>("Static mount", "static mounts",
             StaticMountOperationHelper::mountsIn, StaticMountDefinition::getDefiner,
             StaticMountOperationHelper::disable, AdminRecordKey::mount, DefinerAuthority::mountRefusal);
+    private static final Revocable<ResourceDefinition> SERVICES = new Revocable<>("Service", "resources",
+            ResourceOperationHelper::resourcesIn, ResourceDefinition::getDefiner, ResourceOperationHelper::disable,
+            AdminRecordKey::resource, DefinerRevocation::runRefusal);
 
     private static <T extends StoredDefinition> boolean revokeAll(Revocable<T> revocable, String projectName,
             Predicate<String> definerInScope, RestampedRecords restamped) {

@@ -5,7 +5,7 @@ stored procedures, triggers, before-write hooks, scheduled procedures and pipeli
 project it has no dependencies. The lexer, parser, interpreter and regex engine are all written here.
 
 This document is about writing scripts: what the language supports, where a script can run, what it receives and
-returns, the `db` module and the limits of the sandbox. The request formats live in [protocol.md](protocol.md).
+returns, the `db` module, the project's configs, secrets and services, and the limits of the sandbox. The request formats live in [protocol.md](protocol.md).
 
 Every module and global described here has type declarations in `clients/vscode/media/`. The VS Code extension copies
 them into each mirror, so the editor completes and checks a procedure against exactly what the engine offers (see
@@ -165,7 +165,7 @@ single-threaded run.
 
 ## Where scripts run
 
-| Surface | Runs as | `db`, `fetch` and `net` | `fs` | Budgets | Console |
+| Surface | Runs as | `db`, `fetch`, `net` and `resources` | `fs` | Budgets | Console |
 |---|---|---|---|---|---|
 | `RUN_SCRIPT` | the caller | yes | yes | `script*` | returned |
 | `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
@@ -174,6 +174,7 @@ single-threaded run.
 | Scheduled procedure | the schedule's definer | yes | yes | `script*`, `scheduleTimeoutMs` | logged |
 | HTTP entrypoint | the entrypoint's definer | yes | yes | `script*`, `entrypointTimeoutMs` | not returned |
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
+| [Service](#services) | the service's definer | yes, but no `db.transaction` | yes | `serviceTurn*` per turn | logged |
 | Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
 
 `Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before-write hooks and pipeline scripts
@@ -250,8 +251,8 @@ never what it is allowed to do.
 Reading the code is a separate right. If the caller doesn't have `MANAGE` on the project (and isn't its owner or an
 admin), they can run imported code but `toString()` of an imported function shows only the `[native code]` stub.
 
-Besides `procedures/<name>` and [`shared/<name>`](#shared-modules) there are three built-in modules: `args` (the
-request's `args`), `db` and `script`. `script` has `importText(source[, moduleId])`, which runs a string as a module.
+Besides `procedures/<name>` and [`shared/<name>`](#shared-modules) there are four built-in modules: `args` (the
+request's `args`), `db`, [`resources`](#project-resources) and `script`. `script` has `importText(source[, moduleId])`, which runs a string as a module.
 It is off unless `scriptTextImportEnabled` is on. Procedure and shared-module imports can be switched off with
 `scriptProcedureImportEnabled`.
 
@@ -283,6 +284,330 @@ module and not a name computed at run time, so its behaviour never depends on th
 Deleting a shared module, or taking a project off its list, is never refused: scripts that still import it fail when
 they run. Dropping a project takes it off every module's list, so a project created later under that name starts
 with nothing.
+
+### Project resources
+
+A project's resources are named objects that every script of the project reads through the built-in `resources`
+module. A `config` holds any JSON value (feature flags, endpoints, tuning numbers), a `secret` holds a password, token
+or key that is sealed on disk and never sent back to a client, and a `service` is a long-running module, such as a
+connection pool, that the project's scripts call. Clients manage them with
+[`SAVE_RESOURCE`](protocol.md#save_resource), [`DELETE_RESOURCE`](protocol.md#delete_resource) and
+[`LIST_RESOURCES`](protocol.md#list_resources). Saving and deleting need script `MANAGE`.
+
+```js
+import resources from "resources";
+import args from "args";
+
+const flags = resources.get("featureFlags");
+const pg = resources.get("pgPool");
+const rows = await pg.query("select * from orders where id = $1", [args.id]);
+return { rows, beta: flags.beta };
+```
+
+| Call | Answers |
+|---|---|
+| `resources.get(name)` | a config's value, a secret's value or a service's stub |
+| `resources.has(name)` | whether the project has an enabled resource of that name, without unsealing or starting anything |
+| `resources.names()` | the names of the project's enabled resources, sorted |
+| `resources.instantiate(name)` | a service's module evaluated inside the run, for [tests](#testing-code-that-uses-resources); `RUN_SCRIPT` only |
+
+- A name follows the procedure rule (3-64 letters, digits, `_` and `-`) and is compared exactly. A disabled resource
+  counts as missing, and `get` of a missing one throws `Error: resources: no resource 'x'`. `get` never answers
+  `undefined` for a resource it couldn't read: that is an `Error` too.
+- `get` reads the stored definition on every call, so a re-saved config is seen by the next `get`, never halfway
+  through a value, and every call answers a fresh copy.
+- `resources` works wherever `db` does ([Where scripts run](#where-scripts-run)), services included. In a before-write
+  hook or a pipeline script `import resources from "resources"` still works, so a shared library loads there, but
+  every call throws `resources is not available here`.
+- A [shared module](#shared-modules) may import `resources`. The names resolve against the project of the run that
+  imports it.
+
+Any script that runs in the project reads every resource, whoever it runs as, so a user with script `RUN` can read
+every secret with a script that returns it. Secrets keep credentials out of source code, clients and logs; they don't
+hide them from the people allowed to run code in the project.
+
+#### Configs and secrets
+
+`get` answers a config's value frozen: a string, number or boolean as it is, an object or array frozen at every level,
+so a script can't change what the next `get` sees. A secret answers its unsealed value the same way, usually a string:
+
+```js
+import resources from "resources";
+
+const key = resources.get("stripeKey");
+const res = await fetch("https://api.stripe.com/v1/charges", {
+    method: "POST",
+    headers: { authorization: `Bearer ${key}` },
+    body: new URLSearchParams({ amount: "1000", currency: "usd" }),
+});
+```
+
+- A secret is sealed with AES-256-GCM under the server's resource key (`resourceKeyPath`) before it is written, so the
+  definition file, its copies on the other nodes of a cluster and any copy of the data folder hold only ciphertext. The
+  sealed value is bound to its project and name: copied into another resource's file, it doesn't unseal.
+- No answer over the wire carries a secret's value, not even `LIST_RESOURCES` with `includeValues` for an admin. A
+  client sets it, scripts read it. Saving a secret again without `value` keeps the sealed one, so its description and
+  `enabled` can change without resending it.
+- A config or secret value takes at most `resourceMaxValueBytes` (64 KB) as JSON, and a project holds at most
+  `maxResourcesPerProject` (256) resources of every kind together.
+- A secret that can't be unsealed throws `Error: resources: secret 'x' cannot be unsealed`. The reason, with the key
+  ids involved, goes to the server log only. It happens when the key file was replaced or the definition file was
+  tampered with, and saving the secret again fixes it.
+
+#### Services
+
+A service is a module that stays loaded between runs, so it can hold what is expensive to build: a pool of Postgres
+connections, a client that authenticated once, a warm cache. Its exported functions are what other scripts call, all
+but `start` and `stop`, which are its lifecycle hooks.
+
+Saved as the service `pgPool`, with a Postgres driver written on [`net`](#the-net-module) and shared as
+[`shared/postgres`](#shared-modules), a config `pgSettings`
+(`{"host": "pg.internal", "port": 5432, "user": "shop", "dbname": "shop", "poolSize": 4}`) and a secret
+`pgPassword`:
+
+```js
+import resources from "resources";
+import { connect } from "shared/postgres";
+
+const settings = resources.get("pgSettings");
+const idle = [];
+const waiting = [];
+let opened = 0;
+
+async function openConnection() {
+    opened++;
+    try {
+        return await connect({
+            host: settings.host, port: settings.port, user: settings.user, dbname: settings.dbname,
+            password: resources.get("pgPassword"),
+        });
+    } catch (error) {
+        opened--;
+        throw error;
+    }
+}
+
+async function acquire() {
+    if (idle.length > 0) {
+        return idle.pop();
+    }
+    if (opened < settings.poolSize) {
+        return openConnection();
+    }
+    return new Promise((resolve) => waiting.push(resolve));
+}
+
+function release(conn) {
+    const next = waiting.shift();
+    if (next) {
+        next(conn);
+    } else {
+        idle.push(conn);
+    }
+}
+
+export async function start() {
+    idle.push(await openConnection());
+}
+
+export async function query(sql, params = []) {
+    const conn = await acquire();
+    try {
+        return await conn.query(sql, params);
+    } finally {
+        release(conn);
+    }
+}
+
+export async function stop() {
+    for (const conn of idle) {
+        await conn.close();
+    }
+}
+```
+
+Any procedure, trigger, schedule or entrypoint of the project then queries through it, and every call shares the same
+four connections instead of opening its own:
+
+```js
+import resources from "resources";
+import args from "args";
+
+return await resources.get("pgPool").query("select * from orders where customer = $1", [args.customer]);
+```
+
+- `get` of a service answers a frozen stub with one method per exported function, each returning a promise. A call
+  goes to the service's instance on this node and settles when the service's function returns, or when the promise it
+  returned settles.
+- Arguments and the result cross between the two runs as EJSON, the conversion a document goes through: functions are
+  dropped, a cycle is a `TypeError`, a JS `Date` arrives as its ISO string (as it does through `db`), the custom types
+  (`DbDateTime`, `DbTime`, `Geo`, `Vector`) survive, and a `Buffer` or `Uint8Array` arrives as a `Buffer` holding the
+  same bytes, either way. A socket, a class instance or a closure stays in the service.
+- An error the service's function throws reaches the caller as an `Error` with the same `name` and `message`. The
+  service's stack stays in the service.
+- `SAVE_RESOURCE` parses the source like a procedure's, so a broken service is refused when it is saved (`400-13`, with
+  the line and column), and so is an import that doesn't resolve (`400-18`). Its exports are recorded then, and
+  `LIST_RESOURCES` lists them.
+- Saving a service makes you its definer, and it runs as you: `db` and `fs` are checked against your grants, as a
+  schedule's are. Only you, a project owner or an admin may replace or delete it (`403-5`). If the definer is deleted
+  or loses script `RUN`, the service is stopped and disabled with a `disabledReason` until someone saves it again.
+  Configs and secrets have no definer.
+- `db` works in a service but for `db.transaction`, which throws `db.transaction is not available in a service`: calls
+  interleave on one event loop, so they would share one transaction. `fetch`, `net`, `fs`, timers and `resources`
+  (other services included) work.
+- `options` in `SAVE_RESOURCE` sets `idleTimeoutMs`, `callTimeoutMs` (at most `serviceMaxCallTimeoutMs`) and
+  `maxPendingCalls` (at most `serviceMaxPendingCalls`). A missing one takes `serviceIdleTimeoutMs`,
+  `serviceCallTimeoutMs` or `serviceMaxPendingCalls`.
+
+#### A service's lifecycle
+
+Each node runs at most one instance of each service, started by the first call that node gets, never by saving it.
+
+- **Start.** The module's top level runs, then `start()` if it exports one, within `serviceStartTimeoutMs` (10 s).
+  Calls that arrive meanwhile wait. When either throws or runs out of time, the waiting calls reject with
+  `resources: service 'x' failed to start: <error>`, and so does every call for the next `serviceRestartBackoffMs`
+  (1 s). The first call after that starts a new instance.
+- **Calls.** A call takes no script slot (its caller holds one already), and a service doesn't show in `LIST_SCRIPTS`
+  and can't be stopped with `CANCEL_SCRIPT`. A call waits at most `callTimeoutMs`, less when the caller's own deadline
+  is nearer, then rejects with `resources: service call timed out`; the service still runs it to its end and the result
+  is dropped. At most `maxPendingCalls` calls may be waiting or running at once, timed-out ones still running included,
+  and one more rejects with `resources: service 'x' is busy`.
+- **Retirement.** Re-saving or deleting the service, dropping its project, its definer being deleted or losing `RUN`,
+  `idleTimeoutMs` (5 minutes) with no call, and shutting the server down all retire the instance. New calls go to a
+  fresh instance at once, running the new source after a re-save. The calls the old instance is running get up to
+  `serviceStopTimeoutMs` (2 s) to finish, then `stop()` runs with a `serviceStopTimeoutMs` of its own, then the
+  instance ends: its sockets are closed and whatever is still pending rejects with `resources: service 'x' stopped`. A
+  deploy fails no request that finishes within that bound. A shutdown stops every service once the client requests, the trigger queue and the
+  schedule queue have drained, so a trigger or schedule run that calls a service during the drain still reaches it,
+  and before the background queue drains and the write-ahead logs are checkpointed, so everything a service writes, its
+  `stop()` included, lands before them. A trigger run a service's write queues after the trigger queue drained is
+  already on disk and runs at the next start. From then on no instance starts on that node and every call rejects with
+  `resources: service 'x' stopped`. An instance still running when the shutdown budget runs out is cancelled.
+- **Failure.** A turn past one of its [budgets](#service-limits) fails the whole instance, since a call cut off halfway
+  may have left shared state, such as the pool, broken. Every call waiting or running rejects with
+  `resources: service 'x' failed: <error>`, `LIST_RESOURCES` shows the instance `failed` with its `lastError`, and the
+  first call after `serviceRestartBackoffMs` starts a new one.
+- At most `maxServicesPerNode` (64) instances run on one node. A call that would start one more rejects with a
+  `ServiceCapacityError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
+  written before the call; catch the error in the script to back off. With `servicesEnabled=false` a node starts none: `get` of a service throws
+  `resources: service 'x' is not available`, though services can still be saved.
+- Each lifetime, from start to stop or failure, is one `SERVICE` row in the [run history](#run-history), with the
+  failure as its error. The service's console goes to the server log at `INFO`, each line starting with
+  `SERVICE name=<name> project=<project> runId=<id>`.
+- A service can't be debugged: a debug session never pauses it. Test its code with
+  [`resources.instantiate`](#testing-code-that-uses-resources) instead.
+
+#### Service limits
+
+A service lives for minutes, so it has no deadline of its own. Its budgets are per turn instead: each call, timer and
+finished socket read or `fetch` its event loop handles, with the promise callbacks it sets off, is one turn.
+
+| Key | Bounds one turn's |
+|---|---|
+| `serviceTurnInstructionBudget` (10,000,000) | instructions |
+| `serviceTurnTimeoutMs` (5 s) | time running JavaScript, checked as it runs. Waiting on a socket or a `fetch` between turns doesn't count |
+| `serviceTurnMemoryBytes` (64 MB) | allocations, minus what the event loop still holds from earlier turns: pending promises, coroutines and timers |
+
+- Past any of them the instance [fails](#a-services-lifecycle). As with a run's budgets, `try`/`catch` doesn't see it.
+- Settled promises and finished coroutines are let go after each turn, so a service that answers a million calls
+  doesn't grow. What it keeps on purpose, in module-level variables, is bounded only by `scriptHeapCeilingPercent`, so
+  bound its caches yourself.
+- A service holds up to `serviceNetMaxSockets` (32) sockets at once and has no byte budget, since a pool moves bytes for
+  as long as it lives. `scriptNetAllowlist`, the connect and read timeouts, `fetch` and the other `script*` limits
+  (call depth, log line length) apply as they do to a run.
+
+#### Secrets and redaction
+
+Every string a run got from a secret, and each string inside an object secret, is replaced by `[secret:<name>]`
+wherever the run's text leaves it:
+
+- the console lines it returns, writes to the server log (triggers, schedules, services) or sends to a debugger;
+- the error message and stack of a failed run, and so the reply, its run history row and the server log line;
+- the error fields and `t.diagnostic()` messages of a [test report](#assert-and-test), which are also cut at
+  `scriptMaxLogLineChars`.
+
+```js
+const key = resources.get("stripeKey");
+console.log(`calling with ${key}`); // logged as "calling with [secret:stripeKey]"
+```
+
+It guards against accidents, it isn't a boundary. Strings shorter than 4 characters are left alone, and so are the
+run's return value, an exception or variable a paused debugger shows (which takes script `MANAGE`), a line logged before
+the secret was read and anything made from the secret: a slice, its Base64, a hash. A service masks the secrets it read
+itself, in its log lines and in the errors it sends back.
+
+#### Testing code that uses resources
+
+In a test (a `RUN_SCRIPT` that registers tests, see [`assert` and `test`](#assert-and-test)) two tools stand in for
+resources:
+
+- `mock.resource(name, value)` makes `resources.get(name)` answer `value` for the rest of the run, in the test file and
+  in every procedure and shared module it imports, whether or not the project has that resource; `has` and `names`
+  include it. A plain object with at least one function becomes a frozen service stub whose functions return promises,
+  so the code under test awaits it as it would a real service. Any other value is answered as it is. It returns a
+  handle with `restore()`; `t.mock.resource` restores itself when its test ends, and the newest double wins until it
+  is restored. Outside a `RUN_SCRIPT` it throws like `mock.fetch`.
+- `resources.instantiate(name)` evaluates a service's module inside the run and answers its exports, `start` and `stop`
+  included, without touching the node's instance. The module runs with the run's authority and budgets, so the run's
+  `mock.net` and `mock.fetch` doubles answer its sockets and requests. Its source stays hidden: `toString()` of its
+  functions shows the `[native code]` stub. Outside a `RUN_SCRIPT` it throws a `TypeError`.
+
+```js
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import resources from "resources";
+import { totalFor } from "procedures/orders";
+import { fakePostgres } from "procedures/pgTestServer";
+
+describe("orders", () => {
+    it("sums the rows the pool returns", async (t) => {
+        t.mock.resource("pgPool", { query: () => [{ total: 40 }, { total: 2 }] });
+        assert.equal(await totalFor("c1"), 42);
+    });
+
+    it("speaks to Postgres through the service's own code", async (t) => {
+        t.mock.resource("pgSettings", { host: "pg.test", port: 5432, user: "shop", dbname: "shop", poolSize: 1 });
+        t.mock.resource("pgPassword", "test-password");
+        t.mock.net((peer) => fakePostgres(peer));
+        const pool = resources.instantiate("pgPool");
+        await pool.start();
+        assert.deepEqual(await pool.query("select 1 as one"), [{ one: 1 }]);
+        await pool.stop();
+    });
+});
+```
+
+#### In a cluster
+
+Configs, secrets and services replicate like procedures: every node holds the same definitions, sealed values included.
+Every node needs the same resource key file to read the secrets, and a node whose key differs is refused at the
+handshake ([clustering.md](clustering.md#project-resources)).
+
+A service runs separately on every node: each node starts its own instance on the first call it gets, so a pool of 4
+connections in a 3-node cluster can open 12. A re-save or delete retires each node's instance when the change reaches
+that node, and `LIST_RESOURCES` describes the instance of the node that answered.
+
+#### Errors
+
+| Thrown | When |
+|---|---|
+| `Error: resources: no resource 'x'` | No enabled resource has that name, or the service was deleted or disabled before the call |
+| `Error: resources: secret 'x' cannot be unsealed` | The secret was sealed under another key or its file was changed; the server log says which |
+| `Error: resources: resource 'x' cannot be read` | Its definition file can't be read; the server log says why |
+| `Error: resources: service 'x' is not available` | `get` of a service on a node with `servicesEnabled=false` |
+| `TypeError: resources: service 'x' has no function 'f'` | A stub called after a re-save removed that export |
+| `ServiceCapacityError` | The node runs `maxServicesPerNode` instances; uncaught, the run answers `503-24` |
+| `Error: resources: service 'x' is busy` | `maxPendingCalls` calls are waiting or running |
+| `Error: resources: service call timed out` | The call took longer than `callTimeoutMs` or the caller's deadline |
+| `Error: resources: service 'x' failed to start: ...` | Its top level or `start()` threw or timed out, now or less than `serviceRestartBackoffMs` ago |
+| `Error: resources: service 'x' failed: ...` | A turn broke a budget and the instance failed |
+| `Error: resources: service 'x' stopped` | The instance was retired before the call finished |
+| `TypeError: resources: the arguments of x.f cannot be sent to the service` | An argument can't be converted to EJSON, such as a cycle |
+| `TypeError: the result cannot be sent back: ...` | The service's result can't be converted to EJSON |
+| `Error: resources is not available here` | A before-write hook or a pipeline script |
+| `TypeError: resources.instantiate is available only in tests` | `instantiate` outside a `RUN_SCRIPT` |
+
+An error the service's own function throws keeps its name and message.
 
 ### The `db` module
 
@@ -528,7 +853,8 @@ arguments are `TypeError`s.
 
 A run may hold `scriptNetMaxSockets` sockets at once and move `scriptNetMaxBytes` in total, reads and writes together.
 Every socket belongs to its run: when the run ends, however it ends (returned, threw, timed out, cancelled), the sockets
-it left open are closed. Nothing is pooled between runs, so each call opens its own connections.
+it left open are closed. Nothing is pooled between runs, so each call opens its own connections, unless it goes
+through a [service](#services) that keeps a pool.
 
 `net` is available where `fetch` is. In a before-write hook or a pipeline script `import net from "net"` still works,
 so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
@@ -609,7 +935,7 @@ ship in the jar like the modules above. They follow Node 26, and their messages 
 |---|---|
 | `assert` | The callable `assert` (= `ok`), `ok`, `equal`, `notEqual`, `strictEqual`, `notStrictEqual`, `deepEqual`, `notDeepEqual`, `deepStrictEqual`, `notDeepStrictEqual`, `partialDeepStrictEqual`, `throws`, `doesNotThrow`, `rejects`, `doesNotReject`, `match`, `doesNotMatch`, `fail`, `ifError`, `AssertionError` and `strict` (the loose names bound to the strict ones). A message can be a string with `%` substitutions, a function of `(actual, expected)` or an `Error`, which is thrown as is |
 | `test` | `test` (also the default export), `it`, `describe`, `suite`, `before`, `after`, `beforeEach`, `afterEach` and `mock`, with `.skip`, `.todo` and `.only` and the `skip`, `todo`, `only` and `timeout` options. A test gets a context `t` with `name`, `fullName`, `signal`, `skip()`, `todo()`, `diagnostic()`, `test()` for subtests, its own hooks, `t.mock` and `t.assert`. A test function with a second parameter is callback style (`done`) |
-| `mock` | `mock.fn(original?, implementation?, { times })` with `mock.calls`, `callCount()`, `mockImplementation`, `mockImplementationOnce`, `resetCalls` and `restore`; `mock.method`, `mock.getter` and `mock.setter`; `mock.reset()` and `mock.restoreAll()`; and two MPP additions, `mock.fetch(handler)` and `mock.net(handler)` |
+| `mock` | `mock.fn(original?, implementation?, { times })` with `mock.calls`, `callCount()`, `mockImplementation`, `mockImplementationOnce`, `resetCalls` and `restore`; `mock.method`, `mock.getter` and `mock.setter`; `mock.reset()` and `mock.restoreAll()`; and three MPP additions, `mock.fetch(handler)`, `mock.net(handler)` and [`mock.resource(name, value)`](#testing-code-that-uses-resources) |
 
 Deep equality compares `Geo`, `Vector`, `DbDateTime` and `DbTime` by value, in `assert` and in
 `util.isDeepStrictEqual` alike, and `util.inspect` shows them as `[Geo: #geo(1.0,2.0)]`.
@@ -618,7 +944,7 @@ Deep equality compares `Geo`, `Vector`, `DbDateTime` and `DbTime` by value, in `
 executes them after the script's body (top-level tests one after another, as Node does) and the run's result is the
 report below; the file's own `return` or `export` is ignored. Elsewhere (`CALL_PROCEDURE`, triggers, hooks, schedules,
 entrypoints, middlewares) `import "test"` still loads, so a library that imports it keeps working, but `test()`,
-`describe()`, the hooks, `mock.fetch` and `mock.net` throw `Error: tests run only from RUN_SCRIPT`. `assert` and
+`describe()`, the hooks, `mock.fetch`, `mock.net` and `mock.resource` throw `Error: tests run only from RUN_SCRIPT`. `assert` and
 `mock.fn` work everywhere.
 
 ```js
@@ -700,8 +1026,10 @@ snapshots, coverage, reporters, `run()` and test concurrency. `assert.ok(value)`
 The jar can deploy a project and run its tests by itself, so a pipeline needs only the jar or the Docker image.
 
 `java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared]` deploys a folder laid out like a VS Code
-mirror (`procedures/`, `collections/`, `files/`, `data/` and the rest), creating the project and its collections when
-they are missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A definition
+mirror (`procedures/`, `resources/`, `collections/`, `files/`, `data/` and the rest), creating the project and its
+collections when they are missing. Definitions go in dependency order: shared modules, procedures, then each service's
+`.js` and each resource's `.json`, so a service can import a procedure, then the triggers, schedules and the rest. A
+secret's value is never in the mirror, so set it with `SAVE_RESOURCE` before the first push that needs it. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A definition
 whose `name` (or a document whose `_id`) disagrees with its file name, or that has a field the layout doesn't know,
 stops the push before anything is sent. The first write the server refuses stops it with the file's path and exit
 `1`. `--with-shared` also saves `shared/*.js` as shared modules (admin only), adding the project to each module's list.
@@ -1113,12 +1441,16 @@ output. `skipped` is an outcome you only see here: a trigger whose definer is go
 deleted.
 
 Anyone with `READ` on the project can read every row, including error messages, stacks and logs of runs by other users
-and of triggers running with more authority. So never log or throw a secret from a script: the history publishes it to
-every reader of the project.
+and of triggers running with more authority. Keep credentials in [secrets](#configs-and-secrets): a secret the run read
+is masked in its logs, error and stack before they reach the history, but nothing else is, so a password pasted into
+a procedure or passed in `args` is published to every reader of the project. What the masking covers is in
+[Secrets and redaction](#secrets-and-redaction).
 
 - The collection is created on the first run. Clients can read and index it but not write to it, and triggers and hooks
   don't fire on it.
-- `scriptRunHistoryKinds` picks what is recorded. By default it is procedures, triggers and schedules; ad-hoc
+- `scriptRunHistoryKinds` picks what is recorded. By default it is procedures, triggers, schedules and services (one
+  `SERVICE` row per instance lifetime, named after the service and run by its definer, from its start to its stop or
+  failure, with the failure as its error and no metrics or logs); ad-hoc
   `RUN_SCRIPT` and `ENTRYPOINT` are opt-in, since every HTTP request would add a row, and `BEFORE_HOOK` records only
   refusals.
 - Rows are written in the background and best effort. At most `scriptRunHistoryMaxQueued` wait to be written; past
@@ -1173,9 +1505,9 @@ so a run blocked in a `db` call stops when that call returns. It answers `408-2`
 
 A debugger can pause any stored procedure while it runs, step through it and look at its variables, whatever started
 the run: `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule, or another
-procedure importing it. The VS Code extension does this through its `mpp` debugger (see
-[its README](../clients/vscode/README.md#debugging)), and every client has a debug API. The wire operations are in
-[protocol.md](protocol.md#debugging-stored-procedures).
+procedure importing it. A [service](#services) is the exception: it is never paused. The VS Code extension does this
+through its `mpp` debugger (see [its README](../clients/vscode/README.md#debugging)), and every client has a debug API.
+The wire operations are in [protocol.md](protocol.md#debugging-stored-procedures).
 
 ### Attaching
 
@@ -1394,6 +1726,8 @@ These are the keys that shape scripting. What each one means and its default are
 | Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `scheduleMaxPerProject`, `scheduleMaxTotalPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Pipeline scripts | `aggregationScriptInstructionBudget`, `aggregationScriptTimeoutMs`, `aggregationScriptMaxSourceBytes` |
+| Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
+| Services | `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
 | History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |
 | Cluster | `scriptRoutingEnabled`, `scriptLocalityWeight` |
 

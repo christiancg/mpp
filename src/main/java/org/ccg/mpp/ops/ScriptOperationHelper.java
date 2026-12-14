@@ -7,6 +7,7 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.LIMIT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.MEMORY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PENDING_RESULT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_TOO_LARGE;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.SERVICE_CAPACITY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
 
 import java.nio.charset.StandardCharsets;
@@ -204,6 +205,7 @@ public final class ScriptOperationHelper {
             case ARRAY_TOO_LARGE -> ErrorCode.SCRIPT_ARRAY_TOO_LARGE;
             case RESULT_TOO_LARGE -> ErrorCode.SCRIPT_RESULT_TOO_LARGE;
             case PENDING_RESULT -> ErrorCode.SCRIPT_RESULT_PENDING;
+            case SERVICE_CAPACITY -> ErrorCode.TOO_MANY_SERVICES;
             default -> ErrorCode.SCRIPT_FAILED;
         };
     }

@@ -54,7 +54,9 @@ public record ModuleLifecycle(Interpreter interp) {
         markContractPromiseHandled(result);
         interp.getEventLoop().drainUntil(() -> coroutine.isDone() && JsPromise.isSettled(contract(result)));
         final var testReport = runRegisteredTests();
-        interp.getEventLoop().drain();
+        if (!interp.getHost().serves()) {
+            interp.getEventLoop().drain();
+        }
         return new ProgramOutcome(result.getLast(), result.hasReturn(), result.getReturnValue(),
                 result.getExportDefault(), result.getNamedExports(), testReport);
     }

@@ -22,6 +22,12 @@ import org.ccg.mpp.simplejs.host.CancellationToken;
 import org.ccg.mpp.simplejs.values.JsPromise;
 
 public final class EventLoop {
+    public interface Turns {
+        void begin();
+
+        void end();
+    }
+
     private static final long CANCEL_POLL_NANOS = 50_000_000L;
     private static final long MICROTASK_BYTES = 64L;
     private static final long TIMER_BYTES = 160L;
@@ -196,17 +202,57 @@ public final class EventLoop {
                 timers.add(timer);
                 continue;
             }
-            if (timer.repeat) {
-                timer.dueNanos = System.nanoTime() + timer.intervalNanos;
-                timers.add(timer);
-            } else {
-                live.remove(timer.id);
-                InterpreterOps.release(ops, TIMER_BYTES);
+            fire(timer);
+        }
+    }
+
+    public void serve(BooleanSupplier stopped, Turns turns) {
+        final var outer = drainThread;
+        drainThread = Thread.currentThread();
+        beginAsyncJob();
+        try {
+            while (true) {
+                runMicrotasks(() -> false);
+                turns.end();
+                if (stopped.getAsBoolean()) {
+                    return;
+                }
+                final var completion = asyncCompletions.poll();
+                if (completion != null) {
+                    turns.begin();
+                    completion.run();
+                    continue;
+                }
+                final var timer = pollNextLiveTimer();
+                if (timer == null) {
+                    awaitAsyncCompletion();
+                } else if (awaitUntil(timer.dueNanos)) {
+                    turns.begin();
+                    fire(timer);
+                } else {
+                    timers.add(timer);
+                }
             }
-            try {
-                timer.callback.run();
-            } catch (JsThrowException ignored) {
-            }
+        } finally {
+            drainThread = outer;
+        }
+    }
+
+    public long retainedBytes() {
+        return timers.size() * TIMER_BYTES + microtasks.size() * MICROTASK_BYTES;
+    }
+
+    private void fire(Timer timer) {
+        if (timer.repeat) {
+            timer.dueNanos = System.nanoTime() + timer.intervalNanos;
+            timers.add(timer);
+        } else {
+            live.remove(timer.id);
+            InterpreterOps.release(ops, TIMER_BYTES);
+        }
+        try {
+            timer.callback.run();
+        } catch (JsThrowException ignored) {
         }
     }
 

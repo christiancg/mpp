@@ -26,6 +26,7 @@ import org.ccg.mpp.ops.ScriptRunHistory;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.admin.PageRowWriteBack;
 import org.ccg.mpp.ops.debug.DebugSessions;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.ops.snapshot.SnapshotSweeper;
 
@@ -56,6 +57,7 @@ public class ShutdownCoordinator {
     private final MetricsServer metricsServer = IocContainer.get(MetricsServer.class);
     private final HttpServer httpServer = IocContainer.get(HttpServer.class);
     private final DebugSessions debugSessions = IocContainer.get(DebugSessions.class);
+    private final ServiceInstances serviceInstances = IocContainer.get(ServiceInstances.class);
 
     private volatile boolean alreadyRun;
 
@@ -82,6 +84,7 @@ public class ShutdownCoordinator {
         step("stop background sweeps", () -> {
             memoryManagement.stopSweepThread();
             scriptRunHistory.stopSweep();
+            serviceInstances.stopIdleSweep();
             triggerExecutor.stopSweep();
             scheduleExecutor.stopTicking();
             writeStallWatchdog.stop();
@@ -100,6 +103,7 @@ public class ShutdownCoordinator {
         step("drain triggers", () -> triggerExecutor.drain(remaining(deadline)));
         // After the triggers and before the background queue: a scheduled run enqueues into both.
         step("drain schedules", () -> scheduleExecutor.drain(remaining(deadline)));
+        step("stop services", () -> serviceInstances.stopAll(remaining(deadline)));
         step("drain background tasks", () -> backgroundTaskManager.drain(remaining(deadline)));
         step("flush page rows", PageRowWriteBack::flushAll);
         step("stop listen workers", listenManager::stopWorkers);

@@ -138,10 +138,11 @@ public record MemberAccessEvaluator(Interpreter interp) {
     }
 
     public JsValue globalPropertyValue(String name) {
-        if (interp.getGlobalObjectValue() == null) {
+        final var global = interp.getGlobalObjectValue();
+        if (global == null) {
             return null;
         }
-        final var descriptor = interp.getGlobalObjectValue().getOwnProperty(new JsString(name));
+        final var descriptor = global.getOwnProperty(new JsString(name));
         if (descriptor == null) {
             return null;
         }
@@ -149,7 +150,7 @@ public record MemberAccessEvaluator(Interpreter interp) {
             final var getter = descriptor.getter();
             return getter == null || getter instanceof JsUndefined
                     ? JsUndefined.getInstance()
-                    : interp.getEvaluators().functions().callValue(getter, interp.getGlobalObjectValue(), List.of());
+                    : interp.getEvaluators().functions().callValue(getter, global, List.of());
         }
         return descriptor.value();
     }

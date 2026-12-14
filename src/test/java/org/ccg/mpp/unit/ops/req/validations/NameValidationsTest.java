@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.List;
+import org.ccg.mpp.ops.req.DeleteResourceRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
+import org.ccg.mpp.ops.req.SaveResourceRequest;
 import org.ccg.mpp.ops.req.validations.NameValidations;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.ccg.mpp.test.TestUtils;
@@ -30,6 +32,18 @@ public class NameValidationsTest {
     @Test
     public void test_null_is_not_a_valid_procedure_name() {
         assertFalse(NameValidations.isValidProcedureName(null));
+    }
+
+    @Test
+    public void test_a_resource_name_is_reported_as_a_resource_name() {
+        final var saved = RequestValidator.validate(new SaveResourceRequest("mydb", "a/b", "config"));
+        final var deleted = RequestValidator.validate(new DeleteResourceRequest("mydb", null));
+
+        assertEquals("resource name must be 3-64 alphanumeric characters, underscores, or hyphens",
+                saved.getErrorMessage());
+        assertEquals("resource name is required", deleted.getErrorMessage());
+        assertEquals("procedure name is required",
+                RequestValidator.validate(new SaveProcedureRequest("mydb", null, "return 1;")).getErrorMessage());
     }
 
     private static String pattern(String name) throws Exception {

@@ -5,6 +5,8 @@ export const ItemKind = {
     MIDDLEWARE: "middleware",
     MOUNT: "mount",
     SCHEDULE: "schedule",
+    RESOURCE: "resource",
+    SERVICE_SOURCE: "serviceSource",
     TRIGGER: "trigger",
     SCHEMA: "schema",
     FILE: "file",
@@ -25,22 +27,36 @@ export const SCHEMA_NAME = "schema";
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_FILE_CHARACTERS = /[\\:*?"<>|%#]|[^ -~]/;
 
-type NamedKind = "procedure" | "sharedModule" | "entrypoint" | "middleware" | "mount" | "schedule";
+type NamedKind =
+    "procedure" | "sharedModule" | "entrypoint" | "middleware" | "mount" | "schedule" | "resource" | "serviceSource";
 
-const PLACEMENTS: Readonly<Record<NamedKind, { readonly folder: string; readonly extension: string }>> = {
+interface Placement {
+    readonly folder: string;
+    readonly extension: string;
+}
+
+const PLACEMENTS: Readonly<Record<NamedKind, Placement>> = {
     procedure: { folder: "procedures", extension: ".js" },
     sharedModule: { folder: "shared", extension: ".js" },
     entrypoint: { folder: "entrypoints", extension: ".json" },
     middleware: { folder: "middlewares", extension: ".json" },
     mount: { folder: "mounts", extension: ".json" },
     schedule: { folder: "schedules", extension: ".json" },
+    resource: { folder: "resources", extension: ".json" },
+    serviceSource: { folder: "resources", extension: ".js" },
 };
 
-const NAMED_FOLDERS = new Map(
-    Object.entries(PLACEMENTS).map(([kind, { folder, extension }]) => [folder, { kind: kind as ItemKind, extension }]),
-);
+const NAMED_PLACEMENTS = Object.entries(PLACEMENTS).map(([kind, placement]) => ({
+    kind: kind as ItemKind,
+    ...placement,
+}));
 
-export const MIRRORED_FOLDERS = [...NAMED_FOLDERS.keys(), "collections", FILES_FOLDER, "data"];
+export const MIRRORED_FOLDERS = [
+    ...new Set(NAMED_PLACEMENTS.map((placement) => placement.folder)),
+    "collections",
+    FILES_FOLDER,
+    "data",
+];
 
 export function isName(name: string): boolean {
     return NAME.test(name);
@@ -107,13 +123,28 @@ export function itemOf(relativePath: string): MirrorItem | undefined {
     if (folder === "data") {
         return documentItem(rest);
     }
-    const named = folder === undefined ? undefined : NAMED_FOLDERS.get(folder);
     const [fileName, extra] = rest;
-    if (named === undefined || fileName === undefined || extra !== undefined) {
+    if (fileName === undefined || extra !== undefined) {
         return undefined;
     }
-    const name = withExtension(fileName, named.extension);
-    return name === undefined ? undefined : { kind: named.kind, name };
+    for (const placement of NAMED_PLACEMENTS.filter((candidate) => candidate.folder === folder)) {
+        const name = withExtension(fileName, placement.extension);
+        if (name !== undefined) {
+            return { kind: placement.kind, name };
+        }
+    }
+    return undefined;
+}
+
+export function companionOf(item: MirrorItem): MirrorItem | undefined {
+    switch (item.kind) {
+        case ItemKind.RESOURCE:
+            return { kind: ItemKind.SERVICE_SOURCE, name: item.name };
+        case ItemKind.SERVICE_SOURCE:
+            return { kind: ItemKind.RESOURCE, name: item.name };
+        default:
+            return undefined;
+    }
 }
 
 export function pathOf(item: MirrorItem): string {

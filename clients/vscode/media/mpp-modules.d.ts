@@ -268,6 +268,16 @@ declare module "middleware" {
     export = middleware;
 }
 
+declare module "resources" {
+    namespace resources {
+        function get(name: string): any;
+        function has(name: string): boolean;
+        function names(): string[];
+        function instantiate(name: string): any;
+    }
+    export = resources;
+}
+
 declare module "net" {
     namespace net {
         interface TlsOptions {

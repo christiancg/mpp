@@ -180,7 +180,7 @@ public final class AdminRecordMerge {
             case PROJECT -> ProjectRecordApplier.install(record);
             case COLLECTION -> CollectionRecordApplier.install(record);
             case USER -> UserRecordApplier.install(record);
-            case SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE ->
+            case SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE, RESOURCE ->
                 DefinitionRecordApplier.install(record);
         };
     }
@@ -220,7 +220,7 @@ public final class AdminRecordMerge {
             case PROJECT -> ProjectRecordApplier.remove(record, live);
             case COLLECTION -> CollectionRecordApplier.remove(record, live);
             case USER -> UserRecordApplier.remove(record);
-            case SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE ->
+            case SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE, RESOURCE ->
                 DefinitionRecordApplier.remove(record);
         };
     }
@@ -228,7 +228,7 @@ public final class AdminRecordMerge {
     private static Parent parentOf(AdminRecordKey key, long version, Map<String, Long> tombstones) {
         return switch (key.kind()) {
             case PROJECT, USER, SHARED_MODULE -> Parent.LIVE;
-            case COLLECTION, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT ->
+            case COLLECTION, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, RESOURCE ->
                 project(key.projectName(), version, tombstones);
             case SCHEMA, TRIGGERS -> collection(key, version, tombstones);
         };

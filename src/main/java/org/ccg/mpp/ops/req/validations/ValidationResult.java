@@ -26,6 +26,10 @@ public final class ValidationResult {
         return new ValidationResult(false, errorMessage, errorCode);
     }
 
+    public static ValidationResult failBecause(ErrorCode errorCode, String reason) {
+        return new ValidationResult(false, errorCode.getDefaultMessage() + ": " + reason, errorCode);
+    }
+
     public boolean isValid() {
         return valid;
     }

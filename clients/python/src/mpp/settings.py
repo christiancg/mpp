@@ -5,6 +5,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from mpp.internal.shown import shown
+
 DEFAULT_PORT = 8989
 DEFAULT_POOL_SIZE = 8
 DEFAULT_CONNECT_TIMEOUT = 10.0
@@ -18,13 +20,13 @@ _MAX_DOUBLINGS = 30
 
 def _positive_integer(name: str, value: object) -> int:
     if type(value) is not int or value < 1:
-        raise ValueError(f"{name} must be an integer of at least 1: {value!r}")
+        raise ValueError(f"{name} must be an integer of at least 1: {shown(value)}")
     return value
 
 
 def _positive_seconds(name: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, int | float) or not 0 < value < float("inf"):
-        raise ValueError(f"{name} must be a positive, finite number of seconds: {value!r}")
+        raise ValueError(f"{name} must be a positive, finite number of seconds: {shown(value)}")
     return float(value)
 
 

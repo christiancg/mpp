@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.List;
+import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.object.ObjectDescriptors;
 import org.ccg.mpp.simplejs.builtins.object.ObjectOwnKeys;
 import org.ccg.mpp.simplejs.internal.Interpreter;
@@ -12,6 +13,7 @@ import org.ccg.mpp.simplejs.values.JsAsyncGenerator;
 import org.ccg.mpp.simplejs.values.JsClass;
 import org.ccg.mpp.simplejs.values.JsGenerator;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
+import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsProxy;
 import org.ccg.mpp.simplejs.values.JsValue;
@@ -76,7 +78,10 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
         if (target instanceof JsNativeFunction nativeFunction && nativeFunction.getOwnProto() != null) {
             return nativeFunction.getOwnProto();
         }
-        if (target instanceof JsObject || isNullish(target)) {
+        if (target instanceof JsObject object) {
+            return prototypeOfObject(object);
+        }
+        if (isNullish(target)) {
             return ObjectDescriptors.getPrototypeOf(List.of(target));
         }
         if ((target instanceof JsClass || target instanceof JsGenerator || target instanceof JsAsyncGenerator
@@ -84,6 +89,18 @@ public final class InterpreterOpsBridge implements org.ccg.mpp.simplejs.builtins
             return target.getProto();
         }
         return interp.getIntrinsics().protoFor(target);
+    }
+
+    private JsValue prototypeOfObject(JsObject object) {
+        final var proto = object.getProto();
+        if (proto != null) {
+            return proto;
+        }
+        final var intrinsics = interp.getIntrinsics();
+        if (object.isProtoExplicitlyNull() || object == intrinsics.proto(Proto.OBJECT)) {
+            return JsNull.getInstance();
+        }
+        return intrinsics.protoFor(object);
     }
 
     @Override

@@ -1,9 +1,12 @@
 package org.ccg.mpp.unit.simplejs.host;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.ZoneId;
 import java.util.ArrayList;
@@ -45,6 +48,15 @@ public class CapturingHostBindingsTest {
         assertNull(wrapped.network());
         assertEquals(ZoneId.of("UTC"), wrapped.timeZone());
         assertEquals(Locale.FRANCE, wrapped.locale());
+        assertFalse(wrapped.serves());
+    }
+
+    @Test
+    public void test_a_serving_host_still_serves_once_wrapped() {
+        final var serving = mock(HostBindings.class);
+        when(serving.serves()).thenReturn(true);
+
+        assertTrue(CapturingHostBindings.wrap(serving, new ConsoleCapture(10, 100)).serves());
     }
 
     @Test

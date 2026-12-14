@@ -5,6 +5,8 @@ import threading
 import time
 
 import base_utils as bu
+import http_utils as hu
+import resource_cases as resources
 import shared_module_cases as shared
 from base_utils import check, check_code, check_field, check_result, check_status, section
 
@@ -12,6 +14,7 @@ HOST = "127.0.0.1"
 PORT = int(os.environ.get("PROC_TEST_PORT", "8996"))
 HISTORY_CAP = 50
 CLUSTER_PORT = int(os.environ.get("PROC_TEST_CLUSTER_PORT", "9996"))
+HTTP_PORT = int(os.environ.get("PROC_TEST_HTTP_PORT", "9468"))
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = bu.PASSWORD
 
@@ -144,7 +147,8 @@ def await_absent(conn: Conn, doc_id: str, coll=AUDIT, settle=2.0):
 
 def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool,
                  history_enabled: bool = True, history_kinds: str = "CALL_PROCEDURE,TRIGGER,SCHEDULE",
-                 history_retention_ms: int = 604800000, max_attempts: int = 1, retry_backoff_ms: int = 0,
+                 history_retention_ms: int = 604800000, history_include_logs: bool = False,
+                 max_attempts: int = 1, retry_backoff_ms: int = 0,
                  retry_max_backoff_ms: int = 2000, shutdown_timeout_ms: int = SHUTDOWN_BUDGET_MS,
                  clustered: bool = False, **extra):
     cluster = {"clusterEnabled": True, "clusterPort": CLUSTER_PORT, "clusterBindAddress": "127.0.0.1",
@@ -175,7 +179,7 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool,
                     scriptRunHistoryEnabled=history_enabled,
                     scriptRunHistoryKinds=history_kinds,
                     scriptRunHistoryRetentionMs=history_retention_ms,
-                    scriptRunHistoryIncludeLogs=False,
+                    scriptRunHistoryIncludeLogs=history_include_logs,
                     scriptRunHistoryMaxErrorChars=2000,
                     triggerMaxAttempts=max_attempts,
                     triggerRetryBackoffMs=retry_backoff_ms,
@@ -2650,6 +2654,21 @@ def test_shared_modules(conn: Conn):
     shared.test_the_module_count_is_capped(conn)
 
 
+def test_resources(conn: Conn, echo: resources.EchoServer):
+    resources.test_configs_and_secrets_are_saved_and_listed(conn, Conn.authenticated, PROJECT)
+    resources.test_a_procedure_reads_configs_and_secrets(conn, PROJECT)
+    resources.test_a_trigger_reads_them(conn, await_doc, PROJECT, AUDIT)
+    resources.test_a_schedule_reads_them(conn, await_doc, PROJECT, AUDIT)
+    resources.test_an_entrypoint_reads_them(conn, hu.HttpTarget(HOST, HTTP_PORT), PROJECT)
+    resources.test_a_logged_secret_is_masked(conn, await_history, PROJECT)
+    resources.test_kind_change_delete_and_cap(conn, PROJECT, "proc_resource_scratch")
+    resources.test_a_service_keeps_its_connection_between_calls(conn, echo, PROJECT)
+    resources.test_a_re_save_restarts_the_service(conn, echo, PROJECT)
+    resources.test_a_runaway_call_fails_the_instance_and_the_next_call_restarts_it(conn, echo, PROJECT)
+    resources.test_a_deleted_service_stops(conn, echo, history_rows, PROJECT)
+    resources.test_the_node_caps_its_services(conn, PROJECT)
+
+
 def main():
     bu.banner("Stored procedures & triggers test suite")
 
@@ -2824,6 +2843,17 @@ def main():
             test_dead_letter_cap_drops_oldest(conn, log_path)
         bu.stop_server(proc)
         proc = None
+
+        echo = resources.EchoServer()
+        write_config(work_dir, scripts_enabled=True, triggers_enabled=True, history_include_logs=True,
+                     history_kinds=resources.SERVICE_HISTORY_KINDS, maxResourcesPerProject=resources.CAP,
+                     httpPort=HTTP_PORT, **resources.service_config(echo))
+        proc = bu.start_server(work_dir, log_path)
+        with admin_conn() as conn:
+            test_resources(conn, echo)
+        bu.stop_server(proc)
+        proc = None
+        echo.close()
 
         write_config(work_dir, scripts_enabled=False, triggers_enabled=False)
         proc = bu.start_server(work_dir, log_path)

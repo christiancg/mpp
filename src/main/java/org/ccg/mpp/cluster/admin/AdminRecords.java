@@ -85,6 +85,8 @@ public final class AdminRecords {
                     .forEach(name -> keys.add(AdminRecordKey.middleware(projectName, name)));
             listed(projectName, Globals.MOUNTS_FOLDER, () -> fs.metadataFiles().listMountNames(projectName))
                     .forEach(name -> keys.add(AdminRecordKey.mount(projectName, name)));
+            listed(projectName, Globals.RESOURCES_FOLDER, () -> fs.metadataFiles().listResourceNames(projectName))
+                    .forEach(name -> keys.add(AdminRecordKey.resource(projectName, name)));
         }
         for (final var user : cache.getAllAdminUserEntries()) {
             keys.add(AdminRecordKey.user(user.get_id()));
@@ -151,6 +153,7 @@ public final class AdminRecords {
                 case MIDDLEWARE -> stored(key, StoredDefinitions.middleware(key.projectName(), key.name()));
                 case STATIC_MOUNT -> stored(key, StoredDefinitions.mount(key.projectName(), key.name()));
                 case SHARED_MODULE -> stored(key, StoredDefinitions.sharedModule(key.name()));
+                case RESOURCE -> stored(key, StoredDefinitions.resource(key.projectName(), key.name()));
             };
         } catch (IOException | RuntimeException unreadable) {
             logger.warning("Leaving " + key.id() + " out of the admin records: it could not be read: "
@@ -230,6 +233,7 @@ public final class AdminRecords {
             case MIDDLEWARE -> StoredDefinitions.writeMiddleware(key.projectName(), key.name(), body);
             case STATIC_MOUNT -> StoredDefinitions.writeMount(key.projectName(), key.name(), body);
             case SHARED_MODULE -> StoredDefinitions.writeSharedModule(key.name(), body);
+            case RESOURCE -> StoredDefinitions.writeResource(key.projectName(), key.name(), body);
             default -> throw new IllegalStateException("No unversioned rewrite for " + key.id());
         }
     }

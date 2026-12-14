@@ -38,6 +38,7 @@ describe("test file typings", () => {
             'import { strictEqual } from "assert/strict";',
             'import nodeAssert from "node:assert";',
             'import { quote } from "procedures/pricing";',
+            'import resources from "resources";',
             "before(() => {});",
             "afterEach((context, done) => { done(); });",
             'describe("pricing", () => {',
@@ -52,6 +53,11 @@ describe("test file typings", () => {
             "        });",
             "        handle.restore();",
             "        mock.net(() => false);",
+            '        const pool = t.mock.resource("pgPool", { query: () => [{ total: 2 }] });',
+            "        pool.restore();",
+            '        mock.resource("pgPassword", "test-password");',
+            '        const instance = resources.instantiate("pgPool");',
+            "        await instance.query();",
             "        const spy = t.mock.fn((x = 1) => x * 2, { times: 2 });",
             "        spy(3);",
             "        /** @type {number} */",
@@ -94,6 +100,7 @@ describe("test file typings", () => {
             "assert.match(1, /x/);",
             "mock.fetch(42);",
             "mock.net((peer) => peer.missing());",
+            'mock.resource(1, "x");',
             'it("x", { retries: 2 }, () => {});',
         ]);
         expect(errors.map((error) => error.replace(/^.*?: /, ""))).toEqual([
@@ -101,6 +108,7 @@ describe("test file typings", () => {
             "Argument of type 'number' is not assignable to parameter of type 'string'.",
             "Argument of type 'number' is not assignable to parameter of type 'FetchHandler'.",
             "Property 'missing' does not exist on type 'Socket'.",
+            "Argument of type 'number' is not assignable to parameter of type 'string'.",
             "Object literal may only specify known properties, and 'retries' does not exist in type 'TestOptions'.",
         ]);
     });

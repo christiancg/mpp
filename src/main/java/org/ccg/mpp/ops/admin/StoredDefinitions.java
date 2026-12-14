@@ -33,6 +33,10 @@ public final class StoredDefinitions {
         return parsed(fs.metadataFiles().readMount(projectName, name));
     }
 
+    public static JsonObject resource(String projectName, String name) throws IOException {
+        return parsed(fs.metadataFiles().readResource(projectName, name));
+    }
+
     public static JsonObject sharedModule(String name) throws IOException {
         return parsed(fs.metadataFiles().readSharedModule(name));
     }
@@ -68,6 +72,11 @@ public final class StoredDefinitions {
     public static void writeMount(String projectName, String name, JsonObject definition) throws IOException {
         fs.metadataFiles().writeMount(projectName, name,
                 eJson.toJson(restamped(definition, versionOrZero(() -> mount(projectName, name)))));
+    }
+
+    public static void writeResource(String projectName, String name, JsonObject definition) throws IOException {
+        fs.metadataFiles().writeResource(projectName, name,
+                eJson.toJson(restamped(definition, versionOrZero(() -> resource(projectName, name)))));
     }
 
     public static void writeSharedModule(String name, JsonObject definition) throws IOException {

@@ -102,6 +102,25 @@ internal static class Descriptors
         row.GetString("updatedBy"),
         row);
 
+    public static ResourceInfo Resource(Document row) => new(
+        Text(row, "name"),
+        Text(row, "kind"),
+        row.GetString("description"),
+        row.GetBoolean("enabled") ?? true,
+        Whole(row, "version"),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "createdAt")),
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "updatedAt")),
+        row.GetString("updatedBy"),
+        row.GetString("disabledReason"),
+        row.Get("value"),
+        row.GetBoolean("hasValue") ?? false,
+        row.GetString("source"),
+        row.GetDocument("options") is { } options ? Options(options) : null,
+        List(row, "exports"),
+        row.GetString("definer"),
+        row.GetDocument("instance") is { } instance ? Instance(instance) : null,
+        row);
+
     public static UserInfo User(Document row) => new(
         Text(row, "_id"),
         row.GetBoolean("admin") ?? false,
@@ -149,6 +168,21 @@ internal static class Descriptors
         ResponseDecoder.Strings(reply["logs"]),
         ResponseDecoder.BooleanOf(reply["logsTruncated"], false),
         ResponseDecoder.TextOf(reply["runId"]));
+
+    private static ServiceOptions Options(Document options) => new()
+    {
+        IdleTimeout = Millis(options, "idleTimeoutMs"),
+        CallTimeout = Millis(options, "callTimeoutMs"),
+        MaxPendingCalls = options.GetDouble("maxPendingCalls") is { } pending ? (int)pending : null,
+    };
+
+    private static ServiceInstance Instance(Document instance) => new(
+        Text(instance, "state"),
+        instance.GetDouble("startedAt") is { } started ? DateTimeOffset.FromUnixTimeMilliseconds((long)started) : null,
+        (int)Whole(instance, "pendingCalls"),
+        instance.GetString("lastError"));
+
+    private static TimeSpan? Millis(Document row, string field) => row.GetDouble(field) is { } millis ? TimeSpan.FromMilliseconds(millis) : null;
 
     private static string Text(Document row, string field) => row.GetString(field) ?? string.Empty;
 

@@ -16,12 +16,15 @@ public final class NameValidations {
     // Procedure names follow the collection-name rule because the name becomes a path segment in
     // FileSystem.getProcedureFile: no separator, no dot, no '..'.
     static ValidationResult validateProcedureName(String name) {
+        return validateDefinitionName(name, "procedure");
+    }
+
+    static ValidationResult validateDefinitionName(String name, String noun) {
         if (name == null || name.isBlank()) {
-            return ValidationResult.fail("procedure name is required");
+            return ValidationResult.fail(noun + " name is required");
         }
         if (!isValidProcedureName(name)) {
-            return ValidationResult
-                    .fail("procedure name must be 3-64 alphanumeric characters, underscores, or hyphens");
+            return ValidationResult.fail(noun + " name must be 3-64 alphanumeric characters, underscores, or hyphens");
         }
         return ValidationResult.ok();
     }

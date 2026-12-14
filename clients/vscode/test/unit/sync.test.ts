@@ -155,14 +155,14 @@ describe("push", () => {
     test("a parse error is refused with its position", async () => {
         await edit("procedures/lib.js", "export default (;");
         remote.failNextWrite = new MppError(
-            "The procedure source could not be parsed: Unexpected token ; at line: 1, column: 17",
+            "The script source could not be parsed: Unexpected token ; at line: 1, column: 17",
             { code: "400-13" },
         );
         const result = await pushAll();
         expect(result.outcomes[0]).toEqual({
             path: "procedures/lib.js",
             kind: "refused",
-            message: "The procedure source could not be parsed: Unexpected token ; at line: 1, column: 17",
+            message: "The script source could not be parsed: Unexpected token ; at line: 1, column: 17",
             code: "400-13",
             line: 1,
             column: 17,

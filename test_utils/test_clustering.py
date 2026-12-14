@@ -411,6 +411,7 @@ class Node:
         self.cluster_port = BASE_CLUSTER_PORT + index
         self.http_port = BASE_HTTP_PORT + index
         self.work_dir = os.path.join(base_dir, f"node-{index}")
+        self.resource_key_path = bu.write_resource_key(base_dir)
         os.makedirs(self.work_dir, exist_ok=True)
         self.log_path = os.path.join(self.work_dir, "server.log")
         self.proc = None
@@ -427,6 +428,7 @@ class Node:
             "clusterSeeds": "" if self.index == 0 else f"{HOST}:{BASE_CLUSTER_PORT}",
             "clusterExpectedSize": 3,
             "clusterSecret": CLUSTER_SECRET,
+            "resourceKeyPath": self.resource_key_path,
             "gossipIntervalMs": int(GOSSIP_INTERVAL_S * 1000),
             "suspectTimeoutMs": 2000,
             "deadTimeoutMs": 4000,
@@ -1197,13 +1199,19 @@ def test_a_forged_stamp_is_ignored_and_a_real_one_still_replicates():
     op_with_retry(lambda: drop_project(port, stamp_project))
 
 
+def resource_key_id(node) -> str:
+    raw = base64.b64decode(Path(node.resource_key_path).read_text().strip())
+    return hashlib.sha256(raw).hexdigest()[:8]
+
+
 class PeerSession:
-    def __init__(self, node, secret=CLUSTER_SECRET, hello=True):
+    def __init__(self, node, secret=CLUSTER_SECRET, hello=True, key_id=None):
         self.sock = socket.create_connection((HOST, node.cluster_port), timeout=15)
         self.reader = self.sock.makefile("r", encoding="utf-8")
         self.counter = 0
         if hello:
-            self.write_line(json.dumps({"type": "HELLO", "secret": secret}))
+            self.write_line(json.dumps({"type": "HELLO", "secret": secret,
+                                        "resourceKeyId": key_id or resource_key_id(node)}))
 
     def write_line(self, text):
         self.sock.sendall((text + "\n").encode("utf-8"))
@@ -1279,6 +1287,10 @@ def test_forged_peer_frames_are_refused():
     wrong = PeerSession(target, secret="not-the-cluster-secret-but-long-enough")
     check("a first line with a wrong secret is closed with no reply", wrong.closed_without_reply())
     wrong.close()
+
+    other_key = PeerSession(target, key_id="00000000")
+    check("a HELLO naming another resource key is closed with no reply", other_key.closed_without_reply())
+    other_key.close()
 
     oversized = PeerSession(target, hello=False)
     try:
@@ -2350,6 +2362,121 @@ def test_a_shared_module_replicates_and_runs_on_every_node():
         lambda: all(missing in (run_script(n.client_port, script).get("message") or "")
                     for n in nodes if n.alive), timeout_s=30.0),
         detail=str([run_script(n.client_port, script) for n in nodes if n.alive]))
+
+
+CLUSTER_SERVICE = "clusterPool"
+RESOURCE_PROJECT = "cluster_resources"
+OUTSIDER_NODE_OFFSET = 20
+KEY_REJECTION = "Rejected cluster connection: the peer seals secrets with resource key"
+
+
+def _save_resource(port: int, name: str, kind: str, **fields) -> dict:
+    return op(port, {"type": "SAVE_RESOURCE", "projectName": RESOURCE_PROJECT, "name": name, "kind": kind, **fields})
+
+
+def _listed_resources(port: int) -> dict:
+    listing = op(port, {"type": "LIST_RESOURCES", "projectName": RESOURCE_PROJECT})
+    return {resource.get("name"): resource for resource in (listing.get("resources") or [])}
+
+
+def _secret_read_through(port: int, name: str) -> dict:
+    return run_script(port, f"import resources from 'resources'; return resources.get('{name}');",
+                      project=RESOURCE_PROJECT)
+
+
+def _run_locally(port: int, name: str) -> dict | None:
+    before = script_stats(port).get("forwarded", 0)
+    reply = _secret_read_through(port, name)
+    return reply if script_stats(port).get("forwarded", 0) == before else None
+
+
+def _stored_anywhere(node, token: bytes) -> bool:
+    for root, _, files in os.walk(os.path.join(node.work_dir, "db")):
+        for file_name in files:
+            try:
+                with open(os.path.join(root, file_name), "rb") as fp:
+                    if token in fp.read():
+                        return True
+            except OSError:
+                continue
+    return False
+
+
+def test_a_secret_saved_through_any_node_unseals_on_every_node():
+    section("Resources — a secret saved through the coordinator or an edge node unseals on every node")
+    check_status(f"CREATE_PROJECT {RESOURCE_PROJECT}, which has no collection, so runs are placed by load alone",
+                 op_with_retry(lambda: create_project(nodes[0].client_port, RESOURCE_PROJECT)), "OK")
+    coordinator = admin_coordinator_node()
+    edge = next(node for node in nodes if node.alive and node is not coordinator and node is not nodes[2])
+    saved = {}
+    for via, name, value in ((coordinator, "coordinatorSecret", "sealed-on-the-coordinator-4242"),
+                             (edge, "edgeSecret", "sealed-before-forwarding-4243")):
+        check_status(f"save {name} through node-{via.index}", op_with_retry(lambda v=via, n=name, x=value: (
+            _save_resource(v.client_port, n, "secret", value=x))), "OK")
+        saved[name] = value
+    for name, value in saved.items():
+        for node in (node for node in nodes if node.alive):
+            check(f"a script run on node-{node.index} itself unseals {name}", wait_until(
+                lambda p=node.client_port, n=name, x=value: (_run_locally(p, n) or {}).get("result") == x,
+                timeout_s=30.0), detail=str(_secret_read_through(node.client_port, name)))
+        listed = _listed_resources(nodes[2].client_port).get(name, {})
+        check(f"LIST_RESOURCES shows {name} with a value and never the value",
+              listed.get("hasValue") is True and "value" not in listed, str(listed))
+    plaintexts = [value.encode() for value in saved.values()]
+    check("no node stores a secret's plaintext", not any(
+        _stored_anywhere(node, token) for node in nodes if node.alive for token in plaintexts))
+    for name in saved:
+        check_status(f"delete {name}", op_with_retry(lambda n=name: op(coordinator.client_port, {
+            "type": "DELETE_RESOURCE", "projectName": RESOURCE_PROJECT, "name": n})), "OK")
+
+
+def test_each_node_starts_its_own_service_instance():
+    section("Resources — each node that gets a call starts its own instance of a service")
+    script = f"import resources from 'resources'; return await resources.get('{CLUSTER_SERVICE}').ping();"
+    check_status("save the service", op_with_retry(lambda: _save_resource(
+        nodes[0].client_port, CLUSTER_SERVICE, "service",
+        source="export function ping() { return 'pong'; }")), "OK")
+
+    def instances() -> dict:
+        return {node.index: _listed_resources(node.client_port).get(CLUSTER_SERVICE, {}).get("instance") or {}
+                for node in nodes if node.alive}
+
+    check("every node lists it, stopped until called", wait_until(
+        lambda: all(instance.get("state") == "stopped" for instance in instances().values()), timeout_s=30.0),
+        detail=str(instances()))
+
+    def called_everywhere() -> bool:
+        replies = [run_script(port, script, project=RESOURCE_PROJECT) for port in all_ports()]
+        return all(reply.get("result") == "pong" for reply in replies) and all(
+            instance.get("state") == "running" for instance in instances().values())
+
+    check("calls through every node leave a running instance on each node",
+          wait_until(called_everywhere, timeout_s=30.0), detail=str(instances()))
+    check_status("delete the service", op_with_retry(lambda: op(nodes[1].client_port, {
+        "type": "DELETE_RESOURCE", "projectName": RESOURCE_PROJECT, "name": CLUSTER_SERVICE})), "OK")
+    check("every node drops it", wait_until(
+        lambda: all(CLUSTER_SERVICE not in _listed_resources(port) for port in all_ports()), timeout_s=30.0),
+        detail=str(instances()))
+
+
+def test_a_node_with_another_resource_key_is_refused_at_the_handshake():
+    section("Resources — a node holding another resource key never joins")
+    seed = nodes[0]
+    before = bu.read_log(seed.log_path).count(KEY_REJECTION)
+    outsider = Node(OUTSIDER_NODE_OFFSET, tempfile.mkdtemp(prefix="mpp-outsider-"))
+    check("the outsider's key differs from the cluster's",
+          Path(outsider.resource_key_path).read_text() != Path(seed.resource_key_path).read_text())
+    try:
+        outsider.start()
+        check("the seed refuses its handshake and names both key ids", wait_until(
+            lambda: bu.read_log(seed.log_path).count(KEY_REJECTION) > before, timeout_s=30.0))
+        check("no member ever counts the outsider", holds_throughout(lambda: all(
+            op(port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {}).get("aliveMembers") == NODE_COUNT
+            for port in all_ports()), seconds=3 * ANTI_ENTROPY_INTERVAL_S))
+        alone = op(outsider.client_port, {"type": "SERVER_INFO"}).get("server", {}).get("node", {})
+        check("the outsider sees only itself", alone.get("aliveMembers") == 1, str(alone))
+    finally:
+        outsider.stop()
 
 
 def test_a_procedure_deleted_while_a_node_is_down_stays_deleted():
@@ -4884,6 +5011,9 @@ GROUPS = {
         test_middleware_replicates_and_every_node_applies_it,
         test_a_static_mount_serves_the_same_bytes_on_every_node,
         test_a_shared_module_replicates_and_runs_on_every_node,
+        test_a_secret_saved_through_any_node_unseals_on_every_node,
+        test_each_node_starts_its_own_service_instance,
+        test_a_node_with_another_resource_key_is_refused_at_the_handshake,
         test_script_placement_forwards_runs,
         test_script_run_history_still_reaches_the_collection_owner,
         test_forwarded_script_reads_and_writes,

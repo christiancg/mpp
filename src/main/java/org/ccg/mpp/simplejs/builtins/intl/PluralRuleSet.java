@@ -56,7 +56,7 @@ final class PluralRuleSet {
     private record Relation(char operand, BigDecimal modulus, boolean negated, List<Range> ranges) {
         boolean test(Operands operands) {
             var value = operands.value(operand);
-            if (modulus != null) {
+            if (modulus() != null) {
                 value = value.remainder(modulus);
             }
             var matched = false;

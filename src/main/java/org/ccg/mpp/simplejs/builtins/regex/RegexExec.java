@@ -119,6 +119,7 @@ public final class RegexExec {
             indices.setProperty("groups", JsUndefined.getInstance());
         } else {
             final var groups = new JsObject();
+            groups.setProto(null);
             for (final var groupName : names) {
                 final var alias = participatingGroup(regexp, groupName, matcher);
                 groups.set(groupName,
@@ -149,6 +150,7 @@ public final class RegexExec {
             result.setProperty("groups", JsUndefined.getInstance());
         } else {
             final var groups = new JsObject();
+            groups.setProto(null);
             for (final var groupName : names) {
                 final var alias = participatingGroup(regexp, groupName, matcher);
                 groups.set(groupName, alias == null ? JsUndefined.getInstance() : groupValue(matcher.group(alias)));

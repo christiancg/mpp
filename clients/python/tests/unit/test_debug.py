@@ -26,9 +26,9 @@ from mpp import (
     UnavailableError,
     VariablesFilter,
 )
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
+from mpp.internal.client_core import ClientCore
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import open_core
 from tests.support.fake_server import FakeServer, Session
 from tests.support.protocol_fixtures import responses
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
@@ -95,23 +95,28 @@ class Events:
 
 
 @pytest.fixture
-async def client(fake: FakeServer) -> AsyncIterator[AsyncMppClient]:
+async def core(fake: FakeServer) -> AsyncIterator[ClientCore]:
     fake.responder = DebugServer()
-    connected = await AsyncMppClient._connect(fake.settings(), no_backoff, open_streams)
-    yield connected
-    await connected.close()
+    opened = await open_core(fake.settings())
+    yield opened
+    await opened.close()
+
+
+@pytest.fixture
+def client(core: ClientCore) -> AsyncMppClient:
+    return AsyncMppClient(core)
 
 
 def _shop(client: AsyncMppClient) -> AsyncProject:
     return client.project("shop")
 
 
-def _open_sessions(client: AsyncMppClient) -> int:
-    return client._debuggers.open_sessions
+def _open_sessions(core: ClientCore) -> int:
+    return core.debuggers.open_sessions
 
 
 async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
-    client: AsyncMppClient, fake: FakeServer
+    client: AsyncMppClient, core: ClientCore, fake: FakeServer
 ) -> None:
     events = Events()
     session = await _shop(client).debug(
@@ -120,7 +125,7 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
     assert session.id == SESSION_ID
     assert session.nodes == ("10.0.0.1:9989", "10.0.0.2:9989")
     assert session.is_active
-    assert _open_sessions(client) == 1
+    assert _open_sessions(core) == 1
     attach = fake.requests_of_type("DEBUG_ATTACH")[0]
     assert attach == {"type": "DEBUG_ATTACH", "projectName": "shop", "kinds": ["CALL_PROCEDURE"], "pauseOnThrow": True}
     debug_session = fake.sessions[-1]
@@ -158,7 +163,7 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
     assert len(fake.requests_of_type("DEBUG_DETACH")) == 1
     assert fake.requests_of_type("CLOSE_CONNECTION")
     assert not session.is_active
-    assert _open_sessions(client) == 0
+    assert _open_sessions(core) == 0
     assert events.ended == []
 
 
@@ -189,7 +194,7 @@ async def test_every_request_of_a_session_decodes_its_reply(client: AsyncMppClie
             ("Local", 1, False),
             ("Module", 2, False),
         ]
-        found = await session.variables(RUN_ID, 1, filter=VariablesFilter.NAMED, start=0, count=10)
+        found = await session.variables(RUN_ID, 1, kind=VariablesFilter.NAMED, start=0, count=10)
         assert [(row.name, row.value, row.type, row.indexed_variables) for row in found] == [
             ("order", "Object", "object", 0),
             ("lines", "Array(2)", "Array", 2),
@@ -233,14 +238,14 @@ async def test_the_server_ending_the_session_reaches_on_ended(client: AsyncMppCl
     assert len(events.ended) == 1
 
 
-async def test_a_lost_connection_reaches_on_ended(client: AsyncMppClient, fake: FakeServer) -> None:
+async def test_a_lost_connection_reaches_on_ended(client: AsyncMppClient, core: ClientCore, fake: FakeServer) -> None:
     events = Events()
     session = await _shop(client).debug(on_ended=events.on_ended)
     fake.sessions[-1].close()
     await events.wait_for(lambda: events.ended)
     assert isinstance(events.ended[0], ConnectionLostError)
     assert not session.is_active
-    assert _open_sessions(client) == 0
+    assert _open_sessions(core) == 0
 
 
 async def test_unknown_events_are_skipped_and_failing_callbacks_do_not_stop_delivery(
@@ -269,7 +274,7 @@ async def test_unknown_events_are_skipped_and_failing_callbacks_do_not_stop_deli
 
 @pytest.mark.parametrize(("code", "raised"), [("403-7", ForbiddenError), ("503-23", UnavailableError)])
 async def test_a_refused_attach_raises_and_closes_its_connection(
-    client: AsyncMppClient, fake: FakeServer, code: str, raised: type[MppError]
+    client: AsyncMppClient, core: ClientCore, fake: FakeServer, code: str, raised: type[MppError]
 ) -> None:
     server = DebugServer()
     server.refusal = code
@@ -277,7 +282,7 @@ async def test_a_refused_attach_raises_and_closes_its_connection(
     with pytest.raises(raised) as caught:
         await _shop(client).debug()
     assert caught.value.raw_code == code
-    assert _open_sessions(client) == 0
+    assert _open_sessions(core) == 0
     assert fake.requests_of_type("CLOSE_CONNECTION")
 
 

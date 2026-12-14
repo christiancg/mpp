@@ -32,6 +32,7 @@ import org.ccg.mpp.cache.BoundedLruCache;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheResidents;
 import org.ccg.mpp.cache.PartitionedMissCache;
+import org.ccg.mpp.cache.ResourceCache;
 import org.ccg.mpp.cache.UserCache;
 import org.ccg.mpp.cluster.membership.MembershipService;
 import org.ccg.mpp.concurrency.ResourceLocking;
@@ -110,6 +111,10 @@ public class TestUtils {
             TestUtils.getPrivateField(definitions, "values", BoundedLruCache.class).clear();
         }
         TestUtils.getPrivateField(adminCache, "metadataMisses", PartitionedMissCache.class).clear();
+        final var resources = IocContainer.get(ResourceCache.class);
+        TestUtils.getPrivateField(TestUtils.getPrivateField(resources, "definitions", Object.class), "values",
+                BoundedLruCache.class).clear();
+        TestUtils.getPrivateField(resources, "misses", PartitionedMissCache.class).clear();
         PendingIndexWrites pendingIndexWrites = IocContainer.get(PendingIndexWrites.class);
         TestUtils.setPrivateField(pendingIndexWrites, "pending", new ConcurrentHashMap<>());
         TestUtils.setPrivateField(pendingIndexWrites, "pins", new ConcurrentHashMap<>());

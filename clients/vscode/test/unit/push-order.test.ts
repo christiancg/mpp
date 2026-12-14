@@ -61,12 +61,18 @@ describe("sortForWrite and sortForDelete", () => {
         { item: { kind: ItemKind.SCHEMA, name: "schema", collection: "orders" } },
         { item: { kind: ItemKind.PROCEDURE, name: "app" } },
         { item: { kind: ItemKind.PROCEDURE, name: "lib" } },
+        { item: { kind: ItemKind.RESOURCE, name: "pool" } },
+        { item: { kind: ItemKind.SERVICE_SOURCE, name: "pool" } },
+        { item: { kind: ItemKind.RESOURCE, name: "flags" } },
     ];
 
-    test("procedures first in import order, then the definitions that bind them, then files and documents", () => {
+    test("procedures in import order first, then a service's source before its definition, then the definitions that bind them, then files and documents", () => {
         expect(names(sortForWrite(entries, ["lib", "app"]))).toEqual([
             "procedure:lib",
             "procedure:app",
+            "serviceSource:pool",
+            "resource:flags",
+            "resource:pool",
             "schema:orders/schema",
             "trigger:orders/t",
             "trigger:users/t",
@@ -82,6 +88,12 @@ describe("sortForWrite and sortForDelete", () => {
 
     test("deletes run in the reverse order", () => {
         expect(names(sortForDelete(entries, ["lib", "app"]))[0]).toBe("document:orders/d1");
-        expect(names(sortForDelete(entries, ["lib", "app"])).slice(-2)).toEqual(["procedure:app", "procedure:lib"]);
+        expect(names(sortForDelete(entries, ["lib", "app"])).slice(-5)).toEqual([
+            "resource:pool",
+            "resource:flags",
+            "serviceSource:pool",
+            "procedure:app",
+            "procedure:lib",
+        ]);
     });
 });

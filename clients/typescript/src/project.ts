@@ -11,6 +11,7 @@ import { CollectionOps, type RowCodec } from "./internal/collection-ops.js";
 import { scriptResult, trigger } from "./internal/descriptors.js";
 import { projectName } from "./internal/names.js";
 import { document, documents, strings } from "./internal/response-decoder.js";
+import { Resources } from "./resources/resources.js";
 import type { ScriptResult } from "./results.js";
 import type { TriggerInfo } from "./scripting/definitions.js";
 import { Entrypoints } from "./scripting/entrypoints.js";
@@ -93,6 +94,10 @@ export class Project {
 
     mounts(): StaticMounts {
         return new StaticMounts(this.#context, this.name);
+    }
+
+    resources(): Resources {
+        return new Resources(this.#context, this.name);
     }
 
     async debug(options: DebugOptions = {}): Promise<DebugSession> {

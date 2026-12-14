@@ -3,17 +3,14 @@ from __future__ import annotations
 import pytest
 
 from mpp import (
-    AsyncMppClient,
     AsyncSharedModules,
     ForbiddenError,
-    MppClient,
     SharedModuleDefinition,
     SharedModuleInfo,
 )
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.portal import Portal
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
+from mpp.internal.portal import Portal
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import connect_async, connect_blocking
 from tests.support.fake_server import FakeServer, Session
 from tests.support.protocol_fixtures import responses
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
@@ -131,7 +128,7 @@ def _listing(request: JsonObject, session: Session) -> None:
 
 async def test_the_async_client_reaches_shared_modules(fake: FakeServer) -> None:
     fake.responder = _listing
-    async with await AsyncMppClient._connect(fake.settings(), no_backoff, open_streams) as client:
+    async with await connect_async(fake.settings()) as client:
         assert [module.name for module in await client.shared_modules().list()] == ["pg"]
     assert fake.requests_of_type("LIST_SHARED_MODULES") == [{"type": "LIST_SHARED_MODULES"}]
 
@@ -140,7 +137,7 @@ def test_the_sync_client_reaches_shared_modules() -> None:
     portal = Portal("fake-server")
     fake = portal.run(FakeServer.start(_listing))
     try:
-        with MppClient._connect(fake.settings(), no_backoff, open_streams) as client:
+        with connect_blocking(fake.settings()) as client:
             modules = client.shared_modules()
             assert modules.save(SharedModuleDefinition("pg", "export const one = 1;", projects=["shop"])).version == 0
             assert [module.name for module in modules.list("shop", include_source=True)] == ["pg"]

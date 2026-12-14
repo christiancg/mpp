@@ -21,6 +21,7 @@ internal static class WireFixtureAdminCases
         ListenAndTransactions(cases);
         Procedures(cases);
         SharedModules(cases);
+        Resources(cases);
         TriggersAndSchedules(cases);
         Entrypoints(cases);
         Middlewares(cases);
@@ -96,6 +97,25 @@ internal static class WireFixtureAdminCases
         cases["scripting.delete_shared_module"] = r => r.SharedModules.DeleteAsync("postgres");
         cases["scripting.list_shared_modules"] = r => r.SharedModules.ListAsync("shop", includeSource: true);
         cases["scripting.list_shared_modules_default"] = r => r.SharedModules.ListAsync();
+    }
+
+    private static void Resources(Dictionary<string, FixtureCall> cases)
+    {
+        cases["scripting.save_resource_config"] = r => r.Shop.Resources().SaveAsync(
+            new ResourceDefinition("featureFlags", ResourceKind.Config) { Value = Document.Of("beta", true), Description = "flags" });
+        cases["scripting.save_resource_secret"] = r => r.Shop.Resources().SaveAsync(
+            new ResourceDefinition("stripeKey", ResourceKind.Secret) { Value = "sk_live_123" });
+        cases["scripting.save_resource_service"] = r => r.Shop.Resources().SaveAsync(new ResourceDefinition("pgPool", ResourceKind.Service)
+        {
+            Description = "Postgres pool",
+            Source = "export async function query(sql, params) { return [sql, params]; }",
+            Options = new ServiceOptions { IdleTimeout = TimeSpan.FromMinutes(5), CallTimeout = TimeSpan.FromSeconds(5), MaxPendingCalls = 256 },
+            IfVersion = 3,
+            Enabled = true,
+        });
+        cases["scripting.delete_resource"] = r => r.Shop.Resources().DeleteAsync("pgPool");
+        cases["scripting.list_resources"] = r => r.Shop.Resources().ListAsync(["pgPool"], includeValues: true);
+        cases["scripting.list_resources_default"] = r => r.Shop.Resources().ListAsync();
     }
 
     private static void TriggersAndSchedules(Dictionary<string, FixtureCall> cases)

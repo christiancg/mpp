@@ -53,7 +53,7 @@ Returns:
 Reads one document by its `_id`.
 
 Args:
-    id: the document's `_id`, compared exactly
+    document_id: the document's `_id`, compared exactly
     dirty_read: read without waiting for writers holding the collection's lock
 
 Returns:

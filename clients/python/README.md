@@ -169,6 +169,27 @@ for mount in mounts.list():
     print(mount.name, mount.url)
 ```
 
+## Resources
+
+A project's resources are named values its scripts read with `import resources from "resources"`: a `config` holds any
+JSON value, a `secret` a value the server seals and never returns, and a `service` a long-running module whose exported
+functions other scripts call.
+
+```python
+resources = client.project("shop").resources()
+resources.save(ResourceDefinition("flags", ResourceKind.CONFIG, value={"beta": True}))
+resources.save(ResourceDefinition("stripeKey", ResourceKind.SECRET, value=os.environ["STRIPE_KEY"]))
+resources.save(
+    ResourceDefinition("pg", ResourceKind.SERVICE, source=source, options=ServiceOptions(call_timeout_ms=5000))
+)
+for resource in resources.list(include_values=True):
+    print(resource.name, resource.kind, resource.version)
+```
+
+A resource never changes kind. Saving a secret without `value` keeps the sealed one, and a listed secret only says
+`has_value`. `include_values` adds each config's value and each service's source and needs script `MANAGE`; a listed
+service also shows its `instance` on the node that answered.
+
 ## Shared modules
 
 An admin saves a SimpleJS module once and shares it with some projects, or with all of them; their scripts import it

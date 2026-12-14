@@ -217,6 +217,50 @@ A definition takes exactly one of `allProjects: true` and a non-empty `projects`
 any user can list the modules shared with the projects it can see, and reading their source with `includeSource` needs
 script `MANAGE` on the `project` listed.
 
+## Resources
+
+A project's resources are named values its scripts read through the `resources` module: a `config` holds any JSON
+value, a `secret` a value the server seals and never returns, and a `service` a long-running module, one instance per
+node, whose exported functions other scripts call:
+
+```ts
+const shop = client.project("shop");
+const resources = shop.resources();
+await resources.save({ name: "featureFlags", kind: ResourceKind.CONFIG, value: { beta: true } });
+await resources.save({ name: "stripeKey", kind: ResourceKind.SECRET, value: process.env.STRIPE_KEY ?? "" });
+await resources.save({
+    name: "pricing",
+    kind: ResourceKind.SERVICE,
+    source: "export async function quote(net) { return net * 1.21; }",
+    options: { callTimeoutMs: 2000 },
+});
+const quoted = await shop.runScript(
+    'import resources from "resources";\nconst net = resources.get("featureFlags").beta ? 90 : 100;\nreturn await resources.get("pricing").quote(net);',
+);
+console.log(quoted.value);
+for (const resource of await resources.list({ includeValues: true })) {
+    if (isConfigResource(resource)) {
+        console.log(resource.name, resource.value);
+    } else if (isSecretResource(resource)) {
+        console.log(resource.name, resource.hasValue);
+    } else if (isServiceResource(resource)) {
+        console.log(resource.name, resource.exports, resource.instance?.state);
+    } else {
+        console.log(resource.name, resource.kind, resource.raw);
+    }
+}
+await resources.delete("pricing");
+```
+
+A resource never changes kind: delete it before saving another kind under its name. A secret needs `value` when it is
+created; saving it again without one changes only its description or `enabled`. Saving and deleting need script
+`MANAGE`, and so does listing with `includeValues`; listing without values needs `READ`. Deleting a resource that does
+not exist is refused with `404-16`. A listed resource is a `ConfigResourceInfo`, `SecretResourceInfo` (with
+`hasValue`, never the value) or `ServiceResourceInfo` (with `exports`, `options` and its `instance` on the node that
+answered); one of a kind added to the server after this client comes back as an `OtherResourceInfo`, with the common
+fields and `raw`. Its `kind` is a plain string, so checking `kind` does not narrow the type;
+`isConfigResource`, `isSecretResource` and `isServiceResource` do.
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:

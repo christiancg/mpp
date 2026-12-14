@@ -23,7 +23,7 @@ function expectedOf(entry: LayoutCase): MirrorItem | undefined {
 
 describe("the shared mirror layout contract", () => {
     test("covers every kind", () => {
-        expect(new Set(CASES.map((entry) => entry.kind)).size).toBe(11);
+        expect(new Set(CASES.map((entry) => entry.kind)).size).toBe(13);
     });
 
     test.each(CASES.map((entry) => [JSON.stringify(entry.path), entry] as const))("%s", (_, entry) => {

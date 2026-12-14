@@ -65,6 +65,8 @@ public final class PushDefinitions {
             case ENTRYPOINT -> definition("SAVE_ENTRYPOINT", project, item, text, ENTRYPOINT_FIELDS);
             case MIDDLEWARE -> definition("SAVE_MIDDLEWARE", project, item, text, MIDDLEWARE_FIELDS);
             case MOUNT -> definition("SAVE_STATIC_MOUNT", project, item, text, MOUNT_FIELDS);
+            case RESOURCE -> PushResources.definitionRequest(project, item, text);
+            case SERVICE_SOURCE -> PushResources.sourceRequest(project, item, text);
             case DOCUMENT -> document(project, item, text);
             case FILE -> throw new IllegalArgumentException("a file is written, not saved: " + item.relativePath());
         };
@@ -84,6 +86,16 @@ public final class PushDefinitions {
 
     private static JsonObject definition(String type, String project, MirrorItem item, String text, Set<String> known) {
         final var fields = objectOf(item, text);
+        requireKnown(item, fields, known);
+        adoptName(item, fields, Requests.NAME);
+        final var request = Requests.onProject(type, project);
+        for (final var field : fields.entrySet()) {
+            request.add(field.getKey(), field.getValue());
+        }
+        return request;
+    }
+
+    static void requireKnown(MirrorItem item, JsonObject fields, Set<String> known) {
         final var unknown = new ArrayList<String>();
         for (final var field : fields.entrySet()) {
             if (!known.contains(field.getKey())) {
@@ -93,12 +105,6 @@ public final class PushDefinitions {
         if (!unknown.isEmpty()) {
             throw invalid(item, "unknown field(s) " + String.join(", ", unknown));
         }
-        adoptName(item, fields, Requests.NAME);
-        final var request = Requests.onProject(type, project);
-        for (final var field : fields.entrySet()) {
-            request.add(field.getKey(), field.getValue());
-        }
-        return request;
     }
 
     private static JsonObject document(String project, MirrorItem item, String text) {
@@ -109,7 +115,7 @@ public final class PushDefinitions {
         return request;
     }
 
-    private static void adoptName(MirrorItem item, JsonObject fields, String key) {
+    static void adoptName(MirrorItem item, JsonObject fields, String key) {
         final var named = fields.get(key);
         if (named == null) {
             fields.add(key, new JsonString(item.name()));
@@ -121,7 +127,7 @@ public final class PushDefinitions {
         }
     }
 
-    private static JsonObject objectOf(MirrorItem item, String text) {
+    static JsonObject objectOf(MirrorItem item, String text) {
         final JsonObject parsed;
         try {
             parsed = eJson.fromJson(text, JsonObject.class, Globals.CLIENT_MAX_REPLY_DEPTH);

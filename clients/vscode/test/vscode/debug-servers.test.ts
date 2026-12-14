@@ -1,4 +1,8 @@
 import { strict as assert } from "node:assert";
+import { randomBytes } from "node:crypto";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { evaluate, locals, resume, settled, sleep, step, topFrame, until } from "./support/dap.js";
@@ -147,6 +151,8 @@ async function aDeveloperWhoIsNotAnAdmin(): Promise<void> {
 
 async function startCluster(): Promise<ServerProcess[]> {
     const ports = [await freePort(), await freePort(), await freePort()];
+    const resourceKeyPath = join(mkdtempSync(join(tmpdir(), "mpp-cluster-key-")), "resources.key");
+    writeFileSync(resourceKeyPath, `${randomBytes(32).toString("base64")}\n`, { mode: 0o600 });
     const node = (index: number): Record<string, string> => ({
         clusterEnabled: "true",
         clusterPort: String(ports[index]),
@@ -155,6 +161,7 @@ async function startCluster(): Promise<ServerProcess[]> {
         clusterSeeds: index === 0 ? "" : `127.0.0.1:${ports[0] ?? 0}`,
         clusterExpectedSize: "3",
         clusterSecret: SECRET,
+        resourceKeyPath,
         gossipIntervalMs: "500",
         suspectTimeoutMs: "2000",
         deadTimeoutMs: "4000",

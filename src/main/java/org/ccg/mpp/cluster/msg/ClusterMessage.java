@@ -3,17 +3,20 @@ package org.ccg.mpp.cluster.msg;
 import java.util.List;
 import org.ccg.mpp.cluster.NodeInfo;
 import org.ccg.mpp.ejson.NullsOmitted;
+import org.ccg.mpp.ejson.elements.JsonObject;
 
 @NullsOmitted
 public class ClusterMessage {
     private String correlationId;
     private ClusterMessageType type;
     private String secret;
+    private String resourceKeyId;
     private NodeInfo sender;
     private List<NodeInfo> members;
     private ReplicationPayload replication;
     private String forwardBody;
     private String actingUser;
+    private JsonObject sealedSecret;
     private AntiEntropyPayload antiEntropy;
     private String txSessionId;
     private String txId;
@@ -98,6 +101,22 @@ public class ClusterMessage {
 
     public String getSecret() {
         return secret;
+    }
+
+    public JsonObject getSealedSecret() {
+        return sealedSecret;
+    }
+
+    public void setSealedSecret(JsonObject sealedSecret) {
+        this.sealedSecret = sealedSecret;
+    }
+
+    public String getResourceKeyId() {
+        return resourceKeyId;
+    }
+
+    public void setResourceKeyId(String resourceKeyId) {
+        this.resourceKeyId = resourceKeyId;
     }
 
     public void setSecret(String secret) {

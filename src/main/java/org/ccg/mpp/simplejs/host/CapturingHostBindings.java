@@ -32,6 +32,11 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
     }
 
     @Override
+    public boolean serves() {
+        return delegate.serves();
+    }
+
+    @Override
     public Consumer<String> console() {
         final var hostSink = delegate.console();
         if (hostSink == null) {
@@ -39,8 +44,18 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
         }
         return line -> {
             capture.accept(line);
-            hostSink.accept(line);
+            hostSink.accept(capture.redaction().apply(line));
         };
+    }
+
+    @Override
+    public ResourceAccess resources() {
+        return delegate.resources();
+    }
+
+    @Override
+    public SecretRedaction redaction() {
+        return capture.redaction();
     }
 
     @Override

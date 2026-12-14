@@ -261,7 +261,9 @@ export class MirrorCommands implements vscode.Disposable {
     }
 
     async #pushIfChanged(mirror: Mirror, path: string): Promise<void> {
-        if (!(await this.#mirrors.isSynced(mirror, path))) {
+        if (await this.#mirrors.isSynced(mirror, path)) {
+            this.#feedback.clearMarkers(mirror, path);
+        } else {
             await this.#pushPath(mirror, path);
         }
     }
@@ -269,7 +271,7 @@ export class MirrorCommands implements vscode.Disposable {
     async #pushPath(mirror: Mirror, path: string): Promise<void> {
         this.#feedback.busy(mirror, `pushing ${path}`);
         const report = await this.#mirrors.pushPath(mirror, path);
-        this.#feedback.reportPush(mirror, report);
+        this.#feedback.reportPush(mirror, report, path);
         report.plan.conflicts.forEach((entry) => {
             void this.#feedback.resolveConflict(mirror, entry);
         });

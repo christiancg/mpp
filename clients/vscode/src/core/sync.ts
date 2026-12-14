@@ -2,8 +2,8 @@ import { ConflictError, MppError } from "mpp-client";
 import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { CodecError, textOf } from "./codecs.js";
 import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
-import { ItemKind, itemOf, type MirrorItem } from "./layout.js";
-import { localPaths, readLocal, removeLocal, scanLocal, writeLocal } from "./local.js";
+import { companionOf, ItemKind, itemOf, pathOf, type MirrorItem } from "./layout.js";
+import { localPaths, readLocal, readLocalIfPresent, removeLocal, scanLocal, writeLocal } from "./local.js";
 import { statusesOf, type Entry, type PullPlan, type PushPlan } from "./plans.js";
 import { procedureOrder, sortForDelete, sortForWrite } from "./push-order.js";
 import { sha256, updateState, type BaseEntry, type MirrorState } from "./state.js";
@@ -115,6 +115,10 @@ class Session {
         this.#changes.set(path, undefined);
     }
 
+    changed(path: string): BaseEntry | undefined {
+        return this.#changes.get(path);
+    }
+
     save(): Promise<MirrorState> {
         return updateState(this.#root, this.#state, this.#changes);
     }
@@ -162,6 +166,22 @@ async function procedureSources(root: string, entries: readonly Entry[], local: 
     return sources;
 }
 
+async function trackCompanion(
+    session: Session,
+    gateway: ProjectGateway,
+    companion: MirrorItem,
+    content: Uint8Array,
+): Promise<void> {
+    const path = pathOf(companion);
+    if (session.changed(path) !== undefined) {
+        return;
+    }
+    const created = await gateway.entry(companion);
+    if (created !== undefined) {
+        session.set(path, { version: created.version, hash: sha256(content) });
+    }
+}
+
 async function writeOne(
     root: string,
     session: Session,
@@ -171,8 +191,14 @@ async function writeOne(
 ): Promise<PushOutcome> {
     try {
         const content = await readLocal(root, entry.path);
-        const version = await gateway.write(entry.item, content, base, entry.remote?.info);
+        const companion = companionOf(entry.item);
+        const companionContent =
+            companion === undefined ? undefined : await readLocalIfPresent(root, pathOf(companion));
+        const version = await gateway.write(entry.item, content, base, entry.remote?.info, companionContent);
         session.set(entry.path, { version, hash: sha256(content) });
+        if (companion !== undefined && companionContent !== undefined && entry.remote === undefined) {
+            await trackCompanion(session, gateway, companion, companionContent);
+        }
         return { path: entry.path, kind: "pushed", version };
     } catch (failure) {
         const outcome = refusal(entry.path, failure);
@@ -215,7 +241,12 @@ export async function push(
     try {
         const writeOrder = procedureOrder(await procedureSources(root, plan.writes, true));
         for (const entry of sortForWrite(plan.writes, writeOrder)) {
-            outcomes.push(await writeOne(root, session, gateway, entry, entry.base));
+            const written = session.changed(entry.path);
+            outcomes.push(
+                written !== undefined && written.hash === entry.localHash
+                    ? { path: entry.path, kind: "pushed", version: written.version }
+                    : await writeOne(root, session, gateway, entry, written ?? entry.base),
+            );
         }
         const deleteOrder = procedureOrder(await procedureSources(root, plan.deletes, false));
         for (const entry of sortForDelete(plan.deletes, deleteOrder)) {

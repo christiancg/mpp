@@ -30,6 +30,12 @@ clusterExpectedSize=3
 - `nodeId` can stay empty. The node then generates one on its first start and keeps it in `cluster/node.id` under its
   data folder.
 
+Every node also needs the same resource key file at `resourceKeyPath` (`certs/resources.key` by default), the key
+[secrets](simplejs.md#configs-and-secrets) are sealed with. A standalone server creates one on its first start, but a
+cluster node never does, since a generated key would differ from its peers': copy the file from a running node, or
+create it once for the whole cluster with `head -c 32 /dev/urandom | base64 > certs/resources.key` and
+`chmod 600 certs/resources.key`. A node without it refuses to start (see [Project resources](#project-resources)).
+
 For TLS between nodes set `clusterTlsEnabled=true`. It uses the same PKCS12 keystore as client TLS (`tlsKeystorePath`)
 and it is mutual: every node presents the keystore's certificate and only accepts peers whose certificate that keystore
 trusts. So every node needs the same keystore, or certificates from the same CA. A clustered node without TLS logs a
@@ -38,8 +44,8 @@ trusts. So every node needs the same keystore, or certificates from the same CA.
 Every node must run the same build. There is no negotiation between versions, and nodes on different builds don't form
 a cluster.
 
-`scriptsEnabled` and the `script*` sandbox keys must be the same on every node, because a script runs with the settings
-of whichever node it was placed on. Keep `schemaMaxPatternLength` and `schemaMaxPatterns` equal too. The rest of the
+`scriptsEnabled`, the `script*` sandbox keys and the `service*` keys must be the same on every node, because a script
+runs with the settings of whichever node it was placed on, and a service with those of each node it runs on. Keep `schemaMaxPatternLength` and `schemaMaxPatterns` equal too. The rest of the
 cluster keys, with their defaults and limits, are in the [configuration table](operations.md#configuration).
 
 ## Topology: per-collection ownership
@@ -199,7 +205,8 @@ collected a tombstone brings the deleted document back.
 ## Admin and DDL replication
 
 Projects, collections, indexes, schemas, users, permissions, procedures, triggers, schedules, entrypoints,
-middlewares, static mounts and shared modules belong to the whole cluster, not to a collection owner. One node, the admin coordinator, serializes every
+middlewares, static mounts, shared modules and project resources belong to the whole cluster, not to a collection
+owner. One node, the admin coordinator, serializes every
 change to them, and the other nodes forward those requests to it. The coordinator applies the change, sends the changed
 records to every node and waits for a majority, so a node without quorum refuses admin changes with `503-2`, like
 writes.
@@ -303,6 +310,36 @@ saved on one node may not guard requests arriving at another yet.
 copy of the [project's files](#project-files), without asking the files' owner. A file changed a moment ago can still
 be served at its previous version, with its previous `ETag`, by a node the change hasn't reached yet.
 
+## Project resources
+
+[Configs, secrets and services](simplejs.md#project-resources) are admin records like procedures: a `SAVE_RESOURCE`
+or `DELETE_RESOURCE` goes to the admin coordinator, which applies it and replicates the definition, so every node ends
+up with the same definitions, versions and service definers.
+
+**Secrets and the resource key.** The node a client sends a `SAVE_RESOURCE` to seals the secret before anything
+leaves it: the request it forwards to the coordinator carries the sealed body and no `value`, and the coordinator checks
+the body was sealed with its own key for that project and name before writing it. So the peer frames, the replicated
+record, anti-entropy digests and every node's files carry only ciphertext. Each node unseals with its own copy of the
+key file, which is why every node must hold the same one:
+
+- A node with clustering on and no key file refuses to start with a `FATAL` line. It never generates one.
+- Every `HELLO` carries the id of the node's key (the first 8 hex digits of its SHA-256, never the key). A node refuses a
+  peer whose id differs from its own, or that has no key loaded when it has one, and logs
+  `Rejected cluster connection: the peer seals secrets with resource key ... and this node with ...`. Such a node never
+  joins, so it never serves a secret it can't read.
+- To add a node, copy the key file from a running node before its first start, together with the cluster secret and
+  the keystore.
+- Changing the key isn't supported. Replacing the file on every node makes each secret saved before unreadable
+  (`resources: secret 'x' cannot be unsealed`) until it is saved again, and replacing it on some nodes only splits them
+  off at the handshake.
+
+**Services run per node.** A service has no owner and isn't placed: every node that gets a call for it starts its own
+instance, which serves the scripts running on that node. A pool of 4 connections in a 3-node cluster can open 12, so
+size the Postgres server's (or other backend's) connection limit for the whole cluster. A re-save, a delete, a disable or a definer losing
+`RUN` reaches each node with the replicated record and retires that node's instance there, and a node that hasn't
+applied the change yet keeps serving the previous definition until it does. `maxServicesPerNode` and the idle timeout
+count per node, and `LIST_RESOURCES` describes the instance of the node that answered it.
+
 ## Project files
 
 Every node holds every [project file](files.md). The changes of one project's files are coordinated by one node, the
@@ -394,6 +431,9 @@ Everything a peer sends is validated: names, ids and versions. A version more th
 ahead of the receiving node's clock is refused, so a node with a badly wrong clock fails loudly instead of pushing
 everyone's clock forward. Keep the real skew far below that with NTP.
 
+A node also refuses a peer that seals secrets with another resource key, checked with the key's id in the `HELLO`
+(see [Project resources](#project-resources)).
+
 Forwarded requests carry the name of the user who sent them, and the node that runs them checks that user's
 permissions again. But that name is whatever the sender says, so anyone with the cluster secret can act as any user.
 The secret and mutual TLS are the trust boundary, so treat the secret like an admin password.
@@ -402,13 +442,14 @@ The secret and mutual TLS are the trust boundary, so treat the secret like an ad
 ### Starting a cluster
 
 Start the first node with `clusterEnabled=true`, its `clusterAdvertisedAddress`, the `clusterSecret`,
-`clusterExpectedSize` and no seeds. Start the others the same way, with `clusterSeeds` pointing at a running node. They
+`clusterExpectedSize`, a resource key file and no seeds. A standalone node that becomes the first node keeps the key it
+generated, and the others need a copy of it. Start the others the same way, with `clusterSeeds` pointing at a running node. They
 join on their own. A standalone node that already holds data can be the first node: its data is kept and copied to the
 new ones. Merging two nodes that both hold data is not supported.
 
 ### Adding a node
 
-Start it with seeds and an empty data folder. It gets the admin metadata and every document from the others through
+Start it with seeds, an empty data folder and a copy of the cluster's resource key file. It gets the admin metadata and every document from the others through
 anti-entropy, some collections move to it, and it isn't picked for scripts until it has caught up. Update
 `clusterExpectedSize` in every node's configuration so the next restart uses the right majority.
 
@@ -439,7 +480,8 @@ again. See [Upgrades](operations.md#upgrades) for the rest.
 ### Backups
 
 `--dump` against any node reads a snapshot of what that node has applied, which can be a moment behind the owners. A
-snapshot never splits a transaction.
+snapshot never splits a transaction. A dump carries no secret values (see [Backups](operations.md#backups)), and a copy
+of a node's data folder needs the cluster's resource key to read them.
 
 ### A transaction stuck in doubt
 
