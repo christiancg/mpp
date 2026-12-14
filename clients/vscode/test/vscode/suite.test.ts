@@ -23,6 +23,7 @@ const PROJECT = "suite_shop";
 const MINIMUM_NODE_MAJOR = 22;
 const MINIMUM_NODE_MINOR = 12;
 const SHARED_SOURCE = "export const one = 1;\nexport function double(n = 0) { return n * 2; }\n";
+const SERVICE_SOURCE = "export async function ping() { return 'pong'; }\n";
 
 async function until<V>(read: () => Promise<V> | V, done: (value: V) => boolean, what: string): Promise<V> {
     const deadline = Date.now() + 30_000;
@@ -44,6 +45,35 @@ async function replaceText(uri: vscode.Uri, text: string): Promise<void> {
     edit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), text);
     await vscode.workspace.applyEdit(edit);
     await document.save();
+}
+
+function mppMarkers(uri: vscode.Uri): vscode.Diagnostic[] {
+    return vscode.languages.getDiagnostics(uri).filter((diagnostic) => diagnostic.source === "MPP");
+}
+
+async function checkMarkersClear(root: string, procedure: vscode.Uri): Promise<void> {
+    await replaceText(procedure, "return 'hello from the editor';");
+    await until(
+        () => mppMarkers(procedure),
+        (found) => found.length === 0,
+        "the marker to clear once in sync",
+    );
+
+    const scratch = vscode.Uri.file(join(root, "procedures", "suite_scratch.js"));
+    await vscode.workspace.fs.writeFile(scratch, Buffer.from("return 1;"));
+    await replaceText(scratch, "return (;\n");
+    await until(
+        () => mppMarkers(scratch),
+        (found) => found.length > 0,
+        "the refusal of the new procedure",
+    );
+    await vscode.commands.executeCommand("workbench.action.closeActiveEditor");
+    await vscode.workspace.fs.delete(scratch);
+    await until(
+        () => mppMarkers(scratch),
+        (found) => found.length === 0,
+        "the marker to clear once deleted",
+    );
 }
 
 async function checkSharedModule(api: MppApi, client: MppClient, root: string): Promise<void> {
@@ -127,6 +157,38 @@ async function checkSharedModule(api: MppApi, client: MppClient, root: string): 
     assert.equal(stored?.source, SHARED_SOURCE);
 }
 
+async function checkResources(api: MppApi, client: MppClient): Promise<void> {
+    const resources = client.project(PROJECT).resources();
+    await resources.save({ name: "suite_flags", kind: "config", value: { beta: true } });
+    await resources.save({ name: "suite_key", kind: "secret", value: "sk_suite" });
+    await resources.save({ name: "suite_pool", kind: "service", source: SERVICE_SOURCE });
+    const group: TreeNode = { type: "group", connection: CONNECTION, project: PROJECT, group: "resources" };
+    assert.equal(api.tree.getTreeItem(group).contextValue, "group.resources");
+    const nodes = await api.tree.getChildren(group);
+    const byName = new Map(nodes.flatMap((node) => (node.type === "item" ? [[node.item.name, node] as const] : [])));
+    const secret = byName.get("suite_key");
+    const config = byName.get("suite_flags");
+    const service = byName.get("suite_pool");
+    assert.ok(secret !== undefined && config !== undefined && service !== undefined);
+    const secretItem = api.tree.getTreeItem(secret);
+    assert.equal((secretItem.iconPath as vscode.ThemeIcon).id, "lock");
+    assert.equal(secretItem.contextValue, "item.resource.secret");
+    assert.equal(secretItem.command, undefined);
+    const serviceItem = api.tree.getTreeItem(service);
+    assert.equal(serviceItem.description, "stopped");
+    const source = await vscode.workspace.openTextDocument(serviceItem.command?.arguments?.[0] as vscode.Uri);
+    assert.equal(source.getText(), SERVICE_SOURCE);
+    assert.equal(source.languageId, "javascript");
+    const configItem = api.tree.getTreeItem(config);
+    const definition = await vscode.workspace.openTextDocument(configItem.command?.arguments?.[0] as vscode.Uri);
+    assert.deepEqual(JSON.parse(definition.getText()), {
+        name: "suite_flags",
+        kind: "config",
+        enabled: true,
+        value: { beta: true },
+    });
+}
+
 suite("MPP extension", () => {
     let server: ServerProcess;
     let client: MppClient;
@@ -203,12 +265,22 @@ suite("MPP extension", () => {
         const pulled = await vscode.workspace.fs.readFile(procedure);
         assert.equal(Buffer.from(pulled).toString("utf8"), "return 'hello';");
 
+        let treeRefreshes = 0;
+        const listening = api.tree.onDidChangeTreeData(() => {
+            treeRefreshes += 1;
+        });
         await replaceText(procedure, "return 'hello from the editor';");
         await until(
             () => source("hello"),
             (text) => text === "return 'hello from the editor';",
             "the saved edit to reach the server",
         );
+        await until(
+            () => treeRefreshes,
+            (count) => count > 0,
+            "the Servers tree to refresh after the push",
+        );
+        listening.dispose();
 
         await replaceText(procedure, "return (;\n");
         const diagnostics = await until(
@@ -221,6 +293,7 @@ suite("MPP extension", () => {
         assert.equal(first.range.start.line, 0);
         assert.match(first.message, /400-13/);
         assert.equal(await source("hello"), "return 'hello from the editor';");
+        await checkMarkersClear(root, procedure);
     });
 
     test("every mirror gets its own quick diff provider", async () => {
@@ -307,4 +380,7 @@ suite("MPP extension", () => {
 
     test("a shared module is listed and opens read-only, mirrors read-only, completes, resolves and is refused on push", () =>
         checkSharedModule(api, client, root));
+
+    test("resources are listed with a lock on secrets, and configs and services open as documents", () =>
+        checkResources(api, client));
 });

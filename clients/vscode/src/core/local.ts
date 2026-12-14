@@ -46,6 +46,17 @@ export async function readLocal(root: string, path: string): Promise<Uint8Array>
     return new Uint8Array(await readFile(join(root, path)));
 }
 
+export async function readLocalIfPresent(root: string, path: string): Promise<Uint8Array | undefined> {
+    try {
+        return await readLocal(root, path);
+    } catch (failure) {
+        if ((failure as NodeJS.ErrnoException).code === "ENOENT") {
+            return undefined;
+        }
+        throw failure;
+    }
+}
+
 const READ_ONLY = 0o444;
 const WRITABLE = 0o644;
 

@@ -51,6 +51,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     private UUID sessionClientId;
     private Thread sessionThread;
     private volatile boolean lastCommitFenced;
+    private volatile boolean transactionsRefused;
 
     public EnforcingProjectAccess(String username, UUID clientId) {
         this(username, clientId, null);
@@ -62,6 +63,11 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     public EnforcingProjectAccess(String username, UUID clientId, String scopedProject, int triggerDepth) {
         this.requests = new ScriptRequestDispatch(username, clientId, scopedProject, triggerDepth, this);
+    }
+
+    public EnforcingProjectAccess withoutTransactions() {
+        transactionsRefused = true;
+        return this;
     }
 
     public FileAccess files() {
@@ -260,6 +266,9 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     @Override
     public void beginTransaction() {
+        if (transactionsRefused) {
+            throw jsError("db.transaction is not available in a service");
+        }
         if (sessionClientId != null) {
             throw jsError("A transaction is already active on this script");
         }

@@ -197,6 +197,30 @@ foreach (var module in await client.SharedModules().ListAsync("shop"))
 
 Saving and deleting are admin only; any user can list the modules shared with the projects they can see.
 
+## Project resources
+
+A project's scripts reach its resources with `import resources from "resources"`. A config holds a JSON value, a secret
+holds a value the server seals and never returns, and a service is a long-running module whose exported functions
+other scripts call:
+
+```csharp
+var resources = client.Project("shop").Resources();
+await resources.SaveAsync(new ResourceDefinition("featureFlags", ResourceKind.Config) { Value = Document.Of("beta", true) });
+await resources.SaveAsync(new ResourceDefinition("stripeKey", ResourceKind.Secret) { Value = stripeKey });
+await resources.SaveAsync(new ResourceDefinition("pgPool", ResourceKind.Service)
+{
+    Source = poolSource,
+    Options = new ServiceOptions { CallTimeout = TimeSpan.FromSeconds(5) },
+});
+foreach (var resource in await resources.ListAsync())
+{
+    Console.WriteLine($"{resource.Name} ({resource.Kind}) v{resource.Version} {resource.Instance?.State}");
+}
+```
+
+Saving and deleting need the script permission `Manage`, and listing needs `Read`. `ListAsync(includeValues: true)`
+adds each config's value and each service's source; a secret only reports `HasValue`.
+
 ## Project files
 
 ```csharp

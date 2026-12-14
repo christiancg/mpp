@@ -71,9 +71,18 @@ public class MirrorLayoutTest {
         final var kinds = new HashSet<String>();
         cases().forEach(arguments -> kinds.add(Connection.stringOf((JsonObject) arguments.get()[1], "kind")));
         for (final var kind : MirrorItem.Kind.values()) {
-            assertTrue(kinds.contains(kind.name().toLowerCase(Locale.ROOT).replace("_module", "Module")), kind.name());
+            assertTrue(kinds.contains(camelCase(kind)), kind.name());
         }
         assertTrue(kinds.contains(null));
+    }
+
+    private static String camelCase(MirrorItem.Kind kind) {
+        final var words = kind.name().toLowerCase(Locale.ROOT).split("_");
+        final var camel = new StringBuilder(words[0]);
+        for (var i = 1; i < words.length; i++) {
+            camel.append(Character.toUpperCase(words[i].charAt(0))).append(words[i].substring(1));
+        }
+        return camel.toString();
     }
 
     private void write(String relative, String content) throws IOException {
@@ -87,6 +96,9 @@ public class MirrorLayoutTest {
         write("procedures/pricing.js", "export default 1;");
         write("procedures/notes.txt", "x");
         write("shared/pg.js", "export const a = 1;");
+        write("resources/pgPool.json", "{}");
+        write("resources/pgPool.js", "export async function query() {}");
+        write("resources/pgPool.ts", "");
         write("collections/orders/schema.json", "{}");
         write("collections/orders/triggers/audit.json", "{}");
         write("data/orders/o-1.json", "{}");
@@ -97,10 +109,17 @@ public class MirrorLayoutTest {
 
         final var paths = MirrorLayout.scan(mirror).stream().map(MirrorItem::relativePath).toList();
 
-        assertEquals(
-                List.of("collections/orders/schema.json", "collections/orders/triggers/audit.json",
-                        "data/orders/o-1.json", "files/site/index.html", "procedures/pricing.js", "shared/pg.js"),
-                paths);
+        assertEquals(List.of("collections/orders/schema.json", "collections/orders/triggers/audit.json",
+                "data/orders/o-1.json", "files/site/index.html", "procedures/pricing.js", "resources/pgPool.js",
+                "resources/pgPool.json", "shared/pg.js"), paths);
+    }
+
+    @Test
+    public void test_resource_paths_round_trip_through_the_layout() {
+        for (final var kind : List.of(MirrorItem.Kind.RESOURCE, MirrorItem.Kind.SERVICE_SOURCE)) {
+            final var path = MirrorLayout.resourcePathOf(kind, "pgPool");
+            assertEquals(new MirrorItem(kind, "pgPool", null, path), MirrorLayout.itemOf(path));
+        }
     }
 
     @Test

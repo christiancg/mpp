@@ -59,7 +59,7 @@ final class OwnerOnly {
         }
     }
 
-    private static List<Path> missingLevels(Path directory) {
+    static List<Path> missingLevels(Path directory) {
         final var missing = new ArrayList<Path>();
         for (var level = directory.toAbsolutePath(); level != null && !Files.exists(level); level = level.getParent()) {
             missing.addFirst(level);

@@ -229,6 +229,18 @@ Scope none; admin only.
 
 Scope none.
 
+## SAVE_RESOURCE
+
+Scope project.
+
+## DELETE_RESOURCE
+
+Scope project.
+
+## LIST_RESOURCES
+
+Scope project.
+
 ## WRITE_FILE
 
 Scope project.

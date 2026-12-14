@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from mpp import DEFAULT_RETRY_POLICY, NO_RETRIES, ClientSettings, Credentials, RetryPolicy, ServerAddress
@@ -40,9 +42,9 @@ def test_invalid_settings_are_refused(overrides: dict[str, object], message: str
 
 def test_hosts_and_retry_policy_must_have_their_types() -> None:
     with pytest.raises(TypeError, match="ServerAddress"):
-        ClientSettings(hosts=("localhost",))
+        ClientSettings(hosts=cast(Any, ("localhost",)))
     with pytest.raises(TypeError, match="RetryPolicy"):
-        ClientSettings(retry_policy=3)
+        ClientSettings(retry_policy=cast(Any, 3))
 
 
 @pytest.mark.parametrize(("host", "port"), [("", 1), ("h", 0), ("h", 65_536), ("h", True)])
@@ -54,7 +56,7 @@ def test_a_server_address_is_validated(host: str, port: int) -> None:
 def test_the_password_is_hidden_from_repr() -> None:
     assert "secret" not in repr(Credentials("alice", "secret"))
     with pytest.raises(TypeError):
-        Credentials("alice", None)
+        Credentials("alice", cast(Any, None))
 
 
 def test_retry_backoff_doubles_up_to_the_maximum() -> None:

@@ -2,15 +2,16 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator
-from typing import Any
+from typing import Any, cast
 
 import pytest
 
 from mpp import AsyncMppClient, ConnectionLostError, ListenEndedError, ListenUpdate, MppError, field
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
+from mpp.internal.client_core import ClientCore
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import open_core
 from tests.support.fake_server import FakeServer, Session
+from tests.support.json_trees import at
 from tests.support.recording_channel import error, ok
 
 
@@ -83,11 +84,20 @@ class Recorder:
 
 
 @pytest.fixture
-async def client(fake: FakeServer) -> AsyncIterator[AsyncMppClient]:
+async def core(fake: FakeServer) -> AsyncIterator[ClientCore]:
     fake.responder = ListenServer()
-    connected = await AsyncMppClient._connect(fake.settings(), no_backoff, open_streams)
-    yield connected
-    await connected.close()
+    opened = await open_core(fake.settings())
+    yield opened
+    await opened.close()
+
+
+@pytest.fixture
+def client(core: ClientCore) -> AsyncMppClient:
+    return AsyncMppClient(core)
+
+
+def _open_channels(core: ClientCore) -> int:
+    return core.listens.open_channels
 
 
 def _orders(client: AsyncMppClient):
@@ -108,7 +118,7 @@ async def test_the_initial_reply_and_pushes_reach_the_handler_in_order(
     assert recorder.updates[0].initial
     assert recorder.updates[0].result_hash == "h0"
     assert [update.results[0]["_id"] for update in recorder.updates[1:]] == ["0", "1", "2", "3", "4"]
-    assert fake.requests_of_type("LISTEN")[0]["aggregationSteps"][0]["type"] == "FILTER"
+    assert at(fake.requests_of_type("LISTEN")[0], "aggregationSteps", 0, "type") == "FILTER"
     await subscription.close()
     await subscription.close()
     assert len(fake.requests_of_type("STOP_LISTEN")) == 1
@@ -159,7 +169,8 @@ async def test_handler_failures_go_to_on_error(client: AsyncMppClient, fake: Fak
         def on_ended(self, reason: ListenEndedError) -> None:
             raise RuntimeError("ended")
 
-        def on_error(self, failure: BaseException) -> None:
+        @staticmethod
+        def on_error(failure: BaseException) -> None:
             failures.append(failure)
             if len(failures) == 2:
                 done.set()
@@ -175,7 +186,12 @@ async def test_handler_failures_go_to_on_error(client: AsyncMppClient, fake: Fak
 async def test_a_plain_callable_is_a_handler(client: AsyncMppClient) -> None:
     seen: list[ListenUpdate[Any]] = []
     arrived = asyncio.Event()
-    subscription = await _orders(client).listen(lambda update: (seen.append(update), arrived.set()))
+
+    def on_update(update: ListenUpdate[Any]) -> None:
+        seen.append(update)
+        arrived.set()
+
+    subscription = await _orders(client).listen(on_update)
     async with asyncio.timeout(5):
         await arrived.wait()
     assert seen[0].initial
@@ -184,25 +200,27 @@ async def test_a_plain_callable_is_a_handler(client: AsyncMppClient) -> None:
 
 async def test_something_that_is_not_a_handler_is_refused(client: AsyncMppClient) -> None:
     with pytest.raises(MppError, match="needs a handler"):
-        await _orders(client).listen(3)
+        await _orders(client).listen(cast(Any, 3))
 
 
 async def test_listens_past_the_per_connection_limit_open_another_connection(
-    client: AsyncMppClient, fake: FakeServer
+    client: AsyncMppClient, core: ClientCore, fake: FakeServer
 ) -> None:
     fake.responder = ListenServer(limit=2)
     subscriptions = [await _orders(client).listen(Recorder()) for _ in range(3)]
-    assert client._listens.open_channels == 2
+    assert _open_channels(core) == 2
     for subscription in subscriptions:
         await subscription.close()
-    assert client._listens.open_channels == 0
+    assert _open_channels(core) == 0
 
 
-async def test_a_refused_listen_on_a_new_connection_raises(client: AsyncMppClient, fake: FakeServer) -> None:
+async def test_a_refused_listen_on_a_new_connection_raises(
+    client: AsyncMppClient, core: ClientCore, fake: FakeServer
+) -> None:
     fake.responder = lambda request, session: session.send(error(request, "ERROR", "400-19", "no scripts"))
     with pytest.raises(MppError, match="400-19"):
         await _orders(client).listen(Recorder())
-    assert client._listens.open_channels == 0
+    assert _open_channels(core) == 0
 
 
 async def test_listens_are_not_available_inside_a_transaction(client: AsyncMppClient) -> None:

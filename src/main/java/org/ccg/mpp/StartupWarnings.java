@@ -15,6 +15,8 @@ import org.ccg.mpp.fs.io.OwnerOnlyFiles;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.OnDiskNameRegistry;
+import org.ccg.mpp.ops.ResourceOperationHelper;
+import org.ccg.mpp.ops.resource.ResourceKey;
 import org.ccg.mpp.simplejs.host.HostAllowlist;
 import org.ccg.mpp.simplejs.host.NetLimits;
 import org.ccg.mpp.simplejs.host.PublicAddressPolicy;
@@ -25,7 +27,9 @@ public final class StartupWarnings {
     private static final Configuration config = Configuration.getInstance();
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
     private static final Logger logger = Logger.logFor(StartupWarnings.class);
+    private static final int MAX_SECRETS_NAMED = 20;
     private static final List<ConfigKey> LIMITS_OFF_AT_ZERO = List.of(ConfigKey.MAX_CONNECTIONS,
             ConfigKey.MAX_UNAUTHENTICATED_CONNECTIONS_PER_ADDRESS, ConfigKey.MAX_UNAUTHENTICATED_INVALID_REQUESTS,
             ConfigKey.MAX_FAILED_AUTH_ATTEMPTS, ConfigKey.AUTH_FAILURE_DELAY_BASE_MS, ConfigKey.TRANSACTION_MAX_OPS,
@@ -99,6 +103,8 @@ public final class StartupWarnings {
             warnIfAccessibleByOthers(Path.of(config.getTlsKeystorePath()), "TLS keystore (tlsKeystorePath)",
                     "chmod 600");
         }
+        warnIfAccessibleByOthers(Path.of(config.stringValue(ConfigKey.RESOURCE_KEY_PATH).trim()),
+                "resource key (resourceKeyPath)", "chmod 600");
         warnIfAccessibleByOthers(Path.of(Globals.FILE_CONFIG_NAME).toAbsolutePath(), Globals.FILE_CONFIG_NAME,
                 "chmod 600");
     }
@@ -113,6 +119,24 @@ public final class StartupWarnings {
                     + " is accessible by group or other users, and it holds data, credentials or secrets. Run '" + fix
                     + " " + path.toAbsolutePath() + "' to restrict it to the server's own user.");
         }
+    }
+
+    public static void warnIfSecretsSealedWithAnotherKey() {
+        final var loadedKeyId = resourceKey.keyId();
+        if (loadedKeyId == null) {
+            return;
+        }
+        final var foreign = ResourceOperationHelper.secretsSealedWithAnotherKey(loadedKeyId);
+        if (foreign.isEmpty()) {
+            return;
+        }
+        final var named = String.join(", ", foreign.subList(0, Math.min(foreign.size(), MAX_SECRETS_NAMED)));
+        final var more = foreign.size() > MAX_SECRETS_NAMED
+                ? " and " + (foreign.size() - MAX_SECRETS_NAMED) + " more"
+                : "";
+        logger.warning("RESOURCE KEY WARNING: " + foreign.size() + " secret(s) were sealed with another resource key"
+                + " than the loaded " + loadedKeyId + " (resourceKeyPath), so scripts cannot read them: " + named + more
+                + ". Restore the key file they were sealed with, or save each of them again.");
     }
 
     public static void warnIfWritesAreNotSynced() {

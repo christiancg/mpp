@@ -10,6 +10,7 @@ import pytest
 from mpp import (
     AsyncCollection,
     AsyncMppClient,
+    Document,
     GeoDistanceComparator,
     GeoPoint,
     LocalDateTime,
@@ -40,31 +41,28 @@ async def places(client: AsyncMppClient) -> AsyncIterator[AsyncCollection[Any, A
     await shop.create()
     collection = shop.collection("places")
     await collection.create()
-    await collection.save_all(
-        [
-            {
-                "_id": "ny",
-                "location": NEW_YORK,
-                "openedAt": datetime(2024, 1, 1, 10, 0),
-                "opensAt": time(9, 30),
-                "embedding": Vector.of(1, 0, 0),
-            },
-            {
-                "_id": "nwk",
-                "location": NEWARK,
-                "openedAt": datetime(2023, 6, 1, 8, 15, 30, 250_000),
-                "opensAt": time(7, 0),
-                "embedding": Vector.of(0.9, 0.1, 0),
-            },
-            {
-                "_id": "ldn",
-                "location": LONDON,
-                "openedAt": LocalDateTime.of(2025, 2, 3, 4, 5, 6, 7),
-                "opensAt": LocalTime.of(11, 0, 0, 1),
-                "embedding": Vector.of(0, 0, 1),
-            },
-        ]
-    )
+    new_york: Document = {
+        "_id": "ny",
+        "location": NEW_YORK,
+        "openedAt": datetime(2024, 1, 1, 10, 0),
+        "opensAt": time(9, 30),
+        "embedding": Vector.of(1, 0, 0),
+    }
+    newark: Document = {
+        "_id": "nwk",
+        "location": NEWARK,
+        "openedAt": datetime(2023, 6, 1, 8, 15, 30, 250_000),
+        "opensAt": time(7, 0),
+        "embedding": Vector.of(0.9, 0.1, 0),
+    }
+    london: Document = {
+        "_id": "ldn",
+        "location": LONDON,
+        "openedAt": LocalDateTime.of(2025, 2, 3, 4, 5, 6, 7),
+        "opensAt": LocalTime.of(11, 0, 0, 1),
+        "embedding": Vector.of(0, 0, 1),
+    }
+    await collection.save_all([new_york, newark, london])
     yield collection
     await shop.drop()
 

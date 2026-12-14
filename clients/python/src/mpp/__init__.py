@@ -1,42 +1,3 @@
-from mpp._async.admin import (
-    AsyncAdmin,
-    AsyncDistributedTransactions,
-    AsyncScripts,
-    AsyncTriggerRuns,
-    AsyncUsers,
-)
-from mpp._async.client import AsyncMppClient
-from mpp._async.collection import AsyncCollection
-from mpp._async.debug import AsyncDebugSession
-from mpp._async.entrypoints import AsyncEntrypoints
-from mpp._async.files import AsyncProjectFiles
-from mpp._async.indexes import AsyncIndexes
-from mpp._async.middlewares import AsyncMiddlewares
-from mpp._async.mounts import AsyncStaticMounts
-from mpp._async.procedures import AsyncProcedures
-from mpp._async.project import AsyncProject
-from mpp._async.query import AsyncQuery
-from mpp._async.schedules import AsyncSchedules
-from mpp._async.schema import AsyncSchema
-from mpp._async.shared_modules import AsyncSharedModules
-from mpp._async.subscription import AsyncSubscription
-from mpp._async.transaction import AsyncTransaction, AsyncTransactionCollection
-from mpp._async.triggers import AsyncTriggers
-from mpp._internal.connection_factory import InsecureTlsWarning
-from mpp._internal.dataclass_mapping import DataclassCodec
-from mpp._sync.admin import Admin, DistributedTransactions, Scripts, TriggerRuns, Users
-from mpp._sync.client import MppClient
-from mpp._sync.collection import Collection
-from mpp._sync.debug import DebugSession
-from mpp._sync.files import ProjectFiles
-from mpp._sync.indexes import Indexes, Schema, Triggers
-from mpp._sync.mounts import StaticMounts
-from mpp._sync.project import Project
-from mpp._sync.query import Query
-from mpp._sync.scripting import Entrypoints, Middlewares, Procedures, Schedules
-from mpp._sync.shared_modules import SharedModules
-from mpp._sync.subscription import Subscription
-from mpp._sync.transaction import Transaction, TransactionCollection
 from mpp.admin_types import (
     DataPermission,
     GlobalPermission,
@@ -145,6 +106,14 @@ from mpp.query import (
     within,
     xor,
 )
+from mpp.resource_types import (
+    ResourceDefinition,
+    ResourceInfo,
+    ResourceKind,
+    ResourceSaved,
+    ServiceInstanceInfo,
+    ServiceOptions,
+)
 from mpp.results import AnalyzeResult, BulkSaveResult, ReindexResult, SaveResult, ScriptResult
 from mpp.scripting_types import (
     EntrypointDefinition,
@@ -182,6 +151,48 @@ from mpp.shared_types import SharedModuleDefinition, SharedModuleInfo, SharedMod
 from mpp.status import Status
 from mpp.values import CustomType, GeoDistanceComparator, GeoPoint, LocalDateTime, LocalTime, Vector
 
+from .aio.admin import (
+    AsyncAdmin,
+    AsyncDistributedTransactions,
+    AsyncScripts,
+    AsyncTriggerRuns,
+    AsyncUsers,
+)
+from .aio.client import AsyncMppClient
+from .aio.collection import AsyncCollection
+from .aio.debug import AsyncDebugSession
+from .aio.entrypoints import AsyncEntrypoints
+from .aio.files import AsyncProjectFiles
+from .aio.indexes import AsyncIndexes
+from .aio.middlewares import AsyncMiddlewares
+from .aio.mounts import AsyncStaticMounts
+from .aio.procedures import AsyncProcedures
+from .aio.project import AsyncProject
+from .aio.query import AsyncQuery
+from .aio.resources import AsyncResources
+from .aio.schedules import AsyncSchedules
+from .aio.schema import AsyncSchema
+from .aio.shared_modules import AsyncSharedModules
+from .aio.subscription import AsyncSubscription
+from .aio.transaction import AsyncTransaction, AsyncTransactionCollection
+from .aio.triggers import AsyncTriggers
+from .blocking.admin import Admin, DistributedTransactions, Scripts, TriggerRuns, Users
+from .blocking.client import MppClient
+from .blocking.collection import Collection
+from .blocking.debug import DebugSession
+from .blocking.files import ProjectFiles
+from .blocking.indexes import Indexes, Schema, Triggers
+from .blocking.mounts import StaticMounts
+from .blocking.project import Project
+from .blocking.query import Query
+from .blocking.resources import Resources
+from .blocking.scripting import Entrypoints, Middlewares, Procedures, Schedules
+from .blocking.shared_modules import SharedModules
+from .blocking.subscription import Subscription
+from .blocking.transaction import Transaction, TransactionCollection
+from .internal.connection_factory import InsecureTlsWarning
+from .internal.dataclass_mapping import DataclassCodec
+
 __all__ = [
     "DEFAULT_RETRY_POLICY",
     "ERROR_CODES",
@@ -205,6 +216,7 @@ __all__ = [
     "AsyncProject",
     "AsyncProjectFiles",
     "AsyncQuery",
+    "AsyncResources",
     "AsyncSchedules",
     "AsyncSchema",
     "AsyncScripts",
@@ -317,6 +329,11 @@ __all__ = [
     "QueryBuilder",
     "ReindexResult",
     "RequestTimeoutError",
+    "ResourceDefinition",
+    "ResourceInfo",
+    "ResourceKind",
+    "ResourceSaved",
+    "Resources",
     "RetryPolicy",
     "SaveResult",
     "ScheduleDefinition",
@@ -333,6 +350,8 @@ __all__ = [
     "ServerAddress",
     "ServerClosedConnectionError",
     "ServerInfo",
+    "ServiceInstanceInfo",
+    "ServiceOptions",
     "SharedModuleDefinition",
     "SharedModuleInfo",
     "SharedModuleSaved",

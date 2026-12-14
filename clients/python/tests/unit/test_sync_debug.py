@@ -17,10 +17,9 @@ from mpp import (
     MppError,
     VariablesFilter,
 )
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.portal import Portal
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
+from mpp.internal.portal import Portal
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import connect_blocking
 from tests.support.fake_server import FakeServer, Session
 from tests.unit.test_debug import RUN_ID, SESSION_ID, DebugServer, frame
 
@@ -36,7 +35,7 @@ def server() -> Iterator[tuple[Portal, FakeServer]]:
 
 @pytest.fixture
 def client(server: tuple[Portal, FakeServer]) -> Iterator[MppClient]:
-    connected = MppClient._connect(server[1].settings(), no_backoff, open_streams)
+    connected = connect_blocking(server[1].settings())
     yield connected
     connected.close()
 
@@ -76,7 +75,7 @@ def test_a_sync_session_calls_back_on_its_own_thread_which_may_use_the_session(
         session.pause(RUN_ID)
         assert session.stack_trace(RUN_ID, levels=1).total_frames == 2
         assert session.scopes(RUN_ID, 0)[0].name == "Local"
-        assert session.variables(RUN_ID, 3, filter=VariablesFilter.INDEXED)[1].indexed_variables == 2
+        assert session.variables(RUN_ID, 3, kind=VariablesFilter.INDEXED)[1].indexed_variables == 2
         assert session.source(RUN_ID, "procedures/pricing").source_hash
     assert evaluated[0][0].startswith("mpp-listen")
     assert evaluated[0][1].value == "42"

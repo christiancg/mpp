@@ -25,7 +25,7 @@ from mpp import (
     collection_key,
     field,
 )
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.values_codec import JsonObject
 from tests.support.protocol_fixtures import responses
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
 
@@ -50,10 +50,12 @@ class Order:
 
 
 class Upper:
-    def encode(self, value: str) -> Document:
+    @staticmethod
+    def encode(value: str) -> Document:
         return {"name": value.upper()}
 
-    def decode(self, document: Document) -> str:
+    @staticmethod
+    def decode(document: Document) -> str:
         return str(document.get("name", "")).lower()
 
 

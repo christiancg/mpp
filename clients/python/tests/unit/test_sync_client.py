@@ -15,10 +15,9 @@ from mpp import (
     ServerAddress,
     field,
 )
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.portal import Portal
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
+from mpp.internal.portal import Portal
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import connect_blocking
 from tests.support.fake_server import FakeServer, Session
 from tests.support.recording_channel import ok
 from tests.support.server_process import free_port
@@ -47,7 +46,7 @@ def server() -> Iterator[tuple[Portal, FakeServer]]:
 
 @pytest.fixture
 def client(server: tuple[Portal, FakeServer]) -> Iterator[MppClient]:
-    connected = MppClient._connect(server[1].settings(), no_backoff, open_streams)
+    connected = connect_blocking(server[1].settings())
     yield connected
     connected.close()
 
@@ -124,7 +123,7 @@ async def _send(session: Session, frame: JsonObject) -> None:
 
 
 def test_close_is_idempotent_and_later_calls_are_refused(server: tuple[Portal, FakeServer]) -> None:
-    client = MppClient._connect(server[1].settings(), no_backoff, open_streams)
+    client = connect_blocking(server[1].settings())
     project = client.project("shop")
     client.close()
     client.close()
@@ -133,7 +132,7 @@ def test_close_is_idempotent_and_later_calls_are_refused(server: tuple[Portal, F
 
 
 def test_the_client_is_a_context_manager(server: tuple[Portal, FakeServer]) -> None:
-    with MppClient._connect(server[1].settings(), no_backoff, open_streams) as client:
+    with connect_blocking(server[1].settings()) as client:
         assert client.list_projects() == ()
     with pytest.raises(MppError):
         client.server_info()

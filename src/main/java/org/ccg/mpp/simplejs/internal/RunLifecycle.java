@@ -22,6 +22,7 @@ final class RunLifecycle {
     private long peakBytesUsed;
     private long bytesRemaining;
     private long deadlineNanos;
+    private boolean serving;
 
     RunLifecycle(Interpreter interpreter, ResourceLimits limits, CancellationToken cancellation) {
         this.interpreter = interpreter;
@@ -133,6 +134,13 @@ final class RunLifecycle {
         }
     }
 
+    void beginTurn(long instructions, long memoryBytes, long turnDeadlineNanos) {
+        serving = true;
+        instructionsRemaining = instructions;
+        bytesRemaining = memoryBytes;
+        deadlineNanos = turnDeadlineNanos;
+    }
+
     void extendDeadline(long nanos) {
         if (deadlineNanos >= 0) {
             deadlineNanos += nanos;
@@ -148,7 +156,7 @@ final class RunLifecycle {
     }
 
     long getDeadlineNanos() {
-        return deadlineNanos;
+        return serving ? -1 : deadlineNanos;
     }
 
     long getPeakBytesUsed() {

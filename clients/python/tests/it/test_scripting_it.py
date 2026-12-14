@@ -10,6 +10,7 @@ from mpp import (
     AsyncMppClient,
     AsyncProject,
     ConflictError,
+    Document,
     EntrypointDefinition,
     EntrypointMethod,
     MiddlewareDefinition,
@@ -120,7 +121,8 @@ async def test_dead_trigger_runs_are_listed_and_resolved(client: AsyncMppClient,
 async def test_schedules_are_saved_listed_and_deleted(shop: AsyncProject) -> None:
     await shop.procedures().save(ProcedureDefinition("noop", "return 0;"))
     schedules = shop.schedules()
-    assert await schedules.save(ScheduleDefinition("hourly", "noop", cron="0 * * * *", args={"a": 1})) > 0
+    args: Document = {"a": 1}
+    assert await schedules.save(ScheduleDefinition("hourly", "noop", cron="0 * * * *", args=args)) > 0
     await schedules.save(ScheduleDefinition("poll", "noop", interval_ms=300_000))
     assert len(await schedules.list()) == 2
     assert any("args" in schedule.raw for schedule in await schedules.list(include_args=True))

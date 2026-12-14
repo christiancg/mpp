@@ -44,6 +44,8 @@ import org.ccg.mpp.simplejs.host.HostBindings;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.ccg.mpp.simplejs.host.ScriptRunMetrics;
+import org.ccg.mpp.simplejs.host.SecretRedaction;
+import org.ccg.mpp.simplejs.host.ServiceLimits;
 import org.ccg.mpp.simplejs.internal.Interpreter;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.internal.Lexer;
@@ -51,6 +53,7 @@ import org.ccg.mpp.simplejs.internal.ModuleBodyWrapper;
 import org.ccg.mpp.simplejs.internal.Parser;
 import org.ccg.mpp.simplejs.internal.ProgramOutcome;
 import org.ccg.mpp.simplejs.internal.ResultFinisher;
+import org.ccg.mpp.simplejs.internal.ServiceSession;
 import org.ccg.mpp.simplejs.internal.Session;
 import org.ccg.mpp.simplejs.nodes.ExportAllDeclaration;
 import org.ccg.mpp.simplejs.nodes.ExportNamedDeclaration;
@@ -107,7 +110,7 @@ public final class SimpleJs {
             return resultOf(Interpreter.run(program, capturing, null, resultConverter(host), metrics::set), capture,
                     limits).withMetrics(metrics.get());
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
-            final var error = describe(failure, maxErrorChars(limits));
+            final var error = describe(failure, maxErrorChars(limits), capture.redaction());
             if (error == null) {
                 throw failure;
             }
@@ -116,7 +119,7 @@ public final class SimpleJs {
     }
 
     public ScriptResult failure(RuntimeException failure) {
-        final var error = describe(failure, ResourceLimits.DEFAULT_MAX_LOG_LINE_CHARS);
+        final var error = describe(failure, ResourceLimits.DEFAULT_MAX_LOG_LINE_CHARS, null);
         if (error == null) {
             throw failure;
         }
@@ -141,7 +144,7 @@ public final class SimpleJs {
             return resultOf(Interpreter.run(program, capturing, around, resultConverter(host), metrics::set), capture,
                     limits).withMetrics(metrics.get());
         } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
-            final var error = describe(failure, maxErrorChars(limits));
+            final var error = describe(failure, maxErrorChars(limits), capture.redaction());
             if (error == null) {
                 throw failure;
             }
@@ -175,6 +178,17 @@ public final class SimpleJs {
         }
     }
 
+    public ScriptService openService(CompiledScript compiled, HostBindings host, ServiceLimits limits) {
+        final var maxErrorChars = maxErrorChars(host.limits());
+        final var redaction = host.redaction();
+        try {
+            return ServiceSession.open(compiled.program(), host, limits,
+                    failure -> asCallableException(failure, maxErrorChars, redaction));
+        } catch (RuntimeException | OutOfMemoryError | StackOverflowError failure) {
+            throw asCallableException(failure, maxErrorChars, redaction);
+        }
+    }
+
     private JsValue requireCallable(ProgramOutcome outcome) {
         final var candidate = outcome.hasReturn() ? outcome.returnValue() : outcome.exportDefault();
         if (candidate == null) {
@@ -197,7 +211,12 @@ public final class SimpleJs {
     }
 
     private static ScriptCallableException asCallableException(Throwable failure, int maxErrorChars) {
-        final var error = describe(failure, maxErrorChars);
+        return asCallableException(failure, maxErrorChars, null);
+    }
+
+    private static ScriptCallableException asCallableException(Throwable failure, int maxErrorChars,
+            SecretRedaction redaction) {
+        final var error = describe(failure, maxErrorChars, redaction);
         if (error == null) {
             if (failure instanceof RuntimeException runtime) {
                 throw runtime;
@@ -278,6 +297,12 @@ public final class SimpleJs {
             this(name, message, null);
         }
 
+        ScriptError redacted(SecretRedaction redaction) {
+            return redaction == null || redaction.isEmpty()
+                    ? this
+                    : new ScriptError(name, redaction.apply(message), redaction.apply(stack));
+        }
+
         ScriptError bounded(int maxChars) {
             return new ScriptError(name, clamp(message, maxChars),
                     stack == null ? null : stack.stream().map(frame -> clamp(frame, maxChars)).toList());
@@ -288,9 +313,9 @@ public final class SimpleJs {
         return text != null && maxChars > 0 && text.length() > maxChars ? text.substring(0, maxChars) : text;
     }
 
-    private static ScriptError describe(Throwable failure, int maxChars) {
+    private static ScriptError describe(Throwable failure, int maxChars, SecretRedaction redaction) {
         final var error = describeUnbounded(failure, maxChars);
-        return error == null ? null : error.bounded(maxChars);
+        return error == null ? null : error.redacted(redaction).bounded(maxChars);
     }
 
     private static ScriptError describeUnbounded(Throwable failure, int maxChars) {

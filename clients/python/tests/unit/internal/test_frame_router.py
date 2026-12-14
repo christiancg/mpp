@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-from mpp._internal.frame_router import Route, is_debug_session_end, is_listen_end, route
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.frame_router import Route, is_debug_session_end, is_listen_end, route
+from mpp.internal.values_codec import JsonObject
 
 
 def test_a_listen_update_is_a_push() -> None:

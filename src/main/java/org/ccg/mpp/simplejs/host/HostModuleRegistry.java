@@ -4,6 +4,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.simplejs.ModuleReferences;
+import org.ccg.mpp.simplejs.builtins.ResourcesModule;
 import org.ccg.mpp.simplejs.builtins.net.NetModule;
 import org.ccg.mpp.simplejs.builtins.zlib.ZlibModule;
 
@@ -13,7 +14,7 @@ public final class HostModuleRegistry {
             "node:path/posix", "middleware", "events", "node:events", "util", "node:util", "url", "node:url",
             "querystring", "node:querystring", "crypto", "node:crypto", "stream", "node:stream", "stream/promises",
             "node:stream/promises", "stream/web", "node:stream/web", "assert", "node:assert", "assert/strict",
-            "node:assert/strict", "test", "node:test");
+            "node:assert/strict", "test", "node:test", ResourcesModule.SPECIFIER);
     private static final HostModuleRegistry BUILT_IN = builder().register(new NetModule())
             .register(new ZlibModule(ZlibModule.SPECIFIER)).register(new ZlibModule(ZlibModule.NODE_SPECIFIER)).build();
 

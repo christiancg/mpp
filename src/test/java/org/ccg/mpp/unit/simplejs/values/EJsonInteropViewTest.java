@@ -53,6 +53,22 @@ public class EJsonInteropViewTest {
     }
 
     @Test
+    public void test_a_host_document_inherits_object_prototype_like_a_literal() {
+        final var source = "import assert from \"node:assert\"; export default (acc, doc) => {"
+                + " assert.deepStrictEqual(doc.nested, { deep: \"x\" });"
+                + " return [Object.getPrototypeOf(doc) === Object.prototype,"
+                + " Reflect.getPrototypeOf(doc.nested) === Object.prototype, doc.__proto__ === Object.prototype,"
+                + " Object.getPrototypeOf(Object.create(null)) === null,"
+                + " Object.getPrototypeOf({ __proto__: null }) === null,"
+                + " Object.getPrototypeOf(Object.prototype) === null]; };";
+        try (var callable = new SimpleJs().openCallable(source,
+                new SimpleHostBindings(new JsonObject(), null, null, ResourceLimits.unlimited()))) {
+            assertEquals("[true,true,true,true,true,true]",
+                    EJSON.toJson(callable.apply(new JsonNumber(0), document())));
+        }
+    }
+
+    @Test
     public void test_a_view_resolves_only_what_is_read() {
         final var view = EJsonInterop.viewOf(document(), Set.of());
         assertEquals(List.of("_id", "a", "nested", "list", "text"), List.copyOf(view.keys()));

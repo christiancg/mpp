@@ -79,6 +79,48 @@ function createMockTools(natives) {
         };
     }
 
+    const resourceStacks = new Map();
+
+    function serviceDouble(value) {
+        if (value === null || typeof value !== "object" || Array.isArray(value)
+            || !Object.values(value).some((member) => typeof member === "function")) {
+            return value;
+        }
+        const stub = {};
+        for (const [key, member] of Object.entries(value)) {
+            stub[key] = typeof member !== "function" ? member
+                : (...args) => new Promise((resolve) => resolve(member.apply(value, args)));
+        }
+        return Object.freeze(stub);
+    }
+
+    function applyResource(name) {
+        const stack = resourceStacks.get(name) ?? [];
+        natives.installResourceDouble(name, stack.length === 0 ? undefined : stack[stack.length - 1].value,
+            stack.length > 0);
+    }
+
+    function installResource(name, value) {
+        requireTests();
+        if (typeof name !== "string") {
+            throw invalidArgType("name", "of type string", name);
+        }
+        const entry = { value: serviceDouble(value) };
+        const stack = resourceStacks.get(name) ?? [];
+        stack.push(entry);
+        resourceStacks.set(name, stack);
+        applyResource(name);
+        return {
+            restore() {
+                const index = stack.indexOf(entry);
+                if (index >= 0) {
+                    stack.splice(index, 1);
+                    applyResource(name);
+                }
+            },
+        };
+    }
+
     class MockFunctionContext {
         #calls = [];
         #implementation;
@@ -269,6 +311,12 @@ function createMockTools(natives) {
 
         net(handler) {
             const installed = installDouble("net", handler);
+            this.#doubles.push(installed);
+            return installed;
+        }
+
+        resource(name, value) {
+            const installed = installResource(name, value);
             this.#doubles.push(installed);
             return installed;
         }

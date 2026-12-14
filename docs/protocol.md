@@ -901,12 +901,12 @@ Saving an existing name replaces it and raises its `version`.
   read its source.
 - A `shared/<name>` import must name an enabled [shared module](#shared-modules) shared with this project (`400-18`
   otherwise).
-- While a trigger, before hook, schedule or entrypoint of another user runs the procedure, directly or through imports,
-  only that user, an owner or an admin can change it (`403-4`). Otherwise that user's trigger would run code they never
-  saw.
+- While a trigger, before hook, schedule, entrypoint, middleware or service of another user runs the procedure, directly
+  or through imports, only that user, an owner or an admin can change it (`403-4`). Otherwise that user's trigger would
+  run code they never saw.
 
 Errors: `403-2` scripting disabled, `403-1` not allowed, `403-4` bound by another user's trigger, schedule,
-entrypoint or middleware, `404-4` unknown project, `400-1` an invalid name (same rules as a collection) or an empty
+entrypoint, middleware or service, `404-4` unknown project, `400-1` an invalid name (same rules as a collection) or an empty
 script, `400-10` source too big, `400-13` doesn't parse (the message has the line and column), `400-18` an import that
 doesn't resolve, `400-34` more than `maxProceduresPerProject`, `409-8` version conflict.
 
@@ -1018,6 +1018,127 @@ Any authenticated user can list. Both fields are optional:
 - `sourceHash` shows to callers who could read the source: admins, and users with script `MANAGE` (or ownership) on
   a project the module is shared with. `"includeSource": true` adds `source`. An admin can always ask for it; anyone
   else needs a `projectName` they hold `MANAGE` on, or the answer is `403-6`.
+
+### Project resources
+
+A resource is a named, versioned object of a project that its scripts reach through the `resources` module. Its
+`kind` decides what it holds and how it is stored:
+
+- `config`: any JSON value.
+- `secret`: a string or any JSON value, sealed with AES-256-GCM under the node's resource key (`resourceKeyPath`) before
+  it is stored. Its value is never returned over the wire, to anyone.
+- `service`: a long-running module, one instance per node, whose exported functions the project's scripts call.
+
+What a script gets from each kind, how a service starts, runs and stops, and how secrets are masked in logs are in
+[Project resources](simplejs.md#project-resources).
+
+### `SAVE_RESOURCE`
+Stores a resource, or replaces it and raises its `version`.
+
+```json
+{"type":"SAVE_RESOURCE","projectName":"shop","name":"featureFlags","kind":"config","value":{"beta":true},
+ "description":"Flags read by the checkout"}
+{"type":"SAVE_RESOURCE","projectName":"shop","name":"stripeKey","kind":"secret","value":"sk_live_..."}
+{
+  "type": "SAVE_RESOURCE",
+  "projectName": "shop",
+  "name": "pgPool",
+  "kind": "service",
+  "source": "import { connect } from \"shared/postgres\";\nexport async function query(sql, params) { ... }",
+  "options": {"idleTimeoutMs": 300000, "callTimeoutMs": 5000, "maxPendingCalls": 256},
+  "description": "Postgres pool",
+  "enabled": true,
+  "ifVersion": 3
+}
+```
+```json
+{"type":"SAVE_RESOURCE","status":"OK","message":"Resource saved successfully","version":4}
+```
+
+| Field | Kinds | Meaning |
+|---|---|---|
+| `name` | all | 3-64 letters, digits, `_` and `-`, compared exactly; unique in the project after case folding (`409-11`) |
+| `kind` | all | `config`, `secret` or `service`. A resource never changes kind: saving another kind under an existing name is `400-58`, so delete it first |
+| `value` | `config`, `secret` | Any JSON value, at most `resourceMaxValueBytes` once serialized. A config needs one. A secret needs one when it is created and may leave it out (or send `null`) on an update, which keeps the sealed value |
+| `source` | `service` | The module, parsed when it is saved like a procedure's. Its exported functions but `start` and `stop` are what scripts may call |
+| `options` | `service` | `idleTimeoutMs`, `callTimeoutMs` (at most `serviceMaxCallTimeoutMs`) and `maxPendingCalls` (at most `serviceMaxPendingCalls`), whole numbers of at least `1`. A missing one takes `serviceIdleTimeoutMs`, `serviceCallTimeoutMs` or `serviceMaxPendingCalls` |
+| `description` | all | Free text. A save replaces it, so leaving it out clears it |
+| `enabled` | all | Defaults to `true`. A disabled resource is missing to scripts, and a disabled service's instances stop |
+| `ifVersion` | all | Works as in [`SAVE_PROCEDURE`](#save_procedure): a mismatch is `409-8`, and `0` means the resource must not exist yet |
+
+- Saving or deleting needs script `MANAGE` on the project (owners and admins have it).
+- A secret is sealed on the node that receives the save, before anything is written or forwarded, so the stored file,
+  the request a cluster node forwards to the admin coordinator, the replicated record and the backups of the data
+  folder hold only ciphertext.
+- Saving a service makes you its definer, and it runs as you, like a schedule. Only you, a project owner or an admin may
+  replace or delete it (`403-5`). If the definer is deleted or loses script `RUN`, the service is disabled with a
+  `disabledReason` until someone saves it again. Configs and secrets have no definer: anyone with `MANAGE` may replace
+  them.
+- Replacing or disabling a service retires its instance on every node as the change reaches it; the next call starts
+  one running the new definition.
+
+Errors: `403-1` not allowed, `403-2` saving a service with scripting disabled, `403-5` someone else's service,
+`404-4` unknown project, `400-1` an invalid name or project name, `400-58` an invalid definition (an unknown or missing
+kind, a kind change, a missing or too large value, a `value` on a service, `source` or `options` on a config or secret,
+an unknown or out-of-range option), `400-59` more than `maxResourcesPerProject`, `400-10` source too big, `400-13` a
+service that doesn't parse (the message has the line and column), `400-18` an import that doesn't resolve, `409-8`
+version conflict, `409-11` the name differs from another resource's only by case, `500-48` the resource could not be
+written, or the node has no resource key loaded to seal a secret with.
+
+### `DELETE_RESOURCE`
+```json
+{"type":"DELETE_RESOURCE","projectName":"shop","name":"pgPool"}
+```
+```json
+{"type":"DELETE_RESOURCE","status":"OK","message":"Resource deleted successfully"}
+```
+Needs script `MANAGE`. Unlike the other deletes it answers `404-16` when there is no such resource. Scripts that read
+the resource afterwards get `resources: no resource 'pgPool'`. Deleting a service retires its instance on every node:
+calls already running get `serviceStopTimeoutMs` to finish, then `stop()` runs.
+
+Errors: `403-1` not allowed, `403-5` someone else's service, `404-4` unknown project, `404-16` no such resource,
+`400-1` an invalid name, `500-49` the resource could not be deleted.
+
+### `LIST_RESOURCES`
+```json
+{"type":"LIST_RESOURCES","projectName":"shop","names":["featureFlags","stripeKey","pgPool"],"includeValues":true}
+```
+```json
+{
+  "type": "LIST_RESOURCES",
+  "status": "OK",
+  "message": "Ok",
+  "resources": [
+    {"name":"featureFlags","kind":"config","description":"Flags read by the checkout","enabled":true,"version":2,
+     "createdAt":1765100000000,"updatedAt":1765100400000,"updatedBy":"alice","disabledReason":null,
+     "value":{"beta":true}},
+    {"name":"stripeKey","kind":"secret","description":null,"enabled":true,"version":1,"createdAt":1765100000000,
+     "updatedAt":1765100000000,"updatedBy":"alice","disabledReason":null,"hasValue":true},
+    {"name":"pgPool","kind":"service","description":"Postgres pool","enabled":true,"version":4,
+     "createdAt":1765100000000,"updatedAt":1765100500000,"updatedBy":"alice","disabledReason":null,
+     "options":{"idleTimeoutMs":300000,"callTimeoutMs":5000,"maxPendingCalls":256},"exports":["query"],
+     "definer":"alice","source":"import { connect } from \"shared/postgres\";\n...",
+     "instance":{"state":"running","startedAt":1765100600000,"pendingCalls":0,"lastError":null}}
+  ]
+}
+```
+Needs `READ` on the project. Both fields are optional: `names` narrows the answer to those resources, and
+`"includeValues": true` adds a config's `value` and a service's `source`. `includeValues` needs script `MANAGE`
+(`403-6`).
+
+Every resource has `name`, `kind`, `description`, `enabled`, `version`, `createdAt`, `updatedAt`, `updatedBy` and
+`disabledReason`, which says why a service was disabled. Then, by kind:
+
+- `config`: `value`, only with `includeValues`.
+- `secret`: `hasValue`, always `true` once saved. Its value is never listed, admins and `includeValues` included.
+- `service`: `options` as saved, `exports` (the functions scripts may call), `definer`, `source` only with
+  `includeValues`, and `instance`, the instance on the node that answered: `state` (`stopped`, `starting`, `running`,
+  `stopping` or `failed`), `startedAt`, `pendingCalls` (calls waiting or running) and `lastError`, the error that failed
+  it, with its secrets masked. A service that was never called on that node, or whose instance was retired, is
+  `stopped`.
+
+Errors: `403-1` not allowed, `403-6` `includeValues` without script `MANAGE`, `404-4` unknown project, `400-1` an
+invalid name in `names`.
 
 ### `LIST_SCRIPTS` (admin only)
 Lists every script running anywhere in the cluster right now: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers and schedules. A
@@ -2279,7 +2400,7 @@ deny reads on a single collection.
 
 | Needs | Operations |
 |---|---|
-| `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
+| `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `LIST_RESOURCES`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
 | `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
 | Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
 | Admin only | `SAVE_SHARED_MODULE`, `DELETE_SHARED_MODULE`, and the other operations marked admin only |
@@ -2296,7 +2417,7 @@ also stops the user from creating it.
 |---|---|
 | `NONE` (or missing) | Nothing |
 | `RUN` | [`RUN_SCRIPT`](#run_script), [`CALL_PROCEDURE`](#call_procedure) and script operators in a pipeline |
-| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount), [`DELETE_STATIC_MOUNT`](#delete_static_mount) and [`DEBUG_ATTACH`](#debug_attach). The trigger operations also need `READ_WRITE` on the collection |
+| `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount), [`DELETE_STATIC_MOUNT`](#delete_static_mount), [`SAVE_RESOURCE`](#save_resource), [`DELETE_RESOURCE`](#delete_resource) and [`DEBUG_ATTACH`](#debug_attach). The trigger operations also need `READ_WRITE` on the collection |
 
 Admins and owners have `MANAGE` on the projects they reach. `true` is read as `RUN` and `false` as `NONE`; any other
 value is `400-1`.
@@ -2387,12 +2508,12 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-10` | `ERROR` |  | Script source is too big |
 | `400-11` | `ERROR` |  | Script exceeded its instruction or depth budget |
 | `400-12` | `ERROR` |  | Script exceeded its memory budget |
-| `400-13` | `ERROR` |  | The procedure source doesn't parse |
+| `400-13` | `ERROR` |  | The procedure or service source doesn't parse |
 | `400-14` | `ERROR` |  | The trigger definition isn't valid, or a trigger still uses the procedure |
 | `400-15` | `ERROR` |  | Script result is too big |
 | `400-16` | `ERROR` |  | The schedule definition isn't valid, or a schedule still uses the procedure |
 | `400-17` | `ERROR` |  | The project has the maximum number of schedules |
-| `400-18` | `ERROR` |  | A procedure imports a `procedures/<name>` that doesn't exist or is disabled |
+| `400-18` | `ERROR` |  | A procedure or service imports a `procedures/<name>` that doesn't exist or is disabled |
 | `400-19` | `ERROR` |  | Script operators aren't allowed in a `LISTEN` |
 | `400-20` | `ERROR` |  | The script's result promise never settled |
 | `400-21` | `ERROR` |  | A before trigger refused the write |
@@ -2432,6 +2553,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-55` | `ERROR` |  | A debug expression threw or did not parse; the message is `Name: message` |
 | `400-56` | `ERROR` |  | The shared module gives both or neither of `projects` and `allProjects`, or imports a procedure, the `script` module or a computed name |
 | `400-57` | `ERROR` |  | The server has the maximum number of shared modules (`maxSharedModules`) |
+| `400-58` | `ERROR` |  | The resource definition is not valid |
+| `400-59` | `ERROR` |  | The project has the maximum number of resources (`maxResourcesPerProject`) |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |
@@ -2439,9 +2562,9 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `403-1` | `FORBIDDEN` |  | No permission |
 | `403-2` | `FORBIDDEN` |  | Scripts (or schedules) are disabled on this server |
 | `403-3` | `FORBIDDEN` |  | Fault injection is disabled on this server |
-| `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, before hook, schedule, entrypoint or middleware |
-| `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint or middleware belongs to another user |
-| `403-6` | `FORBIDDEN` |  | `includeSource` or `includeArgs` needs script `MANAGE` |
+| `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, before hook, schedule, entrypoint, middleware or service |
+| `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user |
+| `403-6` | `FORBIDDEN` |  | `includeSource`, `includeArgs` or `includeValues` needs script `MANAGE` |
 | `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |
 | `404-1` | `NOT_FOUND` |  | User not found |
 | `404-2` | `NOT_FOUND` |  | Entry not found |
@@ -2457,6 +2580,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `404-13` | `NOT_FOUND` |  | Snapshot not found: released, expired or another connection's |
 | `404-14` | `NOT_FOUND` |  | No such file or folder, or a missing parent folder |
 | `404-15` | `NOT_FOUND` |  | No debug session with that id on this connection |
+| `404-16` | `NOT_FOUND` |  | No resource with that name in the project (`DELETE_RESOURCE`) |
 | `408-1` | `ERROR` |  | Script exceeded its time budget |
 | `408-2` | `ERROR` |  | Script was cancelled |
 | `408-3` | `ERROR` |  | The armed fault point wasn't reached in time |
@@ -2470,7 +2594,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-5` | `ERROR` |  | Couldn't lock the collection in time; the transaction is aborted |
 | `409-6` | `ERROR` |  | Not allowed while a transaction is open |
 | `409-7` | `ERROR` |  | Transaction aborted: a participant couldn't prepare |
-| `409-8` | `ERROR` |  | The procedure, trigger, schedule, entrypoint or middleware was changed by someone else (`ifVersion`) |
+| `409-8` | `ERROR` |  | The procedure, trigger, schedule, entrypoint, middleware or resource was changed by someone else (`ifVersion`) |
 | `409-9` | `ERROR` |  | The transaction was aborted and must be rolled back |
 | `409-10` | `ERROR` |  | The commit was decided but part of it didn't apply; the server finishes it. Never roll back or resend its writes |
 | `409-11` | `ERROR` |  | A name that differs only by case already exists |
@@ -2542,6 +2666,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-45` | `ERROR` |  | Error deleting the static mount |
 | `500-46` | `ERROR` |  | Error saving the shared module |
 | `500-47` | `ERROR` |  | Error deleting the shared module |
+| `500-48` | `ERROR` |  | Error saving the resource, or no resource key is loaded to seal a secret |
+| `500-49` | `ERROR` |  | Error deleting the resource |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |
@@ -2564,3 +2690,4 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `503-21` | `ERROR` | yes | Open transactions hold `transactionTotalMaxBytes`; the write wasn't buffered |
 | `503-22` | `ERROR` | yes | The node has `snapshotMaxOpen` snapshots open |
 | `503-23` | `ERROR` | yes | The node holds `scriptDebugMaxSessions` debug sessions |
+| `503-24` | `ERROR` |  | The node runs `maxServicesPerNode` service instances, and a run let the `ServiceCapacityError` of a service call escape |

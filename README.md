@@ -72,6 +72,9 @@ Documents are stored as JSON lines in paged files and queried through an
   [schedules](docs/protocol.md#save_schedule) and [pipeline steps](docs/protocol.md#script-operators-simplejs-in-the-pipeline),
   with [shared modules](docs/simplejs.md#shared-modules) an admin saves once for many projects
   (see [docs/simplejs.md](docs/simplejs.md))
+- [project resources](docs/simplejs.md#project-resources) every script of a project reads: configs, secrets sealed
+  on disk and masked in logs, and long-running services, such as a Postgres connection pool, that keep their state
+  between runs
 - [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a stored procedure at an HTTP route, such as
   `GET /shop/orders/{id}`, on their own port, with ingress and egress [middlewares](docs/protocol.md#middlewares)
   for auth filters, logging, caching and the like
@@ -191,9 +194,10 @@ Exit codes are `0` for success, `1` when a request or a test failed, `2` for a u
 can't be reached or refused the login.
 
 A dump is just a list of ordinary requests (`CREATE_PROJECT`, `CREATE_COLLECTION`, `BULK_SAVE`, `SAVE_SCHEMA`,
-`CREATE_INDEX`, procedures, triggers, schedules, static mounts, entrypoints, middlewares and the project's files),
-so restoring is replaying it. Users and shared modules belong to the server and are not in a dump, so recreate
-them before restoring. Each project's documents are read from one snapshot while writes go on, so they are a
+`CREATE_INDEX`, procedures, triggers, configs and services, schedules, static mounts, entrypoints, middlewares and the
+project's files), so restoring is replaying it. Users and shared modules belong to the server and are not in a dump, so
+recreate them before restoring. Secret values never leave the server: the dump names each secret on standard error, to
+set again after the restore. Each project's documents are read from one snapshot while writes go on, so they are a
 consistent cut; files are read one by one after them, each at a single version (a file that changes while it is read is
 read again). A file is written as `MAKE_DIRECTORY` for its folders, then `WRITE_FILE` to a hidden sibling and
 `MOVE_FILE` over the file, so restoring into a live server replaces each file in one step. `--no-files` leaves them

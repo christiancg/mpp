@@ -70,6 +70,8 @@ public sealed class Project
 
     public StaticMounts Mounts() => new(_context, Name);
 
+    public Resources Resources() => new(_context, Name);
+
     public Task<DebugSession> DebugAsync(DebugOptions? options = null, CancellationToken ct = default)
     {
         var debuggers = _context.Debuggers ?? throw new InvalidOperationException("debugging is not available here");

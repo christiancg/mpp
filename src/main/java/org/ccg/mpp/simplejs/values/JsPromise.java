@@ -15,7 +15,7 @@ import org.ccg.mpp.simplejs.internal.EventLoop;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
 
 public final class JsPromise extends JsValue {
-    private static final long PROMISE_BYTES = 96L;
+    public static final long PROMISE_BYTES = 96L;
 
     private PropertyTable table;
 

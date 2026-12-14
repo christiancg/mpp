@@ -21,10 +21,10 @@ final class LocaleAliases {
             if (!IntlData.ROOT.equals(replacement.language())) {
                 tag.setLanguage(replacement.language());
             }
-            if (source.script() != null || tag.script() == null) {
+            if (source().script() != null || tag.script() == null) {
                 tag.setScript(replacement.script());
             }
-            if (source.region() != null || tag.region() == null) {
+            if (source().region() != null || tag.region() == null) {
                 tag.setRegion(replacement.region());
             }
             tag.variants().removeAll(source.variants());

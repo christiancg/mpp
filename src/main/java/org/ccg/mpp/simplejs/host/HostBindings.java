@@ -70,4 +70,16 @@ public interface HostBindings {
     default boolean runsTests() {
         return false;
     }
+
+    default ResourceAccess resources() {
+        return null;
+    }
+
+    default SecretRedaction redaction() {
+        return null;
+    }
+
+    default boolean serves() {
+        return false;
+    }
 }

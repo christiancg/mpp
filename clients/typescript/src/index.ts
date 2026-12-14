@@ -130,6 +130,28 @@ export { Middlewares } from "./scripting/middlewares.js";
 export { Procedures } from "./scripting/procedures.js";
 export { Schedules } from "./scripting/schedules.js";
 export { Triggers } from "./scripting/triggers.js";
+export { Resources } from "./resources/resources.js";
+export {
+    ResourceKind,
+    isConfigResource,
+    isSecretResource,
+    isServiceResource,
+    type ConfigResourceDefinition,
+    type ConfigResourceInfo,
+    type OtherResourceInfo,
+    type ResourceDefinition,
+    type ResourceFields,
+    type ResourceInfo,
+    type ResourceInfoFields,
+    type ResourceListOptions,
+    type ResourceSaved,
+    type SecretResourceDefinition,
+    type SecretResourceInfo,
+    type ServiceInstanceInfo,
+    type ServiceOptions,
+    type ServiceResourceDefinition,
+    type ServiceResourceInfo,
+} from "./resources/types.js";
 export { SharedModules } from "./shared/shared-modules.js";
 export type {
     SharedModuleDefinition,

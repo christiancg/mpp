@@ -27,7 +27,7 @@ final class NetDoubles {
 
     static void connect(HostModuleContext context, NetRun run, JsValue handler, NetOptions options, JsPromise promise) {
         final var intrinsics = context.intrinsics();
-        if (!run.tryOpen()) {
+        if (run.refusesNewSocket()) {
             promise.reject(NetErrors.error(intrinsics, NetErrors.TOO_MANY_SOCKETS));
             return;
         }

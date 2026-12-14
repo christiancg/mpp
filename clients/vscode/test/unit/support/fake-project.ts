@@ -7,6 +7,7 @@ import {
     type Project,
     type SharedModules,
 } from "mpp-client";
+import { FakeResources } from "./fake-resources.js";
 
 interface Versioned {
     version: number;
@@ -74,6 +75,7 @@ export class FakeProject {
     readonly schedules$ = new Definitions();
     readonly triggers$ = new Definitions();
     readonly shared$ = new Definitions();
+    readonly resources$ = new FakeResources();
     readonly schemas = new Map<string, Document>();
     readonly documents = new Map<string, Map<string, Document>>();
     readonly files$ = new Map<string, StoredFile>();
@@ -144,6 +146,10 @@ export class FakeProject {
 
     entrypoints(): unknown {
         return this.#definitions(this.entrypoints$);
+    }
+
+    resources(): unknown {
+        return this.resources$;
     }
 
     middlewares(): unknown {

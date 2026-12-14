@@ -24,6 +24,12 @@ UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN", "DEBUG
 LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info", "http_request"}
 OPERATIONS = os.path.join(bu.REPO_ROOT, "clients", "protocol", "operations.json")
 LIST_TODOS = 'import db from "db";\nreturn db.aggregate(db.name, "todos", []);'
+MCP_SECRET_VALUE = "sk_test_mcp_7f3a9c"
+COUNTER_SOURCE = "let calls = 0;\nexport function next() { calls += 1; return calls; }\n"
+USE_RESOURCES = ("import resources from 'resources';\nconst counter = resources.get('mcpCounter');\n"
+                 "const first = await counter.next();\nconst second = await counter.next();\n"
+                 "return [resources.get('mcpFlags').beta, resources.get('mcpKey') === '" + MCP_SECRET_VALUE + "',"
+                 " first, second];")
 
 
 class McpProcess:
@@ -351,6 +357,56 @@ def test_permissions_are_the_servers(cwd: str, port: int):
         runner.close()
 
 
+def _listed_resources(mcp: McpProcess, include_values: bool) -> dict:
+    reply = wire(mcp.call("list_resources", {"projectName": PROJECT, "includeValues": include_values}))
+    return {resource.get("name"): resource for resource in reply.get("resources") or []}
+
+
+def test_resources(cwd: str, port: int):
+    section("MCP: project resources")
+    mcp = McpProcess(cwd, port)
+    try:
+        check_tool_ok("save_resource saves a config", mcp.call("save_resource", {
+            "projectName": PROJECT, "name": "mcpFlags", "kind": "config", "value": {"beta": True},
+            "description": "flags"}))
+        check_tool_ok("save_resource saves a secret", mcp.call("save_resource", {
+            "projectName": PROJECT, "name": "mcpKey", "kind": "secret", "value": MCP_SECRET_VALUE}))
+        check_tool_ok("save_resource saves a service", mcp.call("save_resource", {
+            "projectName": PROJECT, "name": "mcpCounter", "kind": "service", "source": COUNTER_SOURCE,
+            "options": {"callTimeoutMs": 5000}}))
+        reply = mcp.call("list_resources", {"projectName": PROJECT, "includeValues": True})
+        listed = {resource.get("name"): resource for resource in wire(reply).get("resources") or []}
+        check("list_resources returns the config's value", listed.get("mcpFlags", {}).get("value") == {"beta": True},
+              detail=str(listed.get("mcpFlags")))
+        check("list_resources says the secret is set without its value",
+              listed.get("mcpKey", {}).get("hasValue") is True and MCP_SECRET_VALUE not in text(reply),
+              detail=str(listed.get("mcpKey")))
+        check("list_resources returns the service's exports", listed.get("mcpCounter", {}).get("exports") == ["next"],
+              detail=str(listed.get("mcpCounter")))
+        ran = wire(mcp.call("run_script", {"projectName": PROJECT, "script": USE_RESOURCES}))
+        check("a script reads the config and the secret and calls the service",
+              ran.get("result") == [True, True, 1, 2], detail=str(ran))
+        check_tool_refused("save_resource refuses a kind change", mcp.call("save_resource", {
+            "projectName": PROJECT, "name": "mcpFlags", "kind": "secret", "value": "x"}), "400-58")
+        check_tool_ok("delete_resource deletes the service", mcp.call("delete_resource", {
+            "projectName": PROJECT, "name": "mcpCounter"}))
+        check("the service is gone", "mcpCounter" not in _listed_resources(mcp, False))
+        check_tool_refused("delete_resource of an unknown name is 404-16", mcp.call("delete_resource", {
+            "projectName": PROJECT, "name": "mcpCounter"}), "404-16")
+    finally:
+        mcp.close()
+    runner = McpProcess(cwd, port, user=RUNNER, password=USER_PASSWORD)
+    try:
+        check("script RUN lists resources without values", set(_listed_resources(runner, False)) >= {
+            "mcpFlags", "mcpKey"})
+        check_tool_refused("includeValues without script MANAGE is 403-6", runner.call("list_resources", {
+            "projectName": PROJECT, "includeValues": True}), "403-6")
+        check_tool_refused("script RUN refuses save_resource", runner.call("save_resource", {
+            "projectName": PROJECT, "name": "mcpSneaky", "kind": "config", "value": 1}), "403-")
+    finally:
+        runner.close()
+
+
 def test_login_refused(cwd: str, port: int):
     section("MCP: a refused login")
     mcp = McpProcess(cwd, port, user=READER, password="Wrong-pass-123")
@@ -377,6 +433,7 @@ def test_mcp(port: int, http_port: int):
         test_handshake_and_catalogue(cwd, port)
         test_new_app_end_to_end(cwd, port, http_port)
         test_permissions_are_the_servers(cwd, port)
+        test_resources(cwd, port)
         test_login_refused(cwd, port)
     finally:
         drop_what_the_cases_made(port)

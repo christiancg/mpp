@@ -87,6 +87,10 @@ Runs a SimpleJS program scoped to this project.
 
 @return the project's static mounts: folders of its files served as they are over the HTTP listener
 
+## resources()
+
+@return the project's resources: configs, secrets and services its scripts reach through the `resources` module
+
 ## debug(DebugListener)
 
 Attaches a remote debugger that pauses every kind of run of the project's procedures. See `debug(DebugOptions,

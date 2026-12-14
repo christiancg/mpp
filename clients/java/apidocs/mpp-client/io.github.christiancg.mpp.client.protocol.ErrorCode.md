@@ -51,7 +51,7 @@ unavailable) and the number is sequential.
 
 ## INVALID_PROCEDURE
 
-`400-13`: The procedure source could not be parsed.
+`400-13`: The script source could not be parsed.
 
 ## INVALID_TRIGGER
 
@@ -71,7 +71,7 @@ unavailable) and the number is sequential.
 
 ## PROCEDURE_IMPORT_NOT_FOUND
 
-`400-18`: The procedure imports a procedure that does not exist.
+`400-18`: The source imports a procedure or shared module that does not exist.
 
 ## SCRIPT_NOT_ALLOWED_IN_LISTEN
 
@@ -229,6 +229,14 @@ unavailable) and the number is sequential.
 
 `400-57`: The server has the maximum number of shared modules.
 
+## INVALID_RESOURCE
+
+`400-58`: The resource definition is not valid.
+
+## TOO_MANY_RESOURCES
+
+`400-59`: The project has the maximum number of resources.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.
@@ -259,15 +267,15 @@ unavailable) and the number is sequential.
 
 ## PROCEDURE_BOUND_BY_OTHER_DEFINER
 
-`403-4`: Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user.
+`403-4`: Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user.
 
 ## DEFINITION_OWNED_BY_OTHER_DEFINER
 
-`403-5`: The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it.
+`403-5`: The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it.
 
 ## SOURCE_REQUIRES_MANAGE
 
-`403-6`: Procedure source requires script MANAGE.
+`403-6`: Sources, schedule args and resource values require script MANAGE.
 
 ## DEBUGGING_DISABLED
 
@@ -329,6 +337,10 @@ unavailable) and the number is sequential.
 
 `404-15`: No debug session with this id on this connection.
 
+## RESOURCE_NOT_FOUND
+
+`404-16`: Resource not found.
+
 ## SCRIPT_TIMEOUT
 
 `408-1`: Script exceeded its time budget.
@@ -383,7 +395,7 @@ unavailable) and the number is sequential.
 
 ## PROCEDURE_VERSION_CONFLICT
 
-`409-8`: The procedure or trigger was modified by someone else.
+`409-8`: The definition was modified by someone else.
 
 ## TRANSACTION_NOT_USABLE
 
@@ -669,6 +681,14 @@ unavailable) and the number is sequential.
 
 `500-47`: Error while deleting the shared module.
 
+## ERROR_SAVING_RESOURCE
+
+`500-48`: Error while saving the resource.
+
+## ERROR_DELETING_RESOURCE
+
+`500-49`: Error while deleting the resource.
+
 ## MAX_CONNECTIONS_REACHED
 
 `503-1`: Max number of connections reached.
@@ -756,6 +776,10 @@ unavailable) and the number is sequential.
 ## DEBUG_SESSION_LIMIT
 
 `503-23`: The server holds the maximum number of debug sessions; retry shortly. Retryable.
+
+## TOO_MANY_SERVICES
+
+`503-24`: The node runs the maximum number of services; retry shortly.
 
 ## code()
 

@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass
 from datetime import MAXYEAR, MINYEAR, datetime
 
-from mpp._internal.temporal_text import (
+from mpp.internal.temporal_text import (
     NANOS_PER_MICRO,
     check_time,
     format_time,

@@ -5,9 +5,9 @@ import asyncio
 import pytest
 
 from mpp import ConnectionLostError, PoolExhaustedError
-from mpp._internal.connection_factory import ConnectionFactory
-from mpp._internal.connection_pool import ConnectionPool
-from mpp._internal.request_encoder import RequestEncoder
+from mpp.internal.connection_factory import ConnectionFactory
+from mpp.internal.connection_pool import ConnectionPool
+from mpp.internal.request_encoder import RequestEncoder
 from tests.support.fake_server import FakeServer
 
 

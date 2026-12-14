@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import UTC, datetime, time
+from typing import Any, cast
 
 import pytest
 
@@ -83,7 +84,7 @@ def test_geo_point_validates_its_coordinates() -> None:
     with pytest.raises(TypeError):
         GeoPoint(True, 0)
     with pytest.raises(TypeError):
-        GeoPoint("1", 0)
+        GeoPoint(cast(Any, "1"), 0)
 
 
 def test_vector_holds_finite_components() -> None:

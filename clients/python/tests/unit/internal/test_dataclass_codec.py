@@ -3,11 +3,11 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime, time
 from enum import Enum
-from typing import Annotated
+from typing import Annotated, Any, cast
 
 import pytest
 
-from mpp import AsVector, DataclassCodec, GeoPoint, LocalDateTime, LocalTime, MappingError, Vector
+from mpp import AsVector, DataclassCodec, Document, GeoPoint, LocalDateTime, LocalTime, MappingError, Vector
 
 
 class Status(Enum):
@@ -123,7 +123,7 @@ def test_datetime_and_time_fields_accept_exact_values_that_fit() -> None:
         ({"lines": [3]}, "should be an object"),
     ],
 )
-def test_decoding_a_mismatched_value_names_its_path(change: dict[str, object], message: str) -> None:
+def test_decoding_a_mismatched_value_names_its_path(change: Document, message: str) -> None:
     codec = DataclassCodec(Order)
     document = {**codec.encode(_order()), **change}
     with pytest.raises(MappingError, match=message):
@@ -161,7 +161,7 @@ def test_only_dataclass_types_are_accepted() -> None:
     with pytest.raises(TypeError, match="needs a dataclass type"):
         DataclassCodec(dict)
     with pytest.raises(TypeError):
-        DataclassCodec(_order())
+        DataclassCodec(cast(Any, _order()))
 
 
 def test_recursive_dataclasses_resolve() -> None:

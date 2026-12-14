@@ -50,7 +50,7 @@ public final class Interpreter {
     public static final JsValue SHORT_CIRCUIT = new JsValue() {
     };
 
-    private static final long COROUTINE_BYTES = 2048L;
+    static final long COROUTINE_BYTES = 2048L;
 
     private final EventLoop eventLoop = new EventLoop();
     private final List<Coroutine> coroutines = new ArrayList<>();
@@ -66,7 +66,7 @@ public final class Interpreter {
     private final DebugTarget debugTarget;
     private Stepper stepper;
     private final CallStack callStack = new CallStack();
-    private final RunResources runResources = new RunResources();
+    private final RunResources runResources;
     private Environment globalEnv;
     private ModuleBodyWrapper moduleBodyWrapper;
     private JsGlobalObject globalObjectValue;
@@ -166,8 +166,9 @@ public final class Interpreter {
     private final CallDepth callDepth;
     private final InterpreterEvaluators evaluators;
 
-    private Interpreter(HostBindings host) {
+    Interpreter(HostBindings host) {
         this.host = host;
+        this.runResources = new RunResources(host.redaction());
         eventLoop.wireInterpreter(ops, intrinsics);
         final var limits = host.limits();
         this.callDepth = new CallDepth(limits.maxDepth(), limits.maxModuleDepth());
@@ -394,6 +395,10 @@ public final class Interpreter {
 
     public CallStack getCallStack() {
         return callStack;
+    }
+
+    RunLifecycle getLifecycle() {
+        return lifecycle;
     }
 
     public CancellationToken getCancellation() {

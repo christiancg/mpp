@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from typing import Any, cast
+
 import pytest
 
 from mpp import AsyncProject, MapOps, MidOps, Order, field
 from mpp.query.types import CountStep, LimitStep, SkipStep
-from tests.support.recording_channel import RecordingChannel, ok, recording_context
+from tests.support.json_trees import at
+from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
 
 
 def _orders(channel: RecordingChannel):
@@ -23,7 +26,7 @@ def test_a_query_is_immutable_and_reusable() -> None:
 
 
 @pytest.mark.parametrize(
-    ("build", "error"),
+    ("build", "raised"),
     [
         (lambda query: query.limit(0), ValueError),
         (lambda query: query.limit(True), ValueError),
@@ -40,14 +43,14 @@ def test_a_query_is_immutable_and_reusable() -> None:
         (lambda query: query.distinct(3), TypeError),
     ],
 )
-def test_invalid_steps_are_refused(build, error: type[Exception]) -> None:
-    with pytest.raises(error):
+def test_invalid_steps_are_refused(build, raised: type[Exception]) -> None:
+    with pytest.raises(raised):
         build(_orders(RecordingChannel()).query())
 
 
 def test_sort_accepts_the_order_spelled_as_text() -> None:
     query = _orders(RecordingChannel()).query()
-    assert query.sort("f", "DESC").steps == query.sort("f", Order.DESC).steps
+    assert query.sort("f", cast(Any, "DESC")).steps == query.sort("f", Order.DESC).steps
 
 
 async def test_first_sends_limit_one_and_decodes_the_row() -> None:
@@ -55,7 +58,7 @@ async def test_first_sends_limit_one_and_decodes_the_row() -> None:
     channel.replies = lambda request: ok(request, results=[{"_id": "o-1"}])
     first = await _orders(channel).query().filter(field("a").eq(1)).first()
     assert first == {"_id": "o-1"}
-    assert channel.last()["aggregationSteps"][-1] == {"type": "LIMIT", "limit": 1}
+    assert at(channel.last(), "aggregationSteps", -1) == {"type": "LIMIT", "limit": 1}
 
 
 async def test_first_is_none_without_rows() -> None:
@@ -91,8 +94,8 @@ async def test_to_documents_and_to_list_agree_for_plain_collections() -> None:
 
 async def test_an_empty_aggregate_answers_an_empty_list_only_for_404_3() -> None:
     channel = RecordingChannel()
-    channel.replies = lambda request: {"status": "NOT_FOUND", "errorCode": "404-3"}
+    channel.replies = lambda request: error(request, "NOT_FOUND", "404-3")
     assert await _orders(channel).query().to_list() == []
-    channel.replies = lambda request: {"status": "NOT_FOUND", "errorCode": "404-11"}
+    channel.replies = lambda request: error(request, "NOT_FOUND", "404-11")
     with pytest.raises(Exception, match="404-11"):
         await _orders(channel).query().to_list()

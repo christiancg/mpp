@@ -13,6 +13,9 @@ public final class Requests {
     public static final String COLLECTION = "collectionName";
     public static final String NAME = "name";
     public static final String PROCEDURE_NAME = "procedureName";
+    private static final String KIND = "kind";
+    private static final String DESCRIPTION = "description";
+    private static final String ENABLED = "enabled";
     private static final String INDEX_FILE = "indexFile";
     public static final String CRON = "cron";
     public static final String INTERVAL_MS = "intervalMs";
@@ -110,6 +113,12 @@ public final class Requests {
         return onProject("LIST_STATIC_MOUNTS", project);
     }
 
+    public static JsonObject listResources(String project, boolean includeValues) {
+        final var request = onProject("LIST_RESOURCES", project);
+        request.add("includeValues", JsonBoolean.of(includeValues));
+        return request;
+    }
+
     public static JsonObject createProject(String project) {
         return onProject("CREATE_PROJECT", project);
     }
@@ -146,13 +155,13 @@ public final class Requests {
         if (listed.has("source")) {
             request.add("script", listed.get("source"));
         }
-        copy(listed, request, "description", "enabled");
+        copy(listed, request, DESCRIPTION, ENABLED);
         return request;
     }
 
     public static JsonObject saveTriggerFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_TRIGGER", project);
-        copy(listed, request, COLLECTION, NAME, "events", PROCEDURE_NAME, "mode", "timing", "allowCascade", "enabled");
+        copy(listed, request, COLLECTION, NAME, "events", PROCEDURE_NAME, "mode", "timing", "allowCascade", ENABLED);
         return request;
     }
 
@@ -165,21 +174,21 @@ public final class Requests {
         } else {
             copy(listed, request, INTERVAL_MS);
         }
-        copy(listed, request, "args", "timeoutMs", "description", "enabled");
+        copy(listed, request, "args", "timeoutMs", DESCRIPTION, ENABLED);
         return request;
     }
 
     public static JsonObject saveEntrypointFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_ENTRYPOINT", project);
-        copy(listed, request, NAME, "method", "path", PROCEDURE_NAME, "timeoutMs", "description", "enabled");
+        copy(listed, request, NAME, "method", "path", PROCEDURE_NAME, "timeoutMs", DESCRIPTION, ENABLED);
         return request;
     }
 
     public static JsonObject saveMiddlewareFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_MIDDLEWARE", project);
-        copy(listed, request, NAME, "phase", "order", "match", PROCEDURE_NAME, "timeoutMs", "description");
+        copy(listed, request, NAME, "phase", "order", "match", PROCEDURE_NAME, "timeoutMs", DESCRIPTION);
         if (!listed.has("disabledReason")) {
-            copy(listed, request, "enabled");
+            copy(listed, request, ENABLED);
         }
         return request;
     }
@@ -187,9 +196,19 @@ public final class Requests {
     public static JsonObject saveStaticMountFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_STATIC_MOUNT", project);
         copy(listed, request, NAME, "pathPrefix", "folder", INDEX_FILE, "fallbackFile", "cacheControl", "serveHidden",
-                "description", "enabled");
+                DESCRIPTION, ENABLED);
         if (listed.has(INDEX_FILE) && listed.get(INDEX_FILE).isJsonNull()) {
             request.add(INDEX_FILE, new JsonString(""));
+        }
+        return request;
+    }
+
+    public static JsonObject saveResourceFrom(String project, JsonObject listed) {
+        final var request = onProject("SAVE_RESOURCE", project);
+        copy(listed, request, NAME, KIND, DESCRIPTION, ENABLED, "value", "source");
+        final var options = listed.get("options");
+        if (options != null && options.isJsonObject() && !options.asJsonObject().isEmpty()) {
+            request.add("options", options);
         }
         return request;
     }

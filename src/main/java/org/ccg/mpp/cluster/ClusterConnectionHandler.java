@@ -44,6 +44,7 @@ import org.ccg.mpp.ops.index.IndexOperationHelper;
 import org.ccg.mpp.ops.req.ReindexRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
+import org.ccg.mpp.ops.resource.SecretForwarding;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
 public class ClusterConnectionHandler implements Runnable {
@@ -337,6 +338,7 @@ public class ClusterConnectionHandler implements Runnable {
     private OperationResponse executeForwarded(ClusterMessage request) {
         final var actingUser = request.getActingUser();
         final var parsed = RequestParser.parseRequest(request.getForwardBody());
+        SecretForwarding.adoptForwarded(parsed, request.getSealedSecret());
         final var refused = ForwardedRequestGate.check(parsed, actingUser);
         if (refused != null) {
             return refused;

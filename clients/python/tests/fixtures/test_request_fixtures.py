@@ -6,7 +6,7 @@ from collections.abc import Iterator
 import pytest
 
 from mpp import OPERATIONS
-from mpp._internal.portal import SyncRuntime
+from mpp.internal.portal import SyncRuntime
 from tests.fixtures.recorder import record_async, record_sync
 from tests.fixtures.wire_cases import all_cases
 from tests.support.json_trees import equivalent
@@ -52,8 +52,8 @@ def test_every_mapping_names_an_existing_fixture() -> None:
 
 
 async def test_every_operation_is_produced_by_some_mapping() -> None:
-    produced: set[object] = set()
+    produced: set[str] = set()
     for call in CASES.values():
         recorder = await record_async(call)
-        produced.update(request.get("type") for request in recorder.channel.requests)
-    assert sorted(str(name) for name in produced) == sorted(operation.name for operation in OPERATIONS)
+        produced.update(str(request.get("type")) for request in recorder.channel.requests)
+    assert sorted(produced) == sorted(operation.name for operation in OPERATIONS)

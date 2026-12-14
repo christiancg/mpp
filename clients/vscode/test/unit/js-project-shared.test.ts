@@ -29,6 +29,7 @@ describe("js project shared modules", () => {
             "shared/*": ["./shared/*.js"],
         });
         expect(config.include).toContain("shared/*.js");
+        expect(config.include).toContain("resources/*.js");
         expect(config.compilerOptions.types).toEqual([]);
     });
 

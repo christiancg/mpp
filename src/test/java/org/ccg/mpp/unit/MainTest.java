@@ -32,6 +32,8 @@ import org.ccg.mpp.fs.io.OwnerOnlyFiles;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.ops.ScriptRunHistory;
+import org.ccg.mpp.ops.resource.ServiceHooks;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -52,12 +54,14 @@ public class MainTest {
         origPassword = config.getDefaultAdminPassword();
         TestUtils.setPrivateField(config, "defaultAdminPassword", TestGlobals.ADMIN_PASSWORD);
         config.override(ConfigKey.HTTP_PORT, "0");
+        config.override(ConfigKey.RESOURCE_KEY_PATH, TestGlobals.PATH + "/certs/resources.key");
     }
 
     @AfterEach
     public void tearDown() throws NoSuchFieldException, IllegalAccessException {
         TestUtils.setPrivateField(config, "defaultAdminPassword", origPassword);
         config.override(ConfigKey.HTTP_PORT, ConfigKey.HTTP_PORT.defaultValue());
+        config.override(ConfigKey.RESOURCE_KEY_PATH, ConfigKey.RESOURCE_KEY_PATH.defaultValue());
         // Stop them here, or a leaked worker writing admin/collection_usage corrupts later tests in the
         // same JVM fork.
         IocContainer.get(BackgroundTaskManager.class).stopBackgroundWorkers();
@@ -66,6 +70,10 @@ public class MainTest {
         IocContainer.get(TriggerExecutor.class).stop();
         IocContainer.get(ScheduleExecutor.class).stop();
         IocContainer.get(ScriptRunHistory.class).stopSweep();
+        IocContainer.get(ServiceInstances.class).stopIdleSweep();
+        IocContainer.get(ServiceInstances.class).stopAll(KEYSTORE_WAIT_MS);
+        IocContainer.get(ServiceInstances.class).resume();
+        IocContainer.get(ServiceHooks.class).reset();
         IocContainer.get(WriteStallWatchdog.class).stop();
         ScriptHeapGuard.setCeilingPercent(ScriptHeapGuard.OFF);
         final var dbPath = new File(TestGlobals.PATH);

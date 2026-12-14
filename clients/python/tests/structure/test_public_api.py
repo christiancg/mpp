@@ -1,13 +1,8 @@
 from __future__ import annotations
 
-import sys
+from build_tools.inject_docs import inject
 
 import mpp
-from tests.structure.source_files import ROOT
-
-sys.path.insert(0, str(ROOT / "build_tools"))
-
-from inject_docs import inject
 
 
 def test_every_exported_name_resolves_once() -> None:

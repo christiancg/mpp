@@ -30,6 +30,7 @@ import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { contentVersion, RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { ItemKind, pathOf, SCHEMA_NAME, type MirrorItem } from "./layout.js";
 import type { Listing, RemoteEntry } from "./plans.js";
+import { ResourceMirror } from "./resources.js";
 import { SOURCE_HIDDEN, SOURCE_HIDDEN_CODE } from "./shared-modules.js";
 import { sha256, type BaseEntry, type Version } from "./state.js";
 
@@ -65,10 +66,12 @@ async function* once(content: Uint8Array): AsyncGenerator<Uint8Array> {
 export class ClientGateway implements ProjectGateway {
     readonly #remote: Project;
     readonly #shared: SharedModules;
+    readonly #resources: ResourceMirror;
 
     constructor(remote: Project, shared: SharedModules) {
         this.#remote = remote;
         this.#shared = shared;
+        this.#resources = new ResourceMirror(remote.resources());
     }
 
     static of(client: MppClient, project: string): ClientGateway {
@@ -94,6 +97,7 @@ export class ClientGateway implements ProjectGateway {
         };
         await guard([ItemKind.PROCEDURE], () => this.#listProcedures(entries));
         await guard([ItemKind.SHARED_MODULE], () => this.#listShared(entries));
+        await guard([ItemKind.RESOURCE, ItemKind.SERVICE_SOURCE], () => this.#resources.list(entries));
         await guard([ItemKind.ENTRYPOINT], () =>
             this.#listDefinitions(entries, ItemKind.ENTRYPOINT, this.#remote.entrypoints().list()),
         );
@@ -147,6 +151,9 @@ export class ClientGateway implements ProjectGateway {
                     item.collection,
                 );
                 break;
+            case ItemKind.RESOURCE:
+            case ItemKind.SERVICE_SOURCE:
+                return this.#resources.entry(item);
             case ItemKind.SCHEMA:
                 return ClientGateway.#hashed(await this.#currentSchema(item));
             case ItemKind.DOCUMENT:
@@ -171,6 +178,9 @@ export class ClientGateway implements ProjectGateway {
         if (item.kind === ItemKind.SHARED_MODULE) {
             return this.#readShared(item);
         }
+        if (item.kind === ItemKind.RESOURCE || item.kind === ItemKind.SERVICE_SOURCE) {
+            return this.#resources.read(item);
+        }
         return (await this.entry(item))?.content;
     }
 
@@ -179,11 +189,15 @@ export class ClientGateway implements ProjectGateway {
         content: Uint8Array,
         base: BaseEntry | undefined,
         info: Document | undefined,
+        companion?: Uint8Array,
     ): Promise<Version> {
         const path = pathOf(item);
         switch (item.kind) {
             case ItemKind.SHARED_MODULE:
                 throw new Error(`${path}: ${SHARED_MODULE_REFUSAL}`);
+            case ItemKind.RESOURCE:
+            case ItemKind.SERVICE_SOURCE:
+                return this.#resources.write(item, content, base, companion);
             case ItemKind.PROCEDURE:
                 return this.#writeProcedure(item, textOf(path, content), base, info);
             case ItemKind.FILE:
@@ -211,6 +225,9 @@ export class ClientGateway implements ProjectGateway {
                 return this.#remote.mounts().delete(item.name);
             case ItemKind.SCHEDULE:
                 return this.#remote.schedules().delete(item.name);
+            case ItemKind.RESOURCE:
+            case ItemKind.SERVICE_SOURCE:
+                return this.#resources.remove(item);
             case ItemKind.TRIGGER:
                 return this.#collectionOf(item).triggers().delete(item.name);
             case ItemKind.SCHEMA:

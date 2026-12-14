@@ -20,12 +20,12 @@ public sealed class ErrorCode
     public static readonly ErrorCode ScriptTooLarge = new("400-10", "SCRIPT_TOO_LARGE", Status.Error, false, "Script exceeds the maximum allowed size");
     public static readonly ErrorCode ScriptLimitExceeded = new("400-11", "SCRIPT_LIMIT_EXCEEDED", Status.Error, false, "Script exceeded a sandbox limit");
     public static readonly ErrorCode ScriptMemoryExceeded = new("400-12", "SCRIPT_MEMORY_EXCEEDED", Status.Error, false, "Script exceeded its memory budget");
-    public static readonly ErrorCode InvalidProcedure = new("400-13", "INVALID_PROCEDURE", Status.Error, false, "The procedure source could not be parsed");
+    public static readonly ErrorCode InvalidProcedure = new("400-13", "INVALID_PROCEDURE", Status.Error, false, "The script source could not be parsed");
     public static readonly ErrorCode InvalidTrigger = new("400-14", "INVALID_TRIGGER", Status.Error, false, "The trigger definition is not valid");
     public static readonly ErrorCode ScriptResultTooLarge = new("400-15", "SCRIPT_RESULT_TOO_LARGE", Status.Error, false, "Script result exceeds the maximum allowed size");
     public static readonly ErrorCode InvalidSchedule = new("400-16", "INVALID_SCHEDULE", Status.Error, false, "The schedule definition is not valid");
     public static readonly ErrorCode TooManySchedules = new("400-17", "TOO_MANY_SCHEDULES", Status.Error, false, "The project already has the maximum number of schedules");
-    public static readonly ErrorCode ProcedureImportNotFound = new("400-18", "PROCEDURE_IMPORT_NOT_FOUND", Status.Error, false, "The procedure imports a procedure that does not exist");
+    public static readonly ErrorCode ProcedureImportNotFound = new("400-18", "PROCEDURE_IMPORT_NOT_FOUND", Status.Error, false, "The source imports a procedure or shared module that does not exist");
     public static readonly ErrorCode ScriptNotAllowedInListen = new("400-19", "SCRIPT_NOT_ALLOWED_IN_LISTEN", Status.Error, false, "A SCRIPT operator is not allowed in a LISTEN pipeline");
     public static readonly ErrorCode ScriptResultPending = new("400-20", "SCRIPT_RESULT_PENDING", Status.Error, false, "The script's result promise never settled");
     public static readonly ErrorCode BeforeHookRejected = new("400-21", "BEFORE_HOOK_REJECTED", Status.Error, false, "A before trigger rejected this write");
@@ -65,6 +65,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode DebugEvaluationFailed = new("400-55", "DEBUG_EVALUATION_FAILED", Status.Error, false, "The expression could not be evaluated");
     public static readonly ErrorCode InvalidSharedModule = new("400-56", "INVALID_SHARED_MODULE", Status.Error, false, "The shared module definition is not valid");
     public static readonly ErrorCode TooManySharedModules = new("400-57", "TOO_MANY_SHARED_MODULES", Status.Error, false, "The server has the maximum number of shared modules");
+    public static readonly ErrorCode InvalidResource = new("400-58", "INVALID_RESOURCE", Status.Error, false, "The resource definition is not valid");
+    public static readonly ErrorCode TooManyResources = new("400-59", "TOO_MANY_RESOURCES", Status.Error, false, "The project has the maximum number of resources");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");
@@ -72,9 +74,9 @@ public sealed class ErrorCode
     public static readonly ErrorCode NoPermissions = new("403-1", "NO_PERMISSIONS", Status.Forbidden, false, "Action is forbidden, no permissions");
     public static readonly ErrorCode ScriptsDisabled = new("403-2", "SCRIPTS_DISABLED", Status.Forbidden, false, "Script execution is disabled on this server");
     public static readonly ErrorCode FaultInjectionDisabled = new("403-3", "FAULT_INJECTION_DISABLED", Status.Forbidden, false, "Fault injection is disabled on this server");
-    public static readonly ErrorCode ProcedureBoundByOtherDefiner = new("403-4", "PROCEDURE_BOUND_BY_OTHER_DEFINER", Status.Forbidden, false, "Procedure is bound by a trigger, schedule, entrypoint or middleware that runs as another user");
-    public static readonly ErrorCode DefinitionOwnedByOtherDefiner = new("403-5", "DEFINITION_OWNED_BY_OTHER_DEFINER", Status.Forbidden, false, "The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it");
-    public static readonly ErrorCode SourceRequiresManage = new("403-6", "SOURCE_REQUIRES_MANAGE", Status.Forbidden, false, "Procedure source requires script MANAGE");
+    public static readonly ErrorCode ProcedureBoundByOtherDefiner = new("403-4", "PROCEDURE_BOUND_BY_OTHER_DEFINER", Status.Forbidden, false, "Procedure is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user");
+    public static readonly ErrorCode DefinitionOwnedByOtherDefiner = new("403-5", "DEFINITION_OWNED_BY_OTHER_DEFINER", Status.Forbidden, false, "The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it");
+    public static readonly ErrorCode SourceRequiresManage = new("403-6", "SOURCE_REQUIRES_MANAGE", Status.Forbidden, false, "Sources, schedule args and resource values require script MANAGE");
     public static readonly ErrorCode DebuggingDisabled = new("403-7", "DEBUGGING_DISABLED", Status.Forbidden, false, "Script debugging is disabled on this server");
     public static readonly ErrorCode UserNotFound = new("404-1", "USER_NOT_FOUND", Status.NotFound, false, "User not found");
     public static readonly ErrorCode EntryNotFound = new("404-2", "ENTRY_NOT_FOUND", Status.NotFound, false, "Entry not found");
@@ -90,6 +92,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode SnapshotNotFound = new("404-13", "SNAPSHOT_NOT_FOUND", Status.NotFound, false, "The snapshot does not exist: it was released or expired, or it belongs to another connection");
     public static readonly ErrorCode FileNotFound = new("404-14", "FILE_NOT_FOUND", Status.NotFound, false, "No such file or folder");
     public static readonly ErrorCode DebugSessionNotFound = new("404-15", "DEBUG_SESSION_NOT_FOUND", Status.NotFound, false, "No debug session with this id on this connection");
+    public static readonly ErrorCode ResourceNotFound = new("404-16", "RESOURCE_NOT_FOUND", Status.NotFound, false, "Resource not found");
     public static readonly ErrorCode ScriptTimeout = new("408-1", "SCRIPT_TIMEOUT", Status.Error, false, "Script exceeded its time budget");
     public static readonly ErrorCode ScriptCancelled = new("408-2", "SCRIPT_CANCELLED", Status.Error, false, "Script was cancelled");
     public static readonly ErrorCode FaultNotReached = new("408-3", "FAULT_NOT_REACHED", Status.Error, false, "The armed fault point was not reached in time");
@@ -103,7 +106,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TransactionLockTimeout = new("409-5", "TRANSACTION_LOCK_TIMEOUT", Status.Error, false, "Could not acquire the collection lock in time; transaction aborted");
     public static readonly ErrorCode OperationNotAllowedInTransaction = new("409-6", "OPERATION_NOT_ALLOWED_IN_TRANSACTION", Status.Error, false, "Operation not allowed while a transaction is open");
     public static readonly ErrorCode TransactionAborted = new("409-7", "TRANSACTION_ABORTED", Status.Error, false, "Transaction aborted: a participant could not prepare");
-    public static readonly ErrorCode ProcedureVersionConflict = new("409-8", "PROCEDURE_VERSION_CONFLICT", Status.Error, false, "The procedure or trigger was modified by someone else");
+    public static readonly ErrorCode ProcedureVersionConflict = new("409-8", "PROCEDURE_VERSION_CONFLICT", Status.Error, false, "The definition was modified by someone else");
     public static readonly ErrorCode TransactionNotUsable = new("409-9", "TRANSACTION_NOT_USABLE", Status.Error, false, "The transaction was aborted and must be rolled back before continuing");
     public static readonly ErrorCode TransactionIndeterminate = new("409-10", "TRANSACTION_INDETERMINATE", Status.Error, false, "The transaction's outcome is indeterminate: part of it did not apply and recovery will re-drive it");
     public static readonly ErrorCode NameCollidesOnDisk = new("409-11", "NAME_COLLIDES_ON_DISK", Status.Error, false, "A name that differs only by case already exists and would share storage with it");
@@ -175,6 +178,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorDeletingStaticMount = new("500-45", "ERROR_DELETING_STATIC_MOUNT", Status.Error, false, "Error while deleting the static mount");
     public static readonly ErrorCode ErrorSavingSharedModule = new("500-46", "ERROR_SAVING_SHARED_MODULE", Status.Error, false, "Error while saving the shared module");
     public static readonly ErrorCode ErrorDeletingSharedModule = new("500-47", "ERROR_DELETING_SHARED_MODULE", Status.Error, false, "Error while deleting the shared module");
+    public static readonly ErrorCode ErrorSavingResource = new("500-48", "ERROR_SAVING_RESOURCE", Status.Error, false, "Error while saving the resource");
+    public static readonly ErrorCode ErrorDeletingResource = new("500-49", "ERROR_DELETING_RESOURCE", Status.Error, false, "Error while deleting the resource");
     public static readonly ErrorCode MaxConnectionsReached = new("503-1", "MAX_CONNECTIONS_REACHED", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");
@@ -197,6 +202,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TransactionBudgetExhausted = new("503-21", "TRANSACTION_BUDGET_EXHAUSTED", Status.Error, true, "The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly");
     public static readonly ErrorCode SnapshotLimitReached = new("503-22", "SNAPSHOT_LIMIT_REACHED", Status.Error, true, "The server holds the maximum number of open snapshots; retry shortly");
     public static readonly ErrorCode DebugSessionLimit = new("503-23", "DEBUG_SESSION_LIMIT", Status.Error, true, "The server holds the maximum number of debug sessions; retry shortly");
+    public static readonly ErrorCode TooManyServices = new("503-24", "TOO_MANY_SERVICES", Status.Error, false, "The node runs the maximum number of services; retry shortly");
 
     private static readonly FrozenDictionary<string, ErrorCode> ByCode = typeof(ErrorCode)
         .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

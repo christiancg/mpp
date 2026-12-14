@@ -10,7 +10,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.locks.ReentrantLock;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
-import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.BoundedLineReader;
 import org.ccg.mpp.conn.SocketReaderThreads;
@@ -34,7 +33,7 @@ public class PeerConnection {
         try {
             this.writer = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8));
             socket.setSoTimeout((int) Math.min(clusterConfig.replicationAckTimeoutMs(), Integer.MAX_VALUE));
-            write(PeerRequest.message(ClusterMessageType.HELLO));
+            write(PeerRequest.hello());
         } catch (IOException e) {
             socket.close();
             throw e;

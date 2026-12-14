@@ -366,7 +366,7 @@ A `MANAGE` user replacing or deleting a trigger or schedule installed by another
 or an admin) → `403-5`:
 
 ```json
-{"type": "DELETE_TRIGGER", "status": "FORBIDDEN", "message": "The trigger, schedule, entrypoint or middleware belongs to another user; only that user, a project owner or an admin may change it", "errorCode": "403-5"}
+{"type": "DELETE_TRIGGER", "status": "FORBIDDEN", "message": "The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it", "errorCode": "403-5"}
 ```
 
 A user with `READ` on the project but not script `MANAGE` (nor ownership, nor admin) asking for procedure source
@@ -378,7 +378,7 @@ or schedule args → `403-6` (the same code covers both); the same request witho
 ```
 
 ```json
-{"type": "LIST_PROCEDURES", "status": "FORBIDDEN", "message": "Procedure source requires script MANAGE", "errorCode": "403-6"}
+{"type": "LIST_PROCEDURES", "status": "FORBIDDEN", "message": "Sources, schedule args and resource values require script MANAGE", "errorCode": "403-6"}
 ```
 
 ```json
@@ -3300,7 +3300,7 @@ for any procedure `auditWrite` imports, and for a procedure a before hook or a s
 ```
 
 ```json
-{"type": "SAVE_PROCEDURE", "status": "FORBIDDEN", "message": "Procedure 'auditWrite' is bound by a trigger, schedule, entrypoint or middleware that runs as another user; only that user, a project owner or an admin may change it", "errorCode": "403-4"}
+{"type": "SAVE_PROCEDURE", "status": "FORBIDDEN", "message": "Procedure 'auditWrite' is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user; only that user, a project owner or an admin may change it", "errorCode": "403-4"}
 ```
 
 `DELETE_PROCEDURE` answers `403-4` before the `400-14` reference refusal
@@ -3310,7 +3310,7 @@ for any procedure `auditWrite` imports, and for a procedure a before hook or a s
 ```
 
 ```json
-{"type": "DELETE_PROCEDURE", "status": "FORBIDDEN", "message": "Procedure 'auditWrite' is bound by a trigger, schedule, entrypoint or middleware that runs as another user; only that user, a project owner or an admin may change it", "errorCode": "403-4"}
+{"type": "DELETE_PROCEDURE", "status": "FORBIDDEN", "message": "Procedure 'auditWrite' is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user; only that user, a project owner or an admin may change it", "errorCode": "403-4"}
 ```
 
 `MANAGE` without `READ_WRITE` on the collection (no entry, and no project grant) cannot install a
@@ -3939,6 +3939,89 @@ script can import it. Delete — idempotent; scripts still importing the module 
 
 ```json
 {"type": "DELETE_SHARED_MODULE", "status": "OK", "message": "Shared module deleted successfully"}
+```
+
+Project resources
+
+A resource is a named config, secret or service of a project, reached by its scripts through the `resources` module.
+Saving and deleting need script `MANAGE`; listing needs `READ`.
+
+```json
+{"type": "SAVE_RESOURCE", "projectName": "test", "name": "featureFlags", "kind": "config", "value": {"beta": true}, "description": "flags"}
+```
+
+```json
+{"type": "SAVE_RESOURCE", "status": "OK", "message": "Resource saved successfully", "version": 1}
+```
+
+A secret is sealed before it is stored and its value never comes back
+
+```json
+{"type": "SAVE_RESOURCE", "projectName": "test", "name": "stripeKey", "kind": "secret", "value": "sk_test_123"}
+```
+
+```json
+{"type": "LIST_RESOURCES", "projectName": "test", "includeValues": true}
+```
+
+```json
+{"type": "LIST_RESOURCES", "status": "OK", "message": "Ok", "resources": [{"name": "featureFlags", "kind": "config", "description": "flags", "enabled": true, "version": 1, "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin", "disabledReason": null, "value": {"beta": true}}, {"name": "stripeKey", "kind": "secret", "description": null, "enabled": true, "version": 1, "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin", "disabledReason": null, "hasValue": true}]}
+```
+
+`"includeValues": true` without script `MANAGE` → `403-6`. Saving `featureFlags` again as a `secret` → `400-58`
+
+```json
+{"type": "SAVE_RESOURCE", "projectName": "test", "name": "featureFlags", "kind": "secret", "value": "x"}
+```
+
+```json
+{"type": "SAVE_RESOURCE", "status": "ERROR", "message": "The resource definition is not valid: 'featureFlags' is a config, and a resource never changes kind: delete it first", "errorCode": "400-58"}
+```
+
+A service is a module whose exported functions the project's scripts call; saving it makes you its definer. Nothing
+starts until the first call, so its instance is `stopped`
+
+```json
+{"type": "SAVE_RESOURCE", "projectName": "test", "name": "pricing_svc", "kind": "service", "source": "let calls = 0;\nexport function quote(qty) { calls++; return { total: qty * 9.5, calls }; }", "options": {"callTimeoutMs": 2000}}
+```
+
+```json
+{"type": "LIST_RESOURCES", "projectName": "test", "names": ["pricing_svc"]}
+```
+
+```json
+{"type": "LIST_RESOURCES", "status": "OK", "message": "Ok", "resources": [{"name": "pricing_svc", "kind": "service", "description": null, "enabled": true, "version": 1, "createdAt": 1765100000000, "updatedAt": 1765100000000, "updatedBy": "admin", "disabledReason": null, "options": {"callTimeoutMs": 2000}, "exports": ["quote"], "definer": "admin", "instance": {"state": "stopped", "startedAt": null, "pendingCalls": 0, "lastError": null}}]}
+```
+
+A script reads them all through `resources`. It answers `result` `{"beta": true, "quote": {"total": 19, "calls": 2}}`
+(the second call found the state the first one left) and `logs` `["key [secret:stripeKey]"]` (the secret is masked).
+The listing now shows the instance `running`
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import resources from 'resources';\nconst key = resources.get('stripeKey');\nconsole.log('key ' + key);\nconst svc = resources.get('pricing_svc');\nawait svc.quote(1);\nreturn { beta: resources.get('featureFlags').beta, quote: await svc.quote(2) };"}
+```
+
+Another `MANAGE` user replacing or deleting `pricing_svc` → `403-5` (only its definer, a project owner or an admin may);
+saving a service while `scriptsEnabled=false` → `403-2`. A stale `ifVersion` → `409-8`, and a name differing only by
+case from an existing resource → `409-11`.
+
+An unknown kind, a secret created without `value`, a value over `resourceMaxValueBytes`, `options` on a config or
+`value` on a service → `400-58`. A service whose source doesn't parse → `400-13`; one importing a procedure that
+doesn't exist → `400-18`. More resources than `maxResourcesPerProject` (256) → `400-59`. `500-48` and `500-49` are a
+save or delete that failed on disk; `500-48` also answers a secret saved while no resource key is loaded.
+`503-24` answers a run whose uncaught service call would start more than `maxServicesPerNode` service instances
+on one node: the call rejects with a `ServiceCapacityError`, and a run that lets it escape answers `503-24`. Lower
+`maxServicesPerNode` to 1, call one service from `RUN_SCRIPT`, then `await resources.get("other").ping()` without a
+`try`.
+
+Delete an unknown resource → `404-16`
+
+```json
+{"type": "DELETE_RESOURCE", "projectName": "test", "name": "missing"}
+```
+
+```json
+{"type": "DELETE_RESOURCE", "status": "NOT_FOUND", "message": "Resource not found: 'missing'", "errorCode": "404-16"}
 ```
 
 Answers only a cluster gives

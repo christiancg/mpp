@@ -5,12 +5,15 @@ import {
     CodecError,
     decodeDefinition,
     decodeDocument,
+    decodeResource,
     decodeSchema,
     encodeDefinition,
     encodeDocument,
+    encodeResource,
     fromPlain,
     isDefinitionKind,
     prettyJson,
+    SECRET_VALUE_REFUSAL,
     textOf,
     toPlain,
 } from "../../src/core/codecs.js";
@@ -127,6 +130,92 @@ describe("definitions", () => {
         expect(isDefinitionKind(ItemKind.TRIGGER)).toBe(true);
         expect(isDefinitionKind(ItemKind.PROCEDURE)).toBe(false);
         expect(isDefinitionKind(ItemKind.FILE)).toBe(false);
+    });
+});
+
+describe("resources", () => {
+    const FLAGS = { kind: ItemKind.RESOURCE, name: "flags" };
+
+    test("a config keeps its value and drops what the server owns", () => {
+        const text = encodeResource({
+            name: "flags",
+            kind: "config",
+            description: "toggles",
+            enabled: true,
+            version: 3,
+            updatedBy: "alice",
+            value: { beta: true, at: GeoPoint.of(1.5, 2) },
+        });
+        expect(JSON.parse(text)).toEqual({
+            name: "flags",
+            kind: "config",
+            description: "toggles",
+            enabled: true,
+            value: { beta: true, at: "#geo(1.5,2)" },
+        });
+        expect(decodeResource(FLAGS, text)).toEqual({
+            name: "flags",
+            kind: "config",
+            description: "toggles",
+            enabled: true,
+            value: { beta: true, at: GeoPoint.of(1.5, 2) },
+        });
+    });
+
+    test("a config's null value is kept and a missing one is refused", () => {
+        expect(JSON.parse(encodeResource({ name: "flags", kind: "config" }))).toEqual({
+            name: "flags",
+            kind: "config",
+            value: null,
+        });
+        expect(decodeResource(FLAGS, '{"kind":"config","value":null}')).toEqual({
+            name: "flags",
+            kind: "config",
+            value: null,
+        });
+        expect(() => decodeResource(FLAGS, '{"kind":"config"}')).toThrow('"value" is required');
+    });
+
+    test("a secret never holds a value, and one in the file is refused", () => {
+        const text = encodeResource({ name: "key", kind: "secret", hasValue: true, enabled: false });
+        expect(JSON.parse(text)).toEqual({ name: "key", kind: "secret", enabled: false });
+        const item = { kind: ItemKind.RESOURCE, name: "key" };
+        expect(decodeResource(item, text)).toEqual({ name: "key", kind: "secret", enabled: false });
+        expect(() => decodeResource(item, '{"kind":"secret","value":"sk_live"}')).toThrow(SECRET_VALUE_REFUSAL);
+    });
+
+    test("a service keeps its options but not its source, exports, definer or instance", () => {
+        const listed = {
+            name: "pool",
+            kind: "service",
+            options: { callTimeoutMs: 5000 },
+            exports: ["query"],
+            definer: "alice",
+            source: "export function query() {}",
+            instance: { state: "running" },
+        };
+        expect(JSON.parse(encodeResource(listed))).toEqual({
+            name: "pool",
+            kind: "service",
+            options: { callTimeoutMs: 5000 },
+        });
+        expect(JSON.parse(encodeResource({ ...listed, options: {} }))).toEqual({ name: "pool", kind: "service" });
+        const item = { kind: ItemKind.RESOURCE, name: "pool" };
+        expect(decodeResource(item, '{"kind":"service","options":{"idleTimeoutMs":1}}')).toEqual({
+            name: "pool",
+            kind: "service",
+            options: { idleTimeoutMs: 1 },
+        });
+        expect(() => decodeResource(item, '{"kind":"service","source":"x"}')).toThrow('unknown field(s) "source"');
+        expect(() => decodeResource(item, '{"kind":"service","options":[]}')).toThrow('"options" must be a object');
+    });
+
+    test("the kind is required and must be a known one", () => {
+        expect(() => decodeResource(FLAGS, "{}")).toThrow('"kind" must be one of config, secret, service');
+        expect(() => decodeResource(FLAGS, '{"kind":"cache"}')).toThrow(CodecError);
+        expect(() => decodeResource(FLAGS, '{"kind":"config","name":"other","value":1}')).toThrow(
+            'the file name says "flags"',
+        );
     });
 });
 

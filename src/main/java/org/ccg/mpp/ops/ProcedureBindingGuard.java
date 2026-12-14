@@ -2,13 +2,17 @@ package org.ccg.mpp.ops;
 
 import java.io.IOException;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.resource.ServiceKind;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.SimpleJs;
@@ -18,6 +22,7 @@ public final class ProcedureBindingGuard {
     private static final CompiledProcedureCache compiledProcedures = IocContainer.get(CompiledProcedureCache.class);
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final ModuleReferences NO_REFERENCES = new ModuleReferences(Set.of(), false);
+    private static final ModuleReferences OPAQUE = new ModuleReferences(Set.of(), true);
 
     private ProcedureBindingGuard() {
     }
@@ -30,13 +35,44 @@ public final class ProcedureBindingGuard {
         final var memo = new HashMap<String, ModuleReferences>();
         for (final var boundProcedure : foreignBoundProcedures(projectName, actingUser)) {
             if (reaches(projectName, boundProcedure, procedureName, memo)) {
-                return new OperationResponse(type, "Procedure '" + procedureName
-                        + "' is bound by a trigger, schedule, entrypoint or middleware that runs as another user; only"
-                        + " that user, a project owner or an admin may change it",
-                        ErrorCode.PROCEDURE_BOUND_BY_OTHER_DEFINER);
+                return boundRefusal(type, procedureName);
+            }
+        }
+        for (final var imports : foreignServiceImports(projectName, actingUser)) {
+            if (imports.opaque() || imports.procedureNames().stream()
+                    .anyMatch(imported -> reaches(projectName, imported, procedureName, memo))) {
+                return boundRefusal(type, procedureName);
             }
         }
         return null;
+    }
+
+    private static OperationResponse boundRefusal(OperationType type, String procedureName) {
+        return new OperationResponse(type, "Procedure '" + procedureName
+                + "' is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user;"
+                + " only that user, a project owner or an admin may change it",
+                ErrorCode.PROCEDURE_BOUND_BY_OTHER_DEFINER);
+    }
+
+    private static List<ModuleReferences> foreignServiceImports(String projectName, String actingUser)
+            throws IOException {
+        final var imports = new ArrayList<ModuleReferences>();
+        for (final var resource : ResourceOperationHelper.resourcesIn(projectName)) {
+            final var source = resource.bodyString(ServiceKind.SOURCE_FIELD);
+            if (ResourceDefinition.SERVICE.equals(resource.getKind()) && source != null
+                    && (actingUser == null || !actingUser.equals(resource.getDefiner()))) {
+                imports.add(referencesOfSource(source));
+            }
+        }
+        return imports;
+    }
+
+    private static ModuleReferences referencesOfSource(String source) {
+        try {
+            return simpleJs.moduleReferences(simpleJs.compile(source, false));
+        } catch (RuntimeException | StackOverflowError unparsable) {
+            return OPAQUE;
+        }
     }
 
     static OperationResponse foreignDefinitionRefusal(OperationType type, String projectName, String definer,

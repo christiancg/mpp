@@ -81,6 +81,10 @@ Returns the files of this project.
 
 Returns the static mounts of this project.
 
+## resources
+
+Returns the resources of this project: its configs, secrets and services.
+
 ## list_triggers
 
 Lists the triggers of every collection in this project.

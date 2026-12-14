@@ -12,9 +12,18 @@ import static org.ccg.mpp.unit.ops.ProcedureBindingSupport.saveProcedure;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cache.ResourceCache;
+import org.ccg.mpp.concurrency.ResourceLocking;
+import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
+import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ex.MetadataReadException;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -24,6 +33,7 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.ProcedureBindingGuard;
 import org.ccg.mpp.ops.ProcedureOperationHelper;
+import org.ccg.mpp.ops.ResourceOperationHelper;
 import org.ccg.mpp.ops.UserOperationHelper;
 import org.ccg.mpp.ops.admin.RestampedRecords;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
@@ -31,6 +41,8 @@ import org.ccg.mpp.ops.req.DeleteProcedureRequest;
 import org.ccg.mpp.ops.req.DeleteUserRequest;
 import org.ccg.mpp.ops.req.SaveMiddlewareRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
+import org.ccg.mpp.ops.req.SaveResourceRequest;
+import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -40,6 +52,7 @@ import org.junit.jupiter.api.Test;
 public class ProcedureBindingGuardTest {
     private final Cache cache = IocContainer.get(Cache.class);
     private final FileSystem fs = IocContainer.get(FileSystem.class);
+    private final ResourceCache resources = IocContainer.get(ResourceCache.class);
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -97,6 +110,72 @@ public class ProcedureBindingGuardTest {
         } finally {
             IocContainer.get(MiddlewareChains.class).forgetProject(TestGlobals.PROJECT);
         }
+    }
+
+    @Test
+    public void test_a_service_importing_the_procedure_counts_and_an_opaque_one_reaches_every_procedure()
+            throws Exception {
+        installProcedure("free", "return 2;");
+        try {
+            assertEquals(OperationStatus.OK,
+                    saveService("pool",
+                            "import * as bound from \"procedures/" + BOUND + "\";\nexport function get() { return 1; }")
+                            .getStatus());
+
+            assertEquals(REFUSAL, refusal(BOUND, INTRUDER).getErrorCode());
+            assertNull(refusal(BOUND, DEFINER));
+            assertNull(refusal("free", INTRUDER));
+
+            assertEquals(OperationStatus.OK,
+                    saveService("opaque", "import script from \"script\";\nexport function get() { return 1; }")
+                            .getStatus());
+            assertEquals(REFUSAL, refusal("free", INTRUDER).getErrorCode());
+        } finally {
+            for (final var name : List.of("pool", "opaque")) {
+                fs.metadataFiles().deleteResource(TestGlobals.PROJECT, name);
+                resources.remove(TestGlobals.PROJECT, name);
+            }
+        }
+    }
+
+    @Test
+    public void test_a_service_save_waits_for_the_procedures_lock_a_procedure_write_holds() throws Exception {
+        final var locks = IocContainer.get(ResourceLocking.class);
+        final CompletableFuture<OperationResponse> service;
+        try (var saver = Executors.newVirtualThreadPerTaskExecutor()) {
+            locks.lock(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
+            try {
+                assertEquals(OperationStatus.OK,
+                        CompletableFuture.supplyAsync(ProcedureBindingGuardTest::saveLimitsConfig, saver)
+                                .get(20, TimeUnit.SECONDS).getStatus());
+                service = CompletableFuture
+                        .supplyAsync(() -> saveService("late", "export function get() { return 1; }"), saver);
+
+                assertThrows(TimeoutException.class, () -> service.get(300, TimeUnit.MILLISECONDS));
+                assertNull(resources.get(TestGlobals.PROJECT, "late"));
+            } finally {
+                locks.release(TestGlobals.PROJECT, Globals.PROCEDURES_FOLDER);
+            }
+
+            assertEquals(OperationStatus.OK, service.get(20, TimeUnit.SECONDS).getStatus());
+        } finally {
+            for (final var name : List.of("late", "limits")) {
+                fs.metadataFiles().deleteResource(TestGlobals.PROJECT, name);
+                resources.remove(TestGlobals.PROJECT, name);
+            }
+        }
+    }
+
+    private static OperationResponse saveLimitsConfig() {
+        final var request = new SaveResourceRequest(TestGlobals.PROJECT, "limits", ResourceDefinition.CONFIG);
+        request.setValue(new JsonNumber(1));
+        return ResourceOperationHelper.process(request, DEFINER);
+    }
+
+    private static OperationResponse saveService(String name, String source) {
+        final var request = new SaveResourceRequest(TestGlobals.PROJECT, name, ResourceDefinition.SERVICE);
+        request.setSource(source);
+        return ResourceOperationHelper.process(request, DEFINER);
     }
 
     @Test
@@ -225,8 +304,8 @@ public class ProcedureBindingGuardTest {
         assertEquals(OperationType.DELETE_PROCEDURE, refused.getType());
         assertEquals(OperationStatus.FORBIDDEN, refused.getStatus());
         assertEquals("Procedure '" + BOUND
-                + "' is bound by a trigger, schedule, entrypoint or middleware that runs as another user; only"
-                + " that user, a project owner or an admin may change it", refused.getMessage());
+                + "' is bound by a trigger, schedule, entrypoint, middleware or service that runs as another user;"
+                + " only that user, a project owner or an admin may change it", refused.getMessage());
         assertFalse(refused.getMessage().contains(DEFINER));
         assertFalse(refused.getMessage().contains("audit"));
     }

@@ -45,6 +45,7 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     private final AbsentIndexTypes absentIndexTypes = new AbsentIndexTypes();
     private final ScanRefusals scanRefusals = new ScanRefusals();
     private final IndexIdCounts idCounts = IocContainer.get(IndexIdCounts.class);
+    private final ResourceCache resources = IocContainer.get(ResourceCache.class);
     private final org.ccg.mpp.concurrency.ResourceLocking locks = IocContainer
             .get(org.ccg.mpp.concurrency.ResourceLocking.class);
 
@@ -205,6 +206,7 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
         adminCache.removeProceduresForProject(projectName);
         adminCache.removeSchedulesForProject(projectName);
         adminCache.http().removeForProject(projectName);
+        resources.removeForProject(projectName);
         adminCache.removeTriggersForProject(projectName);
     }
 

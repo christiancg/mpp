@@ -91,7 +91,7 @@ public final class JsClass extends JsValue {
     public void setSuperConstructor(JsValue superConstructor, JsValue parentPrototype) {
         this.superConstructor = superConstructor;
         this.proto = superConstructor;
-        if (superConstructor != null && superClass == null && parentPrototype != null) {
+        if (superConstructor != null && superClass == null) {
             prototype.setProto(parentPrototype);
         }
     }

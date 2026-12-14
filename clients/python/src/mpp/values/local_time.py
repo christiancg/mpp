@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import time
 
-from mpp._internal.temporal_text import NANOS_PER_MICRO, check_time, format_time, parse_time
+from mpp.internal.temporal_text import NANOS_PER_MICRO, check_time, format_time, parse_time
 
 
 @dataclass(frozen=True, order=True, slots=True)

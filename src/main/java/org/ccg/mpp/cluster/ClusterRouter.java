@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Configuration;
@@ -20,6 +21,7 @@ import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.DebugRunRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
+import org.ccg.mpp.ops.resource.SecretForwarding;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
 public class ClusterRouter {
@@ -54,7 +56,7 @@ public class ClusterRouter {
             return routeActiveTransaction(request, rawJson, type, actingUser, clientId);
         }
         if (ClusterAdminHelper.isCoordinatedAdminOp(type)) {
-            return forwardAdmin(type, rawJson, actingUser);
+            return forwardAdmin(request, rawJson, actingUser);
         }
         if (SCRIPT_OPS.contains(type)) {
             return forwardScript(type, request.getProjectName(), rawJson, actingUser);
@@ -253,15 +255,22 @@ public class ClusterRouter {
         }
     }
 
-    private String forwardAdmin(OperationType type, String rawJson, String actingUser) {
+    private String forwardAdmin(OperationRequest request, String rawJson, String actingUser) {
         if (ownershipManager.isAdminCoordinator()) {
             return null;
         }
+        final var type = request.getType();
         final var coordinatorAddress = ownershipManager.adminCoordinatorAddress();
         if (coordinatorAddress == null) {
             return eJson.toJson(new OperationResponse(type, ErrorCode.ADMIN_COORDINATOR_UNAVAILABLE));
         }
-        return forwardToOwner(type, rawJson, coordinatorAddress, actingUser);
+        final var secret = SecretForwarding.sealBeforeForwarding(request, rawJson);
+        if (secret.refusal() != null) {
+            return eJson.toJson(secret.refusal());
+        }
+        final var message = forwardMessage(secret.forwardBody(), actingUser);
+        message.setSealedSecret(secret.sealed());
+        return forwardToOwner(type, message, coordinatorAddress, clusterConfig.replicationAckTimeoutMs());
     }
 
     // Falling back to local execution is only correct when the target provably never got the request: any
@@ -316,9 +325,17 @@ public class ClusterRouter {
 
     private String forwardToOwner(OperationType type, String rawJson, String ownerAddress, String actingUser,
             long timeoutMillis) {
+        return forwardToOwner(type, forwardMessage(rawJson, actingUser), ownerAddress, timeoutMillis);
+    }
+
+    private static ClusterMessage forwardMessage(String rawJson, String actingUser) {
         final var message = PeerRequest.message(ClusterMessageType.FORWARD_REQUEST);
         message.setForwardBody(rawJson);
         message.setActingUser(actingUser);
+        return message;
+    }
+
+    private String forwardToOwner(OperationType type, ClusterMessage message, String ownerAddress, long timeoutMillis) {
         try {
             final var response = pool.request(NodeAddress.parse(ownerAddress), message, timeoutMillis);
             if (response.getType() == ClusterMessageType.FORWARD_RESPONSE) {

@@ -5,6 +5,7 @@ import java.util.Locale;
 import org.ccg.mpp.ops.req.DeleteEntrypointRequest;
 import org.ccg.mpp.ops.req.DeleteMiddlewareRequest;
 import org.ccg.mpp.ops.req.DeleteProcedureRequest;
+import org.ccg.mpp.ops.req.DeleteResourceRequest;
 import org.ccg.mpp.ops.req.DeleteScheduleRequest;
 import org.ccg.mpp.ops.req.DeleteSharedModuleRequest;
 import org.ccg.mpp.ops.req.DeleteStaticMountRequest;
@@ -14,6 +15,7 @@ import org.ccg.mpp.ops.req.PermissionsRequest;
 import org.ccg.mpp.ops.req.SaveEntrypointRequest;
 import org.ccg.mpp.ops.req.SaveMiddlewareRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
+import org.ccg.mpp.ops.req.SaveResourceRequest;
 import org.ccg.mpp.ops.req.SaveScheduleRequest;
 import org.ccg.mpp.ops.req.SaveSharedModuleRequest;
 import org.ccg.mpp.ops.req.SaveStaticMountRequest;
@@ -23,7 +25,7 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
     private static final String SEPARATOR = "|";
 
     public enum Kind {
-        PROJECT, COLLECTION, USER, SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE;
+        PROJECT, COLLECTION, USER, SCHEMA, TRIGGERS, PROCEDURE, SCHEDULE, ENTRYPOINT, MIDDLEWARE, STATIC_MOUNT, SHARED_MODULE, RESOURCE;
 
         String label() {
             return name().toLowerCase(Locale.ROOT);
@@ -70,6 +72,10 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
         return new AdminRecordKey(Kind.STATIC_MOUNT, projectName, name);
     }
 
+    public static AdminRecordKey resource(String projectName, String name) {
+        return new AdminRecordKey(Kind.RESOURCE, projectName, name);
+    }
+
     public static AdminRecordKey sharedModule(String name) {
         return new AdminRecordKey(Kind.SHARED_MODULE, "", name);
     }
@@ -104,6 +110,8 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
             case DeleteStaticMountRequest delete -> List.of(mount(projectName, delete.getName()));
             case SaveSharedModuleRequest save -> List.of(sharedModule(save.getName()));
             case DeleteSharedModuleRequest delete -> List.of(sharedModule(delete.getName()));
+            case SaveResourceRequest save -> List.of(resource(projectName, save.getName()));
+            case DeleteResourceRequest delete -> List.of(resource(projectName, delete.getName()));
             case PermissionsRequest permissions -> List.of(user(permissions.getUsername()));
             case DeleteUserRequest delete -> List.of(user(delete.getUsername()));
             case SetPasswordRequest password -> List.of(user(password.getUsername()));

@@ -74,7 +74,7 @@ known-first-party = ["mpp"]
 python_version = "3.11"
 strict = true
 files = ["src", "tests", "build_tools", "consumers", "hatch_build.py"]
-mypy_path = "src:build_tools"
+mypy_path = "src"
 explicit_package_bases = true
 
 [[tool.mypy.overrides]]

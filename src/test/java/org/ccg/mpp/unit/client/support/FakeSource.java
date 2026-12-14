@@ -26,6 +26,7 @@ public final class FakeSource {
     private final Map<String, List<String>> entrypoints = new LinkedHashMap<>();
     private final Map<String, List<String>> middlewares = new LinkedHashMap<>();
     private final Map<String, List<String>> mounts = new LinkedHashMap<>();
+    private final Map<String, List<String>> resources = new LinkedHashMap<>();
 
     public FakeSource project(String project, String... collectionNames) {
         collections.put(project, List.of(collectionNames));
@@ -79,6 +80,11 @@ public final class FakeSource {
         return this;
     }
 
+    public FakeSource resource(String project, String json) {
+        resources.computeIfAbsent(project, ignored -> new ArrayList<>()).add(json);
+        return this;
+    }
+
     public FakeSource schedule(String project, String json) {
         schedules.computeIfAbsent(project, ignored -> new ArrayList<>()).add(json);
         return this;
@@ -115,6 +121,8 @@ public final class FakeSource {
                 "\"middlewares\":[" + String.join(",", middlewares.getOrDefault(project(request), List.of())) + "]"));
         server.respond("LIST_STATIC_MOUNTS", request -> FakeLineServer.ok("LIST_STATIC_MOUNTS",
                 "\"mounts\":[" + String.join(",", mounts.getOrDefault(project(request), List.of())) + "]"));
+        server.respond("LIST_RESOURCES", request -> FakeLineServer.ok("LIST_RESOURCES",
+                "\"resources\":[" + String.join(",", resources.getOrDefault(project(request), List.of())) + "]"));
     }
 
     public String startSnapshot(JsonObject request) {

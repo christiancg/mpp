@@ -13,6 +13,7 @@ import io.github.christiancg.mpp.client.internal.ResponseDecoder;
 import io.github.christiancg.mpp.client.internal.ScriptResults;
 import io.github.christiancg.mpp.client.mapping.JacksonCodec;
 import io.github.christiancg.mpp.client.protocol.Operation;
+import io.github.christiancg.mpp.client.resources.Resources;
 import io.github.christiancg.mpp.client.scripting.Entrypoints;
 import io.github.christiancg.mpp.client.scripting.Middlewares;
 import io.github.christiancg.mpp.client.scripting.Procedures;
@@ -99,6 +100,10 @@ public final class Project {
 
     public StaticMounts mounts() {
         return new StaticMounts(context, name);
+    }
+
+    public Resources resources() {
+        return new Resources(context, name);
     }
 
     public DebugSession debug(DebugListener listener) {

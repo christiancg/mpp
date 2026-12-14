@@ -103,7 +103,6 @@ def test_one_address_cannot_hold_every_unauthenticated_slot():
     try:
         refused, _, _ = select.select(holders, [], [], 0)
         check("Every holder took a slot", not refused, f"{len(refused)} of {len(holders)} closed by the server")
-        outcome = None
         try:
             with tls_socket(verify=False) as extra:
                 extra.settimeout(5)
@@ -112,7 +111,7 @@ def test_one_address_cannot_hold_every_unauthenticated_slot():
         except (ssl.SSLError, OSError) as refused:
             outcome = f"closed before the handshake ({type(refused).__name__})"
         check("The next connection from the same address is closed before its TLS handshake",
-              outcome is not None and outcome.startswith("closed before the handshake"), f"got={outcome!r}")
+              outcome.startswith("closed before the handshake"), f"got={outcome!r}")
     finally:
         for holder in holders:
             holder.close()
@@ -165,9 +164,10 @@ def test_tls_roundtrip():
     s = tls_socket(verify=False)
     try:
         peer_cert = s.getpeercert(binary_form=True)
+        cipher = s.cipher()
         check("Handshake completed and server presented a certificate",
               peer_cert is not None and len(peer_cert) > 0,
-              f"cipher={s.cipher()[0] if s.cipher() else 'none'}")
+              f"cipher={cipher[0] if cipher else 'none'}")
 
         c = Conn(sock=s)
         check_status("AUTHENTICATE as admin over TLS", c.authenticate(), "OK")
@@ -272,7 +272,7 @@ def test_cluster_tls_keystore_and_disabled_limits_are_warned_about():
     bu.write_config(work_dir, PORT, clusterEnabled=True, clusterTlsEnabled=True, clusterExpectedSize=2,
                     clusterPort=PORT + 1000, clusterSecret="cluster-secret-for-the-tls-suite-0123456789",
                     tlsKeystorePath="certs/mpp.p12", tlsKeystorePassword="change_it", maxListens=0,
-                    maxFilterOperands=0)
+                    maxFilterOperands=0, resourceKeyPath=bu.write_resource_key(work_dir))
     proc = None
     try:
         proc = bu.start_server(work_dir, log_path)
@@ -295,7 +295,7 @@ def connects(address: str, port: int) -> bool:
         return False
 
 
-def address_a_loopback_listener_refuses():
+def address_a_loopback_listener_refuses() -> str | None:
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     try:
         probe.connect(("10.255.255.255", 1))

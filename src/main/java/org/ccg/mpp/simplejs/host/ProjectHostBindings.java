@@ -6,6 +6,8 @@ import java.util.function.Consumer;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.simplejs.debug.DebugTarget;
 import org.ccg.mpp.utils.ProxyAddress;
 
@@ -16,6 +18,7 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
     private static final Configuration configuration = Configuration.getInstance();
     private static final JdkNetworkAccess SHARED_NETWORK = JdkNetworkAccess
             .through(ProxyAddress.parse(configuration.stringValue(ConfigKey.SCRIPT_FETCH_PROXY)));
+    private static final ServiceEndpoints services = IocContainer.get(ServiceInstances.class);
 
     public static ProjectHostBindings of(JsonObject args, ProjectAccess project, Consumer<String> console,
             ResourceLimits limits, CancellationToken cancellation) {
@@ -61,6 +64,16 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
             return null;
         }
         return new ProjectModuleResolver(project.scopedProject(), project.mayReadProcedureSource());
+    }
+
+    @Override
+    public ResourceAccess resources() {
+        final var scopedProject = project == null ? null : project.scopedProject();
+        return scopedProject == null ? null : new EnforcingResourceAccess(scopedProject, services);
+    }
+
+    static NetworkAccess sharedNetwork() {
+        return configuration.isScriptFetchEnabled() ? SHARED_NETWORK : null;
     }
 
     public static ResourceLimits limitsFromConfiguration() {

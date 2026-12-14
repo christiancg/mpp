@@ -1,7 +1,7 @@
 # MPP for VS Code
 
 Connect VS Code to an [MPP](https://github.com/christiancg/mpp) server and work on its projects from your editor: browse
-collections, documents, procedures, triggers, schedules, entrypoints, middlewares, static mounts and project files, pull
+collections, documents, procedures, resources, triggers, schedules, entrypoints, middlewares, static mounts and project files, pull
 a project into a folder, edit it with the normal editor, push it back when you save, and see the result straight away by
 calling the procedure, sending a request to the entrypoint or opening the mount in a browser.
 
@@ -24,23 +24,25 @@ It speaks the wire protocol of the server built from the same commit (it is buil
 
 A mirror holds one project of one connection:
 
-| Path                                            | What it is                                                                                    |
-| ----------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| `procedures/<name>.js`                          | the procedure's source                                                                        |
-| `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))     |
-| `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `timeoutMs`, `description`, `enabled`) |
-| `middlewares/<name>.json`                       | a middleware (`phase`, `order`, `match`, `procedureName`, ...)                                |
-| `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)     |
-| `schedules/<name>.json`                         | a schedule (`procedureName`, `cron` or `intervalMs`, `args`, ...)                             |
-| `collections/<collection>/schema.json`          | the collection's JSON Schema                                                                  |
-| `collections/<collection>/triggers/<name>.json` | a trigger (`procedureName`, `events`, `timing`, `mode`, ...)                                  |
-| `files/...`                                     | the project's files, byte for byte                                                            |
-| `data/<collection>/<id>.json`                   | a document, only the ones you chose **Edit in Mirror** for                                    |
-| `tests/**/*.test.js`                            | test files, run from the Test Explorer and never pushed (see [Testing](#testing))             |
-| `.mpp/state.json`                               | what was last synced (ignored by git)                                                         |
+| Path                                            | What it is                                                                                      |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `procedures/<name>.js`                          | the procedure's source                                                                          |
+| `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))       |
+| `resources/<name>.json`                         | a resource (`kind`, `description`, `enabled`; a config's `value`; a service's `options` if set) |
+| `resources/<name>.js`                           | a service's source (see [Resources](#resources))                                                |
+| `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `timeoutMs`, `description`, `enabled`)   |
+| `middlewares/<name>.json`                       | a middleware (`phase`, `order`, `match`, `procedureName`, ...)                                  |
+| `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)       |
+| `schedules/<name>.json`                         | a schedule (`procedureName`, `cron` or `intervalMs`, `args`, ...)                               |
+| `collections/<collection>/schema.json`          | the collection's JSON Schema                                                                    |
+| `collections/<collection>/triggers/<name>.json` | a trigger (`procedureName`, `events`, `timing`, `mode`, ...)                                    |
+| `files/...`                                     | the project's files, byte for byte                                                              |
+| `data/<collection>/<id>.json`                   | a document, only the ones you chose **Edit in Mirror** for                                      |
+| `tests/**/*.test.js`                            | test files, run from the Test Explorer and never pushed (see [Testing](#testing))               |
+| `.mpp/state.json`                               | what was last synced (ignored by git)                                                           |
 
-Definition files hold exactly the fields the definition takes, in a fixed order, so a mirror can be committed to git
-and its diffs stay readable. What the server owns (`version`, `definer`, `url`, ...) shows in the tree's hover instead.
+Definition files hold exactly the fields the definition takes, in a fixed order and starting with its `name`, so a
+mirror can be committed to git and its diffs stay readable. What the server owns (`version`, `definer`, `url`, ...) shows in the tree's hover instead.
 Entrypoints and middlewares always name their procedure with `procedureName`. A file outside this layout, such as a
 `scratch/` folder of scripts, is never pushed.
 
@@ -65,8 +67,9 @@ offering functions the engine does not have.
 - Deleting a file locally never deletes it on the server when you save. **MPP: Push** lists what would be deleted and
   asks first; **Delete on Server** in the tree deletes one item.
 - **MPP: Pull** takes the server's changes. Items changed on both sides are left alone and reported as conflicts.
-- Pushes go in dependency order: a library before the procedures that import it, a procedure before the triggers,
-  schedules, entrypoints and middlewares that run it. Deletes go in the reverse order.
+- Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a service
+  may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run it. Deletes
+  go in the reverse order.
 - On macOS and Windows, server files whose paths differ only by case are not pulled, and the pull names them.
 
 The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's gutter
@@ -90,6 +93,33 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
   opens the mirrored file when it matches the server's copy.
 - They are never pushed. A local change under `shared/` is reported as refused: shared modules are saved by an admin,
   for example with `client.sharedModules.save(...)` from the TypeScript client.
+
+### Resources
+
+A resource is a named object every script of the project reads with `import resources from "resources"`: a `config`
+(any JSON value), a `secret` (sealed on the server, never returned) or a `service` (a long-running module other scripts
+call).
+
+- The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
+  shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and its pending
+  calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never opens.
+- **Set Secret Value...** (on a secret, or on **Resources** to create one) asks for the value in a password box and
+  saves it straight to the server. A secret's value is never written to the mirror, the state file or the output.
+- **MPP: Pull** writes `resources/<name>.json` for every resource and `resources/<name>.js` for every service. Both
+  files are synced on their own: each pushes only its part (the `.json` keeps the server's source, the `.js` keeps the
+  server's definition), so editing one never overwrites a server change to the other.
+- Whether a `.js` belongs to a service is decided by its `.json`: a `.js` next to a config or a secret is refused on
+  push. A new service needs both files; whichever is pushed first creates it from the two, and the other is then in
+  sync. A new config needs only its `.json`.
+- A secret's `.json` pushes only `description` and `enabled`, and the server keeps the sealed value. A `value` in it is
+  refused, and so is a new secret written in the mirror: create it with **Set Secret Value...**.
+- Deleting a resource is deleting its `.json`; deleting only a service's `.js` is refused. Resources are pushed after
+  procedures, since a service may import a procedure and its imports are checked when it is saved, while scripts only
+  read resources at run time; they are deleted before them.
+- The generated `jsconfig.json` includes `resources/*.js`, so a service's source type-checks and completes like a
+  procedure.
+- Reading values and sources needs script `MANAGE` on the project. Without it, a config's value and a service's source
+  open as a placeholder, and resources are left out of the mirror.
 
 ## Seeing what happens
 

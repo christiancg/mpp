@@ -2,6 +2,7 @@ package org.ccg.mpp.cluster;
 
 import java.io.IOException;
 import java.net.SocketTimeoutException;
+import java.util.Objects;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.config.Globals;
@@ -11,11 +12,13 @@ import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ex.RequestTooLargeException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
+import org.ccg.mpp.ops.resource.ResourceKey;
 
 final class ClusterHandshake {
     private static final EJson eJson = IocContainer.get(EJson.class);
     private static final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);
     private static final Logger logger = Logger.logFor(ClusterHandshake.class);
+    private static final ResourceKey resourceKey = IocContainer.get(ResourceKey.class);
 
     private ClusterHandshake() {
     }
@@ -54,7 +57,20 @@ final class ClusterHandshake {
         } catch (RuntimeException unparseable) {
             return false;
         }
-        return hello != null && hello.getType() == ClusterMessageType.HELLO && ClusterSecret.matches(hello.getSecret());
+        return hello != null && hello.getType() == ClusterMessageType.HELLO && ClusterSecret.matches(hello.getSecret())
+                && sharesTheResourceKey(hello.getResourceKeyId());
+    }
+
+    static boolean sharesTheResourceKey(String peerKeyId) {
+        final var localKeyId = resourceKey.keyId();
+        if (Objects.equals(localKeyId, peerKeyId)) {
+            return true;
+        }
+        ConnectionLog.warn(logger,
+                "Rejected cluster connection: the peer seals secrets with resource key " + peerKeyId
+                        + " and this node with " + localKeyId
+                        + ". Copy this node's resourceKeyPath file to the peer and" + " restart it");
+        return false;
     }
 
     private static boolean rejected() {

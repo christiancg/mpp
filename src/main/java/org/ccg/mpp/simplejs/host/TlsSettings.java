@@ -41,7 +41,7 @@ public record TlsSettings(String serverName, String caPem, boolean rejectUnautho
         if (!rejectUnauthorized) {
             return context(keys, new TrustManager[]{new AcceptingTrustManager()});
         }
-        if (caPem == null || caPem.isBlank()) {
+        if (caPem() == null || caPem().isBlank()) {
             return keys == null ? SSLContext.getDefault() : context(keys, null);
         }
         final var factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());

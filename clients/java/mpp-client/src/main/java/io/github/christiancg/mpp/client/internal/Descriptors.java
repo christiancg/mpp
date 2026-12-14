@@ -7,6 +7,9 @@ import io.github.christiancg.mpp.client.admin.TransactionInfo;
 import io.github.christiancg.mpp.client.admin.TriggerRun;
 import io.github.christiancg.mpp.client.admin.UserInfo;
 import io.github.christiancg.mpp.client.files.StaticMountInfo;
+import io.github.christiancg.mpp.client.resources.ResourceInfo;
+import io.github.christiancg.mpp.client.resources.ServiceInstance;
+import io.github.christiancg.mpp.client.resources.ServiceOptions;
 import io.github.christiancg.mpp.client.scripting.EntrypointInfo;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
@@ -21,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.OptionalLong;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -76,6 +80,15 @@ public final class Descriptors {
                 instant(row, "updatedAt"), row.getString("updatedBy"), row);
     }
 
+    public static ResourceInfo resource(Document row) {
+        return new ResourceInfo(text(row, NAME), text(row, "kind"), row.getString("description"),
+                flag(row, "enabled", true), whole(row, "version"), instant(row, "createdAt"), instant(row, "updatedAt"),
+                row.getString("updatedBy"), row.getString("disabledReason"), row.get("value"),
+                flag(row, "hasValue", false), row.getDocument("options").map(Descriptors::serviceOptions),
+                strings(row, "exports"), row.getString("definer"), row.getString("source"),
+                row.getDocument("instance").map(Descriptors::serviceInstance), row);
+    }
+
     public static UserInfo user(Document row) {
         return new UserInfo(text(row, Document.ID_FIELD), flag(row, "admin", false), strings(row, "globalPermissions"),
                 grants(row, "projectPermissions"), grants(row, "collectionPermissions"),
@@ -119,6 +132,18 @@ public final class Descriptors {
 
     private static List<EntrypointMethod> knownMethods(List<String> names) {
         return Arrays.stream(EntrypointMethod.values()).filter(method -> names.contains(method.name())).toList();
+    }
+
+    private static ServiceOptions serviceOptions(Document options) {
+        return new ServiceOptions(optionalWhole(options, "idleTimeoutMs"), optionalWhole(options, "callTimeoutMs"),
+                optionalWhole(options, "maxPendingCalls"));
+    }
+
+    private static ServiceInstance serviceInstance(Document instance) {
+        final var startedAt = instance.getLong("startedAt");
+        return new ServiceInstance(text(instance, "state"),
+                startedAt.isPresent() ? Optional.of(Instant.ofEpochMilli(startedAt.getAsLong())) : Optional.empty(),
+                whole(instance, "pendingCalls"), instance.getString("lastError"));
     }
 
     private static String text(Document row, String field) {

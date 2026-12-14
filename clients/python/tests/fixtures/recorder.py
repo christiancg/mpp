@@ -14,8 +14,8 @@ from mpp import (
     Project,
     SharedModules,
 )
-from mpp._internal.portal import SyncRuntime
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.portal import SyncRuntime
+from mpp.internal.values_codec import JsonObject
 from tests.support.recording_channel import RecordingChannel, RecordingDebugChannel, recording_context
 
 
@@ -28,7 +28,7 @@ class Recorder:
         self._runtime = runtime
         shop = AsyncProject(self.context, "shop")
         admin = AsyncAdmin(self.context)
-        self.shop: Any = shop if runtime is None else Project(runtime, shop)
+        self.shop: Any = shop if runtime is None else Project(runtime, self.context, "shop")
         self.admin: Any = admin if runtime is None else Admin(runtime, admin)
         shared = AsyncSharedModules(self.context)
         self.shared_modules: Any = shared if runtime is None else SharedModules(runtime, shared)

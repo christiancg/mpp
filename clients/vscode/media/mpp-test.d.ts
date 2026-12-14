@@ -193,6 +193,7 @@ declare namespace mppTest {
         restoreAll(): void;
         fetch(handler: FetchHandler): MockHandle;
         net(handler: NetHandler): MockHandle;
+        resource(name: string, value: unknown): MockHandle;
     }
     const skip: TestRegistrar;
     const todo: TestRegistrar;

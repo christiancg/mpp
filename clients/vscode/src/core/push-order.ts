@@ -4,15 +4,17 @@ const IMPORT = /["']procedures\/([A-Za-z0-9_-]+)["']/g;
 
 const KIND_RANK: Readonly<Record<ItemKind, number>> = {
     procedure: 0,
-    schema: 1,
-    trigger: 2,
-    schedule: 3,
-    entrypoint: 4,
-    middleware: 5,
-    mount: 6,
-    file: 7,
-    document: 8,
-    sharedModule: 9,
+    serviceSource: 1,
+    resource: 2,
+    schema: 3,
+    trigger: 4,
+    schedule: 5,
+    entrypoint: 6,
+    middleware: 7,
+    mount: 8,
+    file: 9,
+    document: 10,
+    sharedModule: 11,
 };
 
 export function importsOf(source: string): Set<string> {

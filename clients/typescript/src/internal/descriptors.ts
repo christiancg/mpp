@@ -1,6 +1,7 @@
 import type { ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo } from "../admin/types.js";
 import type { Document } from "../document.js";
 import type { StaticMountInfo } from "../files/types.js";
+import type { ResourceInfo, ResourceInfoFields, ServiceInstanceInfo, ServiceOptions } from "../resources/types.js";
 import type { ScriptResult } from "../results.js";
 import type {
     EntrypointInfo,
@@ -190,6 +191,66 @@ export function sharedModule(row: Document): SharedModuleInfo {
         updatedBy: optionalText(row, "updatedBy"),
         raw: row,
     };
+}
+
+function resourceFields(row: Document): ResourceInfoFields {
+    return {
+        name: text(row, "name"),
+        description: optionalText(row, "description"),
+        enabled: flag(row, "enabled", true),
+        version: whole(row, "version"),
+        createdAt: whole(row, "createdAt"),
+        updatedAt: whole(row, "updatedAt"),
+        updatedBy: optionalText(row, "updatedBy"),
+        disabledReason: optionalText(row, "disabledReason"),
+        raw: row,
+    };
+}
+
+function serviceOptions(row: Document): ServiceOptions {
+    const options = objectOf(row.options) ?? {};
+    const idleTimeoutMs = optionalWhole(options, "idleTimeoutMs");
+    const callTimeoutMs = optionalWhole(options, "callTimeoutMs");
+    const maxPendingCalls = optionalWhole(options, "maxPendingCalls");
+    return {
+        ...(idleTimeoutMs === undefined ? {} : { idleTimeoutMs }),
+        ...(callTimeoutMs === undefined ? {} : { callTimeoutMs }),
+        ...(maxPendingCalls === undefined ? {} : { maxPendingCalls }),
+    };
+}
+
+function serviceInstance(row: Document): ServiceInstanceInfo | undefined {
+    const instance = objectOf(row.instance);
+    return instance === undefined
+        ? undefined
+        : {
+              state: text(instance, "state"),
+              startedAt: optionalWhole(instance, "startedAt"),
+              pendingCalls: whole(instance, "pendingCalls"),
+              lastError: optionalText(instance, "lastError"),
+          };
+}
+
+export function resource(row: Document): ResourceInfo {
+    const fields = resourceFields(row);
+    switch (row.kind) {
+        case "config":
+            return { ...fields, kind: "config", value: row.value };
+        case "secret":
+            return { ...fields, kind: "secret", hasValue: flag(row, "hasValue", false) };
+        case "service":
+            return {
+                ...fields,
+                kind: "service",
+                options: serviceOptions(row),
+                exports: list(row, "exports"),
+                definer: optionalText(row, "definer"),
+                source: optionalText(row, "source"),
+                instance: serviceInstance(row),
+            };
+        default:
+            return { ...fields, kind: text(row, "kind") };
+    }
 }
 
 export function user(row: Document): UserInfo {

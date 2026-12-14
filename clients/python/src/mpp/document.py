@@ -9,10 +9,21 @@ from mpp.values.local_time import LocalTime
 from mpp.values.vector import Vector
 
 Value: TypeAlias = (
-    "str | int | float | bool | datetime | time | LocalDateTime | LocalTime | GeoPoint | Vector "
-    "| list[Value] | dict[str, Value] | None"
+    str
+    | int
+    | float
+    | bool
+    | datetime
+    | time
+    | LocalDateTime
+    | LocalTime
+    | GeoPoint
+    | Vector
+    | list["Value"]
+    | dict[str, "Value"]
+    | None
 )
-Document: TypeAlias = "dict[str, Value]"
+Document: TypeAlias = dict[str, Value]
 
 T_contra = TypeVar("T_contra", contravariant=True)
 R_co = TypeVar("R_co", covariant=True)

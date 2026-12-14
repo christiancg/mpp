@@ -1,0 +1,56 @@
+{
+  "area": "resources",
+  "tools": [
+    {
+      "name": "save_resource", "operation": "SAVE_RESOURCE", "title": "Save a project resource",
+      "description": "Creates or replaces a named resource that the project's scripts read through the resources module: a config (any JSON value), a secret (sealed on the server and never returned) or a service (a long-running module whose exported functions scripts call, running as this user). A secret's value given here passes through this conversation, so prefer letting the user set it with a client. Changing a resource's kind is refused; delete it first. Needs script MANAGE.",
+      "reference": "mpp://protocol/save_resource",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name", "kind"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "name": {"type": "string", "description": "3 to 64 letters, digits, _ or -"},
+          "kind": {"type": "string", "enum": ["config", "secret", "service"]},
+          "value": {"description": "A config's JSON value, or a secret's string or JSON value; optional when updating a secret"},
+          "source": {"type": "string", "description": "A service's SimpleJS module; see mpp://simplejs/project-resources"},
+          "options": {
+            "type": "object", "description": "A service's limits",
+            "properties": {
+              "idleTimeoutMs": {"type": "integer"},
+              "callTimeoutMs": {"type": "integer"},
+              "maxPendingCalls": {"type": "integer"}
+            }
+          },
+          "description": {"type": "string"},
+          "enabled": {"type": "boolean"},
+          "ifVersion": {"type": "integer", "description": "Only replace while the resource is at this version"}
+        }
+      }
+    },
+    {
+      "name": "delete_resource", "operation": "DELETE_RESOURCE", "title": "Delete a project resource",
+      "description": "Deletes a resource; deleting a service stops its instances. Needs script MANAGE.",
+      "reference": "mpp://protocol/delete_resource",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "name"],
+        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+      }
+    },
+    {
+      "name": "list_resources", "operation": "LIST_RESOURCES", "title": "List project resources",
+      "description": "Lists a project's resources, with configs' values and services' sources when includeValues is true (that needs script MANAGE). A secret is listed with hasValue, never its value. A service shows its instance on the node that answered. Needs READ on the project.",
+      "reference": "mpp://protocol/list_resources",
+      "annotations": {"readOnlyHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "names": {"type": "array", "items": {"type": "string"}, "description": "Only these resources"},
+          "includeValues": {"type": "boolean"}
+        }
+      }
+    }
+  ]
+}

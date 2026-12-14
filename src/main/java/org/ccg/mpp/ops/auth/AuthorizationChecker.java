@@ -10,6 +10,7 @@ import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.ListProceduresRequest;
+import org.ccg.mpp.ops.req.ListResourcesRequest;
 import org.ccg.mpp.ops.req.ListSchedulesRequest;
 import org.ccg.mpp.ops.req.ListenRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
@@ -36,7 +37,7 @@ public final class AuthorizationChecker {
             OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE, OperationType.TEST_TRIGGER,
             OperationType.SAVE_ENTRYPOINT, OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE,
             OperationType.DELETE_MIDDLEWARE, OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT,
-            OperationType.DEBUG_ATTACH);
+            OperationType.DEBUG_ATTACH, OperationType.SAVE_RESOURCE, OperationType.DELETE_RESOURCE);
     private static final Set<OperationType> TRIGGER_OPERATIONS = Set.of(OperationType.SAVE_TRIGGER,
             OperationType.DELETE_TRIGGER, OperationType.TEST_TRIGGER);
 
@@ -115,15 +116,17 @@ public final class AuthorizationChecker {
             return AuthorizationResult.deny("action is forbidden, no permissions");
         }
 
-        if (req instanceof ListProceduresRequest listRequest && listRequest.isIncludeSource()
-                && !user.canManageScripts(projectName)) {
-            return AuthorizationResult.deny("procedure source requires script MANAGE",
-                    ErrorCode.SOURCE_REQUIRES_MANAGE);
-        }
-
-        if (req instanceof ListSchedulesRequest listRequest && listRequest.isIncludeArgs()
-                && !user.canManageScripts(projectName)) {
-            return AuthorizationResult.deny("schedule args require script MANAGE", ErrorCode.SOURCE_REQUIRES_MANAGE);
+        final var hiddenDetail = switch (req) {
+            case ListProceduresRequest listRequest when listRequest.isIncludeSource() ->
+                "procedure source requires script MANAGE";
+            case ListSchedulesRequest listRequest when listRequest.isIncludeArgs() ->
+                "schedule args require script MANAGE";
+            case ListResourcesRequest listRequest when listRequest.isIncludeValues() ->
+                "resource values require script MANAGE";
+            default -> null;
+        };
+        if (hiddenDetail != null && !user.canManageScripts(projectName)) {
+            return AuthorizationResult.deny(hiddenDetail, ErrorCode.SOURCE_REQUIRES_MANAGE);
         }
 
         final java.util.List<org.ccg.mpp.ops.req.agg.BaseAggregationStep> stepsToCheck;
@@ -246,8 +249,8 @@ public final class AuthorizationChecker {
     private static PermissionLevel getRequiredPermissionLevel(OperationType type) {
         return switch (type) {
             case FIND_BY_ID, AGGREGATE, LIST_COLLECTIONS, GET_SCHEMA, LISTEN, LIST_PROCEDURES, LIST_TRIGGERS,
-                    LIST_SCHEDULES, LIST_ENTRYPOINTS, LIST_MIDDLEWARES, LIST_STATIC_MOUNTS, START_SNAPSHOT,
-                    READ_SNAPSHOT, RELEASE_SNAPSHOT, READ_FILE, STAT_FILE, LIST_FILES ->
+                    LIST_SCHEDULES, LIST_ENTRYPOINTS, LIST_MIDDLEWARES, LIST_STATIC_MOUNTS, LIST_RESOURCES,
+                    START_SNAPSHOT, READ_SNAPSHOT, RELEASE_SNAPSHOT, READ_FILE, STAT_FILE, LIST_FILES ->
                 PermissionLevel.READ;
             default -> PermissionLevel.READ_WRITE;
         };

@@ -8,8 +8,8 @@ from typing import Any
 import pytest
 
 from mpp import ListenEndedError, ListenUpdate, MppError
-from mpp._internal.handler_adapter import async_callbacks, threaded_callbacks
-from mpp._internal.portal import Portal, SyncRuntime
+from mpp.internal.handler_adapter import async_callbacks, threaded_callbacks
+from mpp.internal.portal import Portal, SyncRuntime
 
 
 def test_run_returns_values_and_raises_errors() -> None:
@@ -112,10 +112,12 @@ async def test_async_callbacks_await_coroutines_and_call_plain_functions() -> No
     seen: list[str] = []
 
     class Handler:
-        async def on_update(self, update: ListenUpdate[Any]) -> None:
+        @staticmethod
+        async def on_update(update: ListenUpdate[Any]) -> None:
             seen.append(update.listen_id)
 
-        def on_ended(self, reason: ListenEndedError) -> None:
+        @staticmethod
+        def on_ended(reason: ListenEndedError) -> None:
             seen.append(str(reason))
 
     callbacks = async_callbacks(Handler())

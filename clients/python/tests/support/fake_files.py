@@ -3,7 +3,7 @@ from __future__ import annotations
 import base64
 from collections.abc import Callable
 
-from mpp._internal.values_codec import JsonObject
+from mpp.internal.values_codec import JsonObject
 from tests.support.recording_channel import error, ok
 
 Hook = Callable[[JsonObject], "JsonObject | None"]
@@ -101,7 +101,8 @@ class FakeFiles:
         version = self.put(target, self.files.pop(source))
         return ok(request, path=target, version=version, moved=1)
 
-    def _listed(self, request: JsonObject, name: str) -> bool:
+    @staticmethod
+    def _listed(request: JsonObject, name: str) -> bool:
         prefix = str(request.get("path") or "/").rstrip("/") + "/"
         if not name.startswith(prefix) or name <= str(request.get("after") or ""):
             return False

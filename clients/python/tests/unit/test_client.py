@@ -7,6 +7,7 @@ import pytest
 
 from mpp import (
     AsyncMppClient,
+    AsyncTransaction,
     ClientSettings,
     ConnectionLostError,
     Credentials,
@@ -15,15 +16,15 @@ from mpp import (
     UnknownOutcomeError,
     field,
 )
-from mpp._internal.connection_factory import open_streams
-from mpp._internal.values_codec import JsonObject
-from tests.conftest import no_backoff
-from tests.support.fake_server import FakeServer, Session
+from mpp.internal.client_core import ClientCore
+from mpp.internal.values_codec import JsonObject
+from tests.support.clients import connect_async, open_core
+from tests.support.fake_server import FakeServer, Responder, Session
 from tests.support.recording_channel import error, ok
 from tests.support.server_process import free_port
 
 
-def transactional(commit_code: str | None = None) -> object:
+def transactional(commit_code: str | None = None) -> Responder:
     def answer(request: JsonObject, session: Session) -> None:
         kind = request.get("type")
         if kind == "START_TRANSACTION":
@@ -41,13 +42,16 @@ def transactional(commit_code: str | None = None) -> object:
 
 
 @pytest.fixture
-async def client(fake: FakeServer) -> AsyncIterator[AsyncMppClient]:
+async def core(fake: FakeServer) -> AsyncIterator[ClientCore]:
     fake.responder = transactional()
-    connected = await AsyncMppClient._connect(
-        fake.settings(credentials=Credentials("alice", "pw")), no_backoff, open_streams
-    )
-    yield connected
-    await connected.close()
+    opened = await open_core(fake.settings(credentials=Credentials("alice", "pw")))
+    yield opened
+    await opened.close()
+
+
+@pytest.fixture
+def client(core: ClientCore) -> AsyncMppClient:
+    return AsyncMppClient(core)
 
 
 async def test_connect_fails_cleanly_when_no_server_answers() -> None:
@@ -72,7 +76,7 @@ async def test_client_level_reads(client: AsyncMppClient, fake: FakeServer) -> N
 
 
 async def test_change_password_needs_credentials(fake: FakeServer) -> None:
-    async with await AsyncMppClient._connect(fake.settings(), no_backoff, open_streams) as anonymous:
+    async with await connect_async(fake.settings()) as anonymous:
         with pytest.raises(MppError, match="no credentials"):
             await anonymous.change_password("a", "b")
 
@@ -125,12 +129,12 @@ async def test_a_rollback_failure_does_not_hide_the_body_error(client: AsyncMppC
             raise RuntimeError("original")
 
 
-async def test_an_unknown_commit_outcome_discards_the_connection(client: AsyncMppClient, fake: FakeServer) -> None:
+async def test_an_unknown_commit_outcome_discards_the_connection(core: ClientCore, fake: FakeServer) -> None:
     fake.responder = transactional("500-34")
-    transaction = await client.begin_transaction()
-    pinned = transaction._lease.connection
+    state = await core.begin_transaction()
+    pinned = state.lease.connection
     with pytest.raises(UnknownOutcomeError):
-        await transaction.commit()
+        await AsyncTransaction(state).commit()
     assert not pinned.is_open
 
 
@@ -151,15 +155,16 @@ async def test_a_lost_connection_during_start_discards_it(fake: FakeServer) -> N
             session.send(ok(request))
 
     fake.responder = hang_up_on_start
-    async with await AsyncMppClient._connect(fake.settings(), no_backoff, open_streams) as client:
+    core = await open_core(fake.settings())
+    async with AsyncMppClient(core) as client:
         with pytest.raises(ConnectionLostError):
             await client.begin_transaction()
-        assert client._pool.connections_in_use == 0
+        assert core.pool.connections_in_use == 0
 
 
 async def test_closing_while_requests_run_fails_them(fake: FakeServer) -> None:
     fake.responder = lambda request, session: None
-    client = await AsyncMppClient._connect(fake.settings(shutdown_timeout=0.1), no_backoff, open_streams)
+    client = await connect_async(fake.settings(shutdown_timeout=0.1))
     pending = asyncio.create_task(client.project("shop").collection("orders").find_by_id("o-1"))
     await fake.await_request("FIND_BY_ID")
     await client.close()
