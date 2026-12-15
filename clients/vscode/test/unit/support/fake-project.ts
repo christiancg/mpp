@@ -77,6 +77,7 @@ export class FakeProject {
     readonly shared$ = new Definitions();
     readonly resources$ = new FakeResources();
     readonly schemas = new Map<string, Document>();
+    readonly indexes = new Map<string, string[]>();
     readonly documents = new Map<string, Map<string, Document>>();
     readonly files$ = new Map<string, StoredFile>();
     readonly collections = new Set<string>();
@@ -173,6 +174,21 @@ export class FakeProject {
         return this.triggers$.list();
     }
 
+    stats(): Promise<Document> {
+        this.calls.push("GET_PROJECT_STATS");
+        const collections = [...this.collections].sort().map((name) => ({
+            name,
+            indexCount: this.indexes.get(name)?.length ?? 0,
+            indexes: this.indexes.get(name) ?? [],
+        }));
+        return Promise.resolve({
+            projects: [
+                { name: "other", collections: [{ name: "orders", indexes: ["elsewhere"] }] },
+                { name: this.name, collections },
+            ],
+        });
+    }
+
     listCollections(): Promise<string[]> {
         if (this.schemasForbidden) {
             return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
@@ -199,6 +215,21 @@ export class FakeProject {
                         return [];
                     }),
                 delete: () => Promise.resolve(void this.schemas.delete(collection)),
+            }),
+            indexes: () => ({
+                create: (...fields: string[]) =>
+                    this.#write(() => {
+                        this.calls.push(`CREATE_INDEX ${collection} ${fields.join(",")}`);
+                        this.indexes.set(collection, [...(this.indexes.get(collection) ?? []), ...fields]);
+                    }),
+                drop: (field: string) =>
+                    this.#write(() => {
+                        this.calls.push(`DROP_INDEX ${collection} ${field}`);
+                        this.indexes.set(
+                            collection,
+                            (this.indexes.get(collection) ?? []).filter((indexed) => indexed !== field),
+                        );
+                    }),
             }),
             findById: (id: string) => Promise.resolve(documents.get(id)),
             insert: (document: Document) =>

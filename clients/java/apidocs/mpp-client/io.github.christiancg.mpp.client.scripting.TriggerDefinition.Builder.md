@@ -20,6 +20,12 @@ Builds a `TriggerDefinition`.
 @param allowCascade `true` lets the trigger's own writes fire triggers
 @return this builder
 
+## timeout(Duration)
+
+@param timeout how long one run of an after trigger may take, at most the server's `triggerMaxTimeoutMs`; without
+it a run gets `triggerTimeoutMs`
+@return this builder
+
 ## enabled(boolean)
 
 @param enabled `false` keeps it stored but silent

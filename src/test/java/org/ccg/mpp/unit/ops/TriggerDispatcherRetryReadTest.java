@@ -70,7 +70,7 @@ public class TriggerDispatcherRetryReadTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

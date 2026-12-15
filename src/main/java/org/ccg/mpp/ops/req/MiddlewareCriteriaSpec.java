@@ -6,6 +6,7 @@ public class MiddlewareCriteriaSpec {
     private List<String> methods;
     private String pathPrefix;
     private List<String> entrypoints;
+    private List<String> targets;
 
     public MiddlewareCriteriaSpec() {
     }
@@ -38,5 +39,13 @@ public class MiddlewareCriteriaSpec {
 
     public void setEntrypoints(List<String> entrypoints) {
         this.entrypoints = entrypoints;
+    }
+
+    public List<String> getTargets() {
+        return targets;
+    }
+
+    public void setTargets(List<String> targets) {
+        this.targets = targets;
     }
 }

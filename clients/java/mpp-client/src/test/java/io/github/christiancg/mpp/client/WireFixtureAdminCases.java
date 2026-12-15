@@ -15,6 +15,7 @@ import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
 import io.github.christiancg.mpp.client.scripting.MiddlewareDefinition;
 import io.github.christiancg.mpp.client.scripting.MiddlewareMatch;
 import io.github.christiancg.mpp.client.scripting.MiddlewarePhase;
+import io.github.christiancg.mpp.client.scripting.MiddlewareTarget;
 import io.github.christiancg.mpp.client.scripting.ProcedureDefinition;
 import io.github.christiancg.mpp.client.scripting.ScheduleDefinition;
 import io.github.christiancg.mpp.client.scripting.TriggerDefinition;
@@ -102,6 +103,9 @@ final class WireFixtureAdminCases {
                 .builder("normalize", "normalize").events(TriggerEvent.CREATED).timing(TriggerTiming.BEFORE).build()));
         cases.put("scripting.save_trigger_batch", r -> r.orders.triggers().save(TriggerDefinition
                 .builder("rollup", "rollup").events(TriggerEvent.CREATED).mode(TriggerMode.BATCH).build()));
+        cases.put("scripting.save_trigger_timeout",
+                r -> r.orders.triggers().save(TriggerDefinition.builder("notify", "sendReceipt")
+                        .events(TriggerEvent.CREATED).timeout(Duration.ofSeconds(15)).build()));
         cases.put("scripting.delete_trigger", r -> r.orders.triggers().delete("audit"));
         cases.put("scripting.list_triggers_collection", r -> r.orders.triggers().list());
         cases.put("scripting.list_triggers_project", r -> r.shop.listTriggers());
@@ -168,6 +172,13 @@ final class WireFixtureAdminCases {
                                                 MiddlewareCriteria.builder().entrypoints("listOrders").build()))
                                         .procedureName("checkToken").timeout(Duration.ofSeconds(2))
                                         .description("Bearer-token filter").enabled(true).ifVersion(2).build()));
+        cases.put("scripting.save_middleware_targets", r -> r.shop.middlewares().save(MiddlewareDefinition
+                .builder("adminOnly", MiddlewarePhase.INGRESS).order(10)
+                .match(MiddlewareMatch.of(
+                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin").build(),
+                        MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin/public")
+                                .build()))
+                .procedureName("requireSession").build()));
         cases.put("scripting.save_middleware_inline",
                 r -> r.shop.middlewares()
                         .save(MiddlewareDefinition.builder("cors", MiddlewarePhase.EGRESS)

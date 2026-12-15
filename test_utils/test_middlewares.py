@@ -1,3 +1,4 @@
+import base64
 import os
 import subprocess
 import sys
@@ -67,6 +68,21 @@ class Conn(bu.Conn):
     def find(self, collection, doc_id) -> dict:
         return self.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": collection,
                           "_id": doc_id}).get("object") or {}
+
+    def write_file(self, path, data: bytes) -> dict:
+        return self.send({"type": "WRITE_FILE", "projectName": PROJECT, "path": path,
+                          "content": base64.b64encode(data).decode()})
+
+    def save_mount(self, name, prefix, folder) -> dict:
+        return self.send({"type": "SAVE_STATIC_MOUNT", "projectName": PROJECT, "name": name, "pathPrefix": prefix,
+                          "folder": folder})
+
+    def run_row(self, run_id) -> dict:
+        def found():
+            return self.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "script_runs",
+                              "_id": run_id}).get("object") or None
+
+        return bu.wait_until(found, 20, 0.3) or {}
 
     def scan(self, collection) -> list:
         return self.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": collection,
@@ -380,6 +396,162 @@ def test_middlewares_survive_restart():
                                                     headers={"Authorization": "Bearer tok1"}).status == 200, "")
 
 
+def targeting(*targets, **criteria) -> dict:
+    match = {"targets": list(targets)}
+    match.update(criteria)
+    return match
+
+
+def test_header_arrays(conn: Conn):
+    section("Header arrays: egress adds a second cookie, reject sends an array, ingress refuses one")
+    check_status("expose a login setting one cookie", conn.expose("cookieLogin", "POST", "/cookies/login", (
+        'return {status: 200, headers: {"set-cookie": "sid=abc; HttpOnly; Path=/"}, body: {ok: true}};')), "OK")
+    check_status("an egress middleware adds a second cookie", conn.save_middleware("themeCookie", "EGRESS", IMPORTS + (
+        'next({headers: {"set-cookie": [args.response.headers["set-cookie"], "theme=dark; Path=/"]}});'),
+        match=under("/cookies")), "OK")
+    reply = request("POST", f"{BASE}/cookies/login")
+    check("egress adds a second cookie", reply.header_values.get("set-cookie") == [
+        "sid=abc; HttpOnly; Path=/", "theme=dark; Path=/"], f"got {reply.header_values}")
+    cleanup(conn, "themeCookie")
+    check_status("expose a guarded page", conn.expose("cookieGuarded", "GET", "/cookies/page", "return 1;"), "OK")
+    check_status("reject with a header array", conn.save_middleware("logout", "INGRESS", IMPORTS + (
+        'reject(401, null, {"set-cookie": ["sid=; Max-Age=0; Path=/", "theme=; Max-Age=0; Path=/"]});'),
+        match=under("/cookies/page")), "OK")
+    reply = request("GET", f"{BASE}/cookies/page")
+    check("reject with a header array sends both lines", reply.status == 401
+          and len(reply.header_values.get("set-cookie", [])) == 2, f"got {reply.status} {reply.header_values}")
+    cleanup(conn, "logout")
+    check_status("an ingress middleware tries a request header array", conn.save_middleware(
+        "ingressArray", "INGRESS", IMPORTS + 'next({headers: {"x-a": ["1", "2"]}});',
+        match=under("/cookies/page")), "OK")
+    reply = request("GET", f"{BASE}/cookies/page")
+    check("ingress header array is a 500", reply.status == 500, f"got {reply.status}")
+    row = conn.run_row(reply.json().get("runId", "")) if reply.status == 500 else {}
+    check("a failed middleware run is recorded", row.get("kind") == "MIDDLEWARE" and row.get("outcome") == "error",
+          f"got {row}")
+    cleanup(conn, "ingressArray")
+
+
+def setup_site(conn: Conn):
+    section("Setup: a static site with an admin folder")
+    for path, data in {"/public/app.js": b"console.log(1)", "/public/admin/index.html": b"<h1>admin</h1>"}.items():
+        check_status(f"write {path}", conn.write_file(path, data), "OK")
+    check_status("mount it under /site", conn.save_mount("site", "/site", "/public"), "OK")
+
+
+def test_targets_default_to_entrypoints(conn: Conn):
+    section("A middleware without targets doesn't wrap files or unrouted paths")
+    check_status("save a match-everything middleware", conn.save_middleware(
+        "teapot", "INGRESS", IMPORTS + 'reject(418, "teapot");'), "OK")
+    check("a file is still served", request("GET", f"{BASE}/site/app.js").status == 200, "")
+    check("an unknown path is still the server's 404", request("GET", f"{BASE}/nowhere").status == 404, "")
+    cleanup(conn, "teapot")
+
+
+def test_file_middleware_guards_a_folder(conn: Conn):
+    section("A FILE middleware guards a folder of static files")
+    check_status("save the guard", conn.save_middleware("adminOnly", "INGRESS", IMPORTS + (
+        'const sid = /(?:^|;\\s*)sid=([^;]+)/.exec(args.headers.cookie ?? "")?.[1];\n'
+        f'const session = sid === undefined ? null : db.findById(db.name, "{SESSIONS}", sid);\n'
+        'if (session === null) { reject(401, {error: "login"}); } else { next(); }'),
+        match=targeting("FILE", pathPrefix="/site/admin")), "OK")
+    check("without a session the folder is 401", request("GET", f"{BASE}/site/admin/index.html").status == 401, "")
+    reply = request("GET", f"{BASE}/site/admin/index.html", headers={"Cookie": "sid=tok1"})
+    check("with one it is served", reply.status == 200 and reply.body == b"<h1>admin</h1>",
+          f"got {reply.status} {reply.body!r}")
+    check("a percent-encoded name can't step around it",
+          request("GET", f"{BASE}/site/%61dmin/index.html").status == 401, "")
+    check("files outside the folder are untouched", request("GET", f"{BASE}/site/app.js").status == 200, "")
+    cleanup(conn, "adminOnly")
+
+
+def test_cors_preflight_on_every_route(conn: Conn):
+    section("One ingress middleware answers CORS preflights on routes without an OPTIONS entrypoint")
+    check_status("expose two routes", conn.expose("corsOrder", "GET", "/cors/orders/{id}", "return {id: 1};"), "OK")
+    check_status("and another", conn.expose("corsItem", "PUT", "/cors/items/{id}", "return {ok: true};"), "OK")
+    check_status("save the preflight middleware", conn.save_middleware("corsPreflight", "INGRESS", IMPORTS + (
+        'reject(204, null, {"access-control-allow-origin": "*", "access-control-allow-methods": "GET, PUT",'
+        ' "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400"});'),
+        order=-100, match=targeting("ENTRYPOINT", "UNROUTED", methods=["OPTIONS"])), "OK")
+    check_status("save the response headers middleware", conn.save_middleware("corsHeaders", "EGRESS", IMPORTS + (
+        'next({headers: {"access-control-allow-origin": "*"}});'), match=targeting("ENTRYPOINT", "UNROUTED")), "OK")
+    preflight_headers = {"Origin": "https://app.example.com", "Access-Control-Request-Method": "PUT"}
+    for path in ("/cors/orders/o1", "/cors/items/i1"):
+        reply = request("OPTIONS", f"{BASE}{path}", headers=preflight_headers)
+        check(f"the preflight to {path} is answered", reply.status == 204
+              and reply.headers.get("access-control-allow-origin") == "*"
+              and reply.headers.get("access-control-allow-methods") == "GET, PUT", f"got {reply.status} {reply.headers}")
+    reply = request("PUT", f"{BASE}/cors/items/i1", body={"a": 1}, headers={"Origin": "https://app.example.com"})
+    check("a real call carries the CORS header", reply.status == 200
+          and reply.headers.get("access-control-allow-origin") == "*", f"got {reply.status} {reply.headers}")
+    cleanup(conn, "corsPreflight", "corsHeaders")
+
+
+def test_custom_not_found_page(conn: Conn):
+    section("An egress UNROUTED middleware replaces the body of an unknown path's 404")
+    check_status("save the page", conn.save_middleware("notFoundPage", "EGRESS", IMPORTS + (
+        'next({body: "<h1>Not found</h1>", headers: {"content-type": "text/html"}});'),
+        match=targeting("UNROUTED", methods=["GET"])), "OK")
+    reply = request("GET", f"{BASE}/nowhere/at/all")
+    check("it is still 404", reply.status == 404, f"got {reply.status}")
+    check("with the custom page", reply.text() == "<h1>Not found</h1>"
+          and reply.headers.get("content-type") == "text/html", f"got {reply.headers} {reply.body!r}")
+    check("a route answers as before", request("GET", f"{BASE}/cors/orders/o1").status == 200, "")
+    cleanup(conn, "notFoundPage")
+
+
+def test_access_log_sees_files(conn: Conn):
+    section("An egress middleware with every target logs files and unrouted paths too")
+    check_status("save the access log", conn.save_middleware("everyRequest", "EGRESS", IMPORTS + (
+        f'db.save(db.name, "{ACCESS_LOG}", {{_id: "every-" + args.target.kind, path: args.path,'
+        ' name: args.target.name, entrypoint: args.entrypoint, status: args.response.status});\nnext();'),
+        match=targeting("ENTRYPOINT", "FILE", "UNROUTED")), "OK")
+    request("GET", f"{BASE}/site/app.js")
+    request("GET", f"{BASE}/nowhere")
+    request("GET", f"{BASE}/cors/orders/o1")
+    file_row = conn.find(ACCESS_LOG, "every-FILE")
+    check("the file request is logged", file_row.get("path") == "/site/app.js" and file_row.get("name") == "site"
+          and file_row.get("entrypoint") is None and file_row.get("status") == 200, f"got {file_row}")
+    unrouted = conn.find(ACCESS_LOG, "every-UNROUTED")
+    check("the unrouted request is logged", unrouted.get("status") == 404 and unrouted.get("name") is None,
+          f"got {unrouted}")
+    entrypoint = conn.find(ACCESS_LOG, "every-ENTRYPOINT")
+    check("the entrypoint request is logged", entrypoint.get("name") == "corsOrder"
+          and entrypoint.get("entrypoint") == "corsOrder", f"got {entrypoint}")
+    cleanup(conn, "everyRequest")
+
+
+def test_failing_file_middleware(conn: Conn):
+    section("A failing FILE middleware is a 500 with its run in history")
+    check_status("save a failing guard", conn.save_middleware("brokenGuard", "INGRESS", IMPORTS + (
+        "throw new Error('guard secret');"), match=targeting("FILE")), "OK")
+    reply = request("GET", f"{BASE}/site/app.js")
+    check("the file answers 500", reply.status == 500 and "guard secret" not in reply.text(),
+          f"got {reply.status} {reply.body!r}")
+    row = conn.run_row(reply.json().get("runId", "")) if reply.status == 500 else {}
+    check("its run is recorded", row.get("kind") == "MIDDLEWARE" and "guard secret" in (row.get("errorMessage") or ""),
+          f"got {row}")
+    cleanup(conn, "brokenGuard")
+
+
+def test_targets_validation(conn: Conn):
+    section("targets validation")
+    check_code("an unknown target is 400-49", conn.save_middleware(
+        "badTarget", "INGRESS", IMPORTS + "next();", match=targeting("FILES")), "ERROR", "400-49")
+    check_code("an empty targets is 400-49", conn.save_middleware(
+        "badTarget", "INGRESS", IMPORTS + "next();", match={"targets": []}), "ERROR", "400-49")
+    check_code("entrypoint names with FILE is 400-49", conn.save_middleware(
+        "badTarget", "INGRESS", IMPORTS + "next();", match=targeting("FILE", entrypoints=["corsOrder"])),
+        "ERROR", "400-49")
+    check_status("an exclude rule with only targets is fine", conn.save_middleware(
+        "goodTarget", "INGRESS", IMPORTS + "next();",
+        match=targeting("FILE", "UNROUTED", exclude=[{"targets": ["FILE"]}])), "OK")
+    listed = conn.middleware("goodTarget").get("match", {})
+    check("LIST_MIDDLEWARES echoes the targets", listed.get("targets") == ["FILE", "UNROUTED"]
+          and listed.get("exclude") == [{"targets": ["FILE"]}], f"got {listed}")
+    cleanup(conn, "goodTarget")
+
+
 def test_history_rows_when_kind_enabled(conn: Conn):
     section("Middleware runs are recorded when MIDDLEWARE is a history kind")
     request("GET", f"{BASE}/auth/me", headers={"Authorization": "Bearer tok1"})
@@ -461,6 +633,15 @@ def main():
             test_user_disabled_is_skipped_revoked_fails_closed(conn)
             test_inline_procedure_and_delete_guard(conn)
             test_auth_of_the_operations(conn)
+            test_header_arrays(conn)
+            setup_site(conn)
+            test_targets_default_to_entrypoints(conn)
+            test_file_middleware_guards_a_folder(conn)
+            test_cors_preflight_on_every_route(conn)
+            test_custom_not_found_page(conn)
+            test_access_log_sees_files(conn)
+            test_failing_file_middleware(conn)
+            test_targets_validation(conn)
 
         proc = restart(proc, work_dir, log_path, scriptRunHistoryKinds="ENTRYPOINT,MIDDLEWARE")
         test_middlewares_survive_restart()

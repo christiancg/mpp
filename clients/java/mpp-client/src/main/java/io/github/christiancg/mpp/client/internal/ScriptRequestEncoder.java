@@ -82,6 +82,7 @@ public final class ScriptRequestEncoder {
         trigger.timing().ifPresent(timing -> request.put("timing", timing.wireName()));
         trigger.mode().ifPresent(mode -> request.put("mode", mode.wireName()));
         trigger.allowCascade().ifPresent(cascade -> request.put("allowCascade", cascade));
+        trigger.timeout().ifPresent(timeout -> request.put(TIMEOUT, timeout.toMillis()));
         trigger.enabled().ifPresent(enabled -> request.put(ENABLED, enabled));
         trigger.ifVersion().ifPresent(version -> request.put(IF_VERSION, version));
         return request;
@@ -274,6 +275,10 @@ public final class ScriptRequestEncoder {
         if (!criteria.entrypoints().isEmpty()) {
             final var entrypoints = node.putArray("entrypoints");
             criteria.entrypoints().forEach(entrypoints::add);
+        }
+        if (!criteria.targets().isEmpty()) {
+            final var targets = node.putArray("targets");
+            criteria.targets().forEach(target -> targets.add(target.name()));
         }
         return node;
     }

@@ -47,6 +47,7 @@ function middlewareRule(rule: MiddlewareRule): JsonObject {
         ...optional("methods", rule.methods === undefined ? undefined : [...rule.methods]),
         ...optional("pathPrefix", rule.pathPrefix),
         ...optional("entrypoints", rule.entrypoints === undefined ? undefined : [...rule.entrypoints]),
+        ...optional("targets", rule.targets === undefined ? undefined : [...rule.targets]),
     };
 }
 
@@ -124,6 +125,7 @@ export class ScriptRequestEncoder {
             ...optional("timing", trigger.timing),
             ...optional("mode", trigger.mode),
             ...optional("allowCascade", trigger.allowCascade),
+            ...optional("timeoutMs", trigger.timeoutMs),
             ...optional("enabled", trigger.enabled),
             ...optional("ifVersion", trigger.ifVersion),
         };

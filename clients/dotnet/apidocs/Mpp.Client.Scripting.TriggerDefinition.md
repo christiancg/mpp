@@ -32,5 +32,8 @@ The trigger's name.
 ## ProcedureName
 The procedure the trigger runs.
 
+## Timeout
+How long one run of an after trigger may take, at most the server's `triggerMaxTimeoutMs`; null leaves it to `triggerTimeoutMs`. A before trigger takes none.
+
 ## Timing
 Whether the trigger runs before or after the write; null leaves it to the server's default.

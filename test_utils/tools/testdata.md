@@ -3147,8 +3147,8 @@ Triggers
 A trigger runs a stored procedure after a committed write. It fires asynchronously, so it cannot
 reject or modify the write — use a collection schema for that — and it runs with the authority of
 whoever installed it (`definer`), not the writer's. Installing, deleting or testing one needs admin,
-ownership, or `MANAGE` together with `READ_WRITE` on the collection. Set `triggersEnabled=true` in
-`mpp.cfg` for triggers to actually fire; the DDL below works either way.
+ownership, or `MANAGE` together with `READ_WRITE` on the collection. Triggers fire by default; set
+`triggersEnabled=false` in `mpp.cfg` to stop them (and before hooks). The DDL below works either way.
 
 The procedure a trigger will call — its `args` carry the event, the document and who wrote it
 
@@ -3188,6 +3188,32 @@ Batch mode — one run for a whole `BULK_SAVE`, with `documents` instead of `id`
 
 ```json
 {"type": "BULK_SAVE", "projectName": "test", "collectionName": "joinMe", "objects": [{"joinField": 1}, {"joinField": 2}]}
+```
+
+A trigger with its own run timeout — 15 s instead of `triggerTimeoutMs` (5 s), for a procedure that calls out. It is
+capped by `triggerMaxTimeoutMs` (300000), and `LIST_TRIGGERS` shows it
+
+```json
+{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "slowAudit", "events": ["CREATED"], "procedureName": "auditWrite", "timeoutMs": 15000}
+```
+
+A negative `timeoutMs`, one above `triggerMaxTimeoutMs`, or any `timeoutMs` on a before trigger (it runs within
+`beforeHookTimeoutMs`) → `400-14`
+
+```json
+{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "negativeTimeout", "events": ["CREATED"], "procedureName": "auditWrite", "timeoutMs": -1}
+```
+
+```json
+{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "hugeTimeout", "events": ["CREATED"], "procedureName": "auditWrite", "timeoutMs": 300001}
+```
+
+```json
+{"type": "SAVE_TRIGGER", "status": "ERROR", "message": "The trigger definition is not valid: timeoutMs must not exceed triggerMaxTimeoutMs (300000 ms)", "errorCode": "400-14"}
+```
+
+```json
+{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "timedBefore", "events": ["CREATED"], "procedureName": "auditWrite", "timing": "before", "timeoutMs": 1000}
 ```
 
 A **before** trigger runs synchronously, before the write, and may veto it or replace the document
@@ -3542,6 +3568,14 @@ entrypoint write then fails (`500-38`). A result with an integer `status` is an 
 {"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "createPing", "method": "POST", "path": "/pings", "procedure": {"name": "createPing", "script": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, 'heartbeat', args.body);\nreturn {status: 201, headers: {location: '/test/pings/' + saved._id}, body: saved};"}}
 ```
 
+A header value may be a non-empty array, sent as one line per value: `POST http://localhost:8990/test/login` answers
+two `set-cookie` lines. An empty array, or any header the server can't send, answers `500` with a `runId` whose
+`script_runs` row has `errorName` `InvalidEnvelope`
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "login", "method": "POST", "path": "/login", "procedure": {"name": "login", "script": "return {status: 200, headers: {'set-cookie': ['sid=abc; HttpOnly; Path=/', 'theme=dark; Path=/']}, body: {ok: true}};"}}
+```
+
 A literal beats a parameter at the first segment where two routes differ, so `GET /test/beats/latest` runs this one
 and never `getBeat`
 
@@ -3633,10 +3667,16 @@ Delete — idempotent, and the procedure stays
 {"type": "DELETE_ENTRYPOINT", "projectName": "test", "name": "createPing"}
 ```
 
+```json
+{"type": "DELETE_ENTRYPOINT", "projectName": "test", "name": "login"}
+```
+
 HTTP middlewares
 
-A middleware wraps the project's entrypoints with a procedure of its own: `INGRESS` runs before the entrypoint's
-procedure, `EGRESS` after it, each by ascending `order`. It decides by calling `next(...)` or `reject(...)` from the
+A middleware wraps the project's requests with a procedure of its own: `INGRESS` runs before the request's target,
+`EGRESS` after it, each by ascending `order`. The target is an entrypoint's procedure, a static file or the server's
+`404`/`405`, and `match.targets` (`ENTRYPOINT`, `FILE`, `UNROUTED`) picks which; without it a middleware wraps
+entrypoints only. It decides by calling `next(...)` or `reject(...)` from the
 `middleware` module. These use the `beat` procedure and the `getBeat` entrypoint above, so save `getBeat` again first.
 
 An auth filter on `/beats` that leaves `latestBeat` public: `GET http://localhost:8990/test/beats/x` without
@@ -3664,14 +3704,56 @@ An egress middleware that adds a CORS header to every response, the 401 above in
 {"type": "LIST_MIDDLEWARES", "status": "OK", "message": "Ok", "middlewares": [{"name": "beatAuth", "phase": "INGRESS", "order": 10, "match": {"pathPrefix": "/beats", "exclude": [{"entrypoints": ["latestBeat"]}]}, "procedureName": "beatAuth", "timeoutMs": 0, "enabled": true, "definer": "admin", "version": 1, "createdAt": 1763700000000, "updatedAt": 1763700000000, "updatedBy": "admin"}, {"name": "cors", "phase": "EGRESS", "order": 0, "procedureName": "cors", "timeoutMs": 0, "enabled": true, "definer": "admin", "version": 1, "createdAt": 1763700000000, "updatedAt": 1763700000000, "updatedBy": "admin"}]}
 ```
 
-A bad phase, method, `pathPrefix`, entrypoint name or `timeoutMs`, or an empty `exclude` rule → `400-49`
+An egress middleware that adds a second cookie: a header value may be a non-empty array, sent as one line per value
+(`curl -i` shows two `set-cookie` lines)
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "theme", "phase": "EGRESS", "match": {"pathPrefix": "/beats"}, "procedure": {"name": "theme", "script": "import { next } from \"middleware\";\nnext({headers: {'set-cookie': ['theme=dark; Path=/', 'lang=en; Path=/']}});"}}
+```
+
+A CORS preflight answered for every route, with no `OPTIONS` entrypoint: `OPTIONS http://localhost:8990/test/beats/x`
+answers 204 with the CORS headers
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "preflight", "phase": "INGRESS", "order": -100, "match": {"methods": ["OPTIONS"], "targets": ["ENTRYPOINT", "UNROUTED"]}, "procedure": {"name": "preflight", "script": "import { reject } from \"middleware\";\nreject(204, null, {'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400'});"}}
+```
+
+A guard on a folder of static files (with the `site` mount of the next section, `GET /test/admin/...` answers 401) and a
+custom not-found page for unknown paths
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "adminOnly", "phase": "INGRESS", "match": {"targets": ["FILE"], "pathPrefix": "/admin"}, "procedure": {"name": "adminOnly", "script": "import { reject } from \"middleware\";\nreject(401, {error: 'login first'});"}}
+```
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "notFound", "phase": "EGRESS", "match": {"targets": ["UNROUTED"], "methods": ["GET"]}, "procedure": {"name": "notFound", "script": "import { next } from \"middleware\";\nnext({body: '<h1>Not found</h1>', headers: {'content-type': 'text/html'}});"}}
+```
+
+A bad phase, method, `pathPrefix`, entrypoint name, target or `timeoutMs`, an empty `targets`, entrypoint names with a
+`FILE` or `UNROUTED` target, or an empty `exclude` rule → `400-49`
 
 ```json
 {"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "badRule", "phase": "INGRESS", "procedureName": "beat", "match": {"exclude": [{}]}}
 ```
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "status": "ERROR", "message": "The middleware definition is not valid: match.exclude[0] needs at least one of 'methods', 'pathPrefix' and 'entrypoints'", "errorCode": "400-49"}
+{"type": "SAVE_MIDDLEWARE", "status": "ERROR", "message": "The middleware definition is not valid: match.exclude[0] needs at least one of 'methods', 'pathPrefix', 'entrypoints' and 'targets'", "errorCode": "400-49"}
+```
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "badTarget", "phase": "INGRESS", "procedureName": "beat", "match": {"targets": ["FILES"]}}
+```
+
+```json
+{"type": "SAVE_MIDDLEWARE", "status": "ERROR", "message": "The middleware definition is not valid: match.targets holds 'FILES'; a target is one of ENTRYPOINT, FILE, UNROUTED", "errorCode": "400-49"}
+```
+
+```json
+{"type": "SAVE_MIDDLEWARE", "projectName": "test", "name": "badTarget", "phase": "INGRESS", "procedureName": "beat", "match": {"targets": ["FILE"], "entrypoints": ["getBeat"]}}
+```
+
+```json
+{"type": "SAVE_MIDDLEWARE", "status": "ERROR", "message": "The middleware definition is not valid: match.entrypoints selects entrypoints only; remove FILE and UNROUTED from match.targets or drop the names", "errorCode": "400-49"}
 ```
 
 A project holding `maxMiddlewaresPerProject` middlewares (64 by default) refuses a new one → `400-50`. To try it by hand,
@@ -3692,7 +3774,10 @@ Deleting a procedure a middleware still uses is refused → `400-49`
 ```
 
 A middleware that calls neither `next` nor `reject`, one whose procedure is missing, or one disabled because its definer
-lost script `RUN` makes every entrypoint it wraps answer `500` (it fails closed). `500-40` and `500-41` are a save or
+lost script `RUN` makes every request it wraps answer `500` (it fails closed); a project whose middlewares can't be read
+answers `500` for its static files too. A failed middleware or entrypoint run, and an entrypoint reply the server can't
+send (`errorName` `InvalidEnvelope`), is recorded in `script_runs` under the `runId` the `500` carries, since
+`scriptRunHistoryFailureKinds` defaults to `ENTRYPOINT,MIDDLEWARE`. `500-40` and `500-41` are a save or
 delete that failed on disk, like `500-38` and `500-39` for entrypoints.
 
 Delete — idempotent, and the procedure stays
@@ -3707,6 +3792,22 @@ Delete — idempotent, and the procedure stays
 
 ```json
 {"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "cors"}
+```
+
+```json
+{"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "theme"}
+```
+
+```json
+{"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "preflight"}
+```
+
+```json
+{"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "adminOnly"}
+```
+
+```json
+{"type": "DELETE_MIDDLEWARE", "projectName": "test", "name": "notFound"}
 ```
 
 Project files

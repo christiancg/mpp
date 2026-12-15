@@ -105,6 +105,16 @@ public class TriggerOperationHelperBeforeTimingTest {
     }
 
     @Test
+    public void test_before_trigger_with_timeout_is_400_14() throws Exception {
+        final var request = before();
+        request.setTimeoutMs(1000);
+        final var response = TriggerOperationHelper.executeSave(request, ACTOR);
+        assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
+        assertTrue(response.getMessage().contains("beforeHookTimeoutMs"), response.getMessage());
+        assertTrue(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).isEmpty());
+    }
+
+    @Test
     public void test_allows_batch_mode_on_an_after_trigger() throws Exception {
         final var request = new SaveTriggerRequest(TestGlobals.PROJECT, TestGlobals.COLL, "audit", List.of("CREATED"),
                 "recalc");

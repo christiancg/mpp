@@ -15,6 +15,7 @@ import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
 import io.github.christiancg.mpp.client.scripting.MiddlewareInfo;
 import io.github.christiancg.mpp.client.scripting.MiddlewareMatch;
+import io.github.christiancg.mpp.client.scripting.MiddlewareTarget;
 import io.github.christiancg.mpp.client.scripting.ProcedureInfo;
 import io.github.christiancg.mpp.client.scripting.ScheduleInfo;
 import io.github.christiancg.mpp.client.scripting.TriggerInfo;
@@ -42,8 +43,8 @@ public final class Descriptors {
     public static TriggerInfo trigger(Document row) {
         return new TriggerInfo(text(row, NAME), row.getString("collectionName"), strings(row, "events"),
                 text(row, "procedureName"), row.getString("timing").orElse("after"),
-                row.getString("mode").orElse("document"), flag(row, "enabled", true), whole(row, "version"),
-                row.getString("definer"), row);
+                row.getString("mode").orElse("document"), whole(row, "timeoutMs"), flag(row, "enabled", true),
+                whole(row, "version"), row.getString("definer"), row);
     }
 
     public static ScheduleInfo schedule(Document row) {
@@ -127,11 +128,15 @@ public final class Descriptors {
 
     private static MiddlewareCriteria criteria(Document criteria) {
         return new MiddlewareCriteria(knownMethods(strings(criteria, "methods")), criteria.getString("pathPrefix"),
-                strings(criteria, "entrypoints"));
+                strings(criteria, "entrypoints"), knownTargets(strings(criteria, "targets")));
     }
 
     private static List<EntrypointMethod> knownMethods(List<String> names) {
         return Arrays.stream(EntrypointMethod.values()).filter(method -> names.contains(method.name())).toList();
+    }
+
+    private static List<MiddlewareTarget> knownTargets(List<String> names) {
+        return Arrays.stream(MiddlewareTarget.values()).filter(target -> names.contains(target.name())).toList();
     }
 
     private static ServiceOptions serviceOptions(Document options) {

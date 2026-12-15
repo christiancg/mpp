@@ -11,6 +11,7 @@ from base_utils import Conn, check, check_status, section
 
 PROJECT = "client_push"
 PLAIN_PROJECT = "client_push_plain"
+INDEXES_PROJECT = "client_push_indexes"
 PUSHER = "client_pusher"
 PUSHER_PASSWORD = "client_pusher_pass1"
 CLIENT_TIMEOUT_S = 300
@@ -174,6 +175,29 @@ def _push_without_shared(cwd: str, port: int):
         shutil.rmtree(mirror, ignore_errors=True)
 
 
+def _push_trigger_timeout(cwd: str, port: int):
+    section("--push of a trigger with timeoutMs")
+    mirror = tempfile.mkdtemp(prefix="mpp-push-timeout-")
+    try:
+        _write(mirror, {"procedures/notify.js": "return null;\n",
+                        "collections/receipts/triggers/notify.json": json.dumps(
+                            {"procedureName": "notify", "events": ["CREATED"], "timeoutMs": 15000})})
+        pushed = _run(cwd, port, "--push", mirror, "--project", PLAIN_PROJECT)
+        check("--push of a trigger with timeoutMs exits 0", pushed.returncode == 0, pushed.stderr.decode())
+        with Conn.authenticated(port=port) as conn:
+            listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PLAIN_PROJECT, "collectionName": "receipts"})
+            timeouts = {entry.get("name"): entry.get("timeoutMs") for entry in listed.get("triggers") or []}
+            check("the trigger keeps its timeoutMs", timeouts == {"notify": 15000}, json.dumps(listed)[:300])
+        _write(mirror, {"collections/receipts/triggers/notify.json": json.dumps(
+            {"procedureName": "notify", "events": ["CREATED"], "timeoutMs": 86_400_000})})
+        refused = _run(cwd, port, "--push", mirror, "--project", PLAIN_PROJECT)
+        check("a timeoutMs above triggerMaxTimeoutMs stops the push with 400-14", refused.returncode == 1
+              and "push stopped at collections/receipts/triggers/notify.json: 400-14" in refused.stderr.decode(),
+              refused.stderr.decode())
+    finally:
+        shutil.rmtree(mirror, ignore_errors=True)
+
+
 def _push_refusals(cwd: str, port: int):
     section("--push refusals name the file")
     mirror = tempfile.mkdtemp(prefix="mpp-push-bad-")
@@ -203,8 +227,50 @@ def _push_refusals(cwd: str, port: int):
         shutil.rmtree(mirror, ignore_errors=True)
 
 
+def _indexes_of(conn: Conn, project: str, collection: str) -> set:
+    stats = conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}
+    for listed in stats.get("projects") or []:
+        if listed.get("name") == project:
+            for coll in listed.get("collections") or []:
+                if coll.get("name") == collection:
+                    return set(coll.get("indexes") or [])
+    return set()
+
+
+def _push_indexes(cwd: str, port: int):
+    section("--push creates the indexes in indexes.json and never drops one")
+    mirror = tempfile.mkdtemp(prefix="mpp-push-indexes-")
+    indexes = "collections/orders/indexes.json"
+    try:
+        _write(mirror, {indexes: json.dumps(["status", "customerId", "status"]),
+                        "collections/orders/schema.json": json.dumps({"type": "object"})})
+        pushed = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
+        check("--push of a mirror with indexes.json exits 0", pushed.returncode == 0
+              and f"pushed {indexes}" in pushed.stderr.decode(), pushed.stderr.decode())
+        with Conn.authenticated(port=port) as conn:
+            created = _indexes_of(conn, INDEXES_PROJECT, "orders")
+            check("--push creates the indexes in indexes.json", created == {"customerId", "status"}, str(created))
+            _write(mirror, {indexes: json.dumps(["status"])})
+            again = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
+            kept = _indexes_of(conn, INDEXES_PROJECT, "orders")
+            check("--push with a field removed keeps the index", again.returncode == 0
+                  and kept == {"customerId", "status"}, f"{kept} {again.stderr.decode()}")
+            _write(mirror, {indexes: json.dumps({"fields": ["total"]}), "procedures/marker.js": "return 1;\n"})
+            refused = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
+            check("--push refuses a non-array indexes.json before sending anything", refused.returncode == 1
+                  and f"nothing was pushed: {indexes}: must be a JSON array of field names" in refused.stderr.decode(),
+                  refused.stderr.decode())
+            procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": INDEXES_PROJECT})
+            check("and the procedure next to it was not saved", "marker" not in _names(procedures, "procedures"),
+                  json.dumps(procedures)[:300])
+    finally:
+        shutil.rmtree(mirror, ignore_errors=True)
+
+
 def test_push(cwd: str, port: int, mirror: str):
+    _push_indexes(cwd, port)
     _push_fixture(cwd, port, mirror)
+    _push_trigger_timeout(cwd, port)
     _push_without_shared(cwd, port)
     _push_refusals(cwd, port)
 

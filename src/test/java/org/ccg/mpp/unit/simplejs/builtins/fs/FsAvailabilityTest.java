@@ -67,7 +67,7 @@ public class FsAvailabilityTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         FsTestSupport.tearDownServer();
     }
 

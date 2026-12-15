@@ -5,9 +5,13 @@ import ssl
 
 
 class Reply:
-    def __init__(self, status: int, headers: dict, body: bytes):
+    def __init__(self, status: int, headers, body: bytes):
+        pairs = list(headers.items()) if isinstance(headers, dict) else list(headers)
         self.status = status
-        self.headers = {key.lower(): value for key, value in headers.items()}
+        self.headers = {key.lower(): value for key, value in pairs}
+        self.header_values = {}
+        for key, value in pairs:
+            self.header_values.setdefault(key.lower(), []).append(value)
         self.body = body
 
     def json(self):
@@ -66,6 +70,6 @@ class HttpTarget:
                 all_headers.setdefault("Content-Type", "application/json")
             connection.request(method, path, body=payload, headers=all_headers)
             response = connection.getresponse()
-            return Reply(response.status, dict(response.getheaders()), response.read())
+            return Reply(response.status, response.getheaders(), response.read())
         finally:
             connection.close()

@@ -49,7 +49,7 @@ describe("seeing a pushed change over HTTP", () => {
         expect((await mirror.push()).outcomes[0]).toMatchObject({ kind: "pushed" });
         const after = await send({ baseUrl, method: "GET", path });
         expect(JSON.parse(body(after))).toEqual({ hello: "ana", edited: true });
-        expect(after.headers["content-type"]).toContain("json");
+        expect(after.headers["content-type"]?.[0]).toContain("json");
     });
 
     test("a pushed file is served by a pushed mount", async () => {

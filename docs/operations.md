@@ -340,6 +340,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `scriptRunHistoryEnabled` | `true` | Record finished runs in each project's `script_runs` collection, best effort |
 | `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_HOOK` (failures only) can be added |
+| `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error or a dead letter) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
 | `scriptRunHistoryIncludeLogs` | `false` | Keep the run's console output on its row |
 | `scriptRunHistoryMaxErrorChars` | `2000` | Characters of an error message kept |
 | `scriptRunHistoryMaxQueued` | `10000` | Rows waiting to be written. More are dropped and counted |
@@ -351,13 +352,14 @@ What scripts can do is in [simplejs.md](simplejs.md).
 
 | Key | Default | What it does |
 |---|---|---|
-| `triggersEnabled` | `false` | Fire triggers on committed writes |
+| `triggersEnabled` | `true` | Fire after triggers on committed writes and run before triggers on writes |
 | `triggerThreads` | `2` | Trigger workers |
 | `triggerQueueSize` | `10000` | Trigger runs queued. When full the oldest is dropped and counted |
 | `triggerQueueMaxBytes` | `64Mb` | The same queue, in bytes |
 | `triggerMaxPerCollection` | `50` | Triggers per collection, then `400-32` |
 | `triggerMaxDepth` | `3` | How deep a chain of trigger-fired writes may go |
-| `triggerTimeoutMs` | `1000` | Time per trigger run |
+| `triggerTimeoutMs` | `5000` | Time per trigger run, unless the trigger sets its own `timeoutMs` |
+| `triggerMaxTimeoutMs` | `300000` | Largest `timeoutMs` a trigger may ask for, then `400-14`. It also caps saved triggers at run time |
 | `triggerRunLogEnabled` | `true` | Record a run before it starts, so a crash doesn't lose it. The record stays on the node |
 | `triggerRunRetentionMs` | `86400000` | How long an orphaned pending run is kept (1 day) |
 | `triggerMaxAttempts` | `3` | Attempts before a failing run is [dead-lettered](#dead-lettered-trigger-runs) |
@@ -605,7 +607,7 @@ Beyond that:
 
 - Give each application its own user with the narrowest grant that works ([permission model](protocol.md#permission-model)),
   not the admin.
-- Leave `triggersEnabled` off unless you use triggers, and turn `scriptsEnabled` off if nobody runs scripts.
+- Turn `triggersEnabled` off if nobody uses triggers or before hooks, and `scriptsEnabled` off if nobody runs scripts.
 - Every [HTTP entrypoint](protocol.md#http-entrypoints) is public, and its procedure runs with its definer's
   permissions. Anyone who can reach `httpPort` can do through it whatever the procedure does with those grants. Save
   entrypoints as a user that holds only the grants they need, never as an admin or an owner, check what they accept

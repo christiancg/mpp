@@ -23,6 +23,9 @@ export type EntrypointMethod = (typeof EntrypointMethod)[keyof typeof Entrypoint
 export const MiddlewarePhase = { INGRESS: "INGRESS", EGRESS: "EGRESS" } as const;
 export type MiddlewarePhase = (typeof MiddlewarePhase)[keyof typeof MiddlewarePhase];
 
+export const MiddlewareTarget = { ENTRYPOINT: "ENTRYPOINT", FILE: "FILE", UNROUTED: "UNROUTED" } as const;
+export type MiddlewareTarget = (typeof MiddlewareTarget)[keyof typeof MiddlewareTarget];
+
 export interface ProcedureDefinition {
     readonly name: string;
     readonly script: string;
@@ -38,6 +41,7 @@ export interface TriggerDefinition {
     readonly timing?: TriggerTiming;
     readonly mode?: TriggerMode;
     readonly allowCascade?: boolean;
+    readonly timeoutMs?: number;
     readonly enabled?: boolean;
     readonly ifVersion?: number;
 }
@@ -70,6 +74,7 @@ export interface MiddlewareRule {
     readonly methods?: readonly EntrypointMethod[];
     readonly pathPrefix?: string;
     readonly entrypoints?: readonly string[];
+    readonly targets?: readonly MiddlewareTarget[];
 }
 
 export interface MiddlewareMatch extends MiddlewareRule {
@@ -105,6 +110,7 @@ export interface TriggerInfo {
     readonly procedureName: string;
     readonly timing: string;
     readonly mode: string;
+    readonly timeoutMs: number;
     readonly enabled: boolean;
     readonly version: number;
     readonly definer: string | undefined;

@@ -40,6 +40,7 @@ ROLLUP_SOURCE = "import args from 'args'; return args.limit;"
 
 
 COLD_RUNNER_HOOK_TIMEOUT_MS = 5000
+NOTIFY_TIMEOUT_MS = 15000
 
 
 def write_config(work_dir: str, port: int, **extra):
@@ -79,7 +80,7 @@ def snapshot(port: int, skip_documents=()) -> dict:
                    for coll in project.get("collections", [])}
         for project in projects:
             listed = conn.send({"type": "LIST_COLLECTIONS", "projectName": project}).get("collections") or []
-            collections = sorted(str(name) for name in listed)
+            collections: list[str] = sorted(str(name) for name in listed)
             entry: dict[str, Any] = {"collections": collections, "documents": {}, "schemas": {}, "indexes": {}}
             for coll in collections:
                 if (project, coll) not in skip_documents and coll != "script_runs":
@@ -92,7 +93,8 @@ def snapshot(port: int, skip_documents=()) -> dict:
                                          for p in procedures.get("procedures") or [])
             triggers = conn.send({"type": "LIST_TRIGGERS", "projectName": project}).get("triggers") or []
             entry["triggers"] = sorted(json.dumps({key: t.get(key) for key in (
-                "collectionName", "name", "events", "procedureName", "mode", "timing", "allowCascade", "enabled")},
+                "collectionName", "name", "events", "procedureName", "mode", "timing", "allowCascade", "timeoutMs",
+                "enabled")},
                 sort_keys=True) for t in triggers if t.get("collectionName") != "script_runs")
             schedules = conn.send({"type": "LIST_SCHEDULES", "projectName": project, "includeArgs": True})
             entry["schedules"] = sorted(json.dumps({key: s.get(key) for key in (
@@ -162,9 +164,9 @@ def seed_source():
         check_status("schema on orders", c.send({"type": "SAVE_SCHEMA", "projectName": SHOP,
                                                  "collectionName": ORDERS,
                                                  "schema": {"type": "object", "required": ["qty"]}}), "OK")
-        check_status("install the after trigger", c.send({
+        check_status("install the after trigger, with its own run timeout", c.send({
             "type": "SAVE_TRIGGER", "projectName": SHOP, "collectionName": ORDERS, "name": "notify",
-            "events": ["CREATED"], "procedureName": "notifier"}), "OK")
+            "events": ["CREATED"], "procedureName": "notifier", "timeoutMs": NOTIFY_TIMEOUT_MS}), "OK")
         check_status("install a schedule with args", c.send({
             "type": "SAVE_SCHEDULE", "projectName": SHOP, "name": "nightly", "procedureName": "rollup",
             "cron": "0 3 * * *", "args": {"limit": 7}}), "OK")
@@ -305,6 +307,9 @@ def test_restore_one_collection_into_a_live_server(cwd: str):
     check("its triggers and the procedures they need, imports included",
           sorted(r["name"] for r in requests if r["type"] == "SAVE_PROCEDURE") == ["lib", "normalizer", "notifier"]
           and sorted(r["name"] for r in requests if r["type"] == "SAVE_TRIGGER") == ["normalize", "notify"])
+    check("the after trigger keeps its timeoutMs in the dump",
+          [r.get("timeoutMs") for r in requests if r["type"] == "SAVE_TRIGGER" and r["name"] == "notify"]
+          == [NOTIFY_TIMEOUT_MS], str([r for r in requests if r["type"] == "SAVE_TRIGGER"]))
     check("no other collection and no schedule",
           {r.get("collectionName") for r in requests if "collectionName" in r} == {ORDERS}
           and "SAVE_SCHEDULE" not in types)

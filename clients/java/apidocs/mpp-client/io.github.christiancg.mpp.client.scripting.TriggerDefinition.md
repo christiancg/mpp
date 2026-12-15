@@ -30,6 +30,10 @@ A trigger to save: a procedure run after (or before) writes to a collection.
 
 @return whether its own writes fire triggers
 
+## timeout()
+
+@return how long one run of an after trigger may take
+
 ## enabled()
 
 @return whether it is enabled

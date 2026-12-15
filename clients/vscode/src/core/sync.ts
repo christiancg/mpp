@@ -2,6 +2,7 @@ import { ConflictError, MppError } from "mpp-client";
 import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { CodecError, textOf } from "./codecs.js";
 import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
+import { syncedHash } from "./indexes.js";
 import { companionOf, ItemKind, itemOf, pathOf, type MirrorItem } from "./layout.js";
 import { localPaths, readLocal, readLocalIfPresent, removeLocal, scanLocal, writeLocal } from "./local.js";
 import { statusesOf, type Entry, type PullPlan, type PushPlan } from "./plans.js";
@@ -188,14 +189,22 @@ async function writeOne(
     gateway: ProjectGateway,
     entry: Entry,
     base: BaseEntry | undefined,
+    dropIndexes = false,
 ): Promise<PushOutcome> {
     try {
         const content = await readLocal(root, entry.path);
         const companion = companionOf(entry.item);
         const companionContent =
             companion === undefined ? undefined : await readLocalIfPresent(root, pathOf(companion));
-        const version = await gateway.write(entry.item, content, base, entry.remote?.info, companionContent);
-        session.set(entry.path, { version, hash: sha256(content) });
+        const version = await gateway.write(
+            entry.item,
+            content,
+            base,
+            entry.remote?.info,
+            companionContent,
+            dropIndexes,
+        );
+        session.set(entry.path, { version, hash: syncedHash(entry.item, content, version) });
         if (companion !== undefined && companionContent !== undefined && entry.remote === undefined) {
             await trackCompanion(session, gateway, companion, companionContent);
         }
@@ -245,7 +254,14 @@ export async function push(
             outcomes.push(
                 written !== undefined && written.hash === entry.localHash
                     ? { path: entry.path, kind: "pushed", version: written.version }
-                    : await writeOne(root, session, gateway, entry, written ?? entry.base),
+                    : await writeOne(
+                          root,
+                          session,
+                          gateway,
+                          entry,
+                          written ?? entry.base,
+                          plan.indexDrops.some((drop) => drop.path === entry.path),
+                      ),
             );
         }
         const deleteOrder = procedureOrder(await procedureSources(root, plan.deletes, false));

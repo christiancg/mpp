@@ -133,6 +133,8 @@ internal static class WireFixtureAdminCases
             new TriggerDefinition("normalize", "normalize", [TriggerEvent.Created]) { Timing = TriggerTiming.Before });
         cases["scripting.save_trigger_batch"] = r => r.Orders.Triggers().SaveAsync(
             new TriggerDefinition("rollup", "rollup", [TriggerEvent.Created]) { Mode = TriggerMode.Batch });
+        cases["scripting.save_trigger_timeout"] = r => r.Orders.Triggers().SaveAsync(
+            new TriggerDefinition("notify", "sendReceipt", [TriggerEvent.Created]) { Timeout = TimeSpan.FromSeconds(15) });
         cases["scripting.delete_trigger"] = r => r.Orders.Triggers().DeleteAsync("audit");
         cases["scripting.list_triggers_collection"] = r => r.Orders.Triggers().ListAsync();
         cases["scripting.list_triggers_project"] = r => r.Shop.ListTriggersAsync();
@@ -194,6 +196,18 @@ internal static class WireFixtureAdminCases
                 Description = "Bearer-token filter",
                 Enabled = true,
                 IfVersion = 2,
+            });
+        cases["scripting.save_middleware_targets"] = r => r.Shop.Middlewares().SaveAsync(
+            new MiddlewareDefinition("adminOnly", MiddlewarePhase.Ingress)
+            {
+                Order = 10,
+                Match = new MiddlewareMatch
+                {
+                    Targets = [MiddlewareTarget.File],
+                    PathPrefix = "/admin",
+                    Exclude = [new MiddlewareCriteria { Targets = [MiddlewareTarget.File], PathPrefix = "/admin/public" }],
+                },
+                ProcedureName = "requireSession",
             });
         cases["scripting.save_middleware_inline"] = r => r.Shop.Middlewares().SaveAsync(
             new MiddlewareDefinition("cors", MiddlewarePhase.Egress)

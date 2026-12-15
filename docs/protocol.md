@@ -1361,7 +1361,7 @@ and nothing more for it.
 Runs a stored procedure around writes to a collection: after they commit (the default) or before, where it can refuse
 or rewrite the document. Needs admin, ownership, or `MANAGE` together with `READ_WRITE` on the collection (through its
 own collection grant if it has one, otherwise the project grant), and the same goes for `DELETE_TRIGGER` and
-`TEST_TRIGGER`. Triggers only fire when the server runs with `triggersEnabled=true`, but they can be managed either way.
+`TEST_TRIGGER`. Triggers fire unless the server runs with `triggersEnabled=false`, and they can be managed either way.
 
 ```json
 {
@@ -1374,6 +1374,7 @@ own collection grant if it has one, otherwise the project grant), and the same g
   "timing": "after",
   "mode": "document",
   "allowCascade": false,
+  "timeoutMs": 15000,
   "enabled": true,
   "ifVersion": 1
 }
@@ -1393,6 +1394,10 @@ own collection grant if it has one, otherwise the project grant), and the same g
 - `allowCascade` defaults to `false`, so writes made by a trigger fire nothing. With it on, a chain stops at
   `triggerMaxDepth`.
 - A write inside a transaction fires when the transaction commits, so a rolled-back write fires nothing.
+- `timeoutMs` is how long one run of an after trigger may take. Missing or `0`, the run gets `triggerTimeoutMs`. It
+  can't be negative or above `triggerMaxTimeoutMs`, and a lowered `triggerMaxTimeoutMs` caps it at run time. A run that
+  writes holds the collection's write lock until it commits, so call out (a `fetch`) before writing, not after.
+  `LIST_TRIGGERS` shows it when it was set.
 - The procedure gets `{event, project, collection, id, document, trigger, actingUser, definer, firedAt, depth}` as its
   `args`. In `batch` mode `documents` replaces `id` and `document`. `firedAt` stays the same on every retry.
 - A failed run is retried with a growing backoff up to `triggerMaxAttempts`, then kept as a dead run for
@@ -1403,7 +1408,8 @@ own collection grant if it has one, otherwise the project grant), and the same g
   [`CALL_PROCEDURE`](#call_procedure).
 
 Errors: `403-1` not allowed, `403-5` replacing another user's trigger, `404-4` unknown collection, `404-8` unknown or
-disabled procedure, `400-14` no events, an unknown event or an unknown mode, `400-32` more than
+disabled procedure, `400-14` no events, an unknown event or an unknown mode, a negative `timeoutMs`, one above
+`triggerMaxTimeoutMs`, or a `timeoutMs` on a before trigger, `400-32` more than
 `triggerMaxPerCollection` triggers, `409-8` version conflict.
 
 #### Before triggers
@@ -1443,7 +1449,8 @@ The procedure is called once per document with `(document, context)`, where `con
 - Several before triggers on one collection run in name order, each one getting the previous one's output. The first
   refusal stops the chain.
 - The instruction budget (`beforeHookInstructionBudget`) and timeout (`beforeHookTimeoutMs`) cover the whole request,
-  so all the documents of a `BULK_SAVE` share them, and the first refusal fails the whole `BULK_SAVE`.
+  so all the documents of a `BULK_SAVE` share them, and the first refusal fails the whole `BULK_SAVE`. A
+  before trigger takes no `timeoutMs` of its own.
 - A running before trigger shows up in `LIST_SCRIPTS` and can be cancelled. It doesn't count against the script
   concurrency limits.
 - Its `console` output is dropped. Use [`TEST_TRIGGER`](#test_trigger) to see it.
@@ -1652,8 +1659,9 @@ Needs `READ` on the project. `url` is the path to request on `httpPort`. A disab
 `disabledReason`.
 
 ### `SAVE_MIDDLEWARE`
-Wraps the project's entrypoints with a stored procedure that runs before (`INGRESS`) or after (`EGRESS`) the
-entrypoint's own procedure (see [Middlewares](#middlewares)). Needs admin, ownership or `MANAGE`. Answers `403-2` when
+Wraps the project's HTTP requests with a stored procedure that runs before (`INGRESS`) or after (`EGRESS`) the
+request's target: an entrypoint's procedure, a static file or the server's `404`/`405` (see
+[Middlewares](#middlewares)). Needs admin, ownership or `MANAGE`. Answers `403-2` when
 the server runs with `scriptsEnabled=false`. Saving an existing name replaces it and raises its `version`.
 
 ```json
@@ -1681,13 +1689,19 @@ the server runs with `scriptsEnabled=false`. Saving an existing name replaces it
 - `phase` is `INGRESS` or `EGRESS`, upper case exactly. Any other value, `ingress` included, is refused with `400-49`.
 - `order` is an integer, `0` when missing. Within a phase, middlewares run by ascending `order`, and ties run in name
   order.
-- `match` chooses the entrypoints the middleware wraps, by `methods`, `pathPrefix` and `entrypoints` (names). Every
-  criterion given must hold, and a missing or empty `match` wraps every entrypoint of the project, including the ones
-  saved later. `pathPrefix` holds literal segments only and covers whole segments: `/orders` covers `/orders` and
+- `match` chooses the requests the middleware wraps, by `targets`, `methods`, `pathPrefix` and `entrypoints` (names).
+  Every criterion given must hold, and a missing or empty `match` wraps every entrypoint of the project, including the
+  ones saved later. `pathPrefix` holds literal segments only and covers whole segments: `/orders` covers `/orders` and
   `/orders/{id}` but not `/orders-archive` or `/{tenant}/orders`. Names in `entrypoints` don't need to exist yet.
-- `match.exclude` is a list of at most 16 rules with the same three criteria. An entrypoint the middleware would wrap is
-  left out when any rule holds for it, and within a rule every criterion given must hold. A rule with no criterion is
-  refused, because it would hold for every entrypoint.
+- `targets` lists the kinds of request the middleware wraps: `ENTRYPOINT`, `FILE` (a static mount's answer) and
+  `UNROUTED` (the server's `404` or `405`), upper case exactly. In `match` a missing `targets` means `["ENTRYPOINT"]`, so
+  a middleware saved without it never runs a script for a static file. For a file or an unrouted path, `methods` tests
+  the request's method (a `HEAD` is tested as `GET`) and `pathPrefix` tests the request's path inside the project,
+  segment by segment after percent-decoding, as the mount resolves it. `entrypoints` names hold only for an entrypoint,
+  so naming entrypoints in a `match` whose `targets` lists `FILE` or `UNROUTED` is refused with `400-49`.
+- `match.exclude` is a list of at most 16 rules with the same four criteria. A request the middleware would wrap is
+  left out when any rule holds for it, and within a rule every criterion given must hold; a rule without `targets`
+  holds for every kind. A rule with no criterion is refused, because it would hold for every request.
 - Give exactly one of `procedureName` and `procedure`, as in [`SAVE_ENTRYPOINT`](#save_entrypoint).
 - It runs with its definer's permissions. Saving one always makes you its definer, and only the definer, an owner or an
   admin can replace or delete it (`403-5`). If the definer is deleted or loses script `RUN`, the middleware is disabled
@@ -1700,7 +1714,8 @@ the server runs with `scriptsEnabled=false`. Saving an existing name replaces it
 Errors: `403-2` scripting disabled, `403-1` not allowed, `403-4` an inline procedure bound by another user, `403-5`
 replacing another user's middleware, `404-4` unknown project, `404-8` unknown procedure, `400-1` an invalid name,
 `400-10`, `400-13`, `400-18` and `400-34` for an inline procedure as in `SAVE_PROCEDURE`, `400-49` a bad phase, method,
-`pathPrefix`, entrypoint name or `timeoutMs`, an empty `exclude` rule or more than 16 of them, or neither or both of
+`pathPrefix`, entrypoint name, target or `timeoutMs`, an empty `targets`, entrypoint names with `FILE` or `UNROUTED`
+targets, an empty `exclude` rule or more than 16 of them, or neither or both of
 `procedureName` and `procedure`, `400-50` more than `maxMiddlewaresPerProject`, `409-8` version conflict, `409-11` a
 name that differs only by case.
 
@@ -2059,13 +2074,17 @@ return {status: 201, headers: {location: `/shop/orders/${saved._id}`}, body: sav
   a `Buffer` or `Uint8Array` as its raw bytes with `Content-Type: application/octet-stream`, and anything else as JSON
   with `Content-Type: application/json`, unless the envelope sets its own `Content-Type`. Other typed arrays
   (`Float32Array`...) are sent as JSON arrays of numbers.
-- Envelope `headers` is an object whose values are strings, numbers or booleans. A name must be an HTTP token and a
-  value must not hold control characters, or the reply is `500`. `Content-Length`, `Transfer-Encoding`, `Connection`
-  and `Keep-Alive` belong to the server and are dropped.
+- Envelope `headers` is an object whose values are strings, numbers or booleans, or a non-empty array of them for a
+  header sent several times: `{"set-cookie": ["sid=abc; HttpOnly; Path=/", "theme=dark; Path=/"]}` writes one
+  `set-cookie` line per value, in order. A name must be an HTTP token and a value must not hold control characters, and
+  an empty array is refused, or the reply is `500`. `Content-Length`, `Transfer-Encoding`, `Connection` and
+  `Keep-Alive` belong to the server and are dropped.
 - A `1xx`, `204` or `304` status is sent without a body.
 - A script that fails in any way (throws, times out, runs out of a budget, returns too much) answers `500` with
-  `{"error":"Internal Server Error","runId":"..."}`. The error message never reaches the caller: it goes to the server
-  log line and, when the `ENTRYPOINT` kind is recorded, to the run history under that `runId`.
+  `{"error":"Internal Server Error","runId":"..."}`, and so does an envelope the server can't send. The error message
+  never reaches the caller: it goes to the server log line and to the run history under that `runId`, since failed
+  `ENTRYPOINT` runs are recorded by default (`scriptRunHistoryFailureKinds`); an unsendable envelope is recorded with
+  `errorName` `InvalidEnvelope`.
 
 ### Replies from the server
 
@@ -2074,8 +2093,8 @@ The replies the server writes itself have a JSON body, `{"error":"<reason>"}`:
 | Code | When |
 |---|---|
 | `400` | A malformed request head, path or query, or a body that isn't valid JSON or UTF-8 |
-| `404` | Unknown project, no route and no file, a disabled entrypoint or mount, or a definer who lost their rights |
-| `405` | The path matches only other methods. `Allow` lists them |
+| `404` | Unknown project, no route and no file, a disabled entrypoint or mount, or a definer who lost their rights. Middlewares selecting `UNROUTED` see the no-route `404` |
+| `405` | The path matches only other methods. `Allow` lists them. Middlewares selecting `UNROUTED` see it |
 | `408` | The head or the body took longer than `httpReadTimeoutMs` |
 | `411` | The request has a `Transfer-Encoding`. Chunked bodies aren't supported, send a `Content-Length` |
 | `413` | `Content-Length` is over `httpMaxRequestBytes` |
@@ -2086,14 +2105,17 @@ The replies the server writes itself have a JSON body, `{"error":"<reason>"}`:
 Runs share the script limits of [`RUN_SCRIPT`](#run_script): `maxConcurrentScriptsPerUser`, counted against the
 definer, `maxConcurrentScriptsPerProject` and `maxConcurrentScripts`. Past them the request answers `503` with
 `Retry-After: 1` and nothing ran. The body is read only once the run has a script slot. A request refused before that
-(`404`, `405`, `413`, `503`) is answered without reading its body, and when it has one the connection is closed.
+(`404`, `405`, `413`, `503`) is answered without reading its body, and when it has one the connection is closed. A `404`
+or `405` for a path no entrypoint or mount serves reaches the middlewares that select `UNROUTED` (see
+[Middlewares](#middlewares)), and only then does it take a slot and read the body.
 
 ### Static mounts
 
 A static mount serves a folder of the project's [file tree](#project-files) over HTTP, on the same listener as the
 entrypoints. Mounts are managed with [`SAVE_STATIC_MOUNT`](#save_static_mount),
 [`DELETE_STATIC_MOUNT`](#delete_static_mount) and [`LIST_STATIC_MOUNTS`](#list_static_mounts). Like entrypoints they
-are public. The files and their caching are described in [files.md](files.md#static-sites).
+are public unless a middleware guards them: one whose `match.targets` lists `FILE` wraps the files it selects (see
+[Middlewares](#middlewares)). The files and their caching are described in [files.md](files.md#static-sites).
 
 ```
 GET /shop/app.js HTTP/1.1
@@ -2144,11 +2166,10 @@ X-Content-Type-Options: nosniff
 
 ### Middlewares
 
-A middleware wraps entrypoints with a stored procedure of its own. `INGRESS` middlewares run before the entrypoint's
-procedure (the *target*) and `EGRESS` ones run after it, each phase in its own order. They are managed with
+A middleware wraps the requests its `match` selects with a stored procedure of its own. `INGRESS` middlewares run
+before the request's *target* and `EGRESS` ones run after it, each phase in its own order. They are managed with
 [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware) and
-[`LIST_MIDDLEWARES`](#list_middlewares), and they apply to every entrypoint of the project their `match` selects. The
-script side (the `middleware` module and what each run receives) is in
+[`LIST_MIDDLEWARES`](#list_middlewares). The script side (the `middleware` module and what each run receives) is in
 [simplejs.md](simplejs.md#http-middlewares).
 
 ```
@@ -2157,23 +2178,47 @@ request → INGRESS (order asc) → target → EGRESS (order asc) → response
               └──────────────────────┘
 ```
 
+The target is what answers the request when no ingress middleware rejects it, and `match.targets` picks the kinds a
+middleware wraps. Without `targets` a middleware wraps entrypoints only.
+
+| Target | When | What it answers |
+|---|---|---|
+| `ENTRYPOINT` | An enabled entrypoint matches the method and path | The procedure's reply |
+| `FILE` | No entrypoint matched, and a [static mount](#static-mounts) covers a `GET` or `HEAD` | The file, its index or fallback, a `304`, `206` or `308`, or the mount's `404` |
+| `UNROUTED` | Neither | The server's `404`, or `405` with `Allow` |
+
+So CORS preflights to any route (`methods: ["OPTIONS"]` with `ENTRYPOINT` and `UNROUTED`), a guard on a folder of
+static files (`FILE` with a `pathPrefix`), a custom not-found page (`UNROUTED`, egress) and an access log of every
+request are all ordinary middlewares.
+
 - **Deciding.** A middleware calls `next(changes)` to continue or `reject(status, body, headers)` to answer right away.
   An ingress `reject` skips the remaining ingress middlewares and the target. `reject` isn't only for errors: a cache
   hit answers `reject(200, cached)`.
-- **Egress runs on every response a script produced**: the target's reply, an ingress `reject`, and the `500` of a
+- **Egress runs on every response the chain produced**: the target's reply, an ingress `reject`, and the `500` of a
   failed ingress run or target. An egress `reject` replaces the response and skips the remaining egress middlewares.
-  Replies the server writes itself (`400`, `404`, `405`, `408`, `503` and the rest of the table above) never reach a
-  middleware.
+- **Static files.** A file is streamed, so an egress middleware sees `response.body` as `null` and the bytes never
+  reach the script. Changing `status` or `headers` keeps the file. Replacing the body (`next({body})` or `reject`)
+  drops it, and with it the file's `Content-Type`, `Content-Range`, `Content-Encoding`, `ETag`, `Last-Modified` and
+  `Accept-Ranges`, which would describe a body no longer sent.
+- **Ingress on a file or an unrouted path.** `next` changes to `headers`, `query` or `body` reach the later
+  middlewares, but the server's own answer still reads the original request: the file lookup, `Range`,
+  `If-None-Match` and `Accept-Encoding` aren't rewritten. Such a request has no `pathParams`.
+- **What never reaches a middleware.** An unknown project's `404`, the framing errors (`400`, `408`, `411`, `413`,
+  `431`), the `503` refusals of the connection and script limits, and an entrypoint whose definer lost their rights
+  (its `404`). A file or unrouted request that no middleware selects is served as if there were none: no script slot,
+  no body read.
 - **Failing closed.** These answer `500` and run nothing further, egress included: a middleware that ends without
   calling `next` or `reject`, a wrapping middleware whose procedure is missing or disabled, one disabled because its
-  definer lost its rights, and a project whose middleware definitions can't be read. A failed egress run answers its
-  own `500`. A middleware saved with `enabled: false` is skipped instead.
+  definer lost its rights, and a project whose middleware definitions can't be read. That last one covers every target
+  kind, static files included, since the unreadable middleware may be the one guarding them. A failed egress run
+  answers its own `500`. A middleware saved with `enabled: false` is skipped instead.
 - **Excluding.** An entrypoint excluded by name stays excluded under that name, so a different entrypoint saved later
   with the same name is excluded too. A `pathPrefix` exclusion also covers routes saved under it later. Prefer
   excluding by name: it's the narrowest rule.
 - **Identity and budgets.** Each middleware runs as its own definer. The chain takes one script slot, counted against
-  the entrypoint's definer, and the entrypoint's timeout is a deadline for the whole chain: no run starts after it,
-  and a chain that reaches it answers `500`.
+  the entrypoint's definer, the mount's definer for a file, or the first wrapping middleware's definer for an unrouted
+  path. The entrypoint's timeout (`entrypointTimeoutMs` for a file or an unrouted path) is a deadline for the whole
+  chain: no run starts after it, and a chain that reaches it answers `500`.
 
 ### Connections
 

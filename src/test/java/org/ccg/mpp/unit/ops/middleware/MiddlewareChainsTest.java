@@ -2,6 +2,7 @@ package org.ccg.mpp.unit.ops.middleware;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Files;
@@ -14,6 +15,8 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.MiddlewareTarget;
+import org.ccg.mpp.data.RequestTarget;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -21,9 +24,11 @@ import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.MiddlewareOperationHelper;
 import org.ccg.mpp.ops.ProcedureOperationHelper;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.req.ListMiddlewaresRequest;
 import org.ccg.mpp.ops.req.MiddlewareMatchSpec;
 import org.ccg.mpp.ops.req.SaveMiddlewareRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
+import org.ccg.mpp.ops.resp.ListMiddlewaresResponse;
 import org.ccg.mpp.test.MiddlewareSpecs;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -190,5 +195,60 @@ public class MiddlewareChainsTest {
         chains.reload("noSuchProject");
         chains.loadAll();
         assertEquals(List.of("auth"), names(chains.chainFor(TestGlobals.PROJECT, GET_ORDER).ingress()));
+    }
+
+    private static MiddlewareMatchSpec targeting(String pathPrefix, String... targets) {
+        final var match = MiddlewareSpecs.match(null, pathPrefix, null, null);
+        match.setTargets(List.of(targets));
+        return match;
+    }
+
+    @Test
+    public void test_chain_for_file_target_takes_only_middlewares_selecting_file() {
+        save("everything", MiddlewarePhase.INGRESS, 0, true, null);
+        save("admin", MiddlewarePhase.INGRESS, 1, true, targeting("/admin", "FILE"));
+        save("notFound", MiddlewarePhase.EGRESS, 0, true, targeting(null, "UNROUTED"));
+        save("log", MiddlewarePhase.EGRESS, 1, true, targeting(null, "ENTRYPOINT", "FILE", "UNROUTED"));
+        final var file = new RequestTarget(MiddlewareTarget.FILE, "site", "GET", List.of("admin", "index.html"));
+        final var unrouted = new RequestTarget(MiddlewareTarget.UNROUTED, null, "GET", List.of("missing"));
+
+        assertEquals(List.of("admin"), names(chains.chainFor(TestGlobals.PROJECT, file).ingress()));
+        assertEquals(List.of("log"), names(chains.chainFor(TestGlobals.PROJECT, file).egress()));
+        assertTrue(chains.chainFor(TestGlobals.PROJECT, unrouted).ingress().isEmpty());
+        assertEquals(List.of("notFound", "log"), names(chains.chainFor(TestGlobals.PROJECT, unrouted).egress()));
+        assertEquals(List.of("everything"), names(chains.chainFor(TestGlobals.PROJECT, GET_ORDER).ingress()));
+    }
+
+    @Test
+    public void test_unreadable_project_is_unreadable_for_every_kind() throws Exception {
+        fs.metadataFiles().writeMiddleware(TestGlobals.PROJECT, "broken", "{not json");
+        cache.removeMiddleware(TestGlobals.PROJECT, "broken");
+        chains.forgetProject(TestGlobals.PROJECT);
+        chains.reload(TestGlobals.PROJECT);
+
+        for (final var kind : MiddlewareTarget.values()) {
+            assertTrue(chains.chainFor(TestGlobals.PROJECT, new RequestTarget(kind, null, "GET", List.of()))
+                    .isUnreadable(), kind.name());
+        }
+    }
+
+    @Test
+    public void test_an_unknown_target_makes_the_project_unreadable_but_still_lists() throws Exception {
+        fs.metadataFiles().writeMiddleware(TestGlobals.PROJECT, "odd",
+                "{\"name\":\"odd\",\"phase\":\"INGRESS\"," + "\"order\":0,\"procedureName\":\"" + PROCEDURE
+                        + "\",\"enabled\":true,\"version\":1," + "\"match\":{\"targets\":[\"FILES\"]}}");
+        cache.removeMiddleware(TestGlobals.PROJECT, "odd");
+        chains.forgetProject(TestGlobals.PROJECT);
+        chains.reload(TestGlobals.PROJECT);
+
+        for (final var kind : MiddlewareTarget.values()) {
+            final var chain = chains.chainFor(TestGlobals.PROJECT, new RequestTarget(kind, null, "GET", List.of()));
+            assertTrue(chain.isUnreadable(), kind.name());
+            assertTrue(chain.unreadableReason().contains("FILES"), chain.unreadableReason());
+        }
+        final var listed = assertInstanceOf(ListMiddlewaresResponse.class,
+                MiddlewareOperationHelper.executeList(new ListMiddlewaresRequest(TestGlobals.PROJECT)));
+        assertEquals(List.of("odd"),
+                listed.getMiddlewares().stream().map(json -> json.get("name").asJsonString().getValue()).toList());
     }
 }

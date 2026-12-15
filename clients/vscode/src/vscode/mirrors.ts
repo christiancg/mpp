@@ -3,6 +3,7 @@ import { join, relative, sep } from "node:path";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import type { ProjectGateway } from "../core/gateway.js";
+import { withIndexDrops } from "../core/indexes.js";
 import { prepareJsProject } from "../core/js-project.js";
 import { normalizePath } from "../core/layout.js";
 import { hasLocalChanges, pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
@@ -142,7 +143,10 @@ export class Mirrors implements vscode.Disposable {
     planPush(mirror: Mirror, only?: ReadonlySet<string>): Promise<PushPlan> {
         return this.#run(mirror, async (gateway) => {
             const entries = await inspect(mirror.root, mirror.state, gateway);
-            return pushPlan(entries, { allowDeletes: true, ...(only === undefined ? {} : { only }) });
+            return withIndexDrops(
+                mirror.root,
+                pushPlan(entries, { allowDeletes: true, ...(only === undefined ? {} : { only }) }),
+            );
         });
     }
 

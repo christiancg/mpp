@@ -100,6 +100,7 @@ public class MirrorLayoutTest {
         write("resources/pgPool.js", "export async function query() {}");
         write("resources/pgPool.ts", "");
         write("collections/orders/schema.json", "{}");
+        write("collections/orders/indexes.json", "[]");
         write("collections/orders/triggers/audit.json", "{}");
         write("data/orders/o-1.json", "{}");
         write("files/site/index.html", "<h1>");
@@ -109,9 +110,11 @@ public class MirrorLayoutTest {
 
         final var paths = MirrorLayout.scan(mirror).stream().map(MirrorItem::relativePath).toList();
 
-        assertEquals(List.of("collections/orders/schema.json", "collections/orders/triggers/audit.json",
-                "data/orders/o-1.json", "files/site/index.html", "procedures/pricing.js", "resources/pgPool.js",
-                "resources/pgPool.json", "shared/pg.js"), paths);
+        assertEquals(
+                List.of("collections/orders/indexes.json", "collections/orders/schema.json",
+                        "collections/orders/triggers/audit.json", "data/orders/o-1.json", "files/site/index.html",
+                        "procedures/pricing.js", "resources/pgPool.js", "resources/pgPool.json", "shared/pg.js"),
+                paths);
     }
 
     @Test

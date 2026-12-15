@@ -15,6 +15,7 @@ public final class MirrorLayout {
     public static final String COLLECTIONS_FOLDER = "collections";
     public static final String DATA_FOLDER = "data";
     public static final String SCHEMA_NAME = "schema";
+    public static final String INDEXES_NAME = "indexes";
     public static final String RESOURCES_FOLDER = "resources";
     private static final String SEPARATOR = "/";
     private static final String JSON = ".json";
@@ -105,6 +106,9 @@ public final class MirrorLayout {
         final var collection = segments.getFirst();
         if (segments.size() == 2 && (SCHEMA_NAME + JSON).equals(segments.get(1))) {
             return new MirrorItem(MirrorItem.Kind.SCHEMA, SCHEMA_NAME, collection, path);
+        }
+        if (segments.size() == 2 && (INDEXES_NAME + JSON).equals(segments.get(1))) {
+            return new MirrorItem(MirrorItem.Kind.INDEXES, INDEXES_NAME, collection, path);
         }
         if (segments.size() == 3 && "triggers".equals(segments.get(1))) {
             final var name = withExtension(segments.get(2), JSON);

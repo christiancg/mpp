@@ -171,8 +171,11 @@ certificate, only for the dev self-signed one).
 - `--push` deploys a folder laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
   `collections/`, `files/`, `data/` and the rest) into `--project`, creating the project and its collections when
   missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A procedure keeps its
-  stored description and `enabled`. Definitions are checked (a `name` or `_id` that disagrees with the file name, an
-  unknown field) before anything is sent, and the first write the server refuses stops it with the file's path.
+  stored description and `enabled`. A collection's `indexes.json` (a JSON array of field names) is sent as
+  [`CREATE_INDEX`](docs/protocol.md#create_index), after its schema and before its triggers, and a field missing from
+  the file is never dropped: `--push` never drops an index. Definitions are checked (a `name` or `_id` that disagrees
+  with the file name, an unknown field, an `indexes.json` that isn't an array of field names) before anything is sent,
+  and the first write the server refuses stops it with the file's path.
   `--with-shared` also saves `shared/*.js` as [shared modules](docs/protocol.md#shared-modules) (admin only), adding
   `--project` to each module's list.
 - `--test` runs every `*.test.js` under the given paths (default `tests`; a file is taken as is), one

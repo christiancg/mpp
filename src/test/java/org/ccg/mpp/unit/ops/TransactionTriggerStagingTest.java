@@ -66,7 +66,7 @@ public class TransactionTriggerStagingTest {
     @AfterEach
     public void tearDown() throws Exception {
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

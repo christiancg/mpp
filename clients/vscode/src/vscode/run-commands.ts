@@ -116,7 +116,7 @@ export class RunCommands {
         await this.#output.openReadOnly(
             `${target.item.name} ${result.status}`,
             Buffer.from(result.body).toString("utf8"),
-            languageOf(result.headers["content-type"]),
+            languageOf(result.headers["content-type"]?.[0]),
         );
     }
 

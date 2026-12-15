@@ -1,4 +1,4 @@
-import { prettyJson } from "./codecs.js";
+import { encodeIndexes, prettyJson } from "./codecs.js";
 import { ItemKind, type MirrorItem } from "./layout.js";
 
 const PROCEDURE_TEMPLATE = `import db from "db";
@@ -23,6 +23,8 @@ export function templateFor(item: MirrorItem, procedureName: string): string {
             return prettyJson({ name: item.name, procedureName, events: ["CREATED", "UPDATED"] });
         case ItemKind.SCHEMA:
             return prettyJson({ type: "object", properties: {} });
+        case ItemKind.INDEXES:
+            return encodeIndexes([]);
         default:
             return prettyJson({ _id: item.name });
     }

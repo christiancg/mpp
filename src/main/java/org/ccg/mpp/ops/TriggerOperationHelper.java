@@ -71,7 +71,7 @@ public final class TriggerOperationHelper {
                     ErrorCode.INVALID_TRIGGER);
         }
         final var timing = request.getTiming() == null ? TriggerDefinition.TIMING_AFTER : request.getTiming();
-        final var timingError = validateTiming(timing, mode, request.isAllowCascade());
+        final var timingError = validateTiming(timing, mode, request.isAllowCascade(), request.getTimeoutMs());
         if (timingError != null) {
             return timingError;
         }
@@ -129,27 +129,35 @@ public final class TriggerOperationHelper {
         return new SaveTriggerResponse("Trigger saved successfully", definition.getVersion(), definition.getDefiner());
     }
 
-    private static OperationResponse validateTiming(String timing, String mode, boolean allowCascade) {
+    private static OperationResponse validateTiming(String timing, String mode, boolean allowCascade, long timeoutMs) {
         if (!TriggerDefinition.TIMING_AFTER.equals(timing) && !TriggerDefinition.TIMING_BEFORE.equals(timing)) {
-            return new OperationResponse(OperationType.SAVE_TRIGGER,
-                    ErrorCode.INVALID_TRIGGER.getDefaultMessage() + ": timing must be 'before' or 'after'",
-                    ErrorCode.INVALID_TRIGGER);
+            return invalidTrigger("timing must be 'before' or 'after'");
+        }
+        if (timeoutMs < 0) {
+            return invalidTrigger("timeoutMs must not be negative");
+        }
+        final var maxTimeout = configuration.longValue(ConfigKey.TRIGGER_MAX_TIMEOUT_MS);
+        if (timeoutMs > maxTimeout) {
+            return invalidTrigger("timeoutMs must not exceed triggerMaxTimeoutMs (" + maxTimeout + " ms)");
         }
         if (!TriggerDefinition.TIMING_BEFORE.equals(timing)) {
             return null;
         }
         if (TriggerDefinition.MODE_BATCH.equals(mode)) {
-            return new OperationResponse(OperationType.SAVE_TRIGGER,
-                    ErrorCode.INVALID_TRIGGER.getDefaultMessage() + ": a before trigger does not support batch mode",
-                    ErrorCode.INVALID_TRIGGER);
+            return invalidTrigger("a before trigger does not support batch mode");
         }
         if (allowCascade) {
-            return new OperationResponse(OperationType.SAVE_TRIGGER,
-                    ErrorCode.INVALID_TRIGGER.getDefaultMessage()
-                            + ": a before trigger cannot allow cascade, because it performs no writes",
-                    ErrorCode.INVALID_TRIGGER);
+            return invalidTrigger("a before trigger cannot allow cascade, because it performs no writes");
+        }
+        if (timeoutMs > 0) {
+            return invalidTrigger("a before trigger runs within beforeHookTimeoutMs and takes no timeoutMs");
         }
         return null;
+    }
+
+    private static OperationResponse invalidTrigger(String detail) {
+        return new OperationResponse(OperationType.SAVE_TRIGGER,
+                ErrorCode.INVALID_TRIGGER.getDefaultMessage() + ": " + detail, ErrorCode.INVALID_TRIGGER);
     }
 
     private static TriggerDefinition newDefinition(SaveTriggerRequest request, TriggerDefinition existing,
@@ -158,7 +166,8 @@ public final class TriggerOperationHelper {
         final var updatedAt = System.currentTimeMillis();
         final var createdAt = existing == null ? updatedAt : existing.getCreatedAt();
         return new TriggerDefinition(request.getName(), events, request.getProcedureName(), mode, timing,
-                request.isAllowCascade(), request.isEnabled(), actingUser, version, createdAt, updatedAt, actingUser);
+                request.isAllowCascade(), request.getTimeoutMs(), request.isEnabled(), actingUser, version, createdAt,
+                updatedAt, actingUser);
     }
 
     public static OperationResponse executeTest(TestTriggerRequest request, String actingUser) {

@@ -4,6 +4,7 @@ import {
     field,
     GlobalPermission,
     MiddlewarePhase,
+    MiddlewareTarget,
     ResourceKind,
     ScriptPermission,
     TransactionDecision,
@@ -148,6 +149,14 @@ function triggersAndSchedules(cases: Map<string, FixtureCall>): void {
             .triggers()
             .save({ name: "rollup", procedureName: "rollup", events: [TriggerEvent.CREATED], mode: TriggerMode.BATCH }),
     );
+    cases.set("scripting.save_trigger_timeout", (r) =>
+        r.orders.triggers().save({
+            name: "notify",
+            procedureName: "sendReceipt",
+            events: [TriggerEvent.CREATED],
+            timeoutMs: 15000,
+        }),
+    );
     cases.set("scripting.delete_trigger", (r) => r.orders.triggers().delete("audit"));
     cases.set("scripting.list_triggers_collection", (r) => r.orders.triggers().list());
     cases.set("scripting.list_triggers_project", (r) => r.shop.listTriggers());
@@ -220,6 +229,19 @@ function middlewares(cases: Map<string, FixtureCall>): void {
             description: "Bearer-token filter",
             enabled: true,
             ifVersion: 2,
+        }),
+    );
+    cases.set("scripting.save_middleware_targets", (r) =>
+        r.shop.middlewares().save({
+            name: "adminOnly",
+            phase: MiddlewarePhase.INGRESS,
+            order: 10,
+            match: {
+                targets: [MiddlewareTarget.FILE],
+                pathPrefix: "/admin",
+                exclude: [{ targets: [MiddlewareTarget.FILE], pathPrefix: "/admin/public" }],
+            },
+            procedureName: "requireSession",
         }),
     );
     cases.set("scripting.save_middleware_inline", (r) =>

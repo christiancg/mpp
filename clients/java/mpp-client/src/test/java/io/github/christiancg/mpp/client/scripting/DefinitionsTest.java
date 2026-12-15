@@ -22,17 +22,19 @@ public class DefinitionsTest {
     public void test_a_trigger_needs_an_event_and_exposes_what_was_set() {
         assertThrows(IllegalArgumentException.class, () -> TriggerDefinition.builder("t", "p").build());
         final var trigger = TriggerDefinition.builder("t", "p").events(TriggerEvent.DELETED)
-                .timing(TriggerTiming.BEFORE).mode(TriggerMode.BATCH).allowCascade(true).enabled(false).ifVersion(4)
-                .build();
+                .timing(TriggerTiming.BEFORE).mode(TriggerMode.BATCH).allowCascade(true).timeout(Duration.ofSeconds(15))
+                .enabled(false).ifVersion(4).build();
         assertEquals("t", trigger.name());
         assertEquals("p", trigger.procedureName());
         assertEquals(List.of(TriggerEvent.DELETED), trigger.events());
         assertEquals(TriggerTiming.BEFORE, trigger.timing().orElseThrow());
         assertEquals(TriggerMode.BATCH, trigger.mode().orElseThrow());
         assertTrue(trigger.allowCascade().orElseThrow());
+        assertEquals(Duration.ofSeconds(15), trigger.timeout().orElseThrow());
         assertEquals(false, trigger.enabled().orElseThrow());
         assertEquals(OptionalLong.of(4), trigger.ifVersion());
         assertTrue(TriggerDefinition.builder("t", "p").events(TriggerEvent.CREATED).build().ifVersion().isEmpty());
+        assertTrue(TriggerDefinition.builder("t", "p").events(TriggerEvent.CREATED).build().timeout().isEmpty());
     }
 
     @Test
@@ -136,9 +138,12 @@ public class DefinitionsTest {
         assertTrue(empty.methods().isEmpty());
         assertTrue(empty.pathPrefix().isEmpty());
         assertTrue(empty.entrypoints().isEmpty());
-        final var criteria = MiddlewareCriteria.builder().methods(EntrypointMethod.PUT).entrypoints("a", "b").build();
+        assertTrue(empty.targets().isEmpty());
+        final var criteria = MiddlewareCriteria.builder().methods(EntrypointMethod.PUT).entrypoints("a", "b")
+                .targets(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED).build();
         assertEquals(List.of(EntrypointMethod.PUT), criteria.methods());
         assertEquals(List.of("a", "b"), criteria.entrypoints());
+        assertEquals(List.of(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED), criteria.targets());
         final var match = MiddlewareMatch.of(empty, criteria);
         assertEquals(empty, match.include());
         assertEquals(List.of(criteria), match.exclude());

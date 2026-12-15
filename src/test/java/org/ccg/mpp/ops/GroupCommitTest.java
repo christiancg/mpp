@@ -51,7 +51,7 @@ public class GroupCommitTest {
     @AfterEach
     public void tearDown() throws Exception {
         recorder.close();
-        TestUtils.setPrivateField(Configuration.getInstance(), "triggersEnabled", false);
+        TestUtils.setPrivateField(Configuration.getInstance(), "triggersEnabled", true);
         fs.metadataFiles().deleteTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         TestUtils.releaseAllLocks();

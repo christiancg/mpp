@@ -122,8 +122,34 @@ Protocol version 2, storage format version 2: both moved.
   never resent. It runs from the Docker image too (see [docs/mcp.md](docs/mcp.md)). No wire operation changed.
 - `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and whether it speaks
   `tls`, and is left out while `httpPort=0`. Anonymous callers still see only `state`.
+- A trigger takes its own `timeoutMs` (`SAVE_TRIGGER`, `LIST_TRIGGERS`, dumps, `--push`, MCP and every client),
+  capped by the new `triggerMaxTimeoutMs` (300 s). Zero uses `triggerTimeoutMs`; a negative value, one above the
+  ceiling, or any value on a before trigger is refused with `400-14`.
+- Indexes travel with a project: the VS Code mirror and the jar's `--push` carry a collection's indexed fields as
+  `collections/<collection>/indexes.json`, a sorted JSON array of field names. `--push` sends it as `CREATE_INDEX` after
+  the schema and before the triggers and never drops an index; the extension pulls it from `GET_PROJECT_STATS`,
+  creates new indexes on save and drops a removed field only through **MPP: Push**, which lists each drop among the
+  deletions it asks about.
+- `scriptRunHistoryFailureKinds` (default `ENTRYPOINT,MIDDLEWARE`) records the failed runs of its kinds even when
+  `scriptRunHistoryKinds` leaves them out, so the `runId` a failed HTTP request answers with always finds its row while
+  successful requests write nothing.
+- A response header may carry several values: an entrypoint envelope, an egress `next({headers})` and `reject(...)`
+  accept a non-empty array for a header, written as one header line per value, so a response can set two cookies.
+  Egress middlewares see a header sent several times as an array, and the VS Code extension's **Send Request** shows
+  each value on its own line instead of joining them with commas.
+- Middlewares wrap static files and unrouted paths: `match.targets` (`ENTRYPOINT`, `FILE`, `UNROUTED`; entrypoints
+  only when missing) lets a middleware guard a folder of static files, answer CORS preflights for every route without
+  an `OPTIONS` entrypoint per route, replace the server's `404`/`405`, or log every request. Middleware runs get
+  `args.target`. A file or unrouted request that no middleware selects is served as before, with no script slot.
 
 ### Changed
+
+- `triggersEnabled` now defaults to `true`, so after triggers and before-write hooks work out of the box, and
+  `triggerTimeoutMs` defaults to 5 s instead of 1 s, as long as one `fetch`.
+- An entrypoint or middleware reply the server can't send is recorded in the run history as a failed run
+  (`errorName` `InvalidEnvelope`) instead of `ok`.
+- A project whose middleware definitions can't be read answers `500` for its static files too, not only its
+  entrypoints, since an unreadable middleware may be the one guarding them.
 
 - MPP is now the Micro Project Platform, and the unit a collection lives in is a **project**, no longer a database.
   Everything that named a database names a project:

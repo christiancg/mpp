@@ -36,7 +36,9 @@ export function languageOf(contentType: string | undefined): string {
 }
 
 export function formatProbeResult(method: string, url: string, result: ProbeResult): string {
-    const headerLines = Object.entries(result.headers).map(([name, value]) => `${name}: ${value}`);
+    const headerLines = Object.entries(result.headers).flatMap(([name, values]) =>
+        values.map((value) => `${name}: ${value}`),
+    );
     const body = Buffer.from(result.body).toString("utf8");
     const truncation = result.truncated ? ["", `(body truncated to ${result.body.length} bytes)`] : [];
     return [

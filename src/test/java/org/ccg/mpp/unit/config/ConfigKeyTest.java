@@ -79,6 +79,15 @@ public class ConfigKeyTest {
     }
 
     @Test
+    public void test_triggers_ship_on_with_room_for_a_fetch() {
+        assertEquals("true", ConfigKey.TRIGGERS_ENABLED.defaultValue());
+        assertEquals("5000", ConfigKey.TRIGGER_TIMEOUT_MS.defaultValue());
+        assertEquals("300000", ConfigKey.TRIGGER_MAX_TIMEOUT_MS.defaultValue());
+        assertNotNull(ConfigKey.TRIGGER_MAX_TIMEOUT_MS.validate("0"));
+        assertNull(ConfigKey.TRIGGER_MAX_TIMEOUT_MS.validate("1"));
+    }
+
+    @Test
     public void intAboveIntMaxRefused() {
         assertNotNull(ConfigKey.MAX_CONNECTIONS.validate("2147483648"));
         assertNull(ConfigKey.MAX_CONNECTIONS.validate("2147483647"));

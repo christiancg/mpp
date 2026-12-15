@@ -77,6 +77,13 @@ class Conn(bu.Conn):
         return self.send({"type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": name, "method": method,
                           "path": path, "procedure": {"name": name, "script": script}})
 
+    def save_middleware(self, name, phase, script, match) -> dict:
+        return self.send({"type": "SAVE_MIDDLEWARE", "projectName": PROJECT, "name": name, "phase": phase,
+                          "procedure": {"name": f"{name}Mw", "script": script}, "match": match})
+
+    def delete_middleware(self, name) -> dict:
+        return self.send({"type": "DELETE_MIDDLEWARE", "projectName": PROJECT, "name": name})
+
     def version_of(self, path, project=PROJECT) -> str:
         return str(self.send({"type": "STAT_FILE", "projectName": project, "path": path}).get("version"))
 
@@ -314,6 +321,30 @@ def test_precompressed(conn: Conn):
           and "content-encoding" not in reply.headers, f"got {reply.headers}")
 
 
+def test_file_middleware_keeps_file_semantics(conn: Conn):
+    section("An egress FILE middleware adds a header and the file keeps its ranges, validators, HEAD and .br")
+    check_status("save the middleware", conn.save_middleware(
+        "stampFiles", "EGRESS", 'import { next } from "middleware";\nnext({headers: {"x-guarded": "yes"}});',
+        {"targets": ["FILE"]}), "OK")
+    first = request("GET", f"{BASE}/app.js")
+    check("the file is served whole with the header", first.status == 200 and first.body == APP_JS
+          and first.headers.get("x-guarded") == "yes", f"got {first.status} {first.headers}")
+    etag = first.headers.get("etag")
+    reply = request("GET", f"{BASE}/app.js", headers={"If-None-Match": etag})
+    check("If-None-Match is still 304", reply.status == 304 and reply.headers.get("x-guarded") == "yes",
+          f"got {reply.status} {reply.headers}")
+    reply = request("GET", f"{BASE}/logo.png", headers={"Range": "bytes=0-9"})
+    check("Range is still 206 with the right bytes", reply.status == 206 and reply.body == LOGO[:10]
+          and reply.headers.get("content-range") == f"bytes 0-9/{len(LOGO)}", f"got {reply.status} {reply.headers}")
+    reply = request("GET", f"{BASE}/app.js", headers={"Accept-Encoding": "br"})
+    check("the .br sibling is still chosen", reply.body == APP_JS_BR and reply.headers.get("content-encoding") == "br"
+          and reply.headers.get("x-guarded") == "yes", f"got {reply.headers}")
+    head, rest = first_response_of(f"HEAD {BASE}/logo.png", f"GET {BASE}/empty.txt")
+    check("HEAD still sends no body", header_of(head, "Content-Length") == str(len(LOGO))
+          and header_of(head, "x-guarded") == "yes" and rest.startswith(b"HTTP/1.1 200"), f"got {head!r}")
+    check_status("delete the middleware", conn.delete_middleware("stampFiles"), "OK")
+
+
 def test_entrypoint_wins(conn: Conn):
     section("An entrypoint under a mounted prefix wins")
     check_status("expose GET /api/hello", conn.expose("hello", "GET", "/api/hello", "return 'from the api';"), "OK")
@@ -470,6 +501,7 @@ def main():
             test_large_file()
             test_head()
             test_precompressed(conn)
+            test_file_middleware_keeps_file_semantics(conn)
             test_entrypoint_wins(conn)
             test_binary_entrypoint_bodies(conn)
             test_definer_losing_read(conn)

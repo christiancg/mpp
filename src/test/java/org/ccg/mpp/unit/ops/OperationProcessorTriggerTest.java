@@ -45,7 +45,7 @@ public class OperationProcessorTriggerTest {
     @AfterAll
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

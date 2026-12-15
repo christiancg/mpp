@@ -53,7 +53,7 @@ public class TriggerDispatcherConsumeTest {
     @AfterEach
     public void tearDown() throws Exception {
         PageRowWriteBack.flushAll();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TriggerTestSupport.consumeAllPendingRuns();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();

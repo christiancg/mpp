@@ -2,6 +2,8 @@ package org.ccg.mpp.ops;
 
 import java.util.Set;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.data.MiddlewareTarget;
+import org.ccg.mpp.data.RequestTarget;
 import org.ccg.mpp.http.HttpRequest;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.http.MalformedEncodingException;
@@ -51,10 +53,28 @@ public final class HttpSiteDispatcher {
     private static HttpResponse mountedOr(HttpRequest request, SiteResolver.Site site, RouteMatch match) {
         final var method = request.head().method();
         if (!MOUNT_METHODS.contains(method) || HEAD.equals(method) && servesGet(match)) {
-            return unrouted(match);
+            return unroutedThroughMiddlewares(request, site, match);
         }
         final var mounted = mountTable.match(site.projectName(), site.segments());
-        return mounted == null ? unrouted(match) : StaticFileServer.serve(request, site, mounted);
+        if (mounted == null) {
+            return unroutedThroughMiddlewares(request, site, match);
+        }
+        final var mount = mounted.mount();
+        final var target = new RequestTarget(MiddlewareTarget.FILE, mount.getName(), matchedMethod(method),
+                site.segments());
+        return ServedTargetServing.serve(request, site, target, mount.getDefiner(),
+                () -> StaticFileServer.serve(request, site, mounted));
+    }
+
+    private static HttpResponse unroutedThroughMiddlewares(HttpRequest request, SiteResolver.Site site,
+            RouteMatch match) {
+        final var target = new RequestTarget(MiddlewareTarget.UNROUTED, null, matchedMethod(request.head().method()),
+                site.segments());
+        return ServedTargetServing.serve(request, site, target, null, () -> unrouted(match));
+    }
+
+    private static String matchedMethod(String method) {
+        return HEAD.equals(method) ? GET : method;
     }
 
     private static boolean servesGet(RouteMatch match) {

@@ -5,11 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.List;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.MiddlewarePhase;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ScriptAdmission;
+import org.ccg.mpp.ops.ScriptRunKind;
+import org.ccg.mpp.ops.ScriptRunRecord;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.test.TestGlobals;
 import org.junit.jupiter.api.Test;
@@ -27,7 +30,7 @@ public class MiddlewareEgressTest extends MiddlewareHttpFixture {
         final var response = call("GET " + BASE + "/r");
 
         assertEquals(202, response.status());
-        assertEquals("*", response.headers().get("access-control-allow-origin"));
+        assertEquals("*", response.header("access-control-allow-origin"));
         assertFalse(response.headers().containsKey("X-From"));
         assertEquals("{\"a\":1}", body(response));
     }
@@ -40,9 +43,9 @@ public class MiddlewareEgressTest extends MiddlewareHttpFixture {
         final var response = call("GET " + BASE + "/r");
 
         assertEquals(202, response.status());
-        assertEquals("1", response.headers().get("X-One"));
+        assertEquals("1", response.header("X-One"));
         assertEquals("status was 202", body(response));
-        assertEquals(HttpResponse.PLAIN_TEXT, response.headers().get(HttpResponse.CONTENT_TYPE));
+        assertEquals(HttpResponse.PLAIN_TEXT, response.header(HttpResponse.CONTENT_TYPE));
     }
 
     @Test
@@ -180,12 +183,65 @@ public class MiddlewareEgressTest extends MiddlewareHttpFixture {
             try (held) {
                 final var refused = call("GET " + BASE + "/r");
                 assertEquals(503, refused.status());
-                assertEquals(String.valueOf(Globals.HTTP_RETRY_AFTER_SECONDS), refused.headers().get("Retry-After"));
+                assertEquals(String.valueOf(Globals.HTTP_RETRY_AFTER_SECONDS), refused.header("Retry-After"));
             }
         } finally {
             admission.reconfigure(configuration.getMaxConcurrentScripts(), configuration.getScriptQueueWaitMs(),
                     configuration.getMaxConcurrentScriptsPerUser(), configuration.getMaxConcurrentScriptsPerProject());
         }
         assertEquals(299, call("GET " + BASE + "/r").status());
+    }
+
+    @Test
+    public void test_invalid_target_envelope_is_recorded_as_error_with_run_id() throws Exception {
+        expose("bad", "GET", "/r", "return {status: 200, headers: {\"x-bad\": []}, body: 1};");
+        final var recorded = recording(() -> call("GET " + BASE + "/r"));
+
+        assertEquals(500, recorded.response().status());
+        final var runId = text(json(recorded.response()), "runId");
+        final var run = recorded.runs().stream().filter(candidate -> candidate.kind() == ScriptRunKind.ENTRYPOINT)
+                .findFirst().orElseThrow();
+        assertEquals(runId, run.runId());
+        assertEquals(ScriptRunRecord.OUTCOME_ERROR, run.outcome());
+        assertEquals("InvalidEnvelope", run.errorName());
+        assertTrue(run.errorMessage().contains("x-bad"));
+    }
+
+    @Test
+    public void test_invalid_egress_decision_is_recorded_as_error() throws Exception {
+        expose("read", "GET", "/r", "return 1;");
+        middleware("bad", MiddlewarePhase.EGRESS, 0, "next({headers: {\"x-bad\": \"a\\r\\nb\"}});");
+        final var recorded = recording(() -> call("GET " + BASE + "/r"));
+
+        assertEquals(500, recorded.response().status());
+        final var run = recorded.runs().stream().filter(candidate -> candidate.kind() == ScriptRunKind.MIDDLEWARE)
+                .findFirst().orElseThrow();
+        assertEquals("InvalidEnvelope", run.errorName());
+    }
+
+    @Test
+    public void test_a_successful_entrypoint_is_not_recorded_by_default() throws Exception {
+        expose("read", "GET", "/r", "return 1;");
+
+        assertTrue(recording(() -> call("GET " + BASE + "/r")).runs().isEmpty());
+    }
+
+    @Test
+    public void test_egress_next_with_array_header_sets_each_value() throws Exception {
+        expose("read", "GET", "/r", "return {status: 200, headers: {\"set-cookie\": \"sid=1\"}, body: 1};");
+        middleware("cookies", MiddlewarePhase.EGRESS, 0,
+                "next({headers: {\"set-cookie\": [args.response.headers[\"set-cookie\"], \"theme=dark\"]}});");
+        final var response = call("GET " + BASE + "/r");
+
+        assertEquals(List.of("sid=1", "theme=dark"), response.headers().get("set-cookie"));
+    }
+
+    @Test
+    public void test_egress_sees_multi_value_header_as_array() throws Exception {
+        expose("read", "GET", "/r", "return {status: 200, headers: {\"set-cookie\": [\"a=1\", \"b=2\"]}, body: 1};");
+        middleware("echo", MiddlewarePhase.EGRESS, 0, RESPONSE_ECHO);
+        final var echoed = json(call("GET " + BASE + "/r"));
+
+        assertEquals(2, echoed.get("headers").asJsonObject().get("set-cookie").asJsonArray().size());
     }
 }

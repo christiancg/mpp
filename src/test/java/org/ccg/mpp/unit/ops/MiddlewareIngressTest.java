@@ -86,7 +86,7 @@ public class MiddlewareIngressTest extends MiddlewareHttpFixture {
         final var response = call("GET " + BASE + "/r");
 
         assertEquals(401, response.status());
-        assertEquals("Bearer", response.headers().get("WWW-Authenticate"));
+        assertEquals("Bearer", response.header("WWW-Authenticate"));
         assertEquals("{\"error\":\"unauthorized\"}", body(response));
     }
 
@@ -231,5 +231,13 @@ public class MiddlewareIngressTest extends MiddlewareHttpFixture {
 
         assertEquals(500, call("GET " + BASE + "/r").status());
         assertTrue(System.nanoTime() - started < 10_000_000_000L);
+    }
+
+    @Test
+    public void test_ingress_next_with_array_header_is_type_error() throws Exception {
+        expose("read", "GET", "/r", "return 1;");
+        middleware("arrays", MiddlewarePhase.INGRESS, 0, "next({headers: {\"x-a\": [\"1\", \"2\"]}});");
+
+        assertEquals(500, call("GET " + BASE + "/r").status());
     }
 }

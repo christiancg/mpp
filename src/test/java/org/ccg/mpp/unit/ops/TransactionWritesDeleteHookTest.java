@@ -51,7 +51,7 @@ public class TransactionWritesDeleteHookTest {
     void tearDown() throws Exception {
         processor.processMessage(new RollbackTransactionRequest(), client);
         clientTracker.removeById(client);
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
                 ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());

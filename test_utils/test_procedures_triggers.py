@@ -86,6 +86,10 @@ SHUTDOWN_BUDGET_MS = 15_000
 TRIGGER_MAX_PER_COLLECTION = 12
 LONG_RETRY_BACKOFF_MS = 60_000
 SHUTDOWN_CEILING_SECONDS = 7.0
+DEFAULTS_COLL = "defaults_on"
+SLOW_COLL = "slow_triggers"
+SHORT_TRIGGER_TIMEOUT_MS = 200
+TRIGGER_CEILING_MS = 10_000
 
 
 class Conn(bu.Conn):
@@ -145,12 +149,13 @@ def await_absent(conn: Conn, doc_id: str, coll=AUDIT, settle=2.0):
     return conn.find(doc_id, coll=coll)
 
 
-def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool,
+def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | None,
                  history_enabled: bool = True, history_kinds: str = "CALL_PROCEDURE,TRIGGER,SCHEDULE",
                  history_retention_ms: int = 604800000, history_include_logs: bool = False,
                  max_attempts: int = 1, retry_backoff_ms: int = 0,
                  retry_max_backoff_ms: int = 2000, shutdown_timeout_ms: int = SHUTDOWN_BUDGET_MS,
-                 clustered: bool = False, **extra):
+                 clustered: bool = False, trigger_timeout_ms: int = TRIGGER_TIMEOUT_MS, **extra):
+    switch = {} if triggers_enabled is None else {"triggersEnabled": triggers_enabled}
     cluster = {"clusterEnabled": True, "clusterPort": CLUSTER_PORT, "clusterBindAddress": "127.0.0.1",
                "clusterAdvertisedAddress": "127.0.0.1", "clusterSeeds": "", "clusterExpectedSize": 2,
                "clusterSecret": "proc-test-cluster-secret-of-32-plus-chars"} if clustered else {}
@@ -168,12 +173,11 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool,
                     scriptTimeZone="UTC",
                     scriptLocale="en-US",
                     procedureCacheSize=16,
-                    triggersEnabled=triggers_enabled,
                     triggerThreads=2,
                     triggerQueueSize=1000,
                     triggerMaxPerCollection=TRIGGER_MAX_PER_COLLECTION,
                     triggerMaxDepth=TRIGGER_MAX_DEPTH,
-                    triggerTimeoutMs=TRIGGER_TIMEOUT_MS,
+                    triggerTimeoutMs=trigger_timeout_ms,
                     beforeHookInstructionBudget=BEFORE_HOOK_BUDGET,
                     beforeHookTimeoutMs=BEFORE_HOOK_TIMEOUT_MS,
                     scriptRunHistoryEnabled=history_enabled,
@@ -186,7 +190,7 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool,
                     triggerRetryMaxBackoffMs=retry_max_backoff_ms,
                     triggerDeadLetterRetentionMs=604800000,
                     shutdownTimeoutMs=shutdown_timeout_ms,
-                    **cluster, **extra)
+                    **switch, **cluster, **extra)
 
 
 def setup_data(conn: Conn):
@@ -2622,6 +2626,84 @@ def test_sweep_with_many_dead_runs_is_cheap(conn: Conn, log_path: str, history_b
           f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
 
 
+def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
+    section("Triggers fire with the shipped defaults (no triggersEnabled line)")
+    check_status("create the collection", conn.send(
+        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DEFAULTS_COLL}), "OK")
+    check_status("an auditing procedure", conn.save_procedure(
+        "default_audit", "import db from 'db'; import args from 'args';\n"
+                         "db.save(db.name, '" + AUDIT + "', { _id: 'default-' + args.id }); return 'ok';"), "OK")
+    check_status("a stamping hook", conn.save_procedure(
+        "default_stamp", "export default (doc) => ({ ...doc, stamped: true });"), "OK")
+    check_status("an after trigger", conn.save_trigger("default_after", ["CREATED"], "default_audit",
+                                                       coll=DEFAULTS_COLL), "OK")
+    check_status("a before trigger", conn.save_trigger("default_before", ["CREATED"], "default_stamp",
+                                                       coll=DEFAULTS_COLL, timing="before"), "OK")
+    check_status("a write", conn.save_doc({"_id": "d1"}, coll=DEFAULTS_COLL), "OK")
+    stored = conn.find("d1", coll=DEFAULTS_COLL).get("object") or {}
+    check("the before hook ran", stored.get("stamped") is True, f"got {stored}")
+    check("the after trigger fired", await_doc(conn, "default-d1") is not None, "no audit row")
+    triggers = ((conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}).get("triggers") or {})
+    check("stats report triggers as enabled", triggers.get("enabled") is True, f"got {triggers}")
+
+
+def listed_timeouts(conn: Conn, coll: str) -> dict:
+    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": coll})
+    return {entry.get("name"): entry.get("timeoutMs", "absent") for entry in listed.get("triggers") or []}
+
+
+def drop_trigger(conn: Conn, name: str, coll: str):
+    check_status(f"drop {name}", conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
+                                            "collectionName": coll, "name": name}), "OK")
+
+
+def test_a_trigger_timeout_outlives_trigger_timeout_ms(conn: Conn):
+    section(f"A trigger's timeoutMs outlives triggerTimeoutMs ({SHORT_TRIGGER_TIMEOUT_MS} ms)")
+    check_status("create the collection", conn.send(
+        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": SLOW_COLL}), "OK")
+    check_status("a procedure that waits a second, then writes", conn.save_procedure(
+        "slow_audit", "import db from 'db'; import args from 'args';\n"
+                      "await new Promise(done => setTimeout(done, 1000));\n"
+                      "db.save(db.name, '" + AUDIT + "', { _id: 'slow-' + args.id }); return 'ok';"), "OK")
+    check_status("a trigger with timeoutMs 3000", conn.save_trigger("slow_long", ["CREATED"], "slow_audit",
+                                                                    coll=SLOW_COLL, timeoutMs=3000), "OK")
+    timeouts = listed_timeouts(conn, SLOW_COLL)
+    check("LIST_TRIGGERS shows timeoutMs", timeouts == {"slow_long": 3000}, f"got {timeouts}")
+    check_status("a write", conn.save_doc({"_id": "s1"}, coll=SLOW_COLL), "OK")
+    check("the long run completes and writes its audit row", await_doc(conn, "slow-s1") is not None, "no audit row")
+    drop_trigger(conn, "slow_long", SLOW_COLL)
+    check_status("the same trigger without timeoutMs", conn.save_trigger("slow_short", ["CREATED"], "slow_audit",
+                                                                         coll=SLOW_COLL), "OK")
+    timeouts = listed_timeouts(conn, SLOW_COLL)
+    check("LIST_TRIGGERS leaves timeoutMs out when it was not set", timeouts == {"slow_short": "absent"},
+          f"got {timeouts}")
+    check_status("another write", conn.save_doc({"_id": "s2"}, coll=SLOW_COLL), "OK")
+    dead = await_dead_letters(conn, "slow_short")
+    check("the short run is retried and dead-lettered", len(dead) == 1, f"runs={dead!r}")
+    check("it wrote nothing", conn.find("slow-s2", coll=AUDIT).get("status") != "OK")
+    for run in dead:
+        check_status("discard the dead letter", conn.send(
+            {"type": "RESOLVE_TRIGGER_RUN", "runId": run.get("runId"), "decision": "discard"}), "OK")
+    drop_trigger(conn, "slow_short", SLOW_COLL)
+
+
+def test_trigger_timeout_refusals(conn: Conn):
+    section("timeoutMs refusals")
+    check_code("a negative timeoutMs is 400-14", conn.save_trigger("bad_timeout", ["CREATED"], "slow_audit",
+                                                                    coll=SLOW_COLL, timeoutMs=-1), "ERROR", "400-14")
+    above = conn.save_trigger("bad_timeout", ["CREATED"], "slow_audit", coll=SLOW_COLL,
+                              timeoutMs=TRIGGER_CEILING_MS + 1)
+    check_code("one above triggerMaxTimeoutMs is 400-14", above, "ERROR", "400-14")
+    message = above.get("message") or ""
+    check("and names the ceiling", f"triggerMaxTimeoutMs ({TRIGGER_CEILING_MS} ms)" in message, message)
+    check_status("the ceiling itself is accepted", conn.save_trigger(
+        "ceiling_timeout", ["CREATED"], "slow_audit", coll=SLOW_COLL, timeoutMs=TRIGGER_CEILING_MS), "OK")
+    drop_trigger(conn, "ceiling_timeout", SLOW_COLL)
+    check_code("any timeoutMs on a before trigger is 400-14", conn.save_trigger(
+        "bad_before", ["CREATED"], "default_stamp", coll=SLOW_COLL, timing="before", timeoutMs=1000),
+        "ERROR", "400-14")
+
+
 def test_switches_off(conn: Conn):
     section("Master switches off")
     check_code("scriptsEnabled=false refuses a call", conn.call("greet"), "FORBIDDEN", "403-2")
@@ -2854,6 +2936,16 @@ def main():
         bu.stop_server(proc)
         proc = None
         echo.close()
+
+        write_config(work_dir, scripts_enabled=True, triggers_enabled=None, max_attempts=2, retry_backoff_ms=100,
+                     trigger_timeout_ms=SHORT_TRIGGER_TIMEOUT_MS, triggerMaxTimeoutMs=TRIGGER_CEILING_MS)
+        proc = bu.start_server(work_dir, log_path)
+        with admin_conn() as conn:
+            test_triggers_fire_with_the_shipped_defaults(conn)
+            test_a_trigger_timeout_outlives_trigger_timeout_ms(conn)
+            test_trigger_timeout_refusals(conn)
+        bu.stop_server(proc)
+        proc = None
 
         write_config(work_dir, scripts_enabled=False, triggers_enabled=False)
         proc = bu.start_server(work_dir, log_path)

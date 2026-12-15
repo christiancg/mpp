@@ -70,6 +70,7 @@ const ICON_BY_KIND: Readonly<Record<ItemKind, string>> = {
     serviceSource: "server-process",
     trigger: "zap",
     schema: "symbol-structure",
+    indexes: "list-ordered",
     file: "file",
     document: "json",
 };

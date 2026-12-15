@@ -65,7 +65,7 @@ public class TriggerExactlyOnceTest {
     @AfterAll
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 1);
         TestUtils.setPrivateField(configuration, "triggerRetryBackoffMs", 0L);

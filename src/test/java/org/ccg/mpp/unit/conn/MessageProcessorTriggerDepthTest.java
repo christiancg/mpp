@@ -49,7 +49,7 @@ public class MessageProcessorTriggerDepthTest {
     @AfterEach
     void tearDown() throws Exception {
         triggerExecutor.stop();
-        TestUtils.setPrivateField(Configuration.getInstance(), "triggersEnabled", false);
+        TestUtils.setPrivateField(Configuration.getInstance(), "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

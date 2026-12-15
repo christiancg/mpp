@@ -110,7 +110,7 @@ public class ConditionalDeleteClusterTest {
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
-        TestUtils.setPrivateField(config, "triggersEnabled", false);
+        TestUtils.setPrivateField(config, "triggersEnabled", true);
         TestUtils.setPrivateField(coordinator, "replicator", originalReplicator);
         TestUtils.setPrivateField(config, "clusterEnabled", originalEnabled);
         TestUtils.setPrivateField(config, "clusterExpectedSize", originalExpected);

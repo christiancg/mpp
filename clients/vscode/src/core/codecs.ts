@@ -73,6 +73,7 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
         { key: "timing", type: "string" },
         { key: "mode", type: "string" },
         { key: "allowCascade", type: "boolean" },
+        TIMEOUT,
         ENABLED,
     ],
 };
@@ -141,13 +142,16 @@ export function prettyJson(value: unknown): string {
     return `${JSON.stringify(toPlain(value), undefined, 4)}\n`;
 }
 
-function parseObject(path: string, text: string): Record<string, unknown> {
-    let parsed: unknown;
+function parseJson(path: string, text: string): unknown {
     try {
-        parsed = JSON.parse(text);
+        return JSON.parse(text);
     } catch (failure) {
         throw new CodecError(path, `is not valid JSON (${(failure as Error).message})`);
     }
+}
+
+function parseObject(path: string, text: string): Record<string, unknown> {
+    const parsed = parseJson(path, text);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
         throw new CodecError(path, "must hold a JSON object");
     }
@@ -281,4 +285,19 @@ export function decodeDocument(item: MirrorItem, text: string): Document {
 
 export function decodeSchema(item: MirrorItem, text: string): Document {
     return fromPlain(parseObject(pathOf(item), text)) as Document;
+}
+
+const NOT_FIELD_NAMES = "must be a JSON array of field names";
+
+export function encodeIndexes(fields: readonly string[]): string {
+    return prettyJson([...new Set(fields)].sort());
+}
+
+export function decodeIndexes(item: MirrorItem, text: string): string[] {
+    const path = pathOf(item);
+    const parsed = parseJson(path, text);
+    if (!Array.isArray(parsed) || !parsed.every((field) => typeof field === "string" && field.trim() !== "")) {
+        throw new CodecError(path, NOT_FIELD_NAMES);
+    }
+    return [...new Set(parsed as string[])].sort();
 }

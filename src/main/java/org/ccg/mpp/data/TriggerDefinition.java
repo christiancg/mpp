@@ -1,6 +1,7 @@
 package org.ccg.mpp.data;
 
 import static org.ccg.mpp.data.JsonFieldReader.booleanOrDefault;
+import static org.ccg.mpp.data.JsonFieldReader.longOrZero;
 import static org.ccg.mpp.data.JsonFieldReader.stringOrNull;
 
 import java.util.ArrayList;
@@ -27,6 +28,7 @@ public class TriggerDefinition extends StoredDefinition {
     private static final String MODE_FIELD = "mode";
     private static final String TIMING_FIELD = "timing";
     private static final String ALLOW_CASCADE_FIELD = "allowCascade";
+    private static final String TIMEOUT_MS_FIELD = "timeoutMs";
     private static final String DEFINER_FIELD = "definer";
 
     private Set<EventType> events;
@@ -34,6 +36,7 @@ public class TriggerDefinition extends StoredDefinition {
     private String mode;
     private String timing;
     private boolean allowCascade;
+    private long timeoutMs;
     private String definer;
 
     public TriggerDefinition() {
@@ -52,12 +55,20 @@ public class TriggerDefinition extends StoredDefinition {
     public TriggerDefinition(String name, Set<EventType> events, String procedureName, String mode, String timing,
             boolean allowCascade, boolean enabled, String definer, long version, long createdAt, long updatedAt,
             String updatedBy) {
+        this(name, events, procedureName, mode, timing, allowCascade, 0L, enabled, definer, version, createdAt,
+                updatedAt, updatedBy);
+    }
+
+    public TriggerDefinition(String name, Set<EventType> events, String procedureName, String mode, String timing,
+            boolean allowCascade, long timeoutMs, boolean enabled, String definer, long version, long createdAt,
+            long updatedAt, String updatedBy) {
         super(name, enabled, version, createdAt, updatedAt, updatedBy);
         this.events = events == null ? new LinkedHashSet<>() : events;
         this.procedureName = procedureName;
         this.mode = mode == null ? MODE_DOCUMENT : mode;
         this.timing = timing == null ? TIMING_AFTER : timing;
         this.allowCascade = allowCascade;
+        this.timeoutMs = timeoutMs;
         this.definer = definer;
     }
 
@@ -76,6 +87,7 @@ public class TriggerDefinition extends StoredDefinition {
         final var timing = stringOrNull(object, TIMING_FIELD);
         result.timing = timing == null ? TIMING_AFTER : timing;
         result.allowCascade = booleanOrDefault(object, ALLOW_CASCADE_FIELD, false);
+        result.timeoutMs = longOrZero(object, TIMEOUT_MS_FIELD);
         result.definer = stringOrNull(object, DEFINER_FIELD);
         return result;
     }
@@ -90,6 +102,9 @@ public class TriggerDefinition extends StoredDefinition {
         json.add(MODE_FIELD, new JsonString(mode));
         json.add(TIMING_FIELD, new JsonString(timing));
         json.add(ALLOW_CASCADE_FIELD, JsonBoolean.of(allowCascade));
+        if (timeoutMs > 0) {
+            json.add(TIMEOUT_MS_FIELD, new JsonNumber(timeoutMs));
+        }
         json.add(ENABLED_FIELD, JsonBoolean.of(isEnabled()));
         if (definer != null) {
             json.add(DEFINER_FIELD, new JsonString(definer));
@@ -145,6 +160,10 @@ public class TriggerDefinition extends StoredDefinition {
         return allowCascade;
     }
 
+    public long getTimeoutMs() {
+        return timeoutMs;
+    }
+
     public String getDefiner() {
         return definer;
     }
@@ -161,24 +180,24 @@ public class TriggerDefinition extends StoredDefinition {
             return true;
         if (!(o instanceof TriggerDefinition that))
             return false;
-        return allowCascade == that.allowCascade && isEnabled() == that.isEnabled() && getVersion() == that.getVersion()
-                && getCreatedAt() == that.getCreatedAt() && getUpdatedAt() == that.getUpdatedAt()
-                && Objects.equals(getName(), that.getName()) && Objects.equals(events, that.events)
-                && Objects.equals(procedureName, that.procedureName) && Objects.equals(mode, that.mode)
-                && Objects.equals(timing, that.timing) && Objects.equals(definer, that.definer)
-                && Objects.equals(getUpdatedBy(), that.getUpdatedBy());
+        return allowCascade == that.allowCascade && timeoutMs == that.timeoutMs && isEnabled() == that.isEnabled()
+                && getVersion() == that.getVersion() && getCreatedAt() == that.getCreatedAt()
+                && getUpdatedAt() == that.getUpdatedAt() && Objects.equals(getName(), that.getName())
+                && Objects.equals(events, that.events) && Objects.equals(procedureName, that.procedureName)
+                && Objects.equals(mode, that.mode) && Objects.equals(timing, that.timing)
+                && Objects.equals(definer, that.definer) && Objects.equals(getUpdatedBy(), that.getUpdatedBy());
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(getName(), events, procedureName, mode, timing, allowCascade, isEnabled(), definer,
-                getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy());
+        return Objects.hash(getName(), events, procedureName, mode, timing, allowCascade, timeoutMs, isEnabled(),
+                definer, getVersion(), getCreatedAt(), getUpdatedAt(), getUpdatedBy());
     }
 
     @Override
     public String toString() {
         return "TriggerDefinition(name=" + getName() + ", events=" + events + ", procedureName=" + procedureName
-                + ", mode=" + mode + ", timing=" + timing + ", allowCascade=" + allowCascade + ", enabled="
-                + isEnabled() + ", definer=" + definer + ", version=" + getVersion() + ")";
+                + ", mode=" + mode + ", timing=" + timing + ", allowCascade=" + allowCascade + ", timeoutMs="
+                + timeoutMs + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion() + ")";
     }
 }

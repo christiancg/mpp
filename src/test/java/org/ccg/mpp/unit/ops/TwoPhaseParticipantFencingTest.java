@@ -270,7 +270,7 @@ public class TwoPhaseParticipantFencingTest {
             TwoPhaseParticipant.commitPrepared(clientId);
         } finally {
             cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
-            TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+            TestUtils.setPrivateField(configuration, "triggersEnabled", true);
             clientTracker.removeById(clientId);
         }
 

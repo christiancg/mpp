@@ -1,14 +1,22 @@
 package org.ccg.mpp.unit.ops;
 
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
+import org.ccg.mpp.bckg_ops.events.Event;
+import org.ccg.mpp.bckg_ops.events.ScriptRunHistoryEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.MiddlewarePhase;
 import org.ccg.mpp.data.admin.AdminUserEntry;
@@ -24,6 +32,8 @@ import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.EntrypointOperationHelper;
 import org.ccg.mpp.ops.HttpSiteDispatcher;
 import org.ccg.mpp.ops.MiddlewareOperationHelper;
+import org.ccg.mpp.ops.ScriptRunHistory;
+import org.ccg.mpp.ops.ScriptRunRecord;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.ops.req.InlineProcedure;
@@ -36,6 +46,7 @@ import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
+import org.mockito.ArgumentCaptor;
 
 abstract class MiddlewareHttpFixture {
     static final String ADMIN = "mw_http_admin";
@@ -133,5 +144,32 @@ abstract class MiddlewareHttpFixture {
 
     static String text(JsonObject object, String key) {
         return object.get(key).asJsonString().getValue();
+    }
+
+    interface Call {
+        HttpResponse send() throws IOException;
+    }
+
+    record Recorded(HttpResponse response, List<ScriptRunRecord> runs) {
+    }
+
+    static Recorded recording(Call call) throws Exception {
+        final var shared = TestUtils.getPrivateStaticField(ScriptRunHistory.class, "taskManager",
+                BackgroundTaskManager.class);
+        final var capturing = mock(BackgroundTaskManager.class);
+        TestUtils.setPrivateStaticField(ScriptRunHistory.class, "taskManager", capturing);
+        TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled", true);
+        try {
+            final var response = call.send();
+            final var events = ArgumentCaptor.forClass(Event.class);
+            verify(capturing, atLeast(0)).submitBackgroundTask(events.capture());
+            final var runs = events.getAllValues().stream().filter(ScriptRunHistoryEvent.class::isInstance)
+                    .map(event -> ((ScriptRunHistoryEvent) event).getRecord()).toList();
+            return new Recorded(response, runs);
+        } finally {
+            TestUtils.setPrivateStaticField(ScriptRunHistory.class, "taskManager", shared);
+            TestUtils.setPrivateField(configuration, "scriptRunHistoryEnabled",
+                    ConfigKey.SCRIPT_RUN_HISTORY_ENABLED.defaultValue());
+        }
     }
 }

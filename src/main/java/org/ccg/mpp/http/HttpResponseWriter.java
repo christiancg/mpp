@@ -34,7 +34,9 @@ public final class HttpResponseWriter {
         final var head = new StringBuilder(HEAD_CAPACITY).append("HTTP/1.1 ").append(response.status()).append(' ')
                 .append(reasonOf(response.status())).append("\r\n");
         for (final var header : response.headers().entrySet()) {
-            head.append(header.getKey()).append(": ").append(header.getValue()).append("\r\n");
+            for (final var value : header.getValue()) {
+                head.append(header.getKey()).append(": ").append(value).append("\r\n");
+            }
         }
         if (!response.hasNoBody()) {
             head.append("Content-Length: ").append(response.contentLength()).append("\r\n");

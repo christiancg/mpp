@@ -33,7 +33,7 @@ public final class PushDefinitions {
     private static final Set<String> SCHEDULE_FIELDS = Set.of(NAME, PROCEDURE_NAME, "cron", "intervalMs", "args",
             TIMEOUT, DESCRIPTION, ENABLED);
     private static final Set<String> TRIGGER_FIELDS = Set.of(NAME, PROCEDURE_NAME, "events", "timing", "mode",
-            "allowCascade", ENABLED);
+            "allowCascade", TIMEOUT, ENABLED);
 
     private PushDefinitions() {
     }
@@ -56,6 +56,7 @@ public final class PushDefinitions {
             case SHARED_MODULE -> source(Requests.typed("SAVE_SHARED_MODULE"), item, text);
             case PROCEDURE -> source(Requests.onProject("SAVE_PROCEDURE", project), item, text);
             case SCHEMA -> schema(project, item, text);
+            case INDEXES -> PushIndexes.request(project, item, text);
             case TRIGGER -> {
                 final var request = definition("SAVE_TRIGGER", project, item, text, TRIGGER_FIELDS);
                 request.add(Requests.COLLECTION, new JsonString(item.collection()));

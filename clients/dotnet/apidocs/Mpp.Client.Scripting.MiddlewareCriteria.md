@@ -13,3 +13,6 @@ The HTTP methods the rule holds for, or null for any.
 
 ## PathPrefix
 The literal path prefix the rule holds for, or null for any. It also covers routes saved under it later.
+
+## Targets
+The kinds of request target the rule holds for, or null for any kind.

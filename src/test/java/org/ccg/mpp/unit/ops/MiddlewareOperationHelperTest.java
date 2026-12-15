@@ -17,6 +17,7 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.MiddlewareTarget;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -350,5 +351,56 @@ public class MiddlewareOperationHelperTest {
                 .process(new DeleteMiddlewareRequest(TestGlobals.PROJECT, "auth"), DEFINER).getStatus());
         assertThrows(IllegalArgumentException.class, () -> MiddlewareOperationHelper
                 .process(new DeleteProcedureRequest(TestGlobals.PROJECT, PROCEDURE), DEFINER));
+    }
+
+    private static MiddlewareMatchSpec targeting(List<String> targets, String pathPrefix, List<String> entrypoints) {
+        final var match = MiddlewareSpecs.match(null, pathPrefix, entrypoints, null);
+        match.setTargets(targets);
+        return match;
+    }
+
+    @Test
+    public void test_unknown_target_is_400_49() {
+        assertInvalid(save(matching(targeting(List.of("FILES"), null, null)), DEFINER),
+                "match.targets holds 'FILES'; a target is one of ENTRYPOINT, FILE, UNROUTED");
+        assertInvalid(save(matching(targeting(List.of("file"), null, null)), DEFINER), "match.targets holds 'file'");
+    }
+
+    @Test
+    public void test_empty_targets_is_400_49() {
+        assertInvalid(save(matching(targeting(List.of(), null, null)), DEFINER),
+                "match.targets must name at least one target");
+    }
+
+    @Test
+    public void test_entrypoint_names_with_file_target_is_400_49() {
+        assertInvalid(save(matching(targeting(List.of("ENTRYPOINT", "FILE"), null, List.of("listOrders"))), DEFINER),
+                "match.entrypoints selects entrypoints only");
+        assertNull(
+                save(matching(targeting(List.of("ENTRYPOINT"), null, List.of("listOrders"))), DEFINER).getErrorCode());
+    }
+
+    @Test
+    public void test_exclude_rule_with_only_targets_is_accepted() {
+        final var rule = new MiddlewareCriteriaSpec();
+        rule.setTargets(List.of("FILE"));
+        final var match = targeting(List.of("FILE", "UNROUTED"), "/admin", null);
+        match.setExclude(List.of(rule));
+        save(matching(match), DEFINER);
+
+        assertEquals(Set.of(MiddlewareTarget.FILE),
+                cache.getMiddleware(TestGlobals.PROJECT, "auth").getMatch().exclude().getFirst().targets());
+    }
+
+    @Test
+    public void test_list_echoes_targets() {
+        save(matching(targeting(List.of("UNROUTED", "FILE"), "/admin", null)), DEFINER);
+        final var listed = assertInstanceOf(ListMiddlewaresResponse.class,
+                MiddlewareOperationHelper.executeList(new ListMiddlewaresRequest(TestGlobals.PROJECT)));
+        final var targets = new ArrayList<String>();
+        listed.getMiddlewares().getFirst().get("match").asJsonObject().get("targets").asJsonArray()
+                .forEach(target -> targets.add(target.asJsonString().getValue()));
+
+        assertEquals(List.of("FILE", "UNROUTED"), targets);
     }
 }

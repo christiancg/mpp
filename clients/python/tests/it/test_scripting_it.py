@@ -17,6 +17,7 @@ from mpp import (
     MiddlewareMatch,
     MiddlewarePhase,
     MiddlewareRule,
+    MiddlewareTarget,
     MppError,
     ProcedureDefinition,
     ScheduleDefinition,
@@ -203,6 +204,35 @@ async def test_middlewares_are_saved_listed_and_deleted(shop: AsyncProject) -> N
     await middlewares.delete("cors")
     assert await middlewares.list() == []
     assert "cors_headers" in {procedure.name for procedure in await shop.procedures().list()}
+
+
+async def test_a_trigger_timeout_is_saved_listed_and_capped(shop: AsyncProject) -> None:
+    await shop.procedures().save(ProcedureDefinition("slow_audit", "return true;"))
+    triggers = shop.collection("notes").triggers()
+    created = (TriggerEvent.CREATED,)
+    await triggers.save(TriggerDefinition("notify", "slow_audit", created, timeout_ms=15000))
+    await triggers.save(TriggerDefinition("plain", "slow_audit", created))
+    listed = {trigger.name: trigger.timeout_ms for trigger in await triggers.list()}
+    assert listed == {"notify": 15000, "plain": 0}
+    with pytest.raises(MppError) as refused:
+        await triggers.save(TriggerDefinition("huge", "slow_audit", created, timeout_ms=86_400_000))
+    assert refused.value.raw_code == "400-14"
+
+
+async def test_middleware_targets_are_saved_and_listed(shop: AsyncProject) -> None:
+    await shop.procedures().save(
+        ProcedureDefinition("require_session", 'import { next } from "middleware";\nnext({});')
+    )
+    match = MiddlewareMatch(
+        path_prefix="/admin",
+        exclude=(MiddlewareRule(path_prefix="/admin/public", targets=(MiddlewareTarget.FILE,)),),
+        targets=(MiddlewareTarget.FILE,),
+    )
+    await shop.middlewares().save(
+        MiddlewareDefinition("admin_only", MiddlewarePhase.INGRESS, "require_session", match=match)
+    )
+    listed = await shop.middlewares().list()
+    assert [middleware.match for middleware in listed if middleware.name == "admin_only"] == [match]
 
 
 async def test_a_long_script_is_listed_and_cancelled(client: AsyncMppClient, shop: AsyncProject) -> None:

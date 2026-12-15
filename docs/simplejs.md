@@ -1161,9 +1161,9 @@ Where it differs from browsers:
 ### Triggers
 
 A trigger binds a stored procedure to the writes on a collection. An after trigger runs once the write has committed,
-in the background. A before hook runs inside the write and decides whether it happens (next section). Triggers are off
-until `triggersEnabled=true`; the operations to install them work either way. The request is
-[`SAVE_TRIGGER`](protocol.md#save_trigger).
+in the background. A before hook runs inside the write and decides whether it happens (next section). Triggers and
+hooks run unless the server sets `triggersEnabled=false`; the operations to install them work either way. The request
+is [`SAVE_TRIGGER`](protocol.md#save_trigger).
 
 An after trigger's procedure gets this as `args`:
 
@@ -1206,7 +1206,19 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
 - An unreadable trigger definition keeps the run pending and retries it, rather than treating it as deleted.
 - Writes a trigger makes fire nothing unless `allowCascade` is on, and then only down to `triggerMaxDepth`.
 - A collection holds at most `triggerMaxPerCollection` triggers (`400-32`).
+- A run gets `triggerTimeoutMs` (5 s by default). A trigger that needs longer, say for a slow `fetch`, sets its own
+  `timeoutMs`, up to `triggerMaxTimeoutMs`.
 - Dropping a collection or project discards its pending and dead runs.
+
+A run is a transaction: its first write takes that collection's write lock and holds it until the run commits, so every
+other writer of the collection waits for the rest of the run. Call external services first and write last:
+
+```js
+import db from "db";
+import args from "args";
+const reply = await fetch("https://api.example.com/receipts", { method: "POST", body: JSON.stringify(args.document) });
+db.save(db.name, "receipts", { _id: args.id, status: reply.status });
+```
 
 Nobody waits on an after trigger, so its failure never reaches the writer. It is logged at WARN with the console output
 and the stack, and counted in `GET_PROJECT_STATS`. Admins see pending and dead runs with
@@ -1339,8 +1351,10 @@ fs.writeFileSync(`/uploads/${args.pathParams.name}`, args.body);
 const thumb = fs.readFileSync(`/thumbs/${args.pathParams.name}`);
 return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
 ```
-- A run that fails answers `500` with only its `runId`. The message is in the server log and, with `ENTRYPOINT` in
-  `scriptRunHistoryKinds`, in the run history. Never put a secret in an error either way.
+- A run that fails answers `500` with only its `runId`. The message is in the server log and in the run history, since
+  `ENTRYPOINT` is in `scriptRunHistoryFailureKinds` by default. A reply the server can't send (a bad header name or
+  value, an empty header array) is recorded as a failure too, with `errorName` `InvalidEnvelope`. Never put a secret in
+  an error either way.
 - A run isn't a transaction. Open your own `db.transaction(...)` if you need one.
 - `timeoutMs` on the entrypoint bounds a run (`entrypointTimeoutMs` by default, at most `entrypointMaxTimeoutMs`).
   The other `script*` budgets apply as to any run.
@@ -1351,10 +1365,12 @@ return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
 
 ### HTTP middlewares
 
-A middleware wraps the entrypoints its `match` selects with a stored procedure of its own: `INGRESS` ones run before the
-entrypoint's procedure (the target) and `EGRESS` ones after it, each phase by ascending `order`. The request is
-[`SAVE_MIDDLEWARE`](protocol.md#save_middleware), and the chain rules (egress on every response, failing closed, one
-script slot, one deadline) are in [protocol.md](protocol.md#middlewares). Like an entrypoint it runs as its definer.
+A middleware wraps the requests its `match` selects with a stored procedure of its own: `INGRESS` ones run before the
+request's target and `EGRESS` ones after it, each phase by ascending `order`. The target is an entrypoint's procedure,
+a static file or the server's `404`/`405`, and `match.targets` picks which (entrypoints only when it's missing). The
+request is [`SAVE_MIDDLEWARE`](protocol.md#save_middleware), and the chain rules (egress on every response, failing
+closed, one script slot, one deadline) are in [protocol.md](protocol.md#middlewares). Like an entrypoint it runs as its
+definer.
 
 A middleware decides with the `middleware` module, which exists only inside a middleware run:
 
@@ -1383,11 +1399,15 @@ next({headers: {"access-control-allow-origin": "*"}});
   decision, so `return next()` and a bare `next()` are the same, and the script's return value is ignored. Calling
   either one twice throws a `TypeError`, and a run that calls neither answers `500`.
 - `reject` takes an integer `status` from 100 to 599, an optional body (sent like an entrypoint envelope's body) and
-  optional headers whose values are strings.
+  optional headers whose values are strings, or non-empty arrays of strings for a header sent several times.
 
 Each run's `args` is what the target gets, as earlier middlewares left it, plus `middleware`
-(`{"name", "phase", "order"}`), `locals` (`{}` until a middleware sets some) and, in an egress run, `response`
-(`{"status", "headers", "body"}`). The target's `args` carry `locals` too.
+(`{"name", "phase", "order"}`), `target` (`{"kind", "name"}`: `ENTRYPOINT`, `FILE` or `UNROUTED`, with the
+entrypoint's or the mount's name, `null` for an unrouted path), `locals` (`{}` until a middleware sets some) and, in an
+egress run, `response` (`{"status", "headers", "body"}`). `args.entrypoint` is `null` outside an entrypoint, and
+`pathParams` is `{}` there. In `response.headers` a header sent once is a string and one sent several times is an
+array, and `response.body` is `null` for a static file, whose bytes are streamed and never reach the script. The
+target's `args` carry `locals` too.
 
 An ingress `next(changes)` rewrites the request the next middlewares and the target read:
 
@@ -1404,14 +1424,64 @@ An egress `next(changes)` rewrites the response:
 | Key | Effect |
 |---|---|
 | `status` | Replaces the status, an integer from 100 to 599 |
-| `headers` | Merged by name, case-insensitively. `null` removes a header, and the envelope rules apply |
-| `body` | Replaces the body: a string is sent as text, a `Buffer` as raw bytes, anything else as JSON, `null` empty |
+| `headers` | Merged by name, case-insensitively. A value is a string or a non-empty array of strings (one header line each), `null` removes a header, and the envelope rules apply |
+| `body` | Replaces the body: a string is sent as text, a `Buffer` as raw bytes, anything else as JSON, `null` empty. On a static file it drops the file and its representation headers (`Content-Type`, `ETag`, `Last-Modified`, `Content-Range`, `Content-Encoding`, `Accept-Ranges`) |
 | `locals` | Shallow-merged, read by the next egress middlewares |
 
 `method`, `path`, `entrypoint` and `remoteAddress` can't be changed: the route is already chosen and the caller's
 address must stay trustworthy. Any other key, or a value that breaks a rule above, is a `TypeError` naming the key, and
-the run fails like any other. `response.headers` holds the headers a script set; the `Content-Type` the server infers
-from the body is added only when the reply is written.
+the run fails like any other. `response.headers` holds the headers a script set, plus a static file's own; the
+`Content-Type` the server infers from the body is added only when the reply is written. On a static file or an
+unrouted path, ingress changes to `headers`, `query` and `body` reach the later middlewares, but the server's own answer
+reads the original request.
+
+A CORS setup for a front end on another origin, covering every route without an `OPTIONS` entrypoint per route. Give
+the preflight middleware the lowest `order`, so an auth middleware never sees a preflight (browsers send it without
+credentials), and a long `access-control-max-age`, since each preflight takes a script slot:
+
+```js
+import { reject } from "middleware";
+reject(204, null, {
+  "access-control-allow-origin": "https://app.example.com",
+  "access-control-allow-methods": "GET, POST, PUT, DELETE",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-max-age": "86400",
+  "vary": "origin"
+});
+```
+
+```json
+{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"corsPreflight","phase":"INGRESS","order":-100,
+ "match":{"methods":["OPTIONS"],"targets":["ENTRYPOINT","UNROUTED"]},"procedureName":"corsPreflight"}
+{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"corsHeaders","phase":"EGRESS",
+ "match":{"targets":["ENTRYPOINT","UNROUTED"]},"procedureName":"corsHeaders"}
+```
+
+where `corsHeaders` is `next({headers: {"access-control-allow-origin": "https://app.example.com", "vary": "origin"}})`.
+
+A folder of static files only signed-in users may read, and a custom not-found page:
+
+```js
+import db from "db";
+import args from "args";
+import { next, reject } from "middleware";
+const sid = /(?:^|;\s*)sid=([^;]+)/.exec(args.headers.cookie ?? "")?.[1];
+const session = sid === undefined ? null : db.findById(db.name, "sessions", sid);
+if (session === null) {
+  reject(302, null, {location: "/shop/login"});
+} else {
+  next({locals: {user: session.user}});
+}
+```
+
+```json
+{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"adminOnly","phase":"INGRESS",
+ "match":{"targets":["FILE"],"pathPrefix":"/admin"},"procedureName":"requireSession"}
+{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"notFoundPage","phase":"EGRESS",
+ "match":{"targets":["UNROUTED"],"methods":["GET"]},"procedureName":"notFoundPage"}
+```
+
+where `notFoundPage` is `next({body: "<h1>Not found</h1>", headers: {"content-type": "text/html"}})`.
 
 ### Pipeline scripts
 
@@ -1453,6 +1523,9 @@ a procedure or passed in `args` is published to every reader of the project. Wha
   failure, with the failure as its error and no metrics or logs); ad-hoc
   `RUN_SCRIPT` and `ENTRYPOINT` are opt-in, since every HTTP request would add a row, and `BEFORE_HOOK` records only
   refusals.
+- `scriptRunHistoryFailureKinds` records the failed runs of its kinds even when `scriptRunHistoryKinds` leaves them out:
+  by default `ENTRYPOINT` and `MIDDLEWARE`, so the `runId` a failed request answers with always finds its row while
+  successful requests write nothing. A failed run is one that ended in an error or was dead-lettered.
 - Rows are written in the background and best effort. At most `scriptRunHistoryMaxQueued` wait to be written; past
   that a run is not recorded and is counted in `historyDropped`.
 - Every `scriptRunHistorySweepMs` the owner deletes rows older than `scriptRunHistoryRetentionMs` and the oldest ones past
@@ -1728,7 +1801,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Pipeline scripts | `aggregationScriptInstructionBudget`, `aggregationScriptTimeoutMs`, `aggregationScriptMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
 | Services | `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
-| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |
+| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |
 | Cluster | `scriptRoutingEnabled`, `scriptLocalityWeight` |
 
 ## Measuring conformance
