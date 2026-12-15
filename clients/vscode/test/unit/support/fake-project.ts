@@ -85,6 +85,7 @@ export class FakeProject {
     schemasForbidden = false;
     sharedSourceHidden = false;
     failNextWrite: Error | undefined;
+    failCollectionCreate: Error | undefined;
     #fileClock = 100;
 
     constructor(name = "shop") {
@@ -200,17 +201,33 @@ export class FakeProject {
         const documents = this.documents.get(collection) ?? new Map<string, Document>();
         this.documents.set(collection, documents);
         const triggers = this.triggers$;
+        const write = <V>(action: () => V): Promise<V> =>
+            this.#write(() => {
+                if (!this.collections.has(collection)) {
+                    throw new NotFoundError(`Collection '${collection}' not found`, { code: "404-4" });
+                }
+                return action();
+            });
         return {
+            create: () => {
+                this.calls.push(`CREATE_COLLECTION ${collection}`);
+                const failure = this.failCollectionCreate;
+                if (failure !== undefined) {
+                    return Promise.reject(failure);
+                }
+                this.collections.add(collection);
+                return Promise.resolve();
+            },
             triggers: () => ({
                 list: async () => (await triggers.list()).filter((row) => row.raw.collection === collection),
                 save: (definition: Record<string, unknown>) =>
-                    this.#write(() => ({ version: triggers.save({ ...definition, collection }), definer: "admin" })),
+                    write(() => ({ version: triggers.save({ ...definition, collection }), definer: "admin" })),
                 delete: (name: string) => triggers.delete(name),
             }),
             schema: () => ({
                 get: () => Promise.resolve(this.schemas.get(collection)),
                 save: (schema: Document) =>
-                    this.#write(() => {
+                    write(() => {
                         this.schemas.set(collection, schema);
                         return [];
                     }),
@@ -218,12 +235,12 @@ export class FakeProject {
             }),
             indexes: () => ({
                 create: (...fields: string[]) =>
-                    this.#write(() => {
+                    write(() => {
                         this.calls.push(`CREATE_INDEX ${collection} ${fields.join(",")}`);
                         this.indexes.set(collection, [...(this.indexes.get(collection) ?? []), ...fields]);
                     }),
                 drop: (field: string) =>
-                    this.#write(() => {
+                    write(() => {
                         this.calls.push(`DROP_INDEX ${collection} ${field}`);
                         this.indexes.set(
                             collection,
@@ -233,7 +250,7 @@ export class FakeProject {
             }),
             findById: (id: string) => Promise.resolve(documents.get(id)),
             insert: (document: Document) =>
-                this.#write(() => {
+                write(() => {
                     const id = document._id as string;
                     if (documents.has(id)) {
                         throw new ConflictError("exists", { code: "409-18" });
@@ -242,7 +259,7 @@ export class FakeProject {
                     return { id, inserted: true };
                 }),
             save: (document: Document) =>
-                this.#write(() => {
+                write(() => {
                     documents.set(document._id as string, document);
                     return { id: document._id, inserted: false };
                 }),

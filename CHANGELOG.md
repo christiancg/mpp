@@ -198,6 +198,9 @@ Protocol version 2, storage format version 2: both moved.
 - `Object.getPrototypeOf` answered `null` for a document, a config or a service result a script received from the
   server, though such an object inherits `Object.prototype`'s methods, so `assert.deepStrictEqual` failed against an
   equal object literal.
+- The VS Code extension's push did not create the collections a mirror's schemas, indexes, triggers and documents
+  belong to, so a mirror pushed into an empty project, such as `examples/auth`, had all of them refused with
+  `404-4`/`404-11`. It now creates the missing ones first, as `--push` does.
 - The VS Code extension kept a refused push's error marker on a file after it went back to the server's content or
   was deleted, and its Servers tree showed what was there before a push until refreshed by hand.
 - The client libraries (released on their own) read a project-wide `LIST_TRIGGERS` entry's collection from

@@ -250,6 +250,14 @@ export class ClientGateway implements ProjectGateway {
         }
     }
 
+    listCollections(): Promise<readonly string[]> {
+        return this.#remote.listCollections();
+    }
+
+    createCollection(name: string): Promise<void> {
+        return this.#remote.collection(name).create();
+    }
+
     #collectionOf(item: MirrorItem): Collection<Document, Stored<Document>> {
         return this.#remote.collection(item.collection ?? "");
     }

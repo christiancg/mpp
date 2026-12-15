@@ -218,6 +218,44 @@ async function writeOne(
     }
 }
 
+async function createMissingCollections(
+    gateway: ProjectGateway,
+    entries: readonly Entry[],
+): Promise<Map<string, unknown>> {
+    const wanted = new Set(
+        entries.flatMap((entry) => (entry.item.collection === undefined ? [] : [entry.item.collection])),
+    );
+    const failures = new Map<string, unknown>();
+    if (wanted.size === 0) {
+        return failures;
+    }
+    let existing: ReadonlySet<string>;
+    try {
+        existing = new Set(await gateway.listCollections());
+    } catch (failure) {
+        wanted.forEach((collection) => failures.set(collection, failure));
+        return failures;
+    }
+    for (const collection of [...wanted].filter((name) => !existing.has(name)).sort()) {
+        try {
+            await gateway.createCollection(collection);
+        } catch (failure) {
+            failures.set(collection, failure);
+        }
+    }
+    return failures;
+}
+
+function collectionRefusal(entry: Entry, collection: string, failure: unknown): PushOutcome {
+    const outcome = refusal(entry.path, failure);
+    if (outcome === undefined) {
+        throw failure;
+    }
+    return outcome.kind === "refused"
+        ? { ...outcome, message: `cannot create the collection ${collection}: ${outcome.message}` }
+        : outcome;
+}
+
 async function deleteOne(session: Session, gateway: ProjectGateway, entry: Entry): Promise<PushOutcome> {
     try {
         await gateway.remove(entry.item);
@@ -249,8 +287,15 @@ export async function push(
     }));
     try {
         const writeOrder = procedureOrder(await procedureSources(root, plan.writes, true));
+        const uncreated = await createMissingCollections(gateway, plan.writes);
         for (const entry of sortForWrite(plan.writes, writeOrder)) {
             const written = session.changed(entry.path);
+            const collection = entry.item.collection;
+            const creation = collection === undefined ? undefined : uncreated.get(collection);
+            if (collection !== undefined && creation !== undefined) {
+                outcomes.push(collectionRefusal(entry, collection, creation));
+                continue;
+            }
             outcomes.push(
                 written !== undefined && written.hash === entry.localHash
                     ? { path: entry.path, kind: "pushed", version: written.version }

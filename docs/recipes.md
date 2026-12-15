@@ -89,6 +89,9 @@ java -jar mpp.jar \
   --exec '{"type":"SAVE_RESOURCE","projectName":"shop","name":"mailApiKey","kind":"secret","value":"..."}'
 ```
 
+From VS Code instead, create the empty project, choose **Pull Project into Folder...** on it with the example's
+folder, run **MPP: Push**, and set the two secrets with **Set Secret Value...**.
+
 The routes are then served at `/shop/auth/...` on the HTTP port. `--push` creates a collection only from a folder that
 holds a `schema.json` or an `indexes.json`, so every collection of the example has one. The scripts call
 `oauth2.googleapis.com`, `www.googleapis.com` and your mail provider: list those in `scriptFetchAllowlist`.

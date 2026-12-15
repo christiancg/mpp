@@ -46,4 +46,15 @@ describe("a user who may only read", () => {
         expect(outcome?.kind === "refused" ? outcome.code : undefined).toMatch(/^403-/);
         expect(await it.client.project(PROJECT).files().readText("/readme.txt")).toBe("hello");
     });
+
+    test("a schema for a collection it may not create is refused with the reason, and nothing is created", async () => {
+        await mirror.write("collections/invoices/schema.json", '{"type":"object"}');
+        const outcome = (await mirror.push()).outcomes.find(
+            (candidate) => candidate.path === "collections/invoices/schema.json",
+        );
+        expect(outcome).toMatchObject({ kind: "refused" });
+        expect(outcome?.kind === "refused" ? outcome.message : "").toMatch(/^cannot create the collection invoices: /);
+        expect(outcome?.kind === "refused" ? outcome.code : undefined).toMatch(/^403-/);
+        expect(await it.client.project(PROJECT).listCollections()).toEqual(["orders"]);
+    });
 });

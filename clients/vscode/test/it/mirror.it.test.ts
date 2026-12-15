@@ -209,6 +209,29 @@ describe("a mirror of a real project", () => {
         ).toEqual([]);
     });
 
+    test("a fresh mirror's schema, indexes and trigger create their collections on the server", async () => {
+        const project = it.client.project("mirror_collections");
+        await project.create();
+        mirror = new MirrorHarness(it.client, "mirror_collections");
+        await mirror.pull();
+        await mirror.write("procedures/sendMail.js", "return null;");
+        await mirror.write("collections/users/schema.json", '{"type":"object","required":["email"]}');
+        await mirror.write("collections/sessions/indexes.json", '["expiresAt", "userId"]');
+        await mirror.write(
+            "collections/outbox/triggers/sendMail.json",
+            JSON.stringify({ name: "sendMail", procedureName: "sendMail", events: ["CREATED"] }),
+        );
+        const result = await mirror.push();
+        expect(result.outcomes.filter((outcome) => outcome.kind !== "pushed")).toEqual([]);
+        expect((await project.listCollections()).sort()).toEqual(["outbox", "sessions", "users"]);
+        expect(await project.collection("users").schema().get()).toEqual({ type: "object", required: ["email"] });
+        expect((await project.collection("outbox").triggers().list()).map((trigger) => trigger.name)).toEqual([
+            "sendMail",
+        ]);
+        const after = await inspect(mirror.root, mirror.state, mirror.gateway);
+        expect(after.every((entry) => entry.status === ItemStatus.UNCHANGED)).toBe(true);
+    });
+
     test("deleting a procedure an entrypoint still uses is refused by the server and reported", async () => {
         mirror = new MirrorHarness(it.client, PROJECT);
         await mirror.pull();
