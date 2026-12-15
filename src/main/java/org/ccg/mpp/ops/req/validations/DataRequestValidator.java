@@ -17,6 +17,7 @@ import org.ccg.mpp.ops.req.SaveSchemaRequest;
 import org.ccg.mpp.ops.req.agg.AggregationStepType;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
+import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
 
 public final class DataRequestValidator {
@@ -163,6 +164,16 @@ public final class DataRequestValidator {
     }
 
     static ValidationResult validateCreateIndex(CreateIndexRequest request) {
+        final var names = validateCreateIndexNames(request);
+        if (names.isValid() && request.isUnique() && request.targetFieldNames().size() > 1) {
+            return ValidationResult
+                    .fail("a unique CREATE_INDEX names one index; for several fields together use" + " \"fieldName\":\""
+                            + String.join(FieldPath.COMPOUND_SEPARATOR, request.targetFieldNames()) + "\"");
+        }
+        return names;
+    }
+
+    private static ValidationResult validateCreateIndexNames(CreateIndexRequest request) {
         final var base = NameValidations.validateProjectAndColl(request, true);
         if (!base.isValid()) {
             return base;
@@ -196,7 +207,7 @@ public final class DataRequestValidator {
         if (fieldName == null || fieldName.isBlank()) {
             return ValidationResult.fail("CREATE_INDEX field names must not be blank");
         }
-        final var charset = NameValidations.validateIndexFieldName(fieldName);
+        final var charset = NameValidations.validateIndexName(fieldName);
         if (!charset.isValid()) {
             return charset;
         }
@@ -204,8 +215,10 @@ public final class DataRequestValidator {
     }
 
     private static ValidationResult validateIndexFieldNotReserved(String operation, String fieldName) {
-        if (JsonUtils.isPrimaryKeyPath(fieldName) || Globals.TOMBSTONE_FILE_NAME.equals(fieldName)) {
-            return ValidationResult.fail(operation + " cannot target the reserved field name " + fieldName);
+        for (final var field : FieldPath.fieldsOf(fieldName)) {
+            if (JsonUtils.isPrimaryKeyPath(field) || Globals.TOMBSTONE_FILE_NAME.equals(field)) {
+                return ValidationResult.fail(operation + " cannot target the reserved field name " + field);
+            }
         }
         return ValidationResult.ok();
     }
@@ -229,7 +242,7 @@ public final class DataRequestValidator {
         if (request.getFieldName() == null || request.getFieldName().isBlank()) {
             return ValidationResult.fail("DROP_INDEX request requires a non-blank fieldName");
         }
-        final var charset = NameValidations.validateIndexFieldName(request.getFieldName());
+        final var charset = NameValidations.validateIndexName(request.getFieldName());
         if (!charset.isValid()) {
             return charset;
         }
@@ -245,7 +258,7 @@ public final class DataRequestValidator {
             if (fieldName == null || fieldName.isBlank()) {
                 return ValidationResult.fail("REINDEX fieldNames must not contain blank entries");
             }
-            final var charset = NameValidations.validateIndexFieldName(fieldName);
+            final var charset = NameValidations.validateIndexName(fieldName);
             if (!charset.isValid()) {
                 return charset;
             }

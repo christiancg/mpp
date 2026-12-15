@@ -20,6 +20,12 @@ class Indexes:
     def create(self, field: str, *more_fields: str) -> None:
         self._runtime.run(self._inner.create(field, *more_fields))
 
+    def create_compound(self, field: str, *more_fields: str) -> None:
+        self._runtime.run(self._inner.create_compound(field, *more_fields))
+
+    def create_unique(self, field: str, *more_fields: str) -> None:
+        self._runtime.run(self._inner.create_unique(field, *more_fields))
+
     def drop(self, field: str) -> None:
         self._runtime.run(self._inner.drop(field))
 

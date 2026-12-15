@@ -7,25 +7,86 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.BiPredicate;
+import java.util.function.Predicate;
 import org.ccg.mpp.analyze.AnalyzeContext;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.filter.FieldPredicateFactory;
+import org.ccg.mpp.ops.index.IndexedValue;
 import org.ccg.mpp.ops.index.PendingWriteReconciler;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
+import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.OperatorType;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
+import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
 import org.ccg.mpp.utils.RangeBounds;
 
 final class ConjunctionCandidates {
     private static final Cache cache = IocContainer.get(Cache.class);
+
+    private record CompoundEquality(String indexName, List<FieldOperator> legs) {
+        static CompoundEquality widestOf(ConjunctionOperator operator, String projectName, String collName) {
+            CompoundEquality widest = null;
+            for (final var indexName : cache.getIndexesForCollection(projectName, collName)) {
+                if (!FieldPath.isCompound(indexName) || cache.isIndexMissing(projectName, collName, indexName)) {
+                    continue;
+                }
+                final var legs = FieldPath.fieldsOf(indexName).stream().map(field -> equalityOn(field, operator))
+                        .filter(Objects::nonNull).toList();
+                if (legs.size() == FieldPath.fieldsOf(indexName).size()
+                        && (widest == null || legs.size() > widest.legs().size())) {
+                    widest = new CompoundEquality(indexName, legs);
+                }
+            }
+            return widest;
+        }
+
+        private static FieldOperator equalityOn(String field, ConjunctionOperator operator) {
+            for (final var leg : operator.getOperators()) {
+                if (leg instanceof FieldOperator equality && equality.getFieldOperatorType() == FieldOperatorType.EQUALS
+                        && field.equals(equality.getField()) && !equality.getValue().isJsonNull()) {
+                    return equality;
+                }
+            }
+            return null;
+        }
+
+        ConjunctionOperator legsOutside(ConjunctionOperator operator) {
+            return new ConjunctionOperator(operator.getConjunctionType(),
+                    operator.getOperators().stream().filter(leg -> !holds(leg)).toList());
+        }
+
+        private boolean holds(BaseOperator leg) {
+            return legs().stream().anyMatch(covered -> covered == leg);
+        }
+
+        Set<String> ids(String projectName, String collName, PipelineContext context) throws IOException {
+            final var components = new JsonArray();
+            legs().forEach(leg -> components.add(IndexedValue.caseFolded(leg.getValue())));
+            final var lookup = new FieldOperator(FieldOperatorType.EQUALS, indexName(),
+                    IndexedValue.compoundKey(components));
+            final var pendingBefore = PendingWriteReconciler.pendingIds(projectName, collName);
+            final var raw = FilterOperatorHelper.idsHeldByIndex(lookup, projectName, collName);
+            if (raw == null) {
+                return null;
+            }
+            context.indexUsed(indexName(), AnalyzeContext.fieldLockId(projectName, collName, indexName()));
+            final var pendingIds = PendingWriteReconciler.pendingIdsAround(pendingBefore, projectName, collName);
+            return pendingIds.isEmpty()
+                    ? raw
+                    : PendingWriteReconciler.correctIds(raw, projectName, collName, pendingIds, null, everyLeaf(legs()),
+                            context);
+        }
+    }
 
     private interface LegResolver {
         Set<String> resolve(BaseOperator leg) throws IOException;
@@ -46,8 +107,19 @@ final class ConjunctionCandidates {
             case SCRIPT -> null;
         };
         return switch (operator.getConjunctionType()) {
-            case AND ->
-                intersection(SelectiveLegs.sets(operator, projectName, collName, context, filterLeg::resolve), context);
+            case AND -> {
+                final var compound = CompoundEquality.widestOf(operator, projectName, collName);
+                final var byCompound = compound == null ? null : compound.ids(projectName, collName, context);
+                if (byCompound != null && byCompound.size() <= SelectiveLegs.RESOLVE_WITHIN) {
+                    yield byCompound;
+                }
+                final var legs = byCompound == null ? operator : compound.legsOutside(operator);
+                final var sets = SelectiveLegs.sets(legs, projectName, collName, context, filterLeg::resolve);
+                if (byCompound != null) {
+                    sets.add(byCompound);
+                }
+                yield intersection(sets, context);
+            }
             case OR, XOR -> unionOfEvery(legSets(operator, projectName, collName, context, filterLeg), context);
             case NOR, NAND -> null;
         };
@@ -151,8 +223,11 @@ final class ConjunctionCandidates {
     }
 
     static BiPredicate<JsonObject, String> everyLeaf(List<FieldOperator> leaves) {
-        final var testers = leaves.stream()
-                .map(leaf -> FieldPredicateFactory.getTester(leaf, leaf.getFieldOperatorType())).toList();
-        return (document, fieldName) -> testers.stream().allMatch(tester -> tester.test(document, fieldName));
+        final var byField = new ArrayList<Predicate<JsonObject>>();
+        for (final var leaf : leaves) {
+            final var tester = FieldPredicateFactory.getTester(leaf, leaf.getFieldOperatorType());
+            byField.add(document -> tester.test(document, leaf.getField()));
+        }
+        return (document, _) -> byField.stream().allMatch(test -> test.test(document));
     }
 }

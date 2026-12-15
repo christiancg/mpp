@@ -112,6 +112,28 @@ public class AdminRecordAppliersTest extends AdminRecordTestBase {
     }
 
     @Test
+    public void test_a_collection_record_carries_its_unique_indexes() {
+        final var unique = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("a,b", "c"), Set.of("a,b"));
+
+        AdminRecordMerge.apply(List.of(new AdminRecord(AdminRecordKey.collection(TestGlobals.PROJECT, TestGlobals.COLL),
+                clock.next(), bodyOf(unique))), true);
+
+        assertEquals(Set.of("a,b", "c"), cache.getIndexesForCollection(TestGlobals.PROJECT, TestGlobals.COLL));
+        assertEquals(Set.of("a,b"), cache.getUniqueIndexes(TestGlobals.PROJECT, TestGlobals.COLL));
+    }
+
+    @Test
+    public void test_a_collection_record_whose_unique_index_is_not_listed_is_refused() {
+        final var broken = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("c"), Set.of("a,b"));
+
+        AdminRecordMerge.apply(List.of(new AdminRecord(AdminRecordKey.collection(TestGlobals.PROJECT, TestGlobals.COLL),
+                clock.next(), bodyOf(broken))), true);
+
+        assertEquals(Set.of(), cache.getUniqueIndexes(TestGlobals.PROJECT, TestGlobals.COLL));
+        assertEquals(Set.of(), cache.getIndexesForCollection(TestGlobals.PROJECT, TestGlobals.COLL));
+    }
+
+    @Test
     public void test_a_collection_record_carries_its_incarnation_and_the_clock_observes_it() {
         final var incarnation = clock.next() + 1_000_000L;
 

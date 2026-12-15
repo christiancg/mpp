@@ -11,7 +11,6 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.ex.IndexLockBusyException;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.utils.FieldPath;
 
 public final class FieldMaintenance {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -38,10 +37,10 @@ public final class FieldMaintenance {
         var flushed = false;
         try {
             final var batch = FieldIndexBatch.open(projectName, collName, fieldName, ids, priors, held, canonicalIds);
-            final var path = FieldPath.of(fieldName);
+            final var keyReader = IndexedValue.keyReader(fieldName);
             for (var id : ids) {
                 final var doc = byId.get(id);
-                batch.apply(id, doc == null ? null : path.valueIn(doc.getData()));
+                batch.apply(id, doc == null ? null : keyReader.apply(doc.getData()));
             }
             final var folds = batch.flushLeavingFolds();
             if (held != null) {

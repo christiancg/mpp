@@ -1,4 +1,5 @@
 import os
+from typing import Optional
 
 import base_utils as bu
 from base_utils import Conn
@@ -83,7 +84,7 @@ class Executor:
     def request(self, payload: dict) -> dict:
         return self.conn().send_raw(to_json_text(payload))
 
-    def apply(self, plan: list, outcome: Outcome = None) -> Outcome:
+    def apply(self, plan: list, outcome: Optional[Outcome] = None) -> Outcome:
         outcome = outcome or Outcome()
         for op in plan:
             self._apply_one(op, outcome)

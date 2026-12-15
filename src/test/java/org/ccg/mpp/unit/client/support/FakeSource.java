@@ -19,6 +19,7 @@ public final class FakeSource {
     private final Map<String, List<String>> collections = new LinkedHashMap<>();
     private final Map<String, List<JsonObject>> documents = new LinkedHashMap<>();
     private final Map<String, List<String>> indexes = new LinkedHashMap<>();
+    private final Map<String, List<String>> uniqueIndexes = new LinkedHashMap<>();
     private final Map<String, String> schemas = new LinkedHashMap<>();
     private final Map<String, List<String>> procedures = new LinkedHashMap<>();
     private final Map<String, List<String>> triggers = new LinkedHashMap<>();
@@ -48,6 +49,10 @@ public final class FakeSource {
     public FakeSource index(String project, String collection, String... fields) {
         indexes.put(project + "." + collection, List.of(fields));
         return this;
+    }
+
+    public void uniqueIndex(String project, String collection, String indexName) {
+        uniqueIndexes.put(project + "." + collection, List.of(indexName));
     }
 
     public FakeSource schema(String project, String collection, String schema) {
@@ -179,9 +184,8 @@ public final class FakeSource {
             for (final var name : entry.getValue()) {
                 final var collection = new JsonObject();
                 collection.add("name", new JsonString(name));
-                final var fields = new JsonArray();
-                indexes.getOrDefault(entry.getKey() + "." + name, List.of()).forEach(fields::add);
-                collection.add("indexes", fields);
+                collection.add("indexes", namesIn(indexes, entry.getKey() + "." + name));
+                collection.add("uniqueIndexes", namesIn(uniqueIndexes, entry.getKey() + "." + name));
                 collectionStats.add(collection);
             }
             project.add("collections", collectionStats);
@@ -190,6 +194,12 @@ public final class FakeSource {
         final var stats = new JsonObject();
         stats.add("projects", projects);
         return eJson.toJson(stats);
+    }
+
+    private static JsonArray namesIn(Map<String, List<String>> byCollection, String collection) {
+        final var names = new JsonArray();
+        byCollection.getOrDefault(collection, List.of()).forEach(names::add);
+        return names;
     }
 
     private static String strings(List<String> values) {

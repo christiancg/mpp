@@ -12,7 +12,6 @@ import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.index.IndexedValue;
-import org.ccg.mpp.utils.JsonUtils;
 
 final class PriorIndexedValues {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -33,7 +32,9 @@ final class PriorIndexedValues {
         try {
             for (final var field : fields) {
                 priors.put(field,
-                        previous == null ? null : IndexedValue.of(JsonUtils.getFromPath(previous.getData(), field)));
+                        previous == null
+                                ? null
+                                : IndexedValue.of(IndexedValue.keyReader(field).apply(previous.getData())));
             }
         } catch (RuntimeException e) {
             return null;

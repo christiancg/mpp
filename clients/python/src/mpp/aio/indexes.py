@@ -26,6 +26,15 @@ class AsyncIndexes:
             self._context.encoder.create_index(self._project, self._collection, (field, *more_fields)),
         )
 
+    async def create_compound(self, field: str, *more_fields: str) -> None:
+        await self.create(",".join((field, *more_fields)))
+
+    async def create_unique(self, field: str, *more_fields: str) -> None:
+        index_name = ",".join((field, *more_fields))
+        await self._context.channel.send(
+            "CREATE_INDEX", self._context.encoder.create_unique_index(self._project, self._collection, index_name)
+        )
+
     async def drop(self, field: str) -> None:
         await self._context.channel.send(
             "DROP_INDEX", self._context.encoder.drop_index(self._project, self._collection, field)

@@ -7,6 +7,7 @@ import org.ccg.mpp.ops.OperationType;
 public class CreateIndexRequest extends OperationRequest {
     private String fieldName;
     private List<String> fieldNames;
+    private boolean unique;
 
     public CreateIndexRequest(String projectName, String collectionName, String fieldName) {
         super(OperationType.CREATE_INDEX, projectName, collectionName);
@@ -33,6 +34,14 @@ public class CreateIndexRequest extends OperationRequest {
 
     public void setFieldNames(List<String> fieldNames) {
         this.fieldNames = fieldNames;
+    }
+
+    public boolean isUnique() {
+        return unique;
+    }
+
+    public void setUnique(boolean unique) {
+        this.unique = unique;
     }
 
     public List<String> targetFieldNames() {

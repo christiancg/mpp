@@ -3,6 +3,7 @@ import os
 import sys
 import threading
 import time
+from typing import Any
 
 import base_utils as bu
 from base_utils import Conn, check, check_code, check_field, check_status, filter_step, ids_of, section
@@ -366,7 +367,7 @@ def test_save_by_condition(c):
 
     check_status("create the collection", create_coll(c, COLL_SAVE_WHERE), "OK")
     check_status("index the status field", create_index(c, COLL_SAVE_WHERE, "status"), "OK")
-    docs = [{"_id": f"u{i}", "status": "pending" if i % 3 == 0 else "active", "total": i * 10,
+    docs: list[dict[str, Any]] = [{"_id": f"u{i}", "status": "pending" if i % 3 == 0 else "active", "total": i * 10,
              "meta": {"owner": f"o{i}"}} for i in range(30)]
     check_status("seed 30 documents", bulk_save(c, COLL_SAVE_WHERE, docs), "OK")
 
@@ -559,7 +560,7 @@ def test_value_types(c):
 def test_rows_of_different_shapes_round_trip(c):
     section("Rows whose shared field holds a different JSON type each come back exactly as saved")
     create_coll(c, COLL_SHAPES)
-    docs = [
+    docs: list[dict[str, Any]] = [
         {"_id": "s_string", "v": "text with \"quotes\" and \\ and \n and \u00e9"},
         {"_id": "s_int", "v": 7},
         {"_id": "s_fraction", "v": 2.5},
@@ -1006,7 +1007,7 @@ def test_map_arithmetic(c):
     derived = aggregate(c, COLL_MATH, [derive_avg]).get("results") or []
     missing_row = next((row for row in derived if row.get("_id") == "m3"), None)
     check("a fold with no valid operand answers a real null",
-          missing_row is not None and "derived" in missing_row and missing_row["derived"] is None,
+          (missing_row or {}).get("derived", "absent") is None,
           detail=f"got {missing_row!r}")
 
     sorted_after_map = aggregate(c, COLL_MATH, [derive_avg, {"type": "SORT", "fieldName": "derived",
@@ -1144,7 +1145,7 @@ def test_aggregation_steps_write_dotted_fields_nested(c):
                         {"_id": "n3", "a": {"b": "x", "n": 7}}])
 
     grouped = aggregate(c, coll, [{"type": "GROUP_BY", "fieldName": "a.b"}]).get("results") or []
-    check("GROUP_BY a.b emits the key nested", sorted((g.get("a") or {}).get("b") for g in grouped) == ["x", "y"]
+    check("GROUP_BY a.b emits the key nested", sorted(str((g.get("a") or {}).get("b")) for g in grouped) == ["x", "y"]
           and all("a.b" not in g for g in grouped), detail=f"got {grouped}")
     r = aggregate(c, coll, [{"type": "GROUP_BY", "fieldName": "a.b"}, filter_step("a.b", "EQUALS", "x")])
     rows = r.get("results") or []
@@ -1194,7 +1195,7 @@ def test_nested_paths_and_contains_on_scan_and_index(c):
 
     def nested_keys(pipeline):
         rows = aggregate(c, coll, pipeline).get("results") or []
-        return sorted(((r.get("a") or {}).get("b") or {}).get("c") for r in rows)
+        return sorted(((r.get("a") or {}).get("b") or {}).get("c") or 0 for r in rows)
 
     present = filter_step("a.b.c", "GREATER_THAN", 0)
     queries = {
@@ -1360,7 +1361,7 @@ def test_create_index_field_names(c):
     reply = create_indexes(c, "multi_idx", ["color", "sku", "price"])
     check_status("CREATE_INDEX fieldNames [color, sku, price]", reply, "OK")
     check("the already registered color is skipped, not rebuilt",
-          "already existed for field: color" in (reply.get("message") or ""), reply.get("message"))
+          "already existed for field: color" in (reply.get("message") or ""), str(reply))
     check("all three fields are registered", registered_indexes(c, "multi_idx") == ["color", "price", "sku"],
           str(registered_indexes(c, "multi_idx")))
     for field, operator, value in (("sku", "EQUALS", "s7"), ("price", "GREATER_THAN", 30), ("color", "EQUALS", "blue")):
@@ -1387,6 +1388,91 @@ def test_create_index_field_names(c):
     check("the collection keeps answering after the huge request",
           len(ids_of(aggregate(c, "multi_idx", [filter_step("sku", "EQUALS", "s7")]))) == 1)
     drop_coll(c, "multi_idx")
+
+
+def create_unique_index(c, coll, name, project=PROJECT) -> dict:
+    return c.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldName": name,
+                   "unique": True})
+
+
+def unique_indexes(c, coll, project=PROJECT) -> list:
+    stats = c.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    return sorted(index for d in stats if d.get("name") == project for coll_stats in d.get("collections", [])
+                  if coll_stats.get("name") == coll for index in coll_stats.get("uniqueIndexes") or [])
+
+
+def test_unique_indexes(c):
+    section("A unique index refuses a second document with the same value")
+    coll = "unique_idx"
+    create_coll(c, coll)
+    check_status("CREATE_INDEX email unique", create_unique_index(c, coll, "email"), "OK")
+    check("the stats list it as unique", unique_indexes(c, coll) == ["email"], str(unique_indexes(c, coll)))
+    check_status("the first email is saved", save(c, coll, {"_id": "u1", "email": "ana@example.com"}), "OK")
+    refused = save(c, coll, {"_id": "u2", "email": "ANA@example.com"})
+    check_code("the same email in another case -> 409-26", refused, "ERROR", "409-26")
+    check("the message names the index, the refused document and the one that holds the value",
+          refused["message"].endswith(": email (document u2 has the same value as u1)"), refused["message"])
+    check_status("nothing of the refused document was stored", find_by_id(c, coll, "u2"), "NOT_FOUND")
+    for doc_id in ("n1", "n2"):
+        check_status(f"a null email never collides ({doc_id})", save(c, coll, {"_id": doc_id, "email": None}), "OK")
+        check_status(f"a missing email never collides ({doc_id}m)", save(c, coll, {"_id": f"{doc_id}m"}), "OK")
+    check_status("a document keeps its own email", save(c, coll, {"_id": "u1", "email": "ana@example.com", "n": 1}), "OK")
+    check_status("a second email", save(c, coll, {"_id": "u2", "email": "bo@example.com"}), "OK")
+    check_status("BULK_SAVE may swap two emails", bulk_save(c, coll, [
+        {"_id": "u1", "email": "bo@example.com"}, {"_id": "u2", "email": "ana@example.com"}]), "OK")
+    check_code("BULK_SAVE repeating an email inside itself -> 409-26", bulk_save(c, coll, [
+        {"_id": "b1", "email": "new@example.com"}, {"_id": "b2", "email": "New@example.com"}]), "ERROR", "409-26")
+    check_status("and it stored neither document", find_by_id(c, coll, "b1"), "NOT_FOUND")
+    check_status("a deleted holder", delete(c, coll, "u1"), "OK")
+    check_status("frees its email", save(c, coll, {"_id": "u3", "email": "bo@example.com"}), "OK")
+    check_status("CREATE_INDEX email without unique", create_index(c, coll, "email"), "OK")
+    check("leaves it unique", unique_indexes(c, coll) == ["email"], str(unique_indexes(c, coll)))
+    check_status("DROP_INDEX email", drop_index(c, coll, "email"), "OK")
+    check_status("lifts the rule", save(c, coll, {"_id": "u4", "email": "bo@example.com"}), "OK")
+    refused = create_unique_index(c, coll, "email")
+    check_code("CREATE_INDEX unique over existing duplicates -> 409-26", refused, "ERROR", "409-26")
+    check("naming both documents", "u3" in refused["message"] and "u4" in refused["message"], refused["message"])
+    check("and no index is left behind", registered_indexes(c, coll) == [], str(registered_indexes(c, coll)))
+    check_status("a plain index over the duplicates", create_index(c, coll, "email"), "OK")
+    check_code("is not made unique while they last -> 409-26", create_unique_index(c, coll, "email"), "ERROR", "409-26")
+    delete(c, coll, "u4")
+    check_status("and is made unique once they are gone", create_unique_index(c, coll, "email"), "OK")
+    check("the promoted index is unique", unique_indexes(c, coll) == ["email"], str(unique_indexes(c, coll)))
+    check_code("unique with two index names -> 400-1", c.send({
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["a", "b"],
+        "unique": True}), "ERROR", "400-1")
+    drop_coll(c, coll)
+
+
+def test_compound_indexes(c):
+    section("A compound index covers several fields together, and can be unique")
+    coll = "compound_idx"
+    create_coll(c, coll)
+    bulk_save(c, coll, [{"_id": f"c{i}", "tenant": f"t{i % 5}", "o": {"n": i}} for i in range(50)])
+    check_status("CREATE_INDEX tenant,o.n", create_index(c, coll, "tenant,o.n"), "OK")
+    check("it is registered under its joined name", registered_indexes(c, coll) == ["tenant,o.n"],
+          str(registered_indexes(c, coll)))
+    both = [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
+        {"fieldOperatorType": "EQUALS", "field": "o.n", "value": 12},
+        {"fieldOperatorType": "EQUALS", "field": "tenant", "value": "T2"}]}}]
+    analyzed = analyze(c, coll, both)
+    check("an AND of EQUALS over both fields finds the document", ids_of(analyzed) == ["c12"], str(ids_of(analyzed)))
+    result = analyzed.get("analyzeResult") or {}
+    check("through the compound index, reading one document", result.get("indexesUsed") == ["tenant,o.n"]
+          and result.get("documentsScanned") == 1, str(result))
+    one = analyze(c, coll, [filter_step("tenant", "EQUALS", "t2")])
+    check("one field alone scans", len(ids_of(one)) == 10
+          and not (one.get("analyzeResult") or {}).get("indexUsed"), str(one.get("analyzeResult")))
+    check_status("REINDEX by its name", reindex(c, coll, ["tenant,o.n"]), "OK")
+    check_status("it becomes unique", create_unique_index(c, coll, "tenant,o.n"), "OK")
+    check_code("the same pair -> 409-26", save(c, coll, {"_id": "x", "tenant": "t2", "o": {"n": 12}}), "ERROR", "409-26")
+    check_status("one field different", save(c, coll, {"_id": "x", "tenant": "t3", "o": {"n": 12}}), "OK")
+    check_status("a null part", save(c, coll, {"_id": "y", "tenant": "t2", "o": {"n": None}}), "OK")
+    check_status("is never a duplicate", save(c, coll, {"_id": "z", "tenant": "t2"}), "OK")
+    for name in ("tenant,", "tenant,tenant", "a,b,c,d,e", "tenant,_id"):
+        check_code(f"CREATE_INDEX {name} -> 400-1", create_index(c, coll, name), "ERROR", "400-1")
+    check_status("DROP_INDEX by its name", drop_index(c, coll, "tenant,o.n"), "OK")
+    drop_coll(c, coll)
 
 
 def test_flows(c):
@@ -2006,6 +2092,8 @@ def main():
         test_empty_collection_aggregate,
         test_index_ops,
         test_create_index_field_names,
+        test_unique_indexes,
+        test_compound_indexes,
         test_flows,
         test_operation_permissions,
         test_fault_operations_are_disabled_by_default,

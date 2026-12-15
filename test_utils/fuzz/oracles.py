@@ -201,22 +201,23 @@ def conjunction_queries(rng, fields: list) -> list:
     return queries
 
 
+COMPOUND_QUERIES = 60
 LOWER_BOUNDS = ("GREATER_THAN", "GREATER_THAN_EQUALS")
 UPPER_BOUNDS = ("SMALLER_THAN", "SMALLER_THAN_EQUALS")
 
 
-def _numeric_bound(query, kinds: tuple):
+def _numeric_bounds(query, kinds: tuple) -> list:
     if query.kind != FILTER_QUERY or len(query.steps) != 1 or "conjunctionType" in query.steps[0]["operator"]:
-        return None
+        return []
     operator = query.steps[0]["operator"]
     value = operator.get("value")
     numeric = isinstance(value, (int, float)) and not isinstance(value, bool)
-    return operator if numeric and operator.get("fieldOperatorType") in kinds else None
+    return [operator] if numeric and operator.get("fieldOperatorType") in kinds else []
 
 
 def bounded_range_queries(queries: list) -> list:
-    lowers = [bound for bound in (_numeric_bound(query, LOWER_BOUNDS) for query in queries) if bound]
-    uppers = [bound for bound in (_numeric_bound(query, UPPER_BOUNDS) for query in queries) if bound]
+    lowers = [bound for query in queries for bound in _numeric_bounds(query, LOWER_BOUNDS)]
+    uppers = [bound for query in queries for bound in _numeric_bounds(query, UPPER_BOUNDS)]
     return [Query(f"FILTER AND({label_of([lower, upper])})", [conjunction_step("AND", [lower, upper])], False,
                   FILTER_QUERY)
             for lower in lowers for upper in uppers if lower["field"] == upper["field"]]
@@ -331,7 +332,18 @@ def queries_for(rng, fields: list, operands_per_operator: int = 2) -> list:
 
 
 def queryable_fields(indexed: list) -> list:
-    return sorted(set(indexed) | {PRIMARY_KEY_FIELD})
+    return sorted({field for field in indexed if "," not in field} | {PRIMARY_KEY_FIELD})
+
+
+def compound_queries(rng, indexed: list) -> list:
+    queries = []
+    for name in (name for name in indexed if "," in name):
+        for _ in range(COMPOUND_QUERIES):
+            leaves = [{"fieldOperatorType": "EQUALS", "field": field, "value": values.operand(rng)}
+                      for field in name.split(",")]
+            queries.append(Query(f"FILTER AND({label_of(leaves)}) over a compound index",
+                                 [conjunction_step("AND", leaves)], False, FILTER_QUERY))
+    return queries
 
 
 def build_matrices(outcome, rng, operands_per_operator: int = 2) -> dict:
@@ -341,7 +353,9 @@ def build_matrices(outcome, rng, operands_per_operator: int = 2) -> dict:
         fields = queryable_fields(outcome.indexed_fields(project, coll))
         partners = [other for other in live if other != (project, coll) and other[0] == project]
         matrices[(project, coll)] = (queries_for(rng, fields, operands_per_operator)
-                                     + join_queries(fields, partners))
+                                     + join_queries(fields, partners)
+                                     + compound_queries(random.Random(hash(rng.getstate())),
+                                                        outcome.indexed_fields(project, coll)))
     return matrices
 
 
@@ -369,9 +383,9 @@ def index_vs_scan(executor, matrices: dict, stats: Stats) -> list:
 def join_vs_scan(executor, matrices: dict, outcome, stats: Stats) -> list:
     joins = []
     for (project, coll), queries in sorted(matrices.items()):
-        for query in queries:
-            step = query.steps[0] if is_join(query) else None
-            if step and step["remoteField"] in outcome.indexed_fields(project, step["joinCollection"]):
+        for query in filter(is_join, queries):
+            step = query.steps[0]
+            if step["remoteField"] in outcome.indexed_fields(project, step["joinCollection"]):
                 joins.append((project, coll, query, step["joinCollection"], step["remoteField"]))
     indexed = [answer_of(aggregate(executor, project, coll, query.steps), query.ordered)
                for project, coll, query, _partner, _field in joins]
@@ -412,31 +426,29 @@ def count_vs_rows(executor, matrices: dict, stats: Stats) -> list:
     return divergences
 
 
-def _scalar_not_equals(query):
+def _scalar_not_equals(query) -> list:
     if query.kind != FILTER_QUERY or len(query.steps) != 1:
-        return None
+        return []
     operator = query.steps[0].get("operator", {})
     operand = operator.get("value")
     if (operator.get("fieldOperatorType") != "NOT_EQUALS" or operator.get("field") == PRIMARY_KEY_FIELD
             or isinstance(operand, (list, dict))):
-        return None
-    return operator
+        return []
+    return [operator]
 
 
 def not_equals_vs_not_in(executor, matrices: dict, stats: Stats) -> list:
     divergences = []
     for (project, coll), queries in sorted(matrices.items()):
         for query in queries:
-            operator = _scalar_not_equals(query)
-            if operator is None:
-                continue
-            stats.bump("not_equals_vs_not_in_queries")
-            not_equals = answer_of(aggregate(executor, project, coll, query.steps))
-            not_in = answer_of(aggregate(executor, project, coll, [
-                filter_step(operator["field"], "NOT_IN", [operator["value"]])]))
-            if not_equals != not_in:
-                divergences.append(
-                    Divergence("not-equals-vs-not-in", project, coll, query.label, not_equals, not_in))
+            for operator in _scalar_not_equals(query):
+                stats.bump("not_equals_vs_not_in_queries")
+                not_equals = answer_of(aggregate(executor, project, coll, query.steps))
+                not_in = answer_of(aggregate(executor, project, coll, [
+                    filter_step(operator["field"], "NOT_IN", [operator["value"]])]))
+                if not_equals != not_in:
+                    divergences.append(
+                        Divergence("not-equals-vs-not-in", project, coll, query.label, not_equals, not_in))
     return divergences
 
 

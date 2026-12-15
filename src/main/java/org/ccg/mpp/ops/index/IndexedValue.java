@@ -1,17 +1,69 @@
 package org.ccg.mpp.ops.index;
 
+import java.util.List;
+import java.util.function.Function;
 import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IndexKind;
 import org.ccg.mpp.ejson.custom_types.CustomTypeFactory;
 import org.ccg.mpp.ejson.custom_types.JsonVector;
+import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonBoolean;
 import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonNumber;
+import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
+import org.ccg.mpp.utils.CaseFolding;
+import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
 
 public record IndexedValue(Class<?> type, IndexKind kind, String key, Object value) {
+
+    public static Function<JsonObject, JsonBaseElement> keyReader(String indexName) {
+        if (!FieldPath.isCompound(indexName)) {
+            return FieldPath.of(indexName)::valueIn;
+        }
+        final var components = componentsReader(indexName);
+        return document -> {
+            final var values = components.apply(document);
+            return values == null ? JsonNull.INSTANCE : compoundKey(values);
+        };
+    }
+
+    public static Function<JsonObject, JsonArray> componentsReader(String indexName) {
+        final var paths = FieldPath.fieldsOf(indexName).stream().map(FieldPath::of).toList();
+        return document -> componentsIn(paths, document);
+    }
+
+    public static Function<JsonObject, String> uniqueKeyReader(String indexName) {
+        final var components = componentsReader(indexName);
+        return document -> {
+            final var values = components.apply(document);
+            return values == null ? null : JsonUtils.canonicalize(values);
+        };
+    }
+
+    private static JsonArray componentsIn(List<FieldPath> paths, JsonObject document) {
+        final var values = new JsonArray();
+        for (final var path : paths) {
+            final var value = path.valueIn(document);
+            if (value.isJsonNull()) {
+                return null;
+            }
+            values.add(caseFolded(value));
+        }
+        return values;
+    }
+
+    public static JsonString compoundKey(JsonArray components) {
+        return new JsonString(JsonUtils.hashElement(components));
+    }
+
+    public static JsonBaseElement caseFolded(JsonBaseElement value) {
+        return value instanceof JsonString text && !text.isJsonCustom()
+                ? new JsonString(CaseFolding.foldKey(text.getValue()))
+                : value;
+    }
 
     public static IndexedValue of(JsonBaseElement element) {
         if (element == null || element == JsonNull.INSTANCE) {

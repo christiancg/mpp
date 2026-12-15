@@ -127,6 +127,19 @@ Run it with `to_list()`, `to_documents()`, `first()`, `count()` or `analyze()`.
 `<`, `<=`, `>` and `>=` on a `field(...)` are shortcuts for `lt`, `lte`, `gt` and `gte`, and filters combine with `&`,
 `|`, `^` and `~`. Equality is only `eq` and `ne`, since `==` is a plain Python comparison.
 
+## Indexes
+
+```python
+users.indexes().create("status", "createdAt")
+users.indexes().create_compound("tenantId", "role")
+users.indexes().create_unique("tenantId", "email")
+```
+
+`create` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
+them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
+value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
+[CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+
 ## Transactions
 
 ```python
@@ -210,14 +223,18 @@ the listed project.
 
 ```python
 class Board:
+    def __init__(self):
+        self.orders = []
+        self.stopped_by = None
+
     def on_update(self, update):
-        render(update.results)
+        self.orders = update.results
 
     def on_ended(self, reason):
-        mark_stale(reason)
+        self.stopped_by = reason
 
     def on_error(self, error):
-        log(error)
+        self.stopped_by = error
 
 
 with orders.listen(Board(), orders.query().filter(field("status").eq("pending"))) as subscription:

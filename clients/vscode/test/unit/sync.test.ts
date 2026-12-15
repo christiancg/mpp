@@ -1,7 +1,7 @@
 import { mkdtempSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { MppError } from "mpp-client";
+import { ConflictError, MppError } from "mpp-client";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { ClientGateway } from "../../src/core/catalogue.js";
 import { ItemStatus } from "../../src/core/classify.js";
@@ -150,6 +150,29 @@ describe("push", () => {
         const result = await push(root, state, gateway, plan);
         expect(result.outcomes[0]).toMatchObject({ path: "procedures/lib.js", kind: "conflict" });
         expect(remote.procedures$.rows.get("lib")?.raw.source).toBe("export default 'theirs';");
+    });
+
+    test.each(["409-8", "409-18", "409-23"])(
+        "%s means the server's copy changed, so it is a conflict",
+        async (code) => {
+            await edit("procedures/lib.js", "export default 'mine';");
+            remote.failNextWrite = new ConflictError("changed", { code });
+            const result = await pushAll();
+            expect(result.outcomes[0]).toEqual({ path: "procedures/lib.js", kind: "conflict", message: "changed" });
+        },
+    );
+
+    test.each(["409-11", "409-19", "409-24", "409-26"])("%s is a refusal with the server's reason", async (code) => {
+        await edit("procedures/lib.js", "export default 'mine';");
+        remote.failNextWrite = new ConflictError("already taken", { code });
+        const result = await pushAll();
+        expect(result.outcomes[0]).toMatchObject({
+            path: "procedures/lib.js",
+            kind: "refused",
+            message: "already taken",
+            code,
+        });
+        expect(state.items["procedures/lib.js"]?.version).toBe(1);
     });
 
     test("a parse error is refused with its position", async () => {

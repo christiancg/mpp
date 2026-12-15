@@ -56,7 +56,6 @@ public final class PushDefinitions {
             case SHARED_MODULE -> source(Requests.typed("SAVE_SHARED_MODULE"), item, text);
             case PROCEDURE -> source(Requests.onProject("SAVE_PROCEDURE", project), item, text);
             case SCHEMA -> schema(project, item, text);
-            case INDEXES -> PushIndexes.request(project, item, text);
             case TRIGGER -> {
                 final var request = definition("SAVE_TRIGGER", project, item, text, TRIGGER_FIELDS);
                 request.add(Requests.COLLECTION, new JsonString(item.collection()));
@@ -69,6 +68,7 @@ public final class PushDefinitions {
             case RESOURCE -> PushResources.definitionRequest(project, item, text);
             case SERVICE_SOURCE -> PushResources.sourceRequest(project, item, text);
             case DOCUMENT -> document(project, item, text);
+            case INDEXES -> throw new IllegalArgumentException("a file of several requests: " + item.relativePath());
             case FILE -> throw new IllegalArgumentException("a file is written, not saved: " + item.relativePath());
         };
     }

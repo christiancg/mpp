@@ -90,6 +90,12 @@ public final class SaveOperationHelper {
         if (sizeError != null) {
             return sizeError;
         }
+        final var duplicate = version > 0
+                ? null
+                : UniqueGuard.check(OperationType.SAVE, projectName, collName, List.of(entry.getData()));
+        if (duplicate != null) {
+            return duplicate;
+        }
         final var requestId = saveRequest.get_id();
         final var pkRows = cache.pkRowsForWriter(projectName, collName,
                 requestId == null ? List.of() : List.of(requestId));
@@ -199,6 +205,13 @@ public final class SaveOperationHelper {
                 return new OperationResponse(OperationType.BULK_SAVE,
                         "Duplicate _id in bulk save request: " + entry.get_id(), ErrorCode.DUPLICATE_ID);
             }
+        }
+        final var duplicate = versions != null
+                ? null
+                : UniqueGuard.check(OperationType.BULK_SAVE, projectName, collName,
+                        entries.stream().map(DbEntry::getData).toList());
+        if (duplicate != null) {
+            return duplicate;
         }
         seenIds.remove(null);
         final var pkRows = cache.pkRowsForWriter(projectName, collName, seenIds);

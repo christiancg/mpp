@@ -1,6 +1,6 @@
-The field indexes of one collection. Obtained from `Collection<T>.Indexes()`.
+The indexes of one collection. Obtained from `Collection<T>.Indexes()`.
 
-An index covers one field; a query can combine several. Index creation and dropping are synchronous and idempotent.
+An index covers one field or several together; a query can combine several indexes. Index creation and dropping are synchronous and idempotent.
 
 ## CreateAsync(IReadOnlyList<string>, CancellationToken)
 Creates indexes on several fields in one request. Fields that already have an index are left as they are.
@@ -17,6 +17,39 @@ This overload has no cancellation token; use the list overload to pass one.
 @param field the first field name
 @param moreFields further field names
 @returns a task that completes when the indexes exist
+
+## CreateCompoundAsync(IReadOnlyList<string>, CancellationToken)
+Creates one index over several fields together, named by the fields joined with commas. A query uses it when it compares every one of them for equality.
+
+@param fields the field names, one to four
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@exception System.ArgumentException when `fields` is empty
+
+## CreateCompoundAsync(string, string[])
+Creates one index over several fields together, named by the fields joined with commas. A query uses it when it compares every one of them for equality.
+
+This overload has no cancellation token; use the list overload to pass one.
+
+@param field the first field name
+@param moreFields further field names, at most four in all
+@returns a task that completes when the index exists
+
+## CreateUniqueAsync(IReadOnlyList<string>, CancellationToken)
+An index that refuses a second document with the same value, over one field or several together. Text ignores case; a null or missing field is never a duplicate. A plain index on the same fields becomes unique.
+
+@param fields the field names, one to four
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@exception System.ArgumentException when `fields` is empty
+@exception Mpp.Client.Errors.ConflictException with code `409-26` when the collection already holds duplicates
+
+## CreateUniqueAsync(string, string[])
+An index that refuses a second document with the same value, over one field or several together. Text ignores case; a null or missing field is never a duplicate. A plain index on the same fields becomes unique.
+
+This overload has no cancellation token; use the list overload to pass one.
+
+@param field the first field name
+@param moreFields further field names, at most four in all
+@returns a task that completes when the index exists
 
 ## DropAsync(string, CancellationToken)
 Drops the index on a field.

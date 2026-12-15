@@ -340,10 +340,13 @@ public class FilterOperatorHelper {
 
     private static Set<String> rawIndexMatchingIds(FieldOperator operator, String projectName, String collName)
             throws IOException {
+        return cache.hasNoIndex(projectName, collName, operator.getField())
+                ? null
+                : idsHeldByIndex(operator, projectName, collName);
+    }
+
+    static Set<String> idsHeldByIndex(FieldOperator operator, String projectName, String collName) throws IOException {
         final var fieldName = operator.getField();
-        if (cache.hasNoIndex(projectName, collName, fieldName)) {
-            return null;
-        }
         final var value = operator.getValue();
         return switch (value) {
             case JsonObject jsonObject -> cache.getIdsFromIndex(projectName, collName, fieldName, operator, jsonObject);

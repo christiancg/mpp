@@ -1,6 +1,6 @@
 # Indexes
 
-The single-field indexes of one collection. A query can use several of them at once.
+The indexes of one collection, each over one field or several. A query can use several of them at once.
 
 ## create
 
@@ -8,6 +8,22 @@ Creates one index per field in one request. Fields already indexed are left as t
 
 @param field the first field path
 @param moreFields further field paths
+
+## createCompound
+
+Creates one index over several fields together, named by the fields joined with commas. A query uses it when it compares every one of them for equality.
+
+@param field the first field path
+@param moreFields further field paths, at most four in all
+
+## createUnique
+
+An index that refuses a second document with the same value, over one field or several together.
+Text ignores case; a null or missing field is never a duplicate. A plain index on the same fields becomes unique.
+
+@param field the first field path
+@param moreFields further field paths, at most four in all
+@throws ConflictError with code `409-26` when the collection already holds duplicates
 
 ## drop
 

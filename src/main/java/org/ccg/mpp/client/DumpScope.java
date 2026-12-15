@@ -22,17 +22,21 @@ public final class DumpScope {
 
     private final List<ProjectPlan> projects;
     private final Map<String, List<String>> indexes;
+    private final Map<String, List<String>> uniqueIndexes;
 
-    private DumpScope(List<ProjectPlan> projects, Map<String, List<String>> indexes) {
+    private DumpScope(List<ProjectPlan> projects, Map<String, List<String>> indexes,
+            Map<String, List<String>> uniqueIndexes) {
         this.projects = projects;
         this.indexes = indexes;
+        this.uniqueIndexes = uniqueIndexes;
     }
 
     public static DumpScope plan(Connection connection, ClientOptions options, PrintStream err) {
         final var projects = options.collections().isEmpty()
                 ? wholeProjects(connection, options.projects(), err)
                 : namedCollections(connection, options.collections());
-        return new DumpScope(projects, indexesOf(connection.sendOk(Requests.stats())));
+        final var stats = connection.sendOk(Requests.stats());
+        return new DumpScope(projects, indexesOf(stats, "indexes"), indexesOf(stats, "uniqueIndexes"));
     }
 
     public List<ProjectPlan> projects() {
@@ -41,6 +45,10 @@ public final class DumpScope {
 
     public List<String> indexesOf(String project, String collection) {
         return indexes.getOrDefault(project + "." + collection, List.of());
+    }
+
+    public List<String> uniqueIndexesOf(String project, String collection) {
+        return uniqueIndexes.getOrDefault(project + "." + collection, List.of());
     }
 
     private static List<ProjectPlan> wholeProjects(Connection connection, List<String> filter, PrintStream err) {
@@ -91,7 +99,7 @@ public final class DumpScope {
         return stringsOf(connection.sendOk(Requests.listCollections(project)), COLLECTIONS);
     }
 
-    private static Map<String, List<String>> indexesOf(JsonObject statsReply) {
+    private static Map<String, List<String>> indexesOf(JsonObject statsReply, String field) {
         final var found = new HashMap<String, List<String>>();
         final var statsElement = statsReply.get("stats");
         if (statsElement == null || !statsElement.isJsonObject()) {
@@ -102,7 +110,7 @@ public final class DumpScope {
             final var projectName = Connection.stringOf(project, Requests.NAME);
             for (final var collection : objectsOf(project, COLLECTIONS)) {
                 found.put(projectName + "." + Connection.stringOf(collection, Requests.NAME),
-                        stringsOf(collection, "indexes"));
+                        stringsOf(collection, field));
             }
         }
         return found;

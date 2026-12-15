@@ -10,6 +10,7 @@ import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
 import java.util.List;
+import java.util.Optional;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 
@@ -55,6 +56,24 @@ public class DdlIT extends ServerIT {
         users.indexes().drop("status");
         users.indexes().drop("status");
         assertEquals(1, users.query().filter(field("status").eq("on")).count());
+    }
+
+    @Test
+    public void test_a_unique_compound_index_refuses_a_duplicate() {
+        final var project = client.project("unique_it");
+        project.create();
+        final var users = project.collection("users");
+        users.create();
+        users.indexes().createCompound("tenantId", "role");
+        users.indexes().createUnique("tenantId", "email");
+        users.save(Document.of("_id", "u1", "tenantId", "t1", "email", "ana@x", "role", "r"));
+        users.save(Document.of("_id", "u2", "tenantId", "t2", "email", "ana@x", "role", "r"));
+        final var copy = Document.of("_id", "u3", "tenantId", "t1", "email", "ANA@x");
+        assertEquals(Optional.of("409-26"), assertThrows(ConflictException.class, () -> users.save(copy)).rawCode());
+        assertEquals(Optional.of("409-26"),
+                assertThrows(ConflictException.class, () -> users.indexes().createUnique("role")).rawCode());
+        users.indexes().drop("tenantId,email");
+        users.save(copy);
     }
 
     @Test

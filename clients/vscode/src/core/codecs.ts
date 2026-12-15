@@ -287,17 +287,50 @@ export function decodeSchema(item: MirrorItem, text: string): Document {
     return fromPlain(parseObject(pathOf(item), text)) as Document;
 }
 
-const NOT_FIELD_NAMES = "must be a JSON array of field names";
+const NOT_INDEXES = 'must be a JSON array of field names or {"fieldName", "unique"} objects';
 
-export function encodeIndexes(fields: readonly string[]): string {
-    return prettyJson([...new Set(fields)].sort());
+export interface IndexSpec {
+    readonly fieldName: string;
+    readonly unique: boolean;
 }
 
-export function decodeIndexes(item: MirrorItem, text: string): string[] {
+export function sortedIndexes(indexes: readonly IndexSpec[]): IndexSpec[] {
+    const byName = new Map<string, IndexSpec>();
+    for (const index of indexes) {
+        byName.set(index.fieldName, { ...index, unique: index.unique || byName.get(index.fieldName)?.unique === true });
+    }
+    return [...byName.keys()].sort().flatMap((name) => byName.get(name) ?? []);
+}
+
+export function encodeIndexes(indexes: readonly IndexSpec[]): string {
+    return prettyJson(
+        sortedIndexes(indexes).map((index) =>
+            index.unique ? { fieldName: index.fieldName, unique: true } : index.fieldName,
+        ),
+    );
+}
+
+function indexIn(path: string, element: unknown): IndexSpec {
+    const spelled: unknown = typeof element === "string" ? { fieldName: element } : element;
+    if (typeof spelled === "object" && spelled !== null && !Array.isArray(spelled)) {
+        const { fieldName, unique = false, ...unknown } = spelled as Record<string, unknown>;
+        if (
+            typeof fieldName === "string" &&
+            fieldName.trim() !== "" &&
+            typeof unique === "boolean" &&
+            Object.keys(unknown).length === 0
+        ) {
+            return { fieldName, unique };
+        }
+    }
+    throw new CodecError(path, NOT_INDEXES);
+}
+
+export function decodeIndexes(item: MirrorItem, text: string): IndexSpec[] {
     const path = pathOf(item);
     const parsed = parseJson(path, text);
-    if (!Array.isArray(parsed) || !parsed.every((field) => typeof field === "string" && field.trim() !== "")) {
-        throw new CodecError(path, NOT_FIELD_NAMES);
+    if (!Array.isArray(parsed)) {
+        throw new CodecError(path, NOT_INDEXES);
     }
-    return [...new Set(parsed as string[])].sort();
+    return sortedIndexes(parsed.map((element) => indexIn(path, element)));
 }

@@ -85,7 +85,7 @@ def test_commit_and_read_your_writes(c):
 
     r = start_txn(c)
     check_status("START_TRANSACTION returns OK", r, "OK")
-    check("response carries a transactionId", isinstance(r.get("transactionId"), str) and r.get("transactionId"),
+    check("response carries a transactionId", isinstance(r.get("transactionId"), str) and bool(r.get("transactionId")),
                f"transactionId={r.get('transactionId')!r}")
 
     check_status("SAVE inside transaction is accepted (buffered)",
@@ -229,7 +229,7 @@ def test_reduce_inside_a_transaction_folds_in_scan_order(c):
     save(c, {"_id": "golf"}, coll=REDUCE_COLL)
     inside = ((aggregate(c, fold, coll=REDUCE_COLL).get("results") or [{}])[0]).get("folded")
     check("inside a transaction the committed rows keep that order, then the buffered insert",
-          inside == outside + "|golf", f"outside={outside!r} inside={inside!r}")
+          inside == f"{outside}|golf", f"outside={outside!r} inside={inside!r}")
     check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
 
 
@@ -659,6 +659,29 @@ def filter_grp(value) -> dict:
     return {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "grp", "value": value}}
 
 
+UNIQUE_COLL = "txn_unique"
+
+
+def test_a_unique_index_inside_a_transaction(c):
+    section("A unique index is checked against the buffered and the committed documents")
+    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": UNIQUE_COLL})
+    check_status("CREATE_INDEX email unique", c.send({"type": "CREATE_INDEX", "projectName": PROJECT,
+                                                      "collectionName": UNIQUE_COLL, "fieldName": "email",
+                                                      "unique": True}), "OK")
+    check_status("seed", save(c, {"_id": "t1", "email": "x"}, coll=UNIQUE_COLL), "OK")
+    check_status("START_TRANSACTION", start_txn(c), "OK")
+    check_code("a committed email -> 409-26", save(c, {"_id": "t2", "email": "X"}, coll=UNIQUE_COLL), "ERROR", "409-26")
+    check_status("the transaction stays open", save(c, {"_id": "t2", "email": "y"}, coll=UNIQUE_COLL), "OK")
+    check_code("a buffered email -> 409-26", bulk_save(c, [{"_id": "t3", "email": "y"}], coll=UNIQUE_COLL),
+               "ERROR", "409-26")
+    check_status("deleting the holder", delete(c, "t1", coll=UNIQUE_COLL), "OK")
+    check_status("frees its email in the same transaction", save(c, {"_id": "t3", "email": "x"}, coll=UNIQUE_COLL), "OK")
+    check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
+    stored = set(result_ids(aggregate(c, coll=UNIQUE_COLL)))
+    check("the commit left one holder per email", stored == {"t2", "t3"}, str(stored))
+    check_code("the committed emails are held", save(c, {"_id": "t4", "email": "y"}, coll=UNIQUE_COLL), "ERROR", "409-26")
+
+
 def test_an_indexed_filter_inside_a_transaction_reads_your_writes(c):
     section("An indexed FILTER inside a transaction answers through the index and sees the buffered writes")
     c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": INDEXED_COLL})
@@ -1009,6 +1032,7 @@ def main():
     with authed_conn() as (c):
         test_a_many_write_transaction_commits_every_write(c)
     with authed_conn() as (c):
+        test_a_unique_index_inside_a_transaction(c)
         test_an_indexed_filter_inside_a_transaction_reads_your_writes(c)
     with authed_conn() as (c):
         test_an_indexed_join_inside_a_transaction_reads_your_writes(c)

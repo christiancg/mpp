@@ -98,6 +98,19 @@ doubles, so keep integers past the safe range in strings. `nearest` is approxima
 
 Run it with `toArray()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
 
+## Indexes
+
+```ts
+await users.indexes().create("status", "createdAt");
+await users.indexes().createCompound("tenantId", "role");
+await users.indexes().createUnique("tenantId", "email");
+```
+
+`create` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
+them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
+value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
+[CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+
 ## Transactions
 
 ```ts

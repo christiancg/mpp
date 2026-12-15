@@ -136,6 +136,7 @@ org/ccg/mpp/ops/PkIndexEditsChargeTest.java	0.001
 org/ccg/mpp/ops/PkIndexEditsRemoveTest.java	0.003
 org/ccg/mpp/ops/ScanPreferenceTest.java	0.131
 org/ccg/mpp/ops/SelectiveLegsTest.java	0.028
+org/ccg/mpp/ops/UniqueGroupCommitTest.java	0.023
 org/ccg/mpp/ops/WriteEffectsDurablePrefixTest.java	0.044
 org/ccg/mpp/ops/admin/AdminBatchWriteTest.java	0.103
 org/ccg/mpp/ops/admin/AdminReplayedRowsTest.java	0.034
@@ -243,6 +244,7 @@ org/ccg/mpp/unit/client/ClientMainTest.java	0.043
 org/ccg/mpp/unit/client/ClientOptionsTest.java	0.004
 org/ccg/mpp/unit/client/CommandRunnerTest.java	0.020
 org/ccg/mpp/unit/client/ConnectionTest.java	0.359
+org/ccg/mpp/unit/client/DumpIndexesTest.java	0.003
 org/ccg/mpp/unit/client/DumpPagingTest.java	0.042
 org/ccg/mpp/unit/client/DumpTest.java	0.426
 org/ccg/mpp/unit/client/ProcedureOrderTest.java	0.003
@@ -607,6 +609,7 @@ org/ccg/mpp/unit/ops/CommittedOpTriggersOutcomeTest.java	0.043
 org/ccg/mpp/unit/ops/CompiledProcedureCacheTest.java	0.004
 org/ccg/mpp/unit/ops/CompiledScriptCacheTest.java	0.043
 org/ccg/mpp/unit/ops/CompiledScriptNestingTest.java	1.161
+org/ccg/mpp/unit/ops/CompoundConjunctionTest.java	0.056
 org/ccg/mpp/unit/ops/ComprehensiveAggregationCoverageTest.java	0.047
 org/ccg/mpp/unit/ops/CountAfterSizedScriptMapTest.java	0.038
 org/ccg/mpp/unit/ops/CountOperatorHelperTest.java	0.035
@@ -824,6 +827,8 @@ org/ccg/mpp/unit/ops/TriggeredBulkSaveHookTest.java	0.015
 org/ccg/mpp/unit/ops/TriggersOnReplicationTimeoutTest.java	0.365
 org/ccg/mpp/unit/ops/TwoPhaseParticipantFencingTest.java	0.210
 org/ccg/mpp/unit/ops/Tx2pcLogTest.java	0.101
+org/ccg/mpp/unit/ops/UniqueGuardTest.java	0.099
+org/ccg/mpp/unit/ops/UniqueTransactionTest.java	0.041
 org/ccg/mpp/unit/ops/UnrecognisedPkIndexWriteTest.java	0.014
 org/ccg/mpp/unit/ops/UserOperationHelperAdminTest.java	0.101
 org/ccg/mpp/unit/ops/UserOperationHelperAuthThrottleTest.java	0.603
@@ -864,6 +869,8 @@ org/ccg/mpp/unit/ops/auth/PasswordCheckGateTest.java	0.063
 org/ccg/mpp/unit/ops/auth/ProcedureSourceAuthorizationTest.java	0.006
 org/ccg/mpp/unit/ops/auth/VerifiedPasswordsTest.java	0.001
 org/ccg/mpp/unit/ops/filter/InOperandsTest.java	0.087
+org/ccg/mpp/unit/ops/index/CompoundIndexKeyTest.java	0.004
+org/ccg/mpp/unit/ops/index/CompoundIndexMaintenanceTest.java	0.031
 org/ccg/mpp/unit/ops/index/CreateIndexMultiFieldTest.java	0.146
 org/ccg/mpp/unit/ops/index/FieldIndexBatchEquivalenceTest.java	7.875
 org/ccg/mpp/unit/ops/index/FieldIndexBatchLookupTest.java	0.066
@@ -888,6 +895,7 @@ org/ccg/mpp/unit/ops/index/IndexedValueSameScalarTest.java	0.001
 org/ccg/mpp/unit/ops/index/PrimaryKeyIndexResolverTest.java	0.430
 org/ccg/mpp/unit/ops/index/RefusedTypeWritePathTest.java	0.144
 org/ccg/mpp/unit/ops/index/ReindexPendingWritesTest.java	0.060
+org/ccg/mpp/unit/ops/index/UniqueIndexCreationTest.java	0.121
 org/ccg/mpp/unit/ops/req/AggregateRequestTest.java	0.001
 org/ccg/mpp/unit/ops/req/AuthenticateRequestTest.java	0.001
 org/ccg/mpp/unit/ops/req/BulkSaveRequestTest.java	0.001

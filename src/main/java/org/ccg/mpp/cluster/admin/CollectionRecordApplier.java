@@ -105,10 +105,13 @@ final class CollectionRecordApplier {
         final var desiredIndexes = new HashSet<>(desired.getIndexes());
         final var added = new HashSet<>(desiredIndexes);
         added.removeAll(existing);
+        final var newlyUnique = new HashSet<>(desired.getUniqueIndexes());
+        newlyUnique.removeAll(cache.getUniqueIndexes(projectName, collName));
+        added.addAll(newlyUnique);
         final var removed = new HashSet<>(existing);
         removed.removeAll(desiredIndexes);
         markAll(projectName, collName, added, removed);
-        final var installed = new AdminCollEntry(projectName, collName, desiredIndexes);
+        final var installed = new AdminCollEntry(projectName, collName, desiredIndexes, desired.getUniqueIndexes());
         installed.setIncarnation(incarnation);
         installed.setVersion(record.version());
         AdminOperationHelper.saveCollectionEntry(installed);
@@ -145,7 +148,8 @@ final class CollectionRecordApplier {
             return true;
         }
         final var indexes = entry.getIndexes();
-        return indexes == null || indexes.stream().allMatch(NameValidations::isIndexFieldName);
+        return indexes == null || indexes.stream().allMatch(NameValidations::isIndexName)
+                && indexes.containsAll(entry.getUniqueIndexes());
     }
 
     static boolean incarnationWithinSkew(AdminRecord record) {

@@ -35,7 +35,7 @@ A mirror holds one project of one connection:
 | `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)       |
 | `schedules/<name>.json`                         | a schedule (`procedureName`, `cron` or `intervalMs`, `args`, ...)                               |
 | `collections/<collection>/schema.json`          | the collection's JSON Schema                                                                    |
-| `collections/<collection>/indexes.json`         | the collection's indexed fields, a sorted JSON array of field names such as `["email"]`         |
+| `collections/<collection>/indexes.json`         | the collection's indexes, a sorted JSON array of field names such as `["email"]`                |
 | `collections/<collection>/triggers/<name>.json` | a trigger (`procedureName`, `events`, `timing`, `mode`, ...)                                    |
 | `files/...`                                     | the project's files, byte for byte                                                              |
 | `data/<collection>/<id>.json`                   | a document, only the ones you chose **Edit in Mirror** for                                      |
@@ -65,12 +65,16 @@ offering functions the engine does not have.
   writes and compares it with the one it last synced. A change landing between that read and the write can still be
   overwritten.
 - A procedure the server cannot parse is refused, nothing is stored, and the error shows at its line in the editor.
+- A value that a unique index already holds, a route or path prefix another item serves, and a name that differs from
+  another only by case are refused the same way, with the server's reason.
 - Deleting a file locally never deletes it on the server when you save. **MPP: Push** lists what would be deleted and
   asks first; **Delete on Server** in the tree deletes one item.
 - The same goes for indexes. Saving `indexes.json` creates the fields it adds and never drops one: a field removed from
   the file stays indexed, and the file shows as a local change. **MPP: Push** lists each drop as
   `drop index <field> on <collection>` among the deletions it asks about, and deleting the file drops every index of the
-  collection behind the same question. A collection without indexes has no `indexes.json`.
+  collection behind the same question. A collection without indexes has no `indexes.json`. Fields joined with commas are
+  one compound index, and a unique index is written as an object: `{"fieldName": "tenantId,email", "unique": true}`.
+  Saving can make a plain index unique; making a unique one plain drops and recreates it, so it waits for **MPP: Push**.
 - **MPP: Pull** takes the server's changes. Items changed on both sides are left alone and reported as conflicts.
 - Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a service
   may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run it. A

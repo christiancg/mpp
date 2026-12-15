@@ -234,6 +234,12 @@ public final class ProjectStatsHelper {
         return projectObj;
     }
 
+    private static JsonArray arrayOf(Set<String> names) {
+        final var array = new JsonArray();
+        names.forEach(array::add);
+        return array;
+    }
+
     private static CollectionStats buildCollectionStats(String projectName, String collName) {
         final var collEntry = cache.getAdminCollectionEntry(projectName, collName);
         final var indexes = collEntry == null ? Set.<String>of() : collEntry.getIndexes();
@@ -244,11 +250,8 @@ public final class ProjectStatsHelper {
         final var collObj = new JsonObject();
         collObj.addProperty("name", collName);
         collObj.addProperty("indexCount", (long) indexes.size());
-        final var idxArr = new JsonArray();
-        for (var idx : indexes) {
-            idxArr.add(idx);
-        }
-        collObj.add("indexes", idxArr);
+        collObj.add("indexes", arrayOf(indexes));
+        collObj.add("uniqueIndexes", arrayOf(cache.getUniqueIndexes(projectName, collName)));
         collObj.addProperty("pageCount", pageCount);
         collObj.addProperty("entryCount", entryCount);
         collObj.addProperty("sizeBytes", sizeBytes);

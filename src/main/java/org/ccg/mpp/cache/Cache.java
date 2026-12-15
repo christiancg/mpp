@@ -23,6 +23,7 @@ import org.ccg.mpp.fs.PageOccupancy;
 import org.ccg.mpp.fs.VacuumedPage;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
+import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.RangeBounds;
 
 public class Cache implements UserCacheDelegate, AdminCacheDelegate {
@@ -454,6 +455,15 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     }
 
     public boolean hasNoIndex(String projectName, String collName, String fieldName) {
+        return FieldPath.isCompound(fieldName) || isIndexMissing(projectName, collName, fieldName);
+    }
+
+    public Set<String> getUniqueIndexes(String projectName, String collName) {
+        final var collection = adminCache.getAdminCollectionEntry(projectName, collName);
+        return collection == null ? Set.of() : collection.getUniqueIndexes();
+    }
+
+    public boolean isIndexMissing(String projectName, String collName, String fieldName) {
         return !adminCache.hasIndex(projectName, collName, fieldName)
                 || fs.indexMarkers().isMarked(projectName, collName, fieldName);
     }

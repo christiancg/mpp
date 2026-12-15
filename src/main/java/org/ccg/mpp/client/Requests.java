@@ -1,5 +1,7 @@
 package org.ccg.mpp.client;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBoolean;
@@ -147,6 +149,24 @@ public final class Requests {
         }
         request.add("fieldNames", names);
         return request;
+    }
+
+    public static JsonObject createUniqueIndex(String project, String collection, String indexName) {
+        final var request = onCollection("CREATE_INDEX", project, collection);
+        request.add("fieldName", new JsonString(indexName));
+        request.add("unique", JsonBoolean.TRUE);
+        return request;
+    }
+
+    public static List<JsonObject> createIndexes(String project, String collection, Collection<String> plain,
+            Collection<String> unique) {
+        final var requests = new ArrayList<JsonObject>();
+        final var notUnique = plain.stream().filter(indexName -> !unique.contains(indexName)).toList();
+        if (!notUnique.isEmpty()) {
+            requests.add(createIndexes(project, collection, notUnique));
+        }
+        unique.forEach(indexName -> requests.add(createUniqueIndex(project, collection, indexName)));
+        return requests;
     }
 
     public static JsonObject saveProcedureFrom(String project, JsonObject listed) {

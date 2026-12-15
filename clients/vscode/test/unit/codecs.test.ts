@@ -268,16 +268,17 @@ describe("helpers", () => {
 
 describe("indexes", () => {
     const item = { kind: ItemKind.INDEXES, name: "indexes", collection: "orders" };
+    const plain = (...names: string[]) => names.map((fieldName) => ({ fieldName, unique: false }));
 
     test("encode sorts and deduplicates, pretty-printed like the other JSON items", () => {
-        expect(encodeIndexes(["status", "customerId", "status"])).toBe('[\n    "customerId",\n    "status"\n]\n');
+        expect(encodeIndexes(plain("status", "customerId", "status"))).toBe('[\n    "customerId",\n    "status"\n]\n');
         expect(encodeIndexes([])).toBe("[]\n");
     });
 
     test("decode gives the sorted, deduplicated names and round-trips with encode", () => {
-        expect(decodeIndexes(item, '["status","customerId","status"]')).toEqual(["customerId", "status"]);
+        expect(decodeIndexes(item, '["status","customerId","status"]')).toEqual(plain("customerId", "status"));
         expect(decodeIndexes(item, "[]")).toEqual([]);
-        expect(decodeIndexes(item, encodeIndexes(["b", "a"]))).toEqual(["a", "b"]);
+        expect(decodeIndexes(item, encodeIndexes(plain("b", "a")))).toEqual(plain("a", "b"));
     });
 
     test.each(["{}", '[""]', '[" "]', "[1]", '["a", null]', '[["a"]]', '"status"', "null"])(

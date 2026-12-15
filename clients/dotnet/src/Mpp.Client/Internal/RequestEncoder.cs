@@ -81,6 +81,9 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         return fields.Count == 1 ? With(frame, "fieldName", fields[0]) : With(frame, "fieldNames", Strings(fields));
     }
 
+    public static JsonObject CreateUniqueIndex(string project, string collection, string indexName) =>
+        With(CreateIndex(project, collection, [indexName]), "unique", true);
+
     public static JsonObject DropIndex(string project, string collection, string field) =>
         With(Request("DROP_INDEX", project, collection), "fieldName", field);
 

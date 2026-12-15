@@ -38,6 +38,34 @@ public sealed class Indexes
             .ConfigureAwait(false);
     }
 
+    public async Task CreateCompoundAsync(string field, params string[] moreFields)
+    {
+        ArgumentNullException.ThrowIfNull(moreFields);
+        await CreateCompoundAsync([field, .. moreFields], CancellationToken.None).ConfigureAwait(false);
+    }
+
+    public async Task CreateCompoundAsync(IReadOnlyList<string> fields, CancellationToken ct = default) =>
+        await CreateAsync([IndexName(fields)], ct).ConfigureAwait(false);
+
+    public async Task CreateUniqueAsync(string field, params string[] moreFields)
+    {
+        ArgumentNullException.ThrowIfNull(moreFields);
+        await CreateUniqueAsync([field, .. moreFields], CancellationToken.None).ConfigureAwait(false);
+    }
+
+    public async Task CreateUniqueAsync(IReadOnlyList<string> fields, CancellationToken ct = default) =>
+        await _context.Channel.SendAsync(
+                Operation.CreateIndex, RequestEncoder.CreateUniqueIndex(_project, _collection, IndexName(fields)), ct)
+            .ConfigureAwait(false);
+
+    private static string IndexName(IReadOnlyList<string> fields)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        return fields.Count == 0
+            ? throw new ArgumentException("an index needs at least one field", nameof(fields))
+            : string.Join(',', fields);
+    }
+
     public async Task DropAsync(string field, CancellationToken ct = default) =>
         await _context.Channel.SendAsync(Operation.DropIndex, RequestEncoder.DropIndex(_project, _collection, field), ct)
             .ConfigureAwait(false);

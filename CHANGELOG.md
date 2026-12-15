@@ -130,6 +130,13 @@ Protocol version 2, storage format version 2: both moved.
   the schema and before the triggers and never drops an index; the extension pulls it from `GET_PROJECT_STATS`,
   creates new indexes on save and drops a removed field only through **MPP: Push**, which lists each drop among the
   deletions it asks about.
+- Compound and unique indexes. `CREATE_INDEX` takes several fields joined with commas (`"tenantId,email"`, up to four),
+  and that one index answers an `AND` that tests every one of them with `EQUALS`. `"unique": true` refuses a second
+  document with the same value, ignoring case, with the new error code `409-26`; a document whose field is null or
+  missing is never a duplicate. The rule holds for single and bulk saves, transactions and every node of a cluster, and
+  creating a unique index over existing duplicates is refused and names two of them. `GET_PROJECT_STATS` lists
+  `uniqueIndexes`, and dumps, `--push`, the MCP server, every client library and the VS Code extension carry them (see
+  [docs/protocol.md](docs/protocol.md)).
 - `scriptRunHistoryFailureKinds` (default `ENTRYPOINT,MIDDLEWARE`) records the failed runs of its kinds even when
   `scriptRunHistoryKinds` leaves them out, so the `runId` a failed HTTP request answers with always finds its row while
   successful requests write nothing.

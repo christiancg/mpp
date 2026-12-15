@@ -114,6 +114,10 @@ export class RequestEncoder {
             : { ...frame, fieldNames: [...fields] };
     }
 
+    createUniqueIndex(project: string, collection: string, indexName: string): JsonObject {
+        return { ...this.createIndex(project, collection, [indexName]), unique: true };
+    }
+
     dropIndex(project: string, collection: string, field: string): JsonObject {
         return { ...request("DROP_INDEX", project, collection), fieldName: field };
     }

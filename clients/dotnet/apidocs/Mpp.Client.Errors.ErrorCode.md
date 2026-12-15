@@ -350,6 +350,9 @@ Code `409-24` (`STATIC_MOUNT_PREFIX_TAKEN`). Another static mount of the project
 ## DebugRunNotPaused
 Code `409-25` (`DEBUG_RUN_NOT_PAUSED`). The run is not paused in this debug session.
 
+## DuplicateKey
+Code `409-26` (`DUPLICATE_KEY`). Another document already has this value in a unique index.
+
 ## ListenEnded
 Code `410-1` (`LISTEN_ENDED`). The listen ended.
 

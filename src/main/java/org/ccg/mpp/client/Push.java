@@ -11,6 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.stream.Stream;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBoolean;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -30,7 +31,14 @@ public final class Push {
     private final ClientOptions.PushOptions options;
     private final PrintStream err;
 
-    private record Prepared(MirrorItem item, JsonObject request) {
+    private record Prepared(MirrorItem item, List<JsonObject> requests) {
+        Prepared(MirrorItem item, JsonObject request) {
+            this(item, Stream.ofNullable(request).toList());
+        }
+
+        JsonObject request() {
+            return requests().getFirst();
+        }
     }
 
     public Push(Connection connection, ClientOptions.PushOptions options, PrintStream err) {
@@ -98,10 +106,12 @@ public final class Push {
         for (final var item : items) {
             if (item.kind() == MirrorItem.Kind.FILE) {
                 requireFilePath(item);
-                prepared.add(new Prepared(item, null));
+                prepared.add(new Prepared(item, List.of()));
             } else {
                 final var text = PushDefinitions.textOf(root, item);
-                prepared.add(new Prepared(item, PushDefinitions.requestFor(options.project(), item, text)));
+                prepared.add(item.kind() == MirrorItem.Kind.INDEXES
+                        ? new Prepared(item, PushIndexes.requests(options.project(), item, text))
+                        : new Prepared(item, PushDefinitions.requestFor(options.project(), item, text)));
             }
         }
         return prepared;
@@ -267,11 +277,13 @@ public final class Push {
     private String send(Path root, Prepared entry) {
         final var item = entry.item();
         if (item.kind() != MirrorItem.Kind.FILE) {
-            if (entry.request() == null) {
-                return null;
+            for (final var request : entry.requests()) {
+                final var reply = connection.send(request);
+                if (!Connection.isOk(reply)) {
+                    return refusalOf(reply);
+                }
             }
-            final var reply = connection.send(entry.request());
-            return Connection.isOk(reply) ? null : refusalOf(reply);
+            return null;
         }
         try {
             Upload.writeFile(connection, options.project(), LocalTrees.resolve(root, item.relativePath()), item.name());
