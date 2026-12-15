@@ -1,0 +1,26 @@
+{
+    "compilerOptions": {
+        "target": "esnext",
+        "module": "esnext",
+        "moduleResolution": "bundler",
+        "types": [],
+        "paths": {
+            "procedures/*": [
+                "./procedures/*.js"
+            ],
+            "shared/*": [
+                "./shared/*.js"
+            ]
+        }
+    },
+    "typeAcquisition": {
+        "enable": false
+    },
+    "include": [
+        "procedures/*.js",
+        "shared/*.js",
+        "resources/*.js",
+        "tests/**/*.js",
+        ".mpp/types/*.d.ts"
+    ]
+}

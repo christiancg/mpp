@@ -1,0 +1,6 @@
+{
+    "name": "currentUser",
+    "method": "GET",
+    "path": "/api/me",
+    "procedureName": "currentUser"
+}

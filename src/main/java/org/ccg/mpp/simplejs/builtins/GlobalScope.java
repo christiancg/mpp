@@ -141,6 +141,7 @@ public final class GlobalScope {
         group(global, FetchBuiltins.NAMES, sink -> FetchBuiltins.install(sink, eventLoop, network, limits, intrinsics,
                 ops, web, runResources.doubles()));
         global.declareBuiltin("globalThis", globalThis);
+        global.declareBuiltin("self", globalThis);
         staticLengths("Iterator", iteratorCtor);
         staticLengths("AsyncIterator", asyncIteratorCtor);
         staticLengths("Function", functionCtor);

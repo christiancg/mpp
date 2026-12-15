@@ -1,0 +1,25 @@
+{
+    "type": "object",
+    "required": [
+        "email",
+        "createdAt"
+    ],
+    "properties": {
+        "email": {
+            "type": "string",
+            "maxLength": 254
+        },
+        "passwordHash": {
+            "type": "string"
+        },
+        "name": {
+            "type": [
+                "string",
+                "null"
+            ]
+        },
+        "createdAt": {
+            "type": "number"
+        }
+    }
+}

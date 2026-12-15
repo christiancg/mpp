@@ -127,6 +127,8 @@ guide and not as a promise.
 - [docs/operations.md](docs/operations.md): running a server, configuration, sizing, security, metrics, backups and
   recovery.
 - [docs/simplejs.md](docs/simplejs.md): the JavaScript engine and everything you can script.
+- [docs/recipes.md](docs/recipes.md): building an app: npm packages, sign-up and sign-in, Google sign-in, CORS and
+  money, with [examples/auth](examples/auth) as a project to deploy.
 - [docs/clustering.md](docs/clustering.md): running several nodes.
 - [docs/files.md](docs/files.md): each project's file tree, its folder, durability and replication.
 - [docs/compatibility.md](docs/compatibility.md): what a new version may change.

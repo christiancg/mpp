@@ -13,7 +13,7 @@ public final class ModuleResult {
     private JsValue returnValue = JsUndefined.getInstance();
 
     public JsValue getExportDefault() {
-        return exportDefault;
+        return exportDefault == null ? namedExports.get("default") : exportDefault;
     }
 
     public void setExportDefault(JsValue exportDefault) {

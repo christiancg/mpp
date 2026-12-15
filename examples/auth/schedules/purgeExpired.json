@@ -1,0 +1,5 @@
+{
+    "name": "purgeExpired",
+    "procedureName": "purgeExpired",
+    "intervalMs": 600000
+}

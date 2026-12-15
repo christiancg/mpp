@@ -1,0 +1,6 @@
+{
+    "name": "login",
+    "method": "POST",
+    "path": "/auth/login",
+    "procedureName": "login"
+}

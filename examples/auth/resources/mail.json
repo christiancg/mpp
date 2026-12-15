@@ -1,0 +1,10 @@
+{
+    "name": "mail",
+    "kind": "config",
+    "description": "The mail provider's send endpoint, the sender and the page that takes a reset token",
+    "value": {
+        "url": "https://api.resend.com/emails",
+        "from": "Shop <no-reply@example.com>",
+        "resetPage": "https://app.example.com/reset-password"
+    }
+}

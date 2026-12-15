@@ -1,0 +1,6 @@
+{
+    "name": "googleCallback",
+    "method": "GET",
+    "path": "/auth/google/callback",
+    "procedureName": "googleCallback"
+}

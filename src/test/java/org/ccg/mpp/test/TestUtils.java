@@ -78,7 +78,9 @@ public class TestUtils {
         deleteDir(new File(TestGlobals.PATH));
         clearCache();
         IdleIndexFolds.forgetProject(TestGlobals.PROJECT);
-        discardQueuedBackgroundEvents(IocContainer.get(BackgroundTaskManager.class));
+        final var background = IocContainer.get(BackgroundTaskManager.class);
+        discardQueuedBackgroundEvents(background);
+        setPrivateField(background, "draining", false);
     }
 
     private static void clearCache() throws NoSuchFieldException, IllegalAccessException {

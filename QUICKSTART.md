@@ -165,6 +165,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 - [Upgrading](docs/compatibility.md): when a new release can use your data folder as it is, and when it needs a dump
   and restore.
 - [Scripting](docs/simplejs.md) and [clustering](docs/clustering.md), once the basics work for you.
+- [Recipes](docs/recipes.md): user accounts, Google sign-in, npm packages and money, for building an app on it.
 
 ## Stopping and cleaning up
 

@@ -162,7 +162,7 @@ public final class Uint8Base64 {
         while (true) {
             index = skipWhitespace(source, index);
             if (index == source.length()) {
-                return endOfBase64(source, lastChunkHandling, bytes, chunk, read);
+                return endOfBase64(source, lastChunkHandling, digits, bytes, chunk, read);
             }
             final var character = source.charAt(index);
             index++;
@@ -188,8 +188,8 @@ public final class Uint8Base64 {
         }
     }
 
-    public static Decoded endOfBase64(String source, String lastChunkHandling, List<Byte> bytes, StringBuilder chunk,
-            int read) {
+    public static Decoded endOfBase64(String source, String lastChunkHandling, String digits, List<Byte> bytes,
+            StringBuilder chunk, int read) {
         if (chunk.isEmpty()) {
             return new Decoded(source.length(), toArray(bytes), null);
         }
@@ -199,7 +199,7 @@ public final class Uint8Base64 {
         if ("strict".equals(lastChunkHandling) || chunk.length() == 1) {
             return new Decoded(read, toArray(bytes), new SyntaxErrorException("Incomplete base64 chunk"));
         }
-        decodeChunk(BASE64_DIGITS, chunk.toString(), false, bytes);
+        decodeChunk(digits, chunk.toString(), false, bytes);
         return new Decoded(source.length(), toArray(bytes), null);
     }
 

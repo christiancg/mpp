@@ -152,11 +152,12 @@ single-threaded run.
   `Intl.Segmenter` and `Intl.DurationFormat`.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
-- Loading modules from files, URLs or npm. A script can only import the built-in modules and stored procedures. Ported
+- Loading modules from files, URLs or npm. A script can only import the built-in modules, stored procedures and shared
+  modules, so an npm package is bundled into one module first (see [Using npm packages](recipes.md#using-npm-packages)). Ported
   Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module),
   [`events`, `util`, `url`, `querystring` and `crypto`](#events-util-url-querystring-and-crypto),
-  [`assert` and `test`](#assert-and-test), [`stream`](#streams) and the [web APIs](#web-apis), but most npm packages need more of
-  a Node runtime (Node's `net` and `tls` sockets, `process`, `require`, `__dirname`),
+  [`assert` and `test`](#assert-and-test), [`stream`](#streams) and the [web APIs](#web-apis), but a package written for
+  Node's runtime may need more of it (Node's `net` and `tls` sockets, `process`, `require`, `__dirname`),
   which is not what this is. Raw TCP is the [`net` module](#the-net-module), with its own promise API; a Node-style
   `net.Socket` can be written in JS on top of it. UDP is not offered.
 - `Symbol.species` (only `Buffer` has one, so `map`, `filter` and `subarray` on a `Buffer` give a `Buffer`), the
@@ -1090,6 +1091,10 @@ pending finishes at once, and the timer never fires. It does fire while the scri
 
 Host names go through IDNA 2003 (`java.net.IDN`) rather than the UTS #46 mapping browsers use, which differs only for
 a few non-ASCII names. Bodies are also streams: see [Streams](#streams).
+
+`self` is `globalThis`, as in a worker, so a library that looks for the global object through `self` finds it. A name
+the global object inherits from `Object.prototype`, such as a bare `toString` or `hasOwnProperty`, resolves as in
+browsers and Node.
 
 ### Streams
 

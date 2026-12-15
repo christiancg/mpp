@@ -198,7 +198,8 @@ final class EvalDispatch {
                 interpreter.getEvaluators().expressions().evalTemplate((TemplateLiteral) expression, env);
             case TAGGED_TEMPLATE_EXPRESSION -> interpreter.getEvaluators().expressions()
                     .evalTaggedTemplate((TaggedTemplateExpression) expression, env);
-            case IDENTIFIER -> env.get(((Identifier) expression).getName());
+            case IDENTIFIER ->
+                interpreter.getEvaluators().memberAccess().identifierValue(((Identifier) expression).getName(), env);
             case THIS_EXPRESSION -> env.resolveThis();
             case FUNCTION_EXPRESSION ->
                 interpreter.getFunctionFactory().evalFunctionExpression((FunctionExpression) expression, env);

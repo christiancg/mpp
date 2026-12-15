@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.Proto;
+import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.exceptions.UnsupportedNodeException;
 import org.ccg.mpp.simplejs.internal.Environment;
@@ -24,6 +25,7 @@ import org.ccg.mpp.simplejs.values.JsString;
 import org.ccg.mpp.simplejs.values.JsSymbol;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
+import org.ccg.mpp.simplejs.values.PropertyDescriptor;
 
 public record MemberAccessEvaluator(Interpreter interp) {
     public JsValue evalMember(MemberExpression member, Environment env) {
@@ -137,20 +139,44 @@ public record MemberAccessEvaluator(Interpreter interp) {
         return interp.getMember(target, key);
     }
 
+    public JsValue identifierValue(String name, Environment env) {
+        final var value = env.getOrNull(name);
+        if (value != null) {
+            return value;
+        }
+        final var inherited = interp.getGlobalObjectValue() == null ? null : inheritedGlobalValue(name);
+        if (inherited == null) {
+            throw new ReferenceErrorException(name + " is not defined");
+        }
+        return inherited;
+    }
+
     public JsValue globalPropertyValue(String name) {
         final var global = interp.getGlobalObjectValue();
         if (global == null) {
             return null;
         }
         final var descriptor = global.getOwnProperty(new JsString(name));
-        if (descriptor == null) {
-            return null;
+        return descriptor == null ? inheritedGlobalValue(name) : descriptorValue(descriptor);
+    }
+
+    private JsValue inheritedGlobalValue(String name) {
+        final var key = new JsString(name);
+        for (JsValue proto = interp.getIntrinsics().proto(Proto.OBJECT); proto != null; proto = proto.getProto()) {
+            final var descriptor = proto.getOwnProperty(key);
+            if (descriptor != null) {
+                return descriptorValue(descriptor);
+            }
         }
+        return null;
+    }
+
+    private JsValue descriptorValue(PropertyDescriptor descriptor) {
         if (descriptor.isAccessorDescriptor()) {
             final var getter = descriptor.getter();
             return getter == null || getter instanceof JsUndefined
                     ? JsUndefined.getInstance()
-                    : interp.getEvaluators().functions().callValue(getter, global, List.of());
+                    : interp.getEvaluators().functions().callValue(getter, interp.getGlobalObjectValue(), List.of());
         }
         return descriptor.value();
     }

@@ -113,6 +113,7 @@
   queueMicrotask w-c function -> globalThis.queueMicrotask
   fetch w-c function -> globalThis.fetch
   globalThis w-c object -> globalThis
+  self w-c object -> globalThis
 == %ArrayIteratorPrototype% : object proto=object -> %ArrayIteratorPrototype%.[[Prototype]]
   next w-c function -> %ArrayIteratorPrototype%.next
   [Symbol(Symbol.toStringTag)] --c string Array Iterator

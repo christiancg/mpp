@@ -24,6 +24,8 @@ export interface ProjectGateway {
         dropIndexes?: boolean,
     ): Promise<Version>;
     remove(item: MirrorItem): Promise<void>;
+    listCollections(): Promise<readonly string[]>;
+    createCollection(name: string): Promise<void>;
 }
 
 const CONTENT_VERSION_PREFIX = "sha:";

@@ -25,6 +25,19 @@ public class Uint8ArrayBase64ProgramTest {
     }
 
     @Test
+    public void test_from_base64_url_alphabet_decodes_an_unpadded_last_chunk() {
+        assertEquals("151,231", str("Uint8Array.fromBase64('l-c', { alphabet: 'base64url' }).join(',')"));
+        assertEquals("255,255", str("Uint8Array.fromBase64('__8', { alphabet: 'base64url' }).join(',')"));
+    }
+
+    @Test
+    public void test_set_from_base64_url_alphabet_decodes_an_unpadded_last_chunk() {
+        assertEquals("151,231",
+                str("const target = new Uint8Array(2); target.setFromBase64('l-c', { alphabet: 'base64url' });"
+                        + " target.join(',')"));
+    }
+
+    @Test
     public void test_from_base64_rejects_primitive_options() {
         assertThrows(TypeErrorException.class, () -> Interpreter.run("Uint8Array.fromBase64('AQI=', 5)"));
     }

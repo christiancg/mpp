@@ -75,6 +75,9 @@ offering functions the engine does not have.
 - Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a service
   may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run it. A
   collection's indexes go before its triggers. Deletes go in the reverse order.
+- A push first creates every collection that its schemas, indexes, triggers and documents name and the project doesn't
+  have yet, so a mirror committed to git deploys into an empty project. If a collection can't be created, for example
+  because the user may only read, that collection's items are refused with the reason and the rest is pushed.
 - On macOS and Windows, server files whose paths differ only by case are not pulled, and the pull names them.
 
 The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's gutter
