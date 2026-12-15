@@ -54,6 +54,23 @@ public class ModuleResolverProgramTest {
     }
 
     @Test
+    public void test_an_export_named_default_is_the_default_export() {
+        final var resolver = resolverOf(Map.of("lib",
+                new ResolvedModule("pkg:lib", "var bundle = { n: 7 }; export { bundle as default, bundle as named };"),
+                "relay", new ResolvedModule("pkg:relay", "export { default } from 'lib';")));
+        assertEquals(7, number(run(resolver, "import lib from 'lib'; return lib.n;")));
+        assertEquals(7, number(run(resolver, "import * as ns from 'lib'; return ns.default.n;")));
+        assertEquals(7, number(run(resolver, "import { named } from 'lib'; return named.n;")));
+        assertEquals(7, number(run(resolver, "import relayed from 'relay'; return relayed.n;")));
+        assertEquals(7, number(run(resolver, "const ns = await import('lib'); return ns.default.n;")));
+    }
+
+    @Test
+    public void test_a_program_exporting_a_name_as_default_returns_it() {
+        assertEquals(5, number(run(resolverOf(Map.of()), "const five = 5; export { five as default };")));
+    }
+
+    @Test
     public void test_resolver_receives_referrer() {
         final var resolver = resolverOf(Map.of("lib", new ResolvedModule("pkg:lib", "export default 1;")));
         run(resolver, "import lib from 'lib'; return lib;");

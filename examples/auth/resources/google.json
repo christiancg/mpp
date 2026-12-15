@@ -1,0 +1,14 @@
+{
+    "name": "google",
+    "kind": "config",
+    "description": "Google sign-in: set clientId, redirectUri and afterSignIn to your app's values",
+    "value": {
+        "clientId": "your-client-id.apps.googleusercontent.com",
+        "issuer": "https://accounts.google.com",
+        "authorizeUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+        "tokenUrl": "https://oauth2.googleapis.com/token",
+        "jwksUrl": "https://www.googleapis.com/oauth2/v3/certs",
+        "redirectUri": "https://api.example.com/shop/auth/google/callback",
+        "afterSignIn": "https://app.example.com/"
+    }
+}

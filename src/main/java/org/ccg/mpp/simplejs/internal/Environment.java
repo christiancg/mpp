@@ -272,6 +272,15 @@ public final class Environment implements GlobalSink {
         if (binding == null) {
             throw new ReferenceErrorException(name + " is not defined");
         }
+        return initializedValue(name, binding);
+    }
+
+    public JsValue getOrNull(String name) {
+        final var binding = resolve(name);
+        return binding == null ? null : initializedValue(name, binding);
+    }
+
+    private static JsValue initializedValue(String name, Binding binding) {
         if (!binding.isInitialized()) {
             throw new ReferenceErrorException("Cannot access '" + name + "' before initialization");
         }

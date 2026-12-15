@@ -1,0 +1,6 @@
+{
+    "name": "logout",
+    "method": "POST",
+    "path": "/auth/logout",
+    "procedureName": "logout"
+}

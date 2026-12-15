@@ -141,6 +141,12 @@ Protocol version 2, storage format version 2: both moved.
   only when missing) lets a middleware guard a folder of static files, answer CORS preflights for every route without
   an `OPTIONS` entrypoint per route, replace the server's `404`/`405`, or log every request. Middleware runs get
   `args.target`. A file or unrouted request that no middleware selects is served as before, with no script slot.
+- SimpleJS has `self`, the global object as in a worker, so a bundled library that looks for the global object
+  through it (`lodash-es`) works.
+- [docs/recipes.md](docs/recipes.md): bundling npm packages into a procedure or shared module (which packages work and
+  which can't), user accounts with unique emails, scrypt passwords, sessions, sign-in throttling, password reset and
+  sign in with Google, CORS and money as integer cents. [`examples/auth`](examples/auth) is that account system as a
+  mirror folder to deploy with `--push`, covered by the new `examples` integration suite.
 
 ### Changed
 
@@ -183,6 +189,12 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- In SimpleJS, `export { x as default }` gave its importers `undefined` instead of `x`, which broke every package
+  bundled from CommonJS (`dayjs`, `validator`, `mustache`, `bcryptjs`), and `export { default } from` relayed nothing.
+- `Uint8Array.fromBase64` and `setFromBase64` with `alphabet: "base64url"` decoded a `-` or `_` in an unpadded last
+  chunk as if it were `+` or `/`, so `jose` rejected a valid JWT whose signature ended in one.
+- A bare name that the global object inherits from `Object.prototype`, such as `toString`, threw a `ReferenceError`
+  instead of resolving to it.
 - `Object.getPrototypeOf` answered `null` for a document, a config or a service result a script received from the
   server, though such an object inherits `Object.prototype`'s methods, so `assert.deepStrictEqual` failed against an
   equal object literal.

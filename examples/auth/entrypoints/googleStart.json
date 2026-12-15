@@ -1,0 +1,6 @@
+{
+    "name": "googleStart",
+    "method": "GET",
+    "path": "/auth/google",
+    "procedureName": "googleStart"
+}

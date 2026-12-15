@@ -164,7 +164,8 @@ Two more rules keep the list aligned:
 Documents and request fields are plain JSON, with these rules:
 
 - Numbers are IEEE-754 doubles. An integer above 2^53 loses precision, so send it as a string. A number outside the
-  double range (`1e400`) is refused with `400-43`.
+  double range (`1e400`) is refused with `400-43`. Store money as integer cents, not as a fraction: `0.1 + 0.2` is not
+  `0.3` in a double (see [Money](recipes.md#money)).
 - `_id` is a string of 1-64 letters, digits, `_` and `-`, and it is compared exactly (case-sensitive) everywhere. Every
   other string comparison is case-insensitive. A `SAVE` without one gets a UUID, returned in the reply's `_id`.
 - Custom values travel as strings matching `^#[a-zA-Z0-9]{3,20}\(.*\)$` (the `detectionRegex` in

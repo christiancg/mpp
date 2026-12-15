@@ -1,0 +1,10 @@
+{
+    "name": "sendMail",
+    "procedureName": "sendMail",
+    "events": [
+        "CREATED"
+    ],
+    "timing": "after",
+    "mode": "document",
+    "timeoutMs": 15000
+}

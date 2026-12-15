@@ -25,6 +25,31 @@ public class GlobalSurfaceProgramTest {
     }
 
     @Test
+    public void test_a_bare_name_resolves_to_what_the_global_object_inherits() {
+        assertEquals("function:[object Array]", str("typeof toString + ':' + toString.call([])"));
+        assertTrue(bool("hasOwnProperty.call(globalThis, 'Array') && constructor === Object"));
+        assertTrue(bool("Object.getPrototypeOf(globalThis) === __proto__"));
+    }
+
+    @Test
+    public void test_a_global_binding_shadows_an_inherited_name() {
+        assertEquals("mine", str("var toString = () => 'mine'; toString()"));
+        assertEquals("let", str("let valueOf = 'let'; valueOf"));
+    }
+
+    @Test
+    public void test_an_unknown_bare_name_is_still_a_reference_error() {
+        assertEquals("ReferenceError:noSuchName is not defined", str(
+                "(() => { try { noSuchName; return 'found'; } catch (e) { return e.name + ':' + e.message; } })()"));
+        assertEquals("undefined", str("typeof noSuchName"));
+    }
+
+    @Test
+    public void test_self_is_the_global_object() {
+        assertTrue(bool("self === globalThis && self.Object === Object && typeof self === 'object'"));
+    }
+
+    @Test
     public void test_reflect_set_with_a_receiver() {
         final var source = """
                 const target = {};

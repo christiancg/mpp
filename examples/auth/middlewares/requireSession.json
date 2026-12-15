@@ -1,0 +1,9 @@
+{
+    "name": "requireSession",
+    "phase": "INGRESS",
+    "order": 10,
+    "match": {
+        "pathPrefix": "/api"
+    },
+    "procedureName": "requireSession"
+}
