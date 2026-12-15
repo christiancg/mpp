@@ -21,6 +21,7 @@ const ITEMS: readonly [MirrorItem, string][] = [
     [{ kind: ItemKind.SERVICE_SOURCE, name: "pgPool" }, "resources/pgPool.js"],
     [{ kind: ItemKind.TRIGGER, name: "audit", collection: "orders" }, "collections/orders/triggers/audit.json"],
     [{ kind: ItemKind.SCHEMA, name: "schema", collection: "orders" }, "collections/orders/schema.json"],
+    [{ kind: ItemKind.INDEXES, name: "indexes", collection: "orders" }, "collections/orders/indexes.json"],
     [{ kind: ItemKind.FILE, name: "/public/index.html" }, "files/public/index.html"],
     [{ kind: ItemKind.DOCUMENT, name: "o-1", collection: "orders" }, "data/orders/o-1.json"],
 ];
@@ -50,6 +51,9 @@ describe("layout", () => {
         "collections/orders/triggers/a/b.json",
         "collections/orders/schema.json/extra",
         "collections/bad name/schema.json",
+        "collections/orders/indexes.js",
+        "collections/orders/indexes.json/extra",
+        "collections/bad name/indexes.json",
         "collections",
         "data/orders",
         "data/orders/a.txt",

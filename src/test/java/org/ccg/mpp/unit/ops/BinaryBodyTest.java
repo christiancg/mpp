@@ -34,7 +34,7 @@ public class BinaryBodyTest extends MiddlewareHttpFixture {
 
         assertEquals(200, response.status());
         assertArrayEquals(RAW, response.body());
-        assertEquals(MediaTypes.OCTET_STREAM, response.headers().get(HttpResponse.CONTENT_TYPE));
+        assertEquals(MediaTypes.OCTET_STREAM, response.header(HttpResponse.CONTENT_TYPE));
     }
 
     @Test
@@ -56,7 +56,7 @@ public class BinaryBodyTest extends MiddlewareHttpFixture {
         final var response = call("GET " + BASE + "/img");
 
         assertEquals(201, response.status());
-        assertEquals("image/png", response.headers().get(HttpResponse.CONTENT_TYPE));
+        assertEquals("image/png", response.header(HttpResponse.CONTENT_TYPE));
         assertArrayEquals(new byte[]{(byte) 137, 80, 78, 71}, response.body());
     }
 
@@ -82,6 +82,6 @@ public class BinaryBodyTest extends MiddlewareHttpFixture {
         final var response = upload(new byte[]{1, 2});
 
         assertArrayEquals(new byte[]{'o', 'k', ':', 1, 2, 9}, response.body());
-        assertEquals(MediaTypes.OCTET_STREAM, response.headers().get(HttpResponse.CONTENT_TYPE));
+        assertEquals(MediaTypes.OCTET_STREAM, response.header(HttpResponse.CONTENT_TYPE));
     }
 }

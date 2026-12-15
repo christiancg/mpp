@@ -131,7 +131,9 @@ and the serving rules are in [protocol.md](protocol.md#static-mounts).
 
 With that mount, `GET /shop/` serves `/public/index.html`, `GET /shop/app.js` serves `/public/app.js`, and a path that
 names no file, like `/shop/orders/42`, serves `index.html` too, so a single-page app's own router handles it. An
-entrypoint saved under the same path always wins, so `/shop/api/...` can be the app's back end.
+entrypoint saved under the same path always wins, so `/shop/api/...` can be the app's back end. A folder that only
+signed-in users may read is guarded by a middleware whose `match.targets` lists `FILE`, with the folder as its
+`pathPrefix` (see [protocol.md](protocol.md#middlewares)).
 
 - **Caching.** The `ETag` is the file's version. With the default `cacheControl` `no-cache`, browsers ask again every
   time and get `304` while the file is unchanged, so a deploy shows on the next reload. Files whose names change with

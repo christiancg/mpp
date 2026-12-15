@@ -4,12 +4,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
-public record MiddlewareCriteria(List<EntrypointMethod> methods, Optional<String> pathPrefix,
-        List<String> entrypoints) {
+public record MiddlewareCriteria(List<EntrypointMethod> methods, Optional<String> pathPrefix, List<String> entrypoints,
+        List<MiddlewareTarget> targets) {
     public MiddlewareCriteria {
         methods = List.copyOf(methods);
         Objects.requireNonNull(pathPrefix, "pathPrefix");
         entrypoints = List.copyOf(entrypoints);
+        targets = List.copyOf(targets);
     }
 
     public static Builder builder() {
@@ -20,6 +21,7 @@ public record MiddlewareCriteria(List<EntrypointMethod> methods, Optional<String
         private List<EntrypointMethod> methods = List.of();
         private String pathPrefix;
         private List<String> entrypoints = List.of();
+        private List<MiddlewareTarget> targets = List.of();
 
         private Builder() {
         }
@@ -39,8 +41,13 @@ public record MiddlewareCriteria(List<EntrypointMethod> methods, Optional<String
             return this;
         }
 
+        public Builder targets(MiddlewareTarget... targets) {
+            this.targets = List.of(targets);
+            return this;
+        }
+
         public MiddlewareCriteria build() {
-            return new MiddlewareCriteria(methods, Optional.ofNullable(pathPrefix), entrypoints);
+            return new MiddlewareCriteria(methods, Optional.ofNullable(pathPrefix), entrypoints, targets);
         }
     }
 }

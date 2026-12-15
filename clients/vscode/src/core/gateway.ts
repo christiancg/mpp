@@ -21,6 +21,7 @@ export interface ProjectGateway {
         base: BaseEntry | undefined,
         info: Document | undefined,
         companion?: Uint8Array,
+        dropIndexes?: boolean,
     ): Promise<Version>;
     remove(item: MirrorItem): Promise<void>;
 }

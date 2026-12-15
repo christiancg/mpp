@@ -10,6 +10,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.RequestTarget;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
@@ -93,6 +94,10 @@ public class MiddlewareChains {
         if (definition != null && (definition.getPhase() == null || definition.getProcedureName() == null)) {
             throw new MiddlewareUnreadableException("the middleware '" + name + "' has no phase or procedure");
         }
+        if (definition != null && !definition.getMatch().unknownTargets().isEmpty()) {
+            throw new MiddlewareUnreadableException(
+                    "the middleware '" + name + "' names unknown targets " + definition.getMatch().unknownTargets());
+        }
         return definition;
     }
 
@@ -126,20 +131,24 @@ public class MiddlewareChains {
     }
 
     public MiddlewareChain chainFor(String projectName, EntrypointDefinition entrypoint) {
+        return chainFor(projectName, RequestTarget.of(entrypoint));
+    }
+
+    public MiddlewareChain chainFor(String projectName, RequestTarget target) {
         return switch (projects.getOrDefault(projectName, NONE)) {
             case ProjectMiddlewares.Unreadable(var reason) -> MiddlewareChain.unreadable(reason);
-            case ProjectMiddlewares.Loaded(var sorted) -> chainOf(sorted, entrypoint);
+            case ProjectMiddlewares.Loaded(var sorted) -> chainOf(sorted, target);
         };
     }
 
-    private static MiddlewareChain chainOf(List<MiddlewareDefinition> sorted, EntrypointDefinition entrypoint) {
+    private static MiddlewareChain chainOf(List<MiddlewareDefinition> sorted, RequestTarget target) {
         if (sorted.isEmpty()) {
             return MiddlewareChain.EMPTY;
         }
         final var ingress = new ArrayList<MiddlewareDefinition>();
         final var egress = new ArrayList<MiddlewareDefinition>();
         for (final var definition : sorted) {
-            if (definition.isSkipped() || !definition.getMatch().wraps(entrypoint)) {
+            if (definition.isSkipped() || !definition.getMatch().wraps(target)) {
                 continue;
             }
             (definition.getPhase() == MiddlewarePhase.INGRESS ? ingress : egress).add(definition);

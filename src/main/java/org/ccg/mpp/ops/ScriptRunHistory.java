@@ -64,7 +64,7 @@ public class ScriptRunHistory {
     private static final HeldHistoryRuns heldRuns = new HeldHistoryRuns();
 
     public static void record(ScriptRunRecord runRecord) {
-        if (runRecord == null || !isEnabled() || !recordsKind(runRecord.kind())) {
+        if (runRecord == null || !isEnabled() || !records(runRecord)) {
             return;
         }
         final var cap = configuration.intValue(ConfigKey.SCRIPT_RUN_HISTORY_MAX_QUEUED);
@@ -84,8 +84,18 @@ public class ScriptRunHistory {
         return configuration.isScriptRunHistoryEnabled();
     }
 
-    public static boolean recordsKind(ScriptRunKind kind) {
-        final var configured = configuration.getScriptRunHistoryKinds();
+    public static boolean records(ScriptRunRecord runRecord) {
+        return listed(ConfigKey.SCRIPT_RUN_HISTORY_KINDS, runRecord.kind())
+                || failed(runRecord) && listed(ConfigKey.SCRIPT_RUN_HISTORY_FAILURE_KINDS, runRecord.kind());
+    }
+
+    private static boolean failed(ScriptRunRecord runRecord) {
+        return ScriptRunRecord.OUTCOME_ERROR.equals(runRecord.outcome())
+                || ScriptRunRecord.OUTCOME_DEAD_LETTER.equals(runRecord.outcome());
+    }
+
+    private static boolean listed(ConfigKey key, ScriptRunKind kind) {
+        final var configured = configuration.stringValue(key);
         if (kind == null || configured == null || configured.isBlank()) {
             return false;
         }

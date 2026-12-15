@@ -65,7 +65,7 @@ public class GroupedBatchCheckpointTest {
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

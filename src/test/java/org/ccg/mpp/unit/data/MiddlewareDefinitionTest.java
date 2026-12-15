@@ -5,11 +5,16 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.data.MiddlewareCriteria;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.MiddlewareMatch;
 import org.ccg.mpp.data.MiddlewarePhase;
+import org.ccg.mpp.data.MiddlewareTarget;
+import org.ccg.mpp.ejson.EJson;
+import org.ccg.mpp.ejson.elements.JsonObject;
 import org.junit.jupiter.api.Test;
 
 public class MiddlewareDefinitionTest {
@@ -79,5 +84,41 @@ public class MiddlewareDefinitionTest {
         assertEquals(base, base);
         assertNotEquals(base, new MiddlewareDefinition("auth", MiddlewarePhase.EGRESS, 10, MiddlewareMatch.EVERYTHING,
                 "checkToken", 2000L, true, "alice", "Bearer filter").stamped(3L, 100L, 200L, "alice"));
+    }
+
+    @Test
+    public void test_targets_round_trip_and_omitted_when_empty() {
+        final var match = new MiddlewareMatch(
+                new MiddlewareCriteria(List.of(), "/admin", List.of(),
+                        Set.of(MiddlewareTarget.UNROUTED, MiddlewareTarget.FILE)),
+                List.of(new MiddlewareCriteria(List.of(), "/admin/public", List.of(), Set.of(MiddlewareTarget.FILE))));
+        final var json = auth(match, true).toJsonObject();
+        final var copy = MiddlewareDefinition.fromJsonObject(json);
+
+        final var written = new ArrayList<String>();
+        json.get("match").asJsonObject().get("targets").asJsonArray()
+                .forEach(target -> written.add(target.asJsonString().getValue()));
+        assertEquals(List.of("FILE", "UNROUTED"), written);
+        assertEquals(Set.of(MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED), copy.getMatch().include().targets());
+        assertEquals(Set.of(MiddlewareTarget.FILE), copy.getMatch().exclude().getFirst().targets());
+        final var plain = auth(new MiddlewareMatch(new MiddlewareCriteria(List.of("GET"), null, List.of()), List.of()),
+                true).toJsonObject();
+        assertFalse(plain.get("match").asJsonObject().has("targets"));
+    }
+
+    @Test
+    public void test_an_unknown_target_is_kept_and_written_back() {
+        final var stored = new EJson().fromJson("""
+                {"name":"auth","phase":"INGRESS","order":0,"procedureName":"checkToken","enabled":true,"version":1,
+                 "match":{"targets":["FILE","FILES"],"exclude":[{"targets":["BOGUS"]}]}}""", JsonObject.class);
+        final var definition = MiddlewareDefinition.fromJsonObject(stored);
+
+        assertEquals(Set.of(MiddlewareTarget.FILE), definition.getMatch().include().targets());
+        assertEquals(List.of("FILES", "BOGUS"), definition.getMatch().unknownTargets());
+        final var written = new ArrayList<String>();
+        definition.toJsonObject().get("match").asJsonObject().get("targets").asJsonArray()
+                .forEach(target -> written.add(target.asJsonString().getValue()));
+        assertEquals(List.of("FILE", "FILES"), written);
+        assertTrue(auth(MiddlewareMatch.EVERYTHING, true).getMatch().unknownTargets().isEmpty());
     }
 }

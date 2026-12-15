@@ -126,6 +126,15 @@ public class RequestsTest {
     }
 
     @Test
+    public void test_save_trigger_keeps_its_timeout() {
+        final var listed = parse("{\"name\":\"notify\",\"events\":[\"CREATED\"],\"procedureName\":\"total\","
+                + "\"timeoutMs\":15000,\"enabled\":true,\"collectionName\":\"orders\"}");
+        assertEquals("{\"type\":\"SAVE_TRIGGER\",\"projectName\":\"shop\",\"collectionName\":\"orders\","
+                + "\"name\":\"notify\",\"events\":[\"CREATED\"],\"procedureName\":\"total\",\"timeoutMs\":15000,"
+                + "\"enabled\":true}", json(Requests.saveTriggerFrom("shop", listed)));
+    }
+
+    @Test
     public void test_save_schedule_keeps_args_and_cron_or_interval() {
         final var cron = parse("{\"name\":\"nightly\",\"procedureName\":\"total\",\"cron\":\"0 3 * * *\","
                 + "\"intervalMs\":0,\"args\":{\"limit\":7},\"timeoutMs\":0,\"enabled\":true,\"definer\":\"bob\","

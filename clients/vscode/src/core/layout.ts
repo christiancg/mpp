@@ -9,6 +9,7 @@ export const ItemKind = {
     SERVICE_SOURCE: "serviceSource",
     TRIGGER: "trigger",
     SCHEMA: "schema",
+    INDEXES: "indexes",
     FILE: "file",
     DOCUMENT: "document",
 } as const;
@@ -23,6 +24,8 @@ export interface MirrorItem {
 export const STATE_FOLDER = ".mpp";
 export const FILES_FOLDER = "files";
 export const SCHEMA_NAME = "schema";
+export const INDEXES_NAME = "indexes";
+export const RUN_HISTORY_COLLECTION = "script_runs";
 
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_FILE_CHARACTERS = /[\\:*?"<>|%#]|[^ -~]/;
@@ -96,6 +99,9 @@ function collectionItem(segments: readonly string[]): MirrorItem | undefined {
     if (second === `${SCHEMA_NAME}.json` && third === undefined) {
         return { kind: ItemKind.SCHEMA, name: SCHEMA_NAME, collection };
     }
+    if (second === `${INDEXES_NAME}.json` && third === undefined) {
+        return { kind: ItemKind.INDEXES, name: INDEXES_NAME, collection };
+    }
     if (second === "triggers" && third !== undefined) {
         const name = withExtension(third, ".json");
         return name === undefined ? undefined : { kind: ItemKind.TRIGGER, name, collection };
@@ -153,6 +159,8 @@ export function pathOf(item: MirrorItem): string {
             return `${FILES_FOLDER}${item.name}`;
         case ItemKind.SCHEMA:
             return `collections/${item.collection ?? ""}/${SCHEMA_NAME}.json`;
+        case ItemKind.INDEXES:
+            return `collections/${item.collection ?? ""}/${INDEXES_NAME}.json`;
         case ItemKind.TRIGGER:
             return `collections/${item.collection ?? ""}/triggers/${item.name}.json`;
         case ItemKind.DOCUMENT:

@@ -10,6 +10,7 @@ public class SaveTriggerRequest extends VersionedDefinitionRequest {
     private String mode;
     private String timing;
     private Boolean allowCascade;
+    private long timeoutMs;
 
     public SaveTriggerRequest() {
         super(OperationType.SAVE_TRIGGER, null, null);
@@ -69,5 +70,13 @@ public class SaveTriggerRequest extends VersionedDefinitionRequest {
 
     public void setAllowCascade(Boolean allowCascade) {
         this.allowCascade = allowCascade;
+    }
+
+    public long getTimeoutMs() {
+        return timeoutMs;
+    }
+
+    public void setTimeoutMs(long timeoutMs) {
+        this.timeoutMs = timeoutMs;
     }
 }

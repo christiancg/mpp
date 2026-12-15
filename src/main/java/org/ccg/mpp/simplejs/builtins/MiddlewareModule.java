@@ -42,7 +42,7 @@ public final class MiddlewareModule {
             final var converted = EJsonInterop.toHostPayloadKeepingBytes(argument(args, 1), ops);
             final var body = converted == null ? JsonNull.INSTANCE : converted;
             final var headers = optionalObject(EJsonInterop.toHostPayload(argument(args, 2), ops), "reject() headers");
-            requireHeaderValues(headers, "reject() headers", false);
+            requireHeaderValues(headers, "reject() headers", false, true);
             decide(decision, new MiddlewareDecision.Outcome.Reject(status, body, headers));
             return JsUndefined.getInstance();
         }));
@@ -75,7 +75,7 @@ public final class MiddlewareModule {
                                 + " middleware can change " + String.join(", ", allowed.stream().sorted().toList()));
             }
         }
-        requireHeaderValues(optionalObject(changes.get(HEADERS), "next() headers"), "next() headers", true);
+        requireHeaderValues(optionalObject(changes.get(HEADERS), "next() headers"), "next() headers", true, !ingress);
         requireQueryValues(optionalObject(changes.get(QUERY), "next() query"));
         requirePathParams(optionalObject(changes.get(PATH_PARAMS), "next() pathParams"), decision.declaredPathParams());
         optionalObject(changes.get(LOCALS), "next() locals");
@@ -106,15 +106,25 @@ public final class MiddlewareModule {
         return (int) number;
     }
 
-    private static void requireHeaderValues(JsonObject headers, String what, boolean nullRemoves) {
+    private static void requireHeaderValues(JsonObject headers, String what, boolean nullRemoves, boolean allowArrays) {
         for (final var entry : headers.entrySet()) {
             final var value = entry.getValue();
-            if (value.isJsonString() || nullRemoves && value.isJsonNull()) {
+            if (value.isJsonString() || nullRemoves && value.isJsonNull()
+                    || allowArrays && isStringArray(value) && !value.asJsonArray().isEmpty()) {
                 continue;
             }
-            throw new TypeErrorException(what + ": the value of '" + entry.getKey() + "' must be a string"
-                    + (nullRemoves ? " or null" : ""));
+            throw new TypeErrorException(what + ": the value of '" + entry.getKey() + "' must be "
+                    + expectedHeaderValue(nullRemoves, allowArrays));
         }
+    }
+
+    private static String expectedHeaderValue(boolean nullRemoves, boolean allowArrays) {
+        if (allowArrays) {
+            return nullRemoves
+                    ? "a string, a non-empty array of strings or null"
+                    : "a string or a non-empty array of strings";
+        }
+        return nullRemoves ? "a string or null" : "a string";
     }
 
     private static void requireQueryValues(JsonObject query) {

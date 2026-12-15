@@ -82,7 +82,7 @@ public class ClusteredDeleteTest {
                 TriggerDispatcher.consumeQuietly(run.getRunId(), run.getTriggerName());
             }
             cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
-            TestUtils.setPrivateField(config, "triggersEnabled", false);
+            TestUtils.setPrivateField(config, "triggersEnabled", true);
             TestUtils.setPrivateField(config, "triggerThreads", 2);
         }
         faultInjector.releaseAll();

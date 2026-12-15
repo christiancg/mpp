@@ -163,6 +163,7 @@ export type {
 export {
     EntrypointMethod,
     MiddlewarePhase,
+    MiddlewareTarget,
     TriggerEvent,
     TriggerMode,
     TriggerTiming,

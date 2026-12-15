@@ -2,12 +2,15 @@ package org.ccg.mpp.data;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 
 public record MiddlewareMatch(MiddlewareCriteria include, List<MiddlewareCriteria> exclude) {
     public static final MiddlewareMatch EVERYTHING = new MiddlewareMatch(MiddlewareCriteria.ANY, List.of());
     private static final String EXCLUDE_FIELD = "exclude";
+    private static final Set<MiddlewareTarget> ENTRYPOINTS_ONLY = Set.of(MiddlewareTarget.ENTRYPOINT);
+    private static final Set<MiddlewareTarget> EVERY_TARGET = Set.of(MiddlewareTarget.values());
 
     public MiddlewareMatch {
         include = include == null ? MiddlewareCriteria.ANY : include;
@@ -15,7 +18,18 @@ public record MiddlewareMatch(MiddlewareCriteria include, List<MiddlewareCriteri
     }
 
     public boolean wraps(EntrypointDefinition entrypoint) {
-        return include.holdsFor(entrypoint) && exclude.stream().noneMatch(rule -> rule.holdsFor(entrypoint));
+        return wraps(RequestTarget.of(entrypoint));
+    }
+
+    public boolean wraps(RequestTarget target) {
+        return include.holdsFor(target, ENTRYPOINTS_ONLY)
+                && exclude.stream().noneMatch(rule -> rule.holdsFor(target, EVERY_TARGET));
+    }
+
+    public List<String> unknownTargets() {
+        final var names = new ArrayList<>(include.unknownTargets());
+        exclude.forEach(rule -> names.addAll(rule.unknownTargets()));
+        return List.copyOf(names);
     }
 
     public boolean isEverything() {

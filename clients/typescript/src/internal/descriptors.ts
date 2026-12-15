@@ -9,6 +9,7 @@ import type {
     MiddlewareInfo,
     MiddlewareMatch,
     MiddlewareRule,
+    MiddlewareTarget,
     ProcedureInfo,
     ScheduleInfo,
     TriggerInfo,
@@ -60,6 +61,7 @@ function middlewareRule(row: Document): MiddlewareRule {
         ...(Array.isArray(row.methods) ? { methods: list(row, "methods") as EntrypointMethod[] } : {}),
         ...(typeof row.pathPrefix === "string" ? { pathPrefix: row.pathPrefix } : {}),
         ...(Array.isArray(row.entrypoints) ? { entrypoints: list(row, "entrypoints") } : {}),
+        ...(Array.isArray(row.targets) ? { targets: list(row, "targets") as MiddlewareTarget[] } : {}),
     };
 }
 
@@ -99,6 +101,7 @@ export function trigger(row: Document): TriggerInfo {
         procedureName: text(row, "procedureName"),
         timing: optionalText(row, "timing") ?? "after",
         mode: optionalText(row, "mode") ?? "document",
+        timeoutMs: whole(row, "timeoutMs"),
         enabled: flag(row, "enabled", true),
         version: whole(row, "version"),
         definer: optionalText(row, "definer"),

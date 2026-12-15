@@ -6,6 +6,7 @@ import { encodeDocument } from "../core/codecs.js";
 import { FILES_FOLDER, isName, ItemKind, itemOf, pathOf, type MirrorItem } from "../core/layout.js";
 import { writeLocal } from "../core/local.js";
 import { contentVersion } from "../core/gateway.js";
+import { deletionsOf } from "../core/indexes.js";
 import { templateFor } from "../core/templates.js";
 import { ConnectionStore } from "./connection-store.js";
 import type { Feedback } from "./feedback.js";
@@ -90,8 +91,8 @@ export class MirrorCommands implements vscode.Disposable {
         }
         this.#feedback.busy(mirror, "checking");
         let plan = await this.#mirrors.planPush(mirror);
-        if (plan.deletes.length > 0) {
-            const listed = plan.deletes.map((entry) => entry.path).join(", ");
+        if (plan.deletes.length > 0 || plan.indexDrops.length > 0) {
+            const listed = deletionsOf(plan).join(", ");
             const choice = await vscode.window.showWarningMessage(
                 `These were deleted locally. Delete them on ${mirror.state.project} too? ${listed}`,
                 { modal: true },
@@ -103,7 +104,7 @@ export class MirrorCommands implements vscode.Disposable {
                 return;
             }
             if (choice !== DELETE) {
-                plan = { ...plan, deletes: [], skippedDeletes: plan.deletes };
+                plan = { ...plan, deletes: [], skippedDeletes: plan.deletes, indexDrops: [] };
             }
         }
         this.#feedback.busy(mirror, "pushing");

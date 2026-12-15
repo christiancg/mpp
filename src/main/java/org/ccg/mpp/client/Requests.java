@@ -161,7 +161,8 @@ public final class Requests {
 
     public static JsonObject saveTriggerFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_TRIGGER", project);
-        copy(listed, request, COLLECTION, NAME, "events", PROCEDURE_NAME, "mode", "timing", "allowCascade", ENABLED);
+        copy(listed, request, COLLECTION, NAME, "events", PROCEDURE_NAME, "mode", "timing", "allowCascade", "timeoutMs",
+                ENABLED);
         return request;
     }
 

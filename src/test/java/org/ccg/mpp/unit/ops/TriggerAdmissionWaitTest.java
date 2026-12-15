@@ -67,7 +67,7 @@ public class TriggerAdmissionWaitTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerThreads", 2);
         TestUtils.setPrivateField(configuration, "triggerRetryBackoffMs",
                 ConfigKey.TRIGGER_RETRY_BACKOFF_MS.defaultValue());

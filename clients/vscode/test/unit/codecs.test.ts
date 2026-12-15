@@ -5,10 +5,12 @@ import {
     CodecError,
     decodeDefinition,
     decodeDocument,
+    decodeIndexes,
     decodeResource,
     decodeSchema,
     encodeDefinition,
     encodeDocument,
+    encodeIndexes,
     encodeResource,
     fromPlain,
     isDefinitionKind,
@@ -261,5 +263,33 @@ describe("helpers", () => {
         expect(fromPlain("plain")).toBe("plain");
         expect(fromPlain([{ a: "#geo(1,2)" }])).toEqual([{ a: GeoPoint.of(1, 2) }]);
         expect(prettyJson({ a: 1 })).toBe('{\n    "a": 1\n}\n');
+    });
+});
+
+describe("indexes", () => {
+    const item = { kind: ItemKind.INDEXES, name: "indexes", collection: "orders" };
+
+    test("encode sorts and deduplicates, pretty-printed like the other JSON items", () => {
+        expect(encodeIndexes(["status", "customerId", "status"])).toBe('[\n    "customerId",\n    "status"\n]\n');
+        expect(encodeIndexes([])).toBe("[]\n");
+    });
+
+    test("decode gives the sorted, deduplicated names and round-trips with encode", () => {
+        expect(decodeIndexes(item, '["status","customerId","status"]')).toEqual(["customerId", "status"]);
+        expect(decodeIndexes(item, "[]")).toEqual([]);
+        expect(decodeIndexes(item, encodeIndexes(["b", "a"]))).toEqual(["a", "b"]);
+    });
+
+    test.each(["{}", '[""]', '[" "]', "[1]", '["a", null]', '[["a"]]', '"status"', "null"])(
+        "%s is refused like the jar refuses it",
+        (text) => {
+            expect(() => decodeIndexes(item, text)).toThrow(
+                "collections/orders/indexes.json: must be a JSON array of field names",
+            );
+        },
+    );
+
+    test("invalid JSON is refused as such", () => {
+        expect(() => decodeIndexes(item, '["a"')).toThrow(/indexes\.json: is not valid JSON/);
     });
 });

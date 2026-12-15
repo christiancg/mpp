@@ -28,12 +28,19 @@ export interface PullPlan {
     readonly collisions: readonly string[];
 }
 
+export interface IndexDrop {
+    readonly path: string;
+    readonly collection: string;
+    readonly field: string;
+}
+
 export interface PushPlan {
     readonly writes: readonly Entry[];
     readonly refused: readonly Entry[];
     readonly deletes: readonly Entry[];
     readonly skippedDeletes: readonly Entry[];
     readonly conflicts: readonly Entry[];
+    readonly indexDrops: readonly IndexDrop[];
 }
 
 const PULLED: ReadonlySet<ItemStatus> = new Set([
@@ -132,5 +139,6 @@ export function pushPlan(
         deletes: options.allowDeletes === true ? deleted : [],
         skippedDeletes: options.allowDeletes === true ? [] : deleted,
         conflicts: selected.filter((entry) => entry.status === ItemStatus.CONFLICT),
+        indexDrops: [],
     };
 }

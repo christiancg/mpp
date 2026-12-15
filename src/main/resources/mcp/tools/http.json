@@ -54,7 +54,7 @@
           "name": {"type": "string"},
           "phase": {"type": "string", "enum": ["INGRESS", "EGRESS"]},
           "order": {"type": "integer"},
-          "match": {"type": "object", "description": "{methods, pathPrefix, entrypoints, exclude}; missing matches every entrypoint"},
+          "match": {"type": "object", "description": "{methods, pathPrefix, entrypoints, targets, exclude}; targets lists ENTRYPOINT, FILE and UNROUTED, and a missing targets means ENTRYPOINT only (in an exclude rule, any kind); a missing match matches every entrypoint"},
           "procedureName": {"type": "string"},
           "procedure": {"type": "object", "description": "An inline procedure {name, script, description, enabled}"},
           "timeoutMs": {"type": "integer"},

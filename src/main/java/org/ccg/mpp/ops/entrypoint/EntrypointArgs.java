@@ -33,7 +33,7 @@ public final class EntrypointArgs {
     public static JsonObject of(HttpRequest request, String entrypointName, String path, Map<String, String> pathParams,
             byte[] body) {
         final var args = new JsonObject();
-        args.add("entrypoint", new JsonString(entrypointName));
+        args.add("entrypoint", entrypointName == null ? JsonNull.INSTANCE : new JsonString(entrypointName));
         args.add("method", new JsonString(request.head().method()));
         args.add("path", new JsonString(path));
         args.add("pathParams", stringsOf(pathParams));
@@ -68,7 +68,7 @@ public final class EntrypointArgs {
         return json;
     }
 
-    private static JsonBaseElement bodyOf(String contentType, byte[] body) {
+    public static JsonBaseElement bodyOf(String contentType, byte[] body) {
         if (body.length == 0) {
             return JsonNull.INSTANCE;
         }

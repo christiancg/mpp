@@ -279,4 +279,48 @@ public class TriggerOperationHelperTest {
         assertEquals(OperationType.SAVE_TRIGGER, save(request("audit")).getType());
     }
 
+    private static SaveTriggerRequest timed(long timeoutMs) {
+        final var request = request("notify");
+        request.setTimeoutMs(timeoutMs);
+        return request;
+    }
+
+    @Test
+    public void test_save_trigger_keeps_timeout() throws Exception {
+        save(timed(15_000));
+        assertEquals(15_000L, cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).getFirst().getTimeoutMs());
+        final var listed = (ListTriggersResponse) TriggerOperationHelper
+                .executeList(new ListTriggersRequest(TestGlobals.PROJECT, TestGlobals.COLL));
+        assertEquals(15_000L, listed.getTriggers().getFirst().get("timeoutMs").asJsonNumber().getValue().longValue());
+    }
+
+    @Test
+    public void test_negative_timeout_is_400_14() throws Exception {
+        final var response = TriggerOperationHelper.executeSave(timed(-1), ACTOR);
+        assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
+        assertTrue(response.getMessage().contains("negative"), response.getMessage());
+    }
+
+    @Test
+    public void test_timeout_above_ceiling_is_400_14_naming_the_ceiling() throws Exception {
+        final var response = TriggerOperationHelper.executeSave(timed(300_001), ACTOR);
+        assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
+        assertTrue(response.getMessage().contains("triggerMaxTimeoutMs (300000 ms)"), response.getMessage());
+        assertTrue(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).isEmpty());
+    }
+
+    @Test
+    public void test_timeout_equal_to_ceiling_is_accepted() throws Exception {
+        save(timed(300_000));
+        assertEquals(300_000L, cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).getFirst().getTimeoutMs());
+    }
+
+    @Test
+    public void test_zero_timeout_means_default() throws Exception {
+        save(timed(0));
+        final var stored = cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
+        assertEquals(0L, stored.getTimeoutMs());
+        assertFalse(stored.toJsonObject().has("timeoutMs"));
+    }
+
 }

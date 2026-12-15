@@ -7,14 +7,15 @@ const KIND_RANK: Readonly<Record<ItemKind, number>> = {
     serviceSource: 1,
     resource: 2,
     schema: 3,
-    trigger: 4,
-    schedule: 5,
-    entrypoint: 6,
-    middleware: 7,
-    mount: 8,
-    file: 9,
-    document: 10,
-    sharedModule: 11,
+    indexes: 4,
+    trigger: 5,
+    schedule: 6,
+    entrypoint: 7,
+    middleware: 8,
+    mount: 9,
+    file: 10,
+    document: 11,
+    sharedModule: 12,
 };
 
 export function importsOf(source: string): Set<string> {

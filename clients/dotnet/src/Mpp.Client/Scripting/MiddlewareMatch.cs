@@ -10,6 +10,8 @@ public sealed record MiddlewareMatch
 
     public IReadOnlyList<string>? Entrypoints { get; init; }
 
+    public IReadOnlyList<MiddlewareTarget>? Targets { get; init; }
+
     public IReadOnlyList<MiddlewareCriteria>? Exclude { get; init; }
 }
 
@@ -20,4 +22,6 @@ public sealed record MiddlewareCriteria
     public string? PathPrefix { get; init; }
 
     public IReadOnlyList<string>? Entrypoints { get; init; }
+
+    public IReadOnlyList<MiddlewareTarget>? Targets { get; init; }
 }

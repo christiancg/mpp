@@ -97,7 +97,7 @@ public class ScriptCancellationIntegrationTest {
     @AfterAll
     static void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
         IocContainer.get(ScheduleRegistry.class).clear();
         TestUtils.releaseAllLocks();

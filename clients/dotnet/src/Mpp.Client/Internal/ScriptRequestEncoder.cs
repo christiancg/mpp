@@ -106,6 +106,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         Optional(frame, "timing", Lower(trigger.Timing));
         Optional(frame, "mode", Lower(trigger.Mode));
         Optional(frame, "allowCascade", trigger.AllowCascade);
+        Optional(frame, "timeoutMs", Millis(trigger.Timeout));
         Optional(frame, "enabled", trigger.Enabled);
         Optional(frame, "ifVersion", trigger.IfVersion);
         return frame;
@@ -296,20 +297,27 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         {
             return null;
         }
-        var encoded = Criteria(match.Methods, match.PathPrefix, match.Entrypoints);
+        var encoded = Criteria(new MiddlewareCriteria
+        {
+            Methods = match.Methods,
+            PathPrefix = match.PathPrefix,
+            Entrypoints = match.Entrypoints,
+            Targets = match.Targets,
+        });
         if (match.Exclude is { } exclude)
         {
-            encoded["exclude"] = new JsonArray([.. exclude.Select<MiddlewareCriteria, JsonNode>(rule => Criteria(rule.Methods, rule.PathPrefix, rule.Entrypoints))]);
+            encoded["exclude"] = new JsonArray([.. exclude.Select<MiddlewareCriteria, JsonNode>(Criteria)]);
         }
         return encoded;
     }
 
-    private static JsonObject Criteria(IReadOnlyList<EntrypointMethod>? methods, string? pathPrefix, IReadOnlyList<string>? entrypoints)
+    private static JsonObject Criteria(MiddlewareCriteria criteria)
     {
         var encoded = new JsonObject();
-        Optional(encoded, "methods", methods is null ? null : Strings(methods.Select(method => WireNames.Upper(method.ToString()))));
-        Optional(encoded, "pathPrefix", pathPrefix);
-        Optional(encoded, "entrypoints", entrypoints is null ? null : Strings(entrypoints));
+        Optional(encoded, "methods", criteria.Methods is null ? null : Strings(criteria.Methods.Select(method => WireNames.Upper(method.ToString()))));
+        Optional(encoded, "pathPrefix", criteria.PathPrefix);
+        Optional(encoded, "entrypoints", criteria.Entrypoints is null ? null : Strings(criteria.Entrypoints));
+        Optional(encoded, "targets", criteria.Targets is null ? null : Strings(criteria.Targets.Select(target => WireNames.Upper(target.ToString()))));
         return encoded;
     }
 

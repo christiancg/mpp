@@ -41,12 +41,15 @@ describe("results", () => {
             formatProbeResult("GET", "http://h/x", {
                 status: 200,
                 statusText: "OK",
-                headers: { a: "1" },
+                headers: { a: ["1"], "set-cookie": ["sid=abc; Expires=Mon, 14 Dec 2026 10:00:00 GMT", "theme=dark"] },
                 body,
                 truncated: false,
                 durationMs: 3,
             }),
-        ).toBe("GET http://h/x\n200 OK (3 ms)\na: 1\n\nhi");
+        ).toBe(
+            "GET http://h/x\n200 OK (3 ms)\na: 1\nset-cookie: sid=abc; Expires=Mon, 14 Dec 2026 10:00:00 GMT\n" +
+                "set-cookie: theme=dark\n\nhi",
+        );
         expect(
             formatProbeResult("GET", "u", {
                 status: 200,

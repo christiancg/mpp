@@ -187,4 +187,30 @@ public class MiddlewareModuleTest {
         assertTrue(result.isError());
         assertTrue(result.getErrorMessage().contains("Cannot find module 'middleware'"), result.getErrorMessage());
     }
+
+    @Test
+    public void test_reject_accepts_string_array_header() {
+        final var decision = egress();
+        assertFalse(run(decision, "reject(200, null, {\"set-cookie\": [\"a=1\", \"b=2\"]});").isError());
+        final var reject = assertInstanceOf(MiddlewareDecision.Outcome.Reject.class, decision.outcome());
+        assertEquals(2, reject.headers().get("set-cookie").asJsonArray().size());
+    }
+
+    @Test
+    public void test_reject_refuses_empty_array() {
+        assertTypeError(run(egress(), "reject(200, null, {\"set-cookie\": []});"),
+                "must be a string or a non-empty array of strings");
+    }
+
+    @Test
+    public void test_egress_next_accepts_array_and_null() {
+        assertFalse(run(egress(), "next({headers: {\"set-cookie\": [\"a=1\", \"b=2\"], \"x-old\": null}});").isError());
+        assertTypeError(run(egress(), "next({headers: {\"set-cookie\": [1]}});"),
+                "must be a string, a non-empty array of strings or null");
+    }
+
+    @Test
+    public void test_ingress_next_refuses_array_header() {
+        assertTypeError(run(ingress(), "next({headers: {\"x-a\": [\"1\", \"2\"]}});"), "must be a string or null");
+    }
 }

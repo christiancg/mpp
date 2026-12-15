@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -55,7 +57,7 @@ public class HttpResponseWriterTest {
 
         assertEquals("{\"error\":\"bad \\\"quote\\\" \\\\ andcontrol\"}",
                 new String(response.body(), StandardCharsets.UTF_8));
-        assertEquals(HttpResponse.JSON, response.headers().get(HttpResponse.CONTENT_TYPE));
+        assertEquals(HttpResponse.JSON, response.header(HttpResponse.CONTENT_TYPE));
         assertFalse(response.closes());
     }
 
@@ -66,7 +68,7 @@ public class HttpResponseWriterTest {
 
         assertTrue(closing.closes());
         assertSame(closing, closing.closing());
-        assertEquals("1", response.withHeader("Retry-After", "1").headers().get("Retry-After"));
+        assertEquals("1", response.withHeader("Retry-After", "1").header("Retry-After"));
         assertFalse(response.headers().containsKey("Retry-After"));
     }
 
@@ -110,5 +112,25 @@ public class HttpResponseWriterTest {
         final var text = written(new HttpResponse(304, Map.of("ETag", "\"1\""), null, false), true);
         assertFalse(text.contains("Content-Length"));
         assertTrue(text.endsWith("\r\n\r\n"));
+    }
+
+    @Test
+    public void test_multi_value_header_writes_one_line_per_value() throws IOException {
+        final var headers = new LinkedHashMap<String, List<String>>();
+        headers.put("Set-Cookie", List.of("a=1; Path=/", "b=2; Path=/"));
+        final var response = new HttpResponse(200, headers, null, false, null);
+
+        assertEquals(String.join("\r\n", "HTTP/1.1 200 OK", "Set-Cookie: a=1; Path=/", "Set-Cookie: b=2; Path=/",
+                "Content-Length: 0", "Connection: keep-alive", "", ""), written(response, true));
+    }
+
+    @Test
+    public void test_single_value_constructor_unchanged_bytes() throws IOException {
+        final var single = new HttpResponse(200, Map.of("X-A", "1"), "x".getBytes(StandardCharsets.UTF_8), false);
+        final var listed = new HttpResponse(200, Map.of("X-A", List.of("1")), "x".getBytes(StandardCharsets.UTF_8),
+                false, null);
+
+        assertEquals(written(listed, false), written(single, false));
+        assertEquals("1", single.header("x-a"));
     }
 }

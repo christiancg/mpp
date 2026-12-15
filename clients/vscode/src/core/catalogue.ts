@@ -28,13 +28,14 @@ import {
 } from "./codecs.js";
 import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { contentVersion, RemoteChangedError, type ProjectGateway } from "./gateway.js";
-import { ItemKind, pathOf, SCHEMA_NAME, type MirrorItem } from "./layout.js";
+import { IndexMirror } from "./indexes.js";
+import { ItemKind, pathOf, RUN_HISTORY_COLLECTION, SCHEMA_NAME, type MirrorItem } from "./layout.js";
 import type { Listing, RemoteEntry } from "./plans.js";
 import { ResourceMirror } from "./resources.js";
 import { SOURCE_HIDDEN, SOURCE_HIDDEN_CODE } from "./shared-modules.js";
 import { sha256, type BaseEntry, type Version } from "./state.js";
 
-export const RUN_HISTORY_COLLECTION = "script_runs";
+export { RUN_HISTORY_COLLECTION } from "./layout.js";
 export const UPLOAD_THRESHOLD_BYTES = 3 * 1024 * 1024;
 
 const SCRIPT_KINDS = [
@@ -67,11 +68,13 @@ export class ClientGateway implements ProjectGateway {
     readonly #remote: Project;
     readonly #shared: SharedModules;
     readonly #resources: ResourceMirror;
+    readonly #indexes: IndexMirror;
 
     constructor(remote: Project, shared: SharedModules) {
         this.#remote = remote;
         this.#shared = shared;
         this.#resources = new ResourceMirror(remote.resources());
+        this.#indexes = new IndexMirror(remote);
     }
 
     static of(client: MppClient, project: string): ClientGateway {
@@ -114,6 +117,7 @@ export class ClientGateway implements ProjectGateway {
             this.#listDefinitions(entries, ItemKind.TRIGGER, this.#remote.listTriggers()),
         );
         await guard([ItemKind.SCHEMA], () => this.#listSchemas(entries));
+        await guard([ItemKind.INDEXES], () => this.#indexes.list(entries));
         await guard([ItemKind.FILE], () => this.#listFiles(entries));
         await guard([ItemKind.DOCUMENT], () => this.#listDocuments(entries, documents));
         if (forbidden.has(ItemKind.PROCEDURE) && forbidden.has(ItemKind.ENTRYPOINT)) {
@@ -156,6 +160,8 @@ export class ClientGateway implements ProjectGateway {
                 return this.#resources.entry(item);
             case ItemKind.SCHEMA:
                 return ClientGateway.#hashed(await this.#currentSchema(item));
+            case ItemKind.INDEXES:
+                return this.#indexes.entry(item);
             case ItemKind.DOCUMENT:
                 return ClientGateway.#hashed(await this.#currentDocument(item));
             case ItemKind.FILE:
@@ -190,6 +196,7 @@ export class ClientGateway implements ProjectGateway {
         base: BaseEntry | undefined,
         info: Document | undefined,
         companion?: Uint8Array,
+        dropIndexes = false,
     ): Promise<Version> {
         const path = pathOf(item);
         switch (item.kind) {
@@ -204,6 +211,8 @@ export class ClientGateway implements ProjectGateway {
                 return this.#writeFile(item, content, base);
             case ItemKind.SCHEMA:
                 return this.#writeSchema(item, textOf(path, content), base);
+            case ItemKind.INDEXES:
+                return this.#indexes.write(item, textOf(path, content), base, dropIndexes);
             case ItemKind.DOCUMENT:
                 return this.#writeDocument(item, textOf(path, content), base);
             default:
@@ -232,6 +241,8 @@ export class ClientGateway implements ProjectGateway {
                 return this.#collectionOf(item).triggers().delete(item.name);
             case ItemKind.SCHEMA:
                 return this.#collectionOf(item).schema().delete();
+            case ItemKind.INDEXES:
+                return this.#indexes.remove(item);
             case ItemKind.DOCUMENT:
                 return this.#collectionOf(item).delete(item.name);
             case ItemKind.FILE:

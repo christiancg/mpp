@@ -153,6 +153,7 @@
           "timing": {"type": "string", "enum": ["after", "before"]},
           "mode": {"type": "string", "enum": ["document", "batch"]},
           "allowCascade": {"type": "boolean"},
+          "timeoutMs": {"type": "integer", "description": "Wall-clock ms for one run of an after trigger, capped by triggerMaxTimeoutMs; 0 or missing means triggerTimeoutMs."},
           "enabled": {"type": "boolean"},
           "ifVersion": {"type": "integer"}
         }

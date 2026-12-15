@@ -12,6 +12,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
@@ -46,7 +47,7 @@ public class TriggerRunRecoveryTest {
     @AfterAll
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -338,6 +339,21 @@ public class TriggerRunRecoveryTest {
 
         assertDoesNotThrow(TriggerRunRecovery::warnAboutStrandedRuns);
         assertEquals(1, TriggerRunLog.pending().size(), "warning must not consume the record");
+    }
+
+    @Test
+    public void test_pending_run_younger_than_max_timeout_is_not_stranded() throws Exception {
+        try {
+            assertEquals(300_000L, TriggerRunRecovery.strandedAfterMs(), "a run may last triggerMaxTimeoutMs");
+            TestUtils.setPrivateField(configuration, "triggerMaxTimeoutMs", 1_000L);
+            assertEquals(60_000L, TriggerRunRecovery.strandedAfterMs());
+            TestUtils.setPrivateField(configuration, "triggerTimeoutMs", 10_000L);
+            assertEquals(100_000L, TriggerRunRecovery.strandedAfterMs());
+        } finally {
+            TestUtils.setPrivateField(configuration, "triggerMaxTimeoutMs",
+                    ConfigKey.TRIGGER_MAX_TIMEOUT_MS.defaultValue());
+            TestUtils.setPrivateField(configuration, "triggerTimeoutMs", ConfigKey.TRIGGER_TIMEOUT_MS.defaultValue());
+        }
     }
 
     @Test

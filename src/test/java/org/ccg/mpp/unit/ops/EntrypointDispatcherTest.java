@@ -165,7 +165,7 @@ public class EntrypointDispatcherTest {
         final var response = call("PUT " + BASE + "/orders/o1");
 
         assertEquals(405, response.status());
-        assertEquals("DELETE, GET", response.headers().get("Allow"));
+        assertEquals("DELETE, GET", response.header("Allow"));
     }
 
     @Test
@@ -214,7 +214,7 @@ public class EntrypointDispatcherTest {
                 final var response = call("GET " + BASE + "/r");
 
                 assertEquals(503, response.status());
-                assertEquals("1", response.headers().get("Retry-After"));
+                assertEquals("1", response.header("Retry-After"));
             }
             assertEquals(200, call("GET " + BASE + "/r").status());
         } finally {

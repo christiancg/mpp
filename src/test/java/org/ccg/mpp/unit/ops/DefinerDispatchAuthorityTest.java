@@ -80,7 +80,7 @@ public class DefinerDispatchAuthorityTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
         IocContainer.get(ScheduleRegistry.class).clear();
         TestUtils.releaseAllLocks();

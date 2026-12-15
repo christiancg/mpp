@@ -46,7 +46,7 @@ final class StaticSiteFixture {
         }
 
         String header(String name) {
-            return response.headers().get(name);
+            return response.header(name);
         }
 
         String text() {

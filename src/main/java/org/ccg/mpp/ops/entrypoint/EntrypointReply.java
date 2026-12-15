@@ -17,25 +17,31 @@ public final class EntrypointReply {
         if (result.isError()) {
             return ReplyEnvelope.failure(runId);
         }
-        final var value = result.getValue();
-        final var envelopeStatus = envelopeStatusOf(value);
         try {
-            if (envelopeStatus < 0) {
-                return ReplyEnvelope.of(OK, null, value);
-            }
-            final var envelope = value.asJsonObject();
-            final var declared = envelope.get(ReplyEnvelope.HEADERS);
-            if (declared != null && !declared.isJsonNull() && !declared.isJsonObject()) {
-                throw new InvalidEnvelopeException("'headers' must be an object");
-            }
-            return ReplyEnvelope.of(envelopeStatus,
-                    declared == null || declared.isJsonNull() ? null : declared.asJsonObject(),
-                    envelope.get(ReplyEnvelope.BODY));
+            return envelopeOrThrow(result.getValue());
         } catch (InvalidEnvelopeException e) {
-            logger.warning(
-                    "Entrypoint run " + runId + " returned an envelope the server cannot send: " + e.getMessage());
+            logUnsendable(runId, e);
             return ReplyEnvelope.failure(runId);
         }
+    }
+
+    public static ReplyEnvelope envelopeOrThrow(JsonBaseElement value) throws InvalidEnvelopeException {
+        final var envelopeStatus = envelopeStatusOf(value);
+        if (envelopeStatus < 0) {
+            return ReplyEnvelope.of(OK, null, value);
+        }
+        final var envelope = value.asJsonObject();
+        final var declared = envelope.get(ReplyEnvelope.HEADERS);
+        if (declared != null && !declared.isJsonNull() && !declared.isJsonObject()) {
+            throw new InvalidEnvelopeException("'headers' must be an object");
+        }
+        return ReplyEnvelope.of(envelopeStatus,
+                declared == null || declared.isJsonNull() ? null : declared.asJsonObject(),
+                envelope.get(ReplyEnvelope.BODY));
+    }
+
+    public static void logUnsendable(String runId, InvalidEnvelopeException e) {
+        logger.warning("Entrypoint run " + runId + " returned an envelope the server cannot send: " + e.getMessage());
     }
 
     static int envelopeStatusOf(JsonBaseElement value) {

@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
@@ -167,7 +168,7 @@ public final class TriggerDispatcher {
         try {
             final var host = ProjectHostBindings
                     .of(argsFor(event, definer), project, project.files(),
-                            DebugTargets.teeConsole(scriptRun, logger::info), limits(), scriptRun::isCancelled)
+                            DebugTargets.teeConsole(scriptRun, logger::info), limits(trigger), scriptRun::isCancelled)
                     .debugging(DebugTargets.forProcedure(scriptRun, trigger.getProcedureName(), source));
             result = runId == null
                     ? simpleJs.run(compiled, host)
@@ -369,13 +370,10 @@ public final class TriggerDispatcher {
         }
     }
 
-    private static ResourceLimits limits() {
-        final var base = ProjectHostBindings.limitsFromConfiguration();
-        return new ResourceLimits(base.instructionBudget(), configuration.getTriggerTimeoutMs(), base.maxDepth(),
-                base.reportUnhandledRejections(), base.fetchEnabled(), base.fetchHostAllowlist(),
-                base.maxResponseBytes(), base.fetchTimeoutMillis(), base.strictScriptGoal(), base.textImportEnabled(),
-                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudget(), -1,
-                base.cursorBatchSize(), base.cursorMaxBatchSize(), base.fetchMaxConcurrent(), base.maxArrayLength());
+    private static ResourceLimits limits(TriggerDefinition trigger) {
+        final var requested = trigger.getTimeoutMs() > 0 ? trigger.getTimeoutMs() : configuration.getTriggerTimeoutMs();
+        final var timeout = Math.min(requested, configuration.longValue(ConfigKey.TRIGGER_MAX_TIMEOUT_MS));
+        return ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout).withMaxResultBytes(-1);
     }
 
     private static JsonObject argsFor(TriggerEvent event, String definer) {

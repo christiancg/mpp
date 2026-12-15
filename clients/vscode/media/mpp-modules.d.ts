@@ -159,7 +159,9 @@ declare namespace mpp {
         | { type: "SORT"; fieldName: string; ascending: boolean }
         | { type: "REDUCE"; script: string; initialValue?: unknown; resultField?: string };
     type Headers = Record<string, string>;
+    type ResponseHeaders = Record<string, string | string[]>;
     type Query = Record<string, string | string[]>;
+    type MiddlewareTargetKind = "ENTRYPOINT" | "FILE" | "UNROUTED";
     interface HttpArgs {
         entrypoint: string;
         method: string;
@@ -171,10 +173,12 @@ declare namespace mpp {
         remoteAddress: string;
         locals?: Record<string, any>;
     }
-    interface MiddlewareArgs extends HttpArgs {
+    interface MiddlewareArgs extends Omit<HttpArgs, "entrypoint"> {
+        entrypoint: string | null;
+        target: { kind: MiddlewareTargetKind; name: string | null };
         locals: Record<string, any>;
         middleware: { name: string; phase: "INGRESS" | "EGRESS"; order: number };
-        response?: { status: number; headers: Headers; body: any };
+        response?: { status: number; headers: ResponseHeaders; body: any };
     }
     interface TriggerArgs {
         event: "CREATED" | "UPDATED" | "DELETED";
@@ -198,7 +202,7 @@ declare namespace mpp {
     }
     interface EgressChanges {
         status?: number;
-        headers?: Record<string, string | null>;
+        headers?: Record<string, string | string[] | null>;
         body?: unknown;
         locals?: Record<string, unknown>;
     }
@@ -263,7 +267,7 @@ declare module "script" {
 declare module "middleware" {
     namespace middleware {
         function next(changes?: mpp.IngressChanges | mpp.EgressChanges): void;
-        function reject(status: number, body?: unknown, headers?: Record<string, string>): void;
+        function reject(status: number, body?: unknown, headers?: mpp.ResponseHeaders): void;
     }
     export = middleware;
 }

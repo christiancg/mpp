@@ -8,7 +8,6 @@ from mpp.internal.values_codec import Json, JsonObject
 from mpp.query.types import PipelineStep
 from mpp.scripting_types import (
     EntrypointDefinition,
-    EntrypointMethod,
     MiddlewareDefinition,
     MiddlewareMatch,
     MiddlewareRule,
@@ -64,21 +63,20 @@ def _names(values: Sequence[str] | None) -> list[Json] | None:
     return None if values is None else list[Json](str(value) for value in values)
 
 
-def _criteria(
-    methods: Sequence[EntrypointMethod] | None, path_prefix: str | None, entrypoints: Sequence[str] | None
-) -> JsonObject:
-    return _optional(methods=_names(methods), pathPrefix=path_prefix, entrypoints=_names(entrypoints))
-
-
-def _rule(rule: MiddlewareRule) -> Json:
-    return _criteria(rule.methods, rule.path_prefix, rule.entrypoints)
+def _criteria(criteria: MiddlewareRule | MiddlewareMatch) -> JsonObject:
+    return _optional(
+        methods=_names(criteria.methods),
+        pathPrefix=criteria.path_prefix,
+        entrypoints=_names(criteria.entrypoints),
+        targets=_names(criteria.targets),
+    )
 
 
 def _match(match: MiddlewareMatch | None) -> JsonObject:
     if match is None:
         return {}
-    exclude = None if match.exclude is None else [_rule(rule) for rule in match.exclude]
-    return {"match": {**_criteria(match.methods, match.path_prefix, match.entrypoints), **_optional(exclude=exclude)}}
+    exclude = None if match.exclude is None else list[Json](_criteria(rule) for rule in match.exclude)
+    return {"match": {**_criteria(match), **_optional(exclude=exclude)}}
 
 
 class ScriptRequestEncoder:
@@ -124,6 +122,7 @@ class ScriptRequestEncoder:
                 timing=_text(trigger.timing),
                 mode=_text(trigger.mode),
                 allowCascade=trigger.allow_cascade,
+                timeoutMs=trigger.timeout_ms,
                 enabled=trigger.enabled,
                 ifVersion=trigger.if_version,
             ),

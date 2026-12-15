@@ -26,6 +26,10 @@ The procedure it calls.
 
 `document` or `batch`.
 
+## timeoutMs
+
+Its own run timeout in milliseconds, 0 when it uses the server's `triggerTimeoutMs`.
+
 ## enabled
 
 Whether it fires.

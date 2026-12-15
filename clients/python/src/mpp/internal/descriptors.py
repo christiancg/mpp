@@ -13,6 +13,7 @@ from mpp.scripting_types import (
     MiddlewareInfo,
     MiddlewareMatch,
     MiddlewareRule,
+    MiddlewareTarget,
     ProcedureInfo,
     ScheduleInfo,
     TriggerInfo,
@@ -20,6 +21,7 @@ from mpp.scripting_types import (
 from mpp.shared_types import SharedModuleInfo
 
 _METHODS = {method.value: method for method in EntrypointMethod}
+_TARGETS = {target.value: target for target in MiddlewareTarget}
 
 
 def _optional_text(row: Document, field: str) -> str | None:
@@ -77,6 +79,7 @@ def trigger(row: Document) -> TriggerInfo:
         procedure_name=_text(row, "procedureName"),
         timing=_optional_text(row, "timing") or "after",
         mode=_optional_text(row, "mode") or "document",
+        timeout_ms=_number(row, "timeoutMs"),
         enabled=_flag(row, "enabled", fallback=True),
         version=_number(row, "version"),
         definer=_optional_text(row, "definer"),
@@ -124,8 +127,18 @@ def _methods(row: Document) -> tuple[EntrypointMethod, ...] | None:
     return None if names is None else tuple(_METHODS[name] for name in names if name in _METHODS)
 
 
+def _targets(row: Document) -> tuple[MiddlewareTarget, ...] | None:
+    names = _optional_list(row, "targets")
+    return None if names is None else tuple(_TARGETS[name] for name in names if name in _TARGETS)
+
+
 def _rule(row: Document) -> MiddlewareRule:
-    return MiddlewareRule(_methods(row), _optional_text(row, "pathPrefix"), _optional_list(row, "entrypoints"))
+    return MiddlewareRule(
+        methods=_methods(row),
+        path_prefix=_optional_text(row, "pathPrefix"),
+        entrypoints=_optional_list(row, "entrypoints"),
+        targets=_targets(row),
+    )
 
 
 def _match(row: Document) -> MiddlewareMatch | None:
@@ -135,7 +148,11 @@ def _match(row: Document) -> MiddlewareMatch | None:
     rules = value.get("exclude")
     exclude = tuple(_rule(rule) for rule in rules if isinstance(rule, dict)) if isinstance(rules, list) else None
     return MiddlewareMatch(
-        _methods(value), _optional_text(value, "pathPrefix"), _optional_list(value, "entrypoints"), exclude
+        methods=_methods(value),
+        path_prefix=_optional_text(value, "pathPrefix"),
+        entrypoints=_optional_list(value, "entrypoints"),
+        exclude=exclude,
+        targets=_targets(value),
     )
 
 

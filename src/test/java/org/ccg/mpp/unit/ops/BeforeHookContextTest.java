@@ -44,7 +44,7 @@ public class BeforeHookContextTest {
     @AfterAll
     static void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

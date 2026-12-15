@@ -172,6 +172,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptDebugMaxPauseMs", "600000");
         expectedConfig.put("scriptRunHistoryEnabled", "true");
         expectedConfig.put("scriptRunHistoryKinds", "CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE");
+        expectedConfig.put("scriptRunHistoryFailureKinds", "ENTRYPOINT,MIDDLEWARE");
         expectedConfig.put("scriptRunHistoryRetentionMs", "604800000");
         expectedConfig.put("scriptRunHistoryIncludeLogs", "false");
         expectedConfig.put("scriptRunHistoryMaxErrorChars", "2000");
@@ -199,13 +200,14 @@ public class ConfigReaderTest {
         expectedConfig.put("maxCollectionsPerProject", "1000");
         expectedConfig.put("maxProjects", "1000");
         expectedConfig.put("maxIndexesPerCollection", "64");
-        expectedConfig.put("triggersEnabled", "false");
+        expectedConfig.put("triggersEnabled", "true");
         expectedConfig.put("triggerThreads", "2");
         expectedConfig.put("triggerQueueSize", "10000");
         expectedConfig.put("triggerQueueMaxBytes", "64Mb");
         expectedConfig.put("triggerMaxPerCollection", "50");
         expectedConfig.put("triggerMaxDepth", "3");
-        expectedConfig.put("triggerTimeoutMs", "1000");
+        expectedConfig.put("triggerTimeoutMs", "5000");
+        expectedConfig.put("triggerMaxTimeoutMs", "300000");
         expectedConfig.put("shutdownTimeoutMs", "15000");
         expectedConfig.put("maxRequestSize", "64Mb");
         expectedConfig.put("clientOutboundQueueMaxBytes", "16Mb");

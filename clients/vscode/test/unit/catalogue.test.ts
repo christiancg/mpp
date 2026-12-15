@@ -28,6 +28,7 @@ beforeEach(() => {
     remote.triggers$.put("audit", { procedureName: "getOrder", events: ["CREATED"], collection: "orders" });
     remote.collections.add("orders").add("script_runs").add("plain");
     remote.schemas.set("orders", { type: "object" });
+    remote.indexes.set("orders", ["status"]);
     remote.documents.set("orders", new Map([["o1", { _id: "o1", total: 3 }]]));
     remote.putFile("/public/index.html", "<h1>hi</h1>");
 });
@@ -36,6 +37,7 @@ describe("listing", () => {
     test("lists every kind with its version and canonical content", async () => {
         const listing = await gateway.listing([{ kind: ItemKind.DOCUMENT, name: "o1", collection: "orders" }]);
         expect([...listing.entries.keys()].sort()).toEqual([
+            "collections/orders/indexes.json",
             "collections/orders/schema.json",
             "collections/orders/triggers/audit.json",
             "data/orders/o1.json",
@@ -54,6 +56,22 @@ describe("listing", () => {
         const schema = listing.entries.get("collections/orders/schema.json");
         expect(schema?.version).toBe(contentVersion(schema?.content ?? new Uint8Array()));
         expect(remote.calls).toContain("LIST_PROCEDURES true");
+    });
+
+    test("indexes come from the project's stats, and a collection without indexes has no file", async () => {
+        remote.indexes.set("orders", ["status", "customerId"]);
+        remote.indexes.set("script_runs", ["startedAt"]);
+        remote.indexes.set("plain", []);
+        const listing = await gateway.listing([]);
+        const indexes = [...listing.entries.keys()].filter((path) => path.endsWith("/indexes.json"));
+        expect(indexes).toEqual(["collections/orders/indexes.json"]);
+        const entry = listing.entries.get("collections/orders/indexes.json");
+        expect(text(entry?.content)).toBe('[\n    "customerId",\n    "status"\n]\n');
+        expect(entry?.version).toBe(contentVersion(entry?.content ?? new Uint8Array()));
+        expect(remote.calls.filter((call) => call === "GET_PROJECT_STATS")).toHaveLength(1);
+        const one = await gateway.entry({ kind: ItemKind.INDEXES, name: "indexes", collection: "orders" });
+        expect(one?.version).toBe(entry?.version);
+        expect(await gateway.entry({ kind: ItemKind.INDEXES, name: "indexes", collection: "plain" })).toBeUndefined();
     });
 
     test("a forbidden group is reported instead of failing the listing", async () => {
@@ -261,6 +279,10 @@ describe("remove", () => {
         [{ kind: ItemKind.SCHEDULE, name: "nightly" }, () => remote.schedules$.rows.has("nightly")],
         [{ kind: ItemKind.TRIGGER, name: "audit", collection: "orders" }, () => remote.triggers$.rows.has("audit")],
         [{ kind: ItemKind.SCHEMA, name: "schema", collection: "orders" }, () => remote.schemas.has("orders")],
+        [
+            { kind: ItemKind.INDEXES, name: "indexes", collection: "orders" },
+            () => (remote.indexes.get("orders")?.length ?? 0) > 0,
+        ],
         [
             { kind: ItemKind.DOCUMENT, name: "o1", collection: "orders" },
             () => remote.documents.get("orders")?.has("o1") === true,

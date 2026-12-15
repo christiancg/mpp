@@ -25,6 +25,7 @@ internal static class Descriptors
         Text(row, "procedureName"),
         row.GetString("timing") ?? "after",
         row.GetString("mode") ?? "document",
+        Whole(row, "timeoutMs"),
         row.GetBoolean("enabled") ?? true,
         Whole(row, "version"),
         row.GetString("definer"),

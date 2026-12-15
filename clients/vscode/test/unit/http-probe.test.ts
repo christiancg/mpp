@@ -58,6 +58,7 @@ describe("send", () => {
         handler = (request, response, body) => {
             response.setHeader("content-type", "application/json");
             response.setHeader("set-cookie", ["a=1", "b=2"]);
+            response.setHeader("x-tag", ["one", "two"]);
             response.writeHead(201, "Created");
             response.end(JSON.stringify({ method: request.method, url: request.url, body }));
         };
@@ -70,8 +71,9 @@ describe("send", () => {
         });
         expect(result.status).toBe(201);
         expect(result.statusText).toBe("Created");
-        expect(result.headers["content-type"]).toBe("application/json");
-        expect(result.headers["set-cookie"]).toBe("a=1, b=2");
+        expect(result.headers["content-type"]).toEqual(["application/json"]);
+        expect(result.headers["set-cookie"]).toEqual(["a=1", "b=2"]);
+        expect(result.headers["x-tag"]).toEqual(["one", "two"]);
         expect(JSON.parse(Buffer.from(result.body).toString("utf8"))).toEqual({
             method: "POST",
             url: "/shop/x",

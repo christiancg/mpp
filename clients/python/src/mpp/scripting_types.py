@@ -38,6 +38,12 @@ class MiddlewarePhase(StrEnum):
     EGRESS = "EGRESS"
 
 
+class MiddlewareTarget(StrEnum):
+    ENTRYPOINT = "ENTRYPOINT"
+    FILE = "FILE"
+    UNROUTED = "UNROUTED"
+
+
 @dataclass(frozen=True, slots=True)
 class ProcedureDefinition:
     name: str
@@ -55,6 +61,7 @@ class TriggerDefinition:
     timing: TriggerTiming | None = None
     mode: TriggerMode | None = None
     allow_cascade: bool | None = None
+    timeout_ms: int | None = None
     enabled: bool | None = None
     if_version: int | None = None
 
@@ -90,6 +97,7 @@ class MiddlewareRule:
     methods: Sequence[EntrypointMethod] | None = None
     path_prefix: str | None = None
     entrypoints: Sequence[str] | None = None
+    targets: Sequence[MiddlewareTarget] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +106,7 @@ class MiddlewareMatch:
     path_prefix: str | None = None
     entrypoints: Sequence[str] | None = None
     exclude: Sequence[MiddlewareRule] | None = None
+    targets: Sequence[MiddlewareTarget] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -132,6 +141,7 @@ class TriggerInfo:
     procedure_name: str
     timing: str
     mode: str
+    timeout_ms: float
     enabled: bool
     version: float
     definer: str | None

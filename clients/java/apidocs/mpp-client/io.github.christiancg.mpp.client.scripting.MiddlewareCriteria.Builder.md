@@ -15,6 +15,11 @@ Builds `MiddlewareCriteria`.
 @param entrypoints the entrypoint names
 @return this builder
 
+## targets(MiddlewareTarget...)
+
+@param targets the kinds of request target
+@return this builder
+
 ## build()
 
 @return the criteria

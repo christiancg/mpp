@@ -156,6 +156,7 @@ describe("scripting replies", () => {
                 procedureName: "p",
                 timing: "after",
                 mode: "document",
+                timeoutMs: 0,
                 enabled: true,
                 version: 2,
                 definer: undefined,

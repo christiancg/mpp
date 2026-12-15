@@ -20,7 +20,7 @@ export interface ProbeRequest {
 export interface ProbeResult {
     readonly status: number;
     readonly statusText: string;
-    readonly headers: Readonly<Record<string, string>>;
+    readonly headers: Readonly<Record<string, readonly string[]>>;
     readonly body: Uint8Array;
     readonly truncated: boolean;
     readonly durationMs: number;
@@ -62,12 +62,12 @@ export function fillPath(template: string, values: Readonly<Record<string, strin
     return template.replaceAll(PARAMETER, (_, name: string) => encodeURIComponent(values[name] ?? ""));
 }
 
-function headersOf(response: IncomingMessage): Record<string, string> {
-    const headers: Record<string, string> = {};
-    for (const [name, value] of Object.entries(response.headers)) {
-        if (value !== undefined) {
-            headers[name] = Array.isArray(value) ? value.join(", ") : value;
-        }
+function headersOf(response: IncomingMessage): Record<string, string[]> {
+    const headers: Record<string, string[]> = {};
+    const raw = response.rawHeaders;
+    for (let index = 0; index + 1 < raw.length; index += 2) {
+        const name = (raw[index] ?? "").toLowerCase();
+        (headers[name] ??= []).push(raw[index + 1] ?? "");
     }
     return headers;
 }

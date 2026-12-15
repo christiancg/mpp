@@ -5,9 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareCriteria;
 import org.ccg.mpp.data.MiddlewareMatch;
+import org.ccg.mpp.data.MiddlewareTarget;
+import org.ccg.mpp.data.RequestTarget;
 import org.junit.jupiter.api.Test;
 
 public class MiddlewareMatchTest {
@@ -129,5 +132,95 @@ public class MiddlewareMatchTest {
         assertEquals("/orders", json.get("pathPrefix").asJsonString().getValue());
         assertEquals(MiddlewareMatch.EVERYTHING, MiddlewareMatch.fromJsonObject(null));
         assertEquals(MiddlewareCriteria.ANY, MiddlewareCriteria.fromJsonObject(null));
+    }
+
+    private static RequestTarget file(String... segments) {
+        return new RequestTarget(MiddlewareTarget.FILE, "site", "GET", List.of(segments));
+    }
+
+    private static RequestTarget unrouted(String method, String... segments) {
+        return new RequestTarget(MiddlewareTarget.UNROUTED, null, method, List.of(segments));
+    }
+
+    private static MiddlewareCriteria targets(String pathPrefix, MiddlewareTarget... kinds) {
+        return new MiddlewareCriteria(List.of(), pathPrefix, List.of(), Set.of(kinds));
+    }
+
+    @Test
+    public void test_missing_targets_in_match_means_entrypoints_only() {
+        assertTrue(MiddlewareMatch.EVERYTHING.wraps(RequestTarget.of(LIST_ORDERS)));
+        assertFalse(MiddlewareMatch.EVERYTHING.wraps(file("admin", "index.html")));
+        assertFalse(MiddlewareMatch.EVERYTHING.wraps(unrouted("OPTIONS", "orders")));
+        assertFalse(new MiddlewareMatch(prefix("/admin"), List.of()).wraps(file("admin", "index.html")));
+    }
+
+    @Test
+    public void test_missing_targets_in_exclude_rule_means_every_kind() {
+        final var match = new MiddlewareMatch(
+                targets(null, MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED),
+                List.of(prefix("/public")));
+
+        assertFalse(match.wraps(file("public", "app.js")));
+        assertFalse(match.wraps(unrouted("GET", "public", "missing")));
+        assertTrue(match.wraps(file("admin", "index.html")));
+        assertTrue(match.wraps(RequestTarget.of(LIST_ORDERS)));
+    }
+
+    @Test
+    public void test_exclude_rule_with_only_targets_excludes_that_kind() {
+        final var match = new MiddlewareMatch(
+                targets(null, MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED),
+                List.of(targets(null, MiddlewareTarget.FILE)));
+
+        assertFalse(match.wraps(file("admin", "index.html")));
+        assertTrue(match.wraps(unrouted("GET", "missing")));
+        assertTrue(match.wraps(GET_ORDER));
+    }
+
+    @Test
+    public void test_entrypoint_names_never_hold_for_file_or_unrouted() {
+        final var named = new MiddlewareCriteria(List.of(), null, List.of("site"),
+                Set.of(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.FILE));
+        final var match = new MiddlewareMatch(named, List.of());
+
+        assertFalse(match.wraps(file("index.html")));
+        assertTrue(match.wraps(RequestTarget.of(entrypoint("site", "GET", "/site"))));
+        final var exclusion = new MiddlewareMatch(targets(null, MiddlewareTarget.FILE), List.of(names("site")));
+        assertTrue(exclusion.wraps(file("index.html")));
+    }
+
+    @Test
+    public void test_path_prefix_on_request_segments() {
+        final var match = new MiddlewareMatch(targets("/admin", MiddlewareTarget.FILE, MiddlewareTarget.UNROUTED),
+                List.of());
+
+        assertTrue(match.wraps(file("admin", "index.html")));
+        assertTrue(match.wraps(file("admin")));
+        assertFalse(match.wraps(file("admin/index.html")));
+        assertFalse(match.wraps(file("Admin", "index.html")));
+        assertFalse(match.wraps(file("public", "admin")));
+        assertTrue(match.wraps(unrouted("DELETE", "admin", "x")));
+    }
+
+    @Test
+    public void test_methods_hold_against_the_request_method() {
+        final var match = new MiddlewareMatch(new MiddlewareCriteria(List.of("OPTIONS"), null, List.of(),
+                Set.of(MiddlewareTarget.ENTRYPOINT, MiddlewareTarget.UNROUTED)), List.of());
+
+        assertTrue(match.wraps(unrouted("OPTIONS", "orders", "o1")));
+        assertFalse(match.wraps(unrouted("GET", "orders", "o1")));
+        assertFalse(match.wraps(LIST_ORDERS));
+    }
+
+    @Test
+    public void test_wraps_entrypoint_definition_unchanged() {
+        final var match = new MiddlewareMatch(new MiddlewareCriteria(List.of("GET"), "/orders", List.of()),
+                List.of(names("listOrders")));
+
+        for (final var entrypoint : List.of(LIST_ORDERS, GET_ORDER, CREATE_ORDER, ARCHIVE, TENANT, ROOT)) {
+            assertEquals(match.wraps(entrypoint), match.wraps(RequestTarget.of(entrypoint)), entrypoint.getName());
+        }
+        assertTrue(match.wraps(GET_ORDER));
+        assertFalse(match.wraps(LIST_ORDERS));
     }
 }

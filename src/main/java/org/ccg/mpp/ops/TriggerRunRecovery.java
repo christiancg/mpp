@@ -11,6 +11,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
@@ -148,7 +149,7 @@ public final class TriggerRunRecovery {
         if (!configuration.isTriggersEnabled() || !TriggerRunLog.isEnabled()) {
             return;
         }
-        final var threshold = Math.max(configuration.getTriggerTimeoutMs() * 10L, 60_000L);
+        final var threshold = strandedAfterMs();
         final var now = System.currentTimeMillis();
         try {
             var stranded = 0;
@@ -177,6 +178,11 @@ public final class TriggerRunRecovery {
         } catch (Exception e) {
             logger.warning("Failed to inspect pending trigger runs: " + e.getMessage());
         }
+    }
+
+    public static long strandedAfterMs() {
+        return Math.max(Math.max(configuration.getTriggerTimeoutMs() * 10L, 60_000L),
+                configuration.longValue(ConfigKey.TRIGGER_MAX_TIMEOUT_MS));
     }
 
     public static void sweep() {

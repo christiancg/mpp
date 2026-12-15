@@ -1,5 +1,6 @@
 package io.github.christiancg.mpp.client.scripting;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -14,6 +15,7 @@ public final class TriggerDefinition {
     private final TriggerTiming timing;
     private final TriggerMode mode;
     private final Boolean allowCascade;
+    private final Duration timeout;
     private final Boolean enabled;
     private final Long ifVersion;
 
@@ -27,6 +29,7 @@ public final class TriggerDefinition {
         this.timing = builder.timing;
         this.mode = builder.mode;
         this.allowCascade = builder.allowCascade;
+        this.timeout = builder.timeout;
         this.enabled = builder.enabled;
         this.ifVersion = builder.ifVersion;
     }
@@ -59,6 +62,10 @@ public final class TriggerDefinition {
         return Optional.ofNullable(allowCascade);
     }
 
+    public Optional<Duration> timeout() {
+        return Optional.ofNullable(timeout);
+    }
+
     public Optional<Boolean> enabled() {
         return Optional.ofNullable(enabled);
     }
@@ -74,6 +81,7 @@ public final class TriggerDefinition {
         private TriggerTiming timing;
         private TriggerMode mode;
         private Boolean allowCascade;
+        private Duration timeout;
         private Boolean enabled;
         private Long ifVersion;
 
@@ -99,6 +107,11 @@ public final class TriggerDefinition {
 
         public Builder allowCascade(boolean allowCascade) {
             this.allowCascade = allowCascade;
+            return this;
+        }
+
+        public Builder timeout(Duration timeout) {
+            this.timeout = Objects.requireNonNull(timeout, "timeout");
             return this;
         }
 

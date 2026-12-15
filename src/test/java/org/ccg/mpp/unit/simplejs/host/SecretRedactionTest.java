@@ -62,8 +62,10 @@ public class SecretRedactionTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        configuration.override(ConfigKey.SCRIPT_RUN_HISTORY_INCLUDE_LOGS,
-                ConfigKey.SCRIPT_RUN_HISTORY_INCLUDE_LOGS.defaultValue());
+        for (final var key : List.of(ConfigKey.SCRIPT_RUN_HISTORY_INCLUDE_LOGS, ConfigKey.SCRIPT_RUN_HISTORY_ENABLED,
+                ConfigKey.SCRIPT_RUN_HISTORY_KINDS)) {
+            configuration.override(key, key.defaultValue());
+        }
         ResourceFixtures.clear(PROJECT);
         ResourceFixtures.restoreKey();
         IocContainer.get(Cache.class).removeProceduresForProject(PROJECT);
@@ -173,6 +175,8 @@ public class SecretRedactionTest {
     @Test
     public void test_the_run_history_row_carries_the_mask() throws Exception {
         configuration.override(ConfigKey.SCRIPT_RUN_HISTORY_INCLUDE_LOGS, "true");
+        configuration.override(ConfigKey.SCRIPT_RUN_HISTORY_ENABLED, "true");
+        configuration.override(ConfigKey.SCRIPT_RUN_HISTORY_KINDS, ConfigKey.SCRIPT_RUN_HISTORY_KINDS.defaultValue());
         ProcedureOperationHelper.executeSave(new SaveProcedureRequest(PROJECT, "leakyCall", """
                 import resources from 'resources';
                 console.log('using ' + resources.get('stripeKey'));

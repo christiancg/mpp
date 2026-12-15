@@ -26,6 +26,11 @@ Optional; `document` by default.
 
 Optional: whether its writes may fire triggers.
 
+## timeoutMs
+
+Optional: how long one run of an after trigger may take, in milliseconds, at most the server's `triggerMaxTimeoutMs`.
+Without it a run gets `triggerTimeoutMs`.
+
 ## enabled
 
 Optional; enabled by default.

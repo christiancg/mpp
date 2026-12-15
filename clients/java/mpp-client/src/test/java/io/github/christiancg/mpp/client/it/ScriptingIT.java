@@ -19,6 +19,7 @@ import io.github.christiancg.mpp.client.scripting.MiddlewareDefinition;
 import io.github.christiancg.mpp.client.scripting.MiddlewareInfo;
 import io.github.christiancg.mpp.client.scripting.MiddlewareMatch;
 import io.github.christiancg.mpp.client.scripting.MiddlewarePhase;
+import io.github.christiancg.mpp.client.scripting.MiddlewareTarget;
 import io.github.christiancg.mpp.client.scripting.ProcedureDefinition;
 import io.github.christiancg.mpp.client.scripting.ProcedureInfo;
 import io.github.christiancg.mpp.client.scripting.ScheduleDefinition;
@@ -113,6 +114,24 @@ public class ScriptingIT extends ServerIT {
     }
 
     @Test
+    public void test_a_trigger_timeout_is_saved_and_listed() {
+        shop.procedures().save(ProcedureDefinition.builder("slow_audit", "return true;").build());
+        final var invoices = shop.collection("invoices");
+        invoices.create();
+        invoices.triggers().save(TriggerDefinition.builder("notify", "slow_audit").events(TriggerEvent.CREATED)
+                .timeout(Duration.ofSeconds(15)).build());
+        invoices.triggers().save(TriggerDefinition.builder("plain", "slow_audit").events(TriggerEvent.CREATED).build());
+        final var listed = invoices.triggers().list();
+        assertEquals(15000, listed.stream().filter(trigger -> trigger.name().equals("notify")).findFirst().orElseThrow()
+                .timeoutMs());
+        assertEquals(0, listed.stream().filter(trigger -> trigger.name().equals("plain")).findFirst().orElseThrow()
+                .timeoutMs());
+        final var refused = assertThrows(MppException.class, () -> invoices.triggers().save(TriggerDefinition
+                .builder("huge", "slow_audit").events(TriggerEvent.CREATED).timeout(Duration.ofDays(1)).build()));
+        assertEquals("400-14", refused.rawCode().orElseThrow());
+    }
+
+    @Test
     public void test_dead_lettered_trigger_runs_are_listed_and_resolved() throws Exception {
         shop.procedures().save(ProcedureDefinition.builder("always_fails", "throw new Error(\"boom\");").build());
         final var notes = shop.collection("notes");
@@ -199,6 +218,24 @@ public class ScriptingIT extends ServerIT {
         shop.middlewares().delete("cors");
         assertTrue(shop.middlewares().list().isEmpty());
         assertTrue(shop.procedures().list().stream().map(ProcedureInfo::name).anyMatch("cors_proc"::equals));
+    }
+
+    @Test
+    public void test_middleware_targets_are_saved_and_listed() {
+        shop.procedures().save(ProcedureDefinition
+                .builder("require_session", "import { next } from \"middleware\";\nnext();").build());
+        final var match = MiddlewareMatch.of(
+                MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin").build(),
+                MiddlewareCriteria.builder().targets(MiddlewareTarget.FILE).pathPrefix("/admin/public").build());
+        shop.middlewares().save(MiddlewareDefinition.builder("admin_only", MiddlewarePhase.INGRESS).match(match)
+                .procedureName("require_session").build());
+        try {
+            final var listed = shop.middlewares().list().stream()
+                    .filter(middleware -> middleware.name().equals("admin_only")).findFirst().orElseThrow();
+            assertEquals(match, listed.match().orElseThrow());
+        } finally {
+            shop.middlewares().delete("admin_only");
+        }
     }
 
     @Test

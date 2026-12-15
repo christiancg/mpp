@@ -185,6 +185,53 @@ def test_failures_are_500(conn: Conn, log_path: str):
     check("within the entrypoint's timeout", time.time() - started < 10, f"took {time.time() - started:.1f}s")
 
 
+def run_row(conn: Conn, run_id: str):
+    def found():
+        row = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "script_runs",
+                         "_id": run_id}).get("object")
+        return row or None
+
+    return bu.wait_until(found, 20, 0.3) or {}
+
+
+def entrypoint_rows(conn: Conn, name: str) -> list:
+    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+                          "aggregationSteps": [{"type": "FILTER", "operator": {
+                              "fieldOperatorType": "EQUALS", "field": "name", "value": name}}]})
+    return response.get("results") or []
+
+
+def test_failed_runs_are_recorded_by_default(conn: Conn):
+    section("A failed entrypoint run is recorded by default, a successful one is not")
+    check("a successful run answers", request("GET", f"{BASE}/plain/text").status == 200, "")
+    reply = request("GET", f"{BASE}/throw")
+    run_id = reply.json().get("runId", "")
+    row = run_row(conn, run_id)
+    check("the runId of a failed request finds its row", row.get("outcome") == "error"
+          and row.get("kind") == "ENTRYPOINT" and row.get("name") == "thrower", f"got {row}")
+    check("with the error message", "very secret" in (row.get("errorMessage") or ""), f"got {row}")
+    check_status("expose an unsendable envelope", conn.expose("badEnvelope", "GET", "/bad-envelope",
+                                                              'return {status: 200, headers: {"x-a": []}};'), "OK")
+    reply = request("GET", f"{BASE}/bad-envelope")
+    check("an unsendable envelope is 500 with a runId", reply.status == 500 and "runId" in reply.json(),
+          f"got {reply.status} {reply.body!r}")
+    row = run_row(conn, reply.json().get("runId", ""))
+    check("an unsendable envelope is recorded as InvalidEnvelope",
+          row.get("outcome") == "error" and row.get("errorName") == "InvalidEnvelope", f"got {row}")
+    check("the successful run, written before both failures, left no row", entrypoint_rows(conn, "plainText") == [],
+          f"got {entrypoint_rows(conn, 'plainText')}")
+
+
+def test_two_set_cookie_lines(conn: Conn):
+    section("An envelope header array is sent as one header line per value")
+    check_status("expose a login", conn.expose("login", "POST", "/login", (
+        'return {status: 200, headers: {"set-cookie": ["sid=abc; HttpOnly; Path=/", "theme=dark; Path=/"]},'
+        ' body: {ok: true}};')), "OK")
+    reply = request("POST", f"{BASE}/login")
+    check("both cookies arrive, in order", reply.header_values.get("set-cookie") == [
+        "sid=abc; HttpOnly; Path=/", "theme=dark; Path=/"], f"got {reply.header_values}")
+
+
 def test_routing(conn: Conn):
     section("Routing: 404, 405 and most specific first")
     check_status("expose byId", conn.expose("byId", "GET", "/items/{id}", 'import args from "args";\n'
@@ -421,6 +468,8 @@ def main():
             test_query_method_carries_a_body(conn)
             test_plain_returns(conn)
             test_failures_are_500(conn, log_path)
+            test_failed_runs_are_recorded_by_default(conn)
+            test_two_set_cookie_lines(conn)
             test_routing(conn)
             test_inline_procedure_and_references(conn)
             test_disabled_entrypoint(conn)

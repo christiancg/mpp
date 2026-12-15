@@ -3,14 +3,18 @@ package org.ccg.mpp.ops;
 import java.util.Locale;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.function.Supplier;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.EntrypointDefinition;
 import org.ccg.mpp.data.MiddlewareDefinition;
 import org.ccg.mpp.data.ProcedureDefinition;
+import org.ccg.mpp.data.RequestTarget;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
+import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
+import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.entrypoint.EntrypointReply;
@@ -28,12 +32,27 @@ final class MiddlewareChainRunner {
     private static final Logger logger = Logger.logFor(MiddlewareChainRunner.class);
     private static final String MIDDLEWARE_ARG = "middleware";
     private static final String RESPONSE_ARG = "response";
+    private static final String TARGET_ARG = "target";
+    private static final String NO_NAME = "-";
 
-    record ChainRequest(String projectName, EntrypointDefinition entrypoint, String method, String path,
-            Set<String> declaredPathParams, AtomicLong deadlineMillis) {
+    sealed interface ChainTarget {
+        record Procedure(EntrypointDefinition entrypoint, ProcedureDefinition procedure) implements ChainTarget {
+        }
+
+        record Served(Supplier<HttpResponse> server) implements ChainTarget {
+        }
+    }
+
+    record ChainRequest(String projectName, RequestTarget target, String method, String path,
+            Set<String> declaredPathParams, AtomicLong deadlineMillis, ChainTarget chainTarget) {
         String describe() {
-            return "entrypoint '" + entrypoint.getName() + "' in project '" + projectName + "' (" + method + " " + path
-                    + ")";
+            final var named = target.name() == null ? "" : " '" + target.name() + "'";
+            return target.kind().name().toLowerCase(Locale.ROOT) + named + " in project '" + projectName + "' ("
+                    + method + " " + path + ")";
+        }
+
+        String targetLabel() {
+            return target.kind().name() + ":" + (target.name() == null ? NO_NAME : target.name());
         }
     }
 
@@ -57,11 +76,11 @@ final class MiddlewareChainRunner {
     private MiddlewareChainRunner() {
     }
 
-    static ReplyEnvelope run(ChainRequest request, JsonObject args, MiddlewareChain chain, ProcedureDefinition target) {
+    static ReplyEnvelope run(ChainRequest request, JsonObject args, MiddlewareChain chain) {
         final var locals = new JsonObject();
         ReplyEnvelope response = null;
         for (final var middleware : chain.ingress()) {
-            switch (runMiddleware(request, middleware, argsFor(args, locals, middleware, null), null)) {
+            switch (runMiddleware(request, middleware, argsFor(request, args, locals, middleware, null), null)) {
                 case Step.Abort abort -> {
                     return abort.failure();
                 }
@@ -74,9 +93,14 @@ final class MiddlewareChainRunner {
             }
         }
         if (response == null) {
-            final var targetArgs = copyOf(args);
-            targetArgs.add(MiddlewareModule.LOCALS, copyOf(locals));
-            response = runTarget(request, targetArgs, target);
+            response = switch (request.chainTarget()) {
+                case ChainTarget.Procedure procedure -> {
+                    final var targetArgs = copyOf(args);
+                    targetArgs.add(MiddlewareModule.LOCALS, copyOf(locals));
+                    yield runTarget(request, targetArgs, procedure);
+                }
+                case ChainTarget.Served served -> ReplyEnvelope.served(served.server().get());
+            };
             if (response == null) {
                 return ReplyEnvelope.failure(null);
             }
@@ -88,7 +112,8 @@ final class MiddlewareChainRunner {
             MiddlewareChain chain, ReplyEnvelope produced) {
         var response = produced;
         for (final var middleware : chain.egress()) {
-            switch (runMiddleware(request, middleware, argsFor(args, locals, middleware, response), response)) {
+            switch (runMiddleware(request, middleware, argsFor(request, args, locals, middleware, response),
+                    response)) {
                 case Step.Abort abort -> {
                     return abort.failure();
                 }
@@ -107,13 +132,15 @@ final class MiddlewareChainRunner {
         return response;
     }
 
-    private static ReplyEnvelope runTarget(ChainRequest request, JsonObject targetArgs, ProcedureDefinition target) {
+    private static ReplyEnvelope runTarget(ChainRequest request, JsonObject targetArgs,
+            ChainTarget.Procedure procedureTarget) {
         final var timeout = request.deadlineMillis().get() - System.currentTimeMillis();
         if (timeout <= 0) {
             logger.warning("The " + request.describe() + " ran out of its timeout before its procedure started");
             return null;
         }
-        final var entrypoint = request.entrypoint();
+        final var entrypoint = procedureTarget.entrypoint();
+        final var target = procedureTarget.procedure();
         final var definer = entrypoint.getDefiner();
         final var compiled = compiledProcedures.get(request.projectName(), entrypoint.getProcedureName(),
                 target.getVersion(), target.getSource());
@@ -125,9 +152,22 @@ final class MiddlewareChainRunner {
                 null, logPrefix, ScriptRunKind.ENTRYPOINT, entrypoint.getName(), entrypoint.getProcedureName(),
                 ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null);
         request.deadlineMillis().addAndGet(outcome.pausedMillis());
+        if (!outcome.result().isError()) {
+            try {
+                final var envelope = EntrypointReply.envelopeOrThrow(outcome.result().getValue());
+                ChainRunHistory.record(ScriptRunKind.ENTRYPOINT, request.projectName(), entrypoint.getName(),
+                        entrypoint.getProcedureName(), definer, start, outcome);
+                return envelope;
+            } catch (InvalidEnvelopeException e) {
+                EntrypointReply.logUnsendable(outcome.runId(), e);
+                ChainRunHistory.recordUnsendable(ScriptRunKind.ENTRYPOINT, request.projectName(), entrypoint.getName(),
+                        entrypoint.getProcedureName(), definer, start, outcome, e.getMessage());
+                return ReplyEnvelope.failure(outcome.runId());
+            }
+        }
         ChainRunHistory.record(ScriptRunKind.ENTRYPOINT, request.projectName(), entrypoint.getName(),
                 entrypoint.getProcedureName(), definer, start, outcome);
-        return EntrypointReply.envelopeOf(outcome.result(), outcome.runId());
+        return ReplyEnvelope.failure(outcome.runId());
     }
 
     private static Step runMiddleware(ChainRequest request, MiddlewareDefinition middleware, JsonObject runArgs,
@@ -150,7 +190,7 @@ final class MiddlewareChainRunner {
         final var compiled = compiledProcedures.get(request.projectName(), middleware.getProcedureName(),
                 procedure.getVersion(), procedure.getSource());
         final var logPrefix = "MIDDLEWARE name=" + middleware.getName() + " phase=" + middleware.getPhase()
-                + " project=" + request.projectName() + " entrypoint=" + request.entrypoint().getName() + " procedure="
+                + " project=" + request.projectName() + " target=" + request.targetLabel() + " procedure="
                 + middleware.getProcedureName() + " definer=" + middleware.getDefiner() + " method=" + request.method()
                 + " path=" + request.path();
         final var start = System.currentTimeMillis();
@@ -160,33 +200,38 @@ final class MiddlewareChainRunner {
                 ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null,
                 host -> new MiddlewareHostBindings(host, decision));
         request.deadlineMillis().addAndGet(outcome.pausedMillis());
-        ChainRunHistory.record(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),
-                middleware.getProcedureName(), middleware.getDefiner(), start, outcome);
         if (outcome.result().isError()) {
+            ChainRunHistory.record(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),
+                    middleware.getProcedureName(), middleware.getDefiner(), start, outcome);
             return new Step.Failed(ReplyEnvelope.failure(outcome.runId()));
         }
-        return stepOf(request, middleware, outcome.runId(), decision.outcome(), response);
+        try {
+            final var step = stepOf(request, middleware, outcome.runId(), decision.outcome(), response);
+            ChainRunHistory.record(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),
+                    middleware.getProcedureName(), middleware.getDefiner(), start, outcome);
+            return step;
+        } catch (InvalidEnvelopeException e) {
+            logger.warning("Middleware '" + middleware.getName() + "' run " + outcome.runId() + " on the "
+                    + request.describe() + " decided a response the server cannot send: " + e.getMessage());
+            ChainRunHistory.recordUnsendable(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),
+                    middleware.getProcedureName(), middleware.getDefiner(), start, outcome, e.getMessage());
+            return new Step.Failed(ReplyEnvelope.failure(outcome.runId()));
+        }
     }
 
     private static Step stepOf(ChainRequest request, MiddlewareDefinition middleware, String runId,
-            MiddlewareDecision.Outcome decided, ReplyEnvelope response) {
-        try {
-            return switch (decided) {
-                case null -> {
-                    logger.warning("Middleware '" + middleware.getName() + "' run " + runId + " on the "
-                            + request.describe() + " called neither next() nor reject(); answering 500");
-                    yield new Step.Abort(ReplyEnvelope.failure(runId));
-                }
-                case MiddlewareDecision.Outcome.Reject reject ->
-                    new Step.Respond(ReplyEnvelope.of(reject.status(), reject.headers(), reject.body()));
-                case MiddlewareDecision.Outcome.Next next ->
-                    new Step.Continue(next.changes(), response == null ? null : response.withChanges(next.changes()));
-            };
-        } catch (InvalidEnvelopeException e) {
-            logger.warning("Middleware '" + middleware.getName() + "' run " + runId + " on the " + request.describe()
-                    + " decided a response the server cannot send: " + e.getMessage());
-            return new Step.Failed(ReplyEnvelope.failure(runId));
-        }
+            MiddlewareDecision.Outcome decided, ReplyEnvelope response) throws InvalidEnvelopeException {
+        return switch (decided) {
+            case null -> {
+                logger.warning("Middleware '" + middleware.getName() + "' run " + runId + " on the "
+                        + request.describe() + " called neither next() nor reject(); answering 500");
+                yield new Step.Abort(ReplyEnvelope.failure(runId));
+            }
+            case MiddlewareDecision.Outcome.Reject reject ->
+                new Step.Respond(ReplyEnvelope.of(reject.status(), reject.headers(), reject.body()));
+            case MiddlewareDecision.Outcome.Next next ->
+                new Step.Continue(next.changes(), response == null ? null : response.withChanges(next.changes()));
+        };
     }
 
     private static Preflight preflight(ChainRequest request, MiddlewareDefinition middleware) {
@@ -205,9 +250,14 @@ final class MiddlewareChainRunner {
         return new Preflight(procedure, null);
     }
 
-    private static JsonObject argsFor(JsonObject args, JsonObject locals, MiddlewareDefinition middleware,
-            ReplyEnvelope response) {
+    private static JsonObject argsFor(ChainRequest request, JsonObject args, JsonObject locals,
+            MiddlewareDefinition middleware, ReplyEnvelope response) {
         final var runArgs = copyOf(args);
+        final var target = new JsonObject();
+        target.add("kind", new JsonString(request.target().kind().name()));
+        target.add("name",
+                request.target().name() == null ? JsonNull.INSTANCE : new JsonString(request.target().name()));
+        runArgs.add(TARGET_ARG, target);
         final var about = new JsonObject();
         about.add("name", new JsonString(middleware.getName()));
         about.add("phase", new JsonString(middleware.getPhase().name()));

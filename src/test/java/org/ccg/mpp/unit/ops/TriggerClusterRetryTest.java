@@ -73,7 +73,7 @@ public class TriggerClusterRetryTest {
             TestUtils.setPrivateField(coordinator, "ownershipManager", realOwnership);
             TestUtils.setPrivateField(router, "ownershipManager", realOwnership);
         }
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();

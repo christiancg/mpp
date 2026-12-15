@@ -70,6 +70,10 @@ public class ScriptRunHistoryTest {
                 new ScriptRunMetrics(9L, 100L, 8L, 200L, 2L, 12L), List.of("a log line"), false);
     }
 
+    private static ScriptRunRecord succeeded(ScriptRunKind kind) {
+        return row("kind-check", kind, 0L, ScriptRunRecord.OUTCOME_OK);
+    }
+
     private static org.ccg.mpp.ejson.elements.JsonObject readRow(String id) {
         final var entries = cache.getWholeCollection(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME);
         final var entry = entries.get(id);
@@ -78,26 +82,26 @@ public class ScriptRunHistoryTest {
 
     @Test
     public void test_kind_filter_only_admits_the_configured_kinds() {
-        assertTrue(ScriptRunHistory.recordsKind(ScriptRunKind.TRIGGER));
-        assertTrue(ScriptRunHistory.recordsKind(ScriptRunKind.SCHEDULE));
-        assertTrue(ScriptRunHistory.recordsKind(ScriptRunKind.CALL_PROCEDURE));
-        assertFalse(ScriptRunHistory.recordsKind(ScriptRunKind.RUN_SCRIPT));
-        assertFalse(ScriptRunHistory.recordsKind(ScriptRunKind.BEFORE_HOOK));
-        assertFalse(ScriptRunHistory.recordsKind(null));
+        assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.TRIGGER)));
+        assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.SCHEDULE)));
+        assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.CALL_PROCEDURE)));
+        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.RUN_SCRIPT)));
+        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.BEFORE_HOOK)));
+        assertFalse(ScriptRunHistory.records(succeeded(null)));
     }
 
     @Test
     public void test_an_empty_kind_list_records_nothing() throws Exception {
         setConfig("scriptRunHistoryKinds", "");
-        assertFalse(ScriptRunHistory.recordsKind(ScriptRunKind.TRIGGER));
+        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.TRIGGER)));
     }
 
     @Test
     public void test_kinds_are_matched_ignoring_case_and_spacing() throws Exception {
         setConfig("scriptRunHistoryKinds", " trigger , Run_Script ");
-        assertTrue(ScriptRunHistory.recordsKind(ScriptRunKind.TRIGGER));
-        assertTrue(ScriptRunHistory.recordsKind(ScriptRunKind.RUN_SCRIPT));
-        assertFalse(ScriptRunHistory.recordsKind(ScriptRunKind.SCHEDULE));
+        assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.TRIGGER)));
+        assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.RUN_SCRIPT)));
+        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.SCHEDULE)));
     }
 
     @Test

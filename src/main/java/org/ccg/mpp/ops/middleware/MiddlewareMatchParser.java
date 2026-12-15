@@ -1,11 +1,15 @@
 package org.ccg.mpp.ops.middleware;
 
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.MiddlewareCriteria;
 import org.ccg.mpp.data.MiddlewareMatch;
+import org.ccg.mpp.data.MiddlewareTarget;
 import org.ccg.mpp.ops.entrypoint.EntrypointMethods;
 import org.ccg.mpp.ops.req.MiddlewareCriteriaSpec;
 import org.ccg.mpp.ops.req.MiddlewareMatchSpec;
@@ -21,6 +25,11 @@ public final class MiddlewareMatchParser {
             return MiddlewareMatch.EVERYTHING;
         }
         final var include = criteriaOf(spec, maxEntrypoints, "match");
+        if (!include.entrypoints().isEmpty() && (include.targets().contains(MiddlewareTarget.FILE)
+                || include.targets().contains(MiddlewareTarget.UNROUTED))) {
+            throw new InvalidMiddlewareException("match.entrypoints selects entrypoints only; remove FILE and UNROUTED"
+                    + " from match.targets or drop the names");
+        }
         final var rules = spec.getExclude();
         if (rules == null) {
             return new MiddlewareMatch(include, List.of());
@@ -38,7 +47,7 @@ public final class MiddlewareMatchParser {
             final var rule = criteriaOf(rules.get(i), maxEntrypoints, where);
             if (rule.isUnconstrained()) {
                 throw new InvalidMiddlewareException(
-                        where + " needs at least one of 'methods', 'pathPrefix' and 'entrypoints'");
+                        where + " needs at least one of 'methods', 'pathPrefix', 'entrypoints' and 'targets'");
             }
             exclude.add(rule);
         }
@@ -48,7 +57,31 @@ public final class MiddlewareMatchParser {
     private static MiddlewareCriteria criteriaOf(MiddlewareCriteriaSpec spec, int maxEntrypoints, String where)
             throws InvalidMiddlewareException {
         return new MiddlewareCriteria(methodsOf(spec.getMethods(), where), prefixOf(spec.getPathPrefix(), where),
-                entrypointsOf(spec.getEntrypoints(), maxEntrypoints, where));
+                entrypointsOf(spec.getEntrypoints(), maxEntrypoints, where), targetsOf(spec.getTargets(), where));
+    }
+
+    private static Set<MiddlewareTarget> targetsOf(List<String> names, String where) throws InvalidMiddlewareException {
+        if (names == null) {
+            return Set.of();
+        }
+        if (names.isEmpty()) {
+            throw new InvalidMiddlewareException(where + ".targets must name at least one target");
+        }
+        final var kinds = EnumSet.noneOf(MiddlewareTarget.class);
+        for (final var name : names) {
+            kinds.add(targetOf(name, where));
+        }
+        return kinds;
+    }
+
+    private static MiddlewareTarget targetOf(String name, String where) throws InvalidMiddlewareException {
+        for (final var kind : MiddlewareTarget.values()) {
+            if (kind.name().equals(name)) {
+                return kind;
+            }
+        }
+        throw new InvalidMiddlewareException(where + ".targets holds '" + name + "'; a target is one of "
+                + String.join(", ", Arrays.stream(MiddlewareTarget.values()).map(Enum::name).toList()));
     }
 
     private static List<String> methodsOf(List<String> methods, String where) throws InvalidMiddlewareException {

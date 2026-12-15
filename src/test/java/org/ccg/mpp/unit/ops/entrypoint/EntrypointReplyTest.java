@@ -2,6 +2,8 @@ package org.ccg.mpp.unit.ops.entrypoint;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -12,6 +14,7 @@ import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.entrypoint.EntrypointReply;
+import org.ccg.mpp.ops.entrypoint.InvalidEnvelopeException;
 import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.junit.jupiter.api.Test;
 
@@ -29,7 +32,7 @@ public class EntrypointReplyTest {
     }
 
     private static String contentType(HttpResponse response) {
-        return response.headers().get(HttpResponse.CONTENT_TYPE);
+        return response.header(HttpResponse.CONTENT_TYPE);
     }
 
     @Test
@@ -65,9 +68,9 @@ public class EntrypointReplyTest {
                 + "\"X-Flag\":true},\"body\":{\"_id\":\"o1\"}}");
 
         assertEquals(201, response.status());
-        assertEquals("/shop/orders/o1", response.headers().get("Location"));
-        assertEquals("3", response.headers().get("X-Count"));
-        assertEquals("true", response.headers().get("X-Flag"));
+        assertEquals("/shop/orders/o1", response.header("Location"));
+        assertEquals("3", response.header("X-Count"));
+        assertEquals("true", response.header("X-Flag"));
         assertEquals("{\"_id\":\"o1\"}", body(response));
     }
 
@@ -83,7 +86,7 @@ public class EntrypointReplyTest {
     public void test_envelope_content_type_overrides_default() {
         final var response = reply("{\"status\":200,\"headers\":{\"content-type\":\"text/csv\"},\"body\":\"a,b\"}");
 
-        assertEquals("text/csv", response.headers().get("content-type"));
+        assertEquals("text/csv", response.header("content-type"));
         assertFalse(response.headers().containsKey(HttpResponse.CONTENT_TYPE));
     }
 
@@ -114,7 +117,7 @@ public class EntrypointReplyTest {
         final var response = reply("{\"status\":200,\"headers\":{\"Content-Length\":\"9\",\"Connection\":\"close\","
                 + "\"Transfer-Encoding\":\"chunked\",\"Keep-Alive\":\"x\",\"X-Kept\":\"\\tok\"},\"body\":\"x\"}");
 
-        assertEquals("\tok", response.headers().get("X-Kept"));
+        assertEquals("\tok", response.header("X-Kept"));
         assertEquals(2, response.headers().size());
     }
 
@@ -138,5 +141,20 @@ public class EntrypointReplyTest {
     public void test_timeout_is_500() {
         assertEquals(500, EntrypointReply.envelopeOf(ScriptResult.error("TimeoutError", "timed out"), RUN_ID)
                 .toHttpResponse().status());
+    }
+
+    @Test
+    public void test_envelope_or_throw_throws_on_bad_header() {
+        final var value = eJson.fromJson("{\"status\":200,\"headers\":{\"a b\":\"x\"}}", JsonBaseElement.class);
+
+        assertThrows(InvalidEnvelopeException.class, () -> assertNotNull(EntrypointReply.envelopeOrThrow(value)));
+    }
+
+    @Test
+    public void test_envelope_of_still_answers_500_with_run_id() {
+        final var response = reply("{\"status\":200,\"headers\":{\"X-A\":[]}}");
+
+        assertEquals(500, response.status());
+        assertEquals("{\"error\":\"Internal Server Error\",\"runId\":\"run-1\"}", body(response));
     }
 }

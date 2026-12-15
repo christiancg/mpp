@@ -6,6 +6,7 @@ A trigger as listed.
 @param procedureName the procedure it runs
 @param timing `after` or `before`
 @param mode `document` or `batch`
+@param timeoutMs its own run timeout in milliseconds, 0 when it uses the server's `triggerTimeoutMs`
 @param enabled whether it fires
 @param version its version
 @param definer whose authority it runs with

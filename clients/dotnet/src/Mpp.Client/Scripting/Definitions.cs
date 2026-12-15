@@ -20,6 +20,8 @@ public sealed record TriggerDefinition(string Name, string ProcedureName, IReadO
 
     public bool? AllowCascade { get; init; }
 
+    public TimeSpan? Timeout { get; init; }
+
     public bool? Enabled { get; init; }
 
     public long? IfVersion { get; init; }
@@ -85,6 +87,7 @@ public sealed record TriggerInfo(
     string ProcedureName,
     string Timing,
     string Mode,
+    long TimeoutMs,
     bool Enabled,
     long Version,
     string? Definer,

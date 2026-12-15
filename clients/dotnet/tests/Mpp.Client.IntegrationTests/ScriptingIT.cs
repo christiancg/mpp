@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -157,6 +158,50 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         await middlewares.DeleteAsync("cors");
         Assert.Empty(await middlewares.ListAsync());
         Assert.Contains(await Shop.Procedures().ListAsync(), procedure => procedure.Name == "cors_headers");
+    }
+
+    [Fact]
+    public async Task TriggerTimeoutIsSavedListedAndCapped()
+    {
+        await Shop.Procedures().SaveAsync(new ProcedureDefinition("slow_audit", "return true;"));
+        var invoices = Shop.Collection("invoices");
+        await invoices.CreateAsync();
+        await invoices.Triggers().SaveAsync(new TriggerDefinition("notify", "slow_audit", [TriggerEvent.Created]) { Timeout = TimeSpan.FromSeconds(15) });
+        await invoices.Triggers().SaveAsync(new TriggerDefinition("plain", "slow_audit", [TriggerEvent.Created]));
+        var listed = await invoices.Triggers().ListAsync();
+        Assert.Equal(15000L, listed.Single(trigger => trigger.Name == "notify").TimeoutMs);
+        Assert.Equal(0L, listed.Single(trigger => trigger.Name == "plain").TimeoutMs);
+        var refused = await Assert.ThrowsAnyAsync<MppException>(() => invoices.Triggers().SaveAsync(
+            new TriggerDefinition("huge", "slow_audit", [TriggerEvent.Created]) { Timeout = TimeSpan.FromDays(1) }));
+        Assert.True(refused.HasCode(ErrorCode.InvalidTrigger));
+    }
+
+    [Fact]
+    public async Task MiddlewareTargetsAreSavedAndListed()
+    {
+        await Shop.Procedures().SaveAsync(new ProcedureDefinition("require_session", "import { next } from \"middleware\";\nnext();"));
+        var middlewares = Shop.Middlewares();
+        await middlewares.SaveAsync(new MiddlewareDefinition("admin_only", MiddlewarePhase.Ingress)
+        {
+            Match = new MiddlewareMatch
+            {
+                Targets = [MiddlewareTarget.File],
+                PathPrefix = "/admin",
+                Exclude = [new MiddlewareCriteria { Targets = [MiddlewareTarget.File], PathPrefix = "/admin/public" }],
+            },
+            ProcedureName = "require_session",
+        });
+        try
+        {
+            var match = (await middlewares.ListAsync()).Single(middleware => middleware.Name == "admin_only").Match!;
+            Assert.Equal(["FILE"], match.GetList("targets")!.Select(target => target!.ToString()));
+            var rule = Assert.IsType<Document>(match.GetList("exclude")!.Single());
+            Assert.Equal(["FILE"], rule.GetList("targets")!.Select(target => target!.ToString()));
+        }
+        finally
+        {
+            await middlewares.DeleteAsync("admin_only");
+        }
     }
 
     [Fact]

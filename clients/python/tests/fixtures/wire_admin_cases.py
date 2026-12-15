@@ -10,6 +10,7 @@ from mpp import (
     MiddlewareMatch,
     MiddlewarePhase,
     MiddlewareRule,
+    MiddlewareTarget,
     Permissions,
     ProcedureDefinition,
     ResourceDefinition,
@@ -152,6 +153,9 @@ def _triggers_and_schedules(cases: dict[str, FixtureCall]) -> None:
     cases["scripting.save_trigger_batch"] = lambda r: r.orders.triggers().save(
         TriggerDefinition("rollup", "rollup", (TriggerEvent.CREATED,), mode=TriggerMode.BATCH)
     )
+    cases["scripting.save_trigger_timeout"] = lambda r: r.orders.triggers().save(
+        TriggerDefinition("notify", "sendReceipt", (TriggerEvent.CREATED,), timeout_ms=15000)
+    )
     cases["scripting.delete_trigger"] = lambda r: r.orders.triggers().delete("audit")
     cases["scripting.list_triggers_collection"] = lambda r: r.orders.triggers().list()
     cases["scripting.list_triggers_project"] = lambda r: r.shop.list_triggers()
@@ -224,6 +228,19 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
             description="Bearer-token filter",
             enabled=True,
             if_version=2,
+        )
+    )
+    cases["scripting.save_middleware_targets"] = lambda r: r.shop.middlewares().save(
+        MiddlewareDefinition(
+            "adminOnly",
+            MiddlewarePhase.INGRESS,
+            procedure_name="requireSession",
+            order=10,
+            match=MiddlewareMatch(
+                targets=(MiddlewareTarget.FILE,),
+                path_prefix="/admin",
+                exclude=(MiddlewareRule(targets=(MiddlewareTarget.FILE,), path_prefix="/admin/public"),),
+            ),
         )
     )
     cases["scripting.save_middleware_inline"] = lambda r: r.shop.middlewares().save(

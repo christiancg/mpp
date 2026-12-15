@@ -338,10 +338,6 @@ public final class Configuration {
         return booleanValue(ConfigKey.SCRIPT_RUN_HISTORY_ENABLED);
     }
 
-    public String getScriptRunHistoryKinds() {
-        return values.get(ConfigKey.SCRIPT_RUN_HISTORY_KINDS);
-    }
-
     public long getScriptRunHistoryRetentionMs() {
         return longValue(ConfigKey.SCRIPT_RUN_HISTORY_RETENTION_MS);
     }

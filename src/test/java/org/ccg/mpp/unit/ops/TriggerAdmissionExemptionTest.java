@@ -63,7 +63,7 @@ public class TriggerAdmissionExemptionTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggersEnabled", false);
+        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         IocContainer.get(ScheduleRegistry.class).clear();
