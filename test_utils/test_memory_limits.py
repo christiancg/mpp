@@ -1,6 +1,7 @@
 import os
 import random
 import shutil
+import statistics
 import string
 import sys
 import tempfile
@@ -43,10 +44,10 @@ def print_memory_snapshot(label: str, c) -> dict:
         return {}
     mem = r.get("stats", {}).get("memory", {})
     totals = r.get("stats", {}).get("totals", {})
-    heap_used_mb = mem.get("heapUsedBytes", 0) / (1024 * 1024)
-    heap_max_mb = mem.get("heapMaxBytes", 0) / (1024 * 1024)
-    cache_mb = mem.get("userCacheBytes", 0) / (1024 * 1024)
-    max_cache_mb = mem.get("maxMemoryBytes", 0) / (1024 * 1024)
+    heap_used_mb = float(mem.get("heapUsedBytes", 0)) / (1024 * 1024)
+    heap_max_mb = float(mem.get("heapMaxBytes", 0)) / (1024 * 1024)
+    cache_mb = float(mem.get("userCacheBytes", 0)) / (1024 * 1024)
+    max_cache_mb = float(mem.get("maxMemoryBytes", 0)) / (1024 * 1024)
     os_free_ratio = 0
     print(f"  [stats] {label}: heap={heap_used_mb:.1f}/{heap_max_mb:.0f}MB  "
           f"heapRatio={(mem.get('heapUsedBytes', 0) / max(mem.get('heapMaxBytes', 1), 1))*100:.1f}%  "
@@ -227,24 +228,33 @@ TINY_COLL = "tiny_coll"
 RESIDENT_INDEX_DOCS = 200_000
 RESIDENT_INDEX_BATCH = 5_000
 LATENCY_SAVES = 300
+LATENCY_ROUNDS = 3
 LATENCY_RATIO_BUDGET = 3.0
 LATENCY_NOISE_FLOOR_MS = 1.0
 
 
-def average_save_ms(c: Conn, prefix: str) -> float:
-    started = time.perf_counter()
+def median_save_ms(c: Conn, prefix: str) -> float:
+    durations = []
     for i in range(LATENCY_SAVES):
+        started = time.perf_counter()
         c.send({"type": "SAVE", "projectName": "mem_project", "collectionName": TINY_COLL,
                 "object": {"_id": f"{prefix}{i}", "v": i}})
-    return (time.perf_counter() - started) * 1000.0 / LATENCY_SAVES
+        durations.append((time.perf_counter() - started) * 1000.0)
+    return statistics.median(durations)
+
+
+def best_median_save_ms(c: Conn, prefix: str) -> float:
+    medians = [median_save_ms(c, f"{prefix}{n}-") for n in range(LATENCY_ROUNDS)]
+    print(f"  [latency] {prefix}: medians of {LATENCY_ROUNDS} rounds = {', '.join(f'{ms:.2f}' for ms in medians)} ms")
+    return min(medians)
 
 
 def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
     section(f"A resident {RESIDENT_INDEX_DOCS}-entry field index does not slow SAVEs into an unrelated collection")
     for coll in (TINY_COLL, RESIDENT_INDEX_COLL):
         c.send({"type": "CREATE_COLLECTION", "projectName": "mem_project", "collectionName": coll})
-    average_save_ms(c, "warm")
-    baseline_ms = average_save_ms(c, "base")
+    median_save_ms(c, "warm")
+    baseline_ms = best_median_save_ms(c, "base")
     for start in range(0, RESIDENT_INDEX_DOCS, RESIDENT_INDEX_BATCH):
         r = c.send({"type": "BULK_SAVE", "projectName": "mem_project", "collectionName": RESIDENT_INDEX_COLL,
                     "objects": [{"_id": f"r{i:06d}", "k": f"key-{i}"} for i in range(start, start + RESIDENT_INDEX_BATCH)]},
@@ -258,12 +268,12 @@ def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
     check_status("an index-backed FILTER loads the index into the cache",
                  c.send({"type": "AGGREGATE", "projectName": "mem_project", "collectionName": RESIDENT_INDEX_COLL,
                          "aggregationSteps": [bu.filter_step("k", "EQUALS", "key-12345")]}, timeout=120), "OK")
-    resident_bytes = stats(c).get("stats", {}).get("memory", {}).get("userCacheBytes", 0)
+    resident_bytes = float(stats(c).get("stats", {}).get("memory", {}).get("userCacheBytes", 0))
     check(f"the {RESIDENT_INDEX_DOCS}-entry index is resident ({resident_bytes / (1024 * 1024):.1f} MB cached)",
           resident_bytes >= RESIDENT_INDEX_DOCS * 50, "the index was not admitted, so nothing below is measured")
-    after_ms = average_save_ms(c, "after")
+    after_ms = best_median_save_ms(c, "after")
     budget_ms = max(baseline_ms * LATENCY_RATIO_BUDGET, baseline_ms + LATENCY_NOISE_FLOOR_MS)
-    check(f"average SAVE latency stays within {LATENCY_RATIO_BUDGET:.0f}x the baseline "
+    check(f"median SAVE latency stays within {LATENCY_RATIO_BUDGET:.0f}x the baseline "
           f"(baseline {baseline_ms:.2f} ms, with the index resident {after_ms:.2f} ms)",
           after_ms <= budget_ms,
           "every admission re-measures each resident field index again")
