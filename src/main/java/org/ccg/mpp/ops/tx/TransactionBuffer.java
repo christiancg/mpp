@@ -1,9 +1,11 @@
 package org.ccg.mpp.ops.tx;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cluster.HybridClock;
@@ -24,6 +26,7 @@ import org.ccg.mpp.ops.EntrySizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.SchemaValidationHelper;
+import org.ccg.mpp.ops.UniqueGuard;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
@@ -84,6 +87,11 @@ public final class TransactionBuffer {
             final var sizeError = EntrySizeGuard.check(entry, OperationType.SAVE);
             if (sizeError != null) {
                 return sizeError;
+            }
+            final var duplicate = UniqueGuard.check(OperationType.SAVE, projectName, collName, List.of(effective),
+                    transaction.overlayFor(collId));
+            if (duplicate != null) {
+                return duplicate;
             }
             final long bytes = entry.byteSize();
             final var sizeRefusal = sizeRefusal(transaction, OperationType.SAVE, 1, bytes);
@@ -150,9 +158,9 @@ public final class TransactionBuffer {
                     overlayUpdates.put(id, effective);
                 }
             }
-            final var sizeRefusal = sizeRefusal(transaction, OperationType.BULK_SAVE, overlayUpdates.size(), bulkBytes);
-            if (sizeRefusal != null) {
-                return sizeRefusal;
+            final var refusal = bulkRefusal(transaction, request, overlayUpdates, bulkBytes);
+            if (refusal != null) {
+                return refusal;
             }
             payload.add(AdminTransactionEntry.OBJECTS_FIELD, array);
             final var versions = new ArrayList<Long>();
@@ -236,6 +244,18 @@ public final class TransactionBuffer {
 
     static long byteSizeOf(String projectName, String collName, JsonObject document) {
         return DbEntry.fromJsonObject(projectName, collName, document).byteSize();
+    }
+
+    private static OperationResponse bulkRefusal(Transaction transaction, BulkSaveRequest request,
+            Map<String, JsonObject> documents, long bytes) throws IOException {
+        final var projectName = request.getProjectName();
+        final var collName = request.getCollectionName();
+        final var duplicate = UniqueGuard.check(OperationType.BULK_SAVE, projectName, collName,
+                List.copyOf(documents.values()),
+                transaction.overlayFor(Cache.getCollectionIdentifier(projectName, collName)));
+        return duplicate != null
+                ? duplicate
+                : sizeRefusal(transaction, OperationType.BULK_SAVE, documents.size(), bytes);
     }
 
     static OperationResponse sizeRefusal(Transaction transaction, OperationType type, int ops, long bytes) {

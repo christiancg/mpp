@@ -826,6 +826,51 @@ def test_index_replication():
     check("index-backed query is correct on every node", wait_until(_query_ok, timeout_s=15.0))
 
 
+def test_a_unique_index_is_enforced_from_every_node():
+    section("A unique index refuses a duplicate sent to any node")
+    coll = "unique_docs"
+    create_coll(nodes[0].client_port, PROJECT, coll)
+    check_status("CREATE_INDEX tenant,email unique via node-1", op_with_retry(lambda: op(nodes[1].client_port, {
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldName": "tenant,email",
+        "unique": True})), "OK")
+    check_status("the first document", op_with_retry(lambda: save(
+        nodes[0].client_port, PROJECT, coll, {"_id": "u0", "tenant": "t", "email": "a@x.io"})), "OK")
+    for index, port in enumerate(all_ports()):
+        check_code(f"its duplicate through node-{index} -> 409-26", op_with_retry(lambda p=port: save(
+            p, PROJECT, coll, {"_id": f"dup{index}", "tenant": "T", "email": "A@x.io"})), "ERROR", "409-26")
+    check("the index reached every node", wait_until(
+        lambda: all("tenant,email" in (indexes_of(p, PROJECT, coll) or []) for p in all_ports()), timeout_s=20.0))
+
+
+def test_a_unique_index_outlives_its_owner():
+    section("The next owner of a collection keeps refusing duplicates")
+    owners = collections_by_owner(nodes[0].client_port, PROJECT, "uniqueown")
+    victim = next((nodes[i] for i in (1, 2) if i in owners), None)
+    check("found a collection owned by a node that can rejoin", victim is not None, f"owners={owners}")
+    if victim is None:
+        return
+    coll = owners[victim.index][0]
+    port, old_owner_port = nodes[0].client_port, victim.client_port
+    check_status("CREATE_INDEX email unique", op_with_retry(lambda: op(port, {
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldName": "email",
+        "unique": True})), "OK")
+    check_status("a document written through the owner", op_with_retry(
+        lambda: save(port, PROJECT, coll, {"_id": "held", "email": "a@x.io"})), "OK")
+    print(f"  Killing node-{victim.index}, the owner of {coll} ...")
+    victim.kill()
+    check("the next owner accepts a write", wait_until(
+        lambda: save(port, PROJECT, coll, {"_id": "other", "email": "b@x.io"}).get("status") == "OK",
+        timeout_s=60.0, interval_s=1.0))
+    check_code("and refuses the duplicate -> 409-26", op_with_retry(
+        lambda: save(port, PROJECT, coll, {"_id": "dup", "email": "A@x.io"})), "ERROR", "409-26")
+    victim.start()
+    check("the old owner is back", wait_until(
+        lambda: op(old_owner_port, {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": coll,
+                                        "_id": "other"}).get("status") == "OK", timeout_s=60.0, interval_s=1.0))
+    check_code("and a duplicate through it is refused -> 409-26", op_with_retry(
+        lambda: save(old_owner_port, PROJECT, coll, {"_id": "dup", "email": "B@x.io"})), "ERROR", "409-26")
+
+
 INDEX_TOKEN_SEPARATOR = "\x1f"
 
 
@@ -4978,6 +5023,7 @@ GROUPS = {
         test_bulk_delete_and_upsert,
         test_concurrent_writers_on_one_owner_share_replication_and_replicas_converge,
         test_index_replication,
+        test_a_unique_index_is_enforced_from_every_node,
         test_reindex_rebuilds_the_index_on_every_node,
         test_reindex_primary_key_rebuilds_the_pk_index_on_every_node,
         test_a_snapshot_on_a_replica_keeps_the_versions_replicated_writes_replace,
@@ -5054,6 +5100,7 @@ GROUPS = {
         test_a_rejoining_node_repairs_one_change_among_many_documents,
         test_replicated_saves_stay_fast_with_many_tombstones,
         test_files_written_while_a_node_is_down_reach_it,
+        test_a_unique_index_outlives_its_owner,
     ],
     "faults": [
         test_formation_and_quorum_writes,

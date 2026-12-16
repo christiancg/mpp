@@ -251,6 +251,7 @@ const CATALOGUE = [
         "Another static mount of the project already serves this path prefix",
     ],
     ["DEBUG_RUN_NOT_PAUSED", "409-25", "ERROR", false, "The run is not paused in this debug session"],
+    ["DUPLICATE_KEY", "409-26", "ERROR", false, "Another document already has this value in a unique index"],
     ["LISTEN_ENDED", "410-1", "NOT_FOUND", false, "The listen ended"],
     ["DEBUG_SESSION_ENDED", "410-2", "NOT_FOUND", false, "The debug session ended"],
     ["OUTBOUND_BACKLOG", "413-1", "ERROR", false, "The connection's outbound buffer overflowed"],

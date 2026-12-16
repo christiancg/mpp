@@ -49,7 +49,7 @@ someone in some cases.
   - Between 3 and 64 characters
   - Only alphanumeric characters allowed and the following symbols are allowed: "_" and "-"
 - Indexes are updated in the background and admin collections also. This is to make MPP a little bit more agile.
-- No composed indexes (at least for now), but an aggregation pipeline can use many indexes (in fact will use all of them if possible)
+- Indexes cover one field or several (compound), and can be unique. An aggregation pipeline can use many indexes (in fact will use all of them if possible)
 - Each collection is split in pages, one file per page. Inserts reuse the space freed by deletes before creating a new page.
 
 ## Status
@@ -85,7 +85,7 @@ Documents are stored as JSON lines in paged files and queried through an
 - [clustering](docs/clustering.md) with fully replicated nodes and no master
 - [Prometheus metrics](docs/operations.md#metrics), a health check and graceful shutdown
 
-Things it will not do: compound indexes, sharding (every node holds all the data), compression, or competing on raw
+Things it will not do: sharding (every node holds all the data), compression, or competing on raw
 IOPS.
 
 ## Performance

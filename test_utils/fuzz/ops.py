@@ -1,5 +1,5 @@
 import string
-from typing import NamedTuple
+from typing import NamedTuple, Optional
 
 from . import values
 
@@ -78,12 +78,12 @@ def id_pool(rng, count: int = 8) -> list:
 
 class Op(NamedTuple):
     kind: str
-    project: str = None
-    coll: str = None
-    field: str = None
-    docs: list = None
-    ids: list = None
-    nested: list = None
+    project: Optional[str] = None
+    coll: Optional[str] = None
+    field: Optional[str] = None
+    docs: Optional[list] = None
+    ids: Optional[list] = None
+    nested: Optional[list] = None
 
 
 CREATE_PROJECT = "CREATE_PROJECT"
@@ -191,6 +191,10 @@ def _choose_op(rng, namespace: Namespace, state: PlanState) -> Op:
     return Op(kind=DROP_PROJECT, project=project)
 
 
+def compound_index(namespace: Namespace) -> str:
+    return ",".join(namespace.fields[:2])
+
+
 def generate_plan(rng, length: int):
     namespace = Namespace(rng)
     state = PlanState()
@@ -199,6 +203,8 @@ def generate_plan(rng, length: int):
         op = _choose_op(rng, namespace, state)
         state.apply(op)
         plan.append(op)
+        if op.kind == CREATE_COLLECTION:
+            plan.append(Op(kind=CREATE_INDEX, project=op.project, coll=op.coll, field=compound_index(namespace)))
     return plan, namespace
 
 

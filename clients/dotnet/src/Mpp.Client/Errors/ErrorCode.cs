@@ -124,6 +124,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode FileVersionConflict = new("409-23", "FILE_VERSION_CONFLICT", Status.Error, false, "The file was changed by someone else");
     public static readonly ErrorCode StaticMountPrefixTaken = new("409-24", "STATIC_MOUNT_PREFIX_TAKEN", Status.Error, false, "Another static mount of the project already serves this path prefix");
     public static readonly ErrorCode DebugRunNotPaused = new("409-25", "DEBUG_RUN_NOT_PAUSED", Status.Error, false, "The run is not paused in this debug session");
+    public static readonly ErrorCode DuplicateKey = new("409-26", "DUPLICATE_KEY", Status.Error, false, "Another document already has this value in a unique index");
     public static readonly ErrorCode ListenEnded = new("410-1", "LISTEN_ENDED", Status.NotFound, false, "The listen ended");
     public static readonly ErrorCode DebugSessionEnded = new("410-2", "DEBUG_SESSION_ENDED", Status.NotFound, false, "The debug session ended");
     public static readonly ErrorCode OutboundBacklog = new("413-1", "OUTBOUND_BACKLOG", Status.Error, false, "The connection's outbound buffer overflowed");

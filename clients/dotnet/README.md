@@ -120,6 +120,19 @@ var recent = await orders.AsQueryable()
 
 String equality ignores case on every field except `_id`, unlike LINQ to Objects.
 
+## Indexes
+
+```csharp
+await users.Indexes().CreateAsync("status", "createdAt");
+await users.Indexes().CreateCompoundAsync("tenantId", "role");
+await users.Indexes().CreateUniqueAsync("tenantId", "email");
+```
+
+`CreateAsync` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
+them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
+value, ignoring case: the write fails with `ConflictException` and the code `409-26`. See
+[CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+
 ## Transactions
 
 ```csharp

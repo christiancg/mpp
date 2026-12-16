@@ -118,6 +118,7 @@ class ErrorCode(StrEnum):
     FILE_VERSION_CONFLICT = '409-23'
     STATIC_MOUNT_PREFIX_TAKEN = '409-24'
     DEBUG_RUN_NOT_PAUSED = '409-25'
+    DUPLICATE_KEY = '409-26'
     LISTEN_ENDED = '410-1'
     DEBUG_SESSION_ENDED = '410-2'
     OUTBOUND_BACKLOG = '413-1'
@@ -316,6 +317,7 @@ ERROR_CODES = (
     ('FILE_VERSION_CONFLICT', '409-23', 'ERROR', False, 'The file was changed by someone else'),
     ('STATIC_MOUNT_PREFIX_TAKEN', '409-24', 'ERROR', False, 'Another static mount of the project already serves this path prefix'),
     ('DEBUG_RUN_NOT_PAUSED', '409-25', 'ERROR', False, 'The run is not paused in this debug session'),
+    ('DUPLICATE_KEY', '409-26', 'ERROR', False, 'Another document already has this value in a unique index'),
     ('LISTEN_ENDED', '410-1', 'NOT_FOUND', False, 'The listen ended'),
     ('DEBUG_SESSION_ENDED', '410-2', 'NOT_FOUND', False, 'The debug session ended'),
     ('OUTBOUND_BACKLOG', '413-1', 'ERROR', False, "The connection's outbound buffer overflowed"),

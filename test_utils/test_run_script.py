@@ -1187,6 +1187,29 @@ def test_a_script_array_is_stored_as_the_script_sees_it(conn: Conn):
                  {"refused": "TypeError", "stored": False})
 
 
+def test_a_unique_index_refusal_is_catchable(conn: Conn):
+    section("Host interface — a write refused by a unique index is a catchable error")
+    unique = "script_unique"
+    conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": unique})
+    check_status("CREATE_INDEX email unique",
+                 conn.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": unique,
+                            "fieldName": "email", "unique": True}), "OK")
+    check_result("the second save throws, names the index and stores nothing; a transaction rolls back",
+                 conn.run('import db from "db";\n'
+                          f'const c = "{unique}";\n'
+                          'db.save(db.name, c, { _id: "a", email: "x" });\n'
+                          "let caught = null;\n"
+                          'try { db.save(db.name, c, { _id: "b", email: "X" }); } '
+                          'catch (e) { caught = e.message.includes("unique index: email"); }\n'
+                          "let inTransaction = null;\n"
+                          "try { db.transaction(() => {\n"
+                          '    db.save(db.name, c, { _id: "c", email: "y" });\n'
+                          '    db.save(db.name, c, { _id: "d", email: "y" });\n'
+                          '}); } catch (e) { inTransaction = e.message.includes("unique index: email"); }\n'
+                          "return { caught, inTransaction, stored: db.aggregate(db.name, c, []).length };"),
+                 {"caught": True, "inTransaction": True, "stored": 1})
+
+
 def test_host_round_trip_keeps_custom_spelling(conn: Conn):
     section("Host interface — a re-saved document keeps its custom spellings")
     spellings = {"loc": "#geo(45,-122)", "at": "#datetime(2024-01-01T10:00:00)",
@@ -2306,6 +2329,7 @@ def main():
             test_host_writes(conn)
             test_a_script_array_is_stored_as_the_script_sees_it(conn)
             test_host_round_trip_keeps_custom_spelling(conn)
+            test_a_unique_index_refusal_is_catchable(conn)
             test_temporal_bridge_keeps_fractions(conn)
             test_transactions(conn)
             test_a_script_transaction_releases_its_locks_when_its_user_is_deleted_mid_run(conn)

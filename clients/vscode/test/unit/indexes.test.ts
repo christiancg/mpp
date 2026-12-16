@@ -127,7 +127,10 @@ describe("push on save", () => {
         const result = await onSave();
 
         expect(result.outcomes).toMatchObject([
-            { kind: "refused", message: `${PATH}: must be a JSON array of field names` },
+            {
+                kind: "refused",
+                message: `${PATH}: must be a JSON array of field names or {"fieldName", "unique"} objects`,
+            },
         ]);
         expect(indexCalls()).toEqual([]);
     });
@@ -195,6 +198,68 @@ describe("MPP: Push", () => {
     });
 });
 
+describe("unique indexes", () => {
+    const UNIQUE =
+        '[\n    "status",\n    {\n        "fieldName": "tenantId,email",\n        "unique": true\n    }\n]\n';
+
+    test("pull writes a unique index as an object", async () => {
+        remote.indexes.set("customers", ["status", "tenantId,email"]);
+        remote.uniqueIndexes.add("customers tenantId,email");
+
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+
+        expect(readFileSync(join(root, "collections/customers/indexes.json"), "utf8")).toBe(UNIQUE);
+    });
+
+    test("a save creates each unique index on its own and makes a plain one unique", async () => {
+        await edit(PATH, '[{"fieldName":"status","unique":true},{"fieldName":"a,b","unique":true},"total"]');
+
+        await onSave();
+
+        expect(indexCalls()).toEqual([
+            "CREATE_INDEX orders total",
+            "CREATE_UNIQUE_INDEX orders a,b",
+            "CREATE_UNIQUE_INDEX orders status",
+        ]);
+        expect(await statusOf(PATH)).toBe(ItemStatus.UNCHANGED);
+    });
+
+    test("making a unique index plain waits for a confirmed drop and then creates it again", async () => {
+        remote.uniqueIndexes.add("orders status");
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+        await edit(PATH, '["status"]');
+
+        await onSave();
+        expect(indexCalls()).toEqual([]);
+        const plan = await planned();
+        expect(deletionsOf(plan)).toEqual(["drop index status on orders"]);
+        await explicitPush(plan);
+
+        expect(indexCalls()).toEqual(["DROP_INDEX orders status", "CREATE_INDEX orders status"]);
+        expect(await statusOf(PATH)).toBe(ItemStatus.UNCHANGED);
+    });
+
+    test("an unknown key or a unique that is not a boolean is refused", async () => {
+        for (const text of [
+            '[{"fieldName":"a","uniqe":true}]',
+            '[{"fieldName":"a","unique":"yes"}]',
+            "[{}]",
+            "[null]",
+        ]) {
+            await edit(PATH, text);
+            expect((await onSave()).outcomes.map((outcome) => outcome.kind)).toEqual(["refused"]);
+        }
+    });
+
+    test("one field listed both ways is unique", async () => {
+        await edit(PATH, '["status", {"fieldName":"status","unique":true}]');
+
+        await onSave();
+
+        expect(indexCalls()).toEqual(["CREATE_UNIQUE_INDEX orders status"]);
+    });
+});
+
 describe("helpers", () => {
     test("stats of other projects, the run history and malformed rows are ignored", () => {
         expect(
@@ -205,7 +270,7 @@ describe("helpers", () => {
                         {
                             name: "shop",
                             collections: [
-                                { name: "orders", indexes: ["b", "a", "b", 3] },
+                                { name: "orders", indexes: ["b", "a", "b", 3], uniqueIndexes: ["b"] },
                                 { name: "script_runs", indexes: ["startedAt"] },
                                 { name: 5, indexes: ["x"] },
                                 "junk",
@@ -217,7 +282,17 @@ describe("helpers", () => {
                 },
                 "shop",
             ),
-        ).toEqual(new Map([["orders", ["a", "b"]]]));
+        ).toEqual(
+            new Map([
+                [
+                    "orders",
+                    [
+                        { fieldName: "a", unique: false },
+                        { fieldName: "b", unique: true },
+                    ],
+                ],
+            ]),
+        );
         expect(indexesIn({}, "shop")).toEqual(new Map());
     });
 

@@ -1,12 +1,17 @@
 package org.ccg.mpp.ops.req.validations;
 
+import java.util.Set;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ops.req.OperationRequest;
+import org.ccg.mpp.utils.FieldPath;
+import org.ccg.mpp.utils.JsonUtils;
 
 public final class NameValidations {
     static final String NAME_PATTERN = "^[a-zA-Z0-9_-]{3,64}$";
     static final String USERNAME_PATTERN = NAME_PATTERN;
     static final String INDEX_FIELD_PATTERN = "^[A-Za-z0-9_.-]{1,64}$";
+    private static final int MAX_INDEX_FIELDS = 4;
+    private static final int MAX_INDEX_NAME_LENGTH = 128;
     private static final int MIN_NAME_LENGTH = 3;
     private static final int MAX_NAME_LENGTH = 64;
 
@@ -100,11 +105,36 @@ public final class NameValidations {
         return true;
     }
 
-    public static boolean isIndexFieldName(String fieldName) {
+    public static boolean isIndexName(String indexName) {
+        return validateIndexName(indexName).isValid();
+    }
+
+    private static boolean isIndexFieldName(String fieldName) {
         return fieldName != null && fieldName.matches(INDEX_FIELD_PATTERN);
     }
 
-    static ValidationResult validateIndexFieldName(String fieldName) {
+    static ValidationResult validateIndexName(String indexName) {
+        if (!FieldPath.isCompound(indexName)) {
+            return validateIndexFieldName(indexName);
+        }
+        final var fields = FieldPath.fieldsOf(indexName);
+        if (fields.size() > MAX_INDEX_FIELDS || indexName.length() > MAX_INDEX_NAME_LENGTH) {
+            return ValidationResult.fail("a compound index takes at most " + MAX_INDEX_FIELDS + " fields and "
+                    + MAX_INDEX_NAME_LENGTH + " characters in all");
+        }
+        if (Set.copyOf(fields.stream().map(JsonUtils::stripTrailingDots).toList()).size() < fields.size()) {
+            return ValidationResult.fail("a compound index can't name the same field twice");
+        }
+        for (final var field : fields) {
+            final var valid = validateIndexFieldName(field);
+            if (!valid.isValid()) {
+                return valid;
+            }
+        }
+        return ValidationResult.ok();
+    }
+
+    private static ValidationResult validateIndexFieldName(String fieldName) {
         if (isIndexFieldName(fieldName)) {
             return ValidationResult.ok();
         }

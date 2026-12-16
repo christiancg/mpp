@@ -404,6 +404,10 @@ What it doesn't promise:
   leaves two nodes can briefly both think they own a collection. Writes accepted on both sides are settled by
   last-write-wins, so one of them is overwritten without anyone being told. Preventing that would need a consensus
   protocol, which MPP doesn't have.
+- A unique index is checked by the collection's owner. Two nodes that both think they own a collection can each accept
+  the same value, and a write answered `503-3` just before its owner died can meet a duplicate afterwards. A replica
+  never refuses a replicated document: it keeps both, and the next `CREATE_INDEX` or `REINDEX` logs a
+  [warning](operations.md#startup-warnings-that-need-action) naming them.
 - `503-3`, `503-8` and `503-7` mean the outcome is unknown. The write may well be applied, and then it will spread.
 - A transaction whose collections changed owner right before it replicated answers `OK` without having reached a
   majority. It isn't lost, since it has the newest version and anti-entropy spreads it, but the answer promises more

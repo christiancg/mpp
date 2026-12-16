@@ -151,6 +151,7 @@ public enum ErrorCode {
     STATIC_MOUNT_PREFIX_TAKEN("409-24", "Another static mount of the project already serves this path prefix",
             OperationStatus.ERROR),
     DEBUG_RUN_NOT_PAUSED("409-25", "The run is not paused in this debug session", OperationStatus.ERROR),
+    DUPLICATE_KEY("409-26", "Another document already has this value in a unique index", OperationStatus.ERROR),
     LISTEN_ENDED("410-1", "The listen ended", OperationStatus.NOT_FOUND),
     DEBUG_SESSION_ENDED("410-2", "The debug session ended", OperationStatus.NOT_FOUND),
     OUTBOUND_BACKLOG("413-1", "The connection's outbound buffer overflowed", OperationStatus.ERROR),

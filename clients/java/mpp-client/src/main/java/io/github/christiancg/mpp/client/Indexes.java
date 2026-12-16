@@ -28,6 +28,22 @@ public final class Indexes {
         context.channel().send(Operation.CREATE_INDEX, context.encoder().createIndex(project, collection, fields));
     }
 
+    public void createCompound(String field, String... moreFields) {
+        create(indexName(field, moreFields));
+    }
+
+    public void createUnique(String field, String... moreFields) {
+        context.channel().send(Operation.CREATE_INDEX,
+                context.encoder().createUniqueIndex(project, collection, indexName(field, moreFields)));
+    }
+
+    private static String indexName(String field, String... moreFields) {
+        final var fields = new ArrayList<String>();
+        fields.add(Objects.requireNonNull(field, "field"));
+        fields.addAll(Arrays.asList(moreFields));
+        return String.join(",", fields);
+    }
+
     public void drop(String field) {
         context.channel().send(Operation.DROP_INDEX, context.encoder().dropIndex(project, collection, field));
     }

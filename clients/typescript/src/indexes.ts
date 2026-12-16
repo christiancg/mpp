@@ -29,6 +29,18 @@ export class Indexes {
         );
     }
 
+    async createCompound(field: string, ...moreFields: string[]): Promise<void> {
+        await this.create([field, ...moreFields].join(","));
+    }
+
+    async createUnique(field: string, ...moreFields: string[]): Promise<void> {
+        const indexName = [field, ...moreFields].join(",");
+        await this.#context.channel.send(
+            "CREATE_INDEX",
+            this.#context.encoder.createUniqueIndex(this.#project, this.#collection, indexName),
+        );
+    }
+
     async drop(field: string): Promise<void> {
         await this.#context.channel.send(
             "DROP_INDEX",

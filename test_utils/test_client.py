@@ -468,10 +468,36 @@ HALVED_ROW_BYTES = 200_000
 HALVED_REPLY_CAP = 2_000_000
 
 
-def registered_indexes(port: int, project: str, coll: str) -> list:
+def registered_indexes(port: int, project: str, coll: str, kind: str = "indexes") -> list:
     stats = send(port, {"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
     return sorted(index for d in stats if d.get("name") == project for c in d.get("collections", [])
-                  if c.get("name") == coll for index in c.get("indexes") or [])
+                  if c.get("name") == coll for index in c.get(kind) or [])
+
+
+def test_dump_restore_keeps_unique_indexes(cwd: str):
+    section("Dump and restore of a unique compound index")
+    with admin(SOURCE_PORT) as c:
+        c.send({"type": "CREATE_PROJECT", "projectName": MULTI})
+        c.send({"type": "CREATE_COLLECTION", "projectName": MULTI, "collectionName": PRODUCTS})
+        c.send({"type": "SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
+                "object": {"_id": "p1", "sku": "s1", "color": "red"}})
+        check_status("a plain index", c.send({"type": "CREATE_INDEX", "projectName": MULTI,
+                                              "collectionName": PRODUCTS, "fieldName": "color"}), "OK")
+        check_status("a unique compound index", c.send({"type": "CREATE_INDEX", "projectName": MULTI,
+                                                        "collectionName": PRODUCTS, "fieldName": "sku,color",
+                                                        "unique": True}), "OK")
+    dumped = client(cwd, "--dump", "--projects", MULTI)
+    restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
+    check("--restore exits 0", restored.returncode == 0, restored.stderr.decode())
+    check("the target registers both indexes", registered_indexes(TARGET_PORT, MULTI, PRODUCTS) == ["color", "sku,color"],
+          str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS)))
+    check("only the compound one is unique",
+          registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "uniqueIndexes") == ["sku,color"])
+    refused = send(TARGET_PORT, {"type": "SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
+                                 "object": {"_id": "p2", "sku": "S1", "color": "RED"}})
+    check("and the target enforces it", refused.get("errorCode") == "409-26", str(refused))
+    for port in (SOURCE_PORT, TARGET_PORT):
+        send(port, {"type": "DROP_PROJECT", "projectName": MULTI})
 
 
 def test_dump_restore_multi_field_index_round_trip(cwd: str):
@@ -655,6 +681,7 @@ def main():
         test_restore_one_collection_into_a_live_server(client_dir)
         test_non_admin_dump_and_restore(client_dir)
         test_dump_restore_multi_field_index_round_trip(client_dir)
+        test_dump_restore_keeps_unique_indexes(client_dir)
         test_exec_large_result_small_client_heap(client_dir)
         test_dump_restore_of_multi_megabyte_lines(client_dir)
         test_dump_halves_a_page_past_the_reply_cap(client_dir)

@@ -763,6 +763,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `SECURITY WARNING:` / `DURABILITY WARNING:` | See [Security hardening](#security-hardening) |
 | `These collections stopped with field-index work outstanding` | `REINDEX` each collection it names ([A stale or suspect index](#a-stale-or-suspect-index)) |
 | `These field indexes were left half-built or half-dropped` | `REINDEX` or `DROP_INDEX` each field it names. Until then queries on it scan |
+| `The unique index ... holds duplicates` | Two documents have the same value, after a cluster changed owner or a repair. Change or delete one of the two it names. New duplicates are still refused. The line can also come from a `REINDEX` |
 | `The configured memory budgets total ... but JVM -Xmx is only` | Lower the budgets or raise the heap ([Sizing](#sizing)) |
 | `maxMemory=... is more than 60% of the JVM heap` | The cache was capped. Raise the heap, lower `maxMemory`, or use `auto` |
 | `JVM -Xmx (...) is more than 2x the configured maxMemory` | Raise `maxMemory` towards half the heap, or use `auto` |

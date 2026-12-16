@@ -1220,6 +1220,50 @@ case → `409-11`, building neither)
 {"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldNames": ["aTime", "ATIME"]}
 ```
 
+Compound index: the fields joined with commas are one index, named that way everywhere
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString,aNumber"}
+```
+
+A repeated field or more than 4 fields → `400-1`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString,aString"}
+```
+
+Unique index: a second document with the same value → `409-26` (text ignores case; null and missing never collide)
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "email", "unique": true}
+```
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "object": {"_id": "unique-1", "email": "ana@example.com"}}
+```
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "object": {"_id": "unique-2", "email": "ANA@example.com"}}
+```
+
+`unique` with more than one index name → `400-1`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldNames": ["aString", "aNumber"], "unique": true}
+```
+
+```json
+{"type": "DROP_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString,aNumber"}
+```
+
+```json
+{"type": "DROP_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "email"}
+```
+
+```json
+{"type": "DELETE", "projectName": "test", "collectionName": "testCollection", "_id": "unique-1"}
+```
+
 Drop index
 
 ```json

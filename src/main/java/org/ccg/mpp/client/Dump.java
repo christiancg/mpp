@@ -88,9 +88,9 @@ public final class Dump {
             dumpSchema(project, collection);
         }
         for (final var collection : dumped) {
-            final var fields = scope.indexesOf(project, collection);
-            if (!fields.isEmpty()) {
-                emit(Requests.createIndexes(project, collection, fields));
+            for (final var request : Requests.createIndexes(project, collection, scope.indexesOf(project, collection),
+                    scope.uniqueIndexesOf(project, collection))) {
+                emit(request);
             }
         }
         dumpDefinitions(plan);

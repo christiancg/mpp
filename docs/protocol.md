@@ -600,6 +600,33 @@ One invalid, blank or reserved name, or an empty `fieldNames`, refuses the whole
 that differs from another only by case (`409-11`) or going past `maxIndexesPerCollection` (`400-42`). A missing
 collection is `404-11` (`503-10` on a cluster node it hasn't reached yet).
 
+**Compound indexes.** Up to 4 field names joined with commas (128 characters in all) make one index over those fields
+together, and that joined name is the index's name everywhere: in `DROP_INDEX`, `REINDEX` and the stats.
+```json
+{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"tenantId,email"}
+```
+A `FILTER` uses it when an `AND` compares every one of its fields with `EQUALS` to a value that isn't null, in any
+order. Anything else (a range, a sort, only some of the fields) needs single-field indexes. A document where one of the
+fields is null or missing isn't in it.
+
+**Unique indexes.** `"unique": true` refuses a second document with the same value. It takes one index name per
+request, single or compound.
+```json
+{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"tenantId,email","unique":true}
+{"type":"SAVE","status":"ERROR","errorCode":"409-26","message":"Another document already has this value in a unique index: tenantId,email (document u2 has the same value as u1)"}
+```
+- Values are compared the way `EQUALS` does: text ignores case, and an array or object is compared whole.
+- Null and missing are never duplicates. In a compound index, one null or missing field leaves the document out of the
+  check.
+- `SAVE`, `BULK_SAVE` and the writes of scripts and transactions answer `409-26` and write nothing. A `BULK_SAVE` is
+  judged by what it leaves behind, so two documents can swap values in one request. In a transaction the write that
+  collides is refused, and the transaction stays open.
+- If the collection already holds duplicates, `CREATE_INDEX` answers `409-26` naming two of them, and nothing changes.
+- On a field that has a plain index, `"unique": true` checks the documents and makes that index unique. Without
+  `unique`, an index that is already unique stays so. To make it plain again, drop it and create it.
+
+In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guarantees).
+
 ### `DROP_INDEX`
 ```json
 {"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
@@ -2331,7 +2358,7 @@ Returns memory use, totals, and a breakdown per project and collection.
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
     "entryCount":5000,"sizeBytes":2560000},
   "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"entryCount":5000,"sizeBytes":2560000,
-    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"pageCount":2,"entryCount":3000,
+    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"pageCount":2,"entryCount":3000,
       "sizeBytes":1536000}]}]}}
 ```
 `memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
@@ -2658,6 +2685,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-23` | `ERROR` |  | The file isn't at the `ifVersion` the write named |
 | `409-24` | `ERROR` |  | Another static mount of the project already serves this path prefix |
 | `409-25` | `ERROR` |  | The run is not paused in this debug session, or a frame or variables id outlived its pause |
+| `409-26` | `ERROR` |  | Another document already has this value in a [unique index](#create_index); the message names the index, the refused document and the one it collides with |
 | `410-1` | `NOT_FOUND` |  | The listen ended; pushed once on its connection |
 | `410-2` | `NOT_FOUND` |  | The debug session ended; pushed once on its connection |
 | `413-1` | `ERROR` |  | Too many unread responses; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |

@@ -6,6 +6,7 @@ import org.ccg.mpp.ejson.elements.JsonNull;
 import org.ccg.mpp.ejson.elements.JsonObject;
 
 public final class FieldPath {
+    public static final String COMPOUND_SEPARATOR = ",";
     private static final String[] NO_SEGMENTS = new String[0];
 
     private final String text;
@@ -24,6 +25,14 @@ public final class FieldPath {
         }
         final var stripped = JsonUtils.stripTrailingDots(path);
         return new FieldPath(path, stripped.isEmpty() ? NO_SEGMENTS : stripped.split("\\.", -1));
+    }
+
+    public static boolean isCompound(String indexName) {
+        return indexName != null && indexName.contains(COMPOUND_SEPARATOR);
+    }
+
+    public static List<String> fieldsOf(String indexName) {
+        return List.of(indexName.split(COMPOUND_SEPARATOR, -1));
     }
 
     public String text() {

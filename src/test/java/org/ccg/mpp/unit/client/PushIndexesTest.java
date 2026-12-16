@@ -83,6 +83,23 @@ public class PushIndexesTest {
     }
 
     @Test
+    public void test_each_unique_index_travels_in_its_own_request() throws IOException {
+        write(INDEXES, "[{\"fieldName\":\"tenantId,email\",\"unique\":true},\"status\","
+                + "{\"fieldName\":\"code\",\"unique\":true},{\"fieldName\":\"total\",\"unique\":false}]");
+
+        assertEquals(ClientException.OK, push());
+
+        final var requests = createIndexRequests();
+        assertEquals(3, requests.size());
+        assertEquals(List.of("status", "total"), DumpScope.stringsOf(requests.getFirst(), "fieldNames"));
+        assertFalse(requests.getFirst().has("unique"));
+        assertEquals(List.of("code", "tenantId,email"),
+                requests.stream().skip(1).map(request -> Connection.stringOf(request, "fieldName")).toList());
+        assertTrue(requests.stream().skip(1).allMatch(request -> request.get("unique").asJsonBoolean().getValue()));
+        assertTrue(err().contains("pushed 1 items"), err());
+    }
+
+    @Test
     public void test_empty_indexes_file_sends_nothing() throws IOException {
         write(INDEXES, "[]");
 
@@ -93,7 +110,8 @@ public class PushIndexesTest {
 
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"{}", "[\"\"]", "[\" \"]", "[1]", "[\"a\", null]", "[[\"a\"]]", "\"status\"", "null",
-            "[\"a\""})
+            "[\"a\"", "[{}]", "[{\"fieldName\":1}]", "[{\"fieldName\":\"a\",\"unique\":1}]",
+            "[{\"fieldName\":\"a\",\"uniqe\":true}]"})
     public void test_indexes_file_that_is_not_an_array_stops_before_sending(String content) throws IOException {
         write(INDEXES, content);
 
@@ -110,7 +128,10 @@ public class PushIndexesTest {
 
         final var failure = assertThrows(ClientException.class, this::push);
 
-        assertEquals("nothing was pushed: " + INDEXES + ": must be a JSON array of field names", failure.getMessage());
+        assertEquals(
+                "nothing was pushed: " + INDEXES
+                        + ": must be a JSON array of field names or {\"fieldName\", \"unique\"} objects",
+                failure.getMessage());
     }
 
     @Test

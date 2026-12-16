@@ -1,5 +1,5 @@
-import type { Document, Project } from "mpp-client";
-import { bytesOf, CodecError, decodeIndexes, encodeIndexes, textOf } from "./codecs.js";
+import type { Document, Indexes, Project } from "mpp-client";
+import { bytesOf, CodecError, decodeIndexes, encodeIndexes, sortedIndexes, textOf, type IndexSpec } from "./codecs.js";
 import { contentVersion, RemoteChangedError } from "./gateway.js";
 import { INDEXES_NAME, ItemKind, pathOf, RUN_HISTORY_COLLECTION, type MirrorItem } from "./layout.js";
 import { readLocal } from "./local.js";
@@ -19,25 +19,29 @@ function stringsOf(value: unknown): string[] {
     return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
-export function indexesIn(stats: Document, project: string): Map<string, string[]> {
-    const found = new Map<string, string[]>();
+export function indexesIn(stats: Document, project: string): Map<string, IndexSpec[]> {
+    const found = new Map<string, IndexSpec[]>();
     for (const listed of recordsOf(stats.projects).filter((candidate) => candidate.name === project)) {
         for (const collection of recordsOf(listed.collections)) {
             const name = collection.name;
             const fields = stringsOf(collection.indexes);
             if (typeof name === "string" && name !== RUN_HISTORY_COLLECTION && fields.length > 0) {
-                found.set(name, [...new Set(fields)].sort());
+                const unique = stringsOf(collection.uniqueIndexes);
+                found.set(
+                    name,
+                    sortedIndexes(fields.map((fieldName) => ({ fieldName, unique: unique.includes(fieldName) }))),
+                );
             }
         }
     }
     return found;
 }
 
-function versionOf(fields: readonly string[] | undefined): Version {
+function versionOf(fields: readonly IndexSpec[] | undefined): Version {
     return fields === undefined || fields.length === 0 ? "" : contentVersion(bytesOf(encodeIndexes(fields)));
 }
 
-function entryOf(fields: readonly string[]): RemoteEntry {
+function entryOf(fields: readonly IndexSpec[]): RemoteEntry {
     const content = bytesOf(encodeIndexes(fields));
     return { version: contentVersion(content), hash: sha256(content), content };
 }
@@ -46,7 +50,7 @@ function itemFor(collection: string): MirrorItem {
     return { kind: ItemKind.INDEXES, name: INDEXES_NAME, collection };
 }
 
-function fieldsOf(item: MirrorItem, content: Uint8Array | undefined): string[] {
+function indexesOf(item: MirrorItem, content: Uint8Array | undefined): IndexSpec[] {
     return content === undefined ? [] : decodeIndexes(item, textOf(pathOf(item), content));
 }
 
@@ -54,13 +58,21 @@ function describe(drop: IndexDrop): string {
     return `drop index ${drop.field} on ${drop.collection}`;
 }
 
-function dropsOf(item: MirrorItem, path: string, fields: readonly string[]): IndexDrop[] {
+function dropsOf(item: MirrorItem, path: string, indexes: readonly IndexSpec[]): IndexDrop[] {
     const collection = item.collection ?? "";
-    return fields.map((field) => ({ path, collection, field }));
+    return indexes.map(({ fieldName }) => ({ path, collection, field: fieldName }));
+}
+
+function keeps(wanted: readonly IndexSpec[], held: IndexSpec): boolean {
+    return wanted.some((index) => index.fieldName === held.fieldName && (index.unique || !held.unique));
+}
+
+function satisfies(held: readonly IndexSpec[], wanted: IndexSpec): boolean {
+    return held.some((index) => index.fieldName === wanted.fieldName && (index.unique || !wanted.unique));
 }
 
 export function syncedHash(item: MirrorItem, content: Uint8Array, version: Version): string {
-    if (item.kind !== ItemKind.INDEXES || version === versionOf(fieldsOf(item, content))) {
+    if (item.kind !== ItemKind.INDEXES || version === versionOf(indexesOf(item, content))) {
         return sha256(content);
     }
     return String(version);
@@ -68,8 +80,8 @@ export function syncedHash(item: MirrorItem, content: Uint8Array, version: Versi
 
 async function pendingDrops(root: string, entry: Entry): Promise<IndexDrop[]> {
     try {
-        const local = fieldsOf(entry.item, await readLocal(root, entry.path));
-        const extra = fieldsOf(entry.item, entry.remote?.content).filter((field) => !local.includes(field));
+        const local = indexesOf(entry.item, await readLocal(root, entry.path));
+        const extra = indexesOf(entry.item, entry.remote?.content).filter((held) => !keeps(local, held));
         return dropsOf(entry.item, entry.path, extra);
     } catch (failure) {
         if (failure instanceof CodecError) {
@@ -89,7 +101,7 @@ export async function withIndexDrops(root: string, plan: PushPlan): Promise<Push
 
 export function deletionsOf(plan: PushPlan): string[] {
     const deleted = plan.deletes.flatMap((entry) => {
-        const fields = entry.item.kind === ItemKind.INDEXES ? fieldsOf(entry.item, entry.remote?.content) : [];
+        const fields = entry.item.kind === ItemKind.INDEXES ? indexesOf(entry.item, entry.remote?.content) : [];
         return fields.length === 0 ? [entry.path] : dropsOf(entry.item, entry.path, fields).map(describe);
     });
     return [...deleted, ...plan.indexDrops.map(describe)];
@@ -114,36 +126,51 @@ export class IndexMirror {
     }
 
     async write(item: MirrorItem, text: string, base: BaseEntry | undefined, dropExtras: boolean): Promise<Version> {
-        const fields = decodeIndexes(item, text);
+        const wanted = decodeIndexes(item, text);
         const current = (await this.#currentIndexes(item)) ?? [];
         if (versionOf(current) !== (base?.version ?? "")) {
             throw new RemoteChangedError(pathOf(item));
         }
         const indexes = this.#remote.collection(item.collection ?? "").indexes();
-        const [first, ...rest] = fields.filter((field) => !current.includes(field));
-        if (first !== undefined) {
-            await indexes.create(first, ...rest);
-        }
+        await this.#create(
+            indexes,
+            wanted.filter((index) => !satisfies(current, index)),
+        );
         if (dropExtras) {
-            for (const extra of current.filter((field) => !fields.includes(field))) {
-                await indexes.drop(extra);
+            const extras = current.filter((held) => !keeps(wanted, held));
+            for (const extra of extras) {
+                await indexes.drop(extra.fieldName);
             }
+            await this.#create(
+                indexes,
+                wanted.filter((index) => extras.some((extra) => extra.fieldName === index.fieldName)),
+            );
         }
         return versionOf(await this.#currentIndexes(item));
     }
 
-    async remove(item: MirrorItem): Promise<void> {
-        const indexes = this.#remote.collection(item.collection ?? "").indexes();
-        for (const field of (await this.#currentIndexes(item)) ?? []) {
-            await indexes.drop(field);
+    async #create(indexes: Indexes, missing: readonly IndexSpec[]): Promise<void> {
+        const [first, ...rest] = missing.filter((index) => !index.unique).map((index) => index.fieldName);
+        if (first !== undefined) {
+            await indexes.create(first, ...rest);
+        }
+        for (const unique of missing.filter((index) => index.unique)) {
+            await indexes.createUnique(unique.fieldName);
         }
     }
 
-    async #listIndexes(): Promise<Map<string, string[]>> {
+    async remove(item: MirrorItem): Promise<void> {
+        const indexes = this.#remote.collection(item.collection ?? "").indexes();
+        for (const index of (await this.#currentIndexes(item)) ?? []) {
+            await indexes.drop(index.fieldName);
+        }
+    }
+
+    async #listIndexes(): Promise<Map<string, IndexSpec[]>> {
         return indexesIn(await this.#remote.stats(), this.#remote.name);
     }
 
-    async #currentIndexes(item: MirrorItem): Promise<string[] | undefined> {
+    async #currentIndexes(item: MirrorItem): Promise<IndexSpec[] | undefined> {
         return (await this.#listIndexes()).get(item.collection ?? "");
     }
 }

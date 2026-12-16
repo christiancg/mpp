@@ -29,6 +29,25 @@ public sealed class DdlIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     }
 
     [Fact]
+    public async Task AUniqueCompoundIndexRefusesADuplicate()
+    {
+        var project = fixture.Client.Project("unique_it");
+        await project.CreateAsync();
+        var users = project.Collection("users");
+        await users.CreateAsync();
+        await users.Indexes().CreateCompoundAsync("tenantId", "role");
+        await users.Indexes().CreateUniqueAsync("tenantId", "email");
+        await users.SaveAsync(Document.Of("_id", "u1", "tenantId", "t1", "email", "ana@x", "role", "r"));
+        await users.SaveAsync(Document.Of("_id", "u2", "tenantId", "t2", "email", "ana@x", "role", "r"));
+        var copy = Document.Of("_id", "u3", "tenantId", "t1", "email", "ANA@x");
+        Assert.Equal("409-26", (await Assert.ThrowsAsync<ConflictException>(() => users.SaveAsync(copy))).RawCode);
+        var refused = await Assert.ThrowsAsync<ConflictException>(() => users.Indexes().CreateUniqueAsync("role"));
+        Assert.Equal("409-26", refused.RawCode);
+        await users.Indexes().DropAsync("tenantId,email");
+        await users.SaveAsync(copy);
+    }
+
+    [Fact]
     public async Task OwnersIndexesAndSchemas()
     {
         var project = fixture.Client.Project("ddl_owned");

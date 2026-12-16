@@ -1,6 +1,7 @@
 package org.ccg.mpp.client;
 
 import java.util.List;
+import java.util.Set;
 import java.util.TreeSet;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -8,17 +9,28 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.internal.JsonParser;
 
 final class PushIndexes {
-    private static final String NOT_FIELD_NAMES = "must be a JSON array of field names";
+    private static final String FIELD_NAME = "fieldName";
+    private static final String UNIQUE = "unique";
+    private static final String NOT_INDEXES = "must be a JSON array of field names or {\"fieldName\", \"unique\"} objects";
 
     private PushIndexes() {
     }
 
-    static JsonObject request(String project, MirrorItem item, String text) {
-        final var fields = fieldsOf(item, text);
-        return fields.isEmpty() ? null : Requests.createIndexes(project, item.collection(), fields);
+    static List<JsonObject> requests(String project, MirrorItem item, String text) {
+        final var plain = new TreeSet<String>();
+        final var unique = new TreeSet<String>();
+        for (final var element : elementsOf(item, text)) {
+            if (element.isJsonObject()) {
+                final var index = element.asJsonObject();
+                (isUnique(item, index) ? unique : plain).add(nameIn(item, index.get(FIELD_NAME)));
+            } else {
+                plain.add(nameIn(item, element));
+            }
+        }
+        return Requests.createIndexes(project, item.collection(), plain, unique);
     }
 
-    private static List<String> fieldsOf(MirrorItem item, String text) {
+    private static List<JsonBaseElement> elementsOf(MirrorItem item, String text) {
         final JsonBaseElement parsed;
         try {
             parsed = JsonParser.parse(text, Globals.CLIENT_MAX_REPLY_DEPTH, Integer.MAX_VALUE);
@@ -26,15 +38,24 @@ final class PushIndexes {
             throw PushDefinitions.invalid(item, "is not valid JSON (" + e.getMessage() + ")");
         }
         if (!parsed.isJsonArray()) {
-            throw PushDefinitions.invalid(item, NOT_FIELD_NAMES);
+            throw PushDefinitions.invalid(item, NOT_INDEXES);
         }
-        final var fields = new TreeSet<String>();
-        for (final var element : parsed.asJsonArray()) {
-            if (!element.isJsonString() || element.asJsonString().getValue().isBlank()) {
-                throw PushDefinitions.invalid(item, NOT_FIELD_NAMES);
-            }
-            fields.add(element.asJsonString().getValue());
+        return parsed.asJsonArray().asList();
+    }
+
+    private static boolean isUnique(MirrorItem item, JsonObject index) {
+        PushDefinitions.requireKnown(item, index, Set.of(FIELD_NAME, UNIQUE));
+        final var unique = index.get(UNIQUE);
+        if (unique != null && !unique.isJsonBoolean()) {
+            throw PushDefinitions.invalid(item, NOT_INDEXES);
         }
-        return List.copyOf(fields);
+        return unique != null && unique.asJsonBoolean().getValue();
+    }
+
+    private static String nameIn(MirrorItem item, JsonBaseElement name) {
+        if (name == null || !name.isJsonString() || name.asJsonString().getValue().isBlank()) {
+            throw PushDefinitions.invalid(item, NOT_INDEXES);
+        }
+        return name.asJsonString().getValue();
     }
 }

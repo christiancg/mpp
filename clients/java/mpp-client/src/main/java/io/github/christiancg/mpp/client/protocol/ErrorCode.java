@@ -124,6 +124,7 @@ public enum ErrorCode {
     FILE_VERSION_CONFLICT("409-23", Status.ERROR, false, "The file was changed by someone else"),
     STATIC_MOUNT_PREFIX_TAKEN("409-24", Status.ERROR, false, "Another static mount of the project already serves this path prefix"),
     DEBUG_RUN_NOT_PAUSED("409-25", Status.ERROR, false, "The run is not paused in this debug session"),
+    DUPLICATE_KEY("409-26", Status.ERROR, false, "Another document already has this value in a unique index"),
     LISTEN_ENDED("410-1", Status.NOT_FOUND, false, "The listen ended"),
     DEBUG_SESSION_ENDED("410-2", Status.NOT_FOUND, false, "The debug session ended"),
     OUTBOUND_BACKLOG("413-1", Status.ERROR, false, "The connection's outbound buffer overflowed"),

@@ -116,6 +116,7 @@
     {"code":"409-23","name":"FILE_VERSION_CONFLICT","status":"ERROR","message":"The file was changed by someone else","retryable":false},
     {"code":"409-24","name":"STATIC_MOUNT_PREFIX_TAKEN","status":"ERROR","message":"Another static mount of the project already serves this path prefix","retryable":false},
     {"code":"409-25","name":"DEBUG_RUN_NOT_PAUSED","status":"ERROR","message":"The run is not paused in this debug session","retryable":false},
+    {"code":"409-26","name":"DUPLICATE_KEY","status":"ERROR","message":"Another document already has this value in a unique index","retryable":false},
     {"code":"410-1","name":"LISTEN_ENDED","status":"NOT_FOUND","message":"The listen ended","retryable":false},
     {"code":"410-2","name":"DEBUG_SESSION_ENDED","status":"NOT_FOUND","message":"The debug session ended","retryable":false},
     {"code":"413-1","name":"OUTBOUND_BACKLOG","status":"ERROR","message":"The connection's outbound buffer overflowed","retryable":false},

@@ -465,6 +465,10 @@ unavailable) and the number is sequential.
 
 `409-25`: The run is not paused in this debug session.
 
+## DUPLICATE_KEY
+
+`409-26`: Another document already has this value in a unique index.
+
 ## LISTEN_ENDED
 
 `410-1`: The listen ended.

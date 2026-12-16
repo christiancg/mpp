@@ -1,4 +1,4 @@
-import { ConflictError, MppError } from "mpp-client";
+import { ErrorCode, MppError } from "mpp-client";
 import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { CodecError, textOf } from "./codecs.js";
 import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
@@ -35,6 +35,11 @@ export interface PushResult {
 
 const PARSE_POSITION = /at line: (\d+), column: (\d+)/;
 const CLIENT_ERROR_PREFIX = "4";
+const CHANGED_ON_SERVER: ReadonlySet<string | undefined> = new Set([
+    ErrorCode.PROCEDURE_VERSION_CONFLICT,
+    ErrorCode.DOCUMENT_ALREADY_EXISTS,
+    ErrorCode.FILE_VERSION_CONFLICT,
+]);
 
 export async function trackedDocuments(root: string, state: MirrorState): Promise<MirrorItem[]> {
     const paths = new Set([...Object.keys(state.items), ...(await localPaths(root))]);
@@ -69,8 +74,14 @@ export async function inspectOne(
     return statusesOf(local, only, { entries, forbidden: new Set() })[0];
 }
 
+function changedOnServer(failure: unknown): failure is Error {
+    return (
+        failure instanceof RemoteChangedError || (failure instanceof MppError && CHANGED_ON_SERVER.has(failure.rawCode))
+    );
+}
+
 function refusal(path: string, failure: unknown): PushOutcome | undefined {
-    if (failure instanceof ConflictError || failure instanceof RemoteChangedError) {
+    if (changedOnServer(failure)) {
         return { path, kind: "conflict", message: failure.message };
     }
     if (failure instanceof CodecError) {

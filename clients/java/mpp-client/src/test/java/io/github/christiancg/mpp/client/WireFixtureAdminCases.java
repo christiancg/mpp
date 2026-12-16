@@ -54,6 +54,9 @@ final class WireFixtureAdminCases {
         cases.put("ddl.drop_collection", r -> r.orders.drop());
         cases.put("indexes.create_one", r -> r.orders.indexes().create("email"));
         cases.put("indexes.create_many", r -> r.orders.indexes().create("email", "status"));
+        cases.put("indexes.create_compound", r -> r.orders.indexes().createCompound("tenantId", "email"));
+        cases.put("indexes.create_unique", r -> r.orders.indexes().createUnique("email"));
+        cases.put("indexes.create_unique_compound", r -> r.orders.indexes().createUnique("tenantId", "email"));
         cases.put("indexes.drop", r -> r.orders.indexes().drop("email"));
         cases.put("indexes.reindex_all", r -> r.orders.indexes().reindex());
         cases.put("indexes.reindex_fields", r -> r.orders.indexes().reindex("email"));

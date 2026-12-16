@@ -115,6 +115,10 @@ class RequestEncoder:
         return {**frame, "fieldNames": names}
 
     @staticmethod
+    def create_unique_index(project: str, collection: str, index_name: str) -> JsonObject:
+        return {**request("CREATE_INDEX", project, collection), "fieldName": index_name, "unique": True}
+
+    @staticmethod
     def drop_index(project: str, collection: str, field: str) -> JsonObject:
         return {**request("DROP_INDEX", project, collection), "fieldName": field}
 

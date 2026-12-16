@@ -119,6 +119,10 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return request;
     }
 
+    public ObjectNode createUniqueIndex(String project, String collection, String indexName) {
+        return createIndex(project, collection, List.of(indexName)).put("unique", true);
+    }
+
     public ObjectNode dropIndex(String project, String collection, String field) {
         return of(Operation.DROP_INDEX, project, collection).put("fieldName", field);
     }

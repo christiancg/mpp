@@ -255,6 +255,14 @@ def _push_indexes(cwd: str, port: int):
             kept = _indexes_of(conn, INDEXES_PROJECT, "orders")
             check("--push with a field removed keeps the index", again.returncode == 0
                   and kept == {"customerId", "status"}, f"{kept} {again.stderr.decode()}")
+            _write(mirror, {indexes: json.dumps(["status", {"fieldName": "tenantId,email", "unique": True}])})
+            unique = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
+            check("--push creates a unique compound index", unique.returncode == 0
+                  and "tenantId,email" in _indexes_of(conn, INDEXES_PROJECT, "orders"), unique.stderr.decode())
+            saved = [conn.send({"type": "SAVE", "projectName": INDEXES_PROJECT, "collectionName": "orders",
+                                "object": {"_id": doc_id, "tenantId": "t", "email": "x"}}) for doc_id in ("a", "b")]
+            check("and the server enforces it", saved[0].get("status") == "OK"
+                  and saved[1].get("errorCode") == "409-26", str(saved))
             _write(mirror, {indexes: json.dumps({"fields": ["total"]}), "procedures/marker.js": "return 1;\n"})
             refused = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
             check("--push refuses a non-array indexes.json before sending anything", refused.returncode == 1

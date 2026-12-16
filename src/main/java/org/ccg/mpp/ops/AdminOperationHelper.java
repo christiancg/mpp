@@ -265,28 +265,38 @@ public final class AdminOperationHelper {
 
     public static void saveNewIndex(String projectName, String collName, String fieldName)
             throws IOException, InterruptedException {
-        internalUpdateAdminColl(projectName, collName, fieldName, true);
+        saveNewIndex(projectName, collName, fieldName, false);
+    }
+
+    public static void saveNewIndex(String projectName, String collName, String fieldName, boolean unique)
+            throws IOException, InterruptedException {
+        internalUpdateAdminColl(projectName, collName, fieldName, true, unique);
     }
 
     public static void deleteIndex(String projectName, String collName, String fieldName)
             throws IOException, InterruptedException {
-        internalUpdateAdminColl(projectName, collName, fieldName, false);
+        internalUpdateAdminColl(projectName, collName, fieldName, false, false);
     }
 
-    private static void internalUpdateAdminColl(String projectName, String collName, String fieldName, boolean add)
-            throws IOException, InterruptedException {
+    private static void internalUpdateAdminColl(String projectName, String collName, String fieldName, boolean add,
+            boolean unique) throws IOException, InterruptedException {
         final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
         if (cache.getPkIndexAdminCollEntry(collIdentifier) != null) {
             lockAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
             try {
                 final var cachedEntry = cache.getAdminCollectionEntry(projectName, collName);
                 final var indexes = new HashSet<>(cachedEntry.getIndexes());
+                final var uniqueIndexes = new HashSet<>(cachedEntry.getUniqueIndexes());
                 if (add) {
                     indexes.add(fieldName);
                 } else {
                     indexes.remove(fieldName);
+                    uniqueIndexes.remove(fieldName);
                 }
-                final var adminCollEntry = new AdminCollEntry(projectName, collName, indexes);
+                if (unique) {
+                    uniqueIndexes.add(fieldName);
+                }
+                final var adminCollEntry = new AdminCollEntry(projectName, collName, indexes, uniqueIndexes);
                 adminCollEntry.setIncarnation(cachedEntry.getIncarnation());
                 cache.putAdminCollectionEntry(adminCollEntry, writeAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME,
                         adminCollEntry, cache.getPkIndexAdminCollEntry(collIdentifier)));

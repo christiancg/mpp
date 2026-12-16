@@ -40,6 +40,9 @@ internal static class WireFixtureAdminCases
         cases["ddl.drop_collection"] = r => r.Orders.DropAsync();
         cases["indexes.create_one"] = r => r.Orders.Indexes().CreateAsync("email");
         cases["indexes.create_many"] = r => r.Orders.Indexes().CreateAsync("email", "status");
+        cases["indexes.create_compound"] = r => r.Orders.Indexes().CreateCompoundAsync("tenantId", "email");
+        cases["indexes.create_unique"] = r => r.Orders.Indexes().CreateUniqueAsync("email");
+        cases["indexes.create_unique_compound"] = r => r.Orders.Indexes().CreateUniqueAsync("tenantId", "email");
         cases["indexes.drop"] = r => r.Orders.Indexes().DropAsync("email");
         cases["indexes.reindex_all"] = r => r.Orders.Indexes().ReindexAsync();
         cases["indexes.reindex_fields"] = r => r.Orders.Indexes().ReindexAsync("email");

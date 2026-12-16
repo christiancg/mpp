@@ -83,6 +83,25 @@ public class ProjectStatsFilterTest {
         return found;
     }
 
+    @Test
+    public void aUniqueIndexIsListedInBothArrays() throws Exception {
+        AdminOperationHelper.saveCollectionEntry(
+                new AdminCollEntry("stats_shop", "orders", Set.of("customer", "a,b"), Set.of("a,b")));
+
+        final var listed = new HashMap<String, Integer>();
+        for (final var project : statsFor("stats_owner").get("projects").asJsonArray()) {
+            for (final var collection : project.asJsonObject().get("collections").asJsonArray()) {
+                final var stats = collection.asJsonObject();
+                final var unique = stats.get("uniqueIndexes").asJsonArray();
+                unique.forEach(name -> assertEquals("a,b", name.asJsonString().getValue()));
+                listed.put(stats.get("name").asJsonString().getValue(),
+                        stats.get("indexes").asJsonArray().size() * 10 + unique.size());
+            }
+        }
+
+        assertEquals(Map.of("orders", 21, "items", 0), listed);
+    }
+
     private static void assertNoNodeSections(JsonObject stats) {
         for (final var section : NODE_SECTIONS) {
             assertFalse(stats.has(section), section);

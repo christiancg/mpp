@@ -555,7 +555,7 @@ def test_lost_page_rows_are_rebuilt_at_startup(conn: Conn, work_dir: str):
     recorded = recorded_pages(work_dir, PROJECT, LOST_ROWS_COLL)
     actual = actual_pages(work_dir, PROJECT, LOST_ROWS_COLL)
     drifted = occupancy_drift(recorded, actual)
-    check("every page on disk has a row that matches it again", actual and not drifted,
+    check("every page on disk has a row that matches it again", bool(actual) and not drifted,
           f"recorded={recorded} actual={actual}")
 
     for i in range(LOST_ROWS_DOCS):
@@ -1324,6 +1324,60 @@ def test_dropping_a_colliding_collection_keeps_the_others_page_rows(conn: Conn, 
     check("every surviving document is still there", pk == COLLIDING_DOCS, f"pk={pk}")
 
 
+UNIQUE_COLL = "unique_race"
+UNIQUE_WRITERS = 32
+UNIQUE_ROUNDS = 20
+
+
+def duplicated_keys(conn: Conn) -> list:
+    rows = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": UNIQUE_COLL,
+                      "aggregationSteps": []}).get("results") or []
+    keys = [(row["tenant"], row["email"].lower()) for row in rows]
+    return sorted({key for key in keys if keys.count(key) > 1})
+
+
+def test_writers_racing_for_one_unique_value_admit_exactly_one(conn: Conn):
+    section(f"{UNIQUE_WRITERS} connections racing for one unique value")
+    check_status("create the collection", conn.create_coll(UNIQUE_COLL), "OK")
+    check_status("CREATE_INDEX tenant,email unique", conn.send({
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": UNIQUE_COLL, "fieldName": "tenant,email",
+        "unique": True}), "OK")
+    answers: list[list[dict]] = [[{} for _ in range(UNIQUE_WRITERS)] for _ in range(UNIQUE_ROUNDS)]
+    gate = threading.Barrier(UNIQUE_WRITERS)
+
+    def write(writer: int):
+        with admin_conn() as own:
+            for round_index in range(UNIQUE_ROUNDS):
+                gate.wait(timeout=60)
+                email = f"user{round_index}@example.com"
+                answers[round_index][writer] = own.save(
+                    {"_id": f"r{round_index}w{writer}", "tenant": "t", "email": email.upper() if writer % 2 else email},
+                    coll=UNIQUE_COLL)
+
+    writers = [threading.Thread(target=write, args=(writer,)) for writer in range(UNIQUE_WRITERS)]
+    for writer in writers:
+        writer.start()
+    for writer in writers:
+        writer.join(timeout=120)
+    accepted = [sum(1 for answer in answered if answer.get("status") == "OK") for answered in answers]
+    refused = sum(1 for answered in answers for answer in answered if answer.get("errorCode") == "409-26")
+    check("each round accepted exactly one writer", accepted == [1] * UNIQUE_ROUNDS, str(accepted))
+    check("and every other writer got 409-26", refused == UNIQUE_ROUNDS * (UNIQUE_WRITERS - 1), str(refused))
+    check("no two documents share a value", not duplicated_keys(conn), str(duplicated_keys(conn)))
+
+
+def test_a_unique_index_still_holds_after_a_kill(conn: Conn):
+    section("A unique index after a kill and a restart")
+    taken = [conn.save({"_id": f"again{i}", "tenant": "T", "email": f"user{i}@EXAMPLE.com"}, coll=UNIQUE_COLL)
+             for i in range(UNIQUE_ROUNDS)]
+    check("every value written before the kill is still held",
+          all(answer.get("errorCode") == "409-26" for answer in taken), str(taken[:2]))
+    check_status("a free value is accepted",
+                 conn.save({"_id": "fresh", "tenant": "t", "email": "fresh@example.com"}, coll=UNIQUE_COLL), "OK")
+    check_code("and held at once", conn.save({"_id": "fresh2", "tenant": "t", "email": "fresh@example.com"},
+                                             coll=UNIQUE_COLL), "ERROR", "409-26")
+
+
 def test_drop_project_does_not_strand_a_collection_lock(conn: Conn):
     section("DROP_PROJECT against concurrent writers")
     check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": LOCK_PROJECT}), "OK")
@@ -1805,7 +1859,7 @@ def test_the_parked_batch_is_indexed_after_the_restart(conn: Conn):
     for n in probes:
         by_index = sorted(conn.ids(DIRTY_COLL, [bu.filter_step("n", "EQUALS", n)]))
         by_scan = sorted(conn.ids(DIRTY_COLL, [{"type": "SKIP", "skip": 0}, bu.filter_step("n", "EQUALS", n)]))
-        check(f"the index answers n={n} exactly as a scan does", by_index == by_scan and by_index,
+        check(f"the index answers n={n} exactly as a scan does", by_index == by_scan and bool(by_index),
               f"index={by_index} scan={by_scan}")
 
 
@@ -1835,7 +1889,7 @@ def test_bulk_insert_with_two_indexes_converges_quickly(conn: Conn, work_dir: st
         equals = bu.filter_step(field, "EQUALS", value)
         by_index = sorted(conn.ids(CONVERGE_COLL, [equals]))
         by_scan = sorted(conn.ids(CONVERGE_COLL, [{"type": "SKIP", "skip": 0}, equals]))
-        check(f"the {field} index answers exactly what a scan answers", by_index == by_scan and by_index,
+        check(f"the {field} index answers exactly what a scan answers", by_index == by_scan and bool(by_index),
               f"index={len(by_index)} scan={len(by_scan)}")
 
 
@@ -1890,7 +1944,7 @@ def test_an_unclean_stop_is_reported_at_the_next_startup(log_path: str, log_offs
 def test_reindex_clears_the_marker_only_once_every_index_was_rebuilt(conn: Conn, work_dir: str):
     section("REINDEX retires the index-dirty marker the startup warning told the operator to act on")
 
-    check("the planted marker survived the restart", dirty_markers(work_dir),
+    check("the planted marker survived the restart", bool(dirty_markers(work_dir)),
           "without a marker there is nothing for REINDEX to retire and the rest of this case proves nothing")
     check_status("add a second index so a partial rebuild is possible",
                  conn.create_index("pad", coll=DIRTY_COLL), "OK")
@@ -1898,7 +1952,7 @@ def test_reindex_clears_the_marker_only_once_every_index_was_rebuilt(conn: Conn,
     check_status("rebuild only one of the two indexes",
                  conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": DIRTY_COLL,
                             "fieldNames": ["n"]}), "OK")
-    check("a partial rebuild leaves the marker in place", dirty_markers(work_dir),
+    check("a partial rebuild leaves the marker in place", bool(dirty_markers(work_dir)),
           "the fields that run skipped were never re-derived, so the collection is still suspect")
 
     check_status("rebuild every index",
@@ -3413,6 +3467,7 @@ def main():
             test_a_bulk_save_does_not_place_inserts_against_a_stale_page_size(conn, work_dir)
             test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn, work_dir)
             test_an_index_with_no_entries_left_is_removed(conn, work_dir)
+            test_writers_racing_for_one_unique_value_admit_exactly_one(conn)
             test_drop_project_does_not_strand_a_collection_lock(conn)
             test_drop_and_recreate_a_project_does_not_serve_stale_documents(conn)
             test_writes_to_an_unknown_collection_are_refused_cleanly(conn)
@@ -3484,6 +3539,7 @@ def main():
         test_an_unclean_stop_is_reported_at_the_next_startup(log_path, log_offset)
         with admin_conn() as conn:
             test_the_parked_batch_is_indexed_after_the_restart(conn)
+            test_a_unique_index_still_holds_after_a_kill(conn)
             test_the_churned_index_is_exact_from_disk(conn, churned_flags)
             test_non_finite_numbers_stay_refused_after_a_restart(conn)
             test_pk_index_rewritten_from_memory_survives_restart(conn, memory_pk_written)

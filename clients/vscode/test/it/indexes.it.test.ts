@@ -11,7 +11,9 @@ const PATH = "collections/orders/indexes.json";
 let mirror: MirrorHarness;
 
 async function serverIndexes(): Promise<string[] | undefined> {
-    return indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("orders");
+    return indexesIn(await it.client.project(PROJECT).stats(), PROJECT)
+        .get("orders")
+        ?.map((index) => index.fieldName);
 }
 
 beforeAll(async () => {
@@ -63,6 +65,48 @@ describe("indexes in a mirror of a real project", () => {
         await mirror.write("collections/customers/indexes.json", '["email"]');
         const result = await mirror.push();
         expect(result.outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
-        expect(indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("customers")).toEqual(["email"]);
+        expect(indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("customers")).toEqual([
+            { fieldName: "email", unique: false },
+        ]);
+    });
+
+    test("a unique compound index travels both ways and the server enforces it", async () => {
+        mirror = new MirrorHarness(it.client, PROJECT);
+        await mirror.pull();
+        const path = "collections/members/indexes.json";
+        await it.client.project(PROJECT).collection("members").create();
+        await mirror.write(path, '[{"fieldName":"tenantId,email","unique":true}]');
+        expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
+        const members = it.client.project(PROJECT).collection("members");
+        await members.save({ _id: "m1", tenantId: "t1", email: "ana@x" });
+        await expect(members.save({ _id: "m2", tenantId: "t1", email: "ANA@x" })).rejects.toMatchObject({
+            rawCode: "409-26",
+        });
+        const fresh = new MirrorHarness(it.client, PROJECT);
+        await fresh.pull();
+        expect(JSON.parse(fresh.read(path))).toEqual([{ fieldName: "tenantId,email", unique: true }]);
+        fresh.dispose();
+    });
+
+    test("a duplicate value is refused with the server's reason, never reported as a conflict", async () => {
+        const accounts = it.client.project(PROJECT).collection("accounts");
+        await accounts.create();
+        await accounts.save({ _id: "a1", phone: "111", email: "ana@x" });
+        await accounts.save({ _id: "a2", phone: "111" });
+        mirror = new MirrorHarness(it.client, PROJECT);
+        await mirror.pull();
+        const path = "collections/accounts/indexes.json";
+
+        await mirror.write(path, '[{"fieldName":"phone","unique":true}]');
+        expect((await mirror.push()).outcomes).toMatchObject([
+            { path, kind: "refused", code: "409-26", message: expect.stringContaining("a1 and a2") as string },
+        ]);
+
+        await mirror.write(path, '[{"fieldName":"email","unique":true}]');
+        expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
+        await mirror.write("data/accounts/a3.json", '{"_id":"a3","email":"ANA@x"}');
+        expect((await mirror.push()).outcomes).toMatchObject([
+            { path: "data/accounts/a3.json", kind: "refused", code: "409-26" },
+        ]);
     });
 });

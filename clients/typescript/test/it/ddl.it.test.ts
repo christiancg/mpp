@@ -47,6 +47,23 @@ describe("projects, collections, indexes and schemas", () => {
         expect(await users.query().filter(field("status").eq("on")).count()).toBe(1);
     });
 
+    test("a unique compound index refuses a duplicate", async () => {
+        const project = it.client.project("unique_it");
+        await project.create();
+        const users = project.collection("users");
+        await users.create();
+        await users.indexes().createCompound("tenantId", "role");
+        await users.indexes().createUnique("tenantId", "email");
+        await users.save({ _id: "u1", tenantId: "t1", email: "ana@x", role: "r" });
+        await users.save({ _id: "u2", tenantId: "t2", email: "ana@x", role: "r" });
+        const duplicate = users.save({ _id: "u3", tenantId: "t1", email: "ANA@x" });
+        await expect(duplicate).rejects.toBeInstanceOf(ConflictError);
+        await expect(duplicate).rejects.toMatchObject({ rawCode: "409-26" });
+        await expect(users.indexes().createUnique("role")).rejects.toMatchObject({ rawCode: "409-26" });
+        await users.indexes().drop("tenantId,email");
+        await users.save({ _id: "u3", tenantId: "t1", email: "ANA@x" });
+    });
+
     test("a schema is enforced until deleted", async () => {
         const project = it.client.project("schema_it");
         await project.create();

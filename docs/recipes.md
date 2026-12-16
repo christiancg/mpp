@@ -98,7 +98,27 @@ holds a `schema.json` or an `indexes.json`, so every collection of the example h
 
 ### Unique emails
 
-A collection has no unique constraint other than `_id`, so the example keeps a second collection, `emails`, whose
+A [unique index](protocol.md#create_index) refuses a second document with the same value. Put it in the collection's
+`indexes.json`, or create it with a client:
+
+```json
+[{"fieldName": "tenantId,email", "unique": true}, "createdAt"]
+```
+
+A client gets the refusal as `409-26`. A script gets an error with its message, which names the index:
+
+```js
+try {
+    db.save(db.name, "users", { tenantId, email });
+} catch (error) {
+    if (error.message.includes("unique index: tenantId,email")) {
+        return { status: 409, body: { error: "email already registered" } };
+    }
+    throw error;
+}
+```
+
+The example shows the other way, which needs no index: it keeps a second collection, `emails`, whose
 `_id` is the SHA-256 of the lower-cased email. `db.insert` refuses an `_id` that exists, and the insert and the user
 are written in one transaction, so two concurrent sign-ups for one email create one user (`procedures/auth.js`):
 
@@ -120,7 +140,7 @@ export function createUser(email, fields) {
 }
 ```
 
-The same pattern gives any other unique field (a username, a slug) a uniqueness check.
+Choose it when the key must be something the document does not store, such as a hash.
 
 ### Passwords
 

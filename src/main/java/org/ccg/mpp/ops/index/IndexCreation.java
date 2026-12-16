@@ -1,11 +1,13 @@
 package org.ccg.mpp.ops.index;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
+import org.ccg.mpp.ex.DuplicateIndexKeyException;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
@@ -43,7 +45,8 @@ final class IndexCreation {
                     }
                     final var missing = new ArrayList<String>();
                     for (final var fieldName : targets) {
-                        if (cache.hasNoIndex(projectName, collName, fieldName)) {
+                        if (cache.isIndexMissing(projectName, collName, fieldName)
+                                || request.isUnique() && !isUnique(projectName, collName, fieldName)) {
                             missing.add(fieldName);
                         }
                     }
@@ -55,21 +58,44 @@ final class IndexCreation {
                     if (refusal != null) {
                         return refusal;
                     }
+                    final var unfinished = missing.stream()
+                            .filter(fieldName -> fs.indexMarkers().isMarked(projectName, collName, fieldName)).toList();
                     for (final var fieldName : missing) {
                         fs.indexMarkers().mark(projectName, collName, fieldName);
                     }
-                    IndexHelper.createIndexes(projectName, collName, missing);
+                    try {
+                        build(request, missing);
+                    } catch (DuplicateIndexKeyException duplicates) {
+                        missing.stream().filter(fieldName -> !unfinished.contains(fieldName))
+                                .forEach(fieldName -> fs.indexMarkers().clear(projectName, collName, fieldName));
+                        return new OperationResponse(OperationType.CREATE_INDEX, ErrorCode.DUPLICATE_KEY,
+                                duplicates.getMessage());
+                    }
                     for (final var fieldName : missing) {
-                        AdminOperationHelper.saveNewIndex(projectName, collName, fieldName);
+                        AdminOperationHelper.saveNewIndex(projectName, collName, fieldName, request.isUnique());
                         fs.indexMarkers().clear(projectName, collName, fieldName);
                     }
-                    return OperationResponse.ok(OperationType.CREATE_INDEX, createdMessage(targets, missing));
+                    return OperationResponse.ok(OperationType.CREATE_INDEX, createdMessage(request, targets, missing));
                 });
     }
 
+    private static boolean isUnique(String projectName, String collName, String fieldName) {
+        return cache.getUniqueIndexes(projectName, collName).contains(fieldName);
+    }
+
+    private static void build(CreateIndexRequest request, List<String> missing)
+            throws IOException, InterruptedException {
+        if (request.isUnique()) {
+            IndexBuild.buildUnique(request.getProjectName(), request.getCollectionName(), missing.getFirst());
+        } else {
+            IndexHelper.createIndexes(request.getProjectName(), request.getCollectionName(), missing);
+        }
+    }
+
     private static OperationResponse refusalOf(String projectName, String collName, List<String> missing) {
-        final var tooMany = tooManyIndexes(
-                cache.getIndexesForCollection(projectName, collName).size() + missing.size());
+        final var registered = cache.getIndexesForCollection(projectName, collName);
+        final var unregistered = (int) missing.stream().filter(fieldName -> !registered.contains(fieldName)).count();
+        final var tooMany = tooManyIndexes(registered.size() + unregistered);
         if (tooMany != null) {
             return tooMany;
         }
@@ -97,8 +123,9 @@ final class IndexCreation {
                 ErrorCode.TOO_MANY_INDEXES_FOR_COLLECTION);
     }
 
-    private static String createdMessage(List<String> targets, List<String> missing) {
-        final var created = "Created index for " + fieldsLabel(missing);
+    private static String createdMessage(CreateIndexRequest request, List<String> targets, List<String> missing) {
+        final var created = (request.isUnique() ? "Created unique index for " : "Created index for ")
+                + fieldsLabel(missing);
         if (missing.size() == targets.size()) {
             return created;
         }
