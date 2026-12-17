@@ -273,6 +273,34 @@ def test_inline_procedure_and_references(conn: Conn):
     check("a listing carries the url", entry.get("url") == f"/{PROJECT}/echo/{{id}}", f"got {entry}")
 
 
+def test_inline_procedure_version(conn: Conn):
+    section("An inline procedure's own ifVersion guards the stored procedure")
+
+    def call():
+        return conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "versioned"}).get("result")
+
+    def expose(script, **procedure):
+        return conn.save_entrypoint("versioned", "GET", "/versioned", ifVersion=0,
+                                    procedure={"name": "versioned", "script": script, **procedure})
+
+    check_status("an unrelated procedure with the name exists", conn.send(
+        {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "versioned", "script": "return 'old';"}), "OK")
+    refused = expose("return 'new';", ifVersion=0)
+    check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
+    check("the message names the procedure and its version",
+          "procedure 'versioned' is at version 1" in refused.get("message", ""), f"got {refused}")
+    check("the stored procedure still runs the old script", call() == "old", "")
+    check("and no entrypoint was saved", conn.entrypoint("versioned") == {}, "")
+    saved = expose("return 'new';", ifVersion=1)
+    check_status("the procedure's current version is accepted", saved, "OK")
+    check("the procedure moved to its next version", saved.get("procedureVersion") == 2 and call() == "new",
+          f"got {saved}")
+    check_status("delete the entrypoint", conn.delete_entrypoint("versioned"), "OK")
+    missing = conn.save_entrypoint("versioned", "GET", "/versioned",
+                                   procedure={"name": "neverSaved", "script": "return 1;", "ifVersion": 4})
+    check_code("a version of a procedure that doesn't exist -> 409-8", missing, "ERROR", "409-8")
+
+
 def test_disabled_entrypoint(conn: Conn):
     section("A disabled entrypoint is 404 until it is enabled again")
     check_status("save it disabled", conn.save_entrypoint("toggle", "GET", "/toggle", procedureName="plainText",
@@ -472,6 +500,7 @@ def main():
             test_two_set_cookie_lines(conn)
             test_routing(conn)
             test_inline_procedure_and_references(conn)
+            test_inline_procedure_version(conn)
             test_disabled_entrypoint(conn)
             test_runs_as_definer(conn)
             test_framing_refusals()

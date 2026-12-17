@@ -66,7 +66,7 @@ try (MppClient client = MppClient.connect(settings)) {
 ```
 
 A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the pool size is how
+`insertAll`, `delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the pool size is how
 many requests run at once.
 
 `updateWhere` merges a patch into every match. `update` and `updateById` change single fields and can compute them from

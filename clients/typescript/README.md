@@ -41,7 +41,7 @@ await client.close();
 ```
 
 A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
+`insertAll`, `delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
 
 ## Updating fields
 

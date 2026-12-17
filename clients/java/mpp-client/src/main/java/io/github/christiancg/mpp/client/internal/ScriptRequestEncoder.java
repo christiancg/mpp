@@ -253,6 +253,7 @@ public final class ScriptRequestEncoder {
                 procedure.script());
         procedure.description().ifPresent(description -> inline.put(DESCRIPTION, description));
         procedure.enabled().ifPresent(enabled -> inline.put(ENABLED, enabled));
+        procedure.ifVersion().ifPresent(version -> inline.put(IF_VERSION, version));
         return inline;
     }
 

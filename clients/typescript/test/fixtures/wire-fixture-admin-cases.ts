@@ -212,6 +212,15 @@ function entrypoints(cases: Map<string, FixtureCall>): void {
             },
         }),
     );
+    cases.set("scripting.save_entrypoint_inline_if_version", (r) =>
+        r.shop.entrypoints().save({
+            name: "createOrder",
+            method: EntrypointMethod.POST,
+            path: "/orders",
+            procedure: { name: "createOrder", script: "return 1;", ifVersion: 0 },
+            ifVersion: 0,
+        }),
+    );
     cases.set("scripting.delete_entrypoint", (r) => r.shop.entrypoints().delete("getOrder"));
     cases.set("scripting.list_entrypoints", (r) => r.shop.entrypoints().list());
 }
@@ -257,6 +266,13 @@ function middlewares(cases: Map<string, FixtureCall>): void {
                 description: "Adds CORS headers",
                 enabled: true,
             },
+        }),
+    );
+    cases.set("scripting.save_middleware_inline_if_version", (r) =>
+        r.shop.middlewares().save({
+            name: "cors",
+            phase: MiddlewarePhase.EGRESS,
+            procedure: { name: "cors", script: "return 1;", ifVersion: 4 },
         }),
     );
     cases.set("scripting.delete_middleware", (r) => r.shop.middlewares().delete("auth"));

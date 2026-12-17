@@ -38,6 +38,16 @@ Reads one document by its exact, case-sensitive `_id`, seeing the transaction's 
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
 @returns the document, or the default value of `T` when there is none
 
+## InsertAllAsync(IEnumerable<T>, CancellationToken)
+Inserts many documents as part of the transaction, never replacing one. If the transaction's view already holds the
+`_id` of any of them, its own writes included, the whole batch is refused and nothing is buffered; the transaction stays
+open.
+
+@param values the documents; two with the same `_id` are refused with `400-3`
+@param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
+@returns the inserted ids; `Updated` is always empty
+@exception Mpp.Client.Errors.ConflictException with code `409-18` when a document with one of the ids already exists
+
 ## InsertAsync(T, CancellationToken)
 Inserts one document as part of the transaction, never replacing one. A document whose `_id` the transaction's view
 already holds, its own writes included, is refused with `409-18` and nothing is buffered; the transaction stays open.

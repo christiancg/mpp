@@ -57,6 +57,7 @@ public class FacadeDecodingTest {
         final var bulk = recorder.orders.saveAll(List.of(Document.of("_id", "o-1")));
         assertEquals(List.of("o-2"), bulk.inserted());
         assertEquals(List.of("o-1"), bulk.updated());
+        assertEquals(List.of("o-2"), recorder.orders.insertAll(List.of(Document.of("total", 1))).inserted());
         assertEquals("o-1", recorder.orders.findById("o-1").orElseThrow().id().orElseThrow());
         assertEquals(2, recorder.orders.query().toList().size());
         assertEquals("o-1", recorder.orders.query().first().orElseThrow().id().orElseThrow());

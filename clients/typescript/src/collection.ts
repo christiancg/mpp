@@ -50,6 +50,10 @@ export class Collection<T, R> {
         return this.#ops.saveAll(values);
     }
 
+    insertAll(values: readonly T[]): Promise<BulkSaveResult> {
+        return this.#ops.insertAll(values);
+    }
+
     findById(id: string, options: ReadOptions = {}): Promise<R | undefined> {
         return this.#ops.findById(id, options.dirtyRead === true);
     }

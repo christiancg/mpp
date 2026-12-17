@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -164,6 +165,49 @@ public class OperationProcessorClusterWriteTest {
         insert.setFailOnUpdate(true);
 
         assertEquals("421-1", processor.processMessage(insert).getErrorCode());
+    }
+
+    private static BulkSaveRequest bulkInsert(String... ids) {
+        final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
+        bulk.setObjects(Arrays.stream(ids).map(id -> save(id).getObject()).toList());
+        bulk.setFailOnUpdate(true);
+        return bulk;
+    }
+
+    @Test
+    public void test_a_bulk_insert_on_a_node_that_lost_ownership_is_refused_as_not_owner() throws Exception {
+        final var self = node("self", 9990);
+        configureMembership(1, self);
+        assertEquals(OperationStatus.OK, processor.processMessage(save("held")).getStatus());
+        assertNotNull(peerOwningTheTestCollection(self));
+
+        assertEquals("421-1", processor.processMessage(bulkInsert("held")).getErrorCode());
+    }
+
+    @Test
+    public void test_a_refused_bulk_insert_is_answered_without_waiting_for_an_unreachable_replica() throws Exception {
+        final var self = node("self", 9990);
+        configureMembership(1, self);
+        assertEquals(OperationStatus.OK, processor.processMessage(save("held")).getStatus());
+        configureMembership(2, self, peerLeavingTheTestCollectionTo(self));
+
+        assertEquals(ErrorCode.DOCUMENT_ALREADY_EXISTS.getCode(),
+                processor.processMessage(bulkInsert("fresh", "held")).getErrorCode());
+        configureMembership(1, self);
+        final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
+        find.set_id("fresh");
+        assertEquals(OperationStatus.NOT_FOUND, processor.processMessage(find).getStatus());
+    }
+
+    private NodeInfo peerLeavingTheTestCollectionTo(NodeInfo self) {
+        for (var i = 0; i < 500; i++) {
+            final var peer = node("peer-" + i, 9991);
+            ownership.onMembershipChanged(new MembershipView(List.of(self, peer)));
+            if (ownership.isOwner(TestGlobals.PROJECT, TestGlobals.COLL)) {
+                return peer;
+            }
+        }
+        throw new AssertionError("no peer leaves the collection to this node");
     }
 
     private String collectionOwnedByOther() {

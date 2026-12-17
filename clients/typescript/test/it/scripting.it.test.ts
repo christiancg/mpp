@@ -144,6 +144,14 @@ describe("scripting", () => {
         expect((await shop.procedures().list()).some((procedure) => procedure.name === "echo_proc")).toBe(true);
         const listed = await entrypoints.list();
         expect(listed).toHaveLength(2);
+        const taken = entrypoints.save({
+            name: "echo_two",
+            method: EntrypointMethod.POST,
+            path: "/echo-two",
+            procedure: { name: "echo_proc", script: "return 0;", ifVersion: 0 },
+        });
+        await expect(taken).rejects.toMatchObject({ rawCode: "409-8" });
+        await expect(taken).rejects.toThrow(/echo_proc/);
         expect(listed.find((entrypoint) => entrypoint.name === "ping")?.url).toBe("/script_it/ping");
         const conflict = entrypoints.save({
             name: "ping_again",

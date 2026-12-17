@@ -58,6 +58,8 @@ final class WireFixtureCases {
                 Document.of("name", "Ana", "tags", Arrays.asList("vip", null, true, 1.5)))));
         cases.put("data.bulk_save",
                 r -> r.orders.saveAll(List.of(Document.of("_id", "o-1", "total", 1), Document.of("total", 2))));
+        cases.put("data.bulk_insert",
+                r -> r.orders.insertAll(List.of(Document.of("_id", "o-4", "total", 1), Document.of("total", 2))));
         cases.put("data.find_by_id", r -> r.orders.findById("o-1"));
         cases.put("data.find_by_id_dirty", r -> r.orders.findById("o-1", ReadMode.DIRTY));
         cases.put("data.delete", r -> r.orders.delete("o-1"));

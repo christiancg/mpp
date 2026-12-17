@@ -20,9 +20,6 @@ public final class EntrypointDefinition {
         if ((builder.procedureName == null) == (builder.procedure == null)) {
             throw new IllegalArgumentException("an entrypoint takes exactly one of procedureName and procedure");
         }
-        if (builder.procedure != null && builder.procedure.ifVersion().isPresent()) {
-            throw new IllegalArgumentException("an inline procedure takes no ifVersion");
-        }
         name = builder.name;
         method = builder.method;
         path = builder.path;

@@ -166,6 +166,39 @@ def test_insert_inside_a_transaction(c):
     check_code("the rolled back insert left nothing", find_by_id(c, "rolled", coll=coll), "NOT_FOUND", "404-2")
 
 
+def bulk_insert(c, objs, project=PROJECT, coll=COLL) -> dict:
+    return c.send({"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "failOnUpdate": True,
+                   "objects": objs})
+
+
+def test_bulk_insert_inside_a_transaction(c):
+    section("BULK_SAVE with failOnUpdate inside a transaction")
+    coll = "bulk_insert_only"
+    check_status("create the collection",
+                 c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+    check_status("seed two committed documents", bulk_insert(c, [{"_id": "kept"}, {"_id": "gone"}], coll=coll), "OK")
+
+    check_status("START_TRANSACTION", start_txn(c), "OK")
+    check_status("a save before the refused batch", save(c, {"_id": "single", "total": 1}, coll=coll), "OK")
+    r = bulk_insert(c, [{"_id": "new"}, {"_id": "kept"}, {"_id": "single"}], coll=coll)
+    check_code("a batch with a committed and a buffered id -> 409-18", r, "ERROR", "409-18")
+    check("the message names both", r.get("message", "").endswith(": kept, single"), f"r={r}")
+    check_code("nothing of it is buffered", find_by_id(c, "new", coll=coll), "NOT_FOUND", "404-2")
+    check_status("buffered DELETE of a committed id", delete(c, "gone", coll=coll), "OK")
+    check_status("a batch with the deleted id is accepted",
+                 bulk_insert(c, [{"_id": "gone", "total": 9}, {"_id": "new", "total": 2}], coll=coll), "OK")
+    check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
+    totals = {doc_id: (find_by_id(c, doc_id, coll=coll).get("object") or {}).get("total")
+              for doc_id in ("kept", "single", "gone", "new")}
+    check("the accepted writes are committed and the refused ones are not",
+          totals == {"kept": None, "single": 1, "gone": 9, "new": 2}, f"totals={totals}")
+
+    check_status("START_TRANSACTION for a rollback", start_txn(c), "OK")
+    check_status("a batch of new ids", bulk_insert(c, [{"_id": "rolled"}], coll=coll), "OK")
+    check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
+    check_status("after the rollback the id can be inserted", bulk_insert(c, [{"_id": "rolled"}], coll=coll), "OK")
+
+
 def test_rollback_discards(c):
     section("Rollback discards buffered writes")
 
@@ -1024,6 +1057,7 @@ def main():
         test_save_reports_whether_it_inserted(c)
     with authed_conn() as (c):
         test_insert_inside_a_transaction(c)
+        test_bulk_insert_inside_a_transaction(c)
     with authed_conn() as (c):
         test_rollback_discards(c)
     with authed_conn() as (c):

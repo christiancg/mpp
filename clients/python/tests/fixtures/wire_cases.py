@@ -58,6 +58,7 @@ def _data(cases: dict[str, FixtureCall]) -> None:
     )
     cases["data.insert_with_id"] = lambda r: r.orders.insert({"_id": "o-3", "status": "new"})
     cases["data.bulk_save"] = lambda r: r.orders.save_all([{"_id": "o-1", "total": 1}, {"total": 2}])
+    cases["data.bulk_insert"] = lambda r: r.orders.insert_all([{"_id": "o-4", "total": 1}, {"total": 2}])
     cases["data.find_by_id"] = lambda r: r.orders.find_by_id("o-1")
     cases["data.find_by_id_dirty"] = lambda r: r.orders.find_by_id("o-1", dirty_read=True)
     cases["data.delete"] = lambda r: r.orders.delete("o-1")

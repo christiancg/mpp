@@ -49,6 +49,11 @@ public final class DbModule {
         JsonObject apply(String db, String coll, JsonObject document);
     }
 
+    @FunctionalInterface
+    private interface DocumentsWrite {
+        BulkSaveOutcome apply(String db, String coll, List<JsonObject> documents);
+    }
+
     public static JsObject create(ProjectAccess project, InterpreterOps ops, Intrinsics intrinsics,
             ResourceLimits limits) {
         final var db = new JsObject();
@@ -56,7 +61,9 @@ public final class DbModule {
         db.set("aggregate", hostCall("aggregate", ops, args -> aggregate(project, ops, args)));
         db.set("save", hostCall("save", ops, args -> write("save", project::save, ops, args)));
         db.set("insert", hostCall("insert", ops, args -> write("insert", project::insert, ops, args)));
-        db.set("bulkSave", hostCall("bulkSave", ops, args -> bulkSave(project, ops, args)));
+        db.set("bulkSave", hostCall("bulkSave", ops, args -> writeAll("bulkSave", project::bulkSave, ops, args)));
+        db.set("bulkInsert",
+                hostCall("bulkInsert", ops, args -> writeAll("bulkInsert", project::bulkInsert, ops, args)));
         db.set("cursor", hostCall("cursor", ops, args -> cursor(project, ops, intrinsics, limits, args)));
         db.set("delete", hostCall("delete", ops, args -> {
             project.delete(requireString(args, 0, "delete", PROJECT_NAME),
@@ -111,18 +118,19 @@ public final class DbModule {
         return EJsonInterop.fromEjson(saved);
     }
 
-    private static JsValue bulkSave(ProjectAccess project, InterpreterOps ops, List<JsValue> args) {
-        final var projectName = requireString(args, 0, "bulkSave", PROJECT_NAME);
-        final var collName = requireString(args, 1, "bulkSave", COLLECTION_NAME);
-        final var array = requireArray(payloadArg(args, ops), "db.bulkSave expects an array of documents");
+    private static JsValue writeAll(String method, DocumentsWrite access, InterpreterOps ops, List<JsValue> args) {
+        final var projectName = requireString(args, 0, method, PROJECT_NAME);
+        final var collName = requireString(args, 1, method, COLLECTION_NAME);
+        final var expected = "db." + method + " expects an array of documents";
+        final var array = requireArray(payloadArg(args, ops), expected);
         final var documents = new ArrayList<JsonObject>();
         for (final var element : array) {
             if (!(element instanceof JsonObject document)) {
-                throw new TypeErrorException("db.bulkSave expects an array of documents");
+                throw new TypeErrorException(expected);
             }
             documents.add(document);
         }
-        final var result = project.bulkSave(projectName, collName, documents);
+        final var result = access.apply(projectName, collName, documents);
         InterpreterOps.chargeElements(ops, (long) result.inserted().size() + result.updated().size());
         return outcome(result);
     }

@@ -62,10 +62,16 @@ export class CollectionOps<T, R> implements QueryTarget<R> {
 
     async saveAll(values: readonly T[]): Promise<BulkSaveResult> {
         const encoded = values.map((value) => this.#encode(value));
-        const reply = await this.context.channel.send(
-            "BULK_SAVE",
-            this.context.encoder.bulkSave(this.project, this.collection, encoded),
-        );
+        return this.#sendBulk(this.context.encoder.bulkSave(this.project, this.collection, encoded));
+    }
+
+    async insertAll(values: readonly T[]): Promise<BulkSaveResult> {
+        const encoded = values.map((value) => this.#encode(value));
+        return this.#sendBulk(this.context.encoder.bulkInsert(this.project, this.collection, encoded));
+    }
+
+    async #sendBulk(frame: JsonObject): Promise<BulkSaveResult> {
+        const reply = await this.context.channel.send("BULK_SAVE", frame);
         return { inserted: strings(reply.inserted), updated: strings(reply.updated) };
     }
 

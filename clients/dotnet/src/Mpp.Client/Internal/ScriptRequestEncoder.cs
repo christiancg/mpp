@@ -256,10 +256,6 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         {
             throw new ArgumentException($"{kind} takes exactly one of ProcedureName and Procedure", parameter);
         }
-        if (procedure?.IfVersion is not null)
-        {
-            throw new ArgumentException("an inline procedure takes no IfVersion", parameter);
-        }
     }
 
     private static void RequireKindFields(ResourceDefinition resource)
@@ -330,6 +326,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         var inline = new JsonObject { ["name"] = procedure.Name, ["script"] = procedure.Script };
         Optional(inline, "description", procedure.Description);
         Optional(inline, "enabled", procedure.Enabled);
+        Optional(inline, "ifVersion", procedure.IfVersion);
         return inline;
     }
 

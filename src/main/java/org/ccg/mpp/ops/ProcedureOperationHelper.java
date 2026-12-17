@@ -100,7 +100,7 @@ public final class ProcedureOperationHelper {
         }
         final var existing = cache.getProcedure(projectName, request.getName());
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return refused(new OperationResponse(type, ErrorCode.PROCEDURE_VERSION_CONFLICT));
+            return refused(versionConflict(type, request.getName(), existing));
         }
         final var procedureNames = fs.metadataFiles().listProcedureNames(projectName);
         final var maxProcedures = configuration.intValue(ConfigKey.MAX_PROCEDURES_PER_PROJECT);
@@ -118,6 +118,11 @@ public final class ProcedureOperationHelper {
         cache.putProcedure(projectName, definition);
         compiledProcedures.invalidateProcedure(projectName, definition.getName());
         return new SaveProcedureOutcome(null, definition.getVersion());
+    }
+
+    private static OperationResponse versionConflict(OperationType type, String name, ProcedureDefinition existing) {
+        return new OperationResponse(type, ErrorCode.PROCEDURE_VERSION_CONFLICT, "procedure '" + name + "' "
+                + (existing == null ? "doesn't exist" : "is at version " + existing.getVersion()));
     }
 
     private static SaveProcedureOutcome refused(OperationResponse refusal) {

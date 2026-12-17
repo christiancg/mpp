@@ -206,6 +206,29 @@ async def test_insert_refuses_an_id_that_is_already_stored(client: AsyncMppClien
     assert await orders.find_by_id("in-2") == {"_id": "in-2", "status": "new"}
 
 
+async def test_insert_all_refuses_the_whole_batch_for_one_stored_id(client: AsyncMppClient) -> None:
+    shop = client.project("data_insert_all")
+    await shop.create()
+    orders = shop.collection("orders")
+    await orders.create()
+    inserted = await orders.insert_all([{"_id": "ia-1", "n": 1}, {"_id": "ia-2", "n": 2}])
+    assert (inserted.inserted, inserted.updated) == (("ia-1", "ia-2"), ())
+    fresh: Document = {"_id": "ia-3"}
+    taken: Document = {"_id": "ia-2", "n": 9}
+    with pytest.raises(ConflictError, match="ia-2") as refused:
+        await orders.insert_all([fresh, taken])
+    assert refused.value.raw_code == "409-18"
+    assert await orders.find_by_id("ia-3") is None
+    assert await orders.find_by_id("ia-2") == {"_id": "ia-2", "n": 2}
+    async with client.transaction() as tx:
+        inside = tx.collection("data_insert_all", "orders")
+        await inside.insert_all([{"_id": "ia-4"}])
+        with pytest.raises(ConflictError):
+            await inside.insert_all([{"_id": "ia-5"}, {"_id": "ia-4"}])
+    assert await orders.find_by_id("ia-4") is not None
+    assert await orders.find_by_id("ia-5") is None
+
+
 async def test_save_all_reports_inserted_and_updated_ids(client: AsyncMppClient) -> None:
     shop = client.project("data_bulk")
     await shop.create()

@@ -174,6 +174,13 @@ public class ScriptingIT extends ServerIT {
         assertTrue(shop.procedures().list().stream().map(ProcedureInfo::name).anyMatch("echo_proc"::equals));
         final var listed = shop.entrypoints().list();
         assertEquals(2, listed.size());
+        final var taken = assertThrows(ConflictException.class,
+                () -> shop.entrypoints()
+                        .save(EntrypointDefinition.builder("echo_two", EntrypointMethod.POST, "/echo-two")
+                                .procedure(ProcedureDefinition.builder("echo_proc", "return 0;").ifVersion(0).build())
+                                .build()));
+        assertEquals("409-8", taken.rawCode().orElseThrow());
+        assertTrue(taken.getMessage().contains("echo_proc"), taken.getMessage());
         assertEquals("/script_it/ping", listed.stream().filter(entrypoint -> entrypoint.name().equals("ping"))
                 .map(EntrypointInfo::url).findFirst().orElseThrow());
         final var clash = assertThrows(ConflictException.class, () -> shop.entrypoints().save(EntrypointDefinition

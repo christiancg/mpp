@@ -4,11 +4,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.ErrorCode;
@@ -111,5 +113,40 @@ public class EnforcingProjectAccessInsertTest {
         assertTrue(result.getValue().asJsonBoolean().getValue());
         assertEquals("first", nameOf("ins4"));
         assertEquals("after", nameOf("ins5"));
+    }
+
+    @Test
+    public void test_a_bulk_insert_of_new_ids_lists_them_as_inserted() {
+        final var outcome = admin.bulkInsert(TestGlobals.PROJECT, TestGlobals.COLL,
+                List.of(named("bin1", "first"), named("bin2", "second")));
+
+        assertEquals(List.of("bin1", "bin2"), outcome.inserted());
+        assertTrue(outcome.updated().isEmpty());
+        assertEquals("second", nameOf("bin2"));
+    }
+
+    @Test
+    public void test_a_script_catches_a_refused_bulk_insert_that_names_the_ids() {
+        admin.save(TestGlobals.PROJECT, TestGlobals.COLL, named("bin3", "first"));
+        final var source = "import db from 'db'; try { db.bulkInsert('" + TestGlobals.PROJECT + "', '"
+                + TestGlobals.COLL + "', [{_id: 'bin4', name: 'new'}, {_id: 'bin3', name: 'second'}]); } "
+                + "catch (e) { return e.message; }";
+
+        final var result = new SimpleJs().run(source,
+                new SimpleHostBindings(new JsonObject(), admin, null, ResourceLimits.unlimited()));
+
+        assertEquals(ErrorCode.DOCUMENT_ALREADY_EXISTS.getDefaultMessage() + ": bin3",
+                result.getValue().asJsonString().getValue());
+        assertEquals("first", nameOf("bin3"));
+        assertNull(admin.findById(TestGlobals.PROJECT, TestGlobals.COLL, "bin4"));
+    }
+
+    @Test
+    public void test_a_bulk_insert_without_a_grant_throws() {
+        final var stranger = new EnforcingProjectAccess(STRANGER, null);
+        final var documents = List.of(named("bin5", "x"));
+
+        assertThrows(JsThrowException.class,
+                () -> stranger.bulkInsert(TestGlobals.PROJECT, TestGlobals.COLL, documents));
     }
 }

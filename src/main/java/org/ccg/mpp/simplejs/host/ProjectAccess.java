@@ -35,6 +35,8 @@ public interface ProjectAccess {
 
     BulkSaveOutcome bulkSave(String db, String coll, List<JsonObject> documents);
 
+    BulkSaveOutcome bulkInsert(String db, String coll, List<JsonObject> documents);
+
     void delete(String db, String coll, String id);
 
     long deleteWhere(String db, String coll, JsonObject condition);

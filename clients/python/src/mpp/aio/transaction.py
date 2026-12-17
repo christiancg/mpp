@@ -38,6 +38,9 @@ class AsyncTransactionCollection(Generic[T, R]):
     async def save_all(self, values: Sequence[T]) -> BulkSaveResult:
         return await self._ops.save_all(values)
 
+    async def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
+        return await self._ops.insert_all(values)
+
     async def find_by_id(self, document_id: str) -> R | None:
         return await self._ops.find_by_id(document_id, dirty_read=False)
 

@@ -6,6 +6,7 @@ import org.ccg.mpp.ops.OperationType;
 
 public class BulkSaveRequest extends OperationRequest {
     private List<JsonObject> objects;
+    private boolean failOnUpdate;
     private transient boolean backgroundFollowOn;
 
     public BulkSaveRequest(String projectName, String collectionName) {
@@ -18,6 +19,14 @@ public class BulkSaveRequest extends OperationRequest {
 
     public void setObjects(List<JsonObject> objects) {
         this.objects = objects;
+    }
+
+    public boolean isFailOnUpdate() {
+        return failOnUpdate;
+    }
+
+    public void setFailOnUpdate(boolean failOnUpdate) {
+        this.failOnUpdate = failOnUpdate;
     }
 
     public boolean isBackgroundFollowOn() {

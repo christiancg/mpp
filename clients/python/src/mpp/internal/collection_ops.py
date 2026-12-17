@@ -88,9 +88,14 @@ class CollectionOps(Generic[T, R]):
 
     async def save_all(self, values: Sequence[T]) -> BulkSaveResult:
         encoded = [self._encode(value) for value in values]
-        reply = await self.context.channel.send(
-            "BULK_SAVE", self.context.encoder.bulk_save(self.project, self.collection, encoded)
-        )
+        return await self._send_bulk(self.context.encoder.bulk_save(self.project, self.collection, encoded))
+
+    async def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
+        encoded = [self._encode(value) for value in values]
+        return await self._send_bulk(self.context.encoder.bulk_insert(self.project, self.collection, encoded))
+
+    async def _send_bulk(self, frame: JsonObject) -> BulkSaveResult:
+        reply = await self.context.channel.send("BULK_SAVE", frame)
         return BulkSaveResult(strings(reply.get("inserted")), strings(reply.get("updated")))
 
     async def find_by_id(self, value: str, dirty_read: bool) -> R | None:

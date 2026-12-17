@@ -55,6 +55,7 @@ function data(cases: Map<string, FixtureCall>): void {
     );
     cases.set("data.insert_with_id", (r) => r.orders.insert({ _id: "o-3", status: "new" }));
     cases.set("data.bulk_save", (r) => r.orders.saveAll([{ _id: "o-1", total: 1 }, { total: 2 }]));
+    cases.set("data.bulk_insert", (r) => r.orders.insertAll([{ _id: "o-4", total: 1 }, { total: 2 }]));
     cases.set("data.find_by_id", (r) => r.orders.findById("o-1"));
     cases.set("data.find_by_id_dirty", (r) => r.orders.findById("o-1", { dirtyRead: true }));
     cases.set("data.delete", (r) => r.orders.delete("o-1"));

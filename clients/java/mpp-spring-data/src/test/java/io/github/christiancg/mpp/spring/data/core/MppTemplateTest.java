@@ -71,6 +71,20 @@ public class MppTemplateTest {
     }
 
     @Test
+    public void test_insert_all_sends_fail_on_update_and_translates_a_taken_id() throws Exception {
+        final var inserted = template.insertAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
+        final var request = stack.next("BULK_SAVE");
+        assertTrue(request.get("failOnUpdate").asBoolean());
+        assertEquals(inserted.get(1).code(), request.get("objects").get(1).get("_id").asString());
+        assertTrue(template.insertAll(List.of()).isEmpty());
+        final var mixed = assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> template.insertAll(List.of(Widget.of("a", "x", 1), new Plain())));
+        assertEquals("insertAll takes entities of one class", mixed.getMessage());
+        stack.replies.reply("BULK_SAVE", "{\"type\":\"BULK_SAVE\",\"status\":\"ERROR\",\"errorCode\":\"409-18\"}");
+        assertThrows(DuplicateKeyException.class, () -> template.insertAll(List.of(Widget.of("w1", "bolt", 2))));
+    }
+
+    @Test
     public void test_reads_and_counts() throws Exception {
         stack.replies.reply("FIND_BY_ID", "{\"type\":\"FIND_BY_ID\",\"status\":\"OK\",\"object\":" + ROW + "}");
         assertEquals("bolt", template.findById("w1", Widget.class).orElseThrow().name());

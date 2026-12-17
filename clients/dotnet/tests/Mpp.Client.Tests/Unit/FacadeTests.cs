@@ -93,6 +93,27 @@ public sealed class FacadeTests
     }
 
     [Fact]
+    public async Task InsertAllSendsFailOnUpdateAndSurfacesTheConflict()
+    {
+        Reply("inserted", new JsonArray("a", "b"));
+        var result = await _recorder.Orders.InsertAllAsync([Document.Of("_id", "a"), Document.Of("_id", "b")]);
+        Assert.Equal(["a", "b"], result.Inserted);
+        Assert.Empty(result.Updated);
+        Assert.True(_recorder.Channel.Last["failOnUpdate"]!.GetValue<bool>());
+        await _recorder.Orders.SaveAllAsync([Document.Of("_id", "a")]);
+        Assert.Null(_recorder.Channel.Last["failOnUpdate"]);
+        _recorder.Channel.Replies = _ => new JsonObject
+        {
+            ["type"] = "BULK_SAVE",
+            ["status"] = "ERROR",
+            ["message"] = "A document with this _id already exists: a",
+            ["errorCode"] = "409-18",
+        };
+        var refused = await Assert.ThrowsAsync<ConflictException>(() => _recorder.Orders.InsertAllAsync([Document.Of("_id", "a")]));
+        Assert.Contains("already exists: a", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AdminListsDecodeTheirRows()
     {
         Reply("users", new JsonArray(new JsonObject
@@ -315,13 +336,13 @@ public sealed class FacadeTests
             ProcedureName = "p",
             Procedure = new Scripting.ProcedureDefinition("p", "return 1;"),
         }));
-        var versioned = await Assert.ThrowsAsync<ArgumentException>(() => entrypoints.SaveAsync(
-            new Scripting.EntrypointDefinition("e", Scripting.EntrypointMethod.Get, "/e")
-            {
-                Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 1 },
-            }));
-        Assert.Contains("IfVersion", versioned.Message, StringComparison.Ordinal);
         Assert.Empty(_recorder.Channel.Requests);
+        await entrypoints.SaveAsync(new Scripting.EntrypointDefinition("e", Scripting.EntrypointMethod.Get, "/e")
+        {
+            Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 0 },
+        });
+        Assert.Equal("""{"name":"p","script":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Null(_recorder.Channel.Last["ifVersion"]);
     }
 
     [Fact]
@@ -396,13 +417,13 @@ public sealed class FacadeTests
             ProcedureName = "p",
             Procedure = new Scripting.ProcedureDefinition("p", "return 1;"),
         }));
-        var versioned = await Assert.ThrowsAsync<ArgumentException>(() => middlewares.SaveAsync(
-            new Scripting.MiddlewareDefinition("m", Scripting.MiddlewarePhase.Egress)
-            {
-                Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 1 },
-            }));
-        Assert.Contains("IfVersion", versioned.Message, StringComparison.Ordinal);
         Assert.Empty(_recorder.Channel.Requests);
+        await middlewares.SaveAsync(new Scripting.MiddlewareDefinition("m", Scripting.MiddlewarePhase.Egress)
+        {
+            Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 0 },
+        });
+        Assert.Equal("""{"name":"p","script":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Null(_recorder.Channel.Last["ifVersion"]);
     }
 
     [Fact]

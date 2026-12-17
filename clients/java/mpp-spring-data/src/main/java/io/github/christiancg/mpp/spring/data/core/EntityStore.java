@@ -15,6 +15,8 @@ interface EntityStore<T> {
 
     void saveAll(List<T> values);
 
+    void insertAll(List<T> values);
+
     Optional<T> findById(String id);
 
     void delete(String id);
@@ -44,6 +46,11 @@ interface EntityStore<T> {
             @Override
             public void saveAll(List<T> values) {
                 collection.saveAll(values);
+            }
+
+            @Override
+            public void insertAll(List<T> values) {
+                collection.insertAll(values);
             }
 
             @Override
@@ -98,6 +105,11 @@ interface EntityStore<T> {
             @Override
             public void saveAll(List<T> values) {
                 collection.saveAll(values);
+            }
+
+            @Override
+            public void insertAll(List<T> values) {
+                collection.insertAll(values);
             }
 
             @Override

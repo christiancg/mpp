@@ -66,6 +66,19 @@ describe("documents", () => {
         await expect(refused).rejects.toBeInstanceOf(MppError);
     });
 
+    test("insertAll stores a new batch and refuses one with a taken _id, writing nothing", async () => {
+        const first = [
+            { _id: "ia-1", v: 1 },
+            { _id: "ia-2", v: 2 },
+        ];
+        expect(await orders.insertAll(first)).toEqual({ inserted: ["ia-1", "ia-2"], updated: [] });
+        const refused = orders.insertAll([{ _id: "ia-3", v: 3 }, { _id: "ia-2", v: 9 }, { v: 4 }]);
+        await expect(refused).rejects.toMatchObject({ rawCode: "409-18" });
+        await expect(refused).rejects.toThrow(/ia-2/);
+        expect(await orders.findById("ia-3")).toBeUndefined();
+        expect(await orders.findById("ia-2")).toEqual({ _id: "ia-2", v: 2 });
+    });
+
     test("delete removes the document and a missing one is reported", async () => {
         await orders.save({ _id: "gone", v: 1 });
         await orders.delete("gone");

@@ -81,6 +81,20 @@ public class DataIT extends ServerIT {
     }
 
     @Test
+    public void test_insert_all_stores_a_new_batch_and_refuses_one_with_a_taken_id() {
+        final var result = orders
+                .insertAll(List.of(Document.of("_id", "ia-1", "v", 1), Document.of("_id", "ia-2", "v", 2)));
+        assertEquals(List.of("ia-1", "ia-2"), result.inserted());
+        assertTrue(result.updated().isEmpty());
+        final var error = assertThrows(ConflictException.class, () -> orders.insertAll(
+                List.of(Document.of("_id", "ia-3", "v", 3), Document.of("_id", "ia-2", "v", 9), Document.of("v", 4))));
+        assertTrue(error.hasCode(ErrorCode.DOCUMENT_ALREADY_EXISTS));
+        assertTrue(error.getMessage().contains("ia-2"), error.getMessage());
+        assertTrue(orders.findById("ia-3").isEmpty());
+        assertEquals(2, orders.findById("ia-2").orElseThrow().getLong("v").orElseThrow());
+    }
+
+    @Test
     public void test_delete_removes_the_document_and_a_missing_one_is_reported() {
         orders.save(Document.of("_id", "gone", "v", 1));
         orders.delete("gone");

@@ -105,13 +105,12 @@ describe("middleware replies", () => {
         await expect(shop.middlewares().save({ ...byName, procedure })).rejects.toThrow(
             /exactly one of procedureName and procedure/,
         );
-        await expect(
-            shop.middlewares().save({
-                name: "cors",
-                phase: MiddlewarePhase.EGRESS,
-                procedure: { ...procedure, ifVersion: 1 },
-            }),
-        ).rejects.toThrow(/inline procedure takes no ifVersion/);
         expect(channel.requests).toEqual([]);
+        await shop.middlewares().save({
+            name: "cors",
+            phase: MiddlewarePhase.EGRESS,
+            procedure: { ...procedure, ifVersion: 1 },
+        });
+        expect(channel.requests[0]?.procedure).toEqual({ ...procedure, ifVersion: 1 });
     });
 });

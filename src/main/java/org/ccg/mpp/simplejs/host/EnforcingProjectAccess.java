@@ -193,8 +193,18 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     @Override
     public BulkSaveOutcome bulkSave(String db, String coll, List<JsonObject> documents) {
+        return saveDocuments(db, coll, documents, false);
+    }
+
+    @Override
+    public BulkSaveOutcome bulkInsert(String db, String coll, List<JsonObject> documents) {
+        return saveDocuments(db, coll, documents, true);
+    }
+
+    private BulkSaveOutcome saveDocuments(String db, String coll, List<JsonObject> documents, boolean failOnUpdate) {
         final var request = new BulkSaveRequest(db, coll);
         request.setObjects(documents);
+        request.setFailOnUpdate(failOnUpdate);
         final var response = dispatch(request);
         if (response instanceof BulkSaveResponse bulkSaveResponse) {
             return new BulkSaveOutcome(bulkSaveResponse.getInserted(), bulkSaveResponse.getUpdated());

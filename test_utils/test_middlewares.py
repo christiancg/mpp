@@ -373,6 +373,28 @@ def test_inline_procedure_and_delete_guard(conn: Conn):
                "NOT_FOUND", "404-8")
 
 
+def test_inline_procedure_version(conn: Conn):
+    section("An inline middleware procedure's own ifVersion guards the stored procedure")
+    old = IMPORTS + "next();"
+    check_status("a procedure with the name exists", conn.send(
+        {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "versionedMw", "script": old}), "OK")
+
+    def guard(version):
+        return conn.save_middleware("versioned", "EGRESS", match=under("/versioned"), ifVersion=0,
+                                    procedure={"name": "versionedMw", "script": old + " // next", "ifVersion": version})
+
+    refused = guard(0)
+    check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
+    check("the message names the procedure", "procedure 'versionedMw' is at version 1" in refused.get("message", ""),
+          f"got {refused}")
+    names = [row.get("name") for row in conn.list_middlewares().get("middlewares") or []]
+    check("no middleware was saved", "versioned" not in names, f"got {names}")
+    saved = guard(1)
+    check_status("the procedure's current version is accepted", saved, "OK")
+    check("the procedure moved to its next version", saved.get("procedureVersion") == 2, f"got {saved}")
+    check_status("delete the middleware", conn.delete_middleware("versioned"), "OK")
+
+
 def test_auth_of_the_operations(admin: Conn):
     section("Saving needs script MANAGE, listing needs READ")
     check_status("create a reader", admin.send({
@@ -632,6 +654,7 @@ def main():
             test_undecided_and_failed_middlewares(conn)
             test_user_disabled_is_skipped_revoked_fails_closed(conn)
             test_inline_procedure_and_delete_guard(conn)
+            test_inline_procedure_version(conn)
             test_auth_of_the_operations(conn)
             test_header_arrays(conn)
             setup_site(conn)

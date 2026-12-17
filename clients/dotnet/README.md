@@ -54,7 +54,7 @@ public sealed class Purchase
 ```
 
 A collection has to exist before you write to it. Besides `SaveAsync` and `FindByIdAsync`, a collection has
-`InsertAsync`, `SaveAllAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
+`InsertAsync`, `SaveAllAsync`, `InsertAllAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
 `DeleteWhereAsync`. The pool size is how many requests run at once, and every async method takes a `CancellationToken`.
 
 `UpdateAsync` and `UpdateByIdAsync` change single fields atomically, so concurrent increments all count:

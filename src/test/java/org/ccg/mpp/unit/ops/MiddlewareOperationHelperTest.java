@@ -403,4 +403,24 @@ public class MiddlewareOperationHelperTest {
 
         assertEquals(List.of("FILE", "UNROUTED"), targets);
     }
+
+    private static SaveMiddlewareRequest inlineAt(long procedureVersion) {
+        final var request = new SaveMiddlewareRequest(TestGlobals.PROJECT, "guard", MiddlewarePhase.INGRESS);
+        request.setProcedure(new InlineProcedure(PROCEDURE, "return 2;"));
+        request.getProcedure().setIfVersion(procedureVersion);
+        return request;
+    }
+
+    @Test
+    public void test_inline_if_version_guards_the_procedure_of_a_middleware() {
+        final var refused = save(inlineAt(0L), DEFINER);
+
+        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), refused.getErrorCode());
+        assertTrue(refused.getMessage().endsWith("procedure '" + PROCEDURE + "' is at version 1"));
+        assertEquals("return 1;", cache.getProcedure(TestGlobals.PROJECT, PROCEDURE).getSource());
+        assertNull(cache.getMiddleware(TestGlobals.PROJECT, "guard"));
+
+        assertEquals(OperationStatus.OK, save(inlineAt(1L), DEFINER).getStatus());
+        assertEquals(2L, cache.getProcedure(TestGlobals.PROJECT, PROCEDURE).getVersion());
+    }
 }

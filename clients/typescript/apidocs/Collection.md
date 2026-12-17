@@ -44,6 +44,14 @@ Inserts or replaces many documents in one request.
 @param values the documents; two with the same `_id` are refused with `400-3`
 @returns the inserted and updated ids
 
+## insertAll
+
+Inserts many documents in one request, never replacing one. If the `_id` of any of them is already stored, the whole
+batch is refused with `409-18`, whose message names up to 10 of the ids, and nothing is written.
+
+@param values the documents; two with the same `_id` are refused with `400-3`
+@returns the inserted ids; `updated` is always empty
+
 ## findById
 
 Reads one document by its exact, case-sensitive `_id`.

@@ -38,6 +38,10 @@ export class TransactionCollection<T, R> {
         return this.#ops.saveAll(values);
     }
 
+    insertAll(values: readonly T[]): Promise<BulkSaveResult> {
+        return this.#ops.insertAll(values);
+    }
+
     findById(id: string): Promise<R | undefined> {
         return this.#ops.findById(id, false);
     }

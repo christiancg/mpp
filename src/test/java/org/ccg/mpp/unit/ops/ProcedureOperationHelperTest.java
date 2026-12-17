@@ -226,4 +226,16 @@ public class ProcedureOperationHelperTest {
         assertEquals("recalculates the totals", cache.getProcedure(TestGlobals.PROJECT, "p").getDescription());
     }
 
+    @Test
+    public void test_a_version_conflict_names_the_procedure_and_its_version() throws Exception {
+        final var request = saveRequest("return 2;");
+        request.setIfVersion(4L);
+        final var conflict = ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage();
+
+        assertEquals(conflict + ": procedure 'p' doesn't exist",
+                ProcedureOperationHelper.executeSave(request, ACTOR).getMessage());
+        save("return 1;");
+        assertEquals(conflict + ": procedure 'p' is at version 1",
+                ProcedureOperationHelper.executeSave(request, ACTOR).getMessage());
+    }
 }

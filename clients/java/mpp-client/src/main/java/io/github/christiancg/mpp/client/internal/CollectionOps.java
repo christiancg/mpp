@@ -70,9 +70,20 @@ public final class CollectionOps<T> implements QueryTarget<T> {
     }
 
     public BulkSaveResult saveAll(List<T> values) {
-        final var documents = values.stream().map(codec::encode).toList();
-        documents.forEach(document -> document.id().ifPresent(Names::id));
-        final var reply = channel.send(Operation.BULK_SAVE, context.encoder().bulkSave(project, collection, documents));
+        return savedAll(
+                channel.send(Operation.BULK_SAVE, context.encoder().bulkSave(project, collection, encodedAll(values))));
+    }
+
+    public BulkSaveResult insertAll(List<T> values) {
+        return savedAll(channel.send(Operation.BULK_SAVE,
+                context.encoder().bulkInsert(project, collection, encodedAll(values))));
+    }
+
+    private List<Document> encodedAll(List<T> values) {
+        return values.stream().map(this::encoded).toList();
+    }
+
+    private static BulkSaveResult savedAll(ObjectNode reply) {
         return new BulkSaveResult(ResponseDecoder.strings(reply.get("inserted")),
                 ResponseDecoder.strings(reply.get("updated")));
     }

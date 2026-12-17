@@ -208,6 +208,10 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check_tool_ok("bulk_save", mcp.call("bulk_save", {
             "projectName": PROJECT, "collectionName": "todos",
             "objects": [{"_id": "t1", "title": "write", "done": False}, {"_id": "t2", "title": "ship", "done": True}]}))
+        check_tool_refused("bulk_save with failOnUpdate refuses an existing id",
+                           mcp.call("bulk_save", {"projectName": PROJECT, "collectionName": "todos",
+                                                  "failOnUpdate": True,
+                                                  "objects": [{"_id": "t1", "title": "x"}]}), "409-18")
         rows = wire(mcp.call("aggregate", {"projectName": PROJECT, "collectionName": "todos", "aggregationSteps": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "done", "value": True}}]}))
         check("aggregate finds the done todo", [r["_id"] for r in rows.get("results", [])] == ["t2"], detail=str(rows))

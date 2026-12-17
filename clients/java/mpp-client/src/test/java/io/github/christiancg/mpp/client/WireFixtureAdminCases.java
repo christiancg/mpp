@@ -157,6 +157,11 @@ final class WireFixtureAdminCases {
                         .builder("createOrder", "import args from \"args\";\nreturn {status: 201, body: args.body};")
                         .description("Creates an order").enabled(true).build())
                 .build()));
+        cases.put("scripting.save_entrypoint_inline_if_version",
+                r -> r.shop.entrypoints()
+                        .save(EntrypointDefinition.builder("createOrder", EntrypointMethod.POST, "/orders")
+                                .procedure(ProcedureDefinition.builder("createOrder", "return 1;").ifVersion(0).build())
+                                .ifVersion(0).build()));
         cases.put("scripting.delete_entrypoint", r -> r.shop.entrypoints().delete("getOrder"));
         cases.put("scripting.list_entrypoints", r -> r.shop.entrypoints().list());
     }
@@ -191,6 +196,9 @@ final class WireFixtureAdminCases {
                                                         + "next({headers: {\"access-control-allow-origin\": \"*\"}});")
                                         .description("Adds CORS headers").enabled(true).build())
                                 .build()));
+        cases.put("scripting.save_middleware_inline_if_version",
+                r -> r.shop.middlewares().save(MiddlewareDefinition.builder("cors", MiddlewarePhase.EGRESS)
+                        .procedure(ProcedureDefinition.builder("cors", "return 1;").ifVersion(4).build()).build()));
         cases.put("scripting.delete_middleware", r -> r.shop.middlewares().delete("auth"));
         cases.put("scripting.list_middlewares", r -> r.shop.middlewares().list());
     }

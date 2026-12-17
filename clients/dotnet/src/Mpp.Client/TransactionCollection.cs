@@ -35,6 +35,12 @@ public sealed class TransactionCollection<T>
         return Ops.SaveAllAsync(values, ct);
     }
 
+    public Task<BulkSaveResult> InsertAllAsync(IEnumerable<T> values, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(values);
+        return Ops.InsertAllAsync(values, ct);
+    }
+
     public Task<T?> FindByIdAsync(string id, CancellationToken ct = default) => Ops.FindByIdAsync(id, false, ct);
 
     public Task DeleteAsync(string id, CancellationToken ct = default) => Ops.DeleteAsync(id, ct);

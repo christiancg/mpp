@@ -42,6 +42,9 @@ class TransactionCollection(Generic[T, R]):
     def save_all(self, values: Sequence[T]) -> BulkSaveResult:
         return self._runtime.run(self._inner.save_all(values))
 
+    def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
+        return self._runtime.run(self._inner.insert_all(values))
+
     def find_by_id(self, document_id: str) -> R | None:
         return self._runtime.run(self._inner.find_by_id(document_id))
 

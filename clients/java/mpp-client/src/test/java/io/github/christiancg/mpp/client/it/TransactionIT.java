@@ -85,6 +85,19 @@ public class TransactionIT extends ServerIT {
     }
 
     @Test
+    public void test_a_bulk_insert_in_a_transaction_buffers_nothing_when_one_id_is_taken() {
+        client.transaction(transaction -> {
+            final var inside = transaction.collection("tx_it", "accounts");
+            inside.insertAll(List.of(Document.of("_id", "ba-1", "balance", 1)));
+            assertThrows(ConflictException.class, () -> inside.insertAll(
+                    List.of(Document.of("_id", "ba-2", "balance", 2), Document.of("_id", "ba-1", "balance", 9))));
+            return null;
+        });
+        assertEquals(1, accounts.findById("ba-1").orElseThrow().getLong("balance").orElseThrow());
+        assertTrue(accounts.findById("ba-2").isEmpty());
+    }
+
+    @Test
     public void test_an_insert_after_a_delete_of_the_same_id_in_a_transaction_is_accepted() {
         accounts.save(Document.of("_id", "in-d", "balance", 4));
         final boolean inserted = client.transaction(transaction -> {

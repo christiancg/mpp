@@ -32,6 +32,14 @@ Buffers many writes until commit.
 @param values the documents
 @return the inserted and updated ids
 
+## insertAll(List)
+
+Buffers many inserts until commit. If this transaction's view already holds the `_id` of any of them, its own writes
+included, the whole batch is refused with `409-18` and nothing is buffered; the transaction stays open.
+
+@param values the documents
+@return the inserted ids; the updated ones are always empty
+
 ## findById(String)
 
 Reads one document, seeing this transaction's own writes.
