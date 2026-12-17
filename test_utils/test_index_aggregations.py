@@ -31,6 +31,7 @@ PAYLOAD_BYTES = int(os.environ.get("INDEX_TEST_PAYLOAD_BYTES", "256"))
 BULK_BATCH_SIZE = int(os.environ.get("INDEX_TEST_BATCH_SIZE", "500"))
 REPEATS = int(os.environ.get("INDEX_TEST_REPEATS", "5"))
 WARMUPS = int(os.environ.get("INDEX_TEST_WARMUPS", "20"))
+SCAN_RACE_REPEATS = REPEATS * 4
 SPEED_TOLERANCE = float(os.environ.get("INDEX_TEST_SPEED_TOLERANCE", "1.25"))
 
 CONS = "idxagg_cons"
@@ -105,14 +106,14 @@ def index_used(c, coll, steps):
     return bool((r.get("analyzeResult") or {}).get("indexUsed"))
 
 
-def timed_scan_and_index(c, coll, steps, scan_steps) -> tuple[float, float, dict]:
+def timed_scan_and_index(c, coll, steps, scan_steps, repeats: int = REPEATS) -> tuple[float, float, dict]:
     for _ in range(WARMUPS):
         agg(c, coll, scan_steps)
         agg(c, coll, steps)
     scan_best = float("inf")
     index_best = float("inf")
     index_resp: dict = {}
-    for round_no in range(REPEATS):
+    for round_no in range(repeats):
         if round_no % 2 == 0:
             scan_dt, _ = timed_once(c, coll, scan_steps)
             index_dt, index_resp = timed_once(c, coll, steps)
@@ -2798,7 +2799,7 @@ def test_deep_skip_reads_page_only(c):
 
 
 def timed_against_the_scan(c, label, steps):
-    scan_time, index_time, _ = timed_scan_and_index(c, LAZY, steps, forced_scan(steps))
+    scan_time, index_time, _ = timed_scan_and_index(c, LAZY, steps, forced_scan(steps), SCAN_RACE_REPEATS)
     ratio = index_time / scan_time if scan_time > 0 else 0.0
     detail = f"scan_best={scan_time * 1000:.2f}ms  indexed_best={index_time * 1000:.2f}ms  ratio={ratio:.2f}"
     if caching_disabled(c):
