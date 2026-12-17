@@ -1,5 +1,6 @@
 package org.ccg.mpp.ops.tx;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.config.ConfigKey;
@@ -7,10 +8,13 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.Transaction;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.AggregateLimitException;
+import org.ccg.mpp.ops.DocumentChange;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
+import org.ccg.mpp.ops.PipelineContext;
 import org.ccg.mpp.ops.SavePatch;
 import org.ccg.mpp.ops.ScriptOperationHelper;
+import org.ccg.mpp.ops.UpdateRefusedException;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveWhereResponse;
@@ -31,27 +35,38 @@ public final class ConditionalSaveBuffer {
             if (lockResult != null) {
                 return lockResult;
             }
-            final List<JsonObject> matches;
+            final List<JsonObject> merged;
             try {
-                matches = ConditionMatches.of(projectName, collName, request.getCondition(), transaction);
+                merged = changedMatches(request, transaction);
             } catch (ScriptCallableException scriptFailure) {
                 return new OperationResponse(OperationType.SAVE, scriptFailure.getMessage(),
                         ScriptOperationHelper.errorCodeFor(scriptFailure.getErrorName()));
+            } catch (UpdateRefusedException refused) {
+                return refused.response();
             } catch (AggregateLimitException limit) {
                 return new OperationResponse(OperationType.SAVE, limit.getErrorCode());
             }
-            if (matches.size() > configuration.intValue(ConfigKey.UPDATE_MAX_MATCHES)) {
-                return new OperationResponse(OperationType.SAVE, ErrorCode.UPDATE_MATCHES_TOO_MANY);
-            }
-            if (matches.isEmpty()) {
-                return new SaveWhereResponse(0);
-            }
-            final var merged = new ArrayList<JsonObject>(matches.size());
-            for (final var match : matches) {
-                merged.add(SavePatch.merged(match, request.getObject()));
+            if (merged.isEmpty()) {
+                return SavePatch.unmatched(request);
             }
             return SaveWhereResponse.answering(TransactionBuffer.bufferBulkSave(SavePatch.bulkSaveOf(request, merged),
                     transaction, onLockTimeout));
         });
+    }
+
+    private static List<JsonObject> changedMatches(SaveRequest request, Transaction transaction) throws IOException {
+        final var matches = ConditionMatches.of(request.getProjectName(), request.getCollectionName(),
+                request.matchCondition(), transaction);
+        if (matches.size() > configuration.intValue(ConfigKey.UPDATE_MAX_MATCHES)) {
+            throw new AggregateLimitException(ErrorCode.UPDATE_MATCHES_TOO_MANY);
+        }
+        final var change = DocumentChange.of(request);
+        final var merged = new ArrayList<JsonObject>(matches.size());
+        try (var context = PipelineContext.fromConfiguration(null)) {
+            for (final var match : matches) {
+                merged.add(change.apply(match, context));
+            }
+        }
+        return merged;
     }
 }

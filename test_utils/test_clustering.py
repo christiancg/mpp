@@ -754,6 +754,43 @@ def test_bulk_delete_and_upsert():
     check("every node still sees an unmatched document unchanged", all_nodes_see(PROJECT, "bulk", "cu07", "old",
                                                                                 field="phase"))
 
+    reply = op_with_retry(lambda: op(forwarder.client_port, {
+        "type": "SAVE", "projectName": PROJECT, "collectionName": "bulk",
+        "condition": {"fieldOperatorType": "EQUALS", "field": "phase", "value": "promoted"},
+        "set": [bu.increment("keep", 100)], "unset": ["batch"]}))
+    check_field("a SAVE with set and unset sent to a non-owner updates the five matches", reply, "updatedCount", 5)
+    check("every node holds the computed value", all_nodes_see(PROJECT, "bulk", "cu08", 108, field="keep"))
+    check("no node keeps the removed field", all_nodes_see(PROJECT, "bulk", "cu08", None, field="batch"))
+    counted = []
+
+    def count_through(through):
+        conn = authed(through.client_port)
+        try:
+            for _ in range(20):
+                counted.append(op_with_retry(lambda: bu.change_fields(conn, PROJECT, "bulk", "cu07",
+                                                                      [bu.increment("hits", 1)])).get("updatedCount"))
+        finally:
+            conn.close()
+
+    counted_nodes = [n for n in nodes if n.alive]
+    counters = [threading.Thread(target=count_through, args=(n,)) for n in counted_nodes]
+    for thread in counters:
+        thread.start()
+    for thread in counters:
+        thread.join()
+    check("every increment sent through every node was answered", counted == [1] * (20 * len(counters)),
+          f"got {counted}")
+    check("and every node holds their sum", all_nodes_see(PROJECT, "bulk", "cu07", 20 * len(counters), field="hits"))
+    script = ('import db from "db"; return db.updateById(db.name, "bulk", "cu07",'
+              ' { set: [{ fieldName: "scripted", operator: { type: "SUM", operands: ["scripted", 1] } }],'
+              ' unset: ["phase"] });')
+    for node in counted_nodes:
+        reply = op_with_retry(lambda: op(node.client_port, {"type": "RUN_SCRIPT", "projectName": PROJECT,
+                                                            "script": script}))
+        check_field(f"a script started on {node.client_port} updates by _id", reply, "result", True)
+    check("every node holds one scripted increment per node",
+          all_nodes_see(PROJECT, "bulk", "cu07", len(counted_nodes), field="scripted"))
+
 
 def test_concurrent_writers_on_one_owner_share_replication_and_replicas_converge():
     section("Concurrent SAVEs and DELETEs on one owner are grouped, replicated once per group, and converge")
@@ -3478,6 +3515,55 @@ def test_a_trigger_writing_only_to_another_owner_consumes_its_run():
           f"{ran} run(s) recorded - startup recovery re-submitted a run whose effects had committed")
 
 
+def test_a_triggers_writes_to_another_owner_keep_the_cascade_depth():
+    section("db.update, updateById, updateWhere and deleteWhere carry the trigger depth to another owner")
+
+    owners = collections_by_owner(nodes[0].client_port, PROJECT, "depthhop")
+    pair = next(((host, other) for host in owners for other in owners if host != other), None)
+    check("found collections owned by two different nodes", pair is not None, f"owners={owners}")
+    if pair is None:
+        return
+    host = nodes[pair[0]]
+    watched, target = owners[pair[0]][0], owners[pair[1]][0]
+    marks = "depthhop_marks"
+    calls = ("update", "updateById", "updateWhere", "deleteWhere")
+    check_status("create the collection the depths are written to",
+                 op_with_retry(lambda: create_coll(host.client_port, PROJECT, marks)), "OK")
+    for call in calls:
+        check_status(f"seed the target of {call}",
+                     op_with_retry(lambda doc_id=call: save(host.client_port, PROJECT, target,
+                                                            {"_id": doc_id, "n": 0})), "OK")
+    changes = "{ set: [{ fieldName: 'n', value: 1 }] }"
+    by_id = "{ fieldOperatorType: 'EQUALS', field: '_id', value: args.id }"
+    hop = (f"import db from 'db'; import args from 'args'; const coll = '{target}';"
+           f" if (args.id === 'update') db.update(db.name, coll, {by_id}, {changes});"
+           f" if (args.id === 'updateById') db.updateById(db.name, coll, args.id, {changes});"
+           f" if (args.id === 'updateWhere') db.updateWhere(db.name, coll, {by_id}, {{ n: 1 }});"
+           f" if (args.id === 'deleteWhere') db.deleteWhere(db.name, coll, {by_id});"
+           " return 1;")
+    record = ("import db from 'db'; import args from 'args';"
+              f" db.save(db.name, '{marks}', {{ _id: args.trigger + '-' + args.id, depth: args.depth }}); return 1;")
+    for name, script, coll, events, cascades in (
+            ("depthhop_plain", record, target, ["UPDATED", "DELETED"], False),
+            ("depthhop_cascade", record, target, ["UPDATED", "DELETED"], True),
+            ("depthhop_write", hop, watched, ["CREATED"], False)):
+        check_status(f"store the procedure {name}", op_with_retry(lambda n=name, s=script: op(
+            host.client_port, {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": n, "script": s})), "OK")
+        check_status(f"install the trigger {name}", op_with_retry(lambda n=name, c=coll, e=events, a=cascades: op(
+            host.client_port, {"type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": c, "name": n,
+                               "events": e, "procedureName": n, "allowCascade": a})), "OK")
+
+    for call in calls:
+        check_status(f"write the document whose trigger calls {call}",
+                     save(host.client_port, PROJECT, watched, {"_id": call, "v": 1}), "OK")
+        check(f"the owner's trigger after {call} ran one level deeper",
+              all_nodes_see(PROJECT, marks, f"depthhop_cascade-{call}", 1, field="depth", timeout_s=30.0))
+    time.sleep(2.0)
+    plain_runs = {call: find_by_id(host.client_port, PROJECT, marks, f"depthhop_plain-{call}") for call in calls}
+    check("a trigger without allowCascade ran for none of them",
+          all(reply.get("status") == "NOT_FOUND" for reply in plain_runs.values()), f"got {plain_runs}")
+
+
 def test_forwarded_write_ignores_a_client_supplied_trigger_depth():
     section("A client-supplied triggerDepth does not survive forwarding")
 
@@ -5045,6 +5131,7 @@ GROUPS = {
         test_admin_ops_replicate_in_commit_order,
         test_an_unreadable_definition_is_not_deleted_on_peers,
         test_forwarded_write_ignores_a_client_supplied_trigger_depth,
+        test_a_triggers_writes_to_another_owner_keep_the_cascade_depth,
         test_an_escaped_trigger_depth_does_not_suppress_the_owners_trigger,
         test_replica_with_refused_pk_applies_batches,
         test_project_files_replicate_to_every_node,

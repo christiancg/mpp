@@ -6,6 +6,7 @@ import java.util.Deque;
 import java.util.Iterator;
 import java.util.List;
 import java.util.NoSuchElementException;
+import java.util.Set;
 import java.util.function.Function;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -21,6 +22,7 @@ import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
 import org.ccg.mpp.simplejs.values.JsArray;
+import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsFunction;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNumber;
@@ -37,6 +39,7 @@ public final class DbModule {
     private static final String PROJECT_NAME = "project name";
     private static final String COLLECTION_NAME = "collection name";
     private static final String ID = "id";
+    private static final Set<String> CHANGE_LISTS = Set.of("set", "unset");
 
     private DbModule() {
     }
@@ -62,6 +65,8 @@ public final class DbModule {
         }));
         db.set("deleteWhere", hostCall("deleteWhere", ops, args -> deleteWhere(project, ops, args)));
         db.set("updateWhere", hostCall("updateWhere", ops, args -> updateWhere(project, ops, args)));
+        db.set("update", hostCall("update", ops, args -> update(project, ops, args)));
+        db.set("updateById", hostCall("updateById", ops, args -> updateById(project, ops, args)));
         db.set("listCollections", hostCall("listCollections", ops, args -> toStringArray(
                 project.listCollections(requireString(args, 0, "listCollections", PROJECT_NAME)))));
         db.set("listProjects", hostCall("listProjects", ops, _ -> toStringArray(project.listProjects())));
@@ -137,6 +142,31 @@ public final class DbModule {
                 args.size() > PATCH_INDEX ? EJsonInterop.toHostPayload(args.get(PATCH_INDEX), ops) : null,
                 "db.updateWhere expects an object of fields to set");
         return new JsNumber(project.updateWhere(projectName, collName, condition, patch));
+    }
+
+    private static JsValue update(ProjectAccess project, InterpreterOps ops, List<JsValue> args) {
+        final var projectName = requireString(args, 0, "update", PROJECT_NAME);
+        final var collName = requireString(args, 1, "update", COLLECTION_NAME);
+        final var condition = requireObject(payloadArg(args, ops), "db.update expects a condition object");
+        return new JsNumber(project.update(projectName, collName, condition, changesArg("update", args, ops)));
+    }
+
+    private static JsValue updateById(ProjectAccess project, InterpreterOps ops, List<JsValue> args) {
+        final var projectName = requireString(args, 0, "updateById", PROJECT_NAME);
+        final var collName = requireString(args, 1, "updateById", COLLECTION_NAME);
+        final var id = requireString(args, 2, "updateById", ID);
+        return JsBoolean.of(project.updateById(projectName, collName, id, changesArg("updateById", args, ops)));
+    }
+
+    private static JsonObject changesArg(String operation, List<JsValue> args, InterpreterOps ops) {
+        final var message = "db." + operation + " expects changes of the form {set, unset}";
+        final var changes = requireObject(
+                args.size() > PATCH_INDEX ? EJsonInterop.toHostPayload(args.get(PATCH_INDEX), ops) : null, message);
+        if (changes.isEmpty()
+                || changes.entrySet().stream().anyMatch(change -> !CHANGE_LISTS.contains(change.getKey()))) {
+            throw new TypeErrorException(message);
+        }
+        return changes;
     }
 
     private static JsValue cursor(ProjectAccess project, InterpreterOps ops, Intrinsics intrinsics,

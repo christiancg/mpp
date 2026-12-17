@@ -117,10 +117,13 @@ public sealed class TransactionTests : IAsyncLifetime
         await orders.DeleteWhereAsync(Mpp.Client.Query.Filters.Field("status").Eq("void"));
         await orders.UpdateWhereAsync(o => o.Paid, new { Status = "settled" });
         await orders.UpdateWhereAsync(Mpp.Client.Query.Filters.Field("status").Eq("void"), new { Paid = false });
+        await orders.UpdateAsync(o => o.Paid, Mpp.Client.Query.Update.Empty.Increment("total", 1));
+        await orders.UpdateAsync(Mpp.Client.Query.Filters.Field("status").Eq("void"), Mpp.Client.Query.Update.Empty.Unset("name"));
+        await orders.UpdateByIdAsync("o-1", Mpp.Client.Query.Update.Empty.Set("name", "x"));
         await orders.InsertAsync(new Order { Id = "o-2" });
         var session = Assert.Single(_server.Sessions);
         Assert.Equal(
-            ["START_TRANSACTION", "AGGREGATE", "SAVE", "BULK_SAVE", "FIND_BY_ID", "DELETE", "AGGREGATE", "DELETE", "DELETE", "SAVE", "SAVE", "SAVE"],
+            ["START_TRANSACTION", "AGGREGATE", "SAVE", "BULK_SAVE", "FIND_BY_ID", "DELETE", "AGGREGATE", "DELETE", "DELETE", "SAVE", "SAVE", "SAVE", "SAVE", "SAVE", "SAVE"],
             session.Requests.Select(request => request["type"]!.GetValue<string>()));
         Assert.True(session.Requests[^1]["failOnUpdate"]!.GetValue<bool>());
         Assert.Equal("orders", orders.Name);

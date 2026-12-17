@@ -61,6 +61,7 @@ class ErrorCode(StrEnum):
     TOO_MANY_SHARED_MODULES = '400-57'
     INVALID_RESOURCE = '400-58'
     TOO_MANY_RESOURCES = '400-59'
+    UPDATE_NOT_APPLICABLE = '400-60'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -260,6 +261,7 @@ ERROR_CODES = (
     ('TOO_MANY_SHARED_MODULES', '400-57', 'ERROR', False, 'The server has the maximum number of shared modules'),
     ('INVALID_RESOURCE', '400-58', 'ERROR', False, 'The resource definition is not valid'),
     ('TOO_MANY_RESOURCES', '400-59', 'ERROR', False, 'The project has the maximum number of resources'),
+    ('UPDATE_NOT_APPLICABLE', '400-60', 'ERROR', False, "The update can't be applied to a matching document"),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.ReadMode;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.core.MppOperations;
 import io.github.christiancg.mpp.testsupport.ServerProcess;
 import java.util.Map;
@@ -14,6 +15,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.dao.TransientDataAccessResourceException;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public class TransactionalIT {
@@ -48,6 +51,25 @@ public class TransactionalIT {
     public void test_an_exception_rolls_back() {
         assertThrows(IllegalStateException.class, () -> service.saveThenFail(Order.of("r1", "new", 1)));
         assertTrue(orders.findById("r1").isEmpty());
+    }
+
+    @Test
+    public void test_updates_join_the_transaction_and_roll_back_with_it() {
+        final var operations = context.getBean(MppOperations.class);
+        final var transactions = new TransactionTemplate(context.getBean(PlatformTransactionManager.class));
+        orders.save(Order.of("up1", "new", 1));
+        final var change = Update.create().increment("total", 1);
+        transactions.executeWithoutResult(status -> {
+            operations.updateById("up1", Order.class, change);
+            assertEquals(2, orders.findById("up1").orElseThrow().total());
+            status.setRollbackOnly();
+        });
+        assertEquals(1, orders.findById("up1").orElseThrow().total());
+        transactions.executeWithoutResult(status -> {
+            operations.updateById("up1", Order.class, change);
+            operations.updateById("up1", Order.class, change);
+        });
+        assertEquals(3, orders.findById("up1").orElseThrow().total());
     }
 
     @Test

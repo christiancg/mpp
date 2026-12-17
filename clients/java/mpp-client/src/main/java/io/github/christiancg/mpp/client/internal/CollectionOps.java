@@ -10,6 +10,7 @@ import io.github.christiancg.mpp.client.mapping.JacksonCodec;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import io.github.christiancg.mpp.client.query.Filter;
+import io.github.christiancg.mpp.client.query.Update;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -103,6 +104,24 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         final var request = context.encoder().updateWhere(project, collection,
                 Objects.requireNonNull(condition, "condition"), patchOf(Objects.requireNonNull(patch, "patch")));
         return channel.send(Operation.SAVE, request).path("updatedCount").asLong(0);
+    }
+
+    public long update(Filter condition, Update changes) {
+        final var request = context.encoder().update(project, collection,
+                Objects.requireNonNull(condition, "condition"), notEmpty(changes));
+        return channel.send(Operation.SAVE, request).path("updatedCount").asLong(0);
+    }
+
+    public void updateById(String id, Update changes) {
+        channel.send(Operation.SAVE,
+                context.encoder().updateById(project, collection, Names.id(id), notEmpty(changes)));
+    }
+
+    private static Update notEmpty(Update changes) {
+        if (Objects.requireNonNull(changes, "changes").isEmpty()) {
+            throw new IllegalArgumentException("an update needs at least one field to set or unset");
+        }
+        return changes;
     }
 
     private Document patchOf(Object patch) {

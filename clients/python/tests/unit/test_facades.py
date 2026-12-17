@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, cast
 
 import pytest
 
@@ -22,6 +23,7 @@ from mpp import (
     TriggerDefinition,
     TriggerEvent,
     TriggerRunDecision,
+    Update,
     collection_key,
     field,
 )
@@ -89,6 +91,48 @@ async def test_update_where_sends_the_filter_and_patch_and_reads_the_updated_cou
     assert channel.requests[-1]["object"] == {"status": "expired"}
     silent = _shop(RecordingChannel()).collection("orders")
     assert await silent.update_where(field("status").eq("pending"), {"status": "expired"}) == 0
+
+
+async def test_update_sends_the_filter_and_changes_and_reads_the_updated_count() -> None:
+    channel = _replying("ok.save_where")
+    orders = _shop(channel).collection("orders")
+    assert await orders.update(field("status").eq("pending"), Update().set("status", "expired")) == 3
+    assert channel.requests[-1] == {
+        "type": "SAVE",
+        "projectName": "shop",
+        "collectionName": "orders",
+        "condition": {"fieldOperatorType": "EQUALS", "field": "status", "value": "pending"},
+        "set": [{"fieldName": "status", "value": "expired"}],
+    }
+    silent = _shop(RecordingChannel()).collection("orders")
+    assert await silent.update(field("status").eq("pending"), Update().unset("status")) == 0
+
+
+async def test_update_by_id_sends_the_id_and_raises_on_a_missing_document() -> None:
+    channel = RecordingChannel()
+    orders = _shop(channel).collection("orders")
+    await orders.update_by_id("o-1", Update().unset("status"))
+    assert channel.requests == [
+        {"type": "SAVE", "projectName": "shop", "collectionName": "orders", "_id": "o-1", "unset": ["status"]}
+    ]
+    channel.replies = lambda request: error(request, "NOT_FOUND", "404-2")
+    with pytest.raises(NotFoundError) as missing:
+        await orders.update_by_id("o-1", Update().unset("status"))
+    assert missing.value.raw_code == "404-2"
+
+
+async def test_update_refuses_bad_arguments_before_sending() -> None:
+    channel = RecordingChannel()
+    orders = _shop(channel).collection("orders")
+    with pytest.raises(ValueError, match="at least one change"):
+        await orders.update(field("status").eq("pending"), Update())
+    with pytest.raises(ValueError, match="at least one change"):
+        await orders.update_by_id("o-1", Update())
+    with pytest.raises(ValueError, match="invalid _id"):
+        await orders.update_by_id("not an id", Update().unset("status"))
+    with pytest.raises(TypeError, match="must be an Update"):
+        await orders.update_by_id("o-1", cast(Any, {"status": "expired"}))
+    assert channel.requests == []
 
 
 async def test_insert_sends_fail_on_update_and_reads_the_save_reply() -> None:

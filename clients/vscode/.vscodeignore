@@ -1,6 +1,7 @@
 **
 !dist/extension.cjs
 !media/**
+!node_modules/mpp-typescript-plugin/**
 !README.md
 !LICENSE
 !package.json

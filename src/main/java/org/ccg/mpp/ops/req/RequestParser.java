@@ -67,10 +67,16 @@ public final class RequestParser {
             ListResourcesRequest.class);
     private static final String CONDITION_FIELD = "condition";
     private static final Set<String> CONDITION_KEY = Set.of(CONDITION_FIELD);
+    private static final String SET_FIELD = "set";
+    private static final String UNSET_FIELD = "unset";
+    private static final Set<String> SAVE_HAND_PARSED_KEYS = Set.of(CONDITION_FIELD, SET_FIELD, UNSET_FIELD);
     private static final String PHASE_FIELD = "phase";
     private static final Set<String> PHASE_KEY = Set.of(PHASE_FIELD);
     private static final String VALUE_FIELD = "value";
     private static final Set<String> VALUE_KEY = Set.of(VALUE_FIELD);
+    private static final String FROM_FIELD = "fromField";
+    private static final String OPERATOR_FIELD = "operator";
+    private static final List<String> ASSIGNMENT_SOURCES = List.of(VALUE_FIELD, FROM_FIELD, OPERATOR_FIELD);
 
     public static OperationRequest parseRequest(final String message) throws InvalidCommandException {
         return parseRequest(message, Integer.MAX_VALUE);
@@ -183,15 +189,55 @@ public final class RequestParser {
     }
 
     private static OperationRequest parseSaveRequest(final JsonObject parsed) {
-        final var saveRequest = eJson.fromJson(parsed, SaveRequest.class, CONDITION_KEY);
-        if (saveRequest.getObject().get(Globals.PK_FIELD) instanceof JsonString objectId) {
+        final var saveRequest = eJson.fromJson(parsed, SaveRequest.class, SAVE_HAND_PARSED_KEYS);
+        if (saveRequest.getObject() != null
+                && saveRequest.getObject().get(Globals.PK_FIELD) instanceof JsonString objectId) {
             saveRequest.set_id(objectId.getValue());
         }
         final var condition = parsed.get(CONDITION_FIELD);
         if (condition != null && !condition.isJsonNull()) {
             saveRequest.setCondition(recursiveParse(condition.asJsonObject()));
         }
+        final var set = parsed.get(SET_FIELD);
+        if (set != null && !set.isJsonNull()) {
+            saveRequest.setSet(parseFieldAssignments(set.asJsonArray()));
+        }
+        final var unset = parsed.get(UNSET_FIELD);
+        if (unset != null && !unset.isJsonNull()) {
+            saveRequest.setUnset(parseFieldNames(unset.asJsonArray()));
+        }
         return saveRequest;
+    }
+
+    private static List<String> parseFieldNames(final JsonArray names) {
+        final var fields = new ArrayList<String>(names.size());
+        for (final var name : names) {
+            fields.add(name.isJsonNull() ? null : name.asJsonString().getValue());
+        }
+        return fields;
+    }
+
+    private static List<FieldAssignment> parseFieldAssignments(final JsonArray entries) {
+        final var assignments = new ArrayList<FieldAssignment>(entries.size());
+        for (final var entry : entries) {
+            assignments.add(parseFieldAssignment(entry.asJsonObject()));
+        }
+        return assignments;
+    }
+
+    private static FieldAssignment parseFieldAssignment(final JsonObject entry) {
+        final var fieldName = entry.get("fieldName") instanceof JsonString name ? name.getValue() : null;
+        final var sources = ASSIGNMENT_SOURCES.stream().filter(entry::has).toList();
+        if (sources.size() != 1) {
+            return new FieldAssignment.Ambiguous(fieldName);
+        }
+        final var source = sources.getFirst();
+        final var given = entry.get(source);
+        return switch (source) {
+            case FROM_FIELD -> new FieldAssignment.FromField(fieldName, given.asJsonString().getValue());
+            case OPERATOR_FIELD -> new FieldAssignment.Computed(fieldName, parseMidOperator(given.asJsonObject()));
+            default -> new FieldAssignment.Literal(fieldName, given);
+        };
     }
 
     private static OperationRequest parseSaveMiddlewareRequest(final JsonObject parsed) {

@@ -77,6 +77,21 @@ public class FakeProjectAccess implements ProjectAccess {
     }
 
     @Override
+    public long update(String db, String coll, JsonObject condition, JsonObject changes) {
+        calls.add("update:" + db + "/" + coll + "/" + condition.get("field").asJsonString().getValue() + "/"
+                + changes.size());
+        maybeDeny();
+        return nextUpdatedCount;
+    }
+
+    @Override
+    public boolean updateById(String db, String coll, String id, JsonObject changes) {
+        calls.add("updateById:" + db + "/" + coll + "/" + id + "/" + changes.size());
+        maybeDeny();
+        return nextUpdatedCount > 0;
+    }
+
+    @Override
     public void beginTransaction() {
         calls.add("beginTransaction");
         maybeDeny();

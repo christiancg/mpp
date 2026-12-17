@@ -13,6 +13,7 @@ from mpp.internal.collection_ops import CollectionOps
 from mpp.internal.handler_adapter import async_callbacks
 from mpp.listen import Handler
 from mpp.query.types import Filter
+from mpp.query.update import Update
 from mpp.results import BulkSaveResult, SaveResult
 
 T = TypeVar("T")
@@ -57,6 +58,12 @@ class AsyncCollection(Generic[T, R]):
 
     async def update_where(self, condition: Filter, patch: Document) -> int:
         return await self._ops.update_where(condition, patch)
+
+    async def update(self, condition: Filter, changes: Update) -> int:
+        return await self._ops.update(condition, changes)
+
+    async def update_by_id(self, document_id: str, changes: Update) -> None:
+        await self._ops.update_by_id(document_id, changes)
 
     async def delete(self, document_id: str) -> None:
         await self._ops.delete(document_id)

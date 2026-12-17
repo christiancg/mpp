@@ -2,6 +2,7 @@ import type { CollectionOps } from "./internal/collection-ops.js";
 import { Indexes } from "./indexes.js";
 import { Query } from "./query/query.js";
 import type { Filter } from "./query/types.js";
+import type { Update } from "./query/update.js";
 import type { BulkSaveResult, ReadOptions, SaveResult } from "./results.js";
 import { Schema } from "./schema.js";
 import { Triggers } from "./scripting/triggers.js";
@@ -63,6 +64,14 @@ export class Collection<T, R> {
 
     updateWhere(condition: Filter, patch: Record<string, unknown>): Promise<number> {
         return this.#ops.updateWhere(condition, patch);
+    }
+
+    update(condition: Filter, changes: Update): Promise<number> {
+        return this.#ops.update(condition, changes);
+    }
+
+    updateById(id: string, changes: Update): Promise<void> {
+        return this.#ops.updateById(id, changes);
     }
 
     query(): Query<R> {

@@ -41,6 +41,10 @@ public interface ProjectAccess {
 
     long updateWhere(String db, String coll, JsonObject condition, JsonObject patch);
 
+    long update(String db, String coll, JsonObject condition, JsonObject changes);
+
+    boolean updateById(String db, String coll, String id, JsonObject changes);
+
     List<String> listCollections(String db);
 
     List<String> listProjects();

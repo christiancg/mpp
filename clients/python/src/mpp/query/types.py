@@ -182,6 +182,27 @@ MidOperation: typing.TypeAlias = ArrayOperation | FieldFunction | CastOperation 
 
 
 @dataclass(frozen=True, slots=True)
+class SetField:
+    field: str
+    value: object
+
+
+@dataclass(frozen=True, slots=True)
+class CopyField:
+    field: str
+    from_field: str
+
+
+@dataclass(frozen=True, slots=True)
+class ComputeField:
+    field: str
+    operation: MidOperation
+
+
+FieldAssignment: typing.TypeAlias = SetField | CopyField | ComputeField
+
+
+@dataclass(frozen=True, slots=True)
 class MapOperation:
     field: str
     operation: MidOperation | None = None

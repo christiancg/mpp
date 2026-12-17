@@ -155,6 +155,29 @@ nothing.
 @param <T> the entity type
 @return how many were updated
 
+## update(Class, Filter, Update)
+
+Sets, computes and removes single fields of every entity the filter matches with one `SAVE`, all or nothing. The
+update's fields are stored names, not property names: translate a property with `wirePath`. A refusal, such as
+`400-45` past the server's `updateMaxMatches` or `400-60` for an entity the update cannot be applied to, is translated
+and updates nothing.
+
+@param type the entity class
+@param filter the filter, or null for every entity
+@param changes the fields to set and remove, at least one
+@param <T> the entity type
+@return how many were updated
+
+## updateById(String, Class, Update)
+
+Sets, computes and removes single fields of one entity. Unlike `deleteById`, a missing id is not ignored: it raises
+`DataRetrievalFailureException`.
+
+@param id the id
+@param type the entity class
+@param changes the fields to set and remove, at least one, by stored name
+@param <T> the entity type
+
 ## query(Class)
 
 The client's fluent query, for what derived queries cannot express: vector `nearest`, geo `distance`, scripts, `map`.

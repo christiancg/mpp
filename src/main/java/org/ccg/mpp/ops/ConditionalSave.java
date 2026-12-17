@@ -40,11 +40,13 @@ final class ConditionalSave {
         } catch (ScriptCallableException scriptFailure) {
             return answered(new OperationResponse(OperationType.SAVE, scriptFailure.getMessage(),
                     ScriptOperationHelper.errorCodeFor(scriptFailure.getErrorName())));
+        } catch (UpdateRefusedException refused) {
+            return answered(refused.response());
         } catch (AggregateLimitException limit) {
             return answered(new OperationResponse(OperationType.SAVE, limit.getErrorCode()));
         }
         if (documents.isEmpty()) {
-            return answered(new SaveWhereResponse(0));
+            return answered(SavePatch.unmatched(request));
         }
         final var bulk = SavePatch.bulkSaveOf(request, documents);
         final var schemaError = SchemaValidationHelper.check(bulk);
@@ -62,10 +64,11 @@ final class ConditionalSave {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final var documents = new ArrayList<JsonObject>();
+        final var change = DocumentChange.of(request);
         try (var context = PipelineContext.fromConfiguration(null)) {
             final var held = new HeldRows(context);
             final var limit = configuration.intValue(ConfigKey.UPDATE_MAX_MATCHES);
-            try (var matches = context.watch(FilterOperatorHelper.processOperator(request.getCondition(), null,
+            try (var matches = context.watch(FilterOperatorHelper.processOperator(request.matchCondition(), null,
                     projectName, collName, context))) {
                 final var iterator = matches.iterator();
                 while (iterator.hasNext()) {
@@ -74,7 +77,7 @@ final class ConditionalSave {
                         throw new AggregateLimitException(ErrorCode.UPDATE_MATCHES_TOO_MANY);
                     }
                     held.hold(document);
-                    documents.add(SavePatch.merged(document, request.getObject()));
+                    documents.add(change.apply(document, context));
                 }
             }
         }

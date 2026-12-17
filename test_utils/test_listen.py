@@ -43,7 +43,7 @@ def listen(conn: Conn, steps: list, coll: str = COLL) -> dict:
     return conn.send({"type": "LISTEN", "projectName": PROJECT, "collectionName": coll, "aggregationSteps": steps})
 
 
-def stop_listen(conn: Conn, listen_id: str) -> dict:
+def stop_listen(conn: Conn, listen_id: str | None) -> dict:
     return conn.send({"type": "STOP_LISTEN", "listenId": listen_id})
 
 
@@ -269,6 +269,25 @@ def test_push_on_save_by_condition(writer: Conn, listener: Conn):
     check("one update of three documents pushed once", extra is None, f"second push: {extra!r}")
 
     stop_listen(listener, listen_id)
+
+
+def test_push_on_an_increment(writer: Conn, listener: Conn):
+    section("LISTEN: one push when a SAVE with set moves a document into the result")
+
+    save_doc(writer, {"_id": "inc-1", "kind": "counted", "hits": 9})
+    time.sleep(0.3)
+    r = listen(listener, [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
+        {"fieldOperatorType": "EQUALS", "field": "kind", "value": "counted"},
+        {"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "hits", "value": 10}]}}])
+    check_status("LISTEN registered for the increment", r, "OK")
+    check_field("the increment", bu.change_fields(writer, PROJECT, COLL, "inc-1", [bu.increment("hits", 1)]),
+                "updatedCount", 1)
+    pushed = listener.recv(timeout=5.0)
+    check("push received with the computed value", pushed is not None
+          and [row.get("hits") for row in pushed.get("results") or []] == [10], f"got {pushed!r}")
+    extra = listener.recv(timeout=1.0)
+    check("one increment pushed once", extra is None, f"second push: {extra!r}")
+    stop_listen(listener, r.get("listenId"))
 
 
 def test_push_on_geo_distance_match(writer: Conn, listener: Conn):
@@ -822,7 +841,7 @@ def test_unauthenticated_listen():
         check_code("LISTEN without auth → MUST_AUTHENTICATE_FIRST", r, "UNAUTHENTICATED", "401-1")
 
 
-def check_listen_ended(label: str, pushed, listen_id: str) -> bool:
+def check_listen_ended(label: str, pushed, listen_id: str | None) -> bool:
     if pushed is None:
         return check(label, False, "no frame within the timeout")
     return check(label, pushed.get("errorCode") == "410-1" and pushed.get("status") == "NOT_FOUND"
@@ -916,8 +935,9 @@ def test_a_push_and_a_reply_on_one_connection_arrive_in_either_order(listener: C
     try:
         bu.send_without_reading(listener, {"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll})
         frames = [listener.recv(timeout=5.0), listener.recv(timeout=5.0)]
-        replies = [f for f in frames if f is not None and f.get("type") == "DROP_COLLECTION"]
-        pushes = [f for f in frames if f is not None and f.get("type") == "LISTEN"]
+        received: list[dict] = [f for f in frames if f is not None]
+        replies = [f for f in received if f.get("type") == "DROP_COLLECTION"]
+        pushes = [f for f in received if f.get("type") == "LISTEN"]
         check("the DROP_COLLECTION reply arrives", len(replies) == 1 and replies[0].get("status") == "OK",
               f"frames: {frames!r}")
         check("the listen's end arrives on the same connection", len(pushes) == 1
@@ -985,7 +1005,7 @@ def test_a_pushed_frame_parses_with_its_own_listen_id_and_a_64_hex_hash(writer: 
         except (json.JSONDecodeError, ValueError) as error:
             check("a pushed frame parses as strict JSON", False, f"{error}: {raw[:200]!r}")
     check("each listen got exactly one frame with its own listenId",
-          sorted(frame.get("listenId") for frame in frames) == sorted(ids), str(frames)[:300])
+          sorted(str(frame.get("listenId")) for frame in frames) == sorted(map(str, ids)), str(frames)[:300])
     for frame in frames:
         check("the pushed frame is an OK LISTEN update",
               frame.get("type") == "LISTEN" and frame.get("status") == "OK" and frame.get("isUpdate") is True,
@@ -1158,6 +1178,7 @@ def main():
                 test_push_on_delete(writer_conn, listener_conn)
                 test_push_on_delete_by_condition(writer_conn, listener_conn)
                 test_push_on_save_by_condition(writer_conn, listener_conn)
+                test_push_on_an_increment(writer_conn, listener_conn)
                 test_push_on_geo_distance_match(writer_conn, listener_conn)
                 test_no_push_on_geo_distance_non_match(writer_conn, listener_conn)
                 test_push_on_geo_within_match(writer_conn, listener_conn)

@@ -1,6 +1,6 @@
 # MidOps
 
-Builders for the computations `MapOps.set` takes.
+Builders for the computations `MapOps.set` and `Update.set` take.
 
 ## avg
 

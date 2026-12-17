@@ -1,6 +1,6 @@
 # MidOps
 
-Builds the operations `MapOps.set` assigns. A text operand names a field; wrap it in `MidOps.literal` to use the
+Builds the operations `MapOps.set` and `Update.set` assign. A text operand names a field; wrap it in `MidOps.literal` to use the
 text itself.
 
 ## avg

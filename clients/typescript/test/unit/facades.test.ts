@@ -5,9 +5,11 @@ import {
     Project,
     field,
     LocalTime,
+    MappingError,
     NotFoundError,
     TriggerEvent,
     TriggerRunDecision,
+    Update,
 } from "../../src/index.js";
 import type { JsonObject } from "../../src/internal/values-codec.js";
 import { RecordingChannel, recordingContext } from "../support/recording-channel.js";
@@ -69,12 +71,59 @@ describe("collection replies", () => {
         expect(await silent.updateWhere(field("status").eq("pending"), { status: "expired" })).toBe(0);
     });
 
+    test("update sends the condition with the changes and answers the updated count", async () => {
+        const { orders, channel } = setup(() => ({ updatedCount: 2 }));
+        const opensAt = LocalTime.of(9, 30);
+        expect(
+            await orders.update(field("status").eq("pending"), Update.set("opensAt", opensAt).set("note", null)),
+        ).toBe(2);
+        expect(channel.requests[0]).toEqual({
+            type: "SAVE",
+            projectName: "shop",
+            collectionName: "orders",
+            condition: { fieldOperatorType: "EQUALS", field: "status", value: "pending" },
+            set: [
+                { fieldName: "opensAt", value: "#time(09:30)" },
+                { fieldName: "note", value: null },
+            ],
+        });
+        const { orders: silent } = setup(() => ({}));
+        expect(await silent.update(field("status").eq("pending"), Update.unset("note"))).toBe(0);
+    });
+
+    test("updateById sends the _id with the changes and lets 404-2 through", async () => {
+        const { orders, channel } = setup(() => ({ updatedCount: 1 }));
+        await orders.updateById("o-1", Update.unset("note"));
+        expect(channel.requests[0]).toEqual({
+            type: "SAVE",
+            projectName: "shop",
+            collectionName: "orders",
+            _id: "o-1",
+            unset: ["note"],
+        });
+        const { orders: missing } = setup(() => ({ status: "NOT_FOUND", errorCode: "404-2" }));
+        const refused = missing.updateById("o-1", Update.increment("views", 1));
+        await expect(refused).rejects.toBeInstanceOf(NotFoundError);
+        await expect(refused).rejects.toMatchObject({ rawCode: "404-2" });
+    });
+
+    test("changes that are not an Update, or hold a value without a JSON form, are never sent", async () => {
+        const { orders, channel } = setup(() => ({}));
+        const plain = { set: [] } as unknown as Update;
+        await expect(orders.update(field("a").eq(1), plain)).rejects.toThrow(TypeError);
+        await expect(orders.updateById("o-1", plain)).rejects.toThrow(/must be an Update/);
+        await expect(orders.updateById("o-1", Update.increment("views", Number.NaN))).rejects.toThrow(MappingError);
+        await expect(orders.updateById("o-1", Update.set("meta.big", 2 ** 60))).rejects.toThrow(/'meta.big'/);
+        expect(channel.requests).toEqual([]);
+    });
+
     test("an invalid _id is refused before it is sent", async () => {
         const { orders, channel } = setup(() => ({}));
         await expect(orders.save({ _id: "a b" })).rejects.toThrow(/invalid _id/);
         await expect(orders.saveAll([{ _id: "" }])).rejects.toThrow(/invalid _id/);
         await expect(orders.findById("no spaces")).rejects.toThrow(/invalid _id/);
         await expect(orders.delete("")).rejects.toThrow(/invalid _id/);
+        await expect(orders.updateById("a b", Update.unset("note"))).rejects.toThrow(/invalid _id/);
         expect(channel.requests).toEqual([]);
     });
 

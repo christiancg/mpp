@@ -103,6 +103,26 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         return UpdateWhereAsync(EntityPredicate.Translate(predicate, Context.Json), patch, ct);
     }
 
+    public async Task<long> UpdateAsync(Filter condition, Update changes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        var request = Context.Encoder.UpdateWhere(Project, Collection, condition, Changing(changes), Context.Json);
+        var reply = await SendAsync(Operation.Save, request, ct).ConfigureAwait(false);
+        return ResponseDecoder.WholeOf(reply["updatedCount"]) ?? 0;
+    }
+
+    public Task<long> UpdateAsync(Expression<Func<T, bool>> predicate, Update changes, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(predicate);
+        return UpdateAsync(EntityPredicate.Translate(predicate, Context.Json), changes, ct);
+    }
+
+    public async Task UpdateByIdAsync(string id, Update changes, CancellationToken ct)
+    {
+        var request = Context.Encoder.UpdateById(Project, Collection, Names.DocumentId(id), Changing(changes), Context.Json);
+        await SendAsync(Operation.Save, request, ct).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyList<Document>> AggregateAsync(ImmutableArray<PipelineStep> steps, bool dirtyRead, CancellationToken ct)
     {
         var request = Context.Encoder.Aggregate(Project, Collection, steps, dirtyRead, false);
@@ -127,6 +147,12 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
 
     public Task<JsonObject> SendAsync(Operation operation, JsonObject request, CancellationToken ct) =>
         Context.Channel.SendAsync(operation, request, ct);
+
+    private static Update Changing(Update changes)
+    {
+        ArgumentNullException.ThrowIfNull(changes);
+        return changes.IsEmpty ? throw new ArgumentException("an update needs at least one change", nameof(changes)) : changes;
+    }
 
     private JsonObject Encode(T value)
     {

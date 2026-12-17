@@ -1,10 +1,13 @@
 package org.ccg.mpp.unit.simplejs.host;
 
+import static org.ccg.mpp.test.FieldChangeRequests.document;
+import static org.ccg.mpp.test.FieldChangeRequests.increment;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -166,5 +169,41 @@ public class EnforcingProjectAccessUpdateWhereTest {
         assertFalse(result.isError());
         assertEquals(1.0, result.getValue().asJsonNumber().getValue().doubleValue());
         assertEquals("scripted", field("ujs1", "state"));
+    }
+
+    private JsonObject stored(String id) {
+        return admin.findById(TestGlobals.PROJECT, TestGlobals.COLL, id);
+    }
+
+    @Test
+    public void test_update_changes_single_fields_of_every_match() {
+        seed("uf1", "fields");
+        seed("uf2", "fields");
+
+        assertEquals(2L, admin.update(TestGlobals.PROJECT, TestGlobals.COLL, tagIs("fields"),
+                document("{" + increment("views", 2) + ",'unset':['kept']}")));
+
+        assertEquals(document("{'_id':'uf2','tag':'fields','views':2}"), stored("uf2"));
+        assertEquals(0L,
+                admin.update(TestGlobals.PROJECT, TestGlobals.COLL, tagIs("absent"), document("{'unset':['kept']}")));
+    }
+
+    @Test
+    public void test_update_by_id_tells_a_missing_document_from_a_refusal() {
+        seed("ui1", "byid");
+        final var views = document("{" + increment("views", 1) + "}");
+
+        assertTrue(admin.updateById(TestGlobals.PROJECT, TestGlobals.COLL, "ui1", views));
+        assertTrue(admin.updateById(TestGlobals.PROJECT, TestGlobals.COLL, "ui1", views));
+        assertFalse(admin.updateById(TestGlobals.PROJECT, TestGlobals.COLL, "nobody", views));
+
+        assertEquals(2, stored("ui1").get("views").asJsonNumber().doubleValue());
+        final var onText = document("{" + increment("tag", 1) + "}");
+        assertThrows(JsThrowException.class,
+                () -> admin.updateById(TestGlobals.PROJECT, TestGlobals.COLL, "ui1", onText));
+        assertThrows(JsThrowException.class, () -> admin.updateById(TestGlobals.PROJECT, "neverCreated", "ui1", views));
+        final var stranger = new EnforcingProjectAccess(STRANGER, null);
+        assertThrows(JsThrowException.class,
+                () -> stranger.updateById(TestGlobals.PROJECT, TestGlobals.COLL, "ui1", views));
     }
 }

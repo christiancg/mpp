@@ -624,6 +624,8 @@ client creating collections and indexes over the wire and calling a script for t
 | `db.insert(project, collection, document)` | the stored document; throws if the `_id` exists |
 | `db.bulkSave(project, collection, documents)` | `{inserted, updated}`, the ids of each |
 | `db.updateWhere(project, collection, condition, fields)` | how many documents it updated |
+| `db.update(project, collection, condition, {set, unset})` | how many documents it updated |
+| `db.updateById(project, collection, id, {set, unset})` | `true`, or `false` when the document doesn't exist |
 | `db.delete(project, collection, id)` | nothing; deleting a missing id does nothing |
 | `db.deleteWhere(project, collection, condition)` | how many documents it deleted |
 | `db.listCollections(project)` | the collection names |
@@ -633,7 +635,7 @@ client creating collections and indexes over the wire and calling a script for t
 
 Every failure throws a catchable `Error`: a denied request, a schema violation, a document too large, an unknown
 collection (`404-11`, for reads too). Only real absence is a value: `findById` answers `null`, `aggregate` answers
-`[]`, and `updateWhere` or `deleteWhere` matching nothing answer `0`. A missing or wrongly typed argument is a
+`[]`, `updateById` answers `false`, and `update`, `updateWhere` or `deleteWhere` matching nothing answer `0`. A missing or wrongly typed argument is a
 `TypeError`, and nothing is coerced: `db.findById(db.name, "c", 5)` throws instead of looking up the id `"5"`.
 
 ```js
@@ -662,6 +664,21 @@ const expired = db.updateWhere(db.name, "sessions",
 const purged = db.deleteWhere(db.name, "sessions",
     { fieldOperatorType: "SMALLER_THAN", field: "expiresAt", value: now - 86400000 });
 return { expired, purged };
+```
+
+`update` and `updateById` change single fields, with the `set` and `unset` of the wire
+[`SAVE`](protocol.md#save-insert-or-update). A field can be computed from the stored document, and the server reads and
+writes it in one step, so a counter needs no transaction:
+
+```js
+import db from "db";
+import args from "args";
+const inStock = { conjunctionType: "AND", operators: [
+    { fieldOperatorType: "EQUALS", field: "_id", value: args.productId },
+    { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
+const taken = db.update(db.name, "products", inStock,
+    { set: [{ fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+return taken === 1 ? "reserved" : "sold out";
 ```
 
 `db.cursor` reads a collection bigger than the memory budget. Each batch is an ordinary aggregate with `SKIP` and

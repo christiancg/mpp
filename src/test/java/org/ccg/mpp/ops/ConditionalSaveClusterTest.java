@@ -1,5 +1,8 @@
 package org.ccg.mpp.ops;
 
+import static org.ccg.mpp.test.FieldChangeRequests.document;
+import static org.ccg.mpp.test.FieldChangeRequests.increment;
+import static org.ccg.mpp.test.FieldChangeRequests.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.mockito.ArgumentMatchers.any;
@@ -146,5 +149,24 @@ public class ConditionalSaveClusterTest {
                 assertInstanceOf(SaveWhereResponse.class, processor.processMessage(request)).getUpdatedCount());
         verify(replicator, never()).broadcast(any());
         assertEquals(6, cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).size());
+    }
+
+    @Test
+    public void test_a_replica_receives_the_finished_document_and_never_the_expression() {
+        final var response = processor.processMessage(request("'_id':'u2'," + increment("n", 40)));
+
+        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        final var payload = ArgumentCaptor.forClass(ReplicationPayload.class);
+        verify(replicator).broadcast(payload.capture());
+        assertEquals(List.of(document("{'_id':'u2','n':42}")), payload.getValue().getDocuments());
+    }
+
+    @Test
+    public void test_a_refused_set_replicates_nothing() {
+        final var response = processor
+                .processMessage(request("'_id':'u2','set':[{'fieldName':'x','fromField':'missing'}]"));
+
+        assertEquals(ErrorCode.UPDATE_NOT_APPLICABLE.getCode(), response.getErrorCode());
+        verify(replicator, never()).broadcast(any());
     }
 }

@@ -82,6 +82,25 @@ is refused with `400-45`, and a patch that is empty or names `_id` with `400-1`;
 @param patch the fields to set: a `Document`, a `Map` or an object mapped like a saved document
 @return how many documents were updated; `0` when none matched
 
+## update(Filter, Update)
+
+Sets, computes and removes single fields of every document that matches the filter, all or nothing. Reading and
+writing are one step on the server, so concurrent increments never lose each other. A filter matching more than the
+server's `updateMaxMatches` is refused with `400-45`, and a document the update cannot be applied to with `400-60`;
+either refusal updates nothing. After an unknown outcome do not resend an increment blindly: it could apply twice.
+
+@param condition the documents to update, built like a query filter
+@param changes the fields to set and remove, at least one
+@return how many documents were updated; `0` when none matched
+
+## updateById(String, Update)
+
+Sets, computes and removes single fields of one document. A missing document raises `NotFoundException` (`404-2`), and
+one the update cannot be applied to is refused with `400-60` and left unchanged.
+
+@param id the `_id`
+@param changes the fields to set and remove, at least one
+
 ## query()
 
 Starts a query over the whole collection. Add steps, then run it with `toList()`, `count()` or `first()`.

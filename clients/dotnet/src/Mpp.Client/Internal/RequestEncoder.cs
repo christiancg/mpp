@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Mpp.Client.Query;
 
@@ -47,6 +48,12 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
 
     public JsonObject SaveWhere(string project, string collection, Filter condition, JsonObject patch) =>
         With(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), "object", patch);
+
+    public JsonObject UpdateWhere(string project, string collection, Filter condition, Update changes, JsonSerializerOptions json) =>
+        WithChanges(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), changes, json);
+
+    public JsonObject UpdateById(string project, string collection, string id, Update changes, JsonSerializerOptions json) =>
+        WithChanges(With(Request("SAVE", project, collection), "_id", id), changes, json);
 
     public static JsonObject BulkSave(string project, string collection, IEnumerable<JsonObject> documents) =>
         With(Request("BULK_SAVE", project, collection), "objects", new JsonArray([.. documents]));
@@ -106,6 +113,27 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     {
         frame[field] = value;
         return frame;
+    }
+
+    private JsonObject WithChanges(JsonObject frame, Update changes, JsonSerializerOptions json)
+    {
+        if (!changes.Changes.IsEmpty)
+        {
+            frame["set"] = new JsonArray([.. changes.Changes.Select(change => Change(change, json))]);
+        }
+        return changes.Removals.IsEmpty ? frame : With(frame, "unset", Strings(changes.Removals));
+    }
+
+    private JsonObject Change(FieldChange change, JsonSerializerOptions json)
+    {
+        var encoded = new JsonObject { ["fieldName"] = change.Field };
+        return change switch
+        {
+            ValueChange set => With(encoded, "value", DocumentValues.EncodeMapped(set.Value, set.Field, json)),
+            CopyChange copy => With(encoded, "fromField", copy.FromField),
+            ComputeChange compute => With(encoded, "operator", Pipeline.MidOperation(compute.Operation)),
+            _ => throw new ArgumentException($"unknown change {change.GetType().Name}", nameof(change)),
+        };
     }
 
     private static JsonObject Dirty(JsonObject frame, bool dirtyRead) => dirtyRead ? With(frame, "dirtyRead", true) : frame;

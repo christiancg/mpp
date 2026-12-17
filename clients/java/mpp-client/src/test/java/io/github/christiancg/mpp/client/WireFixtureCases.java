@@ -16,6 +16,7 @@ import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Filters;
 import io.github.christiancg.mpp.client.query.MidOps;
 import io.github.christiancg.mpp.client.query.Order;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.client.values.CustomType;
 import io.github.christiancg.mpp.client.values.GeoDistanceComparator;
 import io.github.christiancg.mpp.client.values.GeoPoint;
@@ -63,6 +64,17 @@ final class WireFixtureCases {
         cases.put("data.save_where",
                 r -> r.orders.updateWhere(and(field("status").eq("pending"), field("total").lt(100)),
                         Document.of("status", "expired", "expiredBy", "sweeper")));
+        cases.put("data.save_set", r -> r.orders.update(and(field("status").eq("pending"), field("stock").gt(0)),
+                Update.create().set("status", "sold").set("note", null)
+                        .set("shipping", Map.of("city", "Rosario", "tags", List.of("fast"))).copy("oldTotal", "total")
+                        .set("stock", MidOps.subs("stock", 1)).unset("reservedBy", "meta.draft")));
+        cases.put("data.save_set_by_id", r -> r.orders.updateById("o-1", Update.create().increment("meta.views", 1)));
+        cases.put("data.save_unset_by_id", r -> r.orders.updateById("o-1", Update.create().unset("reservedBy")));
+        cases.put("data.save_set_computed",
+                r -> r.orders.updateById("o-1", Update.create().set("lowest", MidOps.min("lowest", 9.5))
+                        .set("label", MidOps.concat("status", MidOps.literal(" of "), "total"))
+                        .set("totalText", MidOps.cast("total", CastType.STRING)).set("distance", MidOps.abs("delta"))
+                        .set("rank", MidOps.script("export default doc => doc.total * 2"))));
         cases.put("data.delete_where",
                 r -> r.orders.deleteWhere(and(field("status").eq("archived"), field("total").lt(100))));
     }

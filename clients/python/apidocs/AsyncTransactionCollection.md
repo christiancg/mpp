@@ -34,6 +34,15 @@ Reads one document by its `_id`, seeing the transaction's own writes.
 Buffers the merge of `patch` into every document the filter matches in the transaction's view, its own writes
 included, and returns how many matched.
 
+## update
+
+Buffers an `Update` of every document the filter matches in the transaction's view, its own writes included, and
+returns how many matched. A change refused with `400-60` buffers nothing and leaves the transaction open.
+
+## update_by_id
+
+Buffers an `Update` of one document. A document the transaction's view does not hold raises `NotFoundError` (`404-2`).
+
 ## delete
 
 Buffers the delete of one document.

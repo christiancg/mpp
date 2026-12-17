@@ -11,7 +11,7 @@ export interface JsService {
 export function jsService(root: string): JsService {
     const configPath = join(root, JS_CONFIG_FILE);
     const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path)) as { config: object };
-    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, { checkJs: true }, configPath);
+    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, {}, configPath);
     const overrides = new Map<string, string>();
     const host: ts.LanguageServiceHost = {
         getScriptFileNames: () => [...new Set([...parsed.fileNames, ...overrides.keys()])],

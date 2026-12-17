@@ -38,7 +38,7 @@ someone in some cases.
 
 ## Design choices
 
-- Saving and updating a record is the same thing if you provide the primary key. In fact there's no specific command to insert or update, just save.
+- Saving and updating a record is the same thing if you provide the primary key. In fact there's no specific command to insert or update, just save. A save can also change single fields of the documents that match a condition, for example to increment a counter.
 - Querying is always done in an aggregation pipeline. The only exemption is while getting a record by id
 - IDs are always strings and must follow the next rules:
   - Between 1 and 64 characters

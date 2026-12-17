@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.query.Filters;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.Stack;
 import io.github.christiancg.mpp.spring.data.model.Plain;
 import io.github.christiancg.mpp.spring.data.model.Widget;
@@ -144,6 +145,36 @@ public class MppTemplateTest {
         stack.replies.reply("SAVE", "{\"type\":\"SAVE\",\"status\":\"ERROR\",\"errorCode\":\"400-45\"}");
         assertThrows(DataAccessException.class,
                 () -> template.updateWhere(Widget.class, Filters.field("name").eq("bolt"), Map.of("size", 5)));
+    }
+
+    @Test
+    public void test_update_sends_the_filter_and_the_changes_and_translates_a_refusal() throws Exception {
+        stack.replies.reply("SAVE", UPDATED_TWO);
+        final var change = Update.create().increment("size", 1).unset("note");
+        assertEquals(2, template.update(Widget.class, Filters.field("name").eq("bolt"), change));
+        final var request = stack.next("SAVE");
+        assertEquals("name", request.get("condition").get("field").asString());
+        assertEquals("SUM", request.get("set").get(0).get("operator").get("type").asString());
+        assertEquals("note", request.get("unset").get(0).asString());
+        assertEquals(2, template.update(Widget.class, null, change));
+        assertEquals("_id", stack.next("SAVE").get("condition").get("field").asString());
+        stack.replies.reply("SAVE", "{\"type\":\"SAVE\",\"status\":\"ERROR\",\"errorCode\":\"400-60\"}");
+        assertThrows(InvalidDataAccessApiUsageException.class, () -> template.update(Widget.class, null, change));
+        assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> template.update(Widget.class, null, Update.create()));
+    }
+
+    @Test
+    public void test_update_by_id_sends_the_id_and_reports_a_missing_entity() throws Exception {
+        stack.replies.reply("SAVE", UPDATED_TWO);
+        final var change = Update.create().set("size", 3);
+        template.updateById("w1", Widget.class, change);
+        final var request = stack.next("SAVE");
+        assertEquals("w1", request.get("_id").asString());
+        assertEquals(3, request.get("set").get(0).get("value").asInt());
+        assertFalse(request.has("condition"));
+        stack.replies.reply("SAVE", "{\"type\":\"SAVE\",\"status\":\"NOT_FOUND\",\"errorCode\":\"404-2\"}");
+        assertThrows(DataRetrievalFailureException.class, () -> template.updateById("gone", Widget.class, change));
     }
 
     @Test

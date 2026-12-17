@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from mpp.internal.pipeline_encoder import PipelineEncoder
 from mpp.internal.values_codec import NO_ZONE, EncodeOptions, Json, JsonObject, encode_document, encode_value
 from mpp.query.types import Filter, PipelineStep
+from mpp.query.update import Update
 
 
 def request(kind: str, project: str | None = None, collection: str | None = None) -> JsonObject:
@@ -60,6 +61,16 @@ class RequestEncoder:
 
     def update_where(self, project: str, collection: str, condition: Filter, patch: JsonObject) -> JsonObject:
         return {**request("SAVE", project, collection), "condition": self.pipeline.filter(condition), "object": patch}
+
+    def update(self, project: str, collection: str, condition: Filter, changes: Update) -> JsonObject:
+        return {
+            **request("SAVE", project, collection),
+            "condition": self.pipeline.filter(condition),
+            **self.pipeline.changes(changes),
+        }
+
+    def update_by_id(self, project: str, collection: str, document_id: str, changes: Update) -> JsonObject:
+        return {**request("SAVE", project, collection), "_id": document_id, **self.pipeline.changes(changes)}
 
     def delete_where(self, project: str, collection: str, condition: Filter) -> JsonObject:
         return {**request("DELETE", project, collection), "condition": self.pipeline.filter(condition)}

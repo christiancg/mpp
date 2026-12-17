@@ -2,6 +2,7 @@ package io.github.christiancg.mpp.client.it;
 
 import static io.github.christiancg.mpp.client.query.Filters.field;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -11,6 +12,9 @@ import io.github.christiancg.mpp.client.MppClient;
 import io.github.christiancg.mpp.client.ReadMode;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
+import io.github.christiancg.mpp.client.error.NotFoundException;
+import io.github.christiancg.mpp.client.protocol.ErrorCode;
+import io.github.christiancg.mpp.client.query.Update;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.FutureTask;
@@ -118,6 +122,45 @@ public class TransactionIT extends ServerIT {
     }
 
     @Test
+    public void test_updates_in_a_transaction_add_up_and_are_undone_by_rollback() {
+        accounts.save(Document.of("_id", "up-a", "kind", "counter", "balance", 5));
+        try (var transaction = client.beginTransaction()) {
+            final var inside = transaction.collection("tx_it", "accounts");
+            inside.updateById("up-a", Update.create().increment("balance", 1));
+            assertEquals(6, inside.findById("up-a").orElseThrow().getLong("balance").orElseThrow());
+            assertEquals(5, balanceOf("up-a", ReadMode.DIRTY));
+            transaction.rollback();
+        }
+        assertEquals(5, balanceOf("up-a", ReadMode.COMMITTED));
+        final long updated = client.transaction(transaction -> {
+            final var inside = transaction.collection("tx_it", "accounts");
+            inside.save(Document.of("_id", "up-b", "kind", "counter", "note", "x"));
+            inside.updateById("up-a", Update.create().increment("balance", 1));
+            return inside.update(field("kind").eq("counter"), Update.create().increment("balance", 1).unset("note"));
+        });
+        assertEquals(2, updated);
+        assertEquals(7, balanceOf("up-a", ReadMode.COMMITTED));
+        assertEquals(1, balanceOf("up-b", ReadMode.COMMITTED));
+        assertFalse(accounts.findById("up-b").orElseThrow().has("note"));
+    }
+
+    @Test
+    public void test_a_refused_update_leaves_the_transaction_usable() {
+        accounts.save(Document.of("_id", "up-c", "balance", "none"));
+        client.transaction(transaction -> {
+            final var inside = transaction.collection("tx_it", "accounts");
+            final var change = Update.create().increment("balance", 1);
+            final var refused = assertThrows(MppException.class, () -> inside.updateById("up-c", change));
+            assertTrue(refused.hasCode(ErrorCode.UPDATE_NOT_APPLICABLE));
+            assertThrows(NotFoundException.class, () -> inside.updateById("up-gone", change));
+            assertEquals(0, inside.update(field("kind").eq("never"), change));
+            return inside.save(Document.of("_id", "up-d", "balance", 1));
+        });
+        assertEquals("none", accounts.findById("up-c").orElseThrow().getString("balance").orElseThrow());
+        assertEquals(1, balanceOf("up-d", ReadMode.COMMITTED));
+    }
+
+    @Test
     public void test_a_rollback_and_a_failing_body_leave_nothing() {
         try (var transaction = client.beginTransaction()) {
             transaction.collection("tx_it", "accounts").save(Document.of("_id", "r1"));
@@ -167,6 +210,10 @@ public class TransactionIT extends ServerIT {
             first.commit();
         }
         assertTrue(accounts.findById("s1").isPresent());
+    }
+
+    private long balanceOf(String id, ReadMode mode) {
+        return accounts.findById(id, mode).orElseThrow().getLong("balance").orElseThrow();
     }
 
     private String tierOf(String id, ReadMode mode) {

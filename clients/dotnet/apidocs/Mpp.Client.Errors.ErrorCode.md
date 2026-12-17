@@ -179,6 +179,9 @@ Code `400-58` (`INVALID_RESOURCE`). The resource definition is not valid.
 ## TooManyResources
 Code `400-59` (`TOO_MANY_RESOURCES`). The project has the maximum number of resources.
 
+## UpdateNotApplicable
+Code `400-60` (`UPDATE_NOT_APPLICABLE`). The update can't be applied to a matching document.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 

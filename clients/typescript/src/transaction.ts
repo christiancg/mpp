@@ -8,6 +8,7 @@ import { PinnedChannel } from "./internal/request-channel.js";
 import { textOf } from "./internal/response-decoder.js";
 import { Query } from "./query/query.js";
 import type { Filter } from "./query/types.js";
+import type { Update } from "./query/update.js";
 import type { BulkSaveResult, SaveResult } from "./results.js";
 
 export class TransactionCollection<T, R> {
@@ -51,6 +52,14 @@ export class TransactionCollection<T, R> {
 
     updateWhere(condition: Filter, patch: Record<string, unknown>): Promise<number> {
         return this.#ops.updateWhere(condition, patch);
+    }
+
+    update(condition: Filter, changes: Update): Promise<number> {
+        return this.#ops.update(condition, changes);
+    }
+
+    updateById(id: string, changes: Update): Promise<void> {
+        return this.#ops.updateById(id, changes);
     }
 
     query(): Query<R> {

@@ -59,6 +59,7 @@
     {"code":"400-57","name":"TOO_MANY_SHARED_MODULES","status":"ERROR","message":"The server has the maximum number of shared modules","retryable":false},
     {"code":"400-58","name":"INVALID_RESOURCE","status":"ERROR","message":"The resource definition is not valid","retryable":false},
     {"code":"400-59","name":"TOO_MANY_RESOURCES","status":"ERROR","message":"The project has the maximum number of resources","retryable":false},
+    {"code":"400-60","name":"UPDATE_NOT_APPLICABLE","status":"ERROR","message":"The update can't be applied to a matching document","retryable":false},
     {"code":"401-1","name":"MUST_AUTHENTICATE_FIRST","status":"UNAUTHENTICATED","message":"Must authenticate first","retryable":false},
     {"code":"401-2","name":"USER_NO_LONGER_EXISTS","status":"UNAUTHENTICATED","message":"User no longer exists","retryable":false},
     {"code":"401-3","name":"WRONG_CREDENTIALS","status":"ERROR","message":"The user doesn't exist or the wrong credentials have been provided","retryable":false},

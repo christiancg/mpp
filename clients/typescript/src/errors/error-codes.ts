@@ -80,6 +80,7 @@ const CATALOGUE = [
     ["TOO_MANY_SHARED_MODULES", "400-57", "ERROR", false, "The server has the maximum number of shared modules"],
     ["INVALID_RESOURCE", "400-58", "ERROR", false, "The resource definition is not valid"],
     ["TOO_MANY_RESOURCES", "400-59", "ERROR", false, "The project has the maximum number of resources"],
+    ["UPDATE_NOT_APPLICABLE", "400-60", "ERROR", false, "The update can't be applied to a matching document"],
     ["MUST_AUTHENTICATE_FIRST", "401-1", "UNAUTHENTICATED", false, "Must authenticate first"],
     ["USER_NO_LONGER_EXISTS", "401-2", "UNAUTHENTICATED", false, "User no longer exists"],
     [

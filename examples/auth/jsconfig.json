@@ -3,6 +3,8 @@
         "target": "esnext",
         "module": "esnext",
         "moduleResolution": "bundler",
+        "checkJs": true,
+        "strict": false,
         "types": [],
         "paths": {
             "procedures/*": [

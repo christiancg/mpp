@@ -94,6 +94,67 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     }
 
     [Fact]
+    public async Task UpdateChangesFieldsOfEveryMatchAndReportsTheCount()
+    {
+        var orders = await Orders("update");
+        await orders.SaveAllAsync([
+            Document.Of("_id", "up-1", "status", "pending", "total", 10, "meta", Document.Of("draft", true, "views", 2), "note", "keep"),
+            Document.Of("_id", "up-2", "status", "active", "total", 20),
+        ]);
+        Assert.Equal(1, await orders.UpdateAsync(
+            Query.Filters.Field("status").Eq("pending"),
+            Query.Update.Empty
+                .Set("status", "sold")
+                .Set("reason", null)
+                .Set("shipping", new { City = "Rosario" })
+                .Copy("oldTotal", "total")
+                .Set("total", Query.MidOps.Multiply("total", 2))
+                .Increment("meta.views", 1)
+                .Unset("meta.draft", "missing")));
+        Assert.Equal(
+            Document.Parse("""{"_id":"up-1","status":"sold","total":20,"meta":{"views":3},"note":"keep","reason":null,"shipping":{"city":"Rosario"},"oldTotal":10}"""),
+            await orders.FindByIdAsync("up-1"));
+        Assert.Equal("active", (await orders.FindByIdAsync("up-2"))!.GetString("status"));
+        Assert.Equal(0, await orders.UpdateAsync(Query.Filters.Field("status").Eq("never"), Query.Update.Empty.Increment("total", 1)));
+    }
+
+    [Fact]
+    public async Task UpdateByIdIncrementsAtomicallyAndRefusesAMissingDocument()
+    {
+        var orders = await Orders("update_by_id");
+        await orders.SaveAsync(Document.Of("_id", "c-1", "name", "home"));
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => orders.UpdateByIdAsync("c-1", Query.Update.Empty.Increment("views", 1))));
+        Assert.Equal(20, (await orders.FindByIdAsync("c-1"))!.GetDouble("views"));
+        var missing = await Assert.ThrowsAsync<NotFoundException>(
+            () => orders.UpdateByIdAsync("c-2", Query.Update.Empty.Increment("views", 1)));
+        Assert.True(missing.HasCode(ErrorCode.EntryNotFound));
+        Assert.Null(await orders.FindByIdAsync("c-2"));
+    }
+
+    [Fact]
+    public async Task AnUpdateThatCannotBeAppliedChangesNothing()
+    {
+        var orders = await Orders("update_refused");
+        var before = Document.Of("_id", "ur-1", "status", "new", "stock", "many");
+        await orders.SaveAsync(before);
+        var refused = await Assert.ThrowsAsync<MppException>(
+            () => orders.UpdateByIdAsync("ur-1", Query.Update.Empty.Set("status", "sold").Increment("stock", 1)));
+        Assert.True(refused.HasCode(ErrorCode.UpdateNotApplicable));
+        Assert.Equal(before, await orders.FindByIdAsync("ur-1"));
+    }
+
+    [Fact]
+    public async Task UpdateTranslatesATypedPredicate()
+    {
+        await Orders("update_typed");
+        var items = fixture.Client.Project("data_it").Collection<Item>("update_typed");
+        await items.SaveAllAsync([new Item { Id = "t-1", Total = 3, Qty = 1 }, new Item { Id = "t-2", Total = 30, Qty = 1 }]);
+        Assert.Equal(1, await items.UpdateAsync(item => item.Total < 10, Query.Update.Empty.Increment("qty", 4)));
+        Assert.Equal(5, (await items.FindByIdAsync("t-1"))!.Qty);
+        Assert.Equal(1, (await items.FindByIdAsync("t-2"))!.Qty);
+    }
+
+    [Fact]
     public async Task InsertRefusesAnExistingIdAndWritesNothing()
     {
         var orders = await Orders("insert");

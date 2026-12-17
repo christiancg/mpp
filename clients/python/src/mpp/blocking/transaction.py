@@ -11,6 +11,7 @@ from mpp.internal.collection_ops import CollectionOps
 from mpp.internal.portal import SyncRuntime
 from mpp.internal.transaction_state import TransactionState
 from mpp.query.types import Filter
+from mpp.query.update import Update
 from mpp.results import BulkSaveResult, SaveResult
 
 T = TypeVar("T")
@@ -46,6 +47,12 @@ class TransactionCollection(Generic[T, R]):
 
     def update_where(self, condition: Filter, patch: Document) -> int:
         return self._runtime.run(self._inner.update_where(condition, patch))
+
+    def update(self, condition: Filter, changes: Update) -> int:
+        return self._runtime.run(self._inner.update(condition, changes))
+
+    def update_by_id(self, document_id: str, changes: Update) -> None:
+        self._runtime.run(self._inner.update_by_id(document_id, changes))
 
     def delete(self, document_id: str) -> None:
         self._runtime.run(self._inner.delete(document_id))

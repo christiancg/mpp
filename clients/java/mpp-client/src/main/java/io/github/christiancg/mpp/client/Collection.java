@@ -4,6 +4,7 @@ import io.github.christiancg.mpp.client.internal.CollectionOps;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Query;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.client.scripting.Triggers;
 import java.util.List;
 import java.util.Objects;
@@ -62,6 +63,14 @@ public final class Collection<T> {
 
     public long updateWhere(Filter condition, Object patch) {
         return ops.updateWhere(condition, patch);
+    }
+
+    public long update(Filter condition, Update changes) {
+        return ops.update(condition, changes);
+    }
+
+    public void updateById(String id, Update changes) {
+        ops.updateById(id, changes);
     }
 
     public Query<T> query() {

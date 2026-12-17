@@ -1,12 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import dataclasses
 from dataclasses import dataclass
 from enum import Enum
 
 import pytest
 
-from mpp import AsyncMppClient, ConflictError, Document, MppClient, MppError, and_, field
+from mpp import AsyncMppClient, ConflictError, Document, MidOps, MppClient, MppError, NotFoundError, Update, and_, field
 
 pytestmark = pytest.mark.it
 
@@ -89,6 +90,96 @@ async def test_update_where_merges_the_patch_into_every_match(client: AsyncMppCl
         await orders.update_where(field("status").eq("active"), {"_id": "uw-9", "status": "x"})
     assert refused.value.raw_code == "400-1"
     assert await orders.find_by_id("uw-9") is None
+
+
+async def test_update_changes_single_fields_of_every_match(client: AsyncMppClient) -> None:
+    shop = client.project("data_fields")
+    await shop.create()
+    orders = shop.collection("orders")
+    await orders.create()
+    await orders.save_all(
+        [
+            {"_id": "up-1", "status": "pending", "stock": 2, "price": 10, "reservedBy": "ana"},
+            {"_id": "up-2", "status": "pending", "stock": 0, "price": 20},
+        ]
+    )
+    sell = (
+        Update()
+        .set("status", "sold")
+        .set("note", None)
+        .set("stock", MidOps.subs("stock", 1))
+        .copy("oldPrice", "price")
+        .increment("meta.views", 1)
+        .unset("reservedBy")
+    )
+    assert await orders.update(and_(field("status").eq("pending"), field("stock").gt(0)), sell) == 1
+    sold = {
+        "_id": "up-1",
+        "status": "sold",
+        "stock": 1,
+        "price": 10,
+        "note": None,
+        "oldPrice": 10,
+        "meta": {"views": 1},
+    }
+    assert await orders.find_by_id("up-1") == sold
+    assert await orders.find_by_id("up-2") == {"_id": "up-2", "status": "pending", "stock": 0, "price": 20}
+    assert await orders.update(field("status").eq("never"), sell) == 0
+    await orders.update_by_id("up-1", Update().increment("meta.views", 2).unset("note", "missing"))
+    changed = await orders.find_by_id("up-1")
+    assert changed is not None
+    assert changed["meta"] == {"views": 3}
+    assert "note" not in changed
+
+
+async def test_update_refusals_change_nothing(client: AsyncMppClient) -> None:
+    shop = client.project("data_fields_refused")
+    await shop.create()
+    orders = shop.collection("orders")
+    await orders.create()
+    counted: Document = {"_id": "ur-1", "kind": "a", "views": 1}
+    worded: Document = {"_id": "ur-2", "kind": "a", "views": "many"}
+    await orders.save_all([counted, worded])
+    with pytest.raises(NotFoundError) as missing:
+        await orders.update_by_id("ur-9", Update().set("views", 1))
+    assert missing.value.raw_code == "404-2"
+    assert await orders.find_by_id("ur-9") is None
+    with pytest.raises(MppError) as by_id:
+        await orders.update_by_id("ur-2", Update().set("kind", "b").increment("views", 1))
+    assert by_id.value.raw_code == "400-60"
+    with pytest.raises(MppError) as by_filter:
+        await orders.update(field("kind").eq("a"), Update().increment("views", 1))
+    assert by_filter.value.raw_code == "400-60"
+    assert await orders.find_by_id("ur-1") == counted
+    assert await orders.find_by_id("ur-2") == worded
+
+
+async def test_concurrent_increments_all_count(client: AsyncMppClient) -> None:
+    shop = client.project("data_counter")
+    await shop.create()
+    counters = shop.collection("counters")
+    await counters.create()
+    await counters.save({"_id": "c-1"})
+    await asyncio.gather(*(counters.update_by_id("c-1", Update().increment("hits", 1)) for _ in range(40)))
+    assert await counters.find_by_id("c-1") == {"_id": "c-1", "hits": 40}
+
+
+def test_the_sync_client_updates_single_fields(sync_client: MppClient) -> None:
+    shop = sync_client.project("data_fields_sync")
+    shop.create()
+    orders = shop.collection("orders")
+    orders.create()
+    orders.save({"_id": "us-1", "status": "new", "views": 1})
+    assert orders.update(field("status").eq("new"), Update().increment("views", 1).copy("before", "views")) == 1
+    orders.update_by_id("us-1", Update().set("status", "done").unset("before"))
+    assert orders.find_by_id("us-1") == {"_id": "us-1", "status": "done", "views": 2}
+    assert orders.update(field("status").eq("never"), Update().unset("views")) == 0
+    with pytest.raises(NotFoundError):
+        orders.update_by_id("us-9", Update().unset("views"))
+    with pytest.raises(MppError) as refused:
+        orders.update_by_id("us-1", Update().increment("status", 1))
+    assert refused.value.raw_code == "400-60"
+    assert orders.find_by_id("us-1") == {"_id": "us-1", "status": "done", "views": 2}
 
 
 async def test_insert_refuses_an_id_that_is_already_stored(client: AsyncMppClient) -> None:

@@ -4,7 +4,7 @@ import asyncio
 
 import pytest
 
-from mpp import AsyncMppClient, ConflictError, MppClient
+from mpp import AsyncMppClient, ConflictError, MppClient, MppError, NotFoundError, Update, field
 
 pytestmark = pytest.mark.it
 SERVER_CONFIG = {"transactionIdleTimeoutMs": "4000"}
@@ -47,6 +47,28 @@ async def test_a_rollback_and_a_failing_body_leave_nothing(client: AsyncMppClien
     assert await client.project("tx_rollback").collection("accounts").query().to_list() == []
 
 
+async def test_updates_inside_a_transaction_add_up_and_follow_its_outcome(client: AsyncMppClient) -> None:
+    await _bank(client, "tx_update")
+    stored = client.project("tx_update").collection("accounts")
+    await stored.save({"_id": "a", "owner": "ana", "balance": 10})
+    async with client.transaction() as tx:
+        accounts = tx.collection("tx_update", "accounts")
+        await accounts.update_by_id("a", Update().increment("balance", 5))
+        assert await accounts.update(field("balance").eq(15), Update().increment("balance", 5)) == 1
+        assert await accounts.update(field("balance").eq(10), Update().unset("owner")) == 0
+        with pytest.raises(MppError) as refused:
+            await accounts.update_by_id("a", Update().increment("owner", 1))
+        assert refused.value.raw_code == "400-60"
+        with pytest.raises(NotFoundError):
+            await accounts.update_by_id("missing", Update().unset("owner"))
+    committed = {"_id": "a", "owner": "ana", "balance": 20}
+    assert await stored.find_by_id("a") == committed
+    transaction = await client.begin_transaction()
+    await transaction.collection("tx_update", "accounts").update_by_id("a", Update().increment("balance", 1))
+    await transaction.rollback()
+    assert await stored.find_by_id("a") == committed
+
+
 async def test_an_idle_transaction_is_rolled_back_by_the_server(client: AsyncMppClient) -> None:
     await _bank(client, "tx_idle")
     transaction = await client.begin_transaction()
@@ -73,7 +95,9 @@ async def test_transactions_on_different_collections_run_concurrently(client: As
 
 def _save_then_refuse(client: MppClient) -> None:
     with client.transaction() as tx:
-        tx.collection("tx_sync", "accounts").save({"_id": "dropped"})
+        accounts = tx.collection("tx_sync", "accounts")
+        accounts.save({"_id": "dropped"})
+        accounts.update_by_id("kept", Update().increment("balance", 100))
         raise ValueError("nope")
 
 
@@ -82,8 +106,11 @@ def test_the_sync_client_commits_and_rolls_back(sync_client: MppClient) -> None:
     bank.create()
     bank.collection("accounts").create()
     with sync_client.transaction() as tx:
-        tx.collection("tx_sync", "accounts").save({"_id": "kept"})
+        accounts = tx.collection("tx_sync", "accounts")
+        accounts.save({"_id": "kept"})
+        accounts.update_by_id("kept", Update().increment("balance", 1))
+        assert accounts.update(field("balance").eq(1), Update().increment("balance", 1)) == 1
     with pytest.raises(ValueError, match="nope"):
         _save_then_refuse(sync_client)
     rows = bank.collection("accounts").query().to_list()
-    assert [row["_id"] for row in rows] == ["kept"]
+    assert rows == [{"_id": "kept", "balance": 2}]

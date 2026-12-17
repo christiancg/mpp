@@ -128,6 +128,11 @@ export interface ScriptOperation {
 
 export type MidOperation = ArrayOperation | FieldFunction | CastOperation | ScriptOperation;
 
+export type FieldAssignment =
+    | { readonly kind: "value"; readonly field: string; readonly value: unknown }
+    | { readonly kind: "copy"; readonly field: string; readonly fromField: string }
+    | { readonly kind: "operation"; readonly field: string; readonly operation: MidOperation };
+
 export type PipelineStep =
     | { readonly type: "FILTER"; readonly filter: Filter }
     | { readonly type: "MAP"; readonly operations: readonly MapOperation[] }

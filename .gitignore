@@ -52,6 +52,7 @@ clients/vscode/coverage/
 clients/vscode/.vscode-test/
 clients/vscode/*.vsix
 clients/vscode/LICENSE
+clients/vscode/typescript-plugin/index.js
 
 ### Plans (local-only, not tracked) ###
 plans/

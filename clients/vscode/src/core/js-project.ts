@@ -10,6 +10,8 @@ const JS_CONFIG = {
         target: "esnext",
         module: "esnext",
         moduleResolution: "bundler",
+        checkJs: true,
+        strict: false,
         types: [],
         paths: { "procedures/*": ["./procedures/*.js"], "shared/*": ["./shared/*.js"] },
     },

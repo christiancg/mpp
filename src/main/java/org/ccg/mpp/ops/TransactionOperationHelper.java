@@ -423,7 +423,7 @@ public final class TransactionOperationHelper {
         if (isFenced(transaction)) {
             return new OperationResponse(OperationType.SAVE, ErrorCode.TRANSACTION_HALF_APPLIED);
         }
-        if (request.getCondition() != null) {
+        if (request.updatesMatches()) {
             return ConditionalSaveBuffer.buffer(request, transaction, () -> abortInPlace(transaction.getClientId()));
         }
         return TransactionBuffer.bufferSave(request, transaction, () -> abortInPlace(transaction.getClientId()));

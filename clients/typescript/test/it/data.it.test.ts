@@ -1,5 +1,15 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { and, type Collection, type Document, field, MppError, NotFoundError, type Stored } from "../../src/index.js";
+import {
+    and,
+    type Collection,
+    type Document,
+    field,
+    MidOps,
+    MppError,
+    NotFoundError,
+    type Stored,
+    Update,
+} from "../../src/index.js";
 import { serverIt } from "./server-it.js";
 
 const it = serverIt();
@@ -98,6 +108,55 @@ describe("documents", () => {
             rawCode: "400-1",
         });
         expect(await orders.findById("uw-9")).toBeUndefined();
+    });
+
+    test("update sets, copies, increments and unsets fields on every match", async () => {
+        await orders.saveAll([
+            { _id: "up-1", status: "listed", price: 10, stock: 2, reservedBy: "ana", meta: { views: 4, draft: true } },
+            { _id: "up-2", status: "listed", price: 20, stock: 0 },
+        ]);
+        const inStock = and(field("status").eq("listed"), field("stock").gt(0));
+        const sale = Update.set("status", "sold")
+            .set("note", null)
+            .copy("oldPrice", "price")
+            .set("stock", MidOps.subs("stock", 1))
+            .increment("meta.views", 1)
+            .increment("sales", 1)
+            .unset("reservedBy", "meta.draft");
+        expect(await orders.update(inStock, sale)).toBe(1);
+        expect(await orders.findById("up-1")).toEqual({
+            _id: "up-1",
+            status: "sold",
+            note: null,
+            price: 10,
+            oldPrice: 10,
+            stock: 1,
+            sales: 1,
+            meta: { views: 5 },
+        });
+        expect(await orders.findById("up-2")).toEqual({ _id: "up-2", status: "listed", price: 20, stock: 0 });
+        expect(await orders.update(field("status").eq("never"), sale)).toBe(0);
+    });
+
+    test("updateById changes one document, and concurrent increments all count", async () => {
+        await orders.save({ _id: "ui-1", label: "a", draft: true });
+        await orders.updateById("ui-1", Update.copy("title", "label").set("label", "b").unset("draft"));
+        await Promise.all(Array.from({ length: 20 }, () => orders.updateById("ui-1", Update.increment("views", 1))));
+        expect(await orders.findById("ui-1")).toEqual({ _id: "ui-1", label: "b", title: "a", views: 20 });
+        const missing = orders.updateById("ui-none", Update.increment("views", 1));
+        await expect(missing).rejects.toBeInstanceOf(NotFoundError);
+        await expect(missing).rejects.toMatchObject({ rawCode: "404-2" });
+        expect(await orders.findById("ui-none")).toBeUndefined();
+    });
+
+    test("an update that cannot be applied is refused with 400-60 and writes nothing", async () => {
+        const stored = { _id: "ur-1", kind: "refusal", stock: "many", status: "new" };
+        await orders.saveAll([stored, { _id: "ur-2", kind: "refusal", stock: 1, status: "new" }]);
+        const changes = Update.set("status", "sold").increment("stock", 1);
+        await expect(orders.updateById("ur-1", changes)).rejects.toMatchObject({ rawCode: "400-60" });
+        await expect(orders.update(field("kind").eq("refusal"), changes)).rejects.toMatchObject({ rawCode: "400-60" });
+        expect(await orders.findById("ur-1")).toEqual(stored);
+        expect(await orders.findById("ur-2")).toEqual({ _id: "ur-2", kind: "refusal", stock: 1, status: "new" });
     });
 
     test("nested values round-trip", async () => {

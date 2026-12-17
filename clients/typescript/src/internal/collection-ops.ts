@@ -2,6 +2,7 @@ import type { Document } from "../document.js";
 import { NotFoundError } from "../errors/errors.js";
 import { ErrorCode } from "../errors/error-codes.js";
 import type { Filter, PipelineStep } from "../query/types.js";
+import type { Update } from "../query/update.js";
 import type { AnalyzeResult, BulkSaveResult, SaveResult } from "../results.js";
 import type { ClientContext } from "./client-context.js";
 import { collectionName, projectName, documentId } from "./names.js";
@@ -102,6 +103,21 @@ export class CollectionOps<T, R> implements QueryTarget<R> {
             ),
         );
         return numberOf(reply.updatedCount) ?? 0;
+    }
+
+    async update(condition: Filter, changes: Update): Promise<number> {
+        const reply = await this.context.channel.send(
+            "SAVE",
+            this.context.encoder.update(this.project, this.collection, condition, changes),
+        );
+        return numberOf(reply.updatedCount) ?? 0;
+    }
+
+    async updateById(id: string, changes: Update): Promise<void> {
+        await this.context.channel.send(
+            "SAVE",
+            this.context.encoder.updateById(this.project, this.collection, documentId(id), changes),
+        );
     }
 
     async aggregate(steps: readonly PipelineStep[], dirtyRead: boolean): Promise<Document[]> {

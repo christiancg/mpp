@@ -60,7 +60,7 @@ public final class SchemaValidationHelper {
     }
 
     private static OperationResponse checkSave(SaveRequest request) {
-        if (request.getCondition() != null) {
+        if (request.updatesMatches()) {
             return null;
         }
         final var schema = governingSchema(request.getProjectName(), request.getCollectionName());

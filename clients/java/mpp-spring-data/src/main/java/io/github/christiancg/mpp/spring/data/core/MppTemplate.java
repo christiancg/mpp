@@ -11,6 +11,7 @@ import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Order;
 import io.github.christiancg.mpp.client.query.Query;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.mapping.EntityCodec;
 import io.github.christiancg.mpp.spring.data.mapping.MppMappingContext;
 import io.github.christiancg.mpp.spring.data.mapping.MppPersistentEntity;
@@ -195,6 +196,19 @@ public class MppTemplate implements MppOperations {
     @Override
     public <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object patch) {
         return translate(() -> store(type).updateWhere(filter == null ? EVERY_DOCUMENT : filter, patch));
+    }
+
+    @Override
+    public <T> long update(Class<T> type, @Nullable Filter filter, Update changes) {
+        return translate(() -> store(type).update(filter == null ? EVERY_DOCUMENT : filter, changes));
+    }
+
+    @Override
+    public <T> void updateById(String id, Class<T> type, Update changes) {
+        translate(() -> {
+            store(type).updateById(id, changes);
+            return null;
+        });
     }
 
     @Override

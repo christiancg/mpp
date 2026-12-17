@@ -6,7 +6,10 @@ WRITE_PATH_PROJECT = "fzwritepaths"
 SINGLE = "written_single"
 BULK = "written_bulk"
 TXN = "written_txn"
-PATHS = (SINGLE, BULK, TXN)
+SET = "written_set"
+PATHS = (SINGLE, BULK, TXN, SET)
+REBUILT = (BULK, TXN, SET)
+SCRAP_FIELD = "scrap-of-the-first-write"
 
 CORPUS_SIZE = 12
 BULK_CHUNK = 4
@@ -49,7 +52,17 @@ def _write_txn(executor, docs: list) -> None:
     conn.send({"type": "COMMIT_TRANSACTION"})
 
 
-def _stored_ids(executor, coll: str) -> frozenset:
+def _write_set(executor, docs: list) -> None:
+    for doc in docs:
+        settable = [field for field in doc if field != "_id" and "." not in field]
+        first = {field: value for field, value in doc.items() if field not in settable}
+        _save(executor, SET, {**first, SCRAP_FIELD: 1})
+        executor.request({"type": "SAVE", "projectName": WRITE_PATH_PROJECT, "collectionName": SET, "_id": doc["_id"],
+                          "set": [{"fieldName": field, "value": doc[field]} for field in settable],
+                          "unset": [SCRAP_FIELD]})
+
+
+def _stored_ids(executor, coll: str) -> frozenset | None:
     rows = oracles.rows_of(oracles.aggregate(executor, WRITE_PATH_PROJECT, coll, []))
     if rows is None:
         return None
@@ -64,6 +77,7 @@ def prepare(executor, rng, namespace) -> list:
     admitted = _write_single(executor, _corpus(rng, namespace))
     _write_bulk(executor, admitted)
     _write_txn(executor, admitted)
+    _write_set(executor, admitted)
     indexed = []
     for field in namespace.fields:
         created = [accepted(executor.request({"type": "CREATE_INDEX",
@@ -79,7 +93,7 @@ def prepare(executor, rng, namespace) -> list:
 def membership_divergences(executor) -> list:
     stored = {coll: _stored_ids(executor, coll) for coll in PATHS}
     divergences = []
-    for coll in (BULK, TXN):
+    for coll in REBUILT:
         if stored[coll] != stored[SINGLE]:
             divergences.append(oracles.Divergence(
                 f"write-path membership single-vs-{coll}", WRITE_PATH_PROJECT,
@@ -99,7 +113,7 @@ def compare(executor, rng, namespace, stats: oracles.Stats) -> list:
         answers = {coll: oracles.answer_of(
             oracles.aggregate(executor, WRITE_PATH_PROJECT, coll, query.steps), query.ordered)
             for coll in PATHS}
-        for coll in (BULK, TXN):
+        for coll in REBUILT:
             if answers[coll] != answers[SINGLE]:
                 divergences.append(oracles.Divergence(
                     f"write-path single-vs-{coll}", WRITE_PATH_PROJECT, f"{SINGLE}|{coll}",

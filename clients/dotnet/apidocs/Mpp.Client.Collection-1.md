@@ -128,6 +128,41 @@ Returns the collection's triggers.
 
 @returns the triggers facade
 
+## UpdateAsync(Filter, Update, CancellationToken)
+Changes single fields of every document that matches the filter, all or nothing, and keeps the rest. Values computed
+from the document, such as an increment, are read and written atomically. A filter matching more than the server's
+`updateMaxMatches` is refused with `400-45` and updates nothing.
+
+An increment must not be resent blindly after an unknown outcome, such as a lost connection: it may already be applied.
+
+@param condition the documents to update, built like a query filter
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns how many documents were updated; `0` when none matched
+@exception System.ArgumentException when the update is empty
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
+## UpdateAsync(Expression<Func<T, bool>>, Update, CancellationToken)
+Changes single fields of every document the predicate matches, translated to a server filter as `Where` is.
+
+@param predicate the documents to update, over the stored members of `T`
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns how many documents were updated; `0` when none matched
+@exception System.ArgumentException when the update is empty
+@exception System.NotSupportedException when the predicate cannot run on the server
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
+## UpdateByIdAsync(string, Update, CancellationToken)
+Changes single fields of one document and keeps the rest. It never inserts.
+
+@param id the document's `_id`, case-sensitive
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@exception System.ArgumentException when the update is empty
+@exception Mpp.Client.Errors.NotFoundException when the document does not exist
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
 ## UpdateWhereAsync(Filter, object, CancellationToken)
 Updates every document that matches the filter, all or nothing, by merging the patch's top-level fields into it: a
 field the patch names is added or replaced, every other field is kept. A filter matching more than the server's

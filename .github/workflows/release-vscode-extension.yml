@@ -77,7 +77,7 @@ jobs:
       - name: Package
         run: |
           npm run build
-          npx vsce package --no-dependencies ${PRERELEASE:+--pre-release} --out "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
+          npx vsce package ${PRERELEASE:+--pre-release} --out "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
       - name: Publish to the VS Code Marketplace
         run: npx vsce publish --packagePath "dist/mpp-vscode-${EXTENSION_VERSION}.vsix"
       - name: Publish to Open VSX

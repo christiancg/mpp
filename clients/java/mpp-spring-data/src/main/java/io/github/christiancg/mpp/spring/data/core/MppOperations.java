@@ -4,6 +4,7 @@ import io.github.christiancg.mpp.client.Collection;
 import io.github.christiancg.mpp.client.MppClient;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Query;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.mapping.MppMappingContext;
 import java.util.List;
 import java.util.Optional;
@@ -51,6 +52,10 @@ public interface MppOperations {
     <T> long deleteMatching(Class<T> type, MppQuerySpec spec);
 
     <T> long updateWhere(Class<T> type, @Nullable Filter filter, Object patch);
+
+    <T> long update(Class<T> type, @Nullable Filter filter, Update changes);
+
+    <T> void updateById(String id, Class<T> type, Update changes);
 
     <T> Query<T> query(Class<T> type);
 

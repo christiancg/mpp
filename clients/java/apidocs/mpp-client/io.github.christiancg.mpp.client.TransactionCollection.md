@@ -62,6 +62,24 @@ commit. Each match gets the patch's top-level fields merged in; every other fiel
 @param patch the fields to set: a `Document`, a `Map` or an object mapped like a saved document
 @return how many documents matched and were buffered
 
+## update(Filter, Update)
+
+Buffers an update of every document the filter matches in this transaction's view, its own writes included, until
+commit. Only the given fields change. A document the update cannot be applied to is refused with `400-60`, which buffers
+nothing and leaves the transaction usable.
+
+@param condition the documents to update, built like a query filter
+@param changes the fields to set and remove, at least one
+@return how many documents matched and were buffered
+
+## updateById(String, Update)
+
+Buffers an update of single fields of one document, as this transaction sees it, until commit. A missing document raises
+`NotFoundException` (`404-2`).
+
+@param id the `_id`
+@param changes the fields to set and remove, at least one
+
 ## query()
 
 @return a query that sees this transaction's own writes

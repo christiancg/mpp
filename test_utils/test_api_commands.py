@@ -133,6 +133,7 @@ COLL_MIXED = "mixed_load"
 COLL_DELETE_WHERE = "delete_where"
 COLL_SAVE_WHERE = "save_where"
 COLL_INSERT = "insert_only"
+COLL_FIELDS = "field_changes"
 
 TEST_USERS = ("api_reader", "api_join_user")
 
@@ -439,6 +440,133 @@ def test_save_by_condition(c):
     check("u27 carries the scripted patch", find_by_id(c, COLL_SAVE_WHERE, "u27").get("object", {}).get("late") is True)
 
     check_status("drop the collection", drop_coll(c, COLL_SAVE_WHERE), "OK")
+
+
+def change(c, target, entries=None, unset=None) -> dict:
+    return bu.change_fields(c, PROJECT, COLL_FIELDS, target, entries, unset)
+
+
+def stored_fields(c, doc_id) -> dict:
+    return find_by_id(c, COLL_FIELDS, doc_id).get("object") or {}
+
+
+def test_save_set_and_unset(c):
+    section("SAVE with set and unset")
+
+    check_status("create the collection", create_coll(c, COLL_FIELDS), "OK")
+    check_status("index the price field", create_index(c, COLL_FIELDS, "price"), "OK")
+    docs: list[dict[str, Any]] = [{"_id": f"f{i}", "price": i * 10, "kind": "sale" if i % 2 == 0 else "full",
+                                   "meta": {"keep": i, "drop": True}} for i in range(10)]
+    check_status("seed ten documents", bulk_save(c, COLL_FIELDS, docs), "OK")
+
+    r = change(c, "f1", [{"fieldName": "kind", "value": "new"}, {"fieldName": "oldPrice", "fromField": "price"},
+                         bu.increment("price", 5), bu.increment("views", 1), {"fieldName": "a.b.c", "value": None}],
+               ["meta.drop", "missing"])
+    check_field("one document by _id", r, "updatedCount", 1)
+    expected = {"_id": "f1", "kind": "new", "oldPrice": 10, "price": 15, "views": 1, "a": {"b": {"c": None}},
+                "meta": {"keep": 1}}
+    check("every change reads the document as it was before the update", stored_fields(c, "f1") == expected,
+          f"got {stored_fields(c, 'f1')}")
+
+    r = change(c, field_condition("kind", "EQUALS", "sale"), [bu.increment("price", 1000)], ["kind"])
+    check_field("every match of a condition", r, "updatedCount", 5)
+    check("each match is computed from its own price", [stored_fields(c, f"f{i}").get("price") for i in range(0, 10, 2)]
+          == [1000, 1020, 1040, 1060, 1080])
+    high = [filter_step("price", "GREATER_THAN", 500)]
+    indexed = ids_of(aggregate(c, COLL_FIELDS, high))
+    scanned = ids_of(aggregate(c, COLL_FIELDS, [{"type": "SKIP", "skip": 0}] + high))
+    check("the index and a scan agree on the new prices", indexed == scanned == ["f0", "f2", "f4", "f6", "f8"],
+          f"index={indexed} scan={scanned}")
+
+    r = change(c, field_condition("kind", "EQUALS", "never"), [bu.increment("price", 1)])
+    check_status("a condition matching nothing is OK", r, "OK")
+    check_field("and updates 0 documents", r, "updatedCount", 0)
+
+    r = change(c, "f3", [{"fieldName": "label", "operator": {"type": "SCRIPT",
+                                                             "script": "export default (d) => `${d._id}:${d.price}`;"}}])
+    check_field("a value computed by a script", r, "updatedCount", 1)
+    check_field("the script saw the document", {"object": stored_fields(c, "f3")}, "object.label", "f3:30")
+
+
+def test_save_set_and_unset_refusals(c):
+    section("SAVE with set and unset: refusals")
+
+    before = stored_fields(c, "f5")
+    plain = [{"fieldName": "price", "value": 1}]
+    everything = field_condition("price", "GREATER_THAN_EQUALS", 0)
+    missing = change(c, "nobody", plain)
+    check_code("an unknown _id -> 404-2", missing, "NOT_FOUND", "404-2")
+    check_status("and it was not created", find_by_id(c, COLL_FIELDS, "nobody"), "NOT_FOUND")
+
+    raw = {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_FIELDS}
+    for label, members in (
+            ("no _id and no condition", {"set": plain}),
+            ("_id and a condition", {"_id": "f5", "condition": everything, "set": plain}),
+            ("an object beside set", {"_id": "f5", "object": {"a": 1}, "set": plain}),
+            ("failOnUpdate beside set", {"_id": "f5", "failOnUpdate": True, "set": plain}),
+            ("nothing to change", {"_id": "f5", "set": [], "unset": []}),
+            ("a change of _id", {"_id": "f5", "set": [{"fieldName": "_id", "value": "x"}]}),
+            ("an unset of _id", {"_id": "f5", "unset": ["_id"]}),
+            ("a path inside another", {"_id": "f5", "set": [{"fieldName": "a", "value": 1}], "unset": ["a.b"]}),
+            ("a trailing dot", {"_id": "f5", "unset": ["price."]}),
+            ("no value", {"_id": "f5", "set": [{"fieldName": "price"}]}),
+            ("two values", {"_id": "f5", "set": [{"fieldName": "price", "value": 1, "fromField": "kind"}]})):
+        check_code(f"{label} -> 400-1", c.send({**raw, **members}), "ERROR", "400-1")
+    check_code("set as an object -> 400-43", c.send({**raw, "_id": "f5", "set": {"price": 1}}), "ERROR", "400-43")
+    check_code("more changes than maxFilterOperands -> 400-27",
+               change(c, "f5", None, [f"u{i}" for i in range(10001)]), "ERROR", "400-27")
+
+    for label, entries in (
+            ("text in a sum", [bu.increment("kind", 1)]),
+            ("a copy of a missing field", [{"fieldName": "x", "fromField": "missing"}]),
+            ("a field under a number", [{"fieldName": "price.net", "value": 1}]),
+            ("a division by zero", [{"fieldName": "x", "operator": {"type": "DIVIDE", "operands": ["price", 0]}}])):
+        check_code(f"{label} -> 400-60", change(c, "f5", entries), "ERROR", "400-60")
+    check("f5 is untouched by every refusal", stored_fields(c, "f5") == before, f"got {stored_fields(c, 'f5')}")
+
+    prices = [stored_fields(c, f"f{i}").get("price") for i in range(10)]
+    check_status("one document gets a text price", save(c, COLL_FIELDS, {"_id": "bad", "price": "ten", "kind": "full"}),
+                 "OK")
+    refused = change(c, field_condition("kind", "IN", ["full", "new"]), [bu.increment("price", 1)])
+    check_code("one document that can't take the change refuses them all -> 400-60", refused, "ERROR", "400-60")
+    check("the message names the document and the field",
+          "bad, can't set price: price is not a number" in (refused.get("message") or ""), f"got {refused}")
+    check("and no match changed", [stored_fields(c, f"f{i}").get("price") for i in range(10)] == prices)
+
+
+def change_repeatedly(target, entries, times: int, counts: list) -> None:
+    with Conn() as conn:
+        conn.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
+        for _ in range(times):
+            counts.append(change(conn, target, entries).get("updatedCount"))
+
+
+def changed_by_clients(target, entries, clients: int = 8, times: int = 50) -> list:
+    counts: list = []
+    threads = [threading.Thread(target=change_repeatedly, args=(target, entries, times, counts))
+               for _ in range(clients)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return counts
+
+
+def test_concurrent_increments_and_guarded_decrements(c):
+    section("SAVE with set: concurrent increments and guarded decrements")
+
+    check_status("seed the counter", save(c, COLL_FIELDS, {"_id": "counter", "n": 0, "stock": 150}), "OK")
+    counts = changed_by_clients("counter", [bu.increment("n", 1)])
+    check("400 increments from 8 clients all answered", counts == [1] * 400, f"got {len(counts)} answers")
+    check("and none was lost", stored_fields(c, "counter").get("n") == 400, f"got {stored_fields(c, 'counter')}")
+
+    in_stock = {"conjunctionType": "AND", "operators": [field_condition("_id", "EQUALS", "counter"),
+                                                        field_condition("stock", "GREATER_THAN", 0)]}
+    counts = changed_by_clients(in_stock, [bu.increment("stock", -1)])
+    check("exactly 150 of 400 guarded decrements found stock", counts.count(1) == 150 and counts.count(0) == 250,
+          f"taken={counts.count(1)} refused={counts.count(0)}")
+    check("the stock ended at 0", stored_fields(c, "counter").get("stock") == 0, f"got {stored_fields(c, 'counter')}")
+    check_status("drop the collection", drop_coll(c, COLL_FIELDS), "OK")
 
 
 def insert(c, coll, obj, project=PROJECT) -> dict:
@@ -2060,6 +2188,9 @@ def main():
         test_crud,
         test_delete_by_condition,
         test_save_by_condition,
+        test_save_set_and_unset,
+        test_save_set_and_unset_refusals,
+        test_concurrent_increments_and_guarded_decrements,
         test_save_fail_on_update,
         test_top_level_id,
         test_value_types,

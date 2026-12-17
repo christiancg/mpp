@@ -2,7 +2,7 @@ import os
 import re
 import sys
 import time
-from typing import Callable
+from typing import Any, Callable
 
 import base_utils as bu
 from base_utils import Conn, check, check_code, check_status, section
@@ -123,6 +123,23 @@ def test_bulk_save_atomic(c):
     check("offending id is named in the message", "bulkbad" in resp.get("message", ""))
     check("no document from the rejected batch was persisted",
                find_by_id(c, COLL, "bob").get("status") == "NOT_FOUND")
+
+
+def test_set_and_unset_are_judged_on_the_finished_document(c):
+    section("SAVE with set and unset is validated once the change is applied")
+    save_schema(c, COLL, PERSON_SCHEMA)
+    check_status("a document to change", save(c, COLL, {"_id": "carl", "name": "Carl", "age": 1}), "OK")
+    check_status("a change that keeps the document valid",
+                 bu.change_fields(c, PROJECT, COLL, "carl", [bu.increment("age", -1)]), "OK")
+    check_code("a computed value below the minimum",
+               bu.change_fields(c, PROJECT, COLL, "carl", [bu.increment("age", -1)]), "ERROR", "400-7")
+    check_code("removing a required field", bu.change_fields(c, PROJECT, COLL, "carl", unset=["name"]), "ERROR",
+               "400-7")
+    check_code("adding a field the schema does not allow",
+               bu.change_fields(c, PROJECT, COLL, "carl", [{"fieldName": "extra", "value": 1}]), "ERROR", "400-7")
+    stored = find_by_id(c, COLL, "carl").get("object")
+    check("the refused changes left the document alone", stored == {"_id": "carl", "name": "Carl", "age": 0},
+          f"got {stored}")
 
 
 def test_transactional_writes_answer_like_plain_writes(c):
@@ -288,7 +305,7 @@ BUDGET_DEADLINE_S = 15
 
 
 def diamond_chain(depth):
-    defs = {f"d{i}": {"allOf": [{"$ref": f"#/$defs/d{i + 1}"}, {"$ref": f"#/$defs/d{i + 1}"}]} for i in range(depth)}
+    defs: dict[str, dict] = {f"d{i}": {"allOf": [{"$ref": f"#/$defs/d{i + 1}"}, {"$ref": f"#/$defs/d{i + 1}"}]} for i in range(depth)}
     defs[f"d{depth}"] = {"type": "object"}
     return {"$ref": "#/$defs/d0", "$defs": defs}
 
@@ -415,7 +432,7 @@ def test_backreference_pattern_is_cut_by_budget_quickly(c):
 MAX_SCHEMA_PATTERNS = 256
 
 
-def many_patterns_schema(count):
+def many_patterns_schema(count) -> dict[str, Any]:
     properties = {f"p{i}": {"pattern": f"^many-{i}$"} for i in range(count - 1)}
     return {"type": "object", "properties": properties, "patternProperties": {"^extra-[0-9]+$": {}}}
 
@@ -605,6 +622,7 @@ def main():
     groups = [
         test_save_and_enforce_schema,
         test_bulk_save_atomic,
+        test_set_and_unset_are_judged_on_the_finished_document,
         test_transactional_writes_answer_like_plain_writes,
         test_multiple_of_rejects_a_tiny_non_multiple,
         test_multiple_of_is_exact_for_huge_values,

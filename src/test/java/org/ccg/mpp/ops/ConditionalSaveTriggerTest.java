@@ -1,5 +1,7 @@
 package org.ccg.mpp.ops;
 
+import static org.ccg.mpp.test.FieldChangeRequests.increment;
+import static org.ccg.mpp.test.FieldChangeRequests.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -156,5 +158,41 @@ public class ConditionalSaveTriggerTest {
 
         assertEquals(List.of(), awaitDispatches());
         assertEquals(List.of(), TriggerRunLog.pending());
+    }
+
+    @Test
+    public void test_a_set_by_id_fires_the_updated_trigger() throws Exception {
+        installUpdatedTrigger(TriggerDefinition.MODE_DOCUMENT);
+
+        final var response = processor.processMessage(request("'_id':'t2'," + increment("n", 40)));
+
+        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        final var events = awaitDispatches();
+        assertEquals(Set.of("t2"), idsOf(events));
+        assertEquals(42, cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData().get("n")
+                .asJsonNumber().doubleValue());
+    }
+
+    @Test
+    public void test_a_before_hook_can_change_or_reject_a_set() throws Exception {
+        final var procedure = ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT,
+                "guard", "export default (d) => { if (d.n > 10) { throw new Error('too many'); }"
+                        + " return { ...d, hooked: d.n }; };"),
+                ACTOR);
+        assertEquals(OperationStatus.OK, procedure.getStatus(), procedure.getMessage());
+        cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL,
+                List.of(new TriggerDefinition("guard", new LinkedHashSet<>(Set.of(EventType.UPDATED)), "guard",
+                        TriggerDefinition.MODE_DOCUMENT, TriggerDefinition.TIMING_BEFORE, false, true, ACTOR, 1L, 1L,
+                        1L, ACTOR)));
+
+        assertEquals(OperationStatus.OK,
+                processor.processMessage(request("'_id':'t2'," + increment("n", 1))).getStatus());
+        final var rejected = processor.processMessage(request("'_id':'t2'," + increment("n", 50)));
+
+        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), rejected.getErrorCode());
+        assertEquals(OperationType.SAVE, rejected.getType());
+        final var stored = cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData();
+        assertEquals(3, stored.get("n").asJsonNumber().doubleValue());
+        assertEquals(3, stored.get("hooked").asJsonNumber().doubleValue());
     }
 }

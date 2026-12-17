@@ -1,4 +1,5 @@
 import type { Filter, PipelineStep } from "../query/types.js";
+import { Update } from "../query/update.js";
 import { PipelineEncoder } from "./pipeline-encoder.js";
 import { encodeDocument, encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
 
@@ -61,6 +62,18 @@ export class RequestEncoder {
 
     updateWhere(project: string, collection: string, condition: Filter, patch: JsonObject): JsonObject {
         return { ...request("SAVE", project, collection), condition: this.pipeline.filter(condition), object: patch };
+    }
+
+    update(project: string, collection: string, condition: Filter, changes: Update): JsonObject {
+        return {
+            ...request("SAVE", project, collection),
+            condition: this.pipeline.filter(condition),
+            ...this.#changes(changes),
+        };
+    }
+
+    updateById(project: string, collection: string, id: string, changes: Update): JsonObject {
+        return { ...request("SAVE", project, collection), _id: id, ...this.#changes(changes) };
     }
 
     aggregate(
@@ -169,5 +182,17 @@ export class RequestEncoder {
 
     setProjectOwners(project: string, owners: readonly string[]): JsonObject {
         return { ...request("SET_PROJECT_OWNERS", project), owners: [...owners] };
+    }
+
+    #changes(changes: unknown): JsonObject {
+        if (!(changes instanceof Update)) {
+            throw new TypeError("changes must be an Update");
+        }
+        return {
+            ...(changes.assignments.length === 0
+                ? {}
+                : { set: changes.assignments.map((assignment) => this.pipeline.assignment(assignment)) }),
+            ...(changes.removals.length === 0 ? {} : { unset: [...changes.removals] }),
+        };
     }
 }

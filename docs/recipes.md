@@ -213,6 +213,34 @@ Collections have no TTL. The `purgeExpired` schedule runs every 10 minutes and d
 sign-in windows and pending Google sign-ins with `db.deleteWhere` on an indexed field. A single `deleteWhere` is
 refused past `deleteMaxMatches`, so a collection that expires many rows per run needs a shorter interval.
 
+## Counters and stock
+
+Change a number with `db.updateById` or `db.update`, never with `findById` followed by `save`: between those two calls
+another run can write the document, and its change is lost. The server computes the new value itself, and a missing
+field counts as 0:
+
+```js
+db.updateById(db.name, "pages", "home",
+    { set: [{ fieldName: "views", operator: { type: "SUM", operands: ["views", 1] } }] });
+```
+
+It answers `false` if the document doesn't exist. To take one from stock only if some is left, put that in the condition
+and look at the count:
+
+```js
+const inStock = { conjunctionType: "AND", operators: [
+    { fieldOperatorType: "EQUALS", field: "_id", value: productId },
+    { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
+const taken = db.update(db.name, "products", inStock,
+    { set: [{ fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+if (taken === 0) {
+    return { status: 409, body: { error: "sold out" } };
+}
+```
+
+The stock never goes below 0, however many buyers arrive at once. An increment sent again counts again, so don't resend
+one whose outcome you don't know. See [`SAVE`](protocol.md#save-insert-or-update) for every operand and the retry rules.
+
 ## CORS
 
 A front end on another origin needs preflight answers and `Access-Control-*` headers on every response. Two

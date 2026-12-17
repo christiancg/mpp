@@ -67,6 +67,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManySharedModules = new("400-57", "TOO_MANY_SHARED_MODULES", Status.Error, false, "The server has the maximum number of shared modules");
     public static readonly ErrorCode InvalidResource = new("400-58", "INVALID_RESOURCE", Status.Error, false, "The resource definition is not valid");
     public static readonly ErrorCode TooManyResources = new("400-59", "TOO_MANY_RESOURCES", Status.Error, false, "The project has the maximum number of resources");
+    public static readonly ErrorCode UpdateNotApplicable = new("400-60", "UPDATE_NOT_APPLICABLE", Status.Error, false, "The update can't be applied to a matching document");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");

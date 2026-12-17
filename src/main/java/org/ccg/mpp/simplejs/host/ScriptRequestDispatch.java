@@ -66,6 +66,10 @@ public final class ScriptRequestDispatch {
         return scopedProject;
     }
 
+    int triggerDepth() {
+        return triggerDepth;
+    }
+
     long operationCount() {
         return operations.get();
     }

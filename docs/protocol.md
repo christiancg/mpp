@@ -193,7 +193,8 @@ attempts, most of them clear in milliseconds to seconds.
 Never retry these automatically:
 
 - `503-3`: the write committed, only its replication fell short of a quorum. Sending it again writes it again, which is
-  harmless for a `SAVE` with an `_id` or a `DELETE`, but not for a `SAVE` without one or a read-modify-write script.
+  harmless for a `SAVE` of a whole document with an `_id` or a `DELETE`, but not for a `SAVE` without one, a `SAVE` whose
+  `set` computes from the document (an increment counts twice) or a read-modify-write script.
 - `503-7` and `503-8`: the outcome is unknown. Only an idempotent request may be resent, and that's the caller's call.
 - `500-33`, `500-34` and `409-10`: the write or transaction was logged or decided, and the server finishes it.
 - Anything inside a transaction (see [Transactions on the wire](#transactions-on-the-wire)).
@@ -331,9 +332,59 @@ or replaced and the rest of the document is kept. A nested object replaces the s
 - `UPDATED` before triggers run on every merged document first, and one rejection refuses the whole request
   (`400-21`). After triggers fire per document or once per request, depending on their `mode`.
 - The condition has the same limits as a filter: `400-27`, `408-6` and `503-20`. A `script` operator in it runs while
-  the collection's write lock is held.
+  the collection's write lock is held, and needs the [script grant](#permission-model) (`403-1`).
 - Inside a transaction the condition sees the transaction's own writes, and every match counts against
   `transactionMaxOps` and `transactionMaxBytes` (`400-26`).
+
+With `set` and `unset` instead of an `object`, `SAVE` changes single fields, nested ones included, of the document with
+that `_id` or of every match of a `condition`. Reading and writing happen as one step, so concurrent increments never
+lose one. This takes one from stock if any is left:
+```json
+{"type":"SAVE","projectName":"my_project","collectionName":"products",
+ "condition":{"conjunctionType":"AND","operators":[
+   {"fieldOperatorType":"EQUALS","field":"_id","value":"p-1"},
+   {"fieldOperatorType":"GREATER_THAN","field":"stock","value":0}]},
+ "set":[
+   {"fieldName":"stock","operator":{"type":"SUBS","operands":["stock",1]}},
+   {"fieldName":"previousStock","fromField":"stock"},
+   {"fieldName":"shipping.state","value":"reserved"}],
+ "unset":["draft","shipping.hold"]}
+```
+```json
+{"type":"SAVE","status":"OK","message":"Updated 1 document(s)","updatedCount":1}
+```
+Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
+
+| Member | The field gets |
+|---|---|
+| `value` | This value as it is. `null` stores `null`, and a string is never read as a field name |
+| `fromField` | A copy of another field of the same document |
+| `operator` | The result of a [`MAP` operator](#map-operators) over the same document |
+
+- Every entry reads the document as it was before the update, so their order doesn't matter and two fields can be
+  swapped.
+- `unset` lists the paths to remove. A path the document doesn't have is ignored. Array elements can't be addressed, in
+  `set` or in `unset`.
+- A `set` path creates the objects it is missing, also in place of a `null`. Under any other value, such as a number or
+  an array, it is refused (`400-60`).
+- In `SUM`, `SUBS`, `MULTIPLY`, `DIVIDE`, `POW`, `ROOT` and `ABS` a missing field counts as 0, so the first increment
+  creates the field. `MIN`, `MAX` and `AVG` skip missing fields and are refused if none is left. A field with anything
+  but a number, `null` included, is refused, and so is a result that isn't finite. `MAP` ignores those values instead.
+- `fromField` of a missing field is refused. A `SCRIPT` that returns `undefined` leaves its field as it was.
+- One document that can't take the change refuses the whole request with `400-60`. The message names the document and
+  the field:
+  `The update can't be applied to a matching document: p-1, can't set stock: stock is not a number`.
+- An `_id` that doesn't exist is `404-2`; `set` and `unset` never insert. A `condition` matching nothing is `OK` with
+  `updatedCount` 0.
+- `400-1` refuses both or neither of `_id` and `condition`, `object` or `failOnUpdate` beside them, nothing to change,
+  any path that is or goes through the top-level `_id`, and two paths where one contains the other, such as `a` and
+  `a.b`. Entries and their operands together count against `maxFilterOperands` (`400-27`).
+- The schema, `maxEntrySize`, unique indexes, hooks, triggers and transactions see the finished document, exactly as with
+  an `object` and a `condition`.
+- Don't resend an increment whose outcome you don't know (`503-3`, `503-7`, `503-8` or a lost connection): it may
+  count twice. If it has to be retried, save an operation id in the same document and put "not this id yet" in the
+  condition.
+- The clients and scripts call these two forms `update` and `updateById`.
 
 ### `BULK_SAVE`
 Saves several documents (at least one) with the same rules as `SAVE`. The same `_id` twice in one request is `400-3`,
@@ -2489,7 +2540,7 @@ also stops the user from creating it.
 | Level | Allows |
 |---|---|
 | `NONE` (or missing) | Nothing |
-| `RUN` | [`RUN_SCRIPT`](#run_script), [`CALL_PROCEDURE`](#call_procedure) and script operators in a pipeline |
+| `RUN` | [`RUN_SCRIPT`](#run_script), [`CALL_PROCEDURE`](#call_procedure) and script operators, in a pipeline, in the `condition` of a `SAVE` or `DELETE` and in the `set` of a `SAVE` |
 | `MANAGE` | Everything `RUN` allows, plus [`SAVE_PROCEDURE`](#save_procedure), [`DELETE_PROCEDURE`](#delete_procedure), [`SAVE_TRIGGER`](#save_trigger), [`DELETE_TRIGGER`](#delete_trigger), [`TEST_TRIGGER`](#test_trigger), [`SAVE_SCHEDULE`](#save_schedule), [`DELETE_SCHEDULE`](#delete_schedule), [`SAVE_ENTRYPOINT`](#save_entrypoint), [`DELETE_ENTRYPOINT`](#delete_entrypoint), [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware), [`SAVE_STATIC_MOUNT`](#save_static_mount), [`DELETE_STATIC_MOUNT`](#delete_static_mount), [`SAVE_RESOURCE`](#save_resource), [`DELETE_RESOURCE`](#delete_resource) and [`DEBUG_ATTACH`](#debug_attach). The trigger operations also need `READ_WRITE` on the collection |
 
 Admins and owners have `MANAGE` on the projects they reach. `true` is read as `RUN` and `false` as `NONE`; any other
@@ -2628,6 +2679,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-57` | `ERROR` |  | The server has the maximum number of shared modules (`maxSharedModules`) |
 | `400-58` | `ERROR` |  | The resource definition is not valid |
 | `400-59` | `ERROR` |  | The project has the maximum number of resources (`maxResourcesPerProject`) |
+| `400-60` | `ERROR` |  | The `set` of a `SAVE` can't be applied to a matching document, for example because a field it adds to is text. The message names the document and the field, and nothing was written |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |

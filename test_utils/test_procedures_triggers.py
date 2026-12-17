@@ -928,6 +928,10 @@ def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
               row.get("status") == "OK" and body.get("kind") == "renewed" and body.get("size") == 3, f"got {row}")
     check("no run fired for the document the condition kept",
           await_absent(conn, "whereupd-wu3").get("status") != "OK")
+    check_field("a set by _id updates wu3",
+                bu.change_fields(conn, PROJECT, WHERE_UPDATE_COLL, "wu3", [bu.increment("size", 4)]), "updatedCount", 1)
+    body = await_doc(conn, "whereupd-wu3").get("object") or {}
+    check("the trigger received wu3 with the computed size", body.get("size") == 7, f"got {body}")
     conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": WHERE_UPDATE_COLL,
                "name": "where_updates_watch"})
 
@@ -1231,6 +1235,14 @@ def test_before_hook_on_conditional_save(conn: Conn):
     check_code("a merge the hook rejects is refused whole", refused, "ERROR", "400-21")
     check("and no document took the refused price",
           all((conn.find(i).get("object") or {}).get("price") == 10 for i in ("cs1", "cs2")))
+    check_field("a set by _id reaches the hook with the computed price",
+                bu.change_fields(conn, PROJECT, COLL, "cs1", [bu.increment("price", 1)]), "updatedCount", 1)
+    body = conn.find("cs1").get("object") or {}
+    check("the hook recomputed the total from it", body.get("price") == 11 and body.get("total") == 22, f"got {body}")
+    check_code("a computed price the hook rejects is refused whole",
+               bu.change_fields(conn, PROJECT, COLL, batch, [bu.increment("price", -100)]), "ERROR", "400-21")
+    check("and both documents keep their price",
+          [(conn.find(i).get("object") or {}).get("price") for i in ("cs1", "cs2")] == [11, 10])
     drop_hook(conn, "cs_guard")
 
 
