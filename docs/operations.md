@@ -230,7 +230,7 @@ shutdownTimeoutMs=8000
 | Key | Default | What it does |
 |---|---|---|
 | `indexScanFallbackPercent` | `25` | Share of a collection of 4096+ documents an index match may cover before the query scans instead. `100` always uses the index |
-| `maxFilterOperands` | `10000` | Values in an `IN`/`NOT_IN` and vertices of a `within` polygon, then `400-27` |
+| `maxFilterOperands` | `10000` | Values in an `IN`/`NOT_IN`, vertices of a `within` polygon, operators in a filter or `MAP`, and `set` and `unset` entries of a `SAVE` with their operands, then `400-27`. `0` means no limit |
 | `maxVectorDimensions` | `16384` | Components of a `#vector(...)` value |
 | `aggregateTimeoutMs` | `300000` | Time budget of an `AGGREGATE` or a `LISTEN`'s first run, then `408-6` |
 | `aggregateMaxResultBytes` | `auto` | Memory one `AGGREGATE` may build, then `400-36`. `auto` is a quarter of the heap |
@@ -897,6 +897,11 @@ Concurrent `SAVE`s and `DELETE`s on the same collection share one force, so the 
 write rate of a single collection. Different collections write in parallel. As a reference, one force took about
 0.25 ms on a Docker volume on Linux and about 4 ms on an Apple SSD under macOS, and the benchmark did 4-5k synced
 inserts or updates and 7-8k deletes per second with 8 clients. A dirty read can see a write before its force.
+
+A `SAVE` or `DELETE` with a `condition`, and a `SAVE` with `set` or `unset`, doesn't share its force: each request takes
+its own, however many documents it changes. Frequent counters on one collection are therefore limited by the disk sooner
+than plain saves: on the Apple SSD above, 8 clients did about 250 increments per second against about 800 plain
+saves. To go faster, change many documents with one `condition`, or spread the counters over several collections.
 
 With `syncWrites=false` writes are answered once the OS has them, which is faster, but a power loss can lose the most
 recent ones. The logs and the generated keystore are never forced.
