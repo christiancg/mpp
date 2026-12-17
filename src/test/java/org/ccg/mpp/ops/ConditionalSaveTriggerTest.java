@@ -16,6 +16,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
@@ -44,6 +45,7 @@ public class ConditionalSaveTriggerTest {
     private static final String ACTOR = "alice";
     private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
     private static final long WAIT_MS = 10_000L;
+    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Cache cache = IocContainer.get(Cache.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -56,6 +58,7 @@ public class ConditionalSaveTriggerTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
+        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         triggerExecutor.start(dispatched::add);
@@ -77,6 +80,8 @@ public class ConditionalSaveTriggerTest {
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
+        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
+                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -185,8 +190,8 @@ public class ConditionalSaveTriggerTest {
                         TriggerDefinition.MODE_DOCUMENT, TriggerDefinition.TIMING_BEFORE, false, true, ACTOR, 1L, 1L,
                         1L, ACTOR)));
 
-        assertEquals(OperationStatus.OK,
-                processor.processMessage(request("'_id':'t2'," + increment("n", 1))).getStatus());
+        final var accepted = processor.processMessage(request("'_id':'t2'," + increment("n", 1)));
+        assertEquals(OperationStatus.OK, accepted.getStatus(), accepted.getMessage());
         final var rejected = processor.processMessage(request("'_id':'t2'," + increment("n", 50)));
 
         assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), rejected.getErrorCode());
