@@ -139,7 +139,7 @@ class Executor:
 
     @staticmethod
     def _payload(op) -> dict:
-        base = {"type": op.kind}
+        base = {"type": op_kinds.SAVE if op.kind == op_kinds.UPDATE else op.kind}
         if op.project is not None:
             base["projectName"] = op.project
         if op.coll is not None:
@@ -148,6 +148,9 @@ class Executor:
             base["object"] = op.docs[0]
         elif op.kind == op_kinds.BULK_SAVE:
             base["objects"] = op.docs
+        elif op.kind == op_kinds.UPDATE:
+            base["_id"] = op.ids[0]
+            base.update(op.changes)
         elif op.kind == op_kinds.DELETE:
             base["_id"] = op.ids[0]
         elif op.kind in (op_kinds.CREATE_INDEX, op_kinds.DROP_INDEX):

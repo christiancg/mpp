@@ -50,6 +50,14 @@ public sealed class TransactionCollection<T>
     public Task<long> UpdateWhereAsync(Expression<Func<T, bool>> predicate, object patch, CancellationToken ct = default) =>
         Ops.UpdateWhereAsync(predicate, patch, ct);
 
+    public Task<long> UpdateAsync(Filter condition, Update changes, CancellationToken ct = default) =>
+        Ops.UpdateAsync(condition, changes, ct);
+
+    public Task<long> UpdateAsync(Expression<Func<T, bool>> predicate, Update changes, CancellationToken ct = default) =>
+        Ops.UpdateAsync(predicate, changes, ct);
+
+    public Task UpdateByIdAsync(string id, Update changes, CancellationToken ct = default) => Ops.UpdateByIdAsync(id, changes, ct);
+
     public Query<T> Query() => new(Ops, [], false);
 
     public IQueryable<T> AsQueryable() => MppQueryable<T>.Over(Ops);

@@ -1,5 +1,6 @@
 package org.ccg.mpp.ops.auth;
 
+import java.util.List;
 import java.util.Set;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.admin.AdminUserEntry;
@@ -9,13 +10,17 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.AggregateRequest;
+import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.ListProceduresRequest;
 import org.ccg.mpp.ops.req.ListResourcesRequest;
 import org.ccg.mpp.ops.req.ListSchedulesRequest;
 import org.ccg.mpp.ops.req.ListenRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
+import org.ccg.mpp.ops.req.SaveRequest;
+import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.JoinAggregationStep;
 import org.ccg.mpp.ops.req.validations.AggregationStepValidator;
+import org.ccg.mpp.ops.req.validations.FieldChangeValidator;
 
 public final class AuthorizationChecker {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -129,13 +134,13 @@ public final class AuthorizationChecker {
             return AuthorizationResult.deny(hiddenDetail, ErrorCode.SOURCE_REQUIRES_MANAGE);
         }
 
-        final java.util.List<org.ccg.mpp.ops.req.agg.BaseAggregationStep> stepsToCheck;
+        final List<BaseAggregationStep> stepsToCheck;
         if (req instanceof AggregateRequest aggReq && aggReq.getAggregationSteps() != null) {
             stepsToCheck = aggReq.getAggregationSteps();
         } else if (req instanceof ListenRequest listenReq && listenReq.getAggregationSteps() != null) {
             stepsToCheck = listenReq.getAggregationSteps();
         } else {
-            stepsToCheck = java.util.List.of();
+            stepsToCheck = List.of();
         }
         for (final var step : stepsToCheck) {
             if (step instanceof JoinAggregationStep joinStep
@@ -146,11 +151,20 @@ public final class AuthorizationChecker {
 
         // A pipeline carrying a script executes code, so it takes the same per-project grant RUN_SCRIPT
         // does; admins and owners short-circuited above.
-        if (AggregationStepValidator.containsScript(stepsToCheck) && !user.canRunScripts(projectName)) {
+        if (carriesScript(req, stepsToCheck) && !user.canRunScripts(projectName)) {
             return AuthorizationResult.deny("action is forbidden, no permissions");
         }
 
         return AuthorizationResult.allow();
+    }
+
+    private static boolean carriesScript(OperationRequest req, List<BaseAggregationStep> steps) {
+        return switch (req) {
+            case SaveRequest save -> AggregationStepValidator.operatorContainsScript(save.getCondition())
+                    || FieldChangeValidator.containsScript(save.getSet());
+            case DeleteRequest delete -> AggregationStepValidator.operatorContainsScript(delete.getCondition());
+            default -> AggregationStepValidator.containsScript(steps);
+        };
     }
 
     public static boolean mayWrite(AdminUserEntry user, String projectName, String collName) {

@@ -66,8 +66,24 @@ try (MppClient client = MppClient.connect(settings)) {
 ```
 
 A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`delete`, `updateWhere` and `deleteWhere`. `MppClient` is thread-safe, and the pool size is how many requests run at
-once.
+`delete`, `updateWhere`, `update`, `updateById` and `deleteWhere`. `MppClient` is thread-safe, and the pool size is how
+many requests run at once.
+
+`updateWhere` merges a patch into every match. `update` and `updateById` change single fields and can compute them from
+the document, in one step on the server, so concurrent increments never lose each other:
+
+```java
+orders.updateById("o-1", Update.create().increment("views", 1));
+
+long sold = orders.update(and(field("_id").eq("o-1"), field("stock").gt(0)), Update.create()
+        .set("status", "sold")
+        .set("stock", MidOps.subs("stock", 1))
+        .unset("reservedBy"));
+```
+
+`update` returns how many documents matched, and `updateById` raises `NotFoundException` when there is none. After a
+lost connection or another unknown outcome, don't resend an increment blindly, since it could apply twice. Read the
+document first, or put the old value in the condition.
 
 ## Settings
 
@@ -381,8 +397,9 @@ savepoints. Server errors become Spring `DataAccessException`s.
 
 ### The template
 
-`MppTemplate` has what the repositories use, plus `query(Order.class)`, which gives you the client's `Query<Order>`
-for what derived queries can't express, and `execute(client -> ...)` for anything else.
+`MppTemplate` has what the repositories use, plus `updateWhere`, `update` and `updateById`, and `query(Order.class)`,
+which gives you the client's `Query<Order>` for what derived queries can't express, and `execute(client -> ...)` for
+anything else.
 
 ## API reference
 

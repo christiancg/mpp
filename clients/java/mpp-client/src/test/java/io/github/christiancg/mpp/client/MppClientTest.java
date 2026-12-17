@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.christiancg.mpp.client.error.AuthenticationException;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.UnknownOutcomeException;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.testsupport.FakeServer;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -106,6 +107,8 @@ public class MppClientTest {
                 orders.query().filter(field("x").eq(1)).toList();
                 orders.deleteWhere(field("x").eq(2));
                 orders.updateWhere(field("x").eq(3), Document.of("y", 4));
+                orders.update(field("x").eq(4), Update.create().increment("y", 1));
+                orders.updateById("a", Update.create().unset("y"));
                 orders.insert(Document.of("_id", "d"));
                 assertEquals("shop", orders.projectName());
                 assertEquals("orders", orders.name());
@@ -119,7 +122,7 @@ public class MppClientTest {
                 types.add(request.get("type").asString());
             } while (!"COMMIT_TRANSACTION".equals(request.get("type").asString()));
             assertEquals(List.of("AUTHENTICATE", "START_TRANSACTION", "SAVE", "DELETE", "FIND_BY_ID", "BULK_SAVE",
-                    "AGGREGATE", "DELETE", "SAVE", "SAVE", "COMMIT_TRANSACTION"), types);
+                    "AGGREGATE", "DELETE", "SAVE", "SAVE", "SAVE", "SAVE", "COMMIT_TRANSACTION"), types);
             assertEquals(1, server.acceptedConnections());
         }
     }

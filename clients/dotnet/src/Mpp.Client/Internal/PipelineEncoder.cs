@@ -110,7 +110,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
         return encoded;
     }
 
-    private JsonObject MidOperation(MidOperation operation) => operation switch
+    public JsonObject MidOperation(MidOperation operation) => operation switch
     {
         ArrayOperation array => new JsonObject
         {

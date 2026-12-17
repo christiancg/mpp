@@ -622,6 +622,58 @@ def test_script_management_needs_data_access_to_install_triggers(c):
     check_status("restore the auth_project owners", set_project_owners(c, "auth_project", [ADMIN_USERNAME]), "OK")
 
 
+SCRIPT_WRITERS = {"writer_without_run": {}, "writer_with_run": {"auth_project": "RUN"}}
+
+
+def create_script_writers(c):
+    for username, script_perms in SCRIPT_WRITERS.items():
+        c.send({"type": "CREATE_USER", "username": username, "password": username + "1234", "admin": False,
+                "globalPermissions": [], "projectPermissions": {"auth_project": "READ_WRITE"},
+                "collectionPermissions": {}, "scriptPermissions": script_perms})
+
+
+def scripted_writes() -> list:
+    on_allowed = {"projectName": "auth_project", "collectionName": "allowed"}
+    script = {"script": "export default doc => false"}
+    nested = {"conjunctionType": "AND", "operators": [script]}
+    computed = {"fieldName": "computed", "operator": {"type": "SCRIPT", "script": "export default doc => 1"}}
+    return [
+        ("SAVE with a script condition", {"type": "SAVE", **on_allowed, "condition": script, "object": {"hit": 1}}),
+        ("SAVE with a nested script condition",
+         {"type": "SAVE", **on_allowed, "condition": nested, "object": {"hit": 1}}),
+        ("DELETE with a script condition", {"type": "DELETE", **on_allowed, "condition": script}),
+        ("DELETE with a nested script condition", {"type": "DELETE", **on_allowed, "condition": nested}),
+        ("SAVE setting a field by a script", {"type": "SAVE", **on_allowed, "_id": "doc1", "set": [computed]}),
+        ("SAVE with set and a script condition",
+         {"type": "SAVE", **on_allowed, "condition": script, "set": [{"fieldName": "hit", "value": 1}]}),
+    ]
+
+
+def test_a_script_inside_a_write_needs_the_run_grant(c):
+    section("A script in the condition or the set of a write needs script RUN")
+    check_status("AUTHENTICATE as 'writer_without_run'",
+                 c.authenticate("writer_without_run", "writer_without_run1234"), "OK")
+    for label, request in scripted_writes():
+        check_code(f"{label} without RUN (FORBIDDEN)", c.send(request), "FORBIDDEN", "403-1")
+    check_status("SAVE with set and no script needs no RUN",
+                 c.send({"type": "SAVE", "projectName": "auth_project", "collectionName": "allowed", "_id": "doc1",
+                         "set": [{"fieldName": "seen", "value": True}]}), "OK")
+
+    check_status("AUTHENTICATE as 'writer_with_run'",
+                 c.authenticate("writer_with_run", "writer_with_run1234"), "OK")
+    for label, request in scripted_writes():
+        check_status(f"{label} with RUN (OK)", c.send(request), "OK")
+
+
+def test_set_and_unset_need_write_access(c):
+    section("SAVE with set or unset needs READ_WRITE on the collection")
+    check_status("AUTHENTICATE as 'project_reader'", c.authenticate("project_reader", "project_reader1234"), "OK")
+    for label, change in (("set", {"set": [{"fieldName": "value", "value": 1}]}), ("unset", {"unset": ["value"]})):
+        check_code(f"SAVE with {label} by a reader (FORBIDDEN)",
+                   c.send({"type": "SAVE", "projectName": "auth_project", "collectionName": "allowed", "_id": "doc1",
+                           **change}), "FORBIDDEN", "403-1")
+
+
 def test_admin_operations(c):
     section("Admin user — all operations must succeed")
 
@@ -1195,6 +1247,7 @@ def main():
                 "scriptPermissions": {"auth_project": "MANAGE"}})
         create_user(c, "new_owner", "new_owner1234")
         create_script_managers(c)
+        create_script_writers(c)
 
     test_unauthenticated()
 
@@ -1241,6 +1294,12 @@ def main():
         test_script_management_needs_data_access_to_install_triggers(c)
 
     with Conn() as c:
+        test_a_script_inside_a_write_needs_the_run_grant(c)
+
+    with Conn() as c:
+        test_set_and_unset_need_write_access(c)
+
+    with Conn() as c:
         test_admin_operations(c)
 
     with Conn() as c:
@@ -1281,7 +1340,7 @@ def main():
         teardown_fixtures(c)
         for u in ("no_perms", "project_reader", "coll_reader", "carve_user", "carve_manager", "project_maker",
                   "new_owner",
-                  "pwd_user", *SCRIPT_MANAGERS):
+                  "pwd_user", *SCRIPT_MANAGERS, *SCRIPT_WRITERS):
             delete_user(c, u)
 
     bu.summary()

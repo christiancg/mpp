@@ -4,7 +4,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Callable
+from typing import Any, Callable
 
 import base_utils as bu
 from base_utils import Conn, check, check_code, check_status, section
@@ -105,13 +105,13 @@ def index_used(c, coll, steps):
     return bool((r.get("analyzeResult") or {}).get("indexUsed"))
 
 
-def timed_scan_and_index(c, coll, steps, scan_steps):
+def timed_scan_and_index(c, coll, steps, scan_steps) -> tuple[float, float, dict]:
     for _ in range(WARMUPS):
         agg(c, coll, scan_steps)
         agg(c, coll, steps)
-    scan_best = None
-    index_best = None
-    index_resp = None
+    scan_best = float("inf")
+    index_best = float("inf")
+    index_resp: dict = {}
     for round_no in range(REPEATS):
         if round_no % 2 == 0:
             scan_dt, _ = timed_once(c, coll, scan_steps)
@@ -119,8 +119,8 @@ def timed_scan_and_index(c, coll, steps, scan_steps):
         else:
             index_dt, index_resp = timed_once(c, coll, steps)
             scan_dt, _ = timed_once(c, coll, scan_steps)
-        scan_best = scan_dt if scan_best is None else min(scan_best, scan_dt)
-        index_best = index_dt if index_best is None else min(index_best, index_dt)
+        scan_best = min(scan_best, scan_dt)
+        index_best = min(index_best, index_dt)
     return scan_best, index_best, index_resp
 
 
@@ -319,7 +319,7 @@ MANY_MATCHES = "idxagg_many_matches"
 MANY_MATCHES_DOCS = int(os.environ.get("INDEX_TEST_MANY_MATCHES", "10000"))
 
 
-def documents_scanned(c, coll, steps):
+def documents_scanned(c, coll, steps) -> int | None:
     r = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll, "aggregationSteps": steps,
                 "analyze": True})
     return (r.get("analyzeResult") or {}).get("documentsScanned")
@@ -344,7 +344,7 @@ def probe_a_limit_over_many_matches_reads_only_its_rows(c):
               scanned is not None and scanned <= 10)
 
 
-REINDEX_PROBES = [
+REINDEX_PROBES: list[list[dict]] = [
     [bu.filter_step("category", "EQUALS", category_for(5))],
     [bu.filter_step("score", "GREATER_THAN_EQUALS", NUM_DOCS // 3), bu.filter_step("score", "SMALLER_THAN", NUM_DOCS)],
     [bu.filter_step("score", "IN", [1, 2, 3, NUM_DOCS // 2])],
@@ -362,7 +362,7 @@ def probe_reindex_of_every_field_matches_the_scan(c):
         by_index = sorted(agg_ids(c, COLL, steps))
         by_scan = sorted(agg_ids(c, COLL, forced_scan(steps)))
         check(f"after the REINDEX {steps[0]['operator'].get('field')} answers like a scan ({len(by_scan)} rows)",
-              by_index == by_scan and by_scan, detail=f"index={by_index[:5]} scan={by_scan[:5]}")
+              by_index == by_scan and bool(by_scan), detail=f"index={by_index[:5]} scan={by_scan[:5]}")
         check(f"after the REINDEX {steps[0]['operator'].get('field')} is served by its index",
               index_used(c, COLL, steps))
 
@@ -564,8 +564,8 @@ def probe_join(c):
         r = agg(c, CONS_LEFT, [{"type": "JOIN", "joinCollection": CONS_JOIN, "localField": "joinKey",
                                    "remoteField": "joinKey", "asField": "joined"}])
         rows = r.get("results") or []
-        joined = rows[0].get("joined") if rows else None
-        if joined is None or len(joined) != i + 1:
+        joined = (rows[0].get("joined") if rows else None) or []
+        if len(joined) != i + 1:
             bad += 1
     check("index-backed JOIN matches a just-written remote doc immediately", bad == 0,
                detail=f"{bad}/{CONS_REPEATS} join results were stale")
@@ -1032,7 +1032,8 @@ def agree_nested_keys(field_path):
     return extract
 
 
-def agree(c, label, query_coll, steps, index_coll, index_field, extract=agree_ids, expected=None):
+def agree(c, label, query_coll, steps, index_coll, index_field, extract: Callable[[dict], Any] = agree_ids,
+          expected=None):
     (scanned,), (indexed,) = scanned_then_indexed(c, [(index_coll, index_field)],
                                                   [lambda: extract(agg(c, query_coll, steps))])
     check(f"{label}: index agrees with scan", scanned == indexed,
@@ -1042,7 +1043,7 @@ def agree(c, label, query_coll, steps, index_coll, index_field, extract=agree_id
               f"expected={expected!r}  got={scanned!r}")
 
 
-def index_matches_scan(c: Conn, coll, steps, extract: Callable[[dict], object] = agree_ids):
+def index_matches_scan(c: Conn, coll, steps, extract: Callable[[dict], Any] = agree_ids) -> tuple[Any, Any]:
     return extract(agg(c, coll, steps)), extract(agg(c, coll, forced_scan(steps)))
 
 
@@ -1473,6 +1474,7 @@ REG_NOID_DUP = "idxagg_reg_noiddup"
 REG_NEAREST_TIES = "idxagg_reg_nearestties"
 REG_NEAREST_SCALE = "idxagg_reg_nearestscale"
 REG_RANGE_TOP_K = "idxagg_reg_rangetopk"
+REG_FIELD_CHANGES = "idxagg_reg_fieldchanges"
 
 
 def probe_non_ascii_indexed_values(c):
@@ -2263,8 +2265,8 @@ def analyzed(c, coll, steps) -> dict:
                    "analyze": True})
 
 
-def scanned_documents(r: dict):
-    return (r.get("analyzeResult") or {}).get("documentsScanned")
+def scanned_documents(r: dict) -> int:
+    return r["analyzeResult"]["documentsScanned"]
 
 
 def test_not_in_matches_scan(c):
@@ -2312,7 +2314,7 @@ def complement_limit_doc(i: int) -> dict:
             "m": i % 10 if i % 2 == 0 else f"s{i % 10}"}
 
 
-def check_limited_subset(c, label, filter_steps, limit, skip=0):
+def check_limited_subset(c, label, filter_steps: list, limit, skip=0):
     every = agg_ids(c, COMPLEMENT_LIMIT_COLL, forced_scan(filter_steps))
     tail = ([{"type": "SKIP", "skip": skip}] if skip else []) + [{"type": "LIMIT", "limit": limit}]
     limited = agg_ids(c, COMPLEMENT_LIMIT_COLL, filter_steps + tail)
@@ -2383,6 +2385,34 @@ def test_complement_limits_and_in_counts_match_scan(c):
           scanned_documents(counted) == 0 and bu.count_of(counted) == 10,
           detail=str(counted.get("analyzeResult")))
     c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": COMPLEMENT_LIMIT_COLL})
+
+
+def test_set_and_unset_keep_every_index_equal_to_the_scan(c):
+    section("SAVE with set and unset keeps plain, dotted and compound indexes equal to the scan")
+    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": REG_FIELD_CHANGES})
+    bulk_load(c, REG_FIELD_CHANGES, [{"_id": f"s{i:03d}", "n": i, "kind": f"k{i % 5}", "deep": {"v": i % 7}}
+                                     for i in range(200)])
+    for field in ("n", "deep.v", "kind,n"):
+        build_index(c, REG_FIELD_CHANGES, field)
+    changes = ((bu.filter_step("n", "SMALLER_THAN", 100)["operator"], [bu.increment("n", 1000)], None),
+               (bu.filter_step("kind", "EQUALS", "k1")["operator"], [{"fieldName": "deep.v", "fromField": "n"}], None),
+               (bu.filter_step("kind", "EQUALS", "k2")["operator"], None, ["deep", "n"]),
+               (bu.filter_step("n", "GREATER_THAN", 1050)["operator"], [{"fieldName": "kind", "value": "k3"}], ["deep.v"]))
+    for step, (condition, entries, unset) in enumerate(changes):
+        check_status(f"change {step + 1}",
+                     bu.change_fields(c, PROJECT, REG_FIELD_CHANGES, condition, entries, unset), "OK")
+        wrong = []
+        for steps in ([bu.filter_step("n", "GREATER_THAN", 1000)], [bu.filter_step("n", "SMALLER_THAN", 150)],
+                      [bu.filter_step("deep.v", "EQUALS", 3)], [bu.filter_step("deep.v", "GREATER_THAN", 900)],
+                      [bu.filter_step("n", "NOT_EQUALS", 150)],
+                      [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": [
+                          bu.filter_step("kind", "EQUALS", "k3")["operator"],
+                          bu.filter_step("n", "EQUALS", 1060)["operator"]]}}]):
+            indexed, scanned = index_matches_scan(c, REG_FIELD_CHANGES, steps)
+            if indexed != scanned:
+                wrong.append((steps, indexed, scanned))
+        check(f"after change {step + 1} every query agrees with the scan", not wrong,
+              f"first disagreement: {wrong[0]!r}" if wrong else "")
 
 
 def test_range_top_k_agrees_with_the_scan(c):
@@ -3021,6 +3051,7 @@ def main():
     with Conn() as c:
         c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
         test_range_top_k_agrees_with_the_scan(c)
+        test_set_and_unset_keep_every_index_equal_to_the_scan(c)
 
     with Conn() as c:
         c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)

@@ -233,10 +233,9 @@ public final class AggregationOperationHelper {
         }
         return resultStream.map(jsonObject -> {
             var mapped = jsonObject.copyForWrites(writes);
-            final var budget = new MapResultBudget(context);
+            final var scope = new MidOperatorScope(context, new MapResultBudget(context), writtenRoots, paths);
             for (var i = 0; i < operators.size(); i++) {
-                mapped = MapOperatorHelper.processOperator(operators.get(i), mapped, context, budget, conditions.get(i),
-                        writtenRoots, paths);
+                mapped = MapOperatorHelper.processOperator(operators.get(i), mapped, conditions.get(i), scope);
             }
             return mapped;
         });

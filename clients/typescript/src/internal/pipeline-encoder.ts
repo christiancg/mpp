@@ -1,4 +1,4 @@
-import type { Filter, MapOperation, MidOperation, PipelineStep } from "../query/types.js";
+import type { FieldAssignment, Filter, MapOperation, MidOperation, PipelineStep } from "../query/types.js";
 import { Literal } from "../query/types.js";
 import { formatCustom } from "./custom-values.js";
 import { encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
@@ -58,6 +58,17 @@ export class PipelineEncoder {
 
     value(value: unknown, path = ""): Json {
         return encodeValue(value, path, this.#options);
+    }
+
+    assignment(assignment: FieldAssignment): JsonObject {
+        switch (assignment.kind) {
+            case "value":
+                return { fieldName: assignment.field, value: this.value(assignment.value, assignment.field) };
+            case "copy":
+                return { fieldName: assignment.field, fromField: assignment.fromField };
+            case "operation":
+                return { fieldName: assignment.field, operator: this.#midOperation(assignment.operation) };
+        }
     }
 
     #step(step: PipelineStep): JsonObject {

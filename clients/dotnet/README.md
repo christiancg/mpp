@@ -54,8 +54,20 @@ public sealed class Purchase
 ```
 
 A collection has to exist before you write to it. Besides `SaveAsync` and `FindByIdAsync`, a collection has
-`InsertAsync`, `SaveAllAsync`, `DeleteAsync`, `UpdateWhereAsync` and `DeleteWhereAsync`. The pool size is how many
-requests run at once, and every async method takes a `CancellationToken`.
+`InsertAsync`, `SaveAllAsync`, `DeleteAsync`, `UpdateAsync`, `UpdateByIdAsync`, `UpdateWhereAsync` and
+`DeleteWhereAsync`. The pool size is how many requests run at once, and every async method takes a `CancellationToken`.
+
+`UpdateAsync` and `UpdateByIdAsync` change single fields atomically, so concurrent increments all count:
+
+```csharp
+await pages.UpdateByIdAsync("home", Update.Empty.Increment("views", 1));
+var sold = await products.UpdateAsync(
+    p => p.Id == "p-1" && p.Stock > 0,
+    Update.Empty.Set("stock", MidOps.Subs("stock", 1)).Copy("oldPrice", "price").Set("status", "sold").Unset("reservedBy"));
+```
+
+An update that can't be applied, such as an increment of a text field, fails with `400-60` and changes nothing. Don't
+resend an increment blindly after a lost connection or an unknown outcome: it may already have been applied.
 
 ## Settings
 

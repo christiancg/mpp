@@ -30,6 +30,7 @@ public static class MppJson
         options.Converters.Add(new TimeOnlyConverter());
         options.Converters.Add(new GeoPointConverter());
         options.Converters.Add(new VectorConverter());
+        options.Converters.Add(new DocumentConverter());
         options.Converters.Add(new GuardedStringConverter());
         options.Converters.Add(new FiniteDoubleConverter());
         options.Converters.Add(new FiniteSingleConverter());

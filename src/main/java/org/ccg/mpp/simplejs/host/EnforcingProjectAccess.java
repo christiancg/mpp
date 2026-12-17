@@ -7,6 +7,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
+import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ex.InvalidCommandException;
@@ -218,8 +219,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         message.add("projectName", new JsonString(db));
         message.add("collectionName", new JsonString(coll));
         message.add("condition", condition);
-        final var rawJson = eJson.toJson(message);
-        final var response = dispatch(parsedRequest(rawJson), rawJson);
+        final var response = dispatchMessage(message);
         if (response instanceof DeleteManyResponse deleteManyResponse) {
             return deleteManyResponse.getDeletedCount();
         }
@@ -228,14 +228,44 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
 
     @Override
     public long updateWhere(String db, String coll, JsonObject condition, JsonObject patch) {
+        final var message = saveMessage(db, coll);
+        message.add("condition", condition);
+        message.add("object", patch);
+        return updatedCount(dispatchMessage(message));
+    }
+
+    @Override
+    public long update(String db, String coll, JsonObject condition, JsonObject changes) {
+        final var message = saveMessage(db, coll);
+        message.add("condition", condition);
+        changes.entrySet().forEach(change -> message.add(change.getKey(), change.getValue()));
+        return updatedCount(dispatchMessage(message));
+    }
+
+    @Override
+    public boolean updateById(String db, String coll, String id, JsonObject changes) {
+        final var message = saveMessage(db, coll);
+        message.add(Globals.PK_FIELD, new JsonString(id));
+        changes.entrySet().forEach(change -> message.add(change.getKey(), change.getValue()));
+        final var response = dispatchMessage(message);
+        return !isNotFound(response) && updatedCount(response) > 0;
+    }
+
+    private static JsonObject saveMessage(String db, String coll) {
         final var message = new JsonObject();
         message.add("type", new JsonString("SAVE"));
         message.add("projectName", new JsonString(db));
         message.add("collectionName", new JsonString(coll));
-        message.add("condition", condition);
-        message.add("object", patch);
+        return message;
+    }
+
+    private OperationResponse dispatchMessage(JsonObject message) {
+        message.add(Globals.TRIGGER_DEPTH_FIELD, new JsonNumber(requests.triggerDepth()));
         final var rawJson = eJson.toJson(message);
-        final var response = dispatch(parsedRequest(rawJson), rawJson);
+        return dispatch(parsedRequest(rawJson), rawJson);
+    }
+
+    private long updatedCount(OperationResponse response) {
         if (response instanceof SaveWhereResponse saveWhereResponse) {
             return saveWhereResponse.getUpdatedCount();
         }

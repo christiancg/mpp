@@ -137,6 +137,18 @@ Protocol version 2, storage format version 2: both moved.
   creating a unique index over existing duplicates is refused and names two of them. `GET_PROJECT_STATS` lists
   `uniqueIndexes`, and dumps, `--push`, the MCP server, every client library and the VS Code extension carry them (see
   [docs/protocol.md](docs/protocol.md)).
+- Atomic updates. `SAVE` takes `set` and `unset` instead of an `object`, with an `_id` or a `condition`, and changes
+  single fields, nested ones included, reading and writing in one step, so concurrent increments never lose one. A
+  `set` entry gives a field a `value`, a copy of another field (`fromField`) or the result of a `MAP` `operator`
+  (`SUM`, `SUBS`, ...), always computed from the document as it was before the update. It never inserts, and one
+  document that can't take the change refuses the whole request with the new error code `400-60`, naming the document
+  and the field. Schemas, unique indexes, hooks, triggers and transactions see the finished document. Scripts get
+  `db.update` and `db.updateById`, the MCP server takes both fields, and every client library has `update` and
+  `updateById` with an `Update` builder (see [docs/protocol.md](docs/protocol.md#save-insert-or-update) and the
+  counters recipe in [docs/recipes.md](docs/recipes.md#counters-and-stock)).
+- The VS Code extension type-checks a mirror's scripts: the `jsconfig.json` it generates turns on `checkJs`, not
+  strict, and a bundled TypeScript plugin accepts a top-level `return` and checks the value it returns. An existing
+  `jsconfig.json` is left as it is.
 - `scriptRunHistoryFailureKinds` (default `ENTRYPOINT,MIDDLEWARE`) records the failed runs of its kinds even when
   `scriptRunHistoryKinds` leaves them out, so the `runId` a failed HTTP request answers with always finds its row while
   successful requests write nothing.
@@ -196,6 +208,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- In a cluster, `db.updateWhere` and `db.deleteWhere` called from a trigger lost the trigger depth when the collection
+  belonged to another node, so `triggerMaxDepth` didn't stop the chain and triggers saved without `allowCascade` ran on
+  those writes.
 - In SimpleJS, `export { x as default }` gave its importers `undefined` instead of `x`, which broke every package
   bundled from CommonJS (`dayjs`, `validator`, `mustache`, `bcryptjs`), and `export { default } from` relayed nothing.
 - `Uint8Array.fromBase64` and `setFromBase64` with `alphabet: "base64url"` decoded a `-` or `_` in an unpadded last

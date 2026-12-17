@@ -6,3 +6,4 @@ consumers/*/node_modules
 out
 .vscode-test
 *.vsix
+typescript-plugin/index.js

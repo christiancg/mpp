@@ -13,6 +13,7 @@ from mpp.internal.handler_adapter import threaded_callbacks
 from mpp.internal.portal import SyncRuntime
 from mpp.listen import Handler
 from mpp.query.types import Filter
+from mpp.query.update import Update
 from mpp.results import BulkSaveResult, SaveResult
 
 T = TypeVar("T")
@@ -53,6 +54,12 @@ class Collection(Generic[T, R]):
 
     def update_where(self, condition: Filter, patch: Document) -> int:
         return self._runtime.run(self._inner.update_where(condition, patch))
+
+    def update(self, condition: Filter, changes: Update) -> int:
+        return self._runtime.run(self._inner.update(condition, changes))
+
+    def update_by_id(self, document_id: str, changes: Update) -> None:
+        self._runtime.run(self._inner.update_by_id(document_id, changes))
 
     def delete(self, document_id: str) -> None:
         self._runtime.run(self._inner.delete(document_id))

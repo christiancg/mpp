@@ -70,6 +70,7 @@ public enum ErrorCode {
     TOO_MANY_SHARED_MODULES("400-57", "The server has the maximum number of shared modules", OperationStatus.ERROR),
     INVALID_RESOURCE("400-58", "The resource definition is not valid", OperationStatus.ERROR),
     TOO_MANY_RESOURCES("400-59", "The project has the maximum number of resources", OperationStatus.ERROR),
+    UPDATE_NOT_APPLICABLE("400-60", "The update can't be applied to a matching document", OperationStatus.ERROR),
     MUST_AUTHENTICATE_FIRST("401-1", "Must authenticate first", OperationStatus.UNAUTHENTICATED),
     USER_NO_LONGER_EXISTS("401-2", "User no longer exists", OperationStatus.UNAUTHENTICATED),
     WRONG_CREDENTIALS("401-3", "The user doesn't exist or the wrong credentials have been provided", OperationStatus.ERROR),

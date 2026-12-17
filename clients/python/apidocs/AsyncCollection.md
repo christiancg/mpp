@@ -66,6 +66,32 @@ none matched). Each top-level key of `patch` is added or replaced and every othe
 or names `_id` is refused with `400-1`, and a filter matching more than the server's `updateMaxMatches` is refused with
 `400-45`; neither updates anything.
 
+## update
+
+Applies an `Update` to every document that matches the filter, all or nothing, and returns how many it updated (`0`
+when none matched). An empty update raises `ValueError`. A change that does not fit one of the documents, such as an
+increment of a text field, is refused with `400-60`, and a filter matching more than the server's `updateMaxMatches`
+with `400-45`; neither updates anything.
+
+```python
+sold = orders.update(
+    field("_id").eq("o-1") & (field("stock") > 0),
+    Update().increment("stock", -1).set("status", "sold"),
+)
+```
+
+An increment sent again applies twice, so do not resend one whose outcome is unknown. Test the expected old value in
+the filter to make it safe to repeat.
+
+## update_by_id
+
+Applies an `Update` to one document. An empty update raises `ValueError`, a missing document raises `NotFoundError`
+(`404-2`), and a change that does not fit the document is refused with `400-60` and changes nothing.
+
+Args:
+    document_id: the document's `_id`, compared exactly
+    changes: the fields to set and remove
+
 ## delete
 
 Deletes one document by its `_id`.

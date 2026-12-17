@@ -237,6 +237,10 @@ unavailable) and the number is sequential.
 
 `400-59`: The project has the maximum number of resources.
 
+## UPDATE_NOT_APPLICABLE
+
+`400-60`: The update can't be applied to a matching document.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.

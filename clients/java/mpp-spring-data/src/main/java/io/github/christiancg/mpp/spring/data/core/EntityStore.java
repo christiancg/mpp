@@ -4,6 +4,7 @@ import io.github.christiancg.mpp.client.Collection;
 import io.github.christiancg.mpp.client.TransactionCollection;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Query;
+import io.github.christiancg.mpp.client.query.Update;
 import java.util.List;
 import java.util.Optional;
 
@@ -21,6 +22,10 @@ interface EntityStore<T> {
     long deleteWhere(Filter condition);
 
     long updateWhere(Filter condition, Object patch);
+
+    long update(Filter condition, Update changes);
+
+    void updateById(String id, Update changes);
 
     Query<T> query();
 
@@ -59,6 +64,16 @@ interface EntityStore<T> {
             @Override
             public long updateWhere(Filter condition, Object patch) {
                 return collection.updateWhere(condition, patch);
+            }
+
+            @Override
+            public long update(Filter condition, Update changes) {
+                return collection.update(condition, changes);
+            }
+
+            @Override
+            public void updateById(String id, Update changes) {
+                collection.updateById(id, changes);
             }
 
             @Override
@@ -103,6 +118,16 @@ interface EntityStore<T> {
             @Override
             public long updateWhere(Filter condition, Object patch) {
                 return collection.updateWhere(condition, patch);
+            }
+
+            @Override
+            public long update(Filter condition, Update changes) {
+                return collection.update(condition, changes);
+            }
+
+            @Override
+            public void updateById(String id, Update changes) {
+                collection.updateById(id, changes);
             }
 
             @Override

@@ -3,6 +3,7 @@ package io.github.christiancg.mpp.client.internal;
 import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import io.github.christiancg.mpp.client.query.Filter;
+import io.github.christiancg.mpp.client.query.Update;
 import java.util.List;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -46,6 +47,25 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     public ObjectNode updateWhere(String project, String collection, Filter condition, Document patch) {
         return of(Operation.SAVE, project, collection).set("condition", pipeline.filter(condition)).set("object",
                 Documents.node(patch));
+    }
+
+    public ObjectNode update(String project, String collection, Filter condition, Update changes) {
+        return changed(of(Operation.SAVE, project, collection).set("condition", pipeline.filter(condition)), changes);
+    }
+
+    public ObjectNode updateById(String project, String collection, String id, Update changes) {
+        return changed(of(Operation.SAVE, project, collection).put(ID, id), changes);
+    }
+
+    private ObjectNode changed(ObjectNode request, Update changes) {
+        if (!changes.assignments().isEmpty()) {
+            request.set("set", pipeline.assignments(changes.assignments()));
+        }
+        if (!changes.removals().isEmpty()) {
+            final var removals = request.putArray("unset");
+            changes.removals().forEach(removals::add);
+        }
+        return request;
     }
 
     public ObjectNode bulkSave(String project, String collection, List<Document> documents) {

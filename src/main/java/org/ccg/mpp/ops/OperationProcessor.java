@@ -383,7 +383,7 @@ public class OperationProcessor {
         if (guardError != null) {
             return guardError;
         }
-        if (saveRequest.getCondition() != null) {
+        if (saveRequest.updatesMatches()) {
             return processSaveWhere(saveRequest, actingUser);
         }
         return OperationLocks.withGroupedCollectionLock(projectName, collName, OperationType.SAVE,

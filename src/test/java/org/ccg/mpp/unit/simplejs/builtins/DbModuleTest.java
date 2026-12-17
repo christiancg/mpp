@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.simplejs.builtins;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -17,6 +18,7 @@ import org.ccg.mpp.simplejs.host.ScriptResult;
 import org.ccg.mpp.simplejs.host.SimpleHostBindings;
 import org.ccg.mpp.simplejs.values.EJsonInterop;
 import org.ccg.mpp.simplejs.values.JsArray;
+import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsNativeFunction;
 import org.ccg.mpp.simplejs.values.JsNull;
 import org.ccg.mpp.simplejs.values.JsNumber;
@@ -101,6 +103,49 @@ public class DbModuleTest {
         final var result = call(db, "updateWhere", new JsString("d"), new JsString("c"), condition, patch);
         assertEquals(4.0, assertInstanceOf(JsNumber.class, result).getValue());
         assertEquals("updateWhere:d/c/status/2", fake.calls.getFirst());
+    }
+
+    private static JsObject unsetA() {
+        final var changes = new JsObject();
+        final var unset = new JsArray();
+        unset.push(new JsString("a"));
+        changes.set("unset", unset);
+        return changes;
+    }
+
+    @Test
+    public void test_update_returns_the_count_and_update_by_id_whether_it_existed() {
+        final var fake = new FakeProjectAccess();
+        fake.nextUpdatedCount = 3L;
+        final var db = DbModule.create(fake, null, null, null);
+        final var condition = new JsObject();
+        condition.set("field", new JsString("status"));
+
+        final var count = call(db, "update", new JsString("d"), new JsString("c"), condition, unsetA());
+        final var found = call(db, "updateById", new JsString("d"), new JsString("c"), new JsString("i"), unsetA());
+        fake.nextUpdatedCount = 0L;
+        final var missing = call(db, "updateById", new JsString("d"), new JsString("c"), new JsString("j"), unsetA());
+
+        assertEquals(3.0, assertInstanceOf(JsNumber.class, count).getValue());
+        assertSame(JsBoolean.TRUE, found);
+        assertSame(JsBoolean.FALSE, missing);
+        assertEquals(List.of("update:d/c/status/1", "updateById:d/c/i/1", "updateById:d/c/j/1"), fake.calls);
+    }
+
+    @Test
+    public void test_update_refuses_bad_arguments_before_any_project_call() {
+        final var plainFields = new JsObject();
+        plainFields.set("status", new JsString("sold"));
+        final var d = new JsString("d");
+        final var c = new JsString("c");
+        assertRefused("db.update expects a condition object", "update", d, c);
+        assertRefused("db.updateById expects a string id", "updateById", d, c, new JsObject(), unsetA());
+        for (final var changes : new JsValue[]{new JsObject(), plainFields, new JsArray(), JsNull.getInstance()}) {
+            assertRefused("db.update expects changes of the form {set, unset}", "update", d, c, new JsObject(),
+                    changes);
+            assertRefused("db.updateById expects changes of the form {set, unset}", "updateById", d, c,
+                    new JsString("i"), changes);
+        }
     }
 
     @Test

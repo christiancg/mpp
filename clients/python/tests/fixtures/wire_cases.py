@@ -16,6 +16,7 @@ from mpp import (
     MidOperation,
     MidOps,
     Order,
+    Update,
     Vector,
     and_,
     distance,
@@ -62,6 +63,27 @@ def _data(cases: dict[str, FixtureCall]) -> None:
     cases["data.delete"] = lambda r: r.orders.delete("o-1")
     cases["data.save_where"] = lambda r: r.orders.update_where(
         and_(field("status").eq("pending"), field("total").lt(100)), {"status": "expired", "expiredBy": "sweeper"}
+    )
+    cases["data.save_set"] = lambda r: r.orders.update(
+        and_(field("status").eq("pending"), field("stock").gt(0)),
+        Update()
+        .set("status", "sold")
+        .set("note", None)
+        .set("shipping", {"city": "Rosario", "tags": ["fast"]})
+        .copy("oldTotal", "total")
+        .set("stock", MidOps.subs("stock", 1))
+        .unset("reservedBy", "meta.draft"),
+    )
+    cases["data.save_set_by_id"] = lambda r: r.orders.update_by_id("o-1", Update().increment("meta.views", 1))
+    cases["data.save_unset_by_id"] = lambda r: r.orders.update_by_id("o-1", Update().unset("reservedBy"))
+    cases["data.save_set_computed"] = lambda r: r.orders.update_by_id(
+        "o-1",
+        Update()
+        .set("lowest", MidOps.min("lowest", 9.5))
+        .set("label", MidOps.concat("status", MidOps.literal(" of "), "total"))
+        .set("totalText", MidOps.cast("total", CastType.STRING))
+        .set("distance", MidOps.abs("delta"))
+        .set("rank", MidOps.script("export default doc => doc.total * 2")),
     )
     cases["data.delete_where"] = lambda r: r.orders.delete_where(
         and_(field("status").eq("archived"), field("total").lt(100))

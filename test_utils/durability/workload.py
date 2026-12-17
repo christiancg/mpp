@@ -42,6 +42,7 @@ MAX_BULK = 40
 DELETE_WHERE_SHARE = 0.3
 MAX_DELETE_WHERE_EXTRA = 4
 SAVE_WHERE_SHARE = 0.15
+SET_SHARE = 0.5
 MAX_SAVE_WHERE_EXTRA = 4
 SETUP_BULK = 50
 
@@ -321,8 +322,15 @@ class Workload:
         drawn = self._document(rng, ids[0], token)
         entry = self._record(SAVE_WHERE, coll, present, [token] * len(present), client)
         return self._answer(entry, conn.send({"type": "SAVE", "projectName": schema.project, "collectionName": coll,
-                                              "condition": _ids_in(present),
-                                              "object": {"w": token, "n": drawn["n"]}}))
+                                              "condition": _ids_in(present), **self._changes(token, drawn["n"])}))
+
+    @staticmethod
+    def _changes(token: str, number) -> dict:
+        if random.Random(token).random() >= SET_SHARE:
+            return {"object": {"w": token, "n": number}}
+        return {"set": [{"fieldName": "w", "value": token},
+                        {"fieldName": "n", "operator": {"type": "SUM", "operands": ["n", 1]}}],
+                "unset": [CHURNED_INDEX]}
 
     def _last_written(self, coll, ids) -> list:
         last = {}

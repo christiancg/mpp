@@ -56,6 +56,15 @@ generated `jsconfig.json` turns off automatic type acquisition (`"typeAcquisitio
 otherwise VS Code downloads `@types/node` and merges Node's `fs`, `crypto`, `zlib` and `net` into these modules,
 offering functions the engine does not have.
 
+Type checking is on in that `jsconfig.json` (`"checkJs": true`), so a wrong argument or an unknown field is underlined as
+you type. It isn't strict (`"strict": false`): plain JavaScript needs no annotations, and a value that may be `null` is
+not reported. The errors only show in the editor, and pushing never depends on them. Set `"checkJs": false` to turn them
+off, or put `// @ts-nocheck` on the first line of one file. A mirror that already has a `jsconfig.json` keeps it as it
+is: add the two options to it, or delete it and reload the window.
+
+TypeScript reports a top-level `return` as an error, although that is how a procedure returns its value. The extension
+includes a TypeScript server plugin that removes that error in mirrors and checks the returned expression.
+
 ### Push, pull and conflicts
 
 - **Push on save** (`mpp.pushOnSave`, on by default) pushes the saved item only. **MPP: Push** pushes every local change.

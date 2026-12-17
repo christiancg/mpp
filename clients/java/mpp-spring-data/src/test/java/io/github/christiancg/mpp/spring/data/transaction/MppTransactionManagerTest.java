@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.Stack;
 import io.github.christiancg.mpp.spring.data.model.Widget;
 import java.util.ArrayList;
@@ -68,10 +69,12 @@ public class MppTransactionManagerTest {
             stack.template.deleteById("w1", Widget.class);
             stack.template.findAll(Widget.class);
             stack.template.updateWhere(Widget.class, null, Map.of("size", 3));
+            stack.template.update(Widget.class, null, Update.create().increment("size", 1));
+            stack.template.updateById("w1", Widget.class, Update.create().set("size", 4));
             stack.template.insert(Widget.of("w2", "b", 2));
         });
         assertEquals(List.of("START_TRANSACTION", "BULK_SAVE", "FIND_BY_ID", "DELETE", "AGGREGATE", "SAVE", "SAVE",
-                "COMMIT_TRANSACTION"), typesUntil("COMMIT_TRANSACTION"));
+                "SAVE", "SAVE", "COMMIT_TRANSACTION"), typesUntil("COMMIT_TRANSACTION"));
         assertEquals(1, stack.server.acceptedConnections());
     }
 

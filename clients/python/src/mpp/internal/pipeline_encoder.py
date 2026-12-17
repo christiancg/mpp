@@ -8,10 +8,13 @@ from mpp.query.types import (
     MISSING,
     ArrayOperation,
     CastOperation,
+    ComputeField,
     ConjunctionFilter,
+    CopyField,
     CountStep,
     DistanceFilter,
     DistinctStep,
+    FieldAssignment,
     FieldFilter,
     FieldFunction,
     Filter,
@@ -28,10 +31,12 @@ from mpp.query.types import (
     ReduceStep,
     ScriptFilter,
     ScriptOperation,
+    SetField,
     SkipStep,
     SortStep,
     WithinFilter,
 )
+from mpp.query.update import Update
 
 _CUSTOM_OPERATOR = "customOperatorName"
 
@@ -47,6 +52,18 @@ class PipelineEncoder:
 
     def value(self, value: object, path: str = "") -> Json:
         return encode_value(value, path, self._options)
+
+    def changes(self, changes: Update) -> JsonObject:
+        if not isinstance(changes, Update):
+            raise TypeError(f"changes must be an Update, got {type(changes).__name__}")
+        if changes.is_empty:
+            raise ValueError("an update needs at least one change")
+        encoded: JsonObject = {}
+        if changes.assignments:
+            encoded["set"] = [self._assignment(assignment) for assignment in changes.assignments]
+        if changes.removed:
+            encoded["unset"] = list[Json](changes.removed)
+        return encoded
 
     def filter(self, condition: Filter) -> JsonObject:
         if isinstance(condition, FieldFilter):
@@ -138,6 +155,15 @@ class PipelineEncoder:
         if operation.condition is not None:
             encoded["condition"] = self.filter(operation.condition)
         return encoded
+
+    def _assignment(self, assignment: FieldAssignment) -> JsonObject:
+        match assignment:
+            case SetField(field=field, value=value):
+                return {"fieldName": field, "value": self.value(value, field)}
+            case CopyField(field=field, from_field=from_field):
+                return {"fieldName": field, "fromField": from_field}
+            case ComputeField(field=field, operation=operation):
+                return {"fieldName": field, "operator": self._mid_operation(operation)}
 
     def _mid_operation(self, operation: MidOperation) -> JsonObject:
         match operation:

@@ -77,6 +77,25 @@ nothing.
 @param patch the top-level fields to set on every match
 @returns how many documents were updated; `0` when none matched
 
+## update
+
+Changes single fields of every document that matches the filter, all or nothing. Each document is read and written under
+one lock, so concurrent increments never lose a change. A filter matching more than the server's `updateMaxMatches` is
+refused with `400-45`, and a change that can't be applied to a match is refused with `400-60`; both write nothing. An
+increment must not be resent blindly after a lost connection or an unknown outcome, since it may already be applied.
+
+@param condition the documents to update, built like a query filter
+@param changes the fields to set, copy, increment or remove, such as `Update.increment("views", 1)`
+@returns how many documents were updated; `0` when none matched
+
+## updateById
+
+Changes single fields of one document, with the same rules as `update`. Throws a `NotFoundError` (`404-2`) when there is
+no document with that `_id`.
+
+@param id the `_id`
+@param changes the fields to set, copy, increment or remove
+
 ## query
 
 Starts a query over the whole collection. Add steps, then run it with `toArray()`, `count()` or `first()`.

@@ -1,3 +1,4 @@
+import random
 import string
 from typing import NamedTuple, Optional
 
@@ -84,6 +85,7 @@ class Op(NamedTuple):
     docs: Optional[list] = None
     ids: Optional[list] = None
     nested: Optional[list] = None
+    changes: Optional[dict] = None
 
 
 CREATE_PROJECT = "CREATE_PROJECT"
@@ -97,10 +99,12 @@ REINDEX = "REINDEX"
 DROP_COLLECTION = "DROP_COLLECTION"
 DROP_PROJECT = "DROP_PROJECT"
 TRANSACTION = "TRANSACTION"
+UPDATE = "UPDATE"
+UPDATE_SHARE = 0.25
 RESTART = "RESTART"
 
 NEEDS_PROJECT = (CREATE_COLLECTION, DROP_PROJECT)
-NEEDS_COLLECTION = (SAVE, BULK_SAVE, DELETE, CREATE_INDEX, DROP_INDEX, REINDEX,
+NEEDS_COLLECTION = (SAVE, BULK_SAVE, DELETE, UPDATE, CREATE_INDEX, DROP_INDEX, REINDEX,
                     DROP_COLLECTION)
 
 
@@ -164,6 +168,31 @@ def _write_op(rng, namespace: Namespace, project: str, coll: str) -> Op:
     return Op(kind=DELETE, project=project, coll=coll, ids=[rng.choice(namespace.ids)])
 
 
+def field_changes(rng, namespace: Namespace) -> dict:
+    fields = [field for field in namespace.fields if field != "_id"]
+    rng.shuffle(fields)
+    entries = []
+    for field in fields[:2]:
+        if rng.random() < 0.5:
+            entries.append({"fieldName": field, "operator": {"type": "SUM", "operands": [field, 1]}})
+        else:
+            entries.append({"fieldName": field, "value": values.value(rng)})
+    return {"set": entries, "unset": fields[2:3]}
+
+
+def _followed_by_update(op: Op, position: int, namespace: Namespace) -> list:
+    if op.kind not in (SAVE, BULK_SAVE, TRANSACTION):
+        return [op]
+    side = random.Random(f"update-{position}-{op.kind}-{namespace.ids}")
+    if side.random() >= UPDATE_SHARE:
+        return [op]
+    update = Op(kind=UPDATE, project=op.project, coll=op.coll, ids=[side.choice(namespace.ids)],
+                changes=field_changes(side, namespace))
+    if op.kind == TRANSACTION:
+        return [op._replace(nested=(op.nested or []) + [update])]
+    return [op, update]
+
+
 def _choose_op(rng, namespace: Namespace, state: PlanState) -> Op:
     live = state.live_collections()
     if not state.projects or rng.random() < 0.08:
@@ -202,7 +231,7 @@ def generate_plan(rng, length: int):
     for _ in range(length):
         op = _choose_op(rng, namespace, state)
         state.apply(op)
-        plan.append(op)
+        plan.extend(_followed_by_update(op, len(plan), namespace))
         if op.kind == CREATE_COLLECTION:
             plan.append(Op(kind=CREATE_INDEX, project=op.project, coll=op.coll, field=compound_index(namespace)))
     return plan, namespace

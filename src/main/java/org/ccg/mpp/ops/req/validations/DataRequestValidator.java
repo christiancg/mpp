@@ -21,10 +21,10 @@ import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
 
 public final class DataRequestValidator {
-    private static final String NON_FINITE_GEO_MESSAGE = "a #geo value must have finite latitude and longitude";
+    static final String NON_FINITE_GEO_MESSAGE = "a #geo value must have finite latitude and longitude";
     public static final String NESTING_MESSAGE = "a document must not nest deeper than "
             + Globals.MAX_REQUEST_NESTING_DEPTH + " levels";
-    private static final String ID_PATTERN_MESSAGE = "_id must be 1-64 alphanumeric characters, underscores, or hyphens";
+    static final String ID_PATTERN_MESSAGE = "_id must be 1-64 alphanumeric characters, underscores, or hyphens";
 
     private DataRequestValidator() {
     }
@@ -33,6 +33,9 @@ public final class DataRequestValidator {
         final var base = NameValidations.validateProjectAndColl(request, true, true);
         if (!base.isValid()) {
             return base;
+        }
+        if (request.changesFields()) {
+            return FieldChangeValidator.validate(request);
         }
         if (request.getObject() == null) {
             return ValidationResult.fail("SAVE request requires an object");

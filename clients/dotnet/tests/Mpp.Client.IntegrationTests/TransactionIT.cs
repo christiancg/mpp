@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Mpp.Client.Errors;
 using Mpp.Client.IntegrationTests.Support;
 using Mpp.Client.Linq;
+using Mpp.Client.Query;
 using Xunit;
 using static Mpp.Client.Query.Filters;
 
@@ -51,6 +52,32 @@ public sealed class TransactionIT(TransactionIT.Server fixture) : IClassFixture<
             await disposed.Collection("tx_it", "accounts").SaveAsync(Document.Of("_id", "r3"));
         }
         Assert.Null(await Accounts.FindByIdAsync("r3"));
+    }
+
+    [Fact]
+    public async Task UpdatesAddUpInsideATransactionAndFollowItsOutcome()
+    {
+        await Accounts.SaveAsync(Document.Of("_id", "u1", "balance", 10, "note", "keep"));
+        await using (var rolledBack = await fixture.Client.BeginTransactionAsync())
+        {
+            var inside = rolledBack.Collection("tx_it", "accounts");
+            await inside.UpdateByIdAsync("u1", Update.Empty.Increment("balance", 5));
+            Assert.Equal(15, (await inside.FindByIdAsync("u1"))!.GetDouble("balance"));
+            await rolledBack.RollbackAsync();
+        }
+        Assert.Equal(10, (await Accounts.FindByIdAsync("u1"))!.GetDouble("balance"));
+        await fixture.Client.TransactionAsync(async (transaction, ct) =>
+        {
+            var inside = transaction.Collection("tx_it", "accounts");
+            await inside.UpdateByIdAsync("u1", Update.Empty.Increment("balance", 5), ct);
+            Assert.Equal(1, await inside.UpdateAsync(Field("balance").Eq(15), Update.Empty.Increment("balance", 1).Copy("was", "balance"), ct));
+            Assert.Equal(0, await inside.UpdateAsync(Field("balance").Eq(-1), Update.Empty.Unset("note"), ct));
+            await Assert.ThrowsAsync<NotFoundException>(() => inside.UpdateByIdAsync("u-none", Update.Empty.Unset("note"), ct));
+            var refused = await Assert.ThrowsAsync<MppException>(() => inside.UpdateByIdAsync("u1", Update.Empty.Increment("note", 1), ct));
+            Assert.True(refused.HasCode(ErrorCode.UpdateNotApplicable));
+            return 0;
+        });
+        Assert.Equal(Document.Of("_id", "u1", "balance", 16, "note", "keep", "was", 15), await Accounts.FindByIdAsync("u1"));
     }
 
     [Fact]

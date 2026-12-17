@@ -33,8 +33,11 @@ internal static class DocumentValues
         Enum member => JsonValue.Create(member.ToString()),
         IDictionary dictionary => EncodeDictionary(dictionary, path, zone),
         IEnumerable items => EncodeArray(items, path, zone),
-        _ => Checked(Serialized(value, path), path),
+        _ => EncodeMapped(value, path, MppJson.Default),
     };
+
+    public static JsonNode? EncodeMapped(object? value, string path, JsonSerializerOptions options) =>
+        value is null ? null : Checked(Serialized(value, path, options), path);
 
     public static JsonObject EncodeObject(object value, TimeZoneInfo? zone)
     {
@@ -136,11 +139,11 @@ internal static class DocumentValues
         return encoded;
     }
 
-    private static JsonNode? Serialized(object value, string path)
+    private static JsonNode? Serialized(object value, string path, JsonSerializerOptions options)
     {
         try
         {
-            return JsonSerializer.SerializeToNode(value, value.GetType(), MppJson.Default);
+            return JsonSerializer.SerializeToNode(value, value.GetType(), options);
         }
         catch (JsonException error)
         {

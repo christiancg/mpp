@@ -13,6 +13,7 @@ from mpp import (
     MppClient,
     MppError,
     ServerAddress,
+    Update,
     field,
 )
 from mpp.internal.portal import Portal
@@ -69,6 +70,8 @@ def test_sync_calls_return_plain_values(client: MppClient) -> None:
     assert orders.query().filter(field("a").eq(1)).to_list() == []
     assert orders.insert({"_id": "o-2"}).id is None
     assert orders.update_where(field("a").eq(1), {"b": 2}) == 0
+    assert orders.update(field("a").eq(1), Update().set("b", 2)) == 0
+    orders.update_by_id("o-1", Update().increment("b", 1))
     assert orders.delete_where(field("a").eq(1)) == 0
     assert client.settings.pool_size == 8
 
@@ -82,6 +85,9 @@ def test_a_with_block_transaction_commits_and_a_failing_one_rolls_back(
         transaction.collection("shop", "orders").save({"_id": "o-1"})
         assert not transaction.collection("shop", "orders").insert({"_id": "o-2"}).inserted
         assert transaction.collection("shop", "orders").update_where(field("status").eq("new"), {"status": "void"}) == 0
+        orders = transaction.collection("shop", "orders")
+        assert orders.update(field("status").eq("new"), Update().unset("status")) == 0
+        orders.update_by_id("o-1", Update().increment("total", 1))
         assert transaction.collection("shop", "orders").delete_where(field("status").eq("void")) == 0
     assert fake.requests_of_type("COMMIT_TRANSACTION")
     with pytest.raises(RuntimeError), client.transaction():

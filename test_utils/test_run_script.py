@@ -1154,6 +1154,32 @@ def test_host_writes(conn: Conn):
                           f'db.transaction(() => {{ n = db.updateWhere(db.name, "{COLL}",'
                           ' { fieldOperatorType: "EQUALS", field: "bump", value: "tx" }, { state: "in-tx" }); });\n'
                           f'return [n, db.findById(db.name, "{COLL}", "uwt").state];'), [1, "in-tx"])
+    check_result("update changes single fields of every match and returns the count",
+                 conn.run('import db from "db";\n'
+                          f'db.bulkSave(db.name, "{COLL}", [{{ _id: "up1", group: "up", n: 1, tmp: 1 }},'
+                          ' { _id: "up2", group: "up", n: 2, tmp: 1 }]);\n'
+                          f'const n = db.update(db.name, "{COLL}",'
+                          ' { fieldOperatorType: "EQUALS", field: "group", value: "up" },'
+                          ' { set: [{ fieldName: "n", operator: { type: "SUM", operands: ["n", 10] } }],'
+                          ' unset: ["tmp"] });\n'
+                          f'return [n, db.findById(db.name, "{COLL}", "up1"), db.findById(db.name, "{COLL}", "up2").n];'),
+                 [2, {"_id": "up1", "group": "up", "n": 11}, 12])
+    check_result("updateById says whether the document existed, inside a transaction too",
+                 conn.run('import db from "db";\n'
+                          'const hit = { set: [{ fieldName: "n", operator: { type: "SUM", operands: ["n", 1] } }] };\n'
+                          'let inside = false;\n'
+                          f'db.transaction(() => {{ inside = db.updateById(db.name, "{COLL}", "up1", hit); }});\n'
+                          f'return [inside, db.updateById(db.name, "{COLL}", "up1", hit),'
+                          f' db.updateById(db.name, "{COLL}", "nobody", hit),'
+                          f' db.findById(db.name, "{COLL}", "up1").n];'), [True, True, False, 13])
+    check_result("a refused update is an Error the script can catch",
+                 conn.run('import db from "db";\n'
+                          f'try {{ db.updateById(db.name, "{COLL}", "up1",'
+                          ' { set: [{ fieldName: "x", fromField: "missing" }] }); return "updated"; }'
+                          ' catch (e) { return e.message.includes("the document has no field missing"); }'), True)
+    check_failed_script("an update without set or unset is a TypeError",
+                        conn.run(f'import db from "db";\ndb.updateById(db.name, "{COLL}", "up1", {{ n: 5 }});'),
+                        "400-9", "expects changes of the form {set, unset}")
     check_result("a document written by a script is visible to the wire protocol",
                  conn.run('import db from "db";\n'
                           f'db.save(db.name, "{COLL}", {{ _id: "visible", via: "script" }});\nreturn "saved";'),
@@ -1434,6 +1460,8 @@ def test_db_module_arity(conn: Conn):
                         ("db.delete", f'db.delete(db.name, "{COLL}")'),
                         ("db.deleteWhere", f'db.deleteWhere(db.name, "{COLL}")'),
                         ("db.updateWhere", f'db.updateWhere(db.name, "{COLL}", {{ field: "a" }})'),
+                        ("db.update", f'db.update(db.name, "{COLL}", {{ field: "a" }})'),
+                        ("db.updateById", f'db.updateById(db.name, "{COLL}", "arity")'),
                         ("db.findById", f'db.findById(db.name, "{COLL}")')):
         check_failed_script(f"{label} with too few arguments is a TypeError",
                             conn.run(f'import db from "db";\n{call};'), "400-9", "TypeError")

@@ -25,6 +25,15 @@ await build({
     minify: !withTests,
 });
 
+await build({
+    ...shared,
+    entryPoints: [join(ROOT, "src", "core", "typescript-plugin.ts")],
+    outfile: join(ROOT, "typescript-plugin", "index.js"),
+    sourcemap: false,
+    minify: !withTests,
+    footer: { js: "module.exports = module.exports.init;" },
+});
+
 if (withTests) {
     const suites = join(ROOT, "test", "vscode");
     const entries = (await readdir(suites)).filter((name) => name.endsWith(".test.ts"));

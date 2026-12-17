@@ -25,6 +25,7 @@ from mpp.query.types import (
     ScriptOperation,
     WithinFilter,
 )
+from mpp.query.update import Update
 
 __all__ = [
     "MISSING",
@@ -51,6 +52,7 @@ __all__ = [
     "QueryBuilder",
     "ScriptFilter",
     "ScriptOperation",
+    "Update",
     "WithinFilter",
     "and_",
     "distance",

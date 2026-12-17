@@ -368,6 +368,41 @@ def test_a_rolled_back_update_by_condition_changes_nothing(c):
             check(f"{doc_id} is still frozen after the rollback", row.get("kind") == "frozen", f"got {row}")
 
 
+def change(c, target, entries=None, unset=None) -> dict:
+    return bu.change_fields(c, PROJECT, PURGE_COLL, target, entries, unset)
+
+
+def test_set_and_unset_inside_a_transaction(c):
+    section("SAVE with set and unset inside a transaction")
+
+    check_status("seed two documents", bulk_save(
+        c, [{"_id": "q1", "kind": "count", "n": 1, "tmp": 1}, {"_id": "q2", "kind": "count", "n": 10, "tmp": 1}],
+        coll=PURGE_COLL), "OK")
+    check_status("START_TRANSACTION", start_txn(c), "OK")
+    check_field("an increment by _id", change(c, "q1", [bu.increment("n", 1)]), "updatedCount", 1)
+    check_field("a second one on both documents", change(c, kind_is("count"), [bu.increment("n", 1)], ["tmp"]),
+                "updatedCount", 2)
+    check_code("an increment of text -> 400-60", change(c, "q1", [bu.increment("kind", 1)]), "ERROR", "400-60")
+    check_status("delete q2", delete(c, "q2", coll=PURGE_COLL), "OK")
+    check_code("q2 is gone for the transaction -> 404-2", change(c, "q2", [bu.increment("n", 1)]), "NOT_FOUND",
+               "404-2")
+    with authed_conn() as oc:
+        outside = oc.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": PURGE_COLL, "_id": "q1",
+                           "dirtyRead": True}).get("object") or {}
+        check("another client still sees n = 1", outside.get("n") == 1, f"got {outside}")
+    check_status("COMMIT_TRANSACTION", commit_txn(c), "OK")
+    with authed_conn() as oc:
+        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("object")
+        check("both increments are committed", row == {"_id": "q1", "kind": "count", "n": 3}, f"got {row}")
+
+    check_status("START_TRANSACTION", start_txn(c), "OK")
+    check_field("an increment to roll back", change(c, "q1", [bu.increment("n", 100)]), "updatedCount", 1)
+    check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
+    with authed_conn() as oc:
+        row = find_by_id(oc, "q1", coll=PURGE_COLL).get("object") or {}
+        check("the rolled-back increment left nothing", row.get("n") == 3, f"got {row}")
+
+
 def test_bulk_save_in_transaction(c):
     section("BULK_SAVE inside a transaction")
 
@@ -1003,6 +1038,7 @@ def main():
         test_a_rolled_back_delete_by_condition_keeps_everything(c)
         test_update_by_condition_inside_a_transaction(c)
         test_a_rolled_back_update_by_condition_changes_nothing(c)
+        test_set_and_unset_inside_a_transaction(c)
     with authed_conn() as (c):
         test_custom_typed_writes_are_readable_inside_the_transaction(c)
     with authed_conn() as (c):

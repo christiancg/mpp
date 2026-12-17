@@ -41,7 +41,27 @@ await client.close();
 ```
 
 A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`delete`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
+`delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
+
+## Updating fields
+
+`updateById` changes single fields of one document and `update` does the same for every match of a filter. The server
+reads and writes under one lock, so concurrent increments never lose a change:
+
+```ts
+await orders.updateById("o-1", Update.increment("meta.views", 1).set("status", "sold").unset("reservedBy"));
+
+const taken = await shop
+    .collection("products")
+    .update(and(field("_id").eq("p-1"), field("stock").gt(0)), Update.set("stock", MidOps.subs("stock", 1)));
+```
+
+`update` returns how many documents changed. `updateById` throws a `NotFoundError` when the document doesn't exist. An
+update that can't be applied, such as an increment of a text field, is refused with `400-60` and writes nothing.
+`updateWhere` merges plain top-level fields instead.
+
+Don't resend an increment blindly after a lost connection or an unknown outcome (`503-3`, `503-8`, `500-34`): it may
+already have been applied. Read the document first, or put the value you expect in the filter.
 
 ## Settings
 

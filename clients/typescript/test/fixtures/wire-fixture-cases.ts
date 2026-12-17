@@ -17,6 +17,7 @@ import {
     or,
     Order,
     script,
+    Update,
     Vector,
     within,
     xor,
@@ -62,6 +63,29 @@ function data(cases: Map<string, FixtureCall>): void {
             status: "expired",
             expiredBy: "sweeper",
         }),
+    );
+    cases.set("data.save_set", (r) =>
+        r.orders.update(
+            and(field("status").eq("pending"), field("stock").gt(0)),
+            Update.set("status", "sold")
+                .set("note", null)
+                .set("shipping", { city: "Rosario", tags: ["fast"] })
+                .copy("oldTotal", "total")
+                .set("stock", MidOps.subs("stock", 1))
+                .unset("reservedBy", "meta.draft"),
+        ),
+    );
+    cases.set("data.save_set_by_id", (r) => r.orders.updateById("o-1", Update.increment("meta.views", 1)));
+    cases.set("data.save_unset_by_id", (r) => r.orders.updateById("o-1", Update.unset("reservedBy")));
+    cases.set("data.save_set_computed", (r) =>
+        r.orders.updateById(
+            "o-1",
+            Update.set("lowest", MidOps.min("lowest", 9.5))
+                .set("label", MidOps.concat("status", MidOps.literal(" of "), "total"))
+                .set("totalText", MidOps.cast("total", CastType.STRING))
+                .set("distance", MidOps.abs("delta"))
+                .set("rank", MidOps.script("export default doc => doc.total * 2")),
+        ),
     );
     cases.set("data.delete_where", (r) =>
         r.orders.deleteWhere(and(field("status").eq("archived"), field("total").lt(100))),

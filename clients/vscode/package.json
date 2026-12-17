@@ -434,6 +434,12 @@
                 }
             }
         },
+        "typescriptServerPlugins": [
+            {
+                "name": "mpp-typescript-plugin",
+                "enableForWorkspaceTypeScriptVersions": true
+            }
+        ],
         "breakpoints": [
             {
                 "language": "javascript"
@@ -598,8 +604,11 @@
         "test": "vitest run --coverage",
         "test:it": "vitest run -c vitest.integration.config.ts",
         "test:vscode": "node scripts/build.ts --tests && vscode-test",
-        "package": "node scripts/build.ts && vsce package --no-dependencies --out dist/mpp-vscode.vsix",
+        "package": "node scripts/build.ts && vsce package --out dist/mpp-vscode.vsix",
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
+    },
+    "dependencies": {
+        "mpp-typescript-plugin": "file:typescript-plugin"
     },
     "devDependencies": {
         "@eslint/js": "10.0.1",

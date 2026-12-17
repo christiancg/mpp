@@ -570,6 +570,43 @@ A SAVE with both a `condition` and an `_id` (beside `object` or inside it), or w
 {"type": "SAVE", "status": "ERROR", "message": "SAVE takes either an _id or a condition, not both", "errorCode": "400-1"}
 ```
 
+Change single fields with `set` and `unset`, of one document by `_id` or of every match of a `condition`, with no
+`object`. Every entry reads the document as it was before the update, and a missing field counts as 0 in a sum
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "_id": "1234", "set": [{"fieldName": "visits", "operator": {"type": "SUM", "operands": ["visits", 1]}}, {"fieldName": "oldName", "fromField": "name"}, {"fieldName": "address.city", "value": "Rosario"}], "unset": ["draft"]}
+```
+
+```json
+{"type": "SAVE", "status": "OK", "message": "Updated 1 document(s)", "updatedCount": 1}
+```
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "condition": {"fieldOperatorType": "GREATER_THAN", "field": "visits", "value": 0}, "set": [{"fieldName": "visits", "operator": {"type": "SUBS", "operands": ["visits", 1]}}]}
+```
+
+A sum over a field that isn't a number → `400-60`, and nothing is written
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "_id": "1234", "set": [{"fieldName": "name", "operator": {"type": "SUM", "operands": ["name", 1]}}]}
+```
+
+```json
+{"type": "SAVE", "status": "ERROR", "message": "The update can't be applied to a matching document: 1234, can't set name: name is not a number", "errorCode": "400-60"}
+```
+
+`set` or `unset` on an `_id` that doesn't exist → `404-2`
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "_id": "never-existed", "unset": ["draft"]}
+```
+
+`set` beside an `object` (or both an `_id` and a `condition`, a change of `_id`, or overlapping paths) → `400-1`
+
+```json
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "_id": "1234", "object": {"a": 1}, "set": [{"fieldName": "b", "value": 2}]}
+```
+
 Delete the one with id 1234
 
 ```json
@@ -1751,6 +1788,12 @@ Update every document matching a condition and read how many changed
 
 ```json
 {"type": "RUN_SCRIPT", "projectName": "test", "script": "import db from \"db\";\nreturn db.updateWhere(db.name, 'testCollection', { fieldOperatorType: 'EQUALS', field: 'from', value: 'script' }, { touched: true });"}
+```
+
+Change single fields of every match, then of one document by id (`true`, or `false` when it doesn't exist)
+
+```json
+{"type": "RUN_SCRIPT", "projectName": "test", "script": "import db from \"db\";\nconst hit = { set: [{ fieldName: 'hits', operator: { type: 'SUM', operands: ['hits', 1] } }], unset: ['touched'] };\nconst many = db.update(db.name, 'testCollection', { fieldOperatorType: 'EQUALS', field: 'from', value: 'script' }, hit);\nreturn [many, db.updateById(db.name, 'testCollection', 'never-existed', hit)];"}
 ```
 
 Delete every document matching a condition and read how many went

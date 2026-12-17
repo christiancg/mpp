@@ -22,6 +22,7 @@ const CONNECTION = "suite";
 const PROJECT = "suite_shop";
 const MINIMUM_NODE_MAJOR = 22;
 const MINIMUM_NODE_MINOR = 12;
+const LINES_CHECKED_BY_REGION = 600;
 const SHARED_SOURCE = "export const one = 1;\nexport function double(n = 0) { return n * 2; }\n";
 const SERVICE_SOURCE = "export async function ping() { return 'pong'; }\n";
 
@@ -38,13 +39,17 @@ async function until<V>(read: () => Promise<V> | V, done: (value: V) => boolean,
     return value;
 }
 
-async function replaceText(uri: vscode.Uri, text: string): Promise<void> {
+async function editText(uri: vscode.Uri, text: string): Promise<vscode.TextDocument> {
     const document = await vscode.workspace.openTextDocument(uri);
     await vscode.window.showTextDocument(document);
     const edit = new vscode.WorkspaceEdit();
     edit.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), text);
     await vscode.workspace.applyEdit(edit);
-    await document.save();
+    return document;
+}
+
+async function replaceText(uri: vscode.Uri, text: string): Promise<void> {
+    await (await editText(uri, text)).save();
 }
 
 function mppMarkers(uri: vscode.Uri): vscode.Diagnostic[] {
@@ -74,6 +79,35 @@ async function checkMarkersClear(root: string, procedure: vscode.Uri): Promise<v
         (found) => found.length === 0,
         "the marker to clear once deleted",
     );
+}
+
+function typeErrors(uri: vscode.Uri): string[] {
+    return vscode.languages
+        .getDiagnostics(uri)
+        .filter((diagnostic) => diagnostic.source !== "MPP" && diagnostic.severity === vscode.DiagnosticSeverity.Error)
+        .map((diagnostic) => diagnostic.message);
+}
+
+async function checkTypeErrors(root: string): Promise<void> {
+    const procedure = vscode.Uri.file(join(root, "procedures", "suite_types.js"));
+    await vscode.workspace.fs.writeFile(procedure, Buffer.from("return 1;"));
+    for (const padding of ["", "\n".repeat(LINES_CHECKED_BY_REGION)]) {
+        await editText(procedure, `import db from "db";\nreturn db.findById(db.name, "users", 5);\n${padding}`);
+        const found = await until(
+            () => typeErrors(procedure),
+            (markers) => markers.length > 0,
+            "the type error of a wrong argument",
+        );
+        assert.deepEqual(found, ["Argument of type 'number' is not assignable to parameter of type 'string'."]);
+        await editText(procedure, `import db from "db";\nreturn db.findById(db.name, "users", "5");\n${padding}`);
+        await until(
+            () => typeErrors(procedure),
+            (markers) => markers.length === 0,
+            "the type error to clear, with a top-level return left",
+        );
+    }
+    await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
+    await vscode.workspace.fs.delete(procedure);
 }
 
 async function checkSharedModule(api: MppApi, client: MppClient, root: string): Promise<void> {
@@ -295,6 +329,8 @@ suite("MPP extension", () => {
         assert.equal(await source("hello"), "return 'hello from the editor';");
         await checkMarkersClear(root, procedure);
     });
+
+    test("a mirrored procedure is type-checked, and its top-level return is no error", () => checkTypeErrors(root));
 
     test("every mirror gets its own quick diff provider", async () => {
         const other = "suite_other";

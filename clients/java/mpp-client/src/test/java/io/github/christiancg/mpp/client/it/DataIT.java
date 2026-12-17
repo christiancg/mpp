@@ -13,6 +13,8 @@ import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.error.NotFoundException;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.query.Filters;
+import io.github.christiancg.mpp.client.query.MidOps;
+import io.github.christiancg.mpp.client.query.Update;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeAll;
@@ -127,6 +129,55 @@ public class DataIT extends ServerIT {
         assertEquals("400-1", error.rawCode().orElseThrow());
         assertEquals("pending", orders.findById("uw-4").orElseThrow().getString("status").orElseThrow());
         assertTrue(orders.findById("uw-5").isEmpty());
+    }
+
+    @Test
+    public void test_update_sets_computes_copies_and_removes_fields_of_every_match() {
+        orders.saveAll(List.of(
+                Document.of("_id", "up-1", "lot", "open", "stock", 3, "price", 10, "meta", Document.of("draft", true)),
+                Document.of("_id", "up-2", "lot", "open", "stock", 0), Document.of("_id", "up-3", "lot", "closed")));
+        assertEquals(1,
+                orders.update(Filters.and(Filters.field("lot").eq("open"), Filters.field("stock").gt(0)),
+                        Update.create().set("lot", "sold").set("note", null).copy("oldPrice", "price")
+                                .set("stock", MidOps.subs("stock", 1)).increment("meta.views", 2)
+                                .unset("meta.draft", "absent")));
+        final var updated = orders.findById("up-1").orElseThrow();
+        assertEquals("sold", updated.getString("lot").orElseThrow());
+        assertTrue(updated.fieldNames().contains("note"));
+        assertEquals(10, updated.getLong("oldPrice").orElseThrow());
+        assertEquals(10, updated.getLong("price").orElseThrow());
+        assertEquals(2, updated.getLong("stock").orElseThrow());
+        assertEquals(2, updated.getLong("meta.views").orElseThrow());
+        assertFalse(updated.getDocument("meta").orElseThrow().has("draft"));
+        assertEquals("open", orders.findById("up-2").orElseThrow().getString("lot").orElseThrow());
+        assertEquals(0, orders.update(Filters.field("lot").eq("never"), Update.create().increment("stock", 1)));
+    }
+
+    @Test
+    public void test_update_by_id_changes_one_document_and_reports_a_missing_one() {
+        orders.save(Document.of("_id", "ub-1", "views", 1, "reservedBy", "ana"));
+        orders.updateById("ub-1", Update.create().increment("views", 1).unset("reservedBy"));
+        orders.updateById("ub-1", Update.create().increment("views", 1));
+        final var updated = orders.findById("ub-1").orElseThrow();
+        assertEquals(3, updated.getLong("views").orElseThrow());
+        assertFalse(updated.has("reservedBy"));
+        final var error = assertThrows(NotFoundException.class,
+                () -> orders.updateById("ub-gone", Update.create().increment("views", 1)));
+        assertTrue(error.hasCode(ErrorCode.ENTRY_NOT_FOUND));
+        assertTrue(orders.findById("ub-gone").isEmpty());
+    }
+
+    @Test
+    public void test_an_update_that_cannot_be_applied_leaves_every_document_unchanged() {
+        orders.saveAll(List.of(Document.of("_id", "un-1", "lot", "mixed", "stock", 5),
+                Document.of("_id", "un-2", "lot", "mixed", "stock", "many")));
+        final var error = assertThrows(MppException.class, () -> orders.update(Filters.field("lot").eq("mixed"),
+                Update.create().increment("stock", 1).set("lot", "counted")));
+        assertTrue(error.hasCode(ErrorCode.UPDATE_NOT_APPLICABLE));
+        final var first = orders.findById("un-1").orElseThrow();
+        assertEquals(5, first.getLong("stock").orElseThrow());
+        assertEquals("mixed", first.getString("lot").orElseThrow());
+        assertEquals("many", orders.findById("un-2").orElseThrow().getString("stock").orElseThrow());
     }
 
     @Test

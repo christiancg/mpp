@@ -252,6 +252,21 @@ def dig(response: dict, path: str):
     return cur
 
 
+def increment(field: str, by: float) -> dict:
+    return {"fieldName": field, "operator": {"type": "SUM", "operands": [field, by]}}
+
+
+def change_fields(conn, project: str, coll: str, target: str | dict, entries: list | None = None,
+                  unset: list | None = None) -> dict:
+    request: dict = {"type": "SAVE", "projectName": project, "collectionName": coll,
+                     "_id" if isinstance(target, str) else "condition": target}
+    if entries is not None:
+        request["set"] = entries
+    if unset is not None:
+        request["unset"] = unset
+    return conn.send(request)
+
+
 def check_field(label: str, response: dict, path: str, expected) -> bool:
     actual = dig(response, path)
     return check(label, actual == expected,

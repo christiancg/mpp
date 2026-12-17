@@ -1,3 +1,4 @@
+import { midOperation } from "../internal/mid-operations.js";
 import { CustomType } from "../values/custom-type.js";
 import { ArrayOperator, CastType, Literal, requireText, type MidOperation } from "./types.js";
 
@@ -5,7 +6,7 @@ function array(operator: ArrayOperator, operands: readonly unknown[]): MidOperat
     if (operands.length === 0) {
         throw new RangeError(`${operator} needs at least one operand`);
     }
-    return Object.freeze({ kind: "array", operator, operands: Object.freeze([...operands]) });
+    return midOperation({ kind: "array", operator, operands: Object.freeze([...operands]) });
 }
 
 export function avg(...operands: unknown[]): MidOperation {
@@ -53,11 +54,11 @@ export function literal(text: string): Literal {
 }
 
 export function abs(field: string): MidOperation {
-    return Object.freeze({ kind: "function", function: "ABS", field: requireText(field, "field") });
+    return midOperation({ kind: "function", function: "ABS", field: requireText(field, "field") });
 }
 
 export function size(field: string): MidOperation {
-    return Object.freeze({ kind: "function", function: "SIZE", field: requireText(field, "field") });
+    return midOperation({ kind: "function", function: "SIZE", field: requireText(field, "field") });
 }
 
 export function cast(field: string, type: CastType | CustomType): MidOperation {
@@ -67,7 +68,7 @@ export function cast(field: string, type: CastType | CustomType): MidOperation {
             `cast takes a CastType other than JSON_CUSTOM, or a CustomType such as CustomType.GEO: ${type}`,
         );
     }
-    return Object.freeze({
+    return midOperation({
         kind: "cast",
         field: requireText(field, "field"),
         type: isCastType ? (type as CastType) : CastType.JSON_CUSTOM,
@@ -76,5 +77,5 @@ export function cast(field: string, type: CastType | CustomType): MidOperation {
 }
 
 export function script(source: string): MidOperation {
-    return Object.freeze({ kind: "script", source: requireText(source, "source") });
+    return midOperation({ kind: "script", source: requireText(source, "source") });
 }

@@ -214,6 +214,17 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check_tool_refused("the schema refuses a todo without a title",
                            mcp.call("save", {"projectName": PROJECT, "collectionName": "todos",
                                              "object": {"_id": "t3"}}), "400-")
+        changed = wire(mcp.call("save", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1",
+                                         "set": [{"fieldName": "seen", "operator": {"type": "SUM",
+                                                                                    "operands": ["seen", 1]}}]}))
+        check("save changes one field of a document", changed.get("updatedCount") == 1, detail=str(changed))
+        check_tool_refused("a sum over text is refused",
+                           mcp.call("save", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1",
+                                             "set": [{"fieldName": "title", "operator": {
+                                                 "type": "SUM", "operands": ["title", 1]}}]}), "400-60")
+        found = wire(mcp.call("find_by_id", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1"}))
+        check("and the document keeps its other fields",
+              found.get("object") == {"_id": "t1", "title": "write", "done": False, "seen": 1}, detail=str(found))
         check_tool_ok("save_procedure", mcp.call("save_procedure", {"projectName": PROJECT, "name": "listTodos",
                                                                     "script": LIST_TODOS}))
         check_tool_ok("save_shared_module", mcp.call("save_shared_module", {

@@ -66,6 +66,39 @@ Inserts or replaces one document as part of the transaction.
 @param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
 @returns the `_id` and whether it was an insert
 
+## UpdateAsync(Filter, Update, CancellationToken)
+Changes single fields of every document the filter matches in the transaction's view, its own writes included, as part
+of the transaction. A refused update buffers nothing and the transaction stays open.
+
+@param condition the documents to update, built like a query filter
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
+@returns how many documents matched and were buffered
+@exception System.ArgumentException when the update is empty
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
+## UpdateAsync(Expression<Func<T, bool>>, Update, CancellationToken)
+Changes single fields of every document the predicate matches as part of the transaction, translated to a server filter
+as `Where` is.
+
+@param predicate the documents to update, over the stored members of `T`
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
+@returns how many documents matched and were buffered
+@exception System.ArgumentException when the update is empty
+@exception System.NotSupportedException when the predicate cannot run on the server
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
+## UpdateByIdAsync(string, Update, CancellationToken)
+Changes single fields of one document as part of the transaction.
+
+@param id the document's `_id`, case-sensitive
+@param changes the changes, built from `Update.Empty`
+@param ct cancels the wait; a request already sent closes the transaction's connection, since its outcome is unknown
+@exception System.ArgumentException when the update is empty
+@exception Mpp.Client.Errors.NotFoundException when the transaction's view does not hold the document
+@exception Mpp.Client.Errors.MppException with code `400-60` when a matching document can't take a change, for example an increment of a text field
+
 ## UpdateWhereAsync(Filter, object, CancellationToken)
 Updates every document the filter matches in the transaction's view, its own writes included, as part of the
 transaction, by merging the patch's top-level fields into it. The patch is mapped as in

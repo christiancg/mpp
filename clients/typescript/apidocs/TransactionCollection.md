@@ -61,6 +61,23 @@ merged with the patch's top-level fields.
 @param patch the top-level fields to set on every match
 @returns how many documents matched and were buffered
 
+## update
+
+Buffers a change of single fields on every document the filter matches in this transaction's view, its own writes
+included. A change that can't be applied to a match is refused with `400-60` and buffers nothing.
+
+@param condition the documents to update, built like a query filter
+@param changes the fields to set, copy, increment or remove, such as `Update.increment("views", 1)`
+@returns how many documents matched and were buffered
+
+## updateById
+
+Buffers a change of single fields on one document, as this transaction sees it. Throws a `NotFoundError` (`404-2`) when
+there is no document with that `_id`.
+
+@param id the `_id`
+@param changes the fields to set, copy, increment or remove
+
 ## query
 
 @returns an empty pipeline that reads through the transaction

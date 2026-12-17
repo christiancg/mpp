@@ -224,6 +224,38 @@ describe("js project", () => {
     });
 });
 
+describe("js project update typings", () => {
+    test("db.update and db.updateById take set and unset, and a set entry has exactly one source", async () => {
+        await prepareJsProject(root, DECLARATIONS);
+        procedure(
+            "main",
+            [
+                'import db from "db";',
+                "/** @type {import('db').Changes} */",
+                "const changes = {",
+                "    set: [",
+                '        { fieldName: "status", value: "sold" },',
+                '        { fieldName: "note", value: null },',
+                '        { fieldName: "oldPrice", fromField: "price" },',
+                '        { fieldName: "stock", operator: { type: "SUBS", operands: ["stock", 1] } },',
+                "    ],",
+                '    unset: ["reservedBy"],',
+                "};",
+                "/** @type {number} */",
+                'const updated = db.update(db.name, "orders", { script: "" }, changes);',
+                "/** @type {boolean} */",
+                'const found = db.updateById(db.name, "orders", "o-1", { unset: ["note"] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a", value: 1, fromField: "b" }] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a" }] });',
+                'db.updateById(db.name, "orders", "o-1", { set: [{ fieldName: "a", operator: { type: "NOPE" } }] });',
+                'db.update(db.name, "orders", { script: "" }, { status: "sold" });',
+                "return { updated, found };",
+            ].join("\n"),
+        );
+        expect(diagnostics()).toHaveLength(4);
+    });
+});
+
 describe("js project crypto typings", () => {
     test("crypto.sign and verify take a JWK or a CryptoKey, and crypto.subtle comes from the DOM library", async () => {
         await prepareJsProject(root, DECLARATIONS);

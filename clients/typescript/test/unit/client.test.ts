@@ -1,6 +1,13 @@
 import { afterEach, describe, expect, test } from "vitest";
 import { connectWith, MppClient } from "../../src/client.js";
-import { AuthenticationError, ConnectionLostError, field, MppError, UnknownOutcomeError } from "../../src/index.js";
+import {
+    AuthenticationError,
+    ConnectionLostError,
+    field,
+    MppError,
+    UnknownOutcomeError,
+    Update,
+} from "../../src/index.js";
 import type { JsonObject } from "../../src/internal/values-codec.js";
 import { FakeServer, type Responder } from "../support/fake-server.js";
 import { error, ok } from "../support/recording-channel.js";
@@ -167,12 +174,14 @@ describe("MppClient", () => {
         await orders.delete("o-1");
         await orders.deleteWhere(field("status").eq("closed"));
         await orders.updateWhere(field("status").eq("open"), { status: "closed" });
+        await orders.update(field("status").eq("open"), Update.unset("note"));
+        await orders.updateById("o-1", Update.increment("views", 1));
         await orders.insert({ id: "o-2" });
         await transaction.commit();
         const session = server?.sessions.find((candidate) =>
             candidate.requests.some((request) => request.type === "START_TRANSACTION"),
         );
-        expect(session?.requests.map((request) => request.type).slice(-10)).toEqual([
+        expect(session?.requests.map((request) => request.type).slice(-12)).toEqual([
             "START_TRANSACTION",
             "SAVE",
             "BULK_SAVE",
@@ -180,6 +189,8 @@ describe("MppClient", () => {
             "AGGREGATE",
             "DELETE",
             "DELETE",
+            "SAVE",
+            "SAVE",
             "SAVE",
             "SAVE",
             "COMMIT_TRANSACTION",

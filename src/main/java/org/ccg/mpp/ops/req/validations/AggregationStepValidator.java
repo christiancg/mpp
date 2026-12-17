@@ -128,7 +128,7 @@ public class AggregationStepValidator {
         return false;
     }
 
-    private static boolean operatorContainsScript(BaseOperator operator) {
+    public static boolean operatorContainsScript(BaseOperator operator) {
         if (operator == null) {
             return false;
         }
@@ -285,7 +285,7 @@ public class AggregationStepValidator {
         return operandLimitRefusal(operands.size(), type + " operands");
     }
 
-    private static ValidationResult operandLimitRefusal(int count, String what) {
+    static ValidationResult operandLimitRefusal(int count, String what) {
         final var limit = configuration.intValue(ConfigKey.MAX_FILTER_OPERANDS);
         if (limit != 0 && count > limit) {
             return ValidationResult.fail(ErrorCode.FILTER_OPERAND_LIMIT,

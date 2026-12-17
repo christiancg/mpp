@@ -7,10 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.admin.TriggerRunStatus;
 import io.github.christiancg.mpp.client.error.ConflictException;
+import io.github.christiancg.mpp.client.error.NotFoundException;
 import io.github.christiancg.mpp.client.files.StaticMountDefinition;
 import io.github.christiancg.mpp.client.internal.Descriptors;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.query.Filters;
+import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.client.scripting.EntrypointDefinition;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
@@ -24,6 +26,7 @@ import io.github.christiancg.mpp.client.scripting.TriggerEvent;
 import io.github.christiancg.mpp.client.shared.SharedModuleDefinition;
 import io.github.christiancg.mpp.testsupport.ProtocolFixtures;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -103,6 +106,41 @@ public class FacadeDecodingTest {
         assertEquals("o-1", mapped.get("_id").asString());
         assertFalse(mapped.has("id"));
         assertEquals("pending", recorder.channel.last().get("condition").get("value").asString());
+    }
+
+    @Test
+    public void test_a_field_update_decodes_its_count_maps_its_values_and_sends_only_what_it_has() {
+        recorder.channel.replyWith(request -> request.objectNode().put("status", "OK").put("updatedCount", 2));
+        final var pending = Filters.field("status").eq("pending");
+        assertEquals(2, recorder.orders.update(pending,
+                Update.create().set("at", LocalDateTime.of(2024, 1, 1, 10, 0)).set("by", new Expiry("o-1", "late"))));
+        final var sent = recorder.channel.last();
+        assertEquals("#datetime(2024-01-01T10:00)", sent.get("set").get(0).get("value").asString());
+        assertEquals("late", sent.get("set").get(1).get("value").get("status").asString());
+        assertFalse(sent.has("unset"));
+        assertFalse(sent.has("object"));
+        recorder.orders.updateById("o-1", Update.create().unset("x"));
+        assertFalse(recorder.channel.last().has("set"));
+        assertEquals("o-1", recorder.channel.last().get("_id").asString());
+    }
+
+    @Test
+    public void test_an_empty_update_and_a_bad_id_are_refused_before_sending() {
+        final var pending = Filters.field("status").eq("pending");
+        final var change = Update.create().set("a", 1);
+        assertThrows(IllegalArgumentException.class, () -> recorder.orders.update(pending, Update.create()));
+        assertThrows(IllegalArgumentException.class, () -> recorder.orders.updateById("o-1", Update.create()));
+        assertThrows(IllegalArgumentException.class, () -> recorder.orders.updateById("not an id", change));
+        assertTrue(recorder.channel.requests().isEmpty());
+    }
+
+    @Test
+    public void test_an_update_of_a_missing_id_raises_not_found() {
+        recorder.channel
+                .replyWith(request -> request.objectNode().put("status", "NOT_FOUND").put("errorCode", "404-2"));
+        final var error = assertThrows(NotFoundException.class,
+                () -> recorder.orders.updateById("gone", Update.create().set("a", 1)));
+        assertTrue(error.hasCode(ErrorCode.ENTRY_NOT_FOUND));
     }
 
     @Test

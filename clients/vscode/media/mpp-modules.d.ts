@@ -134,18 +134,27 @@ declare namespace mpp {
         | "CONCAT"
         | "CAST"
         | "SCRIPT";
+    interface MidOperator {
+        type: MapOperatorType;
+        operands?: unknown[];
+        operand?: unknown;
+        fieldName?: string;
+        toType?: "NUMBER" | "STRING" | "BOOLEAN" | "JSON_CUSTOM";
+        customTypeName?: string;
+        script?: string;
+    }
     interface MapOperator {
         fieldName: string;
-        operator?: {
-            type: MapOperatorType;
-            operands?: unknown[];
-            operand?: unknown;
-            fieldName?: string;
-            toType?: "NUMBER" | "STRING" | "BOOLEAN" | "JSON_CUSTOM";
-            customTypeName?: string;
-            script?: string;
-        };
+        operator?: MidOperator;
         condition?: Condition;
+    }
+    type FieldAssignment =
+        | { fieldName: string; value: unknown; fromField?: never; operator?: never }
+        | { fieldName: string; fromField: string; value?: never; operator?: never }
+        | { fieldName: string; operator: MidOperator; value?: never; fromField?: never };
+    interface Changes {
+        set?: FieldAssignment[];
+        unset?: string[];
     }
     type PipelineStep =
         | { type: "FILTER"; operator: Condition }
@@ -212,6 +221,7 @@ declare module "db" {
     namespace db {
         type Document = mpp.Document;
         type Condition = mpp.Condition;
+        type Changes = mpp.Changes;
         type PipelineStep = mpp.PipelineStep;
     }
     interface Db {
@@ -238,6 +248,8 @@ declare module "db" {
             condition: mpp.Condition,
             fields: Record<string, unknown>,
         ): number;
+        update(project: string, collection: string, condition: mpp.Condition, changes: mpp.Changes): number;
+        updateById(project: string, collection: string, id: string, changes: mpp.Changes): boolean;
         deleteWhere(project: string, collection: string, condition: mpp.Condition): number;
         listCollections(project: string): string[];
         listProjects(): string[];

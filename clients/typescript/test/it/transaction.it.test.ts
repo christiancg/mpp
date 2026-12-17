@@ -1,5 +1,13 @@
 import { beforeAll, describe, expect, test } from "vitest";
-import { type Collection, type Document, field, MppClient, type Stored } from "../../src/index.js";
+import {
+    type Collection,
+    type Document,
+    field,
+    MppClient,
+    NotFoundError,
+    type Stored,
+    Update,
+} from "../../src/index.js";
 import { serverIt } from "./server-it.js";
 
 const it = serverIt({ transactionIdleTimeoutMs: "4000" });
@@ -61,6 +69,38 @@ describe("transactions", () => {
         expect(updated).toBe(2);
         expect(await accounts.findById("u1")).toEqual({ _id: "u1", tier: "gold", balance: 5 });
         expect(await accounts.findById("u2")).toEqual({ _id: "u2", tier: "gold", balance: 7 });
+    });
+
+    test("update and updateById inside a transaction add up and land on commit", async () => {
+        await accounts.save({ _id: "n1", tag: "count", balance: 5 });
+        const updated = await it.client.transaction(async (transaction) => {
+            const inside = transaction.collection("tx_it", "accounts");
+            await inside.save({ _id: "n2", tag: "count", balance: "text" });
+            await expect(inside.updateById("n2", Update.increment("balance", 1))).rejects.toMatchObject({
+                rawCode: "400-60",
+            });
+            await expect(inside.updateById("n-none", Update.unset("tag"))).rejects.toBeInstanceOf(NotFoundError);
+            await inside.updateById("n2", Update.set("balance", 7));
+            await inside.updateById("n1", Update.increment("balance", 1));
+            const count = await inside.update(field("tag").eq("count"), Update.increment("balance", 1).unset("tag"));
+            expect(await inside.update(field("tag").eq("count"), Update.unset("balance"))).toBe(0);
+            expect((await accounts.findById("n1", { dirtyRead: true }))?.balance).toBe(5);
+            return count;
+        });
+        expect(updated).toBe(2);
+        expect(await accounts.findById("n1")).toEqual({ _id: "n1", balance: 7 });
+        expect(await accounts.findById("n2")).toEqual({ _id: "n2", balance: 8 });
+    });
+
+    test("a rollback discards update and updateById", async () => {
+        await accounts.save({ _id: "nr1", balance: 5 });
+        const transaction = await it.client.beginTransaction();
+        const inside = transaction.collection("tx_it", "accounts");
+        await inside.updateById("nr1", Update.increment("balance", 1));
+        expect(await inside.update(field("_id").eq("nr1"), Update.copy("previous", "balance"))).toBe(1);
+        expect(await inside.findById("nr1")).toEqual({ _id: "nr1", balance: 6, previous: 6 });
+        await transaction.rollback();
+        expect(await accounts.findById("nr1")).toEqual({ _id: "nr1", balance: 5 });
     });
 
     test("insert inside a transaction refuses a committed _id and keeps the transaction's other writes", async () => {

@@ -3,16 +3,19 @@
   "tools": [
     {
       "name": "save", "operation": "SAVE", "title": "Save a document",
-      "description": "Inserts or replaces one document (an existing _id is overwritten), or with a condition merges object into every matching document. Needs READ_WRITE on the collection.",
+      "description": "Inserts or replaces one document (an existing _id is overwritten), with a condition merges object into every matching document, or with set and unset changes single fields of the document named by _id or of every match of condition, without an object. Values can be computed from the stored fields, so counters need no read first. Needs READ_WRITE on the collection.",
       "reference": "mpp://protocol/save-insert-or-update",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "object"],
+        "type": "object", "required": ["projectName", "collectionName"],
         "properties": {
           "projectName": {"type": "string"},
           "collectionName": {"type": "string"},
-          "object": {"type": "object", "description": "The document; _id (1-64 chars of letters, digits, _ and -) is generated when missing"},
-          "condition": {"type": "object", "description": "A filter operator; when given, object is merged into every match"},
+          "object": {"type": "object", "description": "The document; _id (1-64 chars of letters, digits, _ and -) is generated when missing. Required unless set or unset is given"},
+          "condition": {"type": "object", "description": "A filter operator; when given, object is merged into every match, or set and unset change every match"},
+          "_id": {"type": "string", "description": "With set or unset, the one document to change; give it or condition, not both"},
+          "set": {"type": "array", "items": {"type": "object"}, "description": "Fields to add or replace. Each entry has a dotted fieldName plus exactly one of value (a literal), fromField (copies a field) or operator (a MAP operator, such as {\"type\":\"SUM\",\"operands\":[\"views\",1]})"},
+          "unset": {"type": "array", "items": {"type": "string"}, "description": "Dotted names of the fields to remove"},
           "failOnUpdate": {"type": "boolean", "description": "Refuse instead of overwriting an existing _id"}
         }
       }

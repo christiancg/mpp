@@ -54,6 +54,23 @@ internal static class WireFixtureCases
         cases["data.delete"] = r => r.Orders.DeleteAsync("o-1");
         cases["data.save_where"] = r => r.Orders.UpdateWhereAsync(
             And(Field("status").Eq("pending"), Field("total").Lt(100)), new { Status = "expired", ExpiredBy = "sweeper" });
+        cases["data.save_set"] = r => r.Orders.UpdateAsync(
+            And(Field("status").Eq("pending"), Field("stock").Gt(0)),
+            Update.Empty
+                .Set("status", "sold")
+                .Set("note", null)
+                .Set("shipping", Document.Of("city", "Rosario", "tags", new[] { "fast" }))
+                .Copy("oldTotal", "total")
+                .Set("stock", MidOps.Subs("stock", 1))
+                .Unset("reservedBy", "meta.draft"));
+        cases["data.save_set_by_id"] = r => r.Orders.UpdateByIdAsync("o-1", Update.Empty.Increment("meta.views", 1));
+        cases["data.save_unset_by_id"] = r => r.Orders.UpdateByIdAsync("o-1", Update.Empty.Unset("reservedBy"));
+        cases["data.save_set_computed"] = r => r.Orders.UpdateByIdAsync("o-1", Update.Empty
+            .Set("lowest", MidOps.Min("lowest", 9.5))
+            .Set("label", MidOps.Concat("status", MidOps.Literal(" of "), "total"))
+            .Set("totalText", MidOps.Cast("total", CastType.String))
+            .Set("distance", MidOps.Abs("delta"))
+            .Set("rank", MidOps.Script("export default doc => doc.total * 2")));
         cases["data.delete_where"] = r => r.Orders.DeleteWhereAsync(And(Field("status").Eq("archived"), Field("total").Lt(100)));
     }
 

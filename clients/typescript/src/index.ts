@@ -56,6 +56,7 @@ export { DEFAULT_RETRY_POLICY, NO_RETRIES, type RetryPolicy } from "./retry-poli
 export type { Document, DocumentCodec, Stored, Value } from "./document.js";
 export type { AnalyzeResult, BulkSaveResult, ReadOptions, ReindexResult, SaveResult, ScriptResult } from "./results.js";
 export { Query } from "./query/query.js";
+export { Update } from "./query/update.js";
 export { and, distance, field, nand, nearest, nor, or, script, within, xor } from "./query/filters.js";
 export { FieldCondition } from "./query/field-condition.js";
 export { NearestFilter } from "./query/nearest-filter.js";
@@ -71,6 +72,7 @@ export {
     type CastOperation,
     type ConjunctionFilter,
     type DistanceFilter,
+    type FieldAssignment,
     type FieldFilter,
     type FieldFunction,
     type Filter,

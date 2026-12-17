@@ -1,5 +1,7 @@
 package org.ccg.mpp.ops;
 
+import static org.ccg.mpp.test.FieldChangeRequests.increment;
+import static org.ccg.mpp.test.FieldChangeRequests.request;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -14,6 +16,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
@@ -42,6 +45,7 @@ public class ConditionalSaveTriggerTest {
     private static final String ACTOR = "alice";
     private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
     private static final long WAIT_MS = 10_000L;
+    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Cache cache = IocContainer.get(Cache.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -54,6 +58,7 @@ public class ConditionalSaveTriggerTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
+        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         triggerExecutor.start(dispatched::add);
@@ -75,6 +80,8 @@ public class ConditionalSaveTriggerTest {
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
+        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
+                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -156,5 +163,41 @@ public class ConditionalSaveTriggerTest {
 
         assertEquals(List.of(), awaitDispatches());
         assertEquals(List.of(), TriggerRunLog.pending());
+    }
+
+    @Test
+    public void test_a_set_by_id_fires_the_updated_trigger() throws Exception {
+        installUpdatedTrigger(TriggerDefinition.MODE_DOCUMENT);
+
+        final var response = processor.processMessage(request("'_id':'t2'," + increment("n", 40)));
+
+        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount());
+        final var events = awaitDispatches();
+        assertEquals(Set.of("t2"), idsOf(events));
+        assertEquals(42, cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData().get("n")
+                .asJsonNumber().doubleValue());
+    }
+
+    @Test
+    public void test_a_before_hook_can_change_or_reject_a_set() throws Exception {
+        final var procedure = ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT,
+                "guard", "export default (d) => { if (d.n > 10) { throw new Error('too many'); }"
+                        + " return { ...d, hooked: d.n }; };"),
+                ACTOR);
+        assertEquals(OperationStatus.OK, procedure.getStatus(), procedure.getMessage());
+        cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL,
+                List.of(new TriggerDefinition("guard", new LinkedHashSet<>(Set.of(EventType.UPDATED)), "guard",
+                        TriggerDefinition.MODE_DOCUMENT, TriggerDefinition.TIMING_BEFORE, false, true, ACTOR, 1L, 1L,
+                        1L, ACTOR)));
+
+        final var accepted = processor.processMessage(request("'_id':'t2'," + increment("n", 1)));
+        assertEquals(OperationStatus.OK, accepted.getStatus(), accepted.getMessage());
+        final var rejected = processor.processMessage(request("'_id':'t2'," + increment("n", 50)));
+
+        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), rejected.getErrorCode());
+        assertEquals(OperationType.SAVE, rejected.getType());
+        final var stored = cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData();
+        assertEquals(3, stored.get("n").asJsonNumber().doubleValue());
+        assertEquals(3, stored.get("hooked").asJsonNumber().doubleValue());
     }
 }

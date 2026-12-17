@@ -43,8 +43,29 @@ with MppClient.connect(settings) as client:
 ```
 
 A collection has to exist before you write to it. Besides `save` and `find_by_id`, a collection has `insert`,
-`save_all`, `delete`, `update_where` and `delete_where`. Share one client across your application. The pool size is how
-many requests run at once.
+`save_all`, `delete`, `update_where`, `update`, `update_by_id` and `delete_where`. Share one client across your
+application. The pool size is how many requests run at once.
+
+## Updating single fields
+
+`update_where` merges plain fields into every match. `update` and `update_by_id` take an `Update`, whose values the
+server can compute from the document itself, so a counter never loses a concurrent change:
+
+```python
+from mpp import MidOps, Update
+
+orders.update_by_id("o-1", Update().increment("meta.views", 1))
+sold = orders.update(
+    field("_id").eq("o-1") & (field("stock") > 0),
+    Update().set("stock", MidOps.subs("stock", 1)).copy("oldTotal", "total").set("status", "sold").unset("reservedBy"),
+)
+```
+
+`update` returns how many documents it changed. `update_by_id` raises `NotFoundError` when the document does not exist.
+A change that does not fit a document, such as adding to a text field, is refused with `400-60` and changes nothing.
+
+Do not blindly resend an increment whose outcome is unknown, for example after a `ConnectionLostError`: it can apply
+twice. Put the expected old value in the filter of `update` to make it safe to repeat.
 
 ## Sync or asyncio
 

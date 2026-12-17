@@ -14,6 +14,7 @@ from mpp.internal.response_decoder import boolean_of, documents, number_of, stri
 from mpp.internal.response_decoder import document as document_at
 from mpp.internal.values_codec import JsonObject
 from mpp.query.types import Filter, PipelineStep
+from mpp.query.update import Update
 from mpp.results import AnalyzeResult, BulkSaveResult, SaveResult
 
 T = TypeVar("T")
@@ -56,6 +57,11 @@ async def empty_on(code: str, empty: V, read: Callable[[], Awaitable[V]]) -> V:
 
 def _saved(reply: JsonObject) -> SaveResult:
     return SaveResult(text_of(reply.get("_id")), boolean_of(reply.get("inserted"), fallback=False))
+
+
+def _updated_count(reply: JsonObject) -> int:
+    updated = number_of(reply.get("updatedCount"))
+    return 0 if updated is None else int(updated)
 
 
 class CollectionOps(Generic[T, R]):
@@ -103,8 +109,18 @@ class CollectionOps(Generic[T, R]):
                 self.project, self.collection, condition, self.context.encoder.document(patch)
             ),
         )
-        updated = number_of(reply.get("updatedCount"))
-        return 0 if updated is None else int(updated)
+        return _updated_count(reply)
+
+    async def update(self, condition: Filter, changes: Update) -> int:
+        reply = await self.context.channel.send(
+            "SAVE", self.context.encoder.update(self.project, self.collection, condition, changes)
+        )
+        return _updated_count(reply)
+
+    async def update_by_id(self, value: str, changes: Update) -> None:
+        await self.context.channel.send(
+            "SAVE", self.context.encoder.update_by_id(self.project, self.collection, document_id(value), changes)
+        )
 
     async def delete(self, value: str) -> None:
         await self.context.channel.send(

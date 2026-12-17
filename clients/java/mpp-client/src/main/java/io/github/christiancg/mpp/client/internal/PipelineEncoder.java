@@ -2,8 +2,11 @@ package io.github.christiancg.mpp.client.internal;
 
 import io.github.christiancg.mpp.client.query.ArrayOperation;
 import io.github.christiancg.mpp.client.query.CastOperation;
+import io.github.christiancg.mpp.client.query.ComputedAssignment;
 import io.github.christiancg.mpp.client.query.ConjunctionFilter;
+import io.github.christiancg.mpp.client.query.CopyAssignment;
 import io.github.christiancg.mpp.client.query.DistanceFilter;
+import io.github.christiancg.mpp.client.query.FieldAssignment;
 import io.github.christiancg.mpp.client.query.FieldFilter;
 import io.github.christiancg.mpp.client.query.FieldFunction;
 import io.github.christiancg.mpp.client.query.Filter;
@@ -13,6 +16,7 @@ import io.github.christiancg.mpp.client.query.MidOperation;
 import io.github.christiancg.mpp.client.query.NearestFilter;
 import io.github.christiancg.mpp.client.query.ScriptFilter;
 import io.github.christiancg.mpp.client.query.ScriptOperation;
+import io.github.christiancg.mpp.client.query.ValueAssignment;
 import io.github.christiancg.mpp.client.query.WithinFilter;
 import java.util.List;
 import tools.jackson.databind.JsonNode;
@@ -26,6 +30,7 @@ public final class PipelineEncoder {
     private static final String FIELD = "field";
     private static final String FIELD_NAME = "fieldName";
     private static final String VALUE = "value";
+    private static final String OPERATOR = "operator";
     private static final String CUSTOM_OPERATOR = "customOperatorName";
 
     private final Json json;
@@ -70,7 +75,7 @@ public final class PipelineEncoder {
     private ObjectNode step(PipelineStep step) {
         final var node = NODES.objectNode();
         if (step instanceof PipelineStep.FilterStep filter) {
-            node.put(TYPE, "FILTER").set("operator", filter(filter.filter()));
+            node.put(TYPE, "FILTER").set(OPERATOR, filter(filter.filter()));
         } else if (step instanceof PipelineStep.MapStep map) {
             final var operators = node.put(TYPE, "MAP").putArray("operators");
             map.operations().forEach(operation -> operators.add(mapOperation(operation)));
@@ -110,8 +115,26 @@ public final class PipelineEncoder {
 
     private ObjectNode mapOperation(MapOperation operation) {
         final var node = NODES.objectNode().put(FIELD_NAME, operation.field());
-        operation.operation().ifPresent(mid -> node.set("operator", midOperation(mid)));
+        operation.operation().ifPresent(mid -> node.set(OPERATOR, midOperation(mid)));
         operation.condition().ifPresent(condition -> node.set("condition", filter(condition)));
+        return node;
+    }
+
+    public ArrayNode assignments(List<FieldAssignment> assignments) {
+        final var array = NODES.arrayNode();
+        assignments.forEach(assignment -> array.add(assignment(assignment)));
+        return array;
+    }
+
+    private ObjectNode assignment(FieldAssignment assignment) {
+        final var node = NODES.objectNode().put(FIELD_NAME, assignment.field());
+        if (assignment instanceof ValueAssignment literal) {
+            node.set(VALUE, value(literal.value()));
+        } else if (assignment instanceof CopyAssignment copy) {
+            node.put("fromField", copy.fromField());
+        } else {
+            node.set(OPERATOR, midOperation(((ComputedAssignment) assignment).operation()));
+        }
         return node;
     }
 
