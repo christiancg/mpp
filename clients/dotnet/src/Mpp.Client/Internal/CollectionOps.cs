@@ -48,11 +48,15 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         return new SaveResult(ResponseDecoder.TextOf(reply["_id"]), ResponseDecoder.BooleanOf(reply["inserted"], false));
     }
 
-    public async Task<BulkSaveResult> SaveAllAsync(IEnumerable<T> values, CancellationToken ct)
+    public Task<BulkSaveResult> SaveAllAsync(IEnumerable<T> values, CancellationToken ct) =>
+        SendBulkAsync(RequestEncoder.BulkSave(Project, Collection, values.Select(Encode)), ct);
+
+    public Task<BulkSaveResult> InsertAllAsync(IEnumerable<T> values, CancellationToken ct) =>
+        SendBulkAsync(RequestEncoder.BulkInsert(Project, Collection, values.Select(Encode)), ct);
+
+    private async Task<BulkSaveResult> SendBulkAsync(JsonObject request, CancellationToken ct)
     {
-        var encoded = values.Select(Encode).ToList();
-        var reply = await SendAsync(Operation.BulkSave, RequestEncoder.BulkSave(Project, Collection, encoded), ct)
-            .ConfigureAwait(false);
+        var reply = await SendAsync(Operation.BulkSave, request, ct).ConfigureAwait(false);
         return new BulkSaveResult(ResponseDecoder.Strings(reply["inserted"]), ResponseDecoder.Strings(reply["updated"]));
     }
 

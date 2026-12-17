@@ -30,7 +30,8 @@
         "properties": {
           "projectName": {"type": "string"},
           "collectionName": {"type": "string"},
-          "objects": {"type": "array", "items": {"type": "object"}}
+          "objects": {"type": "array", "items": {"type": "object"}},
+          "failOnUpdate": {"type": "boolean", "description": "Refuse the whole batch instead of overwriting an existing _id"}
         }
       }
     },

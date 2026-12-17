@@ -49,6 +49,7 @@ internal static class WireFixtureCases
         cases["data.save_nested"] = r => r.Orders.SaveAsync(Document.Of(
             "_id", "o-2", "customer", Document.Of("name", "Ana", "tags", new object?[] { "vip", null, true, 1.5 })));
         cases["data.bulk_save"] = r => r.Orders.SaveAllAsync([Document.Of("_id", "o-1", "total", 1), Document.Of("total", 2)]);
+        cases["data.bulk_insert"] = r => r.Orders.InsertAllAsync([Document.Of("_id", "o-4", "total", 1), Document.Of("total", 2)]);
         cases["data.find_by_id"] = r => r.Orders.FindByIdAsync("o-1");
         cases["data.find_by_id_dirty"] = r => r.Orders.FindByIdAsync("o-1", dirtyRead: true);
         cases["data.delete"] = r => r.Orders.DeleteAsync("o-1");

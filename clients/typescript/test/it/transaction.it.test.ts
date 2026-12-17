@@ -118,6 +118,18 @@ describe("transactions", () => {
         expect(await accounts.findById("i3")).toEqual({ _id: "i3", balance: 3 });
     });
 
+    test("insertAll inside a transaction buffers nothing when one _id is taken", async () => {
+        await it.client.transaction(async (transaction) => {
+            const inside = transaction.collection("tx_it", "accounts");
+            await inside.insertAll([{ _id: "ba1", balance: 1 }]);
+            await expect(inside.insertAll([{ _id: "ba2" }, { _id: "ba1" }])).rejects.toMatchObject({
+                rawCode: "409-18",
+            });
+        });
+        expect(await accounts.findById("ba1")).toEqual({ _id: "ba1", balance: 1 });
+        expect(await accounts.findById("ba2")).toBeUndefined();
+    });
+
     test("an idle transaction is rolled back by the server", async () => {
         const transaction = await it.client.beginTransaction();
         const inside = transaction.collection("tx_it", "accounts");

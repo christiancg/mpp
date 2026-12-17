@@ -241,6 +241,11 @@ declare module "db" {
             collection: string,
             documents: mpp.NewDocument[],
         ): { inserted: string[]; updated: string[] };
+        bulkInsert(
+            project: string,
+            collection: string,
+            documents: mpp.NewDocument[],
+        ): { inserted: string[]; updated: string[] };
         delete(project: string, collection: string, id: string): void;
         updateWhere(
             project: string,

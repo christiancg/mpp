@@ -188,6 +188,31 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
     }
 
     [Fact]
+    public async Task InsertAllRefusesTheWholeBatchForOneExistingId()
+    {
+        var orders = await Orders("insert_all");
+        var result = await orders.InsertAllAsync([Document.Of("_id", "ia-1", "v", 1), Document.Of("_id", "ia-2", "v", 2)]);
+        Assert.Equal(["ia-1", "ia-2"], result.Inserted);
+        Assert.Empty(result.Updated);
+        var refused = await Assert.ThrowsAsync<ConflictException>(
+            () => orders.InsertAllAsync([Document.Of("_id", "ia-3"), Document.Of("_id", "ia-2", "v", 9), Document.Of("v", 4)]));
+        Assert.Equal("409-18", refused.RawCode);
+        Assert.Contains("ia-2", refused.Message);
+        Assert.Null(await orders.FindByIdAsync("ia-3"));
+        Assert.Equal(2, (await orders.FindByIdAsync("ia-2"))!.GetDouble("v"));
+        await using (var transaction = await fixture.Client.BeginTransactionAsync())
+        {
+            var inside = transaction.Collection("data_it", "insert_all");
+            await inside.InsertAllAsync([Document.Of("_id", "ia-4")]);
+            await Assert.ThrowsAsync<ConflictException>(
+                () => inside.InsertAllAsync([Document.Of("_id", "ia-5"), Document.Of("_id", "ia-4")]));
+            await transaction.CommitAsync();
+        }
+        Assert.NotNull(await orders.FindByIdAsync("ia-4"));
+        Assert.Null(await orders.FindByIdAsync("ia-5"));
+    }
+
+    [Fact]
     public async Task BulkSaveReportsInsertedAndUpdatedIds()
     {
         var orders = await Orders("bulk");

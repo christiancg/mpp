@@ -52,6 +52,11 @@ class RequestEncoder:
         return {**request("BULK_SAVE", project, collection), "objects": objects}
 
     @staticmethod
+    def bulk_insert(project: str, collection: str, documents: list[JsonObject]) -> JsonObject:
+        objects: list[Json] = list(documents)
+        return {**request("BULK_SAVE", project, collection), "failOnUpdate": True, "objects": objects}
+
+    @staticmethod
     def find_by_id(project: str, collection: str, document_id: str, dirty_read: bool) -> JsonObject:
         return _dirty({**request("FIND_BY_ID", project, collection), "_id": document_id}, dirty_read)
 

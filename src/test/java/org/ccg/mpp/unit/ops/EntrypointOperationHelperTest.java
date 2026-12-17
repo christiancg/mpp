@@ -23,6 +23,7 @@ import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.ops.EntrypointOperationHelper;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationStatus;
+import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.ProcedureOperationHelper;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
@@ -363,5 +364,60 @@ public class EntrypointOperationHelperTest {
 
         assertTrue(warned.stream().noneMatch(key -> key.startsWith(prefix)), warned.toString());
         assertInstanceOf(RouteMatch.NoRoute.class, get("x"));
+    }
+
+    private static SaveEntrypointRequest inlineAt(Long procedureVersion, String procedureName) {
+        final var request = inline("create", procedureName, "return 2;");
+        request.getProcedure().setIfVersion(procedureVersion);
+        return request;
+    }
+
+    private void assertProcedureAndBindingUntouched() {
+        assertEquals("return 1;", cache.getProcedure(TestGlobals.PROJECT, PROCEDURE).getSource());
+        assertEquals(1L, cache.getProcedure(TestGlobals.PROJECT, PROCEDURE).getVersion());
+        assertNull(cache.getEntrypoint(TestGlobals.PROJECT, "create"));
+    }
+
+    @Test
+    public void test_inline_if_version_zero_refuses_to_replace_a_procedure() throws Exception {
+        final var request = inlineAt(0L, PROCEDURE);
+        request.setIfVersion(0L);
+
+        final var response = save(request, DEFINER);
+
+        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(response));
+        assertEquals(OperationType.SAVE_ENTRYPOINT, response.getType());
+        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage() + ": procedure '" + PROCEDURE
+                + "' is at version 1", response.getMessage());
+        assertProcedureAndBindingUntouched();
+    }
+
+    @Test
+    public void test_inline_if_version_zero_creates_a_new_procedure() throws Exception {
+        final var response = assertInstanceOf(SaveEntrypointResponse.class, save(inlineAt(0L, "fresh"), DEFINER));
+
+        assertEquals(1, response.getProcedureVersion());
+        assertEquals("return 2;", cache.getProcedure(TestGlobals.PROJECT, "fresh").getSource());
+    }
+
+    @Test
+    public void test_inline_if_version_must_match_the_stored_procedure() throws Exception {
+        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(save(inlineAt(7L, PROCEDURE), DEFINER)));
+        assertTrue(save(inlineAt(1L, "gone"), DEFINER).getMessage().endsWith("procedure 'gone' doesn't exist"));
+        assertProcedureAndBindingUntouched();
+
+        final var response = assertInstanceOf(SaveEntrypointResponse.class, save(inlineAt(1L, PROCEDURE), DEFINER));
+        assertEquals(2, response.getProcedureVersion());
+    }
+
+    @Test
+    public void test_a_stale_entrypoint_version_leaves_the_inline_procedure_alone() throws Exception {
+        final var request = inlineAt(1L, PROCEDURE);
+        request.setIfVersion(5L);
+
+        final var response = save(request, DEFINER);
+
+        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage(), response.getMessage());
+        assertProcedureAndBindingUntouched();
     }
 }

@@ -178,6 +178,12 @@ internal static class WireFixtureAdminCases
                     Enabled = true,
                 },
             });
+        cases["scripting.save_entrypoint_inline_if_version"] = r => r.Shop.Entrypoints().SaveAsync(
+            new EntrypointDefinition("createOrder", EntrypointMethod.Post, "/orders")
+            {
+                Procedure = new ProcedureDefinition("createOrder", "return 1;") { IfVersion = 0 },
+                IfVersion = 0,
+            });
         cases["scripting.delete_entrypoint"] = r => r.Shop.Entrypoints().DeleteAsync("getOrder");
         cases["scripting.list_entrypoints"] = r => r.Shop.Entrypoints().ListAsync();
     }
@@ -222,6 +228,11 @@ internal static class WireFixtureAdminCases
                     Description = "Adds CORS headers",
                     Enabled = true,
                 },
+            });
+        cases["scripting.save_middleware_inline_if_version"] = r => r.Shop.Middlewares().SaveAsync(
+            new MiddlewareDefinition("cors", MiddlewarePhase.Egress)
+            {
+                Procedure = new ProcedureDefinition("cors", "return 1;") { IfVersion = 4 },
             });
         cases["scripting.delete_middleware"] = r => r.Shop.Middlewares().DeleteAsync("auth");
         cases["scripting.list_middlewares"] = r => r.Shop.Middlewares().ListAsync();

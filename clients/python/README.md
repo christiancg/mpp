@@ -43,8 +43,8 @@ with MppClient.connect(settings) as client:
 ```
 
 A collection has to exist before you write to it. Besides `save` and `find_by_id`, a collection has `insert`,
-`save_all`, `delete`, `update_where`, `update`, `update_by_id` and `delete_where`. Share one client across your
-application. The pool size is how many requests run at once.
+`save_all`, `insert_all`, `delete`, `update_where`, `update`, `update_by_id` and `delete_where`. Share one client across
+your application. The pool size is how many requests run at once.
 
 ## Updating single fields
 

@@ -21,6 +21,6 @@ Saves a middleware, creating it or replacing the stored one. An inline `Procedur
 @param definition the middleware; exactly one of `ProcedureName` and `Procedure` must be set
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the new version and the version of the procedure it runs
-@exception System.ArgumentException when both or neither of `ProcedureName` and `Procedure` are set, or when the inline procedure sets `IfVersion`
+@exception System.ArgumentException when both or neither of `ProcedureName` and `Procedure` are set
 @exception Mpp.Client.Errors.MppException with code `400-49` when the phase, a method, the path prefix, an entrypoint name, the timeout or an exclusion rule is not valid, or `400-50` when the project already has `maxMiddlewaresPerProject` middlewares
-@exception Mpp.Client.Errors.ConflictException with code `409-8` when `IfVersion` does not match the stored version
+@exception Mpp.Client.Errors.ConflictException with code `409-8` when `IfVersion`, or the inline procedure's own, does not match the stored version

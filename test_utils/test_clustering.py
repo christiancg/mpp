@@ -659,6 +659,31 @@ def test_fail_on_update_is_decided_by_the_owner():
     check("and the refused one changed nothing", all_nodes_see(PROJECT, "insert_only", "once", 1))
 
 
+def bulk_insert(port, project, coll, objs):
+    return op(port, {"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "failOnUpdate": True,
+                     "objects": objs})
+
+
+def test_bulk_fail_on_update_is_decided_by_the_owner():
+    section("BULK_SAVE with failOnUpdate is decided by the owner, whichever node receives it")
+    coll = "bulk_insert_only"
+    create_coll(nodes[0].client_port, PROJECT, coll)
+    for i in range(NODE_COUNT):
+        r = op_with_retry(lambda port=nodes[i].client_port, doc=f"via-{i}": bulk_insert(port, PROJECT, coll,
+                                                                                        [{"_id": doc, "v": 1}]))
+        check_status(f"a batch of new documents via node-{i} commits", r, "OK")
+        check("and is visible on every node", all_nodes_see(PROJECT, coll, f"via-{i}", 1))
+    for i in range(NODE_COUNT):
+        r = op_with_retry(lambda port=nodes[i].client_port, doc=f"new-{i}": bulk_insert(
+            port, PROJECT, coll, [{"_id": doc, "v": 9}, {"_id": "via-0", "v": 9}]))
+        check_code(f"a batch with an existing id via node-{i} -> 409-18", r, "ERROR", "409-18")
+        check("the message names it", r.get("message", "").endswith(": via-0"), f"r={r}")
+    check("every node still holds the first body", all_nodes_see(PROJECT, coll, "via-0", 1))
+    leaked = [(node.index, f"new-{i}") for node in nodes for i in range(NODE_COUNT)
+              if find_by_id(node.client_port, PROJECT, coll, f"new-{i}").get("status") != "NOT_FOUND"]
+    check("no node holds a document of a refused batch", leaked == [], f"leaked={leaked}")
+
+
 def test_bulk_delete_and_upsert():
     section("BULK_SAVE / DELETE / upsert replication")
 
@@ -5106,6 +5131,7 @@ GROUPS = {
         test_ddl_replication,
         test_write_replication_and_read_routing,
         test_fail_on_update_is_decided_by_the_owner,
+        test_bulk_fail_on_update_is_decided_by_the_owner,
         test_bulk_delete_and_upsert,
         test_concurrent_writers_on_one_owner_share_replication_and_replicas_converge,
         test_index_replication,

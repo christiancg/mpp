@@ -42,12 +42,10 @@ def _text(value: str | None) -> str | None:
 
 
 def _inline_procedure(procedure: ProcedureDefinition) -> JsonObject:
-    if procedure.if_version is not None:
-        raise ValueError("an inline procedure takes no if_version")
     return {
         "name": procedure.name,
         "script": procedure.script,
-        **_optional(description=procedure.description, enabled=procedure.enabled),
+        **_optional(description=procedure.description, enabled=procedure.enabled, ifVersion=procedure.if_version),
     }
 
 

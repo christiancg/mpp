@@ -203,6 +203,27 @@ public class DbModuleTest {
     }
 
     @Test
+    public void test_bulk_insert() {
+        final var fake = new FakeProjectAccess();
+        final var db = DbModule.create(fake, null, null, null);
+        final var documents = new JsArray();
+        documents.push(new JsObject());
+        final var result = (JsObject) call(db, "bulkInsert", new JsString("d"), new JsString("c"), documents);
+        assertEquals("bulkInsert:d/c/1", fake.calls.getFirst());
+        assertEquals(2, ((JsArray) result.get("inserted")).length());
+        assertEquals(0, ((JsArray) result.get("updated")).length());
+    }
+
+    @Test
+    public void test_bulk_insert_requires_documents() {
+        final var numbers = new JsArray();
+        numbers.push(new JsNumber(5));
+        assertRefused("db.bulkInsert expects an array of documents", "bulkInsert", new JsString("d"), new JsString("c"),
+                numbers);
+        assertRefused("db.bulkInsert expects a string project name", "bulkInsert");
+    }
+
+    @Test
     public void test_insert() {
         final var fake = new FakeProjectAccess();
         final var db = DbModule.create(fake, null, null, null);

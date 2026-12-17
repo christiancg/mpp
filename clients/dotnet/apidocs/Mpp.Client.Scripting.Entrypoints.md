@@ -21,5 +21,5 @@ Saves an entrypoint, creating it or replacing the stored one. An inline `Procedu
 @param definition the entrypoint; exactly one of `ProcedureName` and `Procedure` must be set
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the new version and the version of the procedure it runs
-@exception System.ArgumentException when both or neither of `ProcedureName` and `Procedure` are set, or when the inline procedure sets `IfVersion`
-@exception Mpp.Client.Errors.ConflictException with code `409-19` when another entrypoint of the project already serves the same method and path, or `409-8` when `IfVersion` does not match the stored version
+@exception System.ArgumentException when both or neither of `ProcedureName` and `Procedure` are set
+@exception Mpp.Client.Errors.ConflictException with code `409-19` when another entrypoint of the project already serves the same method and path, or `409-8` when `IfVersion`, or the inline procedure's own, does not match the stored version

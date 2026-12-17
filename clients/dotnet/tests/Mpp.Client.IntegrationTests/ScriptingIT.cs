@@ -57,7 +57,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         Assert.NotEqual(string.Empty, (await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t1"))).Decision);
         var refused = await Assert.ThrowsAnyAsync<MppException>(() => orders.SaveAsync(Document.Of("_id", "o1")));
         Assert.Equal("400-21", refused.RawCode);
-        Assert.Contains("total missing", refused.Message, System.StringComparison.Ordinal);
+        Assert.Contains("total missing", refused.Message, StringComparison.Ordinal);
         await orders.SaveAsync(Document.Of("_id", "o2", "total", 5));
         await Eventually.Until(() => Shop.Collection("audit").FindByIdAsync("o2"), row => row is not null);
         await orders.Triggers().DeleteAsync("audit");
@@ -85,10 +85,10 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         await Shop.Procedures().SaveAsync(new ProcedureDefinition("noop", "return 0;"));
         var schedules = Shop.Schedules();
         Assert.True(await schedules.SaveAsync(new ScheduleDefinition("hourly", "noop") { Cron = "0 * * * *", Args = Document.Of("a", 1) }) > 0);
-        await schedules.SaveAsync(new ScheduleDefinition("poll", "noop") { Interval = System.TimeSpan.FromMinutes(5) });
+        await schedules.SaveAsync(new ScheduleDefinition("poll", "noop") { Interval = TimeSpan.FromMinutes(5) });
         Assert.Equal(2, (await schedules.ListAsync()).Count);
         Assert.Contains(await schedules.ListAsync(true), schedule => schedule.Raw.Has("args"));
-        Assert.Contains(await schedules.ListAsync(), schedule => schedule.Interval == System.TimeSpan.FromMinutes(5));
+        Assert.Contains(await schedules.ListAsync(), schedule => schedule.Interval == TimeSpan.FromMinutes(5));
         await schedules.DeleteAsync("hourly");
         await schedules.DeleteAsync("poll");
         Assert.Empty(await schedules.ListAsync());
@@ -108,6 +108,13 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         Assert.Equal(1, echo.ProcedureVersion);
         Assert.Contains(await Shop.Procedures().ListAsync(), procedure => procedure.Name == "echo_body");
         var listed = await entrypoints.ListAsync();
+        var taken = await Assert.ThrowsAsync<ConflictException>(
+            () => entrypoints.SaveAsync(new EntrypointDefinition("echo_two", EntrypointMethod.Post, "/echo-two")
+            {
+                Procedure = new ProcedureDefinition("echo_body", "return 0;") { IfVersion = 0 },
+            }));
+        Assert.Equal("409-8", taken.RawCode);
+        Assert.Contains("echo_body", taken.Message);
         Assert.Equal(2, listed.Count);
         var pingInfo = listed.Single(entrypoint => entrypoint.Name == "ping");
         Assert.Equal(("GET", "/ping", "/script_it/ping", "noop", true), (pingInfo.Method, pingInfo.Path, pingInfo.Url, pingInfo.ProcedureName, pingInfo.Enabled));

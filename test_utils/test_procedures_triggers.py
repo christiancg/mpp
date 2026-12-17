@@ -1293,6 +1293,51 @@ def test_before_hook_bulk_save(conn: Conn):
     drop_hook(conn, "bulk_collide")
 
 
+def test_refused_bulk_insert_runs_no_hook_and_no_trigger(conn: Conn):
+    section("A refused bulk insert runs no hook and fires no trigger")
+    coll = "bulk_insert"
+    check_status("create the collection",
+                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+    check_status("seed a document", conn.save_doc({"_id": "taken", "qty": 1}, coll=coll), "OK")
+    check_status("install a hook that vetoes everything",
+                 install_hook(conn, "insert_veto", "insertveto", "export default () => { throw new Error('ran'); };",
+                              ["CREATED", "UPDATED"], coll=coll), "OK")
+    batch = {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": True}
+    check_code("the existing id is reported, so the hook never ran", conn.send(
+        {**batch, "objects": [{"_id": "fresh"}, {"_id": "taken"}]}), "ERROR", "409-18")
+    check_code("a batch without one does reach the hook", conn.send(
+        {**batch, "objects": [{"_id": "fresh"}]}), "ERROR", "400-21")
+    drop_hook(conn, "insert_veto", coll=coll)
+
+    check_status("save a marking procedure", conn.save_procedure(
+        "insertmark", "import args from 'args'; import db from 'db';"
+                      f" db.save(db.name, '{coll}', {{ _id: 'mark-' + args.id }});"), "OK")
+    check_status("install an after trigger",
+                 conn.save_trigger("insert_mark", ["CREATED", "UPDATED"], "insertmark", coll=coll), "OK")
+    check_code("a refused batch", conn.send({**batch, "objects": [{"_id": "refused"}, {"_id": "taken"}]}), "ERROR",
+               "409-18")
+    check_status("an accepted batch", conn.send({**batch, "objects": [{"_id": "accepted"}]}), "OK")
+    check("the accepted batch fires the trigger",
+          bu.wait_until(lambda: conn.find("mark-accepted", coll=coll).get("status") == "OK", 15.0, 0.2))
+    marks = [doc_id for doc_id in ("refused", "taken") if conn.find(f"mark-{doc_id}", coll=coll).get("status") == "OK"]
+    check("the refused one fired nothing", marks == [], f"marks={marks}")
+
+    reply = conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script":
+        "import db from 'db';\n"
+        "const added = db.bulkInsert(db.name, '" + coll + "', [{ _id: 's1' }, { _id: 's2' }]);\n"
+        "let caught = null;\n"
+        "try { db.bulkInsert(db.name, '" + coll + "', [{ _id: 's3' }, { _id: 's2' }]); }\n"
+        "catch (error) { caught = error.message; }\n"
+        "return { added, caught, s3: db.findById(db.name, '" + coll + "', 's3') };"})
+    check_status("a script that catches a refused db.bulkInsert", reply, "OK")
+    result = reply.get("result") or {}
+    check("the first batch reports its ids", result.get("added") == {"inserted": ["s1", "s2"], "updated": []},
+          f"got {reply}")
+    check("the caught error names the existing id and nothing was written",
+          "s2" in (result.get("caught") or "") and result.get("s3") is None, f"got {reply}")
+    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": "insert_mark"})
+
+
 COUNTED_COLL = "bulk_counted"
 COUNTING_HOOK = "let calls = 0; export default (doc) => ({ ...doc, call: ++calls });"
 
@@ -2802,6 +2847,7 @@ def main():
             test_before_hook_on_delete(conn)
             test_before_hook_on_conditional_save(conn)
             test_before_hook_bulk_save(conn)
+            test_refused_bulk_insert_runs_no_hook_and_no_trigger(conn)
             test_before_hook_bulk_save_in_a_transaction(conn)
             test_before_hook_chaining(conn)
             test_before_hook_sandbox(conn)

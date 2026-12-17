@@ -148,6 +148,20 @@ async def test_insert_sends_fail_on_update_and_reads_the_save_reply() -> None:
     assert caught.value.raw_code == "409-18"
 
 
+async def test_insert_all_sends_fail_on_update_and_save_all_does_not() -> None:
+    channel = _replying("ok.bulk_save")
+    orders = _shop(channel).collection("orders")
+    inserted = await orders.insert_all([{"_id": "o-2"}])
+    assert inserted.inserted == ("o-2",)
+    assert channel.requests[-1]["failOnUpdate"] is True
+    assert channel.requests[-1]["objects"] == [{"_id": "o-2"}]
+    await orders.save_all([{"_id": "o-2"}])
+    assert "failOnUpdate" not in channel.requests[-1]
+    refused = _replying("errors.409_18_bulk")
+    with pytest.raises(ConflictError, match="o-1, o-2"):
+        await _shop(refused).collection("orders").insert_all([{"_id": "o-1"}, {"_id": "o-2"}])
+
+
 async def test_a_missing_document_is_none_only_for_404_2() -> None:
     channel = RecordingChannel()
     channel.replies = lambda request: error(request, "NOT_FOUND", "404-2")
@@ -407,30 +421,33 @@ async def test_definitions_are_validated() -> None:
 
 
 async def test_entrypoint_definitions_are_validated() -> None:
-    entrypoints = _shop(RecordingChannel()).entrypoints()
+    channel = RecordingChannel()
+    entrypoints = _shop(channel).entrypoints()
     inline = ProcedureDefinition("a", "return 1;")
     with pytest.raises(ValueError, match="exactly one of procedure_name and procedure"):
         await entrypoints.save(EntrypointDefinition("a", EntrypointMethod.GET, "/a"))
     with pytest.raises(ValueError, match="exactly one of procedure_name and procedure"):
         await entrypoints.save(EntrypointDefinition("a", EntrypointMethod.GET, "/a", "b", inline))
-    with pytest.raises(ValueError, match="an inline procedure takes no if_version"):
-        await entrypoints.save(
-            EntrypointDefinition("a", EntrypointMethod.GET, "/a", procedure=ProcedureDefinition("a", "", if_version=1))
-        )
+    await entrypoints.save(
+        EntrypointDefinition("a", EntrypointMethod.GET, "/a", procedure=ProcedureDefinition("a", "", if_version=0))
+    )
+    assert channel.requests[-1]["procedure"] == {"name": "a", "script": "", "ifVersion": 0}
+    assert "ifVersion" not in channel.requests[-1]
 
 
 async def test_middleware_definitions_are_validated() -> None:
-    middlewares = _shop(RecordingChannel()).middlewares()
+    channel = RecordingChannel()
+    middlewares = _shop(channel).middlewares()
     with pytest.raises(ValueError, match="a middleware takes exactly one of procedure_name and procedure"):
         await middlewares.save(MiddlewareDefinition("a", MiddlewarePhase.INGRESS))
     with pytest.raises(ValueError, match="a middleware takes exactly one of procedure_name and procedure"):
         await middlewares.save(
             MiddlewareDefinition("a", MiddlewarePhase.INGRESS, "b", ProcedureDefinition("a", "return 1;"))
         )
-    with pytest.raises(ValueError, match="an inline procedure takes no if_version"):
-        await middlewares.save(
-            MiddlewareDefinition("a", MiddlewarePhase.EGRESS, procedure=ProcedureDefinition("a", "", if_version=1))
-        )
+    await middlewares.save(
+        MiddlewareDefinition("a", MiddlewarePhase.EGRESS, procedure=ProcedureDefinition("a", "", if_version=1))
+    )
+    assert channel.requests[-1]["procedure"] == {"name": "a", "script": "", "ifVersion": 1}
 
 
 async def test_admin_replies() -> None:

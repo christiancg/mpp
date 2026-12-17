@@ -618,6 +618,82 @@ def test_save_fail_on_update(c):
     check_status("drop the collection", drop_coll(c, COLL_INSERT), "OK")
 
 
+def bulk_insert(c, coll, objs, project=PROJECT) -> dict:
+    return c.send({"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "failOnUpdate": True,
+                   "objects": objs})
+
+
+def racing_bulk_inserts(coll, clients: int = 8) -> list:
+    replies = [None] * clients
+
+    def run(index):
+        with Conn.authenticated() as conn:
+            replies[index] = bulk_insert(conn, coll, [{"_id": "race-1", "by": index}, {"_id": "race-2", "by": index}])
+
+    threads = [threading.Thread(target=run, args=(index,)) for index in range(clients)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return replies
+
+
+def test_bulk_save_fail_on_update(c):
+    section("BULK_SAVE with failOnUpdate")
+    coll = COLL_INSERT
+
+    check_status("create the collection", create_coll(c, coll), "OK")
+    check_status("index the status field", create_index(c, coll, "status"), "OK")
+
+    r = bulk_insert(c, coll, [{"_id": "b1", "status": "first"}, {"_id": "b2", "status": "first"}, {"status": "first"}])
+    check_status("a batch of new documents", r, "OK")
+    check("it reports every id as inserted", (r.get("inserted") or [])[:2] == ["b1", "b2"] and len(r["inserted"]) == 3,
+          f"r={r}")
+    check_field("and none as updated", r, "updated", [])
+
+    r = bulk_insert(c, coll, [{"_id": "b3", "status": "refused"}, {"_id": "b2", "status": "refused"},
+                              {"status": "refused"}, {"_id": "b1", "status": "refused"}])
+    check_code("a batch with two existing ids -> 409-18", r, "ERROR", "409-18")
+    check("the message names both in request order",
+          r.get("message") == "A document with this _id already exists: b2, b1", f"r={r}")
+    check_code("the new document of the batch is not stored", find_by_id(c, coll, "b3"), "NOT_FOUND", "404-2")
+    check_field("an existing document keeps its body", find_by_id(c, coll, "b1"), "object.status", "first")
+    indexed = ids_of(aggregate(c, coll, [filter_step("status", "EQUALS", "refused")]))
+    scanned = ids_of(aggregate(c, coll, [{"type": "SKIP", "skip": 0}, filter_step("status", "EQUALS", "refused")]))
+    check("nothing of the refused batch is indexed or stored", indexed == scanned == [],
+          f"index={indexed} scan={scanned}")
+
+    many = [{"_id": f"many-{i:02d}", "status": "many"} for i in range(13)]
+    check_status("a batch of 13 new documents", bulk_insert(c, coll, many), "OK")
+    r = bulk_insert(c, coll, many)
+    check_code("the same batch again -> 409-18", r, "ERROR", "409-18")
+    check("the message names ten ids and counts the rest",
+          r.get("message", "").endswith("many-08, many-09 and 3 more"), f"r={r}")
+
+    check_status("an _id that differs only by case is another document",
+                 bulk_insert(c, coll, [{"_id": "B1", "status": "upper"}]), "OK")
+    check_code("a repeated _id in the batch is still 400-3",
+               bulk_insert(c, coll, [{"_id": "twice"}, {"_id": "twice"}]), "ERROR", "400-3")
+    for label, value in (("a string", "yes"), ("a number", 1)):
+        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": value,
+                    "objects": [{"_id": "typed"}]})
+        check_code(f"a failOnUpdate that is {label} -> 400-43", r, "ERROR", "400-43")
+        check_field("and the reply keeps its type", r, "type", "BULK_SAVE")
+    r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": False,
+                "objects": [{"_id": "b1", "status": "updated"}]})
+    check_field("failOnUpdate false still updates", r, "updated", ["b1"])
+
+    replies = racing_bulk_inserts(coll)
+    winners = [i for i, reply in enumerate(replies) if reply.get("status") == "OK"]
+    refused = [reply.get("errorCode") for reply in replies if reply.get("status") != "OK"]
+    check("of eight batches racing for the same ids exactly one wins",
+          len(winners) == 1 and refused == ["409-18"] * 7, f"replies={replies}")
+    stored = [find_by_id(c, coll, doc_id).get("object", {}).get("by") for doc_id in ("race-1", "race-2")]
+    check("and both documents are the winner's", stored == winners * 2, f"stored={stored} winners={winners}")
+
+    check_status("drop the collection", drop_coll(c, coll), "OK")
+
+
 def test_top_level_id(c):
     section("SAVE with a top-level _id")
 
@@ -2192,6 +2268,7 @@ def main():
         test_save_set_and_unset_refusals,
         test_concurrent_increments_and_guarded_decrements,
         test_save_fail_on_update,
+        test_bulk_save_fail_on_update,
         test_top_level_id,
         test_value_types,
         test_rows_of_different_shapes_round_trip,

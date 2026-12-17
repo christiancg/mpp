@@ -62,6 +62,8 @@ describe("js project", () => {
                 'const updated = db.updateWhere(db.name, "orders", { conjunctionType: "AND", operators: [] }, { a: 1 });',
                 "/** @type {string[]} */",
                 'const ids = db.bulkSave(db.name, "orders", [{ a: 1 }]).inserted;',
+                "/** @type {string[]} */",
+                'const added = db.bulkInsert(db.name, "orders", [{ _id: "o-1" }]).inserted;',
                 "const total = db.transaction(() => 3) + 1;",
                 'for (const row of db.cursor(db.name, "orders", [], { batchSize: 10 })) { rows.push(row); }',
                 'const lib = script.importText("export const x = 1;");',
@@ -69,7 +71,7 @@ describe("js project", () => {
                 "const http = args;",
                 'if (http.headers["x"] === undefined) { reject(401, { error: "no" }, { "www-authenticate": "Bearer" }); }',
                 "next({ locals: { user: lib.x } });",
-                "return { id, rows, updated, ids, total, path: http.path };",
+                "return { id, rows, updated, ids, added, total, path: http.path };",
             ].join("\n"),
         );
         expect(diagnostics()).toEqual([]);

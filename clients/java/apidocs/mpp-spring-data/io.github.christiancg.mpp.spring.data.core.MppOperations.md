@@ -22,6 +22,15 @@ Inserts the entity and never replaces one: an id that is already stored fails wi
 @param <T> the entity type
 @return the stored entities, with their ids
 
+## insertAll(Iterable)
+
+Inserts the entities in one request and never replaces one: if any id is already stored, the whole batch fails with a
+`DuplicateKeyException` (`409-18`) and writes nothing.
+
+@param entities entities of one class; a `null` id is replaced by a UUID
+@param <T> the entity type
+@return the stored entities, with their ids
+
 ## findById(String, Class)
 
 @param id the id

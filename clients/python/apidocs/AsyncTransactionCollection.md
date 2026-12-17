@@ -25,6 +25,11 @@ with `409-18`; the transaction stays open and nothing is buffered.
 
 Buffers an insert or replace of many documents.
 
+## insert_all
+
+Buffers an insert of many documents. If the transaction's view already holds any of their `_id`s, its own writes
+included, the whole batch is refused with `409-18`; the transaction stays open and nothing is buffered.
+
 ## find_by_id
 
 Reads one document by its `_id`, seeing the transaction's own writes.

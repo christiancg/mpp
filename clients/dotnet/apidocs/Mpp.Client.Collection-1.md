@@ -62,6 +62,16 @@ Returns the collection's field indexes.
 
 @returns the indexes facade
 
+## InsertAllAsync(IEnumerable<T>, CancellationToken)
+Inserts many documents in one request, never replacing one. If the `_id` of any of them is already stored, the whole
+batch is refused and nothing is written; the message names up to 10 of the ids.
+
+@param values the documents; two with the same `_id` are refused with `400-3`
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns the inserted ids; `Updated` is always empty
+@exception Mpp.Client.Errors.ConflictException with code `409-18` when a document with one of the ids already exists
+@exception Mpp.Client.Errors.MappingException when a value does not map to a document
+
 ## InsertAsync(T, CancellationToken)
 Inserts one document, never replacing one. A document whose `_id` is already stored is refused with `409-18` and
 nothing is written; without an `_id`, the server generates it.

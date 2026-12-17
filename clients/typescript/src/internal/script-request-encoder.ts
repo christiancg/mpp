@@ -37,9 +37,6 @@ function checkProcedureSource(kind: string, definition: EntrypointDefinition | M
     if ((definition.procedureName === undefined) === (definition.procedure === undefined)) {
         throw new TypeError(`${kind} takes exactly one of procedureName and procedure`);
     }
-    if (definition.procedure?.ifVersion !== undefined) {
-        throw new TypeError("an inline procedure takes no ifVersion");
-    }
 }
 
 function middlewareRule(rule: MiddlewareRule): JsonObject {
@@ -71,6 +68,7 @@ function inlineProcedure(procedure: ProcedureDefinition | undefined): JsonObject
                   script: procedure.script,
                   ...optional("description", procedure.description),
                   ...optional("enabled", procedure.enabled),
+                  ...optional("ifVersion", procedure.ifVersion),
               },
           };
 }

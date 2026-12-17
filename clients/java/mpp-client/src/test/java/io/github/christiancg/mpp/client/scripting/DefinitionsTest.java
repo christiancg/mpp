@@ -68,11 +68,15 @@ public class DefinitionsTest {
     }
 
     @Test
-    public void test_an_inline_procedure_takes_no_if_version() {
+    public void test_an_inline_procedure_keeps_its_own_if_version() {
         final var versioned = ProcedureDefinition.builder("p", "return 1;").ifVersion(2).build();
-        final var refused = assertThrows(IllegalArgumentException.class,
-                () -> EntrypointDefinition.builder("e", EntrypointMethod.POST, "/e").procedure(versioned).build());
-        assertEquals("an inline procedure takes no ifVersion", refused.getMessage());
+        final var entrypoint = EntrypointDefinition.builder("e", EntrypointMethod.POST, "/e").procedure(versioned)
+                .build();
+        assertEquals(OptionalLong.of(2), entrypoint.procedure().orElseThrow().ifVersion());
+        assertTrue(entrypoint.ifVersion().isEmpty());
+        final var middleware = MiddlewareDefinition.builder("m", MiddlewarePhase.INGRESS).procedure(versioned).build();
+        assertEquals(OptionalLong.of(2), middleware.procedure().orElseThrow().ifVersion());
+        assertTrue(middleware.ifVersion().isEmpty());
     }
 
     @Test
@@ -103,10 +107,6 @@ public class DefinitionsTest {
         assertEquals("a middleware takes exactly one of procedureName and procedure", neither.getMessage());
         assertThrows(IllegalArgumentException.class, () -> MiddlewareDefinition.builder("m", MiddlewarePhase.EGRESS)
                 .procedureName("p").procedure(inline).build());
-        final var versioned = ProcedureDefinition.builder("p", "return 1;").ifVersion(2).build();
-        final var refused = assertThrows(IllegalArgumentException.class,
-                () -> MiddlewareDefinition.builder("m", MiddlewarePhase.INGRESS).procedure(versioned).build());
-        assertEquals("an inline procedure takes no ifVersion", refused.getMessage());
     }
 
     @Test

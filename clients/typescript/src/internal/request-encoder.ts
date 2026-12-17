@@ -48,6 +48,10 @@ export class RequestEncoder {
         return { ...request("BULK_SAVE", project, collection), objects: documents };
     }
 
+    bulkInsert(project: string, collection: string, documents: JsonObject[]): JsonObject {
+        return { ...this.bulkSave(project, collection, documents), failOnUpdate: true };
+    }
+
     findById(project: string, collection: string, id: string, dirtyRead: boolean): JsonObject {
         return dirty({ ...request("FIND_BY_ID", project, collection), _id: id }, dirtyRead);
     }

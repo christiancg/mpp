@@ -623,6 +623,7 @@ client creating collections and indexes over the wire and calling a script for t
 | `db.save(project, collection, document)` | the stored document (insert or overwrite) |
 | `db.insert(project, collection, document)` | the stored document; throws if the `_id` exists |
 | `db.bulkSave(project, collection, documents)` | `{inserted, updated}`, the ids of each |
+| `db.bulkInsert(project, collection, documents)` | the same, `updated` empty; throws and writes nothing if any `_id` exists |
 | `db.updateWhere(project, collection, condition, fields)` | how many documents it updated |
 | `db.update(project, collection, condition, {set, unset})` | how many documents it updated |
 | `db.updateById(project, collection, id, {set, unset})` | `true`, or `false` when the document doesn't exist |

@@ -69,7 +69,14 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     }
 
     public ObjectNode bulkSave(String project, String collection, List<Document> documents) {
-        final var request = of(Operation.BULK_SAVE, project, collection);
+        return withObjects(of(Operation.BULK_SAVE, project, collection), documents);
+    }
+
+    public ObjectNode bulkInsert(String project, String collection, List<Document> documents) {
+        return withObjects(of(Operation.BULK_SAVE, project, collection).put("failOnUpdate", true), documents);
+    }
+
+    private static ObjectNode withObjects(ObjectNode request, List<Document> documents) {
         final var objects = request.putArray("objects");
         documents.forEach(document -> objects.add(Documents.node(document)));
         return request;

@@ -3,6 +3,7 @@ package org.ccg.mpp.ops.req;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.Supplier;
 import org.ccg.mpp.config.Globals;
@@ -65,6 +66,7 @@ public final class RequestParser {
             DeleteSharedModuleRequest.class, OperationType.LIST_SHARED_MODULES, ListSharedModulesRequest.class,
             OperationType.DELETE_RESOURCE, DeleteResourceRequest.class, OperationType.LIST_RESOURCES,
             ListResourcesRequest.class);
+    private static final String UNREADABLE_FIELD = "a field has a value of the wrong type";
     private static final String CONDITION_FIELD = "condition";
     private static final Set<String> CONDITION_KEY = Set.of(CONDITION_FIELD);
     private static final String SET_FIELD = "set";
@@ -99,7 +101,7 @@ public final class RequestParser {
             final var root = rootParser.get();
             final var type = OperationType.valueOf(root.get("type").asJsonString().getValue());
             parsedType = type;
-            return switch (type) {
+            final var request = switch (type) {
                 case BULK_SAVE -> eJson.fromJson(root, BulkSaveRequest.class);
                 case SAVE -> parseSaveRequest(root);
                 case FIND_BY_ID -> eJson.fromJson(root, FindByIdRequest.class);
@@ -177,6 +179,7 @@ public final class RequestParser {
                 case AWAIT_FAULT -> eJson.fromJson(root, AwaitFaultRequest.class);
                 case RELEASE_FAULT -> eJson.fromJson(root, ReleaseFaultRequest.class);
             };
+            return Objects.requireNonNull(request, UNREADABLE_FIELD);
         } catch (Exception e) {
             throw new InvalidCommandException(parsedType, e);
         }

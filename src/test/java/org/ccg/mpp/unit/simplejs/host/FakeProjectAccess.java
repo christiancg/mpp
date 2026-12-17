@@ -56,6 +56,13 @@ public class FakeProjectAccess implements ProjectAccess {
     }
 
     @Override
+    public BulkSaveOutcome bulkInsert(String db, String coll, List<JsonObject> documents) {
+        calls.add("bulkInsert:" + db + "/" + coll + "/" + documents.size());
+        maybeDeny();
+        return new BulkSaveOutcome(List.of("b1", "b2"), List.of());
+    }
+
+    @Override
     public void delete(String db, String coll, String id) {
         calls.add("delete:" + db + "/" + coll + "/" + id);
         maybeDeny();

@@ -22,9 +22,6 @@ public final class MiddlewareDefinition {
         if ((builder.procedureName == null) == (builder.procedure == null)) {
             throw new IllegalArgumentException("a middleware takes exactly one of procedureName and procedure");
         }
-        if (builder.procedure != null && builder.procedure.ifVersion().isPresent()) {
-            throw new IllegalArgumentException("an inline procedure takes no ifVersion");
-        }
         name = builder.name;
         phase = builder.phase;
         order = builder.order;

@@ -149,6 +149,16 @@ async def test_entrypoints_are_saved_listed_refused_and_deleted(shop: AsyncProje
     )
     assert echo.procedure_version == 1
     assert "echo_body" in {procedure.name for procedure in await shop.procedures().list()}
+    with pytest.raises(ConflictError, match="echo_body") as taken:
+        await entrypoints.save(
+            EntrypointDefinition(
+                "echo2",
+                EntrypointMethod.POST,
+                "/echo2",
+                procedure=ProcedureDefinition("echo_body", "return 0;", if_version=0),
+            )
+        )
+    assert taken.value.raw_code == "409-8"
     listed = {entrypoint.name: entrypoint for entrypoint in await entrypoints.list()}
     assert set(listed) == {"ping", "echo"}
     assert (listed["ping"].method, listed["ping"].url, listed["ping"].procedure_name) == (

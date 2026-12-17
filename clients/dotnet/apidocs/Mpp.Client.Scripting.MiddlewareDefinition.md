@@ -33,7 +33,7 @@ Where the middleware runs within its phase, by ascending order with ties in name
 Whether the middleware runs before (`Ingress`) or after (`Egress`) the entrypoint's procedure.
 
 ## Procedure
-A procedure saved with the middleware and run by it, or null when `ProcedureName` is used. It must not set `IfVersion`.
+A procedure saved with the middleware and run by it, or null when `ProcedureName` is used. Its own `IfVersion` guards the stored procedure: 0 refuses to replace one. The middleware's `IfVersion` does not cover it.
 
 ## ProcedureName
 The existing procedure the middleware runs, or null when `Procedure` is used.

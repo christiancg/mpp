@@ -5,6 +5,7 @@ public class InlineProcedure {
     private String script;
     private String description;
     private Boolean enabled;
+    private Long ifVersion;
 
     public InlineProcedure() {
     }
@@ -46,10 +47,19 @@ public class InlineProcedure {
         this.enabled = enabled;
     }
 
+    public Long getIfVersion() {
+        return ifVersion;
+    }
+
+    public void setIfVersion(Long ifVersion) {
+        this.ifVersion = ifVersion;
+    }
+
     public SaveProcedureRequest toSaveProcedureRequest(String projectName) {
         final var request = new SaveProcedureRequest(projectName, name, script);
         request.setDescription(description);
         request.setEnabled(isEnabled());
+        request.setIfVersion(ifVersion);
         return request;
     }
 }

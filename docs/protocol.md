@@ -200,9 +200,9 @@ Never retry these automatically:
 - Anything inside a transaction (see [Transactions on the wire](#transactions-on-the-wire)).
 
 After a lost connection, resend only requests that change nothing: `FIND_BY_ID`, `AGGREGATE`, the `LIST_*` and `GET_*`
-operations and `SERVER_INFO`. Any write may have landed before the connection dropped. A resent `SAVE` with
-`failOnUpdate` whose first attempt landed answers `409-18`, so after a dropped connection that code can mean your own
-write.
+operations and `SERVER_INFO`. Any write may have landed before the connection dropped. A resent `SAVE` or `BULK_SAVE`
+with `failOnUpdate` whose first attempt landed answers `409-18`, so after a dropped connection that code can mean your
+own write. The same goes for a `BULK_SAVE` that failed with a `500` after storing part of its batch.
 
 ## Transactions on the wire
 
@@ -220,7 +220,7 @@ client:
 ## Versioning
 
 `SERVER_INFO` tells any authenticated user the server's `protocolVersion`, which goes up with every change to the wire:
-a request or reply field, an operation, an error code. It is `1` today. What may change between releases is in
+a request or reply field, an operation, an error code. It is `2` today. What may change between releases is in
 [compatibility.md](compatibility.md).
 
 ## Writing a client: checklist
@@ -307,8 +307,8 @@ and nothing is written.
   as `400-7`.
 - Inside a transaction its own view decides: an id it saved is refused, an id it deleted can be inserted again. The
   refusal leaves the transaction usable.
-- It can't be combined with a `condition` (`400-1`), and `BULK_SAVE` doesn't take it.
-- The clients call it `insert`, and scripts `db.insert`.
+- It can't be combined with a `condition` (`400-1`).
+- The clients call it `insert`, and scripts `db.insert`. [`BULK_SAVE`](#bulk_save) takes it for a whole batch.
 
 With a `condition` instead of an `_id`, `SAVE` updates every matching document. The condition is a filter operator,
 the same one an `AGGREGATE` `FILTER` step takes. `object` is merged into each match: its top-level properties are added
@@ -392,6 +392,32 @@ and a schema violation refuses the whole batch.
 ```json
 {"type":"BULK_SAVE","projectName":"my_project","collectionName":"my_coll","objects":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
 ```
+The reply carries the ids of the new documents in `inserted` and of the replaced ones in `updated`.
+
+With `"failOnUpdate": true` the batch only inserts: if any of its `_id`s exists the whole batch is refused with `409-18`
+and nothing is written. The message names the existing ids in request order, at most 10 of them, and then how many more
+there are.
+```json
+{"type":"BULK_SAVE","projectName":"my_project","collectionName":"my_coll","failOnUpdate":true,"objects":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
+{"type":"BULK_SAVE","status":"ERROR","message":"A document with this _id already exists: user-2","errorCode":"409-18"}
+```
+- The other rules are those of a single `SAVE` with the flag: no hook, trigger or `LISTEN` sees a refused batch, a
+  schema violation is reported first, and inside a transaction its own view decides and the transaction stays usable.
+- The clients call it `insertAll`, and scripts `db.bulkInsert`.
+
+### Saving only if it doesn't exist
+Every operation that saves something has a way to refuse instead of replacing:
+
+| What | How | Refused with |
+|---|---|---|
+| One document | `SAVE` with `failOnUpdate` | `409-18` |
+| Several documents | `BULK_SAVE` with `failOnUpdate` | `409-18` |
+| A procedure, trigger, schedule, entrypoint, middleware, static mount, resource or shared module | `ifVersion: 0` | `409-8` |
+| The inline procedure of an entrypoint or middleware | `procedure.ifVersion: 0` | `409-8` |
+| A file | `WRITE_FILE` with `ifVersion: "0"` | `409-23` |
+| A user or a project | `CREATE_USER` and `CREATE_PROJECT` always refuse | `409-1`, `409-2` |
+| A collection | none: `CREATE_COLLECTION` answers `OK` and leaves an existing one as it is | |
+| A schema | none: `SAVE_SCHEMA` always replaces | |
 
 ### `FIND_BY_ID`
 ```json
@@ -922,8 +948,8 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
   with [`CANCEL_SCRIPT`](#cancel_script-admin-only).
 - Every operation the script sends is authorized again against the caller's own permissions, and the schema still
   applies to its writes. A script can't leave its project.
-- The `db` module can `findById`, `aggregate`, `cursor`, `save`, `bulkSave`, `delete`, `listCollections`,
-  `listProjects` and run a `transaction`. Nothing else is reachable: no DDL, no user management. A failed operation
+- The `db` module can `findById`, `aggregate`, `cursor`, `save`, `insert`, `bulkSave`, `bulkInsert`, `delete`,
+  `listCollections`, `listProjects` and run a `transaction`. Nothing else is reachable: no DDL, no user management. A failed operation
   throws a catchable `Error`.
 - A script can import any stored procedure of its project with `import ... from "procedures/<name>"`.
 - `fetch` reaches public hosts only, unless the operator lists others in `scriptFetchAllowlist`.
@@ -1694,9 +1720,13 @@ Or with the procedure inline:
 - `path` is a route template, described in [Route templates](#route-templates). It is stored without a trailing `/`.
 - Give exactly one of `procedureName` and `procedure`. `procedureName` names a procedure that already exists.
   `procedure` is saved first as an ordinary procedure, with every check of [`SAVE_PROCEDURE`](#save_procedure), and
-  other entrypoints, triggers, schedules and `CALL_PROCEDURE` can use it too. If the procedure saves but the
-  entrypoint can't be written (`500-38`), the procedure stays saved. `procedureVersion` is the version of the
+  other entrypoints, triggers, schedules and `CALL_PROCEDURE` can use it too. `procedureVersion` is the version of the
   procedure the entrypoint now runs.
+- The entrypoint's `ifVersion` covers the entrypoint only. An inline `procedure` takes its own `ifVersion`, and without
+  it the save replaces a procedure that already has that name. `"procedure": {..., "ifVersion": 0}` refuses that with
+  `409-8`, and the message names the procedure.
+- If the procedure saves but the entrypoint can't be written (`500-38`), the procedure stays saved, so a retry with
+  `procedure.ifVersion: 0` is refused. Save the entrypoint again with `procedureName` instead.
 - It runs with its definer's permissions, like a schedule. Saving one always makes you its definer. Only the definer,
   an owner or an admin can replace or delete it (`403-5`). If the definer is deleted or loses script `RUN`, the
   entrypoint is disabled with a `disabledReason` until it's saved again.
@@ -1709,7 +1739,7 @@ schedule, entrypoint or middleware, `403-5` replacing another user's entrypoint,
 unknown procedure, `400-1` an invalid name, `400-10`, `400-13`, `400-18` and `400-34` for an inline procedure as in
 `SAVE_PROCEDURE`, `400-46` a bad method or path, neither or both of `procedureName` and `procedure`, or a negative
 `timeoutMs`, `400-47` more than `maxEntrypointsPerProject`, `400-48` `timeoutMs` over `entrypointMaxTimeoutMs`,
-`409-8` version conflict, `409-11` a name that differs only by case, `409-19` another entrypoint already serves the
+`409-8` version conflict of the entrypoint or the inline procedure, `409-11` a name that differs only by case, `409-19` another entrypoint already serves the
 same method and path shape.
 
 ### `DELETE_ENTRYPOINT`
@@ -1781,7 +1811,8 @@ the server runs with `scriptsEnabled=false`. Saving an existing name replaces it
 - `match.exclude` is a list of at most 16 rules with the same four criteria. A request the middleware would wrap is
   left out when any rule holds for it, and within a rule every criterion given must hold; a rule without `targets`
   holds for every kind. A rule with no criterion is refused, because it would hold for every request.
-- Give exactly one of `procedureName` and `procedure`, as in [`SAVE_ENTRYPOINT`](#save_entrypoint).
+- Give exactly one of `procedureName` and `procedure`, as in [`SAVE_ENTRYPOINT`](#save_entrypoint). An inline
+  `procedure` takes its own `ifVersion` there too.
 - It runs with its definer's permissions. Saving one always makes you its definer, and only the definer, an owner or an
   admin can replace or delete it (`403-5`). If the definer is deleted or loses script `RUN`, the middleware is disabled
   with a `disabledReason`, and every entrypoint it wraps answers `500` until it's saved again or deleted.
@@ -1795,8 +1826,8 @@ replacing another user's middleware, `404-4` unknown project, `404-8` unknown pr
 `400-10`, `400-13`, `400-18` and `400-34` for an inline procedure as in `SAVE_PROCEDURE`, `400-49` a bad phase, method,
 `pathPrefix`, entrypoint name, target or `timeoutMs`, an empty `targets`, entrypoint names with `FILE` or `UNROUTED`
 targets, an empty `exclude` rule or more than 16 of them, or neither or both of
-`procedureName` and `procedure`, `400-50` more than `maxMiddlewaresPerProject`, `409-8` version conflict, `409-11` a
-name that differs only by case.
+`procedureName` and `procedure`, `400-50` more than `maxMiddlewaresPerProject`, `409-8` version conflict of the
+middleware or the inline procedure, `409-11` a name that differs only by case.
 
 ### `DELETE_MIDDLEWARE`
 ```json
@@ -2729,7 +2760,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-15` | `ERROR` |  | The primary-key index can't be rebuilt from the page files |
 | `409-16` | `ERROR` |  | The transaction was rolled back after `transactionIdleTimeoutMs`; answered once, to the next request |
 | `409-17` | `ERROR` |  | The snapshot was aborted; the message says why |
-| `409-18` | `ERROR` |  | A document with this `_id` already exists (`failOnUpdate`) |
+| `409-18` | `ERROR` |  | A document with this `_id` already exists (`failOnUpdate` on a `SAVE` or `BULK_SAVE`) |
 | `409-19` | `ERROR` |  | Another entrypoint of the project already serves the same method and path shape |
 | `409-20` | `ERROR` |  | The file or folder already exists |
 | `409-21` | `ERROR` |  | A folder where a file is expected, or a file where a folder is |

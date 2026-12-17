@@ -211,6 +211,15 @@ def _entrypoints(cases: dict[str, FixtureCall]) -> None:
             ),
         )
     )
+    cases["scripting.save_entrypoint_inline_if_version"] = lambda r: r.shop.entrypoints().save(
+        EntrypointDefinition(
+            "createOrder",
+            EntrypointMethod.POST,
+            "/orders",
+            procedure=ProcedureDefinition("createOrder", "return 1;", if_version=0),
+            if_version=0,
+        )
+    )
     cases["scripting.delete_entrypoint"] = lambda r: r.shop.entrypoints().delete("getOrder")
     cases["scripting.list_entrypoints"] = lambda r: r.shop.entrypoints().list()
 
@@ -256,6 +265,11 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
                 description="Adds CORS headers",
                 enabled=True,
             ),
+        )
+    )
+    cases["scripting.save_middleware_inline_if_version"] = lambda r: r.shop.middlewares().save(
+        MiddlewareDefinition(
+            "cors", MiddlewarePhase.EGRESS, procedure=ProcedureDefinition("cors", "return 1;", if_version=4)
         )
     )
     cases["scripting.delete_middleware"] = lambda r: r.shop.middlewares().delete("auth")

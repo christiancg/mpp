@@ -534,6 +534,24 @@ Bulk save again — an existing `_id` is an update, a new one an insert
 {"type": "BULK_SAVE", "projectName": "test", "collectionName": "testCollection", "objects": [{"_id": "bulk-a", "bulk": 11}, {"_id": "bulk-c", "bulk": 4}]}
 ```
 
+Bulk insert — `failOnUpdate` refuses the whole batch when any `_id` exists → `409-18`, naming up to 10 of them, and
+`bulk-d` is not written (the same request with only new ids is an ordinary insert). Inside a transaction the ids it
+buffered count too, the ones it deleted don't, and a refused batch leaves it open
+
+```json
+{"type": "BULK_SAVE", "projectName": "test", "collectionName": "testCollection", "failOnUpdate": true, "objects": [{"_id": "bulk-d", "bulk": 5}, {"_id": "bulk-b", "bulk": 6}]}
+```
+
+```json
+{"type": "BULK_SAVE", "status": "ERROR", "message": "A document with this _id already exists: bulk-b", "errorCode": "409-18"}
+```
+
+A `failOnUpdate` that is not a boolean → `400-43`
+
+```json
+{"type": "BULK_SAVE", "projectName": "test", "collectionName": "testCollection", "failOnUpdate": "yes", "objects": [{"_id": "bulk-d", "bulk": 5}]}
+```
+
 A repeated `_id` within one request is rejected → `400-3`
 
 ```json
@@ -3653,6 +3671,17 @@ entrypoint write then fails (`500-38`). A result with an integer `status` is an 
 
 ```json
 {"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "createPing", "method": "POST", "path": "/pings", "procedure": {"name": "createPing", "script": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, 'heartbeat', args.body);\nreturn {status: 201, headers: {location: '/test/pings/' + saved._id}, body: saved};"}}
+```
+
+An inline procedure takes its own `ifVersion`: `0` refuses to replace the one saved above → `409-8`, and its current
+version is accepted. `SAVE_MIDDLEWARE` works the same way
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "createPingToo", "method": "POST", "path": "/pings-too", "procedure": {"name": "createPing", "script": "return 1;", "ifVersion": 0}}
+```
+
+```json
+{"type": "SAVE_ENTRYPOINT", "status": "ERROR", "message": "The definition was modified by someone else: procedure 'createPing' is at version 1", "errorCode": "409-8"}
 ```
 
 A header value may be a non-empty array, sent as one line per value: `POST http://localhost:8990/test/login` answers

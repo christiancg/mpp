@@ -15,6 +15,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.data.DbEntry;
+import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.data.Transaction;
 import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
@@ -24,6 +25,7 @@ import org.ccg.mpp.ops.BulkBeforeHooks;
 import org.ccg.mpp.ops.CollectionReadinessGuard;
 import org.ccg.mpp.ops.EntrySizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
+import org.ccg.mpp.ops.InsertOnlyGuard;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.SchemaValidationHelper;
 import org.ccg.mpp.ops.UniqueGuard;
@@ -120,12 +122,12 @@ public final class TransactionBuffer {
             if (lockResult != null) {
                 return lockResult;
             }
-            final var requestRefusal = bulkRequestRefusal(request);
+            final var collId = Cache.getCollectionIdentifier(projectName, collName);
+            final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
+            final var requestRefusal = bulkRequestRefusal(request, transaction, collId, primaryKeyIndex);
             if (requestRefusal != null) {
                 return requestRefusal;
             }
-            final var collId = Cache.getCollectionIdentifier(projectName, collName);
-            final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
             final var payload = new JsonObject();
             final var array = new JsonArray();
             final var inserted = new ArrayList<String>();
@@ -273,9 +275,26 @@ public final class TransactionBuffer {
                 configuration.sizeValue(ConfigKey.TRANSACTION_MAX_BYTES));
     }
 
-    private static OperationResponse bulkRequestRefusal(BulkSaveRequest request) {
+    private static OperationResponse bulkRequestRefusal(BulkSaveRequest request, Transaction transaction, String collId,
+            List<PkIndexEntry> primaryKeyIndex) {
         final var schemaError = SchemaValidationHelper.check(request);
-        return schemaError != null ? schemaError : validateBulkObjects(request);
+        if (schemaError != null) {
+            return schemaError;
+        }
+        final var duplicateError = validateBulkObjects(request);
+        return duplicateError != null
+                ? duplicateError
+                : existingIdsRefusal(request, transaction, collId, primaryKeyIndex);
+    }
+
+    private static OperationResponse existingIdsRefusal(BulkSaveRequest request, Transaction transaction, String collId,
+            List<PkIndexEntry> primaryKeyIndex) {
+        if (!request.isFailOnUpdate()) {
+            return null;
+        }
+        return InsertOnlyGuard.bulkRefusal(
+                request.getObjects().stream().map(object -> object.get(Globals.PK_FIELD).asJsonString().getValue())
+                        .filter(id -> TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id)).toList());
     }
 
     private static OperationResponse validateBulkObjects(BulkSaveRequest request) {

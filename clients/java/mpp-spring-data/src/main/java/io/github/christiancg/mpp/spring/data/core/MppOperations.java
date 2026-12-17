@@ -19,6 +19,8 @@ public interface MppOperations {
 
     <T> List<T> saveAll(Iterable<T> entities);
 
+    <T> List<T> insertAll(Iterable<T> entities);
+
     <T> Optional<T> findById(String id, Class<T> type);
 
     <T> boolean existsById(String id, Class<T> type);

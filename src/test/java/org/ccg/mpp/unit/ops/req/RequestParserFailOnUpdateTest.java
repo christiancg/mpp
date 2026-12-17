@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ops.OperationType;
+import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.test.TestUtils;
@@ -55,5 +57,30 @@ public class RequestParserFailOnUpdateTest {
     public void test_a_flag_that_is_not_a_boolean_is_an_invalid_command() {
         assertThrows(InvalidCommandException.class,
                 () -> RequestParser.parseRequest(PREFIX + ",\"failOnUpdate\":\"yes\",\"object\":{\"a\":1}}"));
+    }
+
+    private static BulkSaveRequest parseBulk(String rest) {
+        return assertInstanceOf(BulkSaveRequest.class,
+                RequestParser.parseRequest(PREFIX.replace("SAVE", "BULK_SAVE") + rest + "}"));
+    }
+
+    @Test
+    public void test_the_flag_is_bound_on_a_bulk_save() {
+        assertTrue(parseBulk(",\"failOnUpdate\":true,\"objects\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
+        assertFalse(parseBulk(",\"objects\":[{\"_id\":\"o-1\"}]").isFailOnUpdate());
+    }
+
+    @Test
+    public void test_a_bulk_flag_that_is_not_a_boolean_is_an_invalid_command() {
+        final var thrown = assertThrows(InvalidCommandException.class,
+                () -> parseBulk(",\"failOnUpdate\":1,\"objects\":[{\"_id\":\"o-1\"}]"));
+
+        assertEquals(OperationType.BULK_SAVE, thrown.getRequestType());
+    }
+
+    @Test
+    public void test_a_field_of_the_wrong_type_is_an_invalid_command_on_any_request() {
+        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(
+                "{\"type\":\"SAVE_PROCEDURE\",\"projectName\":\"shop\",\"name\":\"total\",\"ifVersion\":\"x\"}"));
     }
 }

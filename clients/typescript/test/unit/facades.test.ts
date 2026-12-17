@@ -32,6 +32,14 @@ describe("collection replies", () => {
         expect([orders.projectName, orders.name]).toEqual(["shop", "orders"]);
     });
 
+    test("insertAll sends the bulk frame with failOnUpdate and saveAll does not", async () => {
+        const { orders, channel } = setup(() => ({ inserted: ["a", "b"], updated: [] }));
+        expect(await orders.insertAll([{ _id: "a" }, { _id: "b" }])).toEqual({ inserted: ["a", "b"], updated: [] });
+        await orders.saveAll([{ _id: "a" }]);
+        expect(channel.requests.map((request) => request.failOnUpdate)).toEqual([true, undefined]);
+        await expect(orders.insertAll([{ _id: "" }])).rejects.toThrow(/invalid _id/);
+    });
+
     test("insert sends the save frame with failOnUpdate and decodes the reply like save", async () => {
         const { orders, channel } = setup(() => ({ _id: "o-3", inserted: true }));
         expect(await orders.insert({ _id: "o-3", status: "new" })).toEqual({ id: "o-3", inserted: true });
@@ -364,17 +372,16 @@ describe("entrypoint replies", () => {
         expect(channel.requests).toEqual([]);
     });
 
-    test("an inline procedure takes no ifVersion", async () => {
+    test("an inline procedure sends its own ifVersion, not the entrypoint's", async () => {
         const { shop, channel } = setup(() => ({}));
-        await expect(
-            shop.entrypoints().save({
-                name: "echo",
-                method: EntrypointMethod.POST,
-                path: "/echo",
-                procedure: { name: "echo", script: "return 0;", ifVersion: 1 },
-            }),
-        ).rejects.toThrow(/inline procedure takes no ifVersion/);
-        expect(channel.requests).toEqual([]);
+        await shop.entrypoints().save({
+            name: "echo",
+            method: EntrypointMethod.POST,
+            path: "/echo",
+            procedure: { name: "echo", script: "return 0;", ifVersion: 0 },
+        });
+        expect(channel.requests[0]?.procedure).toEqual({ name: "echo", script: "return 0;", ifVersion: 0 });
+        expect(channel.requests[0]?.ifVersion).toBeUndefined();
     });
 });
 

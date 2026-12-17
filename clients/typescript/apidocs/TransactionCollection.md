@@ -32,6 +32,14 @@ Buffers inserts or replaces of many documents.
 @param values the documents
 @returns the inserted and updated ids
 
+## insertAll
+
+Buffers inserts of many documents. If any `_id` is in the transaction's view, its own writes included, the whole batch
+is refused with `409-18`, nothing is buffered and the transaction stays open.
+
+@param values the documents
+@returns the inserted ids; `updated` is always empty
+
 ## findById
 
 Reads one document, seeing the transaction's own writes.

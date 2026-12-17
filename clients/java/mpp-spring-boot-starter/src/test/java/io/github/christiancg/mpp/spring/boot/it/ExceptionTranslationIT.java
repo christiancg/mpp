@@ -1,6 +1,7 @@
 package io.github.christiancg.mpp.spring.boot.it;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.admin.Permissions;
@@ -42,6 +43,10 @@ public class ExceptionTranslationIT {
         assertThrows(DuplicateKeyException.class,
                 () -> orders.saveAll(List.of(Order.of("d", "new", 1), Order.of("d", "new", 2))));
         final var operations = context.getBean(MppOperations.class);
+        operations.insertAll(List.of(Order.of("taken", "new", 1)));
+        assertThrows(DuplicateKeyException.class,
+                () -> operations.insertAll(List.of(Order.of("free", "new", 1), Order.of("taken", "new", 2))));
+        assertTrue(operations.findById("free", Order.class).isEmpty());
         operations.collection(Order.class).schema().save(Document.of("type", "object", "required", List.of("status"),
                 "properties", Document.of("total", Document.of("type", "number", "maximum", 100))));
         try {

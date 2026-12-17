@@ -58,6 +58,9 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     public static JsonObject BulkSave(string project, string collection, IEnumerable<JsonObject> documents) =>
         With(Request("BULK_SAVE", project, collection), "objects", new JsonArray([.. documents]));
 
+    public static JsonObject BulkInsert(string project, string collection, IEnumerable<JsonObject> documents) =>
+        With(BulkSave(project, collection, documents), "failOnUpdate", true);
+
     public static JsonObject FindById(string project, string collection, string id, bool dirtyRead) =>
         Dirty(With(Request("FIND_BY_ID", project, collection), "_id", id), dirtyRead);
 

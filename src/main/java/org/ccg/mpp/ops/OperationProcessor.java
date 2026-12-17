@@ -346,18 +346,9 @@ public class OperationProcessor {
         }
         return OperationLocks.withCollectionLock(projectName, collName, OperationType.BULK_SAVE,
                 ErrorCode.ERROR_BULK_SAVING, () -> {
-                    final var ownershipError = ClusterWriteHelper.refusalUnderLock(OperationType.BULK_SAVE, projectName,
-                            collName);
-                    if (ownershipError != null) {
-                        return ownershipError;
-                    }
-                    final var schemaError = SchemaValidationHelper.check(bulkSaveRequest);
-                    if (schemaError != null) {
-                        return schemaError;
-                    }
-                    final var hookError = BeforeHookHelper.beforeBulkSave(bulkSaveRequest, actingUser);
-                    if (hookError != null) {
-                        return hookError;
+                    final var refusal = BulkSaveRefusal.underLock(bulkSaveRequest, actingUser);
+                    if (refusal != null) {
+                        return refusal;
                     }
                     final var staged = TriggerHelper.stageBulkSave(bulkSaveRequest, actingUser);
                     try {

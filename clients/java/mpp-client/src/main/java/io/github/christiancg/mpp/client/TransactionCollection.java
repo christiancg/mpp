@@ -35,6 +35,10 @@ public final class TransactionCollection<T> {
         return ops.saveAll(values);
     }
 
+    public BulkSaveResult insertAll(List<T> values) {
+        return ops.insertAll(values);
+    }
+
     public Optional<T> findById(String id) {
         return ops.findById(id, false);
     }

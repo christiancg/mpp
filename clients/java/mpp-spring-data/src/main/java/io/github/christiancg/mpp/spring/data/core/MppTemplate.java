@@ -67,20 +67,29 @@ public class MppTemplate implements MppOperations {
     }
 
     @Override
-    @SuppressWarnings("unchecked")
     public <T> List<T> saveAll(Iterable<T> entities) {
+        return writtenAll("saveAll", entities, EntityStore::saveAll);
+    }
+
+    @Override
+    public <T> List<T> insertAll(Iterable<T> entities) {
+        return writtenAll("insertAll", entities, EntityStore::insertAll);
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T> List<T> writtenAll(String operation, Iterable<T> entities, BiConsumer<EntityStore<T>, List<T>> write) {
         final var values = StreamSupport.stream(entities.spliterator(), false).toList();
         if (values.isEmpty()) {
             return List.of();
         }
         final var type = (Class<T>) values.get(0).getClass();
         if (values.stream().anyMatch(value -> value.getClass() != type)) {
-            throw new InvalidDataAccessApiUsageException("saveAll takes entities of one class");
+            throw new InvalidDataAccessApiUsageException(operation + " takes entities of one class");
         }
         return translate(() -> {
             final var codec = codec(type);
             final var stored = values.stream().map(codec::withGeneratedId).toList();
-            store(type).saveAll(stored);
+            write.accept(store(type), stored);
             return stored;
         });
     }

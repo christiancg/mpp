@@ -146,6 +146,13 @@ Protocol version 2, storage format version 2: both moved.
   `db.update` and `db.updateById`, the MCP server takes both fields, and every client library has `update` and
   `updateById` with an `Update` builder (see [docs/protocol.md](docs/protocol.md#save-insert-or-update) and the
   counters recipe in [docs/recipes.md](docs/recipes.md#counters-and-stock)).
+- Create-only bulk saves. `BULK_SAVE` takes `failOnUpdate`, as `SAVE` does: if any `_id` of the batch exists the whole
+  batch is refused with `409-18`, which names up to 10 of them, and nothing is written. Scripts call it
+  `db.bulkInsert`, the client libraries `insertAll` (`insert_all`, `InsertAllAsync`), Spring's `MppTemplate` and the
+  MCP server's `bulk_save` have it too. [docs/protocol.md](docs/protocol.md#saving-only-if-it-doesnt-exist) lists how
+  each operation saves only what doesn't exist.
+- An inline `procedure` of `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE` takes its own `ifVersion`, which every client library
+  now sends instead of refusing it.
 - The VS Code extension type-checks a mirror's scripts: the `jsconfig.json` it generates turns on `checkJs`, not
   strict, and a bundled TypeScript plugin accepts a top-level `return` and checks the value it returns. An existing
   `jsconfig.json` is left as it is.
@@ -211,6 +218,11 @@ Protocol version 2, storage format version 2: both moved.
 - In a cluster, `db.updateWhere` and `db.deleteWhere` called from a trigger lost the trigger depth when the collection
   belonged to another node, so `triggerMaxDepth` didn't stop the chain and triggers saved without `allowCascade` ran on
   those writes.
+- `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE` ignored the `ifVersion` of their inline `procedure`, so saving one with `0`
+  replaced an unrelated procedure of that name. It is now refused with `409-8`, and a `409-8` about a procedure names
+  it and its current version.
+- A request field of the wrong type, such as `"failOnUpdate": "yes"` or `"ifVersion": "x"`, could answer `500-8` with no
+  `type`. It now answers `400-43` with the request's `type`, as documented.
 - In SimpleJS, `export { x as default }` gave its importers `undefined` instead of `x`, which broke every package
   bundled from CommonJS (`dayjs`, `validator`, `mustache`, `bcryptjs`), and `export { default } from` relayed nothing.
 - `Uint8Array.fromBase64` and `setFromBase64` with `alphabet: "base64url"` decoded a `-` or `_` in an unpadded last

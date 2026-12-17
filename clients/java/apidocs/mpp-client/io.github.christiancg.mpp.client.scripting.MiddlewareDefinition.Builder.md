@@ -17,7 +17,8 @@ Builds a `MiddlewareDefinition`.
 
 ## procedure(ProcedureDefinition)
 
-@param procedure a procedure to save with the middleware, without `ifVersion`
+@param procedure a procedure to save with the middleware; its own `ifVersion` guards the stored procedure, and 0 refuses
+to replace one
 @return this builder
 
 ## timeout(Duration)
@@ -43,5 +44,4 @@ Builds a `MiddlewareDefinition`.
 ## build()
 
 @return the definition
-@throws IllegalArgumentException unless exactly one of procedureName and procedure is set, or when the inline
-procedure sets ifVersion
+@throws IllegalArgumentException unless exactly one of procedureName and procedure is set
