@@ -2376,7 +2376,9 @@ def test_updates_by_id_join_a_write_group(conn: Conn):
         check_status("a transaction takes the collection lock", holder.send({"type": "START_TRANSACTION"}), "OK")
         check_status("its buffered write holds it until the rollback",
                      holder.save({"_id": "lock_holder", "n": 0}, coll=GROUP_UPDATE_COLL), "OK")
-        check("every increment logged in and queued behind the lock", start_behind_lock(writers, ready))
+        check("every increment of a distinct id logged in and queued behind the lock",
+              start_behind_lock(writers[:-1], ready))
+        check("then the second increment of u0 queued after them", start_behind_lock(writers[-1:], ready))
         check_status("park the group at its log force",
                      conn.send({"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "PAUSE",
                                 "match": subject}), "OK")
