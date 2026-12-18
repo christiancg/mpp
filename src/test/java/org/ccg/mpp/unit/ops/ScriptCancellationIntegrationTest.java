@@ -21,6 +21,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.ScheduleDefinition;
@@ -94,11 +95,19 @@ public class ScriptCancellationIntegrationTest {
         UserOperationHelper.processCreateUser(request);
     }
 
+    private static final List<ConfigKey> TUNED_KEYS = List.of(ConfigKey.SCRIPTS_ENABLED, ConfigKey.TRIGGERS_ENABLED,
+            ConfigKey.SCHEDULES_ENABLED, ConfigKey.TRIGGER_RUN_LOG_ENABLED, ConfigKey.SCRIPT_INSTRUCTION_BUDGET,
+            ConfigKey.SCRIPT_TIMEOUT_MS, ConfigKey.TRIGGER_TIMEOUT_MS, ConfigKey.SCHEDULE_TIMEOUT_MS,
+            ConfigKey.TRIGGER_MAX_DEPTH, ConfigKey.SCRIPT_MAX_DEPTH, ConfigKey.SCRIPT_MAX_SOURCE_BYTES,
+            ConfigKey.SCRIPT_MAX_LOG_LINES, ConfigKey.SCRIPT_MAX_LOG_LINE_CHARS, ConfigKey.SCRIPT_MAX_MEMORY_BYTES,
+            ConfigKey.SCRIPT_MAX_RESULT_BYTES, ConfigKey.SCRIPT_TEXT_IMPORT_ENABLED, ConfigKey.SCRIPT_TIME_ZONE,
+            ConfigKey.PROCEDURE_CACHE_SIZE);
+
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "schedulesEnabled", false);
+        for (final var key : TUNED_KEYS) {
+            TestUtils.setPrivateField(configuration, key.key(), key.defaultValue());
+        }
         IocContainer.get(ScheduleRegistry.class).clear();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
