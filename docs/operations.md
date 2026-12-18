@@ -893,15 +893,17 @@ crash or a power loss the start replays the log, so an acknowledged write is red
 nothing behind. A checkpoint runs in the background when the log passes `walCheckpointBytes`, when it has been idle for
 `walIdleCheckpointMs`, and at shutdown.
 
-Concurrent `SAVE`s and `DELETE`s on the same collection share one force, so the disk's force latency is what limits the
+Concurrent `SAVE`s and `DELETE`s on the same collection share one force, a `SAVE` with `set` or `unset` by `_id`
+included, so the disk's force latency is what limits the
 write rate of a single collection. Different collections write in parallel. As a reference, one force took about
 0.25 ms on a Docker volume on Linux and about 4 ms on an Apple SSD under macOS, and the benchmark did 4-5k synced
 inserts or updates and 7-8k deletes per second with 8 clients. A dirty read can see a write before its force.
 
-A `SAVE` or `DELETE` with a `condition`, and a `SAVE` with `set` or `unset`, doesn't share its force: each request takes
-its own, however many documents it changes. Frequent counters on one collection are therefore limited by the disk sooner
-than plain saves: on the Apple SSD above, 8 clients did about 250 increments per second against about 800 plain
-saves. To go faster, change many documents with one `condition`, or spread the counters over several collections.
+Writes of one `_id` still take one force each, in order, because each update has to read the value the previous one
+left: on the Apple SSD above, 8 clients incrementing different documents did about 800 increments per second, as many as
+plain saves, but 8 clients incrementing the same document did about 240. A hot counter goes faster split over several
+documents that a read adds up. A `SAVE` or `DELETE` with a `condition` doesn't share its force: each request takes its
+own, however many documents it changes, so change many documents with one `condition` rather than one request each.
 
 With `syncWrites=false` writes are answered once the OS has them, which is faster, but a power loss can lose the most
 recent ones. The logs and the generated keystore are never forced.

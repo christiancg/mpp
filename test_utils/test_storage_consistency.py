@@ -2338,6 +2338,57 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
     check("the lone write was acknowledged", answers.get("g1") == "OK", f"got {answers}")
 
 
+GROUP_UPDATE_COLL = "group_update_force"
+
+
+def test_updates_by_id_join_a_write_group(conn: Conn):
+    section("Increments by _id queue into one write group, and a second increment of one id waits for the first")
+    if not bu.server_syncs_writes(conn):
+        bu.warn("skipped: the server runs without synced writes on this platform, so no write group forces")
+        return
+    check_status("create the update collection", conn.create_coll(GROUP_UPDATE_COLL), "OK")
+    for i in range(4):
+        check_status(f"seed u{i}", conn.save({"_id": f"u{i}", "n": 0}, coll=GROUP_UPDATE_COLL), "OK")
+    subject = f"{PROJECT}|{GROUP_UPDATE_COLL}"
+    targets = [f"u{i}" for i in range(4)] + ["u0"]
+    answers: dict = {}
+
+    def increment(slot: int):
+        with admin_conn() as own:
+            answers[slot] = bu.change_fields(own, PROJECT, GROUP_UPDATE_COLL, targets[slot],
+                                             [bu.increment("n", 1)]).get("updatedCount")
+
+    writers = [threading.Thread(target=increment, args=(slot,)) for slot in range(len(targets))]
+    with admin_conn() as holder:
+        check_status("a transaction takes the collection lock", holder.send({"type": "START_TRANSACTION"}), "OK")
+        check_status("its buffered write holds it until the rollback",
+                     holder.save({"_id": "lock_holder", "n": 0}, coll=GROUP_UPDATE_COLL), "OK")
+        for writer in writers:
+            writer.start()
+        time.sleep(0.5)
+        check_status("park the group at its log force",
+                     conn.send({"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "PAUSE",
+                                "match": subject}), "OK")
+        check_status("roll back so the queued increments form one group",
+                     holder.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
+    check_status("the queued increments formed a group and reached its force",
+                 conn.send({"type": "AWAIT_FAULT", "point": "WAL_GROUP_APPENDED", "timeoutMs": 30000}), "OK")
+    with admin_conn() as reader:
+        found = reader.find("u2", coll=GROUP_UPDATE_COLL)
+        check("FIND_BY_ID answers the grouped increment while the force is paused",
+              (found.get("object") or {}).get("n") == 1, f"got {found}")
+    check_status("release the group", conn.send({"type": "RELEASE_FAULT", "point": "WAL_GROUP_APPENDED"}), "OK")
+    for writer in writers:
+        writer.join(30)
+    check("every increment answered updatedCount 1", answers == {slot: 1 for slot in range(len(targets))},
+          f"got {answers}")
+    stored = {f"u{i}": (conn.find(f"u{i}", coll=GROUP_UPDATE_COLL).get("object") or {}).get("n") for i in range(4)}
+    check("u0 took both increments and the others one each", stored == {"u0": 2, "u1": 1, "u2": 1, "u3": 1},
+          f"got {stored}")
+    check_status("drop the update collection", conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT,
+                                                          "collectionName": GROUP_UPDATE_COLL}), "OK")
+
+
 def test_updates_on_a_large_collection_stay_fast(conn: Conn):
     section(f"{LARGE_UPDATES} SAVE updates on a {LARGE_DOCS}-document collection stay fast and consistent")
     check_status(f"create {LARGE_COLL}", conn.create_coll(LARGE_COLL), "OK")
@@ -3491,6 +3542,7 @@ def main():
             test_concurrent_writes_to_many_collections_converge(conn)
             test_updates_on_a_large_collection_stay_fast(conn)
             test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn)
+            test_updates_by_id_join_a_write_group(conn)
             churned_flags = test_a_low_cardinality_index_stays_exact_under_churn(conn)
             memory_pk_written = rewrite_a_pk_index_from_memory(conn)
             pk_order_written = churn_relocations_deletes_and_inserts(conn)

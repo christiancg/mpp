@@ -182,6 +182,10 @@ Protocol version 2, storage format version 2: both moved.
   (`errorName` `InvalidEnvelope`) instead of `ok`.
 - A project whose middleware definitions can't be read answers `500` for its static files too, not only its
   entrypoints, since an unreadable middleware may be the one guarding them.
+- A `SAVE` with `set` or `unset` by `_id` (`update`/`updateById` in the clients, `db.updateById` in scripts) now shares
+  its log force with the other writes queued on its collection, like a plain `SAVE`: with `syncWrites=true`, 8 clients
+  updating different documents went from about 250 to about 800 updates per second. Updates of one `_id` still apply
+  one after another, each reading the value the previous one left.
 
 - MPP is now the Micro Project Platform, and the unit a collection lives in is a **project**, no longer a database.
   Everything that named a database names a project:
