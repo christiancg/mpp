@@ -2263,6 +2263,15 @@ def values_by_scan(conn: Conn, coll: str) -> dict:
 
 
 GROUP_FORCE_COLL = "group_force_window"
+WRITER_LOGIN_BUDGET_S = 30.0
+
+
+def start_behind_lock(writers: list, ready: threading.Semaphore) -> bool:
+    for writer in writers:
+        writer.start()
+    logged_in = all(ready.acquire(timeout=WRITER_LOGIN_BUDGET_S) for _ in writers)
+    time.sleep(0.5)
+    return logged_in
 
 
 def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Conn):
@@ -2276,8 +2285,11 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
     subject = f"{PROJECT}|{GROUP_FORCE_COLL}"
     answers = {}
 
+    ready = threading.Semaphore(0)
+
     def write(doc_id: str, value: str = "new"):
         with admin_conn() as own:
+            ready.release()
             answers[doc_id] = own.save({"_id": doc_id, "v": value}, coll=GROUP_FORCE_COLL).get("status")
 
     writers = [threading.Thread(target=write, args=(f"g{i}",)) for i in range(4)]
@@ -2285,9 +2297,7 @@ def test_a_paused_group_force_lets_point_reads_through_and_holds_scans(conn: Con
         check_status("a transaction takes the collection lock", holder.send({"type": "START_TRANSACTION"}), "OK")
         check_status("its buffered write holds it until the rollback",
                      holder.save({"_id": "lock_holder", "v": "never"}, coll=GROUP_FORCE_COLL), "OK")
-        for writer in writers:
-            writer.start()
-        time.sleep(0.5)
+        check("every writer logged in and queued behind the lock", start_behind_lock(writers, ready))
         check_status("park the group at its log force",
                      conn.send({"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "PAUSE",
                                 "match": subject}), "OK")
@@ -2353,8 +2363,11 @@ def test_updates_by_id_join_a_write_group(conn: Conn):
     targets = [f"u{i}" for i in range(4)] + ["u0"]
     answers: dict = {}
 
+    ready = threading.Semaphore(0)
+
     def increment(slot: int):
         with admin_conn() as own:
+            ready.release()
             answers[slot] = bu.change_fields(own, PROJECT, GROUP_UPDATE_COLL, targets[slot],
                                              [bu.increment("n", 1)]).get("updatedCount")
 
@@ -2363,9 +2376,7 @@ def test_updates_by_id_join_a_write_group(conn: Conn):
         check_status("a transaction takes the collection lock", holder.send({"type": "START_TRANSACTION"}), "OK")
         check_status("its buffered write holds it until the rollback",
                      holder.save({"_id": "lock_holder", "n": 0}, coll=GROUP_UPDATE_COLL), "OK")
-        for writer in writers:
-            writer.start()
-        time.sleep(0.5)
+        check("every increment logged in and queued behind the lock", start_behind_lock(writers, ready))
         check_status("park the group at its log force",
                      conn.send({"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "PAUSE",
                                 "match": subject}), "OK")
