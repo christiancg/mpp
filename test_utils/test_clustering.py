@@ -2753,7 +2753,8 @@ def _commit_and_kill_mid_apply(victim, coll, ids):
         if not caught:
             pending.join(60.0)
             return None
-        time.sleep(0.1)
+        wait_until(lambda: all(stored_documents(victim, PROJECT, coll).get(doc_id, {}).get("v") == 2
+                               for doc_id in ids), timeout_s=30.0, interval_s=0.01)
         victim.kill()
         pending.join(30.0)
         return tx_id
