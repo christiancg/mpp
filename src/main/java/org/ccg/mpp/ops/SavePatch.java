@@ -5,6 +5,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.ops.resp.SaveResponse;
 import org.ccg.mpp.ops.resp.SaveWhereResponse;
 
 public final class SavePatch {
@@ -23,6 +24,18 @@ public final class SavePatch {
         return request.getCondition() == null
                 ? new OperationResponse(OperationType.SAVE, ErrorCode.ENTRY_NOT_FOUND)
                 : new SaveWhereResponse(0);
+    }
+
+    static SaveRequest saveOf(SaveRequest request, BulkSaveRequest merged) {
+        final var save = new SaveRequest(request.getProjectName(), request.getCollectionName());
+        save.setObject(merged.getObjects().getFirst());
+        save.setTriggerDepth(request.getTriggerDepth());
+        save.setBackgroundFollowOn(request.isBackgroundFollowOn());
+        return save;
+    }
+
+    static OperationResponse updatedById(OperationResponse response) {
+        return response instanceof SaveResponse ? new SaveWhereResponse(1) : response;
     }
 
     public static BulkSaveRequest bulkSaveOf(SaveRequest request, List<JsonObject> mergedDocuments) {

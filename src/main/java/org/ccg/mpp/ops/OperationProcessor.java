@@ -374,35 +374,38 @@ public class OperationProcessor {
         if (guardError != null) {
             return guardError;
         }
-        if (saveRequest.updatesMatches()) {
+        if (saveRequest.getCondition() != null) {
             return processSaveWhere(saveRequest, actingUser);
+        }
+        if (saveRequest.changesFields()) {
+            return SavePatch.updatedById(OperationLocks.withGroupedCollectionLock(projectName, collName,
+                    OperationType.SAVE, ErrorCode.ERROR_SAVING, GroupCommit.forSave(saveRequest), effects -> {
+                        final var update = ConditionalSave.prepare(saveRequest, actingUser);
+                        return update.answered() != null
+                                ? GroupCommit.answered(update.answered())
+                                : processGroupedSave(SavePatch.saveOf(saveRequest, update.merged()), actingUser,
+                                        effects);
+                    }));
         }
         return OperationLocks.withGroupedCollectionLock(projectName, collName, OperationType.SAVE,
                 ErrorCode.ERROR_SAVING, GroupCommit.forSave(saveRequest), effects -> {
-                    final var ownershipError = ClusterWriteHelper.refusalUnderLock(OperationType.SAVE, projectName,
-                            collName);
-                    if (ownershipError != null) {
-                        return GroupCommit.answered(ownershipError);
-                    }
-                    final var existsError = InsertOnlyGuard.check(saveRequest);
-                    if (existsError != null) {
-                        return GroupCommit.answered(existsError);
-                    }
-                    final var schemaError = SchemaValidationHelper.check(saveRequest);
-                    if (schemaError != null) {
-                        return GroupCommit.answered(schemaError);
-                    }
-                    final var hookError = BeforeHookHelper.beforeSave(saveRequest, actingUser);
-                    if (hookError != null) {
-                        return GroupCommit.answered(hookError);
-                    }
-                    final var staged = TriggerHelper.stageSave(saveRequest, actingUser, effects);
-                    return () -> ClusterWriteHelper.afterSave(projectName, collName,
-                            TriggerHelper.runStaged(staged, projectName, collName, actingUser,
-                                    saveRequest.getTriggerDepth(), effects,
-                                    () -> SaveOperationHelper.executeSave(saveRequest)),
-                            effects);
+                    final var refusal = SaveRefusal.check(saveRequest, actingUser);
+                    return refusal != null
+                            ? GroupCommit.answered(refusal)
+                            : processGroupedSave(saveRequest, actingUser, effects);
                 });
+    }
+
+    private GroupCommit.GroupedCommit processGroupedSave(SaveRequest request, String actingUser, WriteEffects effects)
+            throws Exception {
+        final var projectName = request.getProjectName();
+        final var collName = request.getCollectionName();
+        final var staged = TriggerHelper.stageSave(request, actingUser, effects);
+        return () -> ClusterWriteHelper
+                .afterSave(
+                        projectName, collName, TriggerHelper.runStaged(staged, projectName, collName, actingUser,
+                                request.getTriggerDepth(), effects, () -> SaveOperationHelper.executeSave(request)),
+                        effects);
     }
 
     private OperationResponse processSaveWhere(SaveRequest request, String actingUser) {

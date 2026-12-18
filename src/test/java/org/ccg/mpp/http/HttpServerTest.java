@@ -102,13 +102,14 @@ public class HttpServerTest {
     @Test
     public void test_connection_cap_answers_503() throws IOException {
         started(1, ECHO);
-        try (var holder = client(); var refused = client()) {
-            holder.send("GET /a HTTP/1.1\r\n\r\n");
-            holder.readResponse();
-
-            final var response = refused.readResponse();
-            assertEquals(503, response.status());
-            assertEquals("close", response.connection());
+        try (var holder = client()) {
+            holder.send("GET /a HTTP/1.1\r\n\r\nGET /b HTTP/1.1\r\n");
+            assertEquals(200, holder.readResponse().status());
+            try (var refused = client()) {
+                final var response = refused.readResponse();
+                assertEquals(503, response.status());
+                assertEquals("close", response.connection());
+            }
         }
     }
 

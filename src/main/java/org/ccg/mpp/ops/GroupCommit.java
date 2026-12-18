@@ -32,7 +32,7 @@ final class GroupCommit {
         HELD, HELD_AFTER_INTERRUPT, WITHDRAWN
     }
 
-    record Eligibility(BooleanSupplier groupable, String id, BooleanSupplier sideEffects, boolean checksExistence) {
+    record Eligibility(BooleanSupplier groupable, String id, BooleanSupplier sideEffects, boolean readsStored) {
     }
 
     @FunctionalInterface
@@ -54,7 +54,7 @@ final class GroupCommit {
         private final ErrorCode errorCode;
         private final String id;
         private final BooleanSupplier sideEffects;
-        private final boolean checksExistence;
+        private final boolean readsStored;
         private final GroupedAttempt attempt;
         private OperationResponse response;
         private volatile boolean served;
@@ -65,7 +65,7 @@ final class GroupCommit {
             this.errorCode = errorCode;
             this.id = eligibility.id();
             this.sideEffects = eligibility.sideEffects();
-            this.checksExistence = eligibility.checksExistence();
+            this.readsStored = eligibility.readsStored();
             this.attempt = attempt;
         }
 
@@ -109,7 +109,7 @@ final class GroupCommit {
         }
 
         private boolean sequencedById() {
-            return checksExistence || sideEffecting();
+            return readsStored || sideEffecting();
         }
     }
 
@@ -157,7 +157,7 @@ final class GroupCommit {
                 () -> TriggerHelper.firesOnSave(projectName, collName, depth)
                         || BeforeHookContext.hasHooksFor(projectName, collName, EventType.CREATED)
                         || BeforeHookContext.hasHooksFor(projectName, collName, EventType.UPDATED),
-                request.isFailOnUpdate());
+                request.isFailOnUpdate() || request.changesFields());
     }
 
     static Eligibility forDelete(DeleteRequest request) {
