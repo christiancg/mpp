@@ -215,6 +215,12 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- `scriptHeapCeilingPercent` refused scripts on an idle server. Past the ceiling it trusted G1's old-generation usage
+  from the last concurrent cycle, which counts garbage that later young collections free, and it also wanted that
+  figure under half the ceiling. A few scrypt logins (16 MB each) on a 512 MB heap were then refused as
+  `ScriptMemoryError` until the next concurrent cycle. The guard now reads the heap left by the latest collection of
+  any kind, from the JVM's collection notifications, and stops a script only when that, plus what the script asks for,
+  is above the ceiling. The Docker image's runtime adds the `jdk.management` module for it.
 - In a cluster, `db.updateWhere` and `db.deleteWhere` called from a trigger lost the trigger depth when the collection
   belonged to another node, so `triggerMaxDepth` didn't stop the chain and triggers saved without `allowCascade` ran on
   those writes.

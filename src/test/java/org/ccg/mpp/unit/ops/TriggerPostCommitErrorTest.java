@@ -13,6 +13,7 @@ import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.bckg_ops.events.TriggerEvent;
 import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.TriggerDefinition;
 import org.ccg.mpp.data.admin.AdminTriggerRunEntry;
@@ -59,11 +60,18 @@ public class TriggerPostCommitErrorTest {
         TriggerTestSupport.createDefiner(DEFINER);
     }
 
+    private static final List<ConfigKey> TUNED_KEYS = List.of(ConfigKey.TRIGGERS_ENABLED, ConfigKey.SCRIPTS_ENABLED,
+            ConfigKey.TRIGGER_RUN_LOG_ENABLED, ConfigKey.TRIGGER_MAX_ATTEMPTS, ConfigKey.TRIGGER_RETRY_BACKOFF_MS,
+            ConfigKey.TRIGGER_RETRY_MAX_BACKOFF_MS, ConfigKey.TRIGGER_RUN_RETENTION_MS, ConfigKey.TRIGGER_TIMEOUT_MS,
+            ConfigKey.SCRIPT_INSTRUCTION_BUDGET, ConfigKey.SCRIPT_MAX_SOURCE_BYTES, ConfigKey.SCRIPT_MAX_MEMORY_BYTES,
+            ConfigKey.PROCEDURE_CACHE_SIZE, ConfigKey.TRIGGER_MAX_DEPTH);
+
     @AfterAll
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
-        TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
+        for (final var key : TUNED_KEYS) {
+            TestUtils.setPrivateField(configuration, key.key(), key.defaultValue());
+        }
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

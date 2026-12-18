@@ -12,6 +12,7 @@ import time
 import base_utils as bu
 import script_crypto_cases
 import script_files_cases
+import script_heap_cases
 import script_edge_cases
 import script_stream_cases
 import script_intl_cases
@@ -2397,6 +2398,16 @@ def main():
         with admin_conn() as conn:
             test_private_use_locale_tags_do_not_grow_the_heap(conn)
             test_script_charging_gaps_at_shipped_limits(conn)
+
+        bu.stop_server(proc)
+        proc = None
+
+        bu.write_config(work_dir, PORT, scriptsEnabled=True, scriptMaxMemoryBytes="1gb")
+        print(f"\n  Restarting server (scriptMaxMemoryBytes=1gb, -Xmx{script_heap_cases.XMX}) on {HOST}:{PORT} ...")
+        proc = bu.start_server(work_dir, log_path, xmx=script_heap_cases.XMX)
+        script_heap_cases.test_freed_garbage_does_not_trip_the_heap_ceiling(PROJECT, admin_conn)
+        with admin_conn() as conn:
+            script_heap_cases.test_a_heap_kept_full_still_stops_the_script(conn, PROJECT)
 
         bu.stop_server(proc)
         proc = None

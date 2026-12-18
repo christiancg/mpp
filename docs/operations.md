@@ -289,7 +289,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptMaxDepth` | `200` | Call depth, then `400-11` |
 | `scriptMaxSourceBytes` | `256Kb` | Largest source, then `400-10` |
 | `scriptMaxMemoryBytes` | `64Mb` | Memory for long strings and big arrays per run, then `400-12` |
-| `scriptHeapCeilingPercent` | `75` | Heap use, in percent, above which a script asking for more memory is stopped |
+| `scriptHeapCeilingPercent` | `75` | Heap use, in percent, above which a script asking for more memory is stopped, when the heap is still above it after the latest garbage collection |
 | `scriptMaxResultBytes` | `16Mb` | Largest returned value, then `400-15`. Use `db.cursor` for more |
 | `scriptMaxArrayLength` | `16777216` | Longest array a single native call may expand, then `400-30` |
 | `scriptCursorBatchSize` | `500` | Default batch of `db.cursor` |
