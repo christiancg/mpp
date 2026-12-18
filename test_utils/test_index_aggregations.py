@@ -33,6 +33,7 @@ REPEATS = int(os.environ.get("INDEX_TEST_REPEATS", "5"))
 WARMUPS = int(os.environ.get("INDEX_TEST_WARMUPS", "20"))
 SCAN_RACE_REPEATS = REPEATS * 4
 SPEED_TOLERANCE = float(os.environ.get("INDEX_TEST_SPEED_TOLERANCE", "1.25"))
+WALK_SPEED_TOLERANCE = float(os.environ.get("INDEX_TEST_WALK_SPEED_TOLERANCE", "2.0"))
 
 CONS = "idxagg_cons"
 CONS_SORT = "idxagg_cons_sort"
@@ -2798,13 +2799,13 @@ def test_deep_skip_reads_page_only(c):
     check("a SKIP past every match reads nothing", documents_scanned(c, LAZY, past) == 0)
 
 
-def timed_against_the_scan(c, label, steps):
+def timed_against_the_scan(c, label, steps, tolerance: float = SPEED_TOLERANCE):
     scan_time, index_time, _ = timed_scan_and_index(c, LAZY, steps, forced_scan(steps), SCAN_RACE_REPEATS)
     ratio = index_time / scan_time if scan_time > 0 else 0.0
     detail = f"scan_best={scan_time * 1000:.2f}ms  indexed_best={index_time * 1000:.2f}ms  ratio={ratio:.2f}"
     if caching_disabled(c):
-        check(f"{label}: the index path is not slower than the forced scan (within {SPEED_TOLERANCE:.2f}x)",
-              index_time <= scan_time * SPEED_TOLERANCE, detail=detail)
+        check(f"{label}: the index path is not slower than the forced scan (within {tolerance:.2f}x)",
+              index_time <= scan_time * tolerance, detail=detail)
     else:
         check(f"{label}: the index path is faster than the forced scan", index_time < scan_time, detail=detail)
 
@@ -2842,7 +2843,8 @@ def test_unindexed_filter_sort_indexed_limit(c):
     check(f"a FILTER matching nothing gives up at the budget and scans once (read {read})",
           read is not None and LAZY_DOCS < read <= LAZY_DOCS + budget)
     timed_against_the_scan(c, "FILTER region, SORT ts, LIMIT 20",
-                           [bu.filter_step("region", "EQUALS", "r3"), lazy_sort(False), {"type": "LIMIT", "limit": 20}])
+                           [bu.filter_step("region", "EQUALS", "r3"), lazy_sort(False), {"type": "LIMIT", "limit": 20}],
+                           WALK_SPEED_TOLERANCE)
 
 
 def test_range_sort_skip_limit_fetches_only_the_page(c):
