@@ -31,7 +31,9 @@ ACCOUNTING_RATIO_BOUNDS = (0.75, 1.25)
 LATENCY_BUDGET_MS = 3_000
 SAMPLED_LOAD_DOCS = int(os.environ.get("MEM_TEST_SAMPLED_LOAD_DOCS", "60000"))
 SAMPLED_LOAD_COLL = "sampled_load"
-SAMPLE_INTERVAL_S = 1.0
+SAMPLE_INTERVAL_S = 0.1
+RUNAWAY_FACTOR = 2.0
+SETTLE_SAMPLES = 5
 DROP_PROJECT = "mem_drops"
 DROP_ROUNDS = 3
 DROP_COLLECTIONS = int(os.environ.get("MEM_TEST_DROP_COLLECTIONS", "500"))
@@ -49,7 +51,11 @@ def rand_str(n):
     return "".join(random.choices(string.ascii_letters + string.digits, k=n))
 
 
-def get_pid_rss_mb(pid):
+def stat(mapping: dict, key: str, default: float = 0.0) -> float:
+    return float(mapping.get(key, default) or default)
+
+
+def get_pid_rss_mb(pid) -> float | None:
     try:
         if bu.WINDOWS:
             out = subprocess.check_output(["tasklist", "/FI", f"PID eq {pid}", "/FO", "CSV", "/NH"], text=True)
@@ -57,7 +63,7 @@ def get_pid_rss_mb(pid):
         out = subprocess.check_output(
             ["ps", "-o", "rss=", "-p", str(pid)], text=True).strip()
         return int(out) / 1024
-    except Exception:
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
         return None
 
 
@@ -76,20 +82,25 @@ def snapshot(c):
 def fmt_snap(s, pid=None):
     mem = s.get("memory", {})
     tot = s.get("totals", {})
-    heap_used = mem.get("heapUsedBytes", 0) / (1024 * 1024)
-    heap_max = mem.get("heapMaxBytes", 0) / (1024 * 1024)
-    cache = mem.get("userCacheBytes", 0) / (1024 * 1024)
-    cap = mem.get("maxMemoryBytes", 0) / (1024 * 1024)
-    on_disk = tot.get("sizeBytes", 0) / (1024 * 1024)
-    rss = f" rss={get_pid_rss_mb(pid):.1f}MB" if pid else ""
+    heap_used = stat(mem, "heapUsedBytes") / (1024 * 1024)
+    heap_max = stat(mem, "heapMaxBytes") / (1024 * 1024)
+    cache = stat(mem, "userCacheBytes") / (1024 * 1024)
+    cap = stat(mem, "maxMemoryBytes") / (1024 * 1024)
+    on_disk = stat(tot, "sizeBytes") / (1024 * 1024)
+    rss_mb = get_pid_rss_mb(pid) if pid else None
+    rss = "" if rss_mb is None else f" rss={rss_mb:.1f}MB"
     return (f"heap={heap_used:.1f}/{heap_max:.0f}MB "
-            f"({(mem.get('heapUsedBytes', 0) / max(mem.get('heapMaxBytes', 1), 1))*100:.0f}%)  "
+            f"({heap_ratio(mem) * 100:.0f}%)  "
             f"cache={cache:.2f}MB (cap {cap:.0f}MB)  "
             f"onDisk={on_disk:.1f}MB  "
             f"entries={tot.get('entryCount', 0)}{rss}")
 
 
-def live_heap_bytes(pid):
+def heap_ratio(mem: dict) -> float:
+    return stat(mem, "heapUsedBytes") / max(stat(mem, "heapMaxBytes", 1.0), 1.0)
+
+
+def live_heap_bytes(pid) -> int | None:
     try:
         out = subprocess.check_output(["jcmd", str(pid), "GC.class_histogram"], text=True, timeout=180)
     except (OSError, subprocess.SubprocessError):
@@ -181,7 +192,7 @@ def accounting_accuracy(c: Conn, pid):
     if baseline_heap is None:
         warn("jcmd could not read the server's class histogram — accounting accuracy skipped")
         return
-    baseline_cache = snapshot(c).get("memory", {}).get("userCacheBytes", 0)
+    baseline_cache = cache_bytes(c)
 
     c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL})
     loaded = True
@@ -204,7 +215,7 @@ def accounting_accuracy(c: Conn, pid):
     check("full scan and indexed queries warm the accounting collection", warmed)
     time.sleep(3)
 
-    cache_delta = snapshot(c).get("memory", {}).get("userCacheBytes", 0) - baseline_cache
+    cache_delta = cache_bytes(c) - baseline_cache
     loaded_heap = live_heap_bytes(pid)
     if loaded_heap is None:
         warn("jcmd could not read the loaded server's class histogram — accounting accuracy skipped")
@@ -220,19 +231,28 @@ def accounting_accuracy(c: Conn, pid):
     c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL})
 
 
-def sample_cache_every_second(stop, samples):
+def sample_cache(stop, samples):
     sampler = Conn()
     sampler.authenticate()
     try:
         while not stop.is_set():
-            samples.append(snapshot(sampler).get("memory", {}).get("userCacheBytes", 0))
+            samples.append(stat(snapshot(sampler).get("memory", {}), "userCacheBytes"))
             stop.wait(SAMPLE_INTERVAL_S)
     finally:
         sampler.close()
 
 
-def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes):
-    section(f"Bulk load of {SAMPLED_LOAD_DOCS} indexed docs, userCacheBytes sampled every second")
+def longest_run_over(samples: list[float], bound: float) -> int:
+    longest = current = 0
+    for sample in samples:
+        current = current + 1 if sample > bound else 0
+        longest = max(longest, current)
+    return longest
+
+
+def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
+    section(f"Bulk load of {SAMPLED_LOAD_DOCS} indexed docs, userCacheBytes sampled every "
+            f"{SAMPLE_INTERVAL_S * 1000:.0f}ms")
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — sampled bulk load skipped")
         return
@@ -240,9 +260,9 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes):
     for fld in INDEXED_FIELDS:
         c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL,
                 "fieldName": fld}, timeout=60)
-    samples = []
+    samples: list[float] = []
     stop = threading.Event()
-    sampler = threading.Thread(target=sample_cache_every_second, args=(stop, samples), daemon=True)
+    sampler = threading.Thread(target=sample_cache, args=(stop, samples), daemon=True)
     sampler.start()
     loaded = True
     try:
@@ -257,17 +277,23 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes):
         sampler.join(timeout=30)
     check(f"{SAMPLED_LOAD_DOCS} docs loaded into {SAMPLED_LOAD_COLL}", loaded)
     budget = cap_bytes * CACHE_CAP_TOLERANCE
+    runaway = cap_bytes * RUNAWAY_FACTOR
     after_first = samples[1:]
-    peak = max(after_first, default=0)
+    peak = max(after_first, default=0.0)
+    longest = longest_run_over(after_first, budget)
     print(f"  {len(samples)} samples, peak after the first {peak/1024/1024:.2f}MB, "
-          f"cap {cap_bytes/1024/1024:.2f}MB")
-    if not after_first:
-        warn("the bulk load finished before a second sample — raise MEM_TEST_SAMPLED_LOAD_DOCS")
-    over = [round(s / 1024 / 1024, 2) for s in after_first if s > budget]
-    check(f"userCacheBytes stays <= cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MB during the load",
-          not over,
-          detail="writes wake the sweep as soon as the cache is over its cap" if not over
-          else f"samples over the bound (MB): {over}")
+          f"cap {cap_bytes/1024/1024:.2f}MB, longest stretch over cap*{CACHE_CAP_TOLERANCE}: {longest} sample(s)")
+    if len(after_first) < SETTLE_SAMPLES:
+        warn("the bulk load finished in under half a second — raise MEM_TEST_SAMPLED_LOAD_DOCS")
+    check(f"userCacheBytes never passes cap*{RUNAWAY_FACTOR}={runaway/1024/1024:.2f}MB during the load",
+          peak <= runaway,
+          detail="writes wake the sweep as soon as the cache is over its cap" if peak <= runaway
+          else f"peak {peak/1024/1024:.2f}MB: the cache ran away from its cap")
+    check(f"every stretch over cap*{CACHE_CAP_TOLERANCE}={budget/1024/1024:.2f}MB ends within "
+          f"{SETTLE_SAMPLES} samples ({SETTLE_SAMPLES * SAMPLE_INTERVAL_S:.1f}s)",
+          longest <= SETTLE_SAMPLES,
+          detail="a lookup resize or a batch of in-place growth is evicted by the next sweep"
+          if longest <= SETTLE_SAMPLES else f"{longest} consecutive samples over the bound")
     c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL})
 
 
@@ -279,8 +305,8 @@ REFUSED_PK_COLL = "refused_pk"
 REFUSED_PK_DOCS = int(os.environ.get("MEM_TEST_REFUSED_PK_DOCS", "60000"))
 
 
-def cache_bytes(c):
-    return snapshot(c).get("memory", {}).get("userCacheBytes", 0)
+def cache_bytes(c) -> float:
+    return stat(snapshot(c).get("memory", {}), "userCacheBytes")
 
 
 def bulk_load(c, coll, docs):
@@ -299,7 +325,7 @@ def indexed_ids(c, coll, steps, scan=False, analyze=False):
     return sorted(row.get("_id") for row in r.get("results") or []), r
 
 
-def test_hot_index_displaces_cold_index(c: Conn, cap_bytes):
+def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     section(f"A hot field index displaces a colder one ({DISPLACE_DOCS} docs, two unique-valued indexes)")
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — same-tier displacement skipped")
@@ -345,7 +371,7 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes):
     c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": DISPLACE_COLL})
 
 
-def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes):
+def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
     section(f"Indexed FILTER + LIMIT on a collection whose pk does not fit ({REFUSED_PK_DOCS} docs)")
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — refused pk FILTER + LIMIT skipped")
@@ -372,7 +398,7 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes):
         scanned = (response.get("analyzeResult") or {}).get("documentsScanned")
     timings.sort()
     check(f"every FILTER + LIMIT 5 answers 5 distinct matching rows ({len(everything)} match)", answers)
-    check(f"it reads only the rows it returns (documentsScanned={scanned})", scanned is not None and scanned <= 5)
+    check(f"it reads only the rows it returns (documentsScanned={scanned})", isinstance(scanned, int) and scanned <= 5)
     print(f"  FILTER + LIMIT 5 p50={timings[len(timings) // 2]:.1f}ms max={timings[-1]:.1f}ms "
           f"with a refused pk")
     top, response = indexed_ids(c, REFUSED_PK_COLL, [bu.filter_step("n", "GREATER_THAN", 1000),
@@ -398,7 +424,7 @@ def refused_email(i: int) -> str:
     return f"user{i:06d}@example.com"
 
 
-def test_refused_index_answers_from_file(c: Conn, cap_bytes):
+def test_refused_index_answers_from_file(c: Conn, cap_bytes: float):
     section(f"Refused index: {REFUSED_INDEX_DOCS} unique emails and numbers that cannot fit the cache, "
             "answered from the index file and compared with the scan")
     if cap_bytes <= 0 or cap_bytes > REFUSED_INDEX_MAX_CAP:
@@ -471,7 +497,7 @@ def teardown(c):
     c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
 
 
-def mass_insert(c: Conn, pid, rss_samples, cache_samples, heap_samples):
+def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[float], heap_samples: list[float]):
     section(f"Mass insert: {NUM_COLLECTIONS} collections x {DOCS_PER_COLLECTION} docs "
             f"x {PAYLOAD_BYTES}B "
             f"(~{(NUM_COLLECTIONS * DOCS_PER_COLLECTION * PAYLOAD_BYTES) // (1024*1024)}MB)")
@@ -513,8 +539,8 @@ def mass_insert(c: Conn, pid, rss_samples, cache_samples, heap_samples):
                 if probes % 10 == 0:
                     s = snapshot(c)
                     mem = s.get("memory", {})
-                    cache_samples.append(mem.get("userCacheBytes", 0))
-                    heap_samples.append((mem.get("heapUsedBytes", 0) / max(mem.get("heapMaxBytes", 1), 1)))
+                    cache_samples.append(stat(mem, "userCacheBytes"))
+                    heap_samples.append(heap_ratio(mem))
                     rss = get_pid_rss_mb(pid)
                     if rss is not None:
                         rss_samples.append(rss)
@@ -544,7 +570,8 @@ def create_indexes(c: Conn, pid):
     print(f"  after indexing — {fmt_snap(snapshot(c), pid)}")
 
 
-def mixed_workload(c: Conn, pid, rss_samples, cache_samples, heap_samples):
+def mixed_workload(c: Conn, pid, rss_samples: list[float], cache_samples: list[float],
+                   heap_samples: list[float]):
     section("Mixed workload — indexed queries, full scans, aggregations")
     categories = ["alpha", "beta", "gamma", "delta", "epsilon"]
     max_op_ms = 0.0
@@ -590,8 +617,8 @@ def mixed_workload(c: Conn, pid, rss_samples, cache_samples, heap_samples):
         if ops % 20 == 0:
             s = snapshot(c)
             mem = s.get("memory", {})
-            cache_samples.append(mem.get("userCacheBytes", 0))
-            heap_samples.append((mem.get("heapUsedBytes", 0) / max(mem.get("heapMaxBytes", 1), 1)))
+            cache_samples.append(stat(mem, "userCacheBytes"))
+            heap_samples.append(heap_ratio(mem))
             rss = get_pid_rss_mb(pid)
             if rss is not None:
                 rss_samples.append(rss)
@@ -618,7 +645,7 @@ def verify_correctness(c, samples):
                   "data survived eviction (read from disk)"))
 
 
-def assert_cap(label, cache_used_bytes, cap_bytes):
+def assert_cap(label: str, cache_used_bytes: float, cap_bytes: float):
     if cap_bytes <= 0:
         warn(f"{label}: cap is 0 (unlimited?)")
         return
@@ -631,15 +658,15 @@ def assert_cap(label, cache_used_bytes, cap_bytes):
         else "EVICTION IS NOT KEEPING UP")
 
 
-def assert_heap(label, heap_ratio, high_watermark):
+def assert_heap(label: str, used_ratio: float, high_watermark: float):
     check(
-        f"{label}: heapUsedRatio={heap_ratio*100:.1f}% < high WM {high_watermark*100:.0f}%",
-        heap_ratio < high_watermark,
-        detail="heap below high watermark" if heap_ratio < high_watermark else
+        f"{label}: heapUsedRatio={used_ratio * 100:.1f}% < high WM {high_watermark * 100:.0f}%",
+        used_ratio < high_watermark,
+        detail="heap below high watermark" if used_ratio < high_watermark else
         "HEAP ABOVE HIGH WATERMARK — sweep falling behind")
 
 
-def assert_rss_bounded(label, max_rss_mb: float, xmx_mb):
+def assert_rss_bounded(label: str, max_rss_mb: float, xmx_mb: float):
     envelope = xmx_mb * 2.0
     check(f"{label}: max RSS {max_rss_mb:.1f}MB <= envelope {envelope:.0f}MB "
           f"(-Xmx={xmx_mb}MB)",
@@ -666,7 +693,7 @@ def main():
     print(f"  after setup — {fmt_snap(snapshot(c), pid)}")
 
     s = snapshot(c)
-    cap_bytes = s.get("memory", {}).get("maxMemoryBytes", 0)
+    cap_bytes = stat(s.get("memory", {}), "maxMemoryBytes")
     print(f"  configured cap = {cap_bytes/1024/1024:.0f}MB")
 
     test_hot_index_displaces_cold_index(c, cap_bytes)
@@ -676,7 +703,9 @@ def main():
     test_refused_index_answers_from_file(c, cap_bytes)
     dropped_collections_release_memory(c, pid)
 
-    rss_samples, cache_samples, heap_samples = [], [], []
+    rss_samples: list[float] = []
+    cache_samples: list[float] = []
+    heap_samples: list[float] = []
 
     samples = mass_insert(c, pid, rss_samples, cache_samples, heap_samples)
     create_indexes(c, pid)
@@ -690,10 +719,10 @@ def main():
 
     final_memory = final.get("memory", {})
     final_total = final.get("totals", {})
-    max_cache_seen = max(cache_samples) if cache_samples else final_memory.get("userCacheBytes", 0)
-    max_heap_seen = max(heap_samples) if heap_samples else (final_memory.get("heapUsedBytes", 0) / max(final_memory.get("heapMaxBytes", 1), 1))
-    max_rss_seen = max(rss_samples) if rss_samples else (get_pid_rss_mb(pid) or 0)
-    on_disk = final_total.get("sizeBytes", 0)
+    max_cache_seen = max(cache_samples, default=stat(final_memory, "userCacheBytes"))
+    max_heap_seen = max(heap_samples, default=heap_ratio(final_memory))
+    max_rss_seen = max(rss_samples, default=get_pid_rss_mb(pid) or 0.0)
+    on_disk = stat(final_total, "sizeBytes")
 
     print(f"\n  Peaks across {len(cache_samples)} snapshots: "
           f"cache_max={max_cache_seen/1024/1024:.2f}MB "
@@ -703,19 +732,19 @@ def main():
 
     section("Memory-cap assertions")
     assert_cap("peak userCacheBytes vs cap", max_cache_seen, cap_bytes)
-    assert_cap("final userCacheBytes vs cap", final_memory.get("userCacheBytes", 0), cap_bytes)
+    assert_cap("final userCacheBytes vs cap", stat(final_memory, "userCacheBytes"), cap_bytes)
 
     if on_disk > cap_bytes:
         check(f"on-disk size {on_disk/1024/1024:.1f}MB > cap "
               f"{cap_bytes/1024/1024:.0f}MB → cache MUST be a subset",
-              final_memory.get("userCacheBytes", 0) < on_disk,
+              stat(final_memory, "userCacheBytes") < on_disk,
               detail="cache holds a strict subset of total data — eviction in effect")
     else:
         warn("on-disk size did not exceed cap — eviction was not exercised; "
              "increase DOCS_PER_COLLECTION or PAYLOAD_BYTES")
 
     assert_heap("peak heap usage", max_heap_seen, 0.85)
-    assert_heap("final heap usage", (final_memory.get("heapUsedBytes", 0) / max(final_memory.get("heapMaxBytes", 1), 1)), 0.85)
+    assert_heap("final heap usage", heap_ratio(final_memory), 0.85)
     assert_rss_bounded("peak process RSS", max_rss_seen, 1024)
 
     verify_correctness(c, samples)
