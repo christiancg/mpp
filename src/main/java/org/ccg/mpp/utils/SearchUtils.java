@@ -22,7 +22,7 @@ public final class SearchUtils {
             case EQUALS, GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS ->
                 findingWindow(entries, operatorType, value);
             case NOT_EQUALS -> findingMembership(entries, List.of(value), false);
-            case IN, NOT_IN -> throw new UnsupportedOperationException();
+            case IN, NOT_IN, REGEX, TEXT -> throw new UnsupportedOperationException();
             case CONTAINS -> findingContains(entries, value);
         };
     }
@@ -266,7 +266,8 @@ public final class SearchUtils {
     public static <T> Set<String> findingInNotIn(List<FieldIndexEntry<T>> entries, FieldOperatorType operatorType,
             List<T> value) {
         return switch (operatorType) {
-            case EQUALS, GREATER_THAN, GREATER_THAN_EQUALS, NOT_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, CONTAINS ->
+            case EQUALS, GREATER_THAN, GREATER_THAN_EQUALS, NOT_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, CONTAINS,
+                    REGEX, TEXT ->
                 throw new UnsupportedOperationException();
             case IN -> findingMembership(entries, value, true);
             case NOT_IN -> findingMembership(entries, value, false);
@@ -309,9 +310,21 @@ public final class SearchUtils {
         if (!(value instanceof String s)) {
             return null;
         }
+        return findingMatching(entries, key -> key.contains(s), "");
+    }
+
+    public static <T> Set<String> findingMatching(List<FieldIndexEntry<T>> entries, Predicate<String> test,
+            String literalPrefix) {
+        final var from = literalPrefix.isEmpty()
+                ? 0
+                : partitionPoint(entries, entry -> CaseFolding.compare((String) entry.getValue(), literalPrefix) < 0);
         final var ids = new HashSet<String>();
-        for (final var entry : entries) {
-            if (((String) entry.getValue()).contains(s)) {
+        for (final var entry : entries.subList(from, entries.size())) {
+            final var key = (String) entry.getValue();
+            if (!CaseFolding.startsWithFolded(key, literalPrefix)) {
+                break;
+            }
+            if (test.test(key)) {
                 ids.addAll(entry.getIds());
             }
         }

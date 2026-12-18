@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Mpp.Client.IntegrationTests.Support;
 using Mpp.Client.Linq;
@@ -24,6 +25,7 @@ public sealed class LinqIT(LinqIT.Server fixture) : IClassFixture<LinqIT.Server>
 
     public static TheoryData<string> Cases() => [.. Matrix().Keys];
 
+    [SuppressMessage("Performance", "SYSLIB1045")]
     private static Dictionary<string, (Expression<Func<Item, bool>> Linq, Filter Fluent)> Matrix() => new()
     {
         ["greater_than"] = (o => o.Total > 100, Field("total").Gt(100)),
@@ -38,6 +40,9 @@ public sealed class LinqIT(LinqIT.Server fixture) : IClassFixture<LinqIT.Server>
         ["not_in"] = (o => !OnlyNew.Contains(o.Status), Field("status").NotIn("new")),
         ["contains_string"] = (o => o.Name!.Contains("1"), Field("name").Contains("1")),
         ["contains_array"] = (o => o.Tags.Contains("t1"), Field("tags").Contains("t1")),
+        ["regex"] = (o => Regex.IsMatch(o.Name!, "^item 1\\d$", RegexOptions.IgnoreCase), Field("name").Regex("^item 1\\d$", "i")),
+        ["starts_with"] = (o => o.Name!.StartsWith("Item 1", StringComparison.Ordinal), Field("name").Regex("^Item 1")),
+        ["ends_with"] = (o => o.Name!.EndsWith('9'), Field("name").Regex("9$")),
         ["null"] = (o => o.Discount == null, Field("discount").Eq(null)),
         ["not_null"] = (o => o.Discount != null, Field("discount").Ne(null)),
         ["has_value"] = (o => o.Discount.HasValue, Field("discount").Ne(null)),

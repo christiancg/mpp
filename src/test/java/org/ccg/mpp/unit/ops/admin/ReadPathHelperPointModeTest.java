@@ -211,6 +211,11 @@ public class ReadPathHelperPointModeTest {
                 "a complement walks the whole pk list");
         assertFalse(PointServablePipeline.test(
                 request(filter(FieldOperatorType.CONTAINS, "cat", new JsonString("c")), new LimitAggregationStep(1))));
+        assertFalse(PointServablePipeline.test(
+                request(filter(FieldOperatorType.REGEX, "cat", new JsonString("^c")), new LimitAggregationStep(1))),
+                "a regex walks every distinct key");
+        assertFalse(PointServablePipeline.test(
+                request(filter(FieldOperatorType.TEXT, "cat", new JsonString("c")), new LimitAggregationStep(1))));
         assertFalse(PointServablePipeline.test(request(new SkipAggregationStep(1), new LimitAggregationStep(1))));
         assertFalse(PointServablePipeline.test(request()));
     }

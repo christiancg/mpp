@@ -104,12 +104,17 @@ declare namespace mpp {
         | "SMALLER_THAN_EQUALS"
         | "IN"
         | "NOT_IN"
-        | "CONTAINS";
+        | "CONTAINS"
+        | "REGEX"
+        | "TEXT";
     type ConjunctionType = "AND" | "OR" | "NOR" | "XOR" | "NAND";
     interface FieldCondition {
         fieldOperatorType: FieldOperatorType;
         field: string;
         value: unknown;
+        flags?: string;
+        match?: "ALL" | "ANY" | "PHRASE";
+        prefix?: boolean;
     }
     interface ConjunctionCondition {
         conjunctionType: ConjunctionType;

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Text.RegularExpressions;
 using Mpp.Client.Linq;
 using Mpp.Client.Tests.Support;
 using Mpp.Client.Values;
@@ -38,6 +39,7 @@ internal static class LinqFixtureCases
     private static FixtureCall Filtered(Expression<Func<Order, bool>> predicate) =>
         r => r.TypedOrders.AsQueryable().Where(predicate).ToListAsync();
 
+    [SuppressMessage("Performance", "SYSLIB1045")]
     private static void Aggregate(Dictionary<string, FixtureCall> cases)
     {
         var statuses = new[] { "active", "new" };
@@ -60,6 +62,7 @@ internal static class LinqFixtureCases
         cases["aggregate.filter_in"] = Filtered(o => statuses.Contains(o.Status));
         cases["aggregate.filter_not_in"] = Filtered(o => !closed.Contains(o.Status!));
         cases["aggregate.filter_contains"] = Filtered(o => o.Name!.Contains("an"));
+        cases["aggregate.filter_regex"] = Filtered(o => Regex.IsMatch(o.Name!, "^an", RegexOptions.IgnoreCase));
         cases["aggregate.filter_null"] = Filtered(o => o.DeletedAt == null);
         cases["aggregate.filter_object_value"] = Filtered(o => o.Address == lima);
         cases["aggregate.filter_script"] = Filtered(o => MppFunctions.Script("export default (doc) => doc.total > 100;"));

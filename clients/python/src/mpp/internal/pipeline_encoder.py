@@ -17,6 +17,7 @@ from mpp.query.types import (
     FieldAssignment,
     FieldFilter,
     FieldFunction,
+    FieldOperator,
     Filter,
     FilterStep,
     GroupByStep,
@@ -29,11 +30,13 @@ from mpp.query.types import (
     NearestFilter,
     PipelineStep,
     ReduceStep,
+    RegexFilter,
     ScriptFilter,
     ScriptOperation,
     SetField,
     SkipStep,
     SortStep,
+    TextFilter,
     WithinFilter,
 )
 from mpp.query.update import Update
@@ -72,12 +75,36 @@ class PipelineEncoder:
                 "field": condition.field,
                 "value": self.value(condition.value, condition.field),
             }
+        if isinstance(condition, RegexFilter):
+            return self._regex(condition)
+        if isinstance(condition, TextFilter):
+            return self._text(condition)
         if isinstance(condition, ConjunctionFilter):
             return {
                 "conjunctionType": condition.conjunction.value,
                 "operators": [self.filter(operand) for operand in condition.operands],
             }
         return self._custom_filter(condition)
+
+    @staticmethod
+    def _regex(condition: RegexFilter) -> JsonObject:
+        encoded: JsonObject = {
+            "fieldOperatorType": FieldOperator.REGEX.value,
+            "field": condition.field,
+            "value": condition.pattern,
+        }
+        return encoded if condition.flags is None else {**encoded, "flags": condition.flags}
+
+    @staticmethod
+    def _text(condition: TextFilter) -> JsonObject:
+        encoded: JsonObject = {
+            "fieldOperatorType": FieldOperator.TEXT.value,
+            "field": condition.field,
+            "value": condition.query,
+        }
+        if condition.match is not None:
+            encoded["match"] = condition.match.value
+        return {**encoded, "prefix": True} if condition.prefix else encoded
 
     @staticmethod
     def _custom_filter(condition: Filter) -> JsonObject:

@@ -21,6 +21,7 @@ import org.springframework.data.domain.Limit;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
+import tools.jackson.databind.JsonNode;
 
 public class DerivedQueryTest {
     private static final String ROW = "{\"_id\":\"w1\",\"name\":\"bolt\",\"size\":2}";
@@ -72,6 +73,50 @@ public class DerivedQueryTest {
         assertTrue(filterOf(WidgetRepository::findByTitleFalse).contains(field("EQUALS", "label", "false")));
         assertTrue(filterOf(r -> r.findByAddressCity("Lima")).contains(field("EQUALS", "address.city", "\"Lima\"")));
         assertTrue(filterOf(r -> r.findByNameIgnoreCase("BOLT")).contains(field("EQUALS", "name", "\"BOLT\"")));
+    }
+
+    private JsonNode operatorOf(Consumer<WidgetRepository> call) throws InterruptedException {
+        call.accept(widgets);
+        return stack.next("AGGREGATE").get("aggregationSteps").get(0).get("operator");
+    }
+
+    private static void assertRegex(String pattern, JsonNode operator) {
+        assertRegexValue(pattern, operator);
+        assertNull(operator.get("flags"), operator.toString());
+    }
+
+    private static void assertRegex(String pattern, String flags, JsonNode operator) {
+        assertRegexValue(pattern, operator);
+        assertEquals(flags, operator.get("flags").asString());
+    }
+
+    private static void assertRegexValue(String pattern, JsonNode operator) {
+        assertEquals("REGEX", operator.get("fieldOperatorType").asString(), operator.toString());
+        assertEquals("name", operator.get("field").asString());
+        assertEquals(pattern, operator.get("value").asString());
+    }
+
+    @Test
+    public void test_string_keywords_become_escaped_javascript_regexes() throws Exception {
+        assertRegex("^a\\.b\\(c", operatorOf(r -> r.findByNameStartingWith("a.b(c")));
+        assertRegex("^bo", "i", operatorOf(r -> r.findByNameStartingWithIgnoreCase("bo")));
+        assertRegex("x\\$$", operatorOf(r -> r.findByNameEndingWith("x$")));
+        assertRegex("^b.*.t\\.$", "s", operatorOf(r -> r.findByNameLike("b%_t.")));
+        assertRegex("^B.*$", "is", operatorOf(r -> r.findByNameLikeIgnoreCase("B%")));
+        final var notLike = operatorOf(r -> r.findByNameNotLike("b%"));
+        assertEquals("NOR", notLike.get("conjunctionType").asString(), notLike.toString());
+        assertRegex("^b.*$", "s", notLike.get("operators").get(0));
+        assertRegex("^bo(?<n>l)\\d", operatorOf(r -> r.findByNameRegex("^bo(?<n>l)\\d")));
+        assertRegex("^BO", "i", operatorOf(r -> r.findByNameMatchesRegexIgnoreCase("^BO")));
+    }
+
+    @Test
+    public void test_every_javascript_syntax_character_is_escaped_and_nothing_else() throws Exception {
+        assertRegex("^\\^\\$\\\\\\.\\*\\+\\?\\(\\)\\[\\]\\{\\}\\|\\/-,:=!<>#é😀",
+                operatorOf(r -> r.findByNameStartingWith("^$\\.*+?()[]{}|/-,:=!<>#é😀")));
+        assertRegex("^100%.\\$_\\\\$", "s", operatorOf(r -> r.findByNameLike("100\\%_$\\_\\\\")));
+        assertRegex("^a\\\\$", "s", operatorOf(r -> r.findByNameLike("a\\")));
+        assertThrows(InvalidDataAccessApiUsageException.class, () -> widgets.findBySizeStartingWith(2));
     }
 
     @Test
@@ -148,11 +193,13 @@ public class DerivedQueryTest {
     @Test
     public void test_unsupported_methods_fail_when_the_repository_is_created() {
         assertThrows(InvalidDataAccessApiUsageException.class,
-                () -> stack.repository(InvalidRepositories.LikeRepository.class));
+                () -> stack.repository(InvalidRepositories.NotContainingRepository.class));
         assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> stack.repository(InvalidRepositories.TwoOrdersRepository.class));
         assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> stack.repository(InvalidRepositories.IdIgnoreCaseRepository.class));
+        assertThrows(InvalidDataAccessApiUsageException.class,
+                () -> stack.repository(InvalidRepositories.IdStartingWithIgnoreCaseRepository.class));
         assertThrows(InvalidDataAccessApiUsageException.class,
                 () -> stack.repository(InvalidRepositories.TransientRepository.class));
         assertThrows(RuntimeException.class, () -> stack.repository(InvalidRepositories.NumericIdRepository.class));

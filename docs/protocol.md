@@ -512,15 +512,16 @@ show up in their index-backed results. A `JOIN` uses the index of the remote fie
 `IN` and `NOT_IN` on the whole value.
 
 Field operator types: `EQUALS`, `NOT_EQUALS`, `GREATER_THAN`, `GREATER_THAN_EQUALS`, `SMALLER_THAN`,
-`SMALLER_THAN_EQUALS`, `IN`, `NOT_IN`, `CONTAINS`. Every one needs a `value`; a null operand is written
-`"value": null`, and a missing `value` is `400-1`.
+`SMALLER_THAN_EQUALS`, `IN`, `NOT_IN`, `CONTAINS`, `REGEX`, `TEXT`. Every one needs a `value`; a null operand is written
+`"value": null`, and a missing `value` is `400-1`. `REGEX` and `TEXT` are described under
+[Pattern and word search](#pattern-and-word-search).
 
 Conjunction operator types: `AND`, `OR`, `NOR`, `XOR`, `NAND`, with their operands in `operators`.
 
 How values compare:
 
-- Strings compare case-insensitively, except `_id`, which compares exactly, and `CONTAINS` on a string, which is a
-  case-sensitive substring test.
+- Strings compare case-insensitively, except `_id`, which compares exactly, `CONTAINS` on a string, which is a
+  case-sensitive substring test, and `REGEX`, which is case-sensitive unless its `i` flag is set.
 - Custom values compare by meaning (`#datetime(2024-01-01T10:00)` equals `#datetime(2024-01-01T10:00:00)`), numbers by
   value, and objects and arrays as whole values, element by element. Inside an object or array a string compares
   exactly, and so does a string element for `CONTAINS` on an array.
@@ -530,6 +531,40 @@ How values compare:
 - `SORT` uses the same comparison. Custom types sort by their own order (chronologically for `#datetime` and `#time`,
   by geohash for `#geo`, by SimHash signature for `#vector`). Equal values tie and break on `_id`. Mixed types rank
   boolean, number, string, custom.
+
+### Pattern and word search
+
+`REGEX` and `TEXT` search any string field, indexed or not.
+
+```json
+{"type":"FILTER","operator":{"fieldOperatorType":"REGEX","field":"email","value":"^ann\\.","flags":"i"}}
+{"type":"FILTER","operator":{"fieldOperatorType":"TEXT","field":"title","value":"red sho","match":"ALL","prefix":true}}
+```
+
+- `REGEX`: `value` is a JavaScript (ECMA-262) regular expression, the same syntax as scripts and a schema's `pattern`,
+  with Unicode mode (`u`) always on. Whatever the client language, the pattern is read as JavaScript: escaping a
+  character that has no special meaning, like `\_`, is a syntax error, and possessive quantifiers, atomic groups and
+  inline options like `(?i)` don't exist. `flags` is optional, any of `i`, `m` and `s` once each. The test is
+  `RegExp.prototype.test`: unanchored unless the pattern anchors itself.
+- `TEXT`: `value` is a list of words. A word is a run of letters and digits, compared without case and without
+  diacritics, so `cafe` finds `Café`. There is no stemming and no stop-word list. `match` is `ALL` (the default: every
+  word appears), `ANY` (at least one does) or `PHRASE` (all of them, consecutive and in order). With `prefix: true`
+  each query word matches any word that starts with it, which suits autocomplete.
+- A plain string is tested, and an array matches when any of its plain-string elements does; a `PHRASE` never spans two
+  elements. Numbers, booleans, `null`, objects, custom values and a missing field never match. `REGEX` on `_id` is
+  case-sensitive unless `i` is set, like any other field.
+- A pattern that doesn't compile, a flag outside `i`, `m`, `s` or given twice, a pattern longer than
+  `filterMaxPatternLength`, or a `TEXT` query without words is `400-61`. A `value` that isn't a string is `400-1`, and
+  an unknown `match` or a `prefix` that isn't a boolean is `400-43`.
+- A `REGEX` that takes more than `filterRegexStepBudget` steps on one value, or recurses deeper than the stack allows,
+  fails the request with `400-62`, which stops a backtracking pattern like `^(.*)(.*)(.*)y` on a long value. A scan
+  with a `LIMIT` can stop before it reaches such a value, while the index tests every distinct value, so with a `LIMIT`
+  the indexed query can answer `400-62` where the scan answered rows.
+
+With an index on the field, both operators are answered from the index: each distinct indexed value is tested once,
+and no document is read. A `REGEX` that starts with `^` and a literal, without the `m` flag or a `|`, only walks the
+part of the index that starts with that literal, with or without `i`. When the field also holds arrays, objects or
+values of another type, the index declines and the documents are scanned. `analyze` shows which one ran.
 
 ### `MAP` operators
 
@@ -2711,6 +2746,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-58` | `ERROR` |  | The resource definition is not valid |
 | `400-59` | `ERROR` |  | The project has the maximum number of resources (`maxResourcesPerProject`) |
 | `400-60` | `ERROR` |  | The `set` of a `SAVE` can't be applied to a matching document, for example because a field it adds to is text. The message names the document and the field, and nothing was written |
+| `400-61` | `ERROR` |  | A `REGEX` pattern doesn't compile, its `flags` aren't some of `i`, `m`, `s` once each, it is longer than `filterMaxPatternLength`, or a `TEXT` query has no words. The message says which |
+| `400-62` | `ERROR` |  | A `REGEX` filter took more than `filterRegexStepBudget` steps on one value, or recursed deeper than the stack allows, as a backtracking pattern like `^(.*)(.*)(.*)y` does on a long value |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |

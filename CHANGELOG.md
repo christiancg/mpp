@@ -151,6 +151,18 @@ Protocol version 2, storage format version 2: both moved.
   `db.bulkInsert`, the client libraries `insertAll` (`insert_all`, `InsertAllAsync`), Spring's `MppTemplate` and the
   MCP server's `bulk_save` have it too. [docs/protocol.md](docs/protocol.md#saving-only-if-it-doesnt-exist) lists how
   each operation saves only what doesn't exist.
+- Pattern and word search. `FILTER` takes two new field operators that work on any string field: `REGEX`, a
+  JavaScript regular expression with optional `i`, `m` and `s` flags, and `TEXT`, which matches words ignoring case and
+  accents, all of them (`ALL`), any (`ANY`) or consecutive (`PHRASE`), optionally as word prefixes for autocomplete.
+  Both search the string elements of an array too, and work wherever a filter does: `AGGREGATE`, `LISTEN`, a save or
+  delete `condition` and the script `db` module. On an indexed field they test each distinct indexed value once and
+  read no document, and a `REGEX` anchored on a literal (`^abc`, with or without `i`) walks only that slice of the
+  index. New error codes `400-61` (invalid pattern, flags or query) and `400-62` (a pattern ran out of steps on one
+  value), and configuration keys `filterMaxPatternLength` and `filterRegexStepBudget`. Every client library has `regex`
+  and `text` conditions; Spring Data derives `StartingWith`, `EndingWith`, `Like`, `NotLike` and `Regex` queries, and
+  .NET LINQ translates `Regex.IsMatch`, `StartsWith` and `EndsWith` (see
+  [docs/protocol.md](docs/protocol.md#pattern-and-word-search) and the search recipe in
+  [docs/recipes.md](docs/recipes.md#search)).
 - An inline `procedure` of `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE` takes its own `ifVersion`, which every client library
   now sends instead of refusing it.
 - The VS Code extension type-checks a mirror's scripts: the `jsconfig.json` it generates turns on `checkJs`, not

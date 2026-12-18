@@ -35,3 +35,11 @@ Equal to none of a list.
 ## CONTAINS
 
 Holds a substring or an array element.
+
+## REGEX
+
+Matches a JavaScript regular expression.
+
+## TEXT
+
+Holds the words of a text query.

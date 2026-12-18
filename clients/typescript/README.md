@@ -107,16 +107,38 @@ doubles, so keep integers past the safe range in strings. `nearest` is approxima
 
 `collection.query()` starts a pipeline. Queries are immutable, so every step returns a new one.
 
-| Step                           | Method                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
-| `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                              |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, asField)`                                 |
-| `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                           |
-| `REDUCE`                       | `reduce(script)`, `reduce(script, initialValue, resultField)`                                                                           |
-| `COUNT`                        | `count()`                                                                                                                               |
+| Step                           | Method                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains/regex/text`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
+| `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                                         |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, asField)`                                            |
+| `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                                      |
+| `REDUCE`                       | `reduce(script)`, `reduce(script, initialValue, resultField)`                                                                                      |
+| `COUNT`                        | `count()`                                                                                                                                          |
 
 Run it with `toArray()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
+
+### Pattern and word search
+
+```ts
+const anns = await users.query().filter(field("email").regex("^ann\\.", "i")).toArray();
+const same = await users
+    .query()
+    .filter(field("email").regex(/^ann\./i))
+    .toArray();
+const shoes = await products
+    .query()
+    .filter(field("title").text("red shoe", { match: TextMatch.ALL, prefix: true }))
+    .toArray();
+```
+
+`regex` patterns are JavaScript (ECMA-262) syntax, and Unicode mode is always on. A pattern is unanchored unless it
+anchors itself and is case-sensitive unless you pass the `i` flag. The flags are any of `i`, `m` and `s`. A `RegExp`
+gives its source and those flags, and any other flag but `u` is refused. `text` splits the field and the query into
+words of letters and digits and compares them without case or accents. `match` is `ALL` (the default), `ANY` or
+`PHRASE`, and `prefix: true` lets each query word match any word that starts with it. Both match a string field or any
+string element of an array field. An invalid pattern or a query with no words fails with `400-61` (`INVALID_TEXT_SEARCH`).
+A pattern that runs out of steps on one value fails with `400-62` (`REGEX_STEP_BUDGET`).
 
 ## Indexes
 

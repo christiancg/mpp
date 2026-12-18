@@ -19,6 +19,7 @@ import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.filter.StringMatcher;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.utils.JsonUtils;
@@ -35,6 +36,9 @@ final class IndexLookupResolver {
     static <T> Set<String> doGetIdsFromIndex(UserCache userCache, String projectName, String collName, String fieldName,
             FieldOperator operator, T value) throws IOException {
         final var opType = operator.getFieldOperatorType();
+        if (StringMatcher.isStringMatch(opType)) {
+            return stringMatchLookup(userCache, projectName, collName, fieldName, operator);
+        }
         return switch (value) {
             case JsonObject obj -> isEquality(opType)
                     ? hashLookup(userCache, projectName, collName, fieldName, opType, IndexKind.OBJECT, obj)
@@ -211,6 +215,19 @@ final class IndexLookupResolver {
         }
         final var hashIndex = userCache.getHashIndexAndLoadIfNecessary(projectName, collName, fieldName, kind);
         return hashIndex != null ? SearchUtils.findingByOperator(hashIndex, opType, hash) : null;
+    }
+
+    private static Set<String> stringMatchLookup(UserCache userCache, String projectName, String collName,
+            String fieldName, FieldOperator operator) throws IOException {
+        if (IndexFileReads.fromFile(userCache, projectName, collName, fieldName, String.class)) {
+            return null;
+        }
+        final var index = userCache.getFieldIndexAndLoadIfNecessary(projectName, collName, fieldName, String.class);
+        if (index == null || hasAnotherIndex(userCache, projectName, collName, fieldName, String.class, null)) {
+            return null;
+        }
+        final var matcher = StringMatcher.of(operator);
+        return SearchUtils.findingMatching(index, matcher::test, matcher.literalPrefix());
     }
 
     @SuppressWarnings("unchecked")

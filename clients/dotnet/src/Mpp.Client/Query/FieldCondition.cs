@@ -30,6 +30,12 @@ public sealed class FieldCondition
 
     public Filter Contains(object? value) => Of(FieldOperator.Contains, value);
 
+    public Filter Regex(string pattern, string? flags = null) =>
+        new RegexFilter(Field, Checks.NotNull(pattern, nameof(pattern)), flags);
+
+    public Filter Text(string query, TextMatch? match = null, bool prefix = false) =>
+        new TextFilter(Field, Checks.NotNull(query, nameof(query)), match, prefix);
+
     private FieldFilter Of(FieldOperator fieldOperator, object? value) =>
         new(fieldOperator, Field, DocumentValues.Encode(value, Field));
 

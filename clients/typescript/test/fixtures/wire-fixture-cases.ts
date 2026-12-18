@@ -17,6 +17,7 @@ import {
     or,
     Order,
     script,
+    TextMatch,
     Update,
     Vector,
     within,
@@ -114,6 +115,11 @@ function aggregate(cases: Map<string, FixtureCall>): void {
     cases.set("aggregate.filter_in", filtered(field("status").in("active", "new")));
     cases.set("aggregate.filter_not_in", filtered(field("status").notIn("closed")));
     cases.set("aggregate.filter_contains", filtered(field("name").contains("an")));
+    cases.set("aggregate.filter_regex", filtered(field("name").regex("^an", "i")));
+    cases.set(
+        "aggregate.filter_text",
+        filtered(field("name").text("red shoe", { match: TextMatch.ALL, prefix: true })),
+    );
     cases.set("aggregate.filter_null", filtered(field("deletedAt").eq(null)));
     cases.set("aggregate.filter_object_value", filtered(field("address").eq({ city: "Lima" })));
     cases.set("aggregate.filter_script", filtered(script("export default (doc) => doc.total > 100;")));
@@ -232,21 +238,19 @@ function customTypes(cases: Map<string, FixtureCall>): void {
     cases.set("custom_types.nearest", filtered(nearest("embedding", embedding, 10)));
     cases.set("custom_types.nearest_exact", filtered(nearest("embedding", embedding, 3).exact()));
     cases.set("custom_types.sort_datetime", (r) => r.orders.query().sort("openedAt", Order.DESC).toArray());
-    COMPARISONS.forEach(([name, comparison]) => {
-        cases.set(
-            `custom_types.${name}_datetime`,
-            filtered(comparison(field("openedAt"), LocalDateTime.of(2024, 1, 1, 10, 0, 30))),
-        );
+    const openedAt = LocalDateTime.of(2024, 1, 1, 10, 0, 30);
+    for (const [name, comparison] of COMPARISONS) {
+        cases.set(`custom_types.${name}_datetime`, filtered(comparison(field("openedAt"), openedAt)));
         cases.set(`custom_types.${name}_time`, filtered(comparison(field("opensAt"), LocalTime.of(9, 30, 15))));
-    });
+    }
     cases.set("custom_types.equals_geo", filtered(field("location").eq(newYork)));
     cases.set("custom_types.equals_vector", filtered(field("embedding").eq(Vector.of(1.0, 0.0))));
-    Object.values(GeoDistanceComparator).forEach((comparator) => {
+    for (const comparator of Object.values(GeoDistanceComparator)) {
         cases.set(
             `custom_types.distance_${comparator.toLowerCase()}`,
             filtered(distance("location", newYork, comparator, 1000)),
         );
-    });
+    }
     Object.values(CustomType).forEach((type) => {
         cases.set(`custom_types.cast_${type}`, (r) =>
             r.orders

@@ -16,6 +16,7 @@ import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Filters;
 import io.github.christiancg.mpp.client.query.MidOps;
 import io.github.christiancg.mpp.client.query.Order;
+import io.github.christiancg.mpp.client.query.TextMatch;
 import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.client.values.CustomType;
 import io.github.christiancg.mpp.client.values.GeoDistanceComparator;
@@ -100,6 +101,8 @@ final class WireFixtureCases {
         cases.put("aggregate.filter_in", filtered(field("status").in("active", "new")));
         cases.put("aggregate.filter_not_in", filtered(field("status").notIn("closed")));
         cases.put("aggregate.filter_contains", filtered(field("name").contains("an")));
+        cases.put("aggregate.filter_regex", filtered(field("name").regex("^an", "i")));
+        cases.put("aggregate.filter_text", filtered(field("name").text("red shoe", TextMatch.ALL, true)));
         cases.put("aggregate.filter_null", filtered(field("deletedAt").eq(null)));
         cases.put("aggregate.filter_object_value", filtered(field("address").eq(Document.of("city", "Lima"))));
         cases.put("aggregate.filter_script", filtered(script("export default (doc) => doc.total > 100;")));

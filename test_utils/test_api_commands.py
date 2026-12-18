@@ -134,6 +134,7 @@ COLL_DELETE_WHERE = "delete_where"
 COLL_SAVE_WHERE = "save_where"
 COLL_INSERT = "insert_only"
 COLL_FIELDS = "field_changes"
+COLL_SEARCH = "text_search"
 
 TEST_USERS = ("api_reader", "api_join_user")
 
@@ -1067,6 +1068,98 @@ def test_filter_with_indexes(c):
         indexed = ids_of(aggregate(c, COLL_AGG, steps))
         check(f"index path matches scan path: {name}", indexed == scan[name],
                    detail=f"scan={scan[name]}  indexed={indexed}")
+
+
+def regex_step(field: str, pattern, flags=None) -> dict:
+    operator = {"fieldOperatorType": "REGEX", "field": field, "value": pattern}
+    if flags is not None:
+        operator["flags"] = flags
+    return {"type": "FILTER", "operator": operator}
+
+
+def text_step(field: str, query, match=None, prefix=None) -> dict:
+    operator = {"fieldOperatorType": "TEXT", "field": field, "value": query}
+    if match is not None:
+        operator["match"] = match
+    if prefix is not None:
+        operator["prefix"] = prefix
+    return {"type": "FILTER", "operator": operator}
+
+
+def test_regex_and_text_filters(c):
+    section("FILTER — REGEX and TEXT, scanned and indexed")
+
+    create_coll(c, COLL_SEARCH)
+    bulk_save(c, COLL_SEARCH, [
+        {"_id": "s1", "title": "Red Shoe", "tags": ["summer sale", "Shoes"]},
+        {"_id": "s2", "title": "Café crème", "tags": ["drinks"]},
+        {"_id": "s3", "title": "concatenate strings", "tags": []},
+        {"_id": "s4", "title": "Ann", "tags": ["red", "sale"]},
+        {"_id": "s5", "title": "anna-maria", "tags": ["People"]},
+        {"_id": "s6", "title": "Blue", "tags": "red shoe", "code": 42},
+        {"_id": "s7"},
+    ] + [{"_id": f"p{i}", "title": f"plain title {i}"} for i in range(3)])
+    cases = [
+        ("REGEX case-sensitive prefix", regex_step("title", "^Ann"), ["s4"]),
+        ("REGEX i prefix", regex_step("title", "^ann", "i"), ["s4", "s5"]),
+        ("REGEX unanchored", regex_step("title", "ate"), ["s3"]),
+        ("REGEX alternation", regex_step("title", "^(red|ann)", "i"), ["s1", "s4", "s5"]),
+        ("REGEX Unicode property", regex_step("title", "\\p{Ll}\\u00e8"), ["s2"]),
+        ("REGEX on a numeric value never matches", regex_step("code", "4"), []),
+        ("REGEX on _id stays case-sensitive", regex_step("_id", "^S"), []),
+        ("REGEX on _id with i", regex_step("_id", "^S[12]$", "i"), ["s1", "s2"]),
+        ("TEXT ALL", text_step("title", "shoe red"), ["s1"]),
+        ("TEXT ignores accents", text_step("title", "cafe CREME"), ["s2"]),
+        ("TEXT matches whole words", text_step("title", "cat"), []),
+        ("TEXT prefix", text_step("title", "conc str", prefix=True), ["s3"]),
+        ("TEXT ANY", text_step("title", "ann shoe", "ANY"), ["s1", "s4"]),
+        ("TEXT PHRASE", text_step("title", "red shoe", "PHRASE"), ["s1"]),
+        ("TEXT PHRASE out of order", text_step("title", "shoe red", "PHRASE"), []),
+        ("TEXT over array elements", text_step("tags", "sale"), ["s1", "s4"]),
+        ("TEXT PHRASE never spans elements", text_step("tags", "red sale", "PHRASE"), []),
+        ("REGEX over array elements and a plain string", regex_step("tags", "^red"), ["s4", "s6"]),
+    ]
+    for name, step, expected in cases:
+        scanned = ids_of(aggregate(c, COLL_SEARCH, [step]))
+        check(f"scan: {name}", scanned == expected, detail=f"expected={expected} got={scanned}")
+    for field in ("title", "tags"):
+        create_index(c, COLL_SEARCH, field)
+        wait_for_index(c, COLL_SEARCH, field)
+    for name, step, expected in cases:
+        indexed = ids_of(aggregate(c, COLL_SEARCH, [step]))
+        check(f"indexed agrees: {name}", indexed == expected, detail=f"expected={expected} got={indexed}")
+
+    plain = analyze(c, COLL_SEARCH, [regex_step("title", "^plain", "i")])
+    check("analyze: an indexed REGEX over a field of one type uses the index",
+          bu.dig(plain, "analyzeResult.indexUsed") is True, detail=str(plain.get("analyzeResult")))
+    check("analyze: the prefix slice reads only the matching documents",
+          bu.dig(plain, "analyzeResult.documentsScanned") == 3, detail=str(plain.get("analyzeResult")))
+
+    check_code("REGEX that doesn't compile -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "(")]), "ERROR", "400-61")
+    check_code("REGEX with a flag outside i, m, s -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a", "g")]), "ERROR", "400-61")
+    check_code("REGEX with a repeated flag -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a", "ii")]), "ERROR", "400-61")
+    check_code("REGEX identity escape refused in Unicode mode -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "\\_")]), "ERROR", "400-61")
+    check_code("REGEX longer than filterMaxPatternLength -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a" * 4097)]), "ERROR", "400-61")
+    check_code("TEXT without words -> 400-61",
+               aggregate(c, COLL_SEARCH, [text_step("title", " !? ")]), "ERROR", "400-61")
+    check_code("REGEX with a numeric value -> 400-1",
+               aggregate(c, COLL_SEARCH, [regex_step("title", 5)]), "ERROR", "400-1")
+    check_code("TEXT with an unknown match -> 400-43",
+               aggregate(c, COLL_SEARCH, [text_step("title", "red", "SOME")]), "ERROR", "400-43")
+    check_code("TEXT with a non-boolean prefix -> 400-43",
+               aggregate(c, COLL_SEARCH, [text_step("title", "red", prefix="yes")]), "ERROR", "400-43")
+
+    save(c, COLL_SEARCH, {"_id": "slow", "body": "a" * 3000})
+    for pattern in ("^(.*)(.*)(.*)y", "(a|aa)+\\1x"):
+        check_code(f"REGEX {pattern} past its step budget or the stack -> 400-62",
+                   aggregate(c, COLL_SEARCH, [regex_step("body", pattern)]), "ERROR", "400-62")
+    check_status("the server still answers after a 400-62",
+                 aggregate(c, COLL_SEARCH, [regex_step("body", "^a+$")]), "OK")
 
 
 def test_conjunctions(c):
@@ -2281,6 +2374,7 @@ def main():
         test_non_ascii_and_malformed_utf8_requests_round_trip,
         test_filter_operators,
         test_filter_with_indexes,
+        test_regex_and_text_filters,
         test_conjunctions,
         test_aggregation_steps,
         test_aggregation_steps_write_dotted_fields_nested,

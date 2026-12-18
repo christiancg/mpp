@@ -11,6 +11,7 @@ import {
     Order,
     script,
     type Stored,
+    TextMatch,
     xor,
 } from "../../src/index.js";
 import { remove, set } from "../../src/query/map-ops.js";
@@ -94,6 +95,50 @@ describe("queries", () => {
         expect(await orders.query().filter(xor(isNew, big)).count()).toBe(11);
         expect(await orders.query().filter(nand(isNew, big)).count()).toBe(17);
         expect(await orders.query().filter(script("export default (doc) => doc.total > 150;")).count()).toBe(4);
+    });
+
+    test("regex and text filters answer the same with and without an index", async () => {
+        expect(
+            await sameWithAndWithoutIndex(orders, "name", async () =>
+                sortedIds(
+                    await orders
+                        .query()
+                        .filter(field("name").regex(/^item 1[5-9]$/i))
+                        .toArray(),
+                ),
+            ),
+        ).toEqual(["o-15", "o-16", "o-17", "o-18", "o-19"]);
+        expect(await orders.query().filter(field("name").regex("^item")).count()).toBe(0);
+        expect(await orders.query().filter(field("tags").regex("1$")).count()).toBe(10);
+        expect(
+            await sameWithAndWithoutIndex(orders, "name", async () =>
+                sortedIds(await orders.query().filter(field("name").text("ITEM 7")).toArray()),
+            ),
+        ).toEqual(["o-07"]);
+        expect(
+            await orders
+                .query()
+                .filter(field("name").text("item 1", { prefix: true }))
+                .count(),
+        ).toBe(11);
+        expect(
+            await orders
+                .query()
+                .filter(field("name").text("3 5", { match: TextMatch.ANY }))
+                .count(),
+        ).toBe(2);
+        expect(
+            await orders
+                .query()
+                .filter(field("name").text("7 item", { match: TextMatch.PHRASE }))
+                .count(),
+        ).toBe(0);
+        await expect(orders.query().filter(field("name").text("!!!")).count()).rejects.toMatchObject({
+            rawCode: "400-61",
+        });
+        await expect(orders.query().filter(field("name").regex("(")).count()).rejects.toMatchObject({
+            rawCode: "400-61",
+        });
     });
 
     test("sort, skip, limit and first", async () => {

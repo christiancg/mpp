@@ -241,6 +241,24 @@ if (taken === 0) {
 The stock never goes below 0, however many buyers arrive at once. An increment sent again counts again, so don't resend
 one whose outcome you don't know. See [`SAVE`](protocol.md#save-insert-or-update) for every operand and the retry rules.
 
+## Search
+
+A search box over products or people needs no extra service. `TEXT` with `prefix` answers as the user types, ignoring
+case and accents, so `caf cr` finds "Café crème":
+
+```js
+const hits = db.aggregate(db.name, "products", [
+    { type: "FILTER", operator: { fieldOperatorType: "TEXT", field: "title", value: args.q, prefix: true } },
+    { type: "LIMIT", limit: 20 }]);
+```
+
+`match: "ANY"` finds documents with at least one of the words, and `match: "PHRASE"` keeps the words together and in
+order. For a shape rather than words, such as a SKU or an email domain, use `REGEX`, a JavaScript regular
+expression: `{ fieldOperatorType: "REGEX", field: "sku", value: "^AB-\\d{4}$" }`, with `flags: "i"` to ignore case.
+Put an index on the field you search: both operators then test each distinct value once instead of every document,
+and a `REGEX` starting with `^` and a literal only looks at the values that start with it. See
+[Pattern and word search](protocol.md#pattern-and-word-search) for the rules.
+
 ## CORS
 
 A front end on another origin needs preflight answers and `Access-Control-*` headers on every response. Two

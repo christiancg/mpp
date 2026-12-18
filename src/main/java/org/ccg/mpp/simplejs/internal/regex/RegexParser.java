@@ -20,4 +20,8 @@ public final class RegexParser {
         return program.groupAliases();
     }
 
+    public static int[] caseEquivalents(int codePoint) {
+        return CaseFold.equivalents(codePoint, true);
+    }
+
 }

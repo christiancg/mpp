@@ -40,10 +40,46 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
             ["field"] = within.Field,
             ["polygon"] = new JsonArray([.. within.Polygon.Select(point => (JsonNode)CustomValues.Format(point))]),
         },
+        RegexFilter regex => Regex(regex),
+        TextFilter text => Text(text),
         NearestFilter nearest => Nearest(nearest),
         ScriptFilter script => new JsonObject { ["script"] = script.Source },
         _ => throw new ArgumentException($"unknown filter {filter.GetType().Name}", nameof(filter)),
     };
+
+    private static JsonObject Regex(RegexFilter regex)
+    {
+        var encoded = new JsonObject
+        {
+            ["fieldOperatorType"] = "REGEX",
+            ["field"] = regex.Field,
+            ["value"] = regex.Pattern,
+        };
+        if (regex.Flags is not null)
+        {
+            encoded["flags"] = regex.Flags;
+        }
+        return encoded;
+    }
+
+    private static JsonObject Text(TextFilter text)
+    {
+        var encoded = new JsonObject
+        {
+            ["fieldOperatorType"] = "TEXT",
+            ["field"] = text.Field,
+            ["value"] = text.Query,
+        };
+        if (text.Match is { } match)
+        {
+            encoded["match"] = WireNames.Of(match);
+        }
+        if (text.Prefix)
+        {
+            encoded["prefix"] = true;
+        }
+        return encoded;
+    }
 
     private static JsonObject Nearest(NearestFilter nearest)
     {

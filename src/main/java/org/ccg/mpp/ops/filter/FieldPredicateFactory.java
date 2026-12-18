@@ -31,6 +31,9 @@ public final class FieldPredicateFactory {
             return membershipTester(operands, InOperands.of(operands, JsonUtils.isPrimaryKeyPath(operator.getField())),
                     operation == FieldOperatorType.IN, compiled);
         }
+        if (StringMatcher.isStringMatch(operation)) {
+            return stringMatchTester(StringMatcher.of(operator), compiled);
+        }
         final var needle = operation == FieldOperatorType.CONTAINS && operatorElement instanceof JsonString text
                 ? SubstringNeedle.of(text.getValue())
                 : null;
@@ -51,6 +54,25 @@ public final class FieldPredicateFactory {
             }
             return false;
         };
+    }
+
+    private static BiPredicate<JsonObject, String> stringMatchTester(StringMatcher matcher, FieldPath compiled) {
+        return (JsonObject toTest, String fieldName) -> {
+            final var stored = pathFor(compiled, fieldName).resolve(toTest);
+            if (stored instanceof JsonArray elements) {
+                for (final var element : elements) {
+                    if (isPlainStringMatching(element, matcher)) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+            return isPlainStringMatching(stored, matcher);
+        };
+    }
+
+    private static boolean isPlainStringMatching(JsonBaseElement element, StringMatcher matcher) {
+        return element instanceof JsonString text && !text.isJsonCustom() && matcher.test(text.getValue());
     }
 
     private static FieldPath pathFor(FieldPath compiled, String fieldName) {
@@ -112,7 +134,9 @@ public final class FieldPredicateFactory {
         return switch (operation) {
             case EQUALS -> stored;
             case NOT_EQUALS -> !stored;
-            case GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, IN, NOT_IN, CONTAINS -> false;
+            case GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, IN, NOT_IN, CONTAINS, REGEX,
+                    TEXT ->
+                false;
         };
     }
 
@@ -132,7 +156,7 @@ public final class FieldPredicateFactory {
             case GREATER_THAN_EQUALS -> operand <= stored;
             case SMALLER_THAN -> operand > stored;
             case SMALLER_THAN_EQUALS -> operand >= stored;
-            case IN, NOT_IN, CONTAINS -> false;
+            case IN, NOT_IN, CONTAINS, REGEX, TEXT -> false;
         };
     }
 
@@ -144,7 +168,7 @@ public final class FieldPredicateFactory {
             case GREATER_THAN_EQUALS -> compareCustom(operand, stored) <= 0;
             case SMALLER_THAN -> compareCustom(operand, stored) > 0;
             case SMALLER_THAN_EQUALS -> compareCustom(operand, stored) >= 0;
-            case IN, NOT_IN, CONTAINS -> false;
+            case IN, NOT_IN, CONTAINS, REGEX, TEXT -> false;
         };
     }
 
@@ -154,7 +178,7 @@ public final class FieldPredicateFactory {
             case EQUALS -> stringsAreEqual(operand, stored, exactStrings);
             case NOT_EQUALS -> !stringsAreEqual(operand, stored, exactStrings);
             case CONTAINS -> needle.foundIn(stored);
-            case GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, IN, NOT_IN -> false;
+            case GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS, IN, NOT_IN, REGEX, TEXT -> false;
         };
     }
 

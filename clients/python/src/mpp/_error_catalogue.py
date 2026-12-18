@@ -62,6 +62,8 @@ class ErrorCode(StrEnum):
     INVALID_RESOURCE = '400-58'
     TOO_MANY_RESOURCES = '400-59'
     UPDATE_NOT_APPLICABLE = '400-60'
+    INVALID_TEXT_SEARCH = '400-61'
+    REGEX_STEP_BUDGET = '400-62'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -262,6 +264,8 @@ ERROR_CODES = (
     ('INVALID_RESOURCE', '400-58', 'ERROR', False, 'The resource definition is not valid'),
     ('TOO_MANY_RESOURCES', '400-59', 'ERROR', False, 'The project has the maximum number of resources'),
     ('UPDATE_NOT_APPLICABLE', '400-60', 'ERROR', False, "The update can't be applied to a matching document"),
+    ('INVALID_TEXT_SEARCH', '400-61', 'ERROR', False, 'The REGEX pattern, its flags or the TEXT query is invalid'),
+    ('REGEX_STEP_BUDGET', '400-62', 'ERROR', False, 'A REGEX filter ran out of steps or stack depth on one value'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),

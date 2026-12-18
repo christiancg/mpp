@@ -6,6 +6,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Predicate;
 import org.ccg.mpp.analyze.ReadObserver;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
@@ -14,6 +15,7 @@ import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.filter.StringMatcher;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 
 public final class PrimaryKeyIndexResolver {
@@ -33,6 +35,7 @@ public final class PrimaryKeyIndexResolver {
             case IN -> idsIn(operand, projectName, collName);
             case NOT_IN -> complementOf(idsIn(operand, projectName, collName), projectName, collName);
             case CONTAINS -> idsContaining(operand, projectName, collName);
+            case REGEX, TEXT -> idsMatching(StringMatcher.of(operator)::test, projectName, collName);
             case GREATER_THAN, GREATER_THAN_EQUALS, SMALLER_THAN, SMALLER_THAN_EQUALS -> null;
         };
         if (resolved != null) {
@@ -73,9 +76,14 @@ public final class PrimaryKeyIndexResolver {
             return Set.of();
         }
         final var needle = operand.asJsonString().getValue();
+        return idsMatching(id -> id.contains(needle), projectName, collName);
+    }
+
+    private static Set<String> idsMatching(Predicate<String> test, String projectName, String collName)
+            throws IOException {
         final var matched = new HashSet<String>();
         for (final var entry : cache.getPkIndexAndLoadIfNecessary(projectName, collName)) {
-            if (entry.getValue().contains(needle)) {
+            if (test.test(entry.getValue())) {
                 matched.add(entry.getValue());
             }
         }

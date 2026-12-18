@@ -1072,6 +1072,26 @@ def test_host_reads(conn: Conn):
                           "const pipeline = [{ type: 'FILTER', operator: "
                           "{ fieldOperatorType: 'EQUALS', field: 'name', value: 'nobody' } }];\n"
                           f'return db.aggregate(db.name, "{COLL}", pipeline).length;'), 0)
+    check_result("aggregate with a REGEX built from a script RegExp",
+                 conn.run('import db from "db";\n'
+                          "const re = /^(AL|ga)/i;\n"
+                          "const pipeline = [{ type: 'FILTER', operator: "
+                          "{ fieldOperatorType: 'REGEX', field: 'name', value: re.source, flags: re.flags } }];\n"
+                          f'return db.aggregate(db.name, "{COLL}", pipeline).map(d => d._id).sort();'),
+                 ["d1", "d3"])
+    check_result("aggregate with a prefix TEXT",
+                 conn.run('import db from "db";\n'
+                          "const pipeline = [{ type: 'FILTER', operator: "
+                          "{ fieldOperatorType: 'TEXT', field: 'name', value: 'BE', prefix: true } }];\n"
+                          f'return db.aggregate(db.name, "{COLL}", pipeline).map(d => d._id);'),
+                 ["d2"])
+    check_result("an invalid REGEX throws a catchable error naming the pattern problem",
+                 conn.run('import db from "db";\n'
+                          "const pipeline = [{ type: 'FILTER', operator: "
+                          "{ fieldOperatorType: 'REGEX', field: 'name', value: '(' } }];\n"
+                          f'try {{ db.aggregate(db.name, "{COLL}", pipeline); return "read"; }}\n'
+                          "catch (e) { return e.message.startsWith('The REGEX pattern, its flags or the TEXT query "
+                          "is invalid'); }"), True)
     check_result("listCollections lists the scoped project",
                  conn.run('import db from "db";\nreturn db.listCollections(db.name).sort();'),
                  sorted([COLL, COLL2, BIG_COLL, EMPTY_COLL]))

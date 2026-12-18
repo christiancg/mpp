@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Mpp.Client.Errors;
 using Mpp.Client.IntegrationTests.Support;
 using Mpp.Client.Query;
 using Xunit;
@@ -43,6 +44,31 @@ public sealed class QueryIT(QueryIT.Server fixture) : IClassFixture<QueryIT.Serv
         Assert.Equal(13, await SameWithAndWithoutIndex("status", () => Orders.Query().Filter(Field("status").NotIn("new")).CountAsync()));
         Assert.Equal(11, await Orders.Query().Filter(Field("name").Contains("1")).CountAsync());
         Assert.Equal(10, await Orders.Query().Filter(Field("tags").Contains("t1")).CountAsync());
+    }
+
+    [Fact]
+    public async Task RegexAndTextAnswerTheSameWithAndWithoutAnIndex()
+    {
+        Assert.Equal(10, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Regex("^item 1\\d$", "i")).CountAsync()));
+        Assert.Equal(0, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Regex("^item 1\\d$")).CountAsync()));
+        Assert.Equal(["o-01", "o-11"], await SameWithAndWithoutIndex("name", async () => Ids(await Orders.Query().Filter(Field("name").Regex("1$")).Sort("_id").ToListAsync())));
+        Assert.Equal(20, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Text("ITEM")).CountAsync()));
+        Assert.Equal(["o-07"], await SameWithAndWithoutIndex("name", async () => Ids(await Orders.Query().Filter(Field("name").Text("item 7")).ToListAsync())));
+        Assert.Equal(2, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Text("7 8", TextMatch.Any)).CountAsync()));
+        Assert.Equal(0, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Text("7 item", TextMatch.Phrase)).CountAsync()));
+        Assert.Equal(11, await SameWithAndWithoutIndex("name", () => Orders.Query().Filter(Field("name").Text("ite 1", prefix: true)).CountAsync()));
+        Assert.Equal(10, await Orders.Query().Filter(Field("tags").Text("T1")).CountAsync());
+    }
+
+    [Fact]
+    public async Task InvalidSearchesAreRefused()
+    {
+        var pattern = await Assert.ThrowsAsync<MppException>(() => Orders.Query().Filter(Field("name").Regex("(")).ToListAsync());
+        Assert.Equal(ErrorCode.InvalidTextSearch, pattern.Code);
+        var flags = await Assert.ThrowsAsync<MppException>(() => Orders.Query().Filter(Field("name").Regex("a", "g")).ToListAsync());
+        Assert.Equal(ErrorCode.InvalidTextSearch, flags.Code);
+        var query = await Assert.ThrowsAsync<MppException>(() => Orders.Query().Filter(Field("name").Text("?!")).ToListAsync());
+        Assert.Equal(ErrorCode.InvalidTextSearch, query.Code);
     }
 
     [Fact]

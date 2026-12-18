@@ -32,6 +32,17 @@ Matches a field equal to any of the values.
 @param values the values
 @returns the filter
 
+## Regex(string, string)
+Matches a string field, or any string element of an array field, against a JavaScript regular expression.
+
+The pattern is ECMA-262 syntax with Unicode mode always on, whatever the client language, and it is unanchored unless
+it anchors itself. An invalid pattern or flag is refused with `400-61`, and a pattern that runs out of steps on one
+value with `400-62`.
+
+@param pattern the JavaScript pattern
+@param flags any of `i`, `m` and `s`, each at most once, or null for none
+@returns the filter
+
 ## Lt(object)
 Matches a field smaller than the value.
 
@@ -54,6 +65,17 @@ Matches a field that is present and not equal to the value.
 Matches a field equal to none of the values.
 
 @param values the values
+@returns the filter
+
+## Text(string, TextMatch?, bool)
+Matches a string field, or any string element of an array field, that holds the query's words.
+
+Words are runs of letters and digits, compared ignoring case and diacritics. A query without words is refused with
+`400-61`.
+
+@param query the words to search for
+@param match how many of the query words must appear, or null for the server default, `All`
+@param prefix true to match each query word against the start of the field's words
 @returns the filter
 
 ## Field

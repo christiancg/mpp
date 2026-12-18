@@ -105,16 +105,33 @@ unless you set `TemporalZone`. The server stores numbers as doubles, so keep int
 
 `collection.Query()` starts a pipeline. Queries are immutable, so every step returns a new one.
 
-| Step                           | Method                                                                                                                                  |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `FILTER`                       | `Filter(...)` with `Field(...).Eq/Ne/Gt/Gte/Lt/Lte/In/NotIn/Contains`, `And/Or/Nor/Xor/Nand`, `Distance`, `Within`, `Nearest`, `Script` |
-| `MAP`                          | `Map(MapOps.Set(field, MidOps...), MapOps.Remove(field))`, each optionally `.When(filter)`                                              |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `GroupBy(field)`, `Distinct()`, `Distinct(field)`, `Join(collection, localField, remoteField, asField)`                                 |
-| `SORT`, `SKIP`, `LIMIT`        | `Sort(field, Order.Asc \| Order.Desc)`, `Skip(n)`, `Limit(n)`                                                                           |
-| `REDUCE`                       | `Reduce(script)`, `Reduce(script, initialValue, resultField)`                                                                           |
-| `COUNT`                        | `CountAsync()`                                                                                                                          |
+| Step                           | Method                                                                                                                                             |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `FILTER`                       | `Filter(...)` with `Field(...).Eq/Ne/Gt/Gte/Lt/Lte/In/NotIn/Contains/Regex/Text`, `And/Or/Nor/Xor/Nand`, `Distance`, `Within`, `Nearest`, `Script` |
+| `MAP`                          | `Map(MapOps.Set(field, MidOps...), MapOps.Remove(field))`, each optionally `.When(filter)`                                                         |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `GroupBy(field)`, `Distinct()`, `Distinct(field)`, `Join(collection, localField, remoteField, asField)`                                            |
+| `SORT`, `SKIP`, `LIMIT`        | `Sort(field, Order.Asc \| Order.Desc)`, `Skip(n)`, `Limit(n)`                                                                                      |
+| `REDUCE`                       | `Reduce(script)`, `Reduce(script, initialValue, resultField)`                                                                                      |
+| `COUNT`                        | `CountAsync()`                                                                                                                                     |
 
 Run it with `ToListAsync()`, `ToDocumentsAsync()`, `FirstOrDefaultAsync()`, `CountAsync()` or `AnalyzeAsync()`.
+
+`Regex(pattern, flags)` and `Text(query, match, prefix)` search string fields, and any string element of an array field:
+
+```csharp
+var anns = await customers.Query().Filter(Field("email").Regex("^ann\\.", "i")).ToListAsync();
+var shoes = await products.Query().Filter(Field("title").Text("red sho", TextMatch.All, prefix: true)).ToListAsync();
+```
+
+- A `Regex` pattern is JavaScript (ECMA-262) syntax with Unicode mode always on, not .NET syntax. `flags` takes any of
+  `i`, `m` and `s`. The pattern is unanchored unless it anchors itself.
+- `Text` splits the field and the query into words of letters and digits, ignoring case and diacritics, so `cafe`
+  finds `Café`. `TextMatch.All` (the server default) needs every word, `Any` one of them, `Phrase` all of them
+  consecutively. `prefix: true` matches the start of each word.
+- An invalid pattern or flag, or a query with no words, fails with `400-61`. A pattern that runs out of steps on one
+  value fails with `400-62`.
+- On a field with an index, both are answered by testing each distinct indexed value once, and a `Regex` anchored on a
+  literal prefix (`^abc`) only walks that slice of the index.
 
 ## LINQ
 
@@ -131,6 +148,24 @@ var recent = await orders.AsQueryable()
 ```
 
 String equality ignores case on every field except `_id`, unlike LINQ to Objects.
+
+`Regex.IsMatch(o.Field, "pattern")` translates to a `REGEX` filter, and so do `StartsWith` and `EndsWith` with
+`StringComparison.Ordinal` (or a `char`), whose operand is escaped. Without a comparison, `StartsWith(string)` compares
+by culture, so it is refused.
+
+- The pattern must be a value known before the query runs. A `Regex` instance call, or the overload with a match
+  timeout, is refused.
+- Accepted `RegexOptions`: `IgnoreCase` (flag `i`), `Multiline` (`m`), `Singleline` (`s`) and `ECMAScript`, alone or
+  combined. Any other option, such as `IgnorePatternWhitespace`, `ExplicitCapture`, `RightToLeft`, `NonBacktracking`
+  or `CultureInvariant`, is refused.
+- The pattern is sent unchanged and runs as JavaScript, so .NET-only syntax is refused before sending: inline options
+  `(?i)` and `(?imnsx-imnsx:...)`, atomic groups `(?>...)`, quote-form named groups `(?'name'...)`, balancing groups
+  `(?<a-b>...)`, conditionals `(?(...)...)`, inline comments `(?#...)`, the anchors `\A`, `\Z`, `\z` and `\G`, and
+  escapes Unicode mode refuses, such as `\_` or `\-` outside a character class. `(?<name>...)`, lookbehind and `\p{L}`
+  are fine.
+- Two differences can't be detected and change the answer silently: JavaScript's `\w`, `\d` and `\b` are ASCII-only,
+  while .NET's are Unicode, and JavaScript's `$` without `Multiline` matches only at the very end, while .NET's also
+  matches before a final `\n`.
 
 ## Indexes
 

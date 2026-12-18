@@ -97,7 +97,9 @@ org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator	{"source":"source","type
 org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator	{"conjunctionType":"AND","operators":[{"type":"FIELD"},{"type":"FIELD"}],"type":"CONJUNCTION"}
 org.ccg.mpp.ops.req.agg.operators.CustomOperator	{"field":"field","customOperatorName":"customOperatorName","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"args":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"CUSTOM"}
 org.ccg.mpp.ops.req.agg.operators.FieldOperator	{"fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
+org.ccg.mpp.ops.req.agg.operators.RegexFieldOperator	{"flags":"flags","fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
 org.ccg.mpp.ops.req.agg.operators.ScriptOperator	{"source":"source","type":"SCRIPT"}
+org.ccg.mpp.ops.req.agg.operators.TextFieldOperator	{"match":"ALL","prefix":true,"fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
 org.ccg.mpp.ops.req.agg.step.CountAggregationStep	{"type":"COUNT"}
 org.ccg.mpp.ops.req.agg.step.DistinctAggregationStep	{"fieldName":"fieldName","type":"DISTINCT"}
 org.ccg.mpp.ops.req.agg.step.FilterAggregationStep	{"operator":{"type":"FIELD"},"type":"FILTER"}

@@ -68,6 +68,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode InvalidResource = new("400-58", "INVALID_RESOURCE", Status.Error, false, "The resource definition is not valid");
     public static readonly ErrorCode TooManyResources = new("400-59", "TOO_MANY_RESOURCES", Status.Error, false, "The project has the maximum number of resources");
     public static readonly ErrorCode UpdateNotApplicable = new("400-60", "UPDATE_NOT_APPLICABLE", Status.Error, false, "The update can't be applied to a matching document");
+    public static readonly ErrorCode InvalidTextSearch = new("400-61", "INVALID_TEXT_SEARCH", Status.Error, false, "The REGEX pattern, its flags or the TEXT query is invalid");
+    public static readonly ErrorCode RegexStepBudget = new("400-62", "REGEX_STEP_BUDGET", Status.Error, false, "A REGEX filter ran out of steps or stack depth on one value");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");

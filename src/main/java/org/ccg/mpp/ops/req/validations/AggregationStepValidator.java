@@ -11,7 +11,9 @@ import org.ccg.mpp.ejson.custom_types.JsonVector;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.ErrorCode;
+import org.ccg.mpp.ops.filter.StringMatcher;
 import org.ccg.mpp.ops.req.agg.AggregationStepType;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
@@ -274,6 +276,16 @@ public class AggregationStepValidator {
         return ValidationResult.ok();
     }
 
+    private static ValidationResult validateStringMatch(FieldOperator fieldOp) {
+        if (!(fieldOp.getValue() instanceof JsonString)) {
+            return ValidationResult.fail(fieldOp.getFieldOperatorType() + " needs a string value");
+        }
+        final var refusal = StringMatcher.refusalOf(fieldOp);
+        return refusal == null
+                ? ValidationResult.ok()
+                : ValidationResult.failBecause(ErrorCode.INVALID_TEXT_SEARCH, refusal);
+    }
+
     private static ValidationResult validateMembershipOperand(FieldOperator fieldOp) {
         final var type = fieldOp.getFieldOperatorType();
         if (type != FieldOperatorType.IN && type != FieldOperatorType.NOT_IN) {
@@ -312,6 +324,9 @@ public class AggregationStepValidator {
             }
             if (fieldOp.getValue() == null) {
                 return ValidationResult.fail("Field operator requires a value");
+            }
+            if (StringMatcher.isStringMatch(fieldOp.getFieldOperatorType())) {
+                return validateStringMatch(fieldOp);
             }
             return validateMembershipOperand(fieldOp);
         } else if (operator.getType() == OperatorType.CUSTOM) {

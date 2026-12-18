@@ -1677,10 +1677,13 @@ def test_a_filter_on_id_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
         ("NOT_IN", ["d0", "d2"], ["d1"]),
         ("IN", ["D0"], []),
         ("NOT_IN", ["D0"], ["d0", "d1", "d2"]),
+        ("REGEX", "^d[02]$", ["d0", "d2"]),
+        ("REGEX", "^D", []),
+        ("TEXT", "d1", ["d1"]),
     ]
     for op_type, value, expected in cases:
         got = conn.ids(coll, [bu.filter_step("_id", op_type, value)])
-        bu.check(f"FILTER _id {op_type} answers correctly", got == expected,
+        bu.check(f"FILTER _id {op_type} {value} answers correctly", got == expected,
                  detail=f"expected {expected}, got {got}")
 
     bu.check("the pk index file was not resized", os.path.getsize(pk_file) == size_before,
@@ -1694,6 +1697,35 @@ def test_a_filter_on_id_cannot_destroy_the_pk_index(conn: Conn, work_dir: str):
     scanned = conn.ids(coll, [])
     bu.check("a re-save after the filter does not duplicate the _id",
              len(scanned) == len(set(scanned)) == 3, detail=f"ids={scanned}")
+
+
+def test_an_indexed_text_search_reads_its_own_writes(conn: Conn):
+    section("An indexed REGEX or TEXT right after a save, an update and a delete answers like the scan")
+    coll = "text_search_writes"
+    bu.check_status("create the collection", conn.create_coll(coll), "OK")
+    for i in range(20):
+        conn.save({"_id": f"t{i}", "title": f"Quiet title {i}"}, coll=coll)
+    bu.check_status("index the title", conn.create_index("title", coll=coll), "OK")
+
+    text = {"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": "lou",
+                                           "prefix": True}}
+    regex = {"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "title", "value": "^loud",
+                                            "flags": "i"}}
+    mismatches = []
+    for round_number in range(30):
+        conn.save({"_id": f"t{round_number % 20}", "title": f"LOUD title {round_number}"}, coll=coll)
+        if round_number % 7 == 6:
+            conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": coll,
+                       "_id": f"t{(round_number + 3) % 20}"})
+        for step in (text, regex):
+            indexed = conn.ids(coll, [step])
+            scanned = conn.ids(coll, [{"type": "SKIP", "skip": 0}, step])
+            if sorted(indexed) != sorted(scanned):
+                mismatches.append((round_number, step["operator"]["fieldOperatorType"], indexed, scanned))
+    bu.check("every indexed REGEX and TEXT answered what the scan answered right after each write",
+             not mismatches, detail=str(mismatches[:2]))
+    bu.check("the last write is visible to the indexed TEXT at once",
+             "t9" in conn.ids(coll, [text]))
 
 
 def test_a_filter_on_id_agrees_with_find_by_id_on_case(conn: Conn):
@@ -3543,6 +3575,7 @@ def main():
             test_index_operations_cannot_destroy_the_pk_index(conn, work_dir)
             test_a_filter_on_id_cannot_destroy_the_pk_index(conn, work_dir)
             test_a_filter_on_id_agrees_with_find_by_id_on_case(conn)
+            test_an_indexed_text_search_reads_its_own_writes(conn)
             test_a_filter_on_id_reads_only_the_matching_document(conn)
             test_a_count_after_an_id_filter_matches_the_rows_it_returns(conn)
             test_not_equals_null_returns_the_documents_that_are_not_null(conn)

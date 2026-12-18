@@ -182,6 +182,12 @@ Code `400-59` (`TOO_MANY_RESOURCES`). The project has the maximum number of reso
 ## UpdateNotApplicable
 Code `400-60` (`UPDATE_NOT_APPLICABLE`). The update can't be applied to a matching document.
 
+## InvalidTextSearch
+Code `400-61` (`INVALID_TEXT_SEARCH`). The REGEX pattern, its flags or the TEXT query is invalid.
+
+## RegexStepBudget
+Code `400-62` (`REGEX_STEP_BUDGET`). A REGEX filter ran out of steps or stack depth on one value.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 

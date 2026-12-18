@@ -13,9 +13,19 @@ export const FieldOperator = {
     IN: "IN",
     NOT_IN: "NOT_IN",
     CONTAINS: "CONTAINS",
+    REGEX: "REGEX",
+    TEXT: "TEXT",
 } as const;
 
 export type FieldOperator = (typeof FieldOperator)[keyof typeof FieldOperator];
+
+export const TextMatch = {
+    ALL: "ALL",
+    ANY: "ANY",
+    PHRASE: "PHRASE",
+} as const;
+
+export type TextMatch = (typeof TextMatch)[keyof typeof TextMatch];
 
 export const Conjunction = {
     AND: "AND",
@@ -63,6 +73,9 @@ export interface FieldFilter {
     readonly operator: FieldOperator;
     readonly field: string;
     readonly value: unknown;
+    readonly flags?: string;
+    readonly match?: TextMatch;
+    readonly prefix?: boolean;
 }
 
 export interface ConjunctionFilter {

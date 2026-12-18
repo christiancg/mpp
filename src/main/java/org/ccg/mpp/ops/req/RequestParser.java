@@ -20,6 +20,7 @@ import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
+import org.ccg.mpp.ops.req.agg.TextMatchMode;
 import org.ccg.mpp.ops.req.agg.mid_operators.ArrayParamMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.BaseMidOperator;
 import org.ccg.mpp.ops.req.agg.mid_operators.CastMidOperator;
@@ -30,7 +31,9 @@ import org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
+import org.ccg.mpp.ops.req.agg.operators.RegexFieldOperator;
 import org.ccg.mpp.ops.req.agg.operators.ScriptOperator;
+import org.ccg.mpp.ops.req.agg.operators.TextFieldOperator;
 import org.ccg.mpp.ops.req.agg.step.CountAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.DistinctAggregationStep;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
@@ -368,10 +371,7 @@ public final class RequestParser {
     private static BaseOperator recursiveParse(final JsonObject operator) {
         BaseOperator parsedOperator;
         if (operator.has("fieldOperatorType")) {
-            final var fieldName = operator.get("field").asJsonString().getValue();
-            final var fieldValue = operator.get("value");
-            final var operatorType = eJson.fromJson(operator.get("fieldOperatorType"), FieldOperatorType.class);
-            parsedOperator = new FieldOperator(operatorType, fieldName, fieldValue);
+            parsedOperator = parseFieldOperator(operator);
         } else if (operator.has("script")) {
             // Checked before the conjunction fallback, or a malformed script operator is read as one.
             parsedOperator = new ScriptOperator(operator.get("script").asJsonString().getValue());
@@ -392,6 +392,38 @@ public final class RequestParser {
             parsedOperator = new ConjunctionOperator(conjunctionType, operators);
         }
         return parsedOperator;
+    }
+
+    private static FieldOperator parseFieldOperator(final JsonObject operator) {
+        final var fieldName = operator.get("field").asJsonString().getValue();
+        final var fieldValue = operator.get("value");
+        final var operatorType = eJson.fromJson(operator.get("fieldOperatorType"), FieldOperatorType.class);
+        return switch (operatorType) {
+            case REGEX -> new RegexFieldOperator(fieldName, fieldValue, flagsOf(operator));
+            case TEXT -> new TextFieldOperator(fieldName, fieldValue, textMatchOf(operator),
+                    isPresent(operator, "prefix") && operator.get("prefix").asJsonBoolean().getValue());
+            default -> new FieldOperator(operatorType, fieldName, fieldValue);
+        };
+    }
+
+    private static boolean isPresent(final JsonObject obj, final String key) {
+        final var element = obj.get(key);
+        return element != null && !element.isJsonNull();
+    }
+
+    private static String flagsOf(final JsonObject operator) {
+        return isPresent(operator, "flags") ? operator.get("flags").asJsonString().getValue() : null;
+    }
+
+    private static TextMatchMode textMatchOf(final JsonObject operator) {
+        if (!isPresent(operator, "match")) {
+            return null;
+        }
+        final var match = eJson.fromJson(operator.get("match"), TextMatchMode.class);
+        if (match == null) {
+            throw new IllegalArgumentException("TEXT match must be ALL, ANY or PHRASE");
+        }
+        return match;
     }
 
     private static ListUsersRequest parseListUsersRequest(final JsonObject parsed) {

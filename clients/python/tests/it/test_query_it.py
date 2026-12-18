@@ -12,6 +12,7 @@ from mpp import (
     MapOps,
     MidOps,
     Order,
+    TextMatch,
     and_,
     field,
     nand,
@@ -56,6 +57,8 @@ FILTERS: list[tuple[str, Filter, list[str]]] = [
     ("in", field("status").in_("new", "closed"), ["c", "d"]),
     ("not_in", field("status").not_in("active"), ["c", "d"]),
     ("contains", field("name").contains("na"), ["a", "d"]),
+    ("regex", field("name").regex("^(an|ca)", "i"), ["a", "c"]),
+    ("text", field("name").text("br da", TextMatch.ANY, prefix=True), ["b", "d"]),
     ("and", field("status").eq("active") & (field("total") > 100), ["a"]),
     ("or", or_(field("status").eq("new"), field("total") > 200), ["c", "d"]),
     ("nor", nor(field("status").eq("active"), field("total") > 200), ["d"]),
@@ -77,6 +80,7 @@ async def test_every_filter_agrees_with_and_without_an_index(
 
     assert await same_with_and_without_index(orders, "status", matching) == expected
     assert await same_with_and_without_index(orders, "total", matching) == expected
+    assert await same_with_and_without_index(orders, "name", matching) == expected
 
 
 async def test_sort_skip_limit_first_and_count(orders: AsyncCollection[Any, Any]) -> None:

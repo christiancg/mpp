@@ -127,7 +127,7 @@ The server's date-time has no zone, so an `Instant` or a zoned date-time is refu
 
 | Step | Method |
 |---|---|
-| `FILTER` | `filter(Filter)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
+| `FILTER` | `filter(Filter)` with `field(...).eq/ne/gt/gte/lt/lte/in/notIn/contains/regex/text`, `and/or/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
 | `MAP` | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)` |
 | `GROUP_BY`, `DISTINCT`, `JOIN` | `groupBy(field)`, `distinct()`, `distinct(field)`, `join(collection, localField, remoteField, asField)` |
 | `SORT`, `SKIP`, `LIMIT` | `sort(field, Order)`, `skip(n)`, `limit(n)` |
@@ -135,6 +135,25 @@ The server's date-time has no zone, so an `Instant` or a zoned date-time is refu
 | `COUNT` | `count()` |
 
 Run it with `toList()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
+
+### Regex and text search
+
+```java
+orders.query().filter(field("email").regex("^ann\\.", "i")).toList();
+orders.query().filter(field("title").text("red shoe")).toList();
+orders.query().filter(field("title").text("red sho", TextMatch.ALL, true)).toList();
+```
+
+- `regex(pattern)` and `regex(pattern, flags)` send a `REGEX` filter. The pattern is JavaScript (ECMA-262) syntax and
+  the server always runs it in Unicode mode, whatever the client language: it is not `java.util.regex`. The flags are
+  any of `i`, `m` and `s`, each once. The pattern is unanchored unless it anchors itself, and it is case-sensitive
+  unless `i` is given, on `_id` too.
+- `text(query)` sends a `TEXT` filter that matches whole words, ignoring case and diacritics. `text(query, match,
+  prefix)` picks `TextMatch.ALL` (every word, the default), `ANY` or `PHRASE`, and with `prefix` each query word
+  matches any word that starts with it.
+- Both match a string field, or an array with a matching string element; any other value never matches. An invalid
+  pattern, flag or a query with no words fails with `ErrorCode.INVALID_TEXT_SEARCH` (`400-61`), and a pattern that
+  runs out of steps on one value with `ErrorCode.REGEX_STEP_BUDGET` (`400-62`).
 
 ## Indexes
 
@@ -375,10 +394,16 @@ The starter enables the repositories in the application's packages. Anywhere els
 | `GreaterThan`, `GreaterThanEqual`, `LessThan`, `LessThanEqual`, `After`, `Before`, `Between` | the range operators (`Between` is inclusive) |
 | `In`, `NotIn` | `IN`, `NOT_IN` |
 | `Containing` | `CONTAINS` |
+| `StartingWith`, `EndingWith` | `REGEX` `^value` or `value$`, with the value escaped |
+| `Like`, `NotLike` | `REGEX` translated from the SQL pattern (`%` any run, `_` one character, `\` escapes the next one), anchored at both ends; `NotLike` wraps it in `NOR` |
+| `Regex`, `Matches`, `MatchesRegex` | `REGEX` with the parameter as a JavaScript pattern |
 | `Within` (a list of `GeoPoint`) | geo `within` |
 | `And`, `Or` | `AND`, `OR` |
 
-A keyword the server can't run, such as `Like` or `Regex`, is refused when the repository is created.
+`IgnoreCase` on `StartingWith`, `EndingWith`, `Like`, `NotLike` and `Regex` adds the `i` flag; the other comparisons
+already ignore case on every field but the id. `IgnoreCase` on the id is refused, since the id always compares exactly.
+A keyword the server can't run, such as `NotContaining`, `Exists`, `IsEmpty` or `Near`, is refused when the repository
+is created.
 
 ### Transactions
 

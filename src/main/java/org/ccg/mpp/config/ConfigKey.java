@@ -41,6 +41,8 @@ public enum ConfigKey {
     SCHEMA_MAX_PATTERN_LENGTH("schemaMaxPatternLength", ValueType.INT, "4096", Rule.atLeast(1)),
     SCHEMA_MAX_PATTERNS("schemaMaxPatterns", ValueType.INT, "256", Rule.atLeast(1)),
     SCHEMA_PATTERN_CACHE_MAX_BYTES("schemaPatternCacheMaxBytes", ValueType.SIZE, "32Mb", Rule.positiveSize()),
+    FILTER_MAX_PATTERN_LENGTH("filterMaxPatternLength", ValueType.INT, "4096", Rule.atLeast(1)),
+    FILTER_REGEX_STEP_BUDGET("filterRegexStepBudget", ValueType.INT, "1000000", Rule.atLeast(1000)),
     TRANSACTION_LOCK_TIMEOUT_MS("transactionLockTimeoutMs", ValueType.LONG, "5000", Rule.atLeast(1)),
     SHUTDOWN_TIMEOUT_MS("shutdownTimeoutMs", ValueType.LONG, "15000", Rule.atLeast(1)),
     MAX_REQUEST_SIZE("maxRequestSize", ValueType.SIZE, "64Mb", Rule.positiveSize()),

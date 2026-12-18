@@ -21,8 +21,11 @@ from mpp.query.types import (
     NearestFilter,
     Order,
     PipelineStep,
+    RegexFilter,
     ScriptFilter,
     ScriptOperation,
+    TextFilter,
+    TextMatch,
     WithinFilter,
 )
 from mpp.query.update import Update
@@ -50,8 +53,11 @@ __all__ = [
     "Order",
     "PipelineStep",
     "QueryBuilder",
+    "RegexFilter",
     "ScriptFilter",
     "ScriptOperation",
+    "TextFilter",
+    "TextMatch",
     "Update",
     "WithinFilter",
     "and_",

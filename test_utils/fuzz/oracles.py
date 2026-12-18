@@ -18,6 +18,12 @@ SCALAR_OPERATORS = [
 
 LIST_OPERATORS = ["IN", "NOT_IN"]
 
+REGEX_FLAGS = ["", "i", "m", "s", "is"]
+
+TEXT_MATCHES = ["ALL", "ANY", "PHRASE"]
+
+REGEX_SYNTAX_CHARACTERS = set("^$\\.*+?()[]{}|/")
+
 CONTAINER_OPERATORS = ["EQUALS", "NOT_EQUALS"]
 
 EMPTY_RESULT_CODE = "404-3"
@@ -296,6 +302,40 @@ def container_queries(rng, fields: list) -> list:
     return queries
 
 
+def escaped_pattern(text: str) -> str:
+    return "".join("\\" + ch if ch in REGEX_SYNTAX_CHARACTERS else ch for ch in text)
+
+
+def searchable_operand(rng):
+    for _ in range(8):
+        operand = values.operand(rng)
+        if isinstance(operand, str) and not operand.startswith("#"):
+            return operand
+    return "abc"
+
+
+def string_match_queries(rng, fields: list) -> list:
+    queries = []
+    for field in fields:
+        for anchored in (True, False):
+            literal = searchable_operand(rng)[:rng.randint(0, 4)]
+            pattern = ("^" if anchored else "") + escaped_pattern(literal)
+            flags = rng.choice(REGEX_FLAGS)
+            operator = {"fieldOperatorType": "REGEX", "field": field, "value": pattern, "flags": flags}
+            queries.append(Query(f"FILTER {field} REGEX {json.dumps(pattern)} flags={flags!r}",
+                                 [{"type": "FILTER", "operator": operator}], False, FILTER_QUERY))
+        candidates = (searchable_operand(rng) for _ in range(2))
+        words = [w for w in candidates if any(ch.isascii() and ch.isalnum() for ch in w)]
+        if words:
+            query = " ".join(words)
+            match = rng.choice(TEXT_MATCHES)
+            prefix = rng.random() < 0.5
+            operator = {"fieldOperatorType": "TEXT", "field": field, "value": query, "match": match, "prefix": prefix}
+            queries.append(Query(f"FILTER {field} TEXT {json.dumps(query)} {match} prefix={prefix}",
+                                 [{"type": "FILTER", "operator": operator}], False, FILTER_QUERY))
+    return queries
+
+
 def queries_for(rng, fields: list, operands_per_operator: int = 2) -> list:
     queries = []
     for field in fields:
@@ -322,6 +362,7 @@ def queries_for(rng, fields: list, operands_per_operator: int = 2) -> list:
                              [{"type": "GROUP_BY", "fieldName": field}],
                              False, RESHAPING_QUERY))
     queries.extend(container_queries(random.Random(hash(rng.getstate())), fields))
+    queries.extend(string_match_queries(random.Random(hash(rng.getstate()) + 1), fields))
     queries.append(fold_order_query())
     queries.extend(conjunction_queries(rng, fields))
     queries.extend(map_queries(rng, fields))

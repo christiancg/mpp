@@ -981,6 +981,7 @@ AGREE_DOTTED_GROUP = "idxagg_agree_dotted_group"
 AGREE_DOTTED_DISTINCT = "idxagg_agree_dotted_distinct"
 AGREE_LARGE_IN = "idxagg_agree_large_in"
 AGREE_BROAD = "idxagg_agree_broad"
+AGREE_SEARCH = "idxagg_agree_search"
 
 AGREE_COLLECTIONS = (AGREE_CONTAINS_NUM, AGREE_CONTAINS_BOOL, AGREE_NOT_IN_OBJ, AGREE_NOT_IN_ARR,
                      AGREE_JOIN_REMOTE, AGREE_JOIN_LEFT, AGREE_JOIN_NULL_REMOTE, AGREE_JOIN_NULL_LEFT,
@@ -1422,11 +1423,71 @@ def probe_a_broad_filter_agrees_with_scan(c):
     check("an unbounded SORT over 6000 documents keeps the forced scan's order", answer == scan)
 
 
+SEARCH_WORDS = ("Ann", "anna", "ANNE", "Straße", "STRASSE", "\u01c5emal", "\u01c4", "\u0130stanbul", "\u0131rmak",
+                "\u0390x", "\u03b0y", "\ufb05t", "\U00010428ab", "\U00010400AB", "Café", "cafe", "crème", "red",
+                "shoe", "Shoes", "x+y", "a.b", "(paren)")
+
+
+def search_steps(operator) -> list:
+    return [{"type": "FILTER", "operator": operator}]
+
+
+def regex_operator(pattern, flags=None) -> dict:
+    operator = {"fieldOperatorType": "REGEX", "field": "title", "value": pattern}
+    if flags is not None:
+        operator["flags"] = flags
+    return operator
+
+
+def text_operator(query, match="ALL", prefix=False) -> dict:
+    return {"fieldOperatorType": "TEXT", "field": "title", "value": query, "match": match, "prefix": prefix}
+
+
+SEARCH_OPERATORS = [regex_operator(p, f) for p in ("^Ann", "^ann", "^Stra", "^stras", "^\u01c6", "^\u0130",
+                                                   "^i", "^\u0390", "^\u1fd3", "^\u03b0", "^\ufb05",
+                                                   "^\U00010400", "^\U00010428a", "^x\\+", "^a\\.b", "^\\(p",
+                                                   "e$", "^caf", "^(ann|red)", "\\bshoe", "^(?:red )?shoe")
+                    for f in (None, "i")]
+SEARCH_OPERATORS += [text_operator(q, m, pre) for q in ("ann", "cafe", "strasse", "shoe red", "ann red", "an",
+                                                        "\u03b9\u0308\u0301x", "red shoe")
+                     for m in ("ALL", "ANY", "PHRASE") for pre in (False, True)]
+
+
+def probe_regex_and_text_agree_with_scan(c):
+    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": AGREE_SEARCH})
+    words = SEARCH_WORDS
+    bulk_load(c, AGREE_SEARCH, ({"_id": f"t{i:05d}",
+                                 "title": f"{words[i % len(words)]} {words[(i * 7) % len(words)]} {i}"}
+                                for i in range(3000)))
+    build_index(c, AGREE_SEARCH, "title")
+    served_from_memory = not caching_disabled(c)
+    check(f"an indexed REGEX on an all-string field {'uses' if served_from_memory else 'declines'} the index",
+          index_used(c, AGREE_SEARCH, search_steps(regex_operator("^ann", "i"))) == served_from_memory)
+    check(f"an indexed TEXT on an all-string field {'uses' if served_from_memory else 'declines'} the index",
+          index_used(c, AGREE_SEARCH, search_steps(text_operator("red shoe"))) == served_from_memory)
+    disagreements = []
+    for operator in SEARCH_OPERATORS:
+        answer, scan = index_matches_scan(c, AGREE_SEARCH, search_steps(operator))
+        if answer != scan:
+            disagreements.append((operator, len(answer), len(scan)))
+    check(f"{len(SEARCH_OPERATORS)} REGEX and TEXT filters answer what the forced scan answers over 3000 documents",
+          not disagreements, detail=str(disagreements[:3]))
+    for i in range(50):
+        save_doc(c, AGREE_SEARCH, {"_id": f"t{i:05d}", "title": f"\u0130rem pending {i}"})
+    answer, scan = index_matches_scan(c, AGREE_SEARCH, search_steps(regex_operator("^\u0130rem", "i")))
+    check("a REGEX right after 50 updates sees every pending write", answer == scan and len(answer) == 50,
+          detail=f"rows={len(answer)} vs {len(scan)}")
+    answer, scan = index_matches_scan(c, AGREE_SEARCH, search_steps(text_operator("pend", prefix=True)))
+    check("a TEXT right after 50 updates sees every pending write", answer == scan and len(answer) == 50,
+          detail=f"rows={len(answer)} vs {len(scan)}")
+
+
 def agreement_suite(c):
     section("Index / scan agreement: an index-backed answer must equal the full-scan answer")
     setup_agreement(c)
     probe_large_in_list_agrees_with_scan(c)
     probe_a_broad_filter_agrees_with_scan(c)
+    probe_regex_and_text_agree_with_scan(c)
     probe_contains_agrees_with_scan_per_type(c)
     probe_not_in_agrees_with_scan(c)
     probe_join_agrees_with_scan_for_non_scalar_keys(c)

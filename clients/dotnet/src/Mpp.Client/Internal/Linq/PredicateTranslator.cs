@@ -3,8 +3,10 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Mpp.Client.Linq;
 using Mpp.Client.Query;
 using Mpp.Client.Values;
@@ -123,6 +125,14 @@ internal sealed class PredicateTranslator(Func<Expression, MemberTarget?> resolv
         {
             return Function(call);
         }
+        if (call.Method.DeclaringType == typeof(Regex))
+        {
+            return RegexMatch(call);
+        }
+        if (call.Method.DeclaringType == typeof(string) && call.Method.Name is nameof(string.StartsWith) or nameof(string.EndsWith))
+        {
+            return Affix(call);
+        }
         if (call.Method.Name == nameof(string.Equals))
         {
             return StringEquals(call);
@@ -190,6 +200,83 @@ internal sealed class PredicateTranslator(Func<Expression, MemberTarget?> resolv
         }
         var target = Target(text, call);
         return Field(FieldOperator.Contains, target, ConstantEncoder.Encode(Constant(item, call), target, options));
+    }
+
+    private RegexFilter RegexMatch(MethodCallExpression call)
+    {
+        if (call.Object is not null)
+        {
+            throw TranslationFailure.For(call, "a Regex instance cannot run on the server; use the static Regex.IsMatch with a constant pattern");
+        }
+        if (call.Arguments.Count > 3)
+        {
+            throw TranslationFailure.For(call, "only Regex.IsMatch(member, pattern) and Regex.IsMatch(member, pattern, options) can run on the server");
+        }
+        var target = Target(Unspanned(call.Arguments[0]), call);
+        var pattern = Constant(call.Arguments[1], call) as string
+            ?? throw TranslationFailure.For(call, "the pattern must be a string value");
+        if (EcmaPatternCheck.Refusal(pattern) is { } refusal)
+        {
+            throw TranslationFailure.For(call, refusal);
+        }
+        var regexOptions = call.Arguments.Count == 3 ? (RegexOptions)Constant(call.Arguments[2], call)! : RegexOptions.None;
+        return new RegexFilter(target.Path, pattern, Flags(regexOptions, call));
+    }
+
+    private RegexFilter Affix(MethodCallExpression call)
+    {
+        if (call.Arguments.Count > 2 || (call.Arguments.Count == 2 && Constant(call.Arguments[1], call) is not StringComparison.Ordinal))
+        {
+            throw TranslationFailure.For(call, $"{call.Method.Name} runs with StringComparison.Ordinal only");
+        }
+        if (call.Arguments is [{ Type: var operandType }] && operandType == typeof(string))
+        {
+            throw TranslationFailure.For(call, $"{call.Method.Name}(string) compares by culture; pass StringComparison.Ordinal");
+        }
+        var target = Target(call.Object!, call);
+        var escaped = Constant(call.Arguments[0], call) switch
+        {
+            string text => Escape(text),
+            char character => Escape(character.ToString()),
+            _ => throw TranslationFailure.For(call, $"the {call.Method.Name} operand must be a string value"),
+        };
+        return new RegexFilter(target.Path, call.Method.Name == nameof(string.StartsWith) ? "^" + escaped : escaped + "$");
+    }
+
+    private static string? Flags(RegexOptions options, Expression call)
+    {
+        const RegexOptions accepted = RegexOptions.IgnoreCase | RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ECMAScript;
+        if ((options & ~accepted) != 0)
+        {
+            throw TranslationFailure.For(call, $"RegexOptions.{options & ~accepted} has no server equivalent; use IgnoreCase, Multiline, Singleline or ECMAScript");
+        }
+        var flags = new StringBuilder(3);
+        AppendIf(flags, options, RegexOptions.IgnoreCase, 'i');
+        AppendIf(flags, options, RegexOptions.Multiline, 'm');
+        AppendIf(flags, options, RegexOptions.Singleline, 's');
+        return flags.Length == 0 ? null : flags.ToString();
+    }
+
+    private static void AppendIf(StringBuilder flags, RegexOptions options, RegexOptions option, char flag)
+    {
+        if (options.HasFlag(option))
+        {
+            flags.Append(flag);
+        }
+    }
+
+    private static string Escape(string text)
+    {
+        var escaped = new StringBuilder(text.Length + 4);
+        foreach (var character in text)
+        {
+            if (EcmaPatternCheck.SyntaxCharacters.Contains(character))
+            {
+                escaped.Append('\\');
+            }
+            escaped.Append(character);
+        }
+        return escaped.ToString();
     }
 
     private static bool IsContains(MethodCallExpression call) => call.Method.Name == nameof(Enumerable.Contains);

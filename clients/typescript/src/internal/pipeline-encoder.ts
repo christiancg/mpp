@@ -23,6 +23,9 @@ export class PipelineEncoder {
                     fieldOperatorType: filter.operator,
                     field: filter.field,
                     value: this.value(filter.value, filter.field),
+                    ...(filter.flags === undefined ? {} : { flags: filter.flags }),
+                    ...(filter.match === undefined ? {} : { match: filter.match }),
+                    ...(filter.prefix === undefined ? {} : { prefix: filter.prefix }),
                 };
             case "conjunction":
                 return {

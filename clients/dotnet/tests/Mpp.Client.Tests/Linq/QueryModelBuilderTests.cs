@@ -97,7 +97,7 @@ public sealed class QueryModelBuilderTests
         Refused(() => _harness.Linq.Last(), "Last");
         Refused(() => _harness.Linq.SelectMany(o => o.Tags).ToList(), "SelectMany");
         Refused(() => _harness.Linq.Select(o => o.Name).Where(n => n == "a").ToList(), "Select");
-        Refused(() => _harness.Linq.Where(o => o.Name!.StartsWith('a')).ToList(), "StartsWith");
+        Refused(() => _harness.Linq.Where(o => o.Name!.StartsWith("a", StringComparison.CurrentCulture)).ToList(), "StartsWith");
         Refused(() => _harness.Linq.GroupJoin(_harness.Customers.AsQueryable().Where(c => c.Name == "x"), o => o.CustomerId, c => c.Id, (o, c) => o).ToList(), "operators");
         var other = new Project(_harness.Context, "other").Collection<Customer>("customers");
         Refused(() => _harness.Linq.GroupJoin(other.AsQueryable(), o => o.CustomerId, c => c.Id, (o, c) => o).ToList(), "another project");

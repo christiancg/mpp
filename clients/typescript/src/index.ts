@@ -58,7 +58,7 @@ export type { AnalyzeResult, BulkSaveResult, ReadOptions, ReindexResult, SaveRes
 export { Query } from "./query/query.js";
 export { Update } from "./query/update.js";
 export { and, distance, field, nand, nearest, nor, or, script, within, xor } from "./query/filters.js";
-export { FieldCondition } from "./query/field-condition.js";
+export { FieldCondition, type TextOptions } from "./query/field-condition.js";
 export { NearestFilter } from "./query/nearest-filter.js";
 export {
     ArrayOperator,
@@ -68,6 +68,7 @@ export {
     Literal,
     MapOperation,
     Order,
+    TextMatch,
     type ArrayOperation,
     type CastOperation,
     type ConjunctionFilter,
