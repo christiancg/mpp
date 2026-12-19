@@ -85,7 +85,8 @@ function refusal(path: string, failure: unknown): PushOutcome | undefined {
         return { path, kind: "conflict", message: failure.message };
     }
     if (failure instanceof CodecError) {
-        return { path, kind: "refused", message: failure.message, code: undefined, line: undefined, column: undefined };
+        const message = failure.path === path ? failure.problem : failure.message;
+        return { path, kind: "refused", message, code: undefined, line: undefined, column: undefined };
     }
     if (failure instanceof MppError && failure.rawCode?.startsWith(CLIENT_ERROR_PREFIX) === true) {
         const position = PARSE_POSITION.exec(failure.message);

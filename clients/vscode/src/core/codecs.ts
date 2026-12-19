@@ -3,9 +3,14 @@ import { formatCustom, isCustomValue, looksCustom, parseCustom } from "mpp-clien
 import { ItemKind, pathOf, type MirrorItem } from "./layout.js";
 
 export class CodecError extends Error {
+    readonly path: string;
+    readonly problem: string;
+
     constructor(path: string, problem: string) {
         super(`${path}: ${problem}`);
         this.name = "CodecError";
+        this.path = path;
+        this.problem = problem;
     }
 }
 
@@ -158,17 +163,17 @@ function parseObject(path: string, text: string): Record<string, unknown> {
     return parsed as Record<string, unknown>;
 }
 
+const TYPE_CHECKS: Record<FieldType, (value: unknown) => boolean> = {
+    string: (value) => typeof value === "string",
+    number: (value) => typeof value === "number",
+    boolean: (value) => typeof value === "boolean",
+    object: (value) => typeof value === "object" && value !== null && !Array.isArray(value),
+    stringArray: (value) => Array.isArray(value) && value.every((item) => typeof item === "string"),
+    json: () => true,
+};
+
 function hasType(value: unknown, type: FieldType): boolean {
-    switch (type) {
-        case "stringArray":
-            return Array.isArray(value) && value.every((item) => typeof item === "string");
-        case "object":
-            return typeof value === "object" && value !== null && !Array.isArray(value);
-        case "json":
-            return true;
-        default:
-            return typeof value === type;
-    }
+    return TYPE_CHECKS[type](value);
 }
 
 function adoptName(path: string, fields: Record<string, unknown>, key: string, expected: string): void {

@@ -167,7 +167,7 @@ describe("pushing resources", () => {
                 expect.objectContaining({
                     path: "resources/newKey.json",
                     kind: "refused",
-                    message: `resources/newKey.json: ${NEW_SECRET_REFUSAL}`,
+                    message: NEW_SECRET_REFUSAL,
                 }),
             ]),
         );
@@ -182,7 +182,7 @@ describe("pushing resources", () => {
             expect.objectContaining({
                 path: "resources/flags.js",
                 kind: "refused",
-                message: "resources/flags.js: flags is a config, and only a service has a .js source",
+                message: "flags is a config, and only a service has a .js source",
             }),
         ]);
     });
