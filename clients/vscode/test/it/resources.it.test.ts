@@ -105,7 +105,7 @@ describe("resources in a mirror", () => {
                 expect.objectContaining({
                     path: "resources/newKey.json",
                     kind: "refused",
-                    message: `resources/newKey.json: ${NEW_SECRET_REFUSAL}`,
+                    message: NEW_SECRET_REFUSAL,
                 }),
             ]),
         );
