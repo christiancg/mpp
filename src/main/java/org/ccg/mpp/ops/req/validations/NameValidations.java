@@ -5,6 +5,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
+import org.ccg.mpp.utils.TextIndexName;
 
 public final class NameValidations {
     static final String NAME_PATTERN = "^[a-zA-Z0-9_-]{3,64}$";
@@ -107,6 +108,14 @@ public final class NameValidations {
 
     public static boolean isIndexName(String indexName) {
         return validateIndexName(indexName).isValid();
+    }
+
+    public static boolean isRegisteredIndexName(String indexName) {
+        if (TextIndexName.isText(indexName)) {
+            final var field = TextIndexName.fieldOf(indexName);
+            return !FieldPath.isCompound(field) && isIndexName(field);
+        }
+        return isIndexName(indexName);
     }
 
     private static boolean isIndexFieldName(String fieldName) {

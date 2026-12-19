@@ -129,7 +129,7 @@ describe("push on save", () => {
         expect(result.outcomes).toMatchObject([
             {
                 kind: "refused",
-                message: `${PATH}: must be a JSON array of field names or {"fieldName", "unique"} objects`,
+                message: `${PATH}: must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects`,
             },
         ]);
         expect(indexCalls()).toEqual([]);
@@ -143,7 +143,7 @@ describe("MPP: Push", () => {
 
         const plan = await planned();
 
-        expect(plan.indexDrops).toEqual([{ path: PATH, collection: "orders", field: "status" }]);
+        expect(plan.indexDrops).toEqual([{ path: PATH, collection: "orders", field: "status", text: false }]);
         expect(deletionsOf(plan)).toEqual(["drop index status on orders"]);
         await explicitPush(plan);
         expect(indexCalls()).toEqual(["CREATE_INDEX orders customerId", "DROP_INDEX orders status"]);
@@ -260,6 +260,86 @@ describe("unique indexes", () => {
     });
 });
 
+describe("text indexes", () => {
+    const BOTH = '[\n    "title",\n    {\n        "fieldName": "title",\n        "text": true\n    }\n]\n';
+
+    test("pull writes a text index as an object beside an ordinary one on the same field", async () => {
+        remote.indexes.set("customers", ["title"]);
+        remote.textIndexes.set("customers", ["title"]);
+
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+
+        expect(readFileSync(join(root, "collections/customers/indexes.json"), "utf8")).toBe(BOTH);
+    });
+
+    test("pull writes indexes.json for a collection that has only a text index", async () => {
+        remote.textIndexes.set("customers", ["bio"]);
+
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+
+        expect(JSON.parse(readFileSync(join(root, "collections/customers/indexes.json"), "utf8"))).toEqual([
+            { fieldName: "bio", text: true },
+        ]);
+    });
+
+    test("a save creates a text index even when an ordinary one holds the field", async () => {
+        await edit(PATH, '["status", {"fieldName":"status","text":true}, {"fieldName":"title","text":true}]');
+
+        await onSave();
+
+        expect(indexCalls()).toEqual(["CREATE_TEXT_INDEX orders status", "CREATE_TEXT_INDEX orders title"]);
+        expect(remote.indexes.get("orders")).toEqual(["status"]);
+        expect(await statusOf(PATH)).toBe(ItemStatus.UNCHANGED);
+    });
+
+    test("an ordinary index does not stand in for a text one, nor a text one for an ordinary one", async () => {
+        remote.textIndexes.set("orders", ["title"]);
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+        await edit(PATH, '["status", "title"]');
+
+        await onSave();
+        expect(indexCalls()).toEqual(["CREATE_INDEX orders title"]);
+        expect(await statusOf(PATH)).toBe(ItemStatus.LOCAL_MODIFIED);
+
+        const plan = await planned();
+        expect(plan.indexDrops).toEqual([{ path: PATH, collection: "orders", field: "title", text: true }]);
+        expect(deletionsOf(plan)).toEqual(["drop text index title on orders"]);
+        await explicitPush(plan);
+
+        expect(indexCalls()).toEqual(["CREATE_INDEX orders title", "DROP_TEXT_INDEX orders title"]);
+        expect(remote.indexes.get("orders")).toEqual(["status", "title"]);
+        expect(remote.textIndexes.get("orders")).toEqual([]);
+        expect(await statusOf(PATH)).toBe(ItemStatus.UNCHANGED);
+    });
+
+    test("a remote text index added after the pull shows the file as changed on the server", async () => {
+        remote.textIndexes.set("orders", ["title"]);
+
+        expect(await statusOf(PATH)).toBe(ItemStatus.REMOTE_MODIFIED);
+    });
+
+    test("deleting the file drops the text index with its own operation", async () => {
+        remote.textIndexes.set("orders", ["title"]);
+        state = (await pull(root, state, gateway, pullPlan(await inspect(root, state, gateway)))).state;
+        await removeLocal(root, PATH);
+
+        const plan = await planned();
+
+        expect(deletionsOf(plan)).toEqual(["drop index status on orders", "drop text index title on orders"]);
+        await explicitPush(plan);
+        expect(indexCalls()).toEqual(["DROP_INDEX orders status", "DROP_TEXT_INDEX orders title"]);
+        expect(state.items[PATH]).toBeUndefined();
+    });
+
+    test("a text index that is also unique, or a text flag that is not a boolean, is refused", async () => {
+        for (const text of ['[{"fieldName":"a","unique":true,"text":true}]', '[{"fieldName":"a","text":1}]']) {
+            await edit(PATH, text);
+            expect((await onSave()).outcomes.map((outcome) => outcome.kind)).toEqual(["refused"]);
+        }
+        expect(indexCalls()).toEqual([]);
+    });
+});
+
 describe("helpers", () => {
     test("stats of other projects, the run history and malformed rows are ignored", () => {
         expect(
@@ -271,6 +351,7 @@ describe("helpers", () => {
                             name: "shop",
                             collections: [
                                 { name: "orders", indexes: ["b", "a", "b", 3], uniqueIndexes: ["b"] },
+                                { name: "posts", indexes: [], textIndexes: ["body", 1] },
                                 { name: "script_runs", indexes: ["startedAt"] },
                                 { name: 5, indexes: ["x"] },
                                 "junk",
@@ -287,10 +368,11 @@ describe("helpers", () => {
                 [
                     "orders",
                     [
-                        { fieldName: "a", unique: false },
-                        { fieldName: "b", unique: true },
+                        { fieldName: "a", unique: false, text: false },
+                        { fieldName: "b", unique: true, text: false },
                     ],
                 ],
+                ["posts", [{ fieldName: "body", unique: false, text: true }]],
             ]),
         );
         expect(indexesIn({}, "shop")).toEqual(new Map());

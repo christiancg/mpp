@@ -3,13 +3,25 @@ package org.ccg.mpp.fs;
 import java.io.IOException;
 import java.util.List;
 import java.util.Set;
+import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IndexKind;
 
 public final class IndexFiles {
     private final FilePaths paths;
+    private final FieldIndexStore store;
 
     IndexFiles(FilePaths paths) {
         this.paths = paths;
+        this.store = new FieldIndexStore(paths);
+    }
+
+    public void writeRun(String projectName, String collName, String indexName, int run,
+            List<? extends FieldIndexEntry<?>> sorted) throws IOException {
+        store.writeIndexRun(projectName, collName, indexName, run, sorted);
+    }
+
+    public void mergeRuns(String projectName, String collName, String indexName, int runs) throws IOException {
+        store.mergeIndexRuns(projectName, collName, indexName, runs);
     }
 
     public Set<String> equalsIds(String projectName, String collName, String fieldName, Class<?> type, List<?> values)

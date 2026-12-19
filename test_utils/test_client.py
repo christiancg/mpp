@@ -475,7 +475,7 @@ def registered_indexes(port: int, project: str, coll: str, kind: str = "indexes"
 
 
 def test_dump_restore_keeps_unique_indexes(cwd: str):
-    section("Dump and restore of a unique compound index")
+    section("Dump and restore of a unique compound index and a text index")
     with admin(SOURCE_PORT) as c:
         c.send({"type": "CREATE_PROJECT", "projectName": MULTI})
         c.send({"type": "CREATE_COLLECTION", "projectName": MULTI, "collectionName": PRODUCTS})
@@ -486,6 +486,9 @@ def test_dump_restore_keeps_unique_indexes(cwd: str):
         check_status("a unique compound index", c.send({"type": "CREATE_INDEX", "projectName": MULTI,
                                                         "collectionName": PRODUCTS, "fieldName": "sku,color",
                                                         "unique": True}), "OK")
+        check_status("a text index beside the plain one", c.send({
+            "type": "CREATE_INDEX", "projectName": MULTI, "collectionName": PRODUCTS, "fieldName": "color",
+            "text": True}), "OK")
     dumped = client(cwd, "--dump", "--projects", MULTI)
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
     check("--restore exits 0", restored.returncode == 0, restored.stderr.decode())
@@ -493,6 +496,13 @@ def test_dump_restore_keeps_unique_indexes(cwd: str):
           str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS)))
     check("only the compound one is unique",
           registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "uniqueIndexes") == ["sku,color"])
+    check("the text index came along on its own", registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")
+          == ["color"], str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")))
+    found = send(TARGET_PORT, {"type": "AGGREGATE", "projectName": MULTI, "collectionName": PRODUCTS, "analyze": True,
+                               "aggregationSteps": [{"type": "FILTER", "operator": {
+                                   "fieldOperatorType": "TEXT", "field": "color", "value": "RED"}}]})
+    check("and answers TEXT on the target", [r.get("_id") for r in found.get("results") or []] == ["p1"]
+          and "color~text" in (found.get("analyzeResult") or {}).get("indexesUsed", []), str(found))
     refused = send(TARGET_PORT, {"type": "SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
                                  "object": {"_id": "p2", "sku": "S1", "color": "RED"}})
     check("and the target enforces it", refused.get("errorCode") == "409-26", str(refused))

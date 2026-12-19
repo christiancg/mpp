@@ -146,12 +146,17 @@ A pattern that runs out of steps on one value fails with `400-62` (`REGEX_STEP_B
 await users.indexes().create("status", "createdAt");
 await users.indexes().createCompound("tenantId", "role");
 await users.indexes().createUnique("tenantId", "email");
+await posts.indexes().createText("title");
 ```
 
 `create` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
 them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
 value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
 [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+
+A text index is a word index on one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
+scanning. The project's stats list it under `textIndexes`, not `indexes`. `reindex("title")` rebuilds it along with any
+field index on the same field, and `dropText` removes it; a `TEXT` filter still answers without one.
 
 ## Transactions
 

@@ -1772,6 +1772,100 @@ def test_compound_indexes(c):
     drop_coll(c, coll)
 
 
+def text_index_request(c, op, coll, field, project=PROJECT, **extra) -> dict:
+    payload = {"type": op, "projectName": project, "collectionName": coll, "fieldName": field, "text": True}
+    payload.update(extra)
+    return c.send(payload)
+
+
+def reindex_fields(c, coll, *fields, project=PROJECT) -> dict:
+    return c.send({"type": "REINDEX", "projectName": project, "collectionName": coll, "fieldNames": list(fields)})
+
+
+def collection_stats(c, coll, project=PROJECT) -> dict:
+    stats = c.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    return next((coll_stats for d in stats if d.get("name") == project for coll_stats in d.get("collections", [])
+                 if coll_stats.get("name") == coll), {})
+
+
+def test_text_index(c):
+    section("A text index answers TEXT from its words and stays apart from the field index")
+    coll = "text_idx"
+    create_coll(c, coll)
+    bulk_save(c, coll, [
+        {"_id": "a", "title": "The quick brown fox"},
+        {"_id": "b", "title": ["lazy dog", "quick cat"]},
+        {"_id": "c", "title": "Café crème"},
+        {"_id": "d", "title": 42},
+        {"_id": "e"},
+    ])
+    cases = [
+        ("ALL", text_step("title", "quick"), ["a", "b"]),
+        ("ALL never joins two elements", text_step("title", "quick dog"), []),
+        ("ALL inside one element", text_step("title", "cat quick"), ["b"]),
+        ("accents folded", text_step("title", "CAFE"), ["c"]),
+        ("prefix", text_step("title", "qu", prefix=True), ["a", "b"]),
+        ("ANY", text_step("title", "lazy fox", "ANY"), ["a", "b"]),
+        ("PHRASE", text_step("title", "lazy dog", "PHRASE"), ["b"]),
+        ("PHRASE out of order", text_step("title", "dog lazy", "PHRASE"), []),
+    ]
+    scanned = {name: ids_of(aggregate(c, coll, [step])) for name, step, _ in cases}
+    check_status("CREATE_INDEX title text", text_index_request(c, "CREATE_INDEX", coll, "title"), "OK")
+    check_status("is idempotent", text_index_request(c, "CREATE_INDEX", coll, "title"), "OK")
+    for name, step, expected in cases:
+        indexed = ids_of(aggregate(c, coll, [step]))
+        check(f"text index: {name}", indexed == expected == scanned[name],
+              detail=f"expected={expected} scanned={scanned[name]} indexed={indexed}")
+    used = analyze(c, coll, [text_step("title", "quick")])
+    check("analyze names the text index", bu.dig(used, "analyzeResult.indexesUsed") == ["title~text"],
+          detail=str(used.get("analyzeResult")))
+    stats = collection_stats(c, coll)
+    check("the stats list it under textIndexes alone",
+          stats.get("indexes") == [] and stats.get("textIndexes") == ["title"] and stats.get("indexCount") == 1,
+          detail=str(stats))
+    equals = analyze(c, coll, [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "title",
+                                                              "value": "Café crème"}}])
+    check("EQUALS never reads the text index", bu.dig(equals, "analyzeResult.indexUsed") is False
+          and ids_of(equals) == ["c"], detail=str(equals.get("analyzeResult")))
+
+    save(c, coll, {"_id": "a", "title": "slow fox"})
+    delete(c, coll, "b")
+    check("an update and a delete reach the words",
+          bu.wait_until(lambda: ids_of(aggregate(c, coll, [text_step("title", "quick")])) == []
+                        and ids_of(aggregate(c, coll, [text_step("title", "slow")])) == ["a"], 10.0, 0.1))
+    rebuilt = reindex_fields(c, coll, "title")
+    check("REINDEX of the field rebuilds its text index", rebuilt.get("status") == "OK"
+          and rebuilt.get("rebuiltFields") == ["title"], detail=str(rebuilt))
+    check("and it still answers", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+
+    check_status("a field index beside it", create_index(c, coll, "title"), "OK")
+    both = reindex_fields(c, coll, "title")
+    check("REINDEX of the field rebuilds both of its indexes", both.get("status") == "OK"
+          and both.get("rebuiltFields") == ["title", "title"], detail=str(both))
+    check("and TEXT still answers", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+    check_status("DROP_INDEX text drops the text index", text_index_request(c, "DROP_INDEX", coll, "title"), "OK")
+    stats = collection_stats(c, coll)
+    check("and leaves the field index", stats.get("indexes") == ["title"] and stats.get("textIndexes") == [],
+          detail=str(stats))
+    check_status("DROP_INDEX drops the field index", c.send({"type": "DROP_INDEX", "projectName": PROJECT,
+                                                              "collectionName": coll, "fieldName": "title"}), "OK")
+    missing = reindex_fields(c, coll, "title")
+    check("REINDEX of a field without indexes -> 404-6 naming the field", missing.get("errorCode") == "404-6"
+          and (missing.get("message") or "").endswith(": title"), detail=str(missing))
+    check("TEXT scans once it is gone", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+
+    check_code("text with unique -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "title", unique=True),
+               "ERROR", "400-1")
+    check_code("text on two fields -> 400-1", c.send({
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["a", "b"],
+        "text": True}), "ERROR", "400-1")
+    check_code("text on a compound name -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "a,b"),
+               "ERROR", "400-1")
+    check_code("a client cannot name the internal index -> 400-1", create_index(c, coll, "title~text"),
+               "ERROR", "400-1")
+    drop_coll(c, coll)
+
+
 def test_flows(c):
     section("Multi-operation flows (save -> update -> verify)")
 
@@ -2396,6 +2490,7 @@ def main():
         test_create_index_field_names,
         test_unique_indexes,
         test_compound_indexes,
+        test_text_index,
         test_flows,
         test_operation_permissions,
         test_fault_operations_are_disabled_by_default,

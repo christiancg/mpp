@@ -135,8 +135,16 @@ class RequestEncoder:
         return {**request("CREATE_INDEX", project, collection), "fieldName": index_name, "unique": True}
 
     @staticmethod
+    def create_text_index(project: str, collection: str, field: str) -> JsonObject:
+        return {**request("CREATE_INDEX", project, collection), "fieldName": field, "text": True}
+
+    @staticmethod
     def drop_index(project: str, collection: str, field: str) -> JsonObject:
         return {**request("DROP_INDEX", project, collection), "fieldName": field}
+
+    @staticmethod
+    def drop_text_index(project: str, collection: str, field: str) -> JsonObject:
+        return {**request("DROP_INDEX", project, collection), "fieldName": field, "text": True}
 
     @staticmethod
     def reindex(project: str, collection: str, fields: Sequence[str]) -> JsonObject:

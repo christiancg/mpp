@@ -5,6 +5,7 @@ from typing import NamedTuple
 
 from . import values
 from .execute import accepted
+from .ops import TEXT_INDEX_SUFFIX
 
 SCALAR_OPERATORS = [
     "EQUALS",
@@ -373,7 +374,8 @@ def queries_for(rng, fields: list, operands_per_operator: int = 2) -> list:
 
 
 def queryable_fields(indexed: list) -> list:
-    return sorted({field for field in indexed if "," not in field} | {PRIMARY_KEY_FIELD})
+    return sorted({field.removesuffix(TEXT_INDEX_SUFFIX) for field in indexed if "," not in field}
+                  | {PRIMARY_KEY_FIELD})
 
 
 def compound_queries(rng, indexed: list) -> list:

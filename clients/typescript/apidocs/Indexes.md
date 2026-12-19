@@ -25,15 +25,27 @@ Text ignores case; a null or missing field is never a duplicate. A plain index o
 @param moreFields further field paths, at most four in all
 @throws ConflictError with code `409-26` when the collection already holds duplicates
 
+## createText
+
+Creates a word index on one field, which `TEXT` filters on that field read. It is listed under `textIndexes` in the project's stats.
+
+@param field the field path
+
 ## drop
 
 Drops the index on a field.
 
 @param field the field path
 
+## dropText
+
+Drops the word index on a field.
+
+@param field the field path
+
 ## reindex
 
-Rebuilds field indexes from the stored documents.
+Rebuilds field indexes from the stored documents. Naming a field rebuilds its text index too, if it has one.
 
 @param fields the fields to rebuild; none rebuilds them all
 @returns the rebuilt fields

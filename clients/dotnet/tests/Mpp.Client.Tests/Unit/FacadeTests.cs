@@ -264,6 +264,8 @@ public sealed class FacadeTests
         Assert.Null(await _recorder.Orders.Schema().GetAsync());
         await Assert.ThrowsAsync<ArgumentException>(() => _recorder.Orders.SaveAsync(Document.Of("_id", "bad id")));
         await Assert.ThrowsAsync<ArgumentException>(() => _recorder.Orders.Indexes().CreateAsync([]));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => _recorder.Orders.Indexes().CreateTextAsync(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>(() => _recorder.Orders.Indexes().DropTextAsync(null!));
     }
 
     [Fact]

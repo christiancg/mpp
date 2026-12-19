@@ -982,6 +982,7 @@ AGREE_DOTTED_DISTINCT = "idxagg_agree_dotted_distinct"
 AGREE_LARGE_IN = "idxagg_agree_large_in"
 AGREE_BROAD = "idxagg_agree_broad"
 AGREE_SEARCH = "idxagg_agree_search"
+AGREE_TEXT_INDEX = "idxagg_agree_text_index"
 
 AGREE_COLLECTIONS = (AGREE_CONTAINS_NUM, AGREE_CONTAINS_BOOL, AGREE_NOT_IN_OBJ, AGREE_NOT_IN_ARR,
                      AGREE_JOIN_REMOTE, AGREE_JOIN_LEFT, AGREE_JOIN_NULL_REMOTE, AGREE_JOIN_NULL_LEFT,
@@ -1482,12 +1483,52 @@ def probe_regex_and_text_agree_with_scan(c):
           detail=f"rows={len(answer)} vs {len(scan)}")
 
 
+def text_index_used(c, coll, steps) -> bool:
+    r = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll, "aggregationSteps": steps,
+                "analyze": True})
+    return "title~text" in ((r.get("analyzeResult") or {}).get("indexesUsed") or [])
+
+
+def probe_text_index_agrees_with_scan(c):
+    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": AGREE_TEXT_INDEX})
+    words = SEARCH_WORDS
+    bulk_load(c, AGREE_TEXT_INDEX, ({"_id": f"w{i:05d}",
+                                     "title": (f"{words[i % len(words)]} {words[(i * 7) % len(words)]} {i}"
+                                               if i % 5 else [words[i % len(words)], f"red {i}", i])}
+                                    for i in range(3000)))
+    r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": AGREE_TEXT_INDEX,
+                "fieldName": "title", "text": True})
+    check("CREATE_INDEX text over 3000 documents", r.get("status") == "OK", detail=str(r))
+    check("a TEXT on whole words reads the text index",
+          text_index_used(c, AGREE_TEXT_INDEX, search_steps(text_operator("red shoe"))))
+    disagreements = []
+    for operator in SEARCH_OPERATORS:
+        if operator["fieldOperatorType"] != "TEXT":
+            continue
+        answer, scan = index_matches_scan(c, AGREE_TEXT_INDEX, search_steps(operator))
+        if answer != scan:
+            disagreements.append((operator, len(answer), len(scan)))
+    check("every TEXT filter answers from the text index what the forced scan answers, arrays included",
+          not disagreements, detail=str(disagreements[:3]))
+    old_words = search_steps(text_operator(f"{words[1]} {words[7]} 1", "PHRASE"))
+    before = agree_ids(agg(c, AGREE_TEXT_INDEX, old_words))
+    for i in range(50):
+        save_doc(c, AGREE_TEXT_INDEX, {"_id": f"w{i:05d}", "title": f"zebra pending {i}"})
+    answer, scan = index_matches_scan(c, AGREE_TEXT_INDEX, search_steps(text_operator("zebra pending")))
+    check("a TEXT right after 50 updates sees every pending write through the text index",
+          answer == scan and len(answer) == 50, detail=f"rows={len(answer)} vs {len(scan)}")
+    answer, scan = index_matches_scan(c, AGREE_TEXT_INDEX, old_words)
+    check("an updated document leaves its old words",
+          "w00001" in before and answer == scan and "w00001" not in answer, detail=f"before={before} after={answer}")
+
+
 def agreement_suite(c):
     section("Index / scan agreement: an index-backed answer must equal the full-scan answer")
     setup_agreement(c)
     probe_large_in_list_agrees_with_scan(c)
     probe_a_broad_filter_agrees_with_scan(c)
     probe_regex_and_text_agree_with_scan(c)
+    probe_text_index_agrees_with_scan(c)
     probe_contains_agrees_with_scan_per_type(c)
     probe_not_in_agrees_with_scan(c)
     probe_join_agrees_with_scan_for_non_scalar_keys(c)

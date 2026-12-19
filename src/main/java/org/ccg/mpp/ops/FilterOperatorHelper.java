@@ -27,19 +27,24 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.filter.FieldPredicateFactory;
+import org.ccg.mpp.ops.filter.StringMatcher;
+import org.ccg.mpp.ops.filter.TextQuery;
 import org.ccg.mpp.ops.index.PendingWriteReconciler;
 import org.ccg.mpp.ops.index.PrimaryKeyIndexResolver;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
 import org.ccg.mpp.ops.req.agg.ConjunctionOperatorType;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
+import org.ccg.mpp.ops.req.agg.TextMatchMode;
 import org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator;
 import org.ccg.mpp.ops.req.agg.operators.CustomOperator;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.operators.ScriptOperator;
+import org.ccg.mpp.ops.req.agg.operators.TextFieldOperator;
 import org.ccg.mpp.simplejs.ScriptCallable;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.JsonUtils;
+import org.ccg.mpp.utils.TextIndexName;
 
 public class FilterOperatorHelper {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -286,7 +291,19 @@ public class FilterOperatorHelper {
 
     static boolean hitsAreUnconfirmedCandidates(FieldOperator operator) {
         return !JsonUtils.isPrimaryKeyPath(operator.getField())
-                && (usesHashIndex(operator) || usesCandidateKeyedIndex(operator));
+                && (usesHashIndex(operator) || usesCandidateKeyedIndex(operator) || isTextAcrossElements(operator));
+    }
+
+    private static boolean isTextAcrossElements(FieldOperator operator) {
+        return operator instanceof TextFieldOperator text && text.getMatch() != TextMatchMode.ANY;
+    }
+
+    private static String textIndexAnswering(FieldOperator operator, String projectName, String collName) {
+        if (operator.getFieldOperatorType() != FieldOperatorType.TEXT) {
+            return null;
+        }
+        final var indexName = TextIndexName.of(operator.getField());
+        return cache.isIndexMissing(projectName, collName, indexName) ? null : indexName;
     }
 
     private static boolean usesCandidateKeyedIndex(FieldOperator operator) {
@@ -325,11 +342,15 @@ public class FilterOperatorHelper {
             return PrimaryKeyIndexResolver.resolve(operator, projectName, collName, context);
         }
         final var pendingBefore = PendingWriteReconciler.pendingIds(projectName, collName);
-        final var raw = rawIndexMatchingIds(operator, projectName, collName);
+        final var textIndex = textIndexAnswering(operator, projectName, collName);
+        final var raw = textIndex != null
+                ? cache.getIdsFromTextIndex(projectName, collName, textIndex, (TextQuery) StringMatcher.of(operator))
+                : rawIndexMatchingIds(operator, projectName, collName);
         if (raw == null) {
             return null;
         }
-        context.indexUsed(operator.getField(), AnalyzeContext.fieldLockId(projectName, collName, operator.getField()));
+        final var indexName = textIndex != null ? textIndex : operator.getField();
+        context.indexUsed(indexName, AnalyzeContext.fieldLockId(projectName, collName, indexName));
         final var pendingIds = PendingWriteReconciler.pendingIdsAround(pendingBefore, projectName, collName);
         if (pendingIds.isEmpty()) {
             return raw;

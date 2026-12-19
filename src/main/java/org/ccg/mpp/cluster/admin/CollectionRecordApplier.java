@@ -148,7 +148,7 @@ final class CollectionRecordApplier {
             return true;
         }
         final var indexes = entry.getIndexes();
-        return indexes == null || indexes.stream().allMatch(NameValidations::isIndexName)
+        return indexes == null || indexes.stream().allMatch(NameValidations::isRegisteredIndexName)
                 && indexes.containsAll(entry.getUniqueIndexes());
     }
 

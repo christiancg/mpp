@@ -173,12 +173,15 @@ by culture, so it is refused.
 await users.Indexes().CreateAsync("status", "createdAt");
 await users.Indexes().CreateCompoundAsync("tenantId", "role");
 await users.Indexes().CreateUniqueAsync("tenantId", "email");
+await orders.Indexes().CreateTextAsync("title");
 ```
 
 `CreateAsync` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
 them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
-value, ignoring case: the write fails with `ConflictException` and the code `409-26`. See
-[CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+value, ignoring case: the write fails with `ConflictException` and the code `409-26`. A text index holds the words of
+one field and answers `Field("title").Text(...)` without reading the documents; `DropTextAsync` drops it, `ReindexAsync`
+on its field rebuilds it along with any plain index there, and a project's stats list it under `textIndexes` rather than
+`indexes`. See [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
 
 ## Transactions
 

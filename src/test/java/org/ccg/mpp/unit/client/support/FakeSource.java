@@ -20,6 +20,7 @@ public final class FakeSource {
     private final Map<String, List<JsonObject>> documents = new LinkedHashMap<>();
     private final Map<String, List<String>> indexes = new LinkedHashMap<>();
     private final Map<String, List<String>> uniqueIndexes = new LinkedHashMap<>();
+    private final Map<String, List<String>> textIndexes = new LinkedHashMap<>();
     private final Map<String, String> schemas = new LinkedHashMap<>();
     private final Map<String, List<String>> procedures = new LinkedHashMap<>();
     private final Map<String, List<String>> triggers = new LinkedHashMap<>();
@@ -53,6 +54,10 @@ public final class FakeSource {
 
     public void uniqueIndex(String project, String collection, String indexName) {
         uniqueIndexes.put(project + "." + collection, List.of(indexName));
+    }
+
+    public void textIndex(String project, String collection, String fieldName) {
+        textIndexes.put(project + "." + collection, List.of(fieldName));
     }
 
     public FakeSource schema(String project, String collection, String schema) {
@@ -186,6 +191,7 @@ public final class FakeSource {
                 collection.add("name", new JsonString(name));
                 collection.add("indexes", namesIn(indexes, entry.getKey() + "." + name));
                 collection.add("uniqueIndexes", namesIn(uniqueIndexes, entry.getKey() + "." + name));
+                collection.add("textIndexes", namesIn(textIndexes, entry.getKey() + "." + name));
                 collectionStats.add(collection);
             }
             project.add("collections", collectionStats);

@@ -11,7 +11,9 @@ import org.ccg.mpp.ejson.internal.JsonParser;
 final class PushIndexes {
     private static final String FIELD_NAME = "fieldName";
     private static final String UNIQUE = "unique";
-    private static final String NOT_INDEXES = "must be a JSON array of field names or {\"fieldName\", \"unique\"} objects";
+    private static final String TEXT = "text";
+    private static final String NOT_INDEXES = "must be a JSON array of field names or {\"fieldName\", \"unique\"}"
+            + " or {\"fieldName\", \"text\"} objects";
 
     private PushIndexes() {
     }
@@ -19,15 +21,22 @@ final class PushIndexes {
     static List<JsonObject> requests(String project, MirrorItem item, String text) {
         final var plain = new TreeSet<String>();
         final var unique = new TreeSet<String>();
+        final var textIndexes = new TreeSet<String>();
         for (final var element : elementsOf(item, text)) {
             if (element.isJsonObject()) {
                 final var index = element.asJsonObject();
-                (isUnique(item, index) ? unique : plain).add(nameIn(item, index.get(FIELD_NAME)));
+                PushDefinitions.requireKnown(item, index, Set.of(FIELD_NAME, UNIQUE, TEXT));
+                final var isUnique = flag(item, index, UNIQUE);
+                final var isText = flag(item, index, TEXT);
+                if (isUnique && isText) {
+                    throw PushDefinitions.invalid(item, NOT_INDEXES);
+                }
+                (isText ? textIndexes : isUnique ? unique : plain).add(nameIn(item, index.get(FIELD_NAME)));
             } else {
                 plain.add(nameIn(item, element));
             }
         }
-        return Requests.createIndexes(project, item.collection(), plain, unique);
+        return Requests.createIndexes(project, item.collection(), plain, unique, textIndexes);
     }
 
     private static List<JsonBaseElement> elementsOf(MirrorItem item, String text) {
@@ -43,13 +52,12 @@ final class PushIndexes {
         return parsed.asJsonArray().asList();
     }
 
-    private static boolean isUnique(MirrorItem item, JsonObject index) {
-        PushDefinitions.requireKnown(item, index, Set.of(FIELD_NAME, UNIQUE));
-        final var unique = index.get(UNIQUE);
-        if (unique != null && !unique.isJsonBoolean()) {
+    private static boolean flag(MirrorItem item, JsonObject index, String name) {
+        final var value = index.get(name);
+        if (value != null && !value.isJsonBoolean()) {
             throw PushDefinitions.invalid(item, NOT_INDEXES);
         }
-        return unique != null && unique.asJsonBoolean().getValue();
+        return value != null && value.asJsonBoolean().getValue();
     }
 
     private static String nameIn(MirrorItem item, JsonBaseElement name) {

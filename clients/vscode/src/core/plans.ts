@@ -32,6 +32,7 @@ export interface IndexDrop {
     readonly path: string;
     readonly collection: string;
     readonly field: string;
+    readonly text: boolean;
 }
 
 export interface PushPlan {

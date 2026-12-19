@@ -11,6 +11,7 @@ public enum FaultPoint {
     PK_INDEX_REPLACED(false),
     INDEX_BATCH_FLUSHED(false),
     INDEX_BUILD_FIELD_WRITTEN(false),
+    TEXT_INDEX_RUN_WRITTEN(false),
     PAGE_COPY_APPENDED(false),
     PK_ROW_COMMITTED(false),
     PAGE_VACUUM_RENAMED(false),

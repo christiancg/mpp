@@ -8,6 +8,7 @@ public class CreateIndexRequest extends OperationRequest {
     private String fieldName;
     private List<String> fieldNames;
     private boolean unique;
+    private boolean text;
 
     public CreateIndexRequest(String projectName, String collectionName, String fieldName) {
         super(OperationType.CREATE_INDEX, projectName, collectionName);
@@ -42,6 +43,14 @@ public class CreateIndexRequest extends OperationRequest {
 
     public void setUnique(boolean unique) {
         this.unique = unique;
+    }
+
+    public boolean isText() {
+        return text;
+    }
+
+    public void setText(boolean text) {
+        this.text = text;
     }
 
     public List<String> targetFieldNames() {

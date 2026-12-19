@@ -43,7 +43,9 @@ internal static class WireFixtureAdminCases
         cases["indexes.create_compound"] = r => r.Orders.Indexes().CreateCompoundAsync("tenantId", "email");
         cases["indexes.create_unique"] = r => r.Orders.Indexes().CreateUniqueAsync("email");
         cases["indexes.create_unique_compound"] = r => r.Orders.Indexes().CreateUniqueAsync("tenantId", "email");
+        cases["indexes.create_text"] = r => r.Orders.Indexes().CreateTextAsync("title");
         cases["indexes.drop"] = r => r.Orders.Indexes().DropAsync("email");
+        cases["indexes.drop_text"] = r => r.Orders.Indexes().DropTextAsync("title");
         cases["indexes.reindex_all"] = r => r.Orders.Indexes().ReindexAsync();
         cases["indexes.reindex_fields"] = r => r.Orders.Indexes().ReindexAsync("email");
         cases["indexes.reindex_primary_key"] = r => r.Orders.Indexes().ReindexPrimaryKeyAsync();

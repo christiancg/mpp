@@ -94,6 +94,9 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     public static JsonObject CreateUniqueIndex(string project, string collection, string indexName) =>
         With(CreateIndex(project, collection, [indexName]), "unique", true);
 
+    public static JsonObject CreateTextIndex(string project, string collection, string field) =>
+        With(CreateIndex(project, collection, [field]), "text", true);
+
     public static JsonObject DropIndex(string project, string collection, string field) =>
         With(Request("DROP_INDEX", project, collection), "fieldName", field);
 
@@ -102,6 +105,9 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         var frame = Request("REINDEX", project, collection);
         return fields.Count == 0 ? frame : With(frame, "fieldNames", Strings(fields));
     }
+
+    public static JsonObject DropTextIndex(string project, string collection, string field) =>
+        With(DropIndex(project, collection, field), "text", true);
 
     public static JsonObject ReindexPrimaryKey(string project, string collection) =>
         With(Request("REINDEX", project, collection), "primaryKey", true);

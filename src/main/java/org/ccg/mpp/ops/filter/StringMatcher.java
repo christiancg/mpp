@@ -1,5 +1,9 @@
 package org.ccg.mpp.ops.filter;
 
+import java.util.ArrayList;
+import java.util.List;
+import org.ccg.mpp.ejson.elements.JsonArray;
+import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ops.AggregateLimitException;
 import org.ccg.mpp.ops.ErrorCode;
@@ -15,6 +19,23 @@ public sealed interface StringMatcher permits RegexStringMatcher, TextQuery {
 
     static boolean isStringMatch(FieldOperatorType type) {
         return type == FieldOperatorType.REGEX || type == FieldOperatorType.TEXT;
+    }
+
+    static List<String> plainStringsOf(JsonBaseElement stored) {
+        if (stored instanceof JsonArray elements) {
+            final var texts = new ArrayList<String>(elements.size());
+            for (final var element : elements) {
+                if (isPlainString(element)) {
+                    texts.add(((JsonString) element).getValue());
+                }
+            }
+            return texts;
+        }
+        return isPlainString(stored) ? List.of(((JsonString) stored).getValue()) : List.of();
+    }
+
+    private static boolean isPlainString(JsonBaseElement element) {
+        return element instanceof JsonString text && !text.isJsonCustom();
     }
 
     static StringMatcher of(FieldOperator operator) {

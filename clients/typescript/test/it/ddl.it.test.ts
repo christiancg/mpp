@@ -1,8 +1,24 @@
 import { describe, expect, test } from "vitest";
-import { ConflictError, field, MppError } from "../../src/index.js";
+import { ConflictError, field, MppError, TextMatch, type Document, type Filter, type Value } from "../../src/index.js";
 import { serverIt } from "./server-it.js";
 
 const it = serverIt();
+
+function named(entries: Value | undefined, name: string): Document {
+    const matching = (Array.isArray(entries) ? entries : []).filter(
+        (entry) => entry !== null && typeof entry === "object" && !Array.isArray(entry) && "name" in entry,
+    ) as Document[];
+    const [entry, ...others] = matching.filter((candidate) => candidate.name === name);
+    if (entry === undefined || others.length > 0) {
+        throw new Error(`expected one entry named ${name}, got ${JSON.stringify(entries)}`);
+    }
+    return entry;
+}
+
+function textIndexStats(stats: Document): Document {
+    const collection = named(named(stats.projects, "text_index_it").collections, "posts");
+    return { indexes: collection.indexes ?? null, textIndexes: collection.textIndexes ?? null };
+}
 
 describe("projects, collections, indexes and schemas", () => {
     test("projects and collections are created, listed and dropped", async () => {
@@ -45,6 +61,30 @@ describe("projects, collections, indexes and schemas", () => {
         await users.indexes().drop("status");
         await users.indexes().drop("status");
         expect(await users.query().filter(field("status").eq("on")).count()).toBe(1);
+    });
+
+    test("a text index answers TEXT filters, is listed apart, rebuilt and dropped", async () => {
+        const project = it.client.project("text_index_it");
+        await project.create();
+        const posts = project.collection("posts");
+        await posts.create();
+        await posts.saveAll([
+            { _id: "p1", title: "Red running shoes" },
+            { _id: "p2", title: "Blue shoes for running" },
+            { _id: "p3", title: "A red scarf" },
+        ]);
+        await posts.indexes().createText("title");
+        const matching = async (filter: Filter) =>
+            (await posts.query().filter(filter).toArray()).map((row) => row._id).sort();
+        expect(await matching(field("title").text("RED shoes"))).toEqual(["p1"]);
+        expect(await matching(field("title").text("red blue", { match: TextMatch.ANY }))).toEqual(["p1", "p2", "p3"]);
+        expect(await matching(field("title").text("shoes for", { match: TextMatch.PHRASE }))).toEqual(["p2"]);
+        expect(await matching(field("title").text("run", { prefix: true }))).toEqual(["p1", "p2"]);
+        expect(textIndexStats(await project.stats())).toEqual({ indexes: [], textIndexes: ["title"] });
+        expect((await posts.indexes().reindex("title")).rebuiltFields).toEqual(["title"]);
+        await posts.indexes().dropText("title");
+        expect(textIndexStats(await project.stats())).toEqual({ indexes: [], textIndexes: [] });
+        expect(await matching(field("title").text("RED shoes"))).toEqual(["p1"]);
     });
 
     test("a unique compound index refuses a duplicate", async () => {

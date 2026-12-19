@@ -37,6 +37,11 @@ public final class Indexes {
                 context.encoder().createUniqueIndex(project, collection, indexName(field, moreFields)));
     }
 
+    public void createText(String field) {
+        context.channel().send(Operation.CREATE_INDEX,
+                context.encoder().createTextIndex(project, collection, Objects.requireNonNull(field, "field")));
+    }
+
     private static String indexName(String field, String... moreFields) {
         final var fields = new ArrayList<String>();
         fields.add(Objects.requireNonNull(field, "field"));
@@ -46,6 +51,11 @@ public final class Indexes {
 
     public void drop(String field) {
         context.channel().send(Operation.DROP_INDEX, context.encoder().dropIndex(project, collection, field));
+    }
+
+    public void dropText(String field) {
+        context.channel().send(Operation.DROP_INDEX,
+                context.encoder().dropTextIndex(project, collection, Objects.requireNonNull(field, "field")));
     }
 
     public ReindexResult reindex(String... fields) {

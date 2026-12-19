@@ -79,6 +79,7 @@ export class FakeProject {
     readonly schemas = new Map<string, Document>();
     readonly indexes = new Map<string, string[]>();
     readonly uniqueIndexes = new Set<string>();
+    readonly textIndexes = new Map<string, string[]>();
     readonly documents = new Map<string, Map<string, Document>>();
     readonly files$ = new Map<string, StoredFile>();
     readonly collections = new Set<string>();
@@ -183,6 +184,7 @@ export class FakeProject {
             indexCount: this.indexes.get(name)?.length ?? 0,
             indexes: this.indexes.get(name) ?? [],
             uniqueIndexes: (this.indexes.get(name) ?? []).filter((field) => this.uniqueIndexes.has(`${name} ${field}`)),
+            textIndexes: this.textIndexes.get(name) ?? [],
         }));
         return Promise.resolve({
             projects: [
@@ -247,6 +249,20 @@ export class FakeProject {
                         const held = this.indexes.get(collection) ?? [];
                         this.indexes.set(collection, held.includes(field) ? held : [...held, field]);
                         this.uniqueIndexes.add(`${collection} ${field}`);
+                    }),
+                createText: (field: string) =>
+                    write(() => {
+                        this.calls.push(`CREATE_TEXT_INDEX ${collection} ${field}`);
+                        const held = this.textIndexes.get(collection) ?? [];
+                        this.textIndexes.set(collection, held.includes(field) ? held : [...held, field]);
+                    }),
+                dropText: (field: string) =>
+                    write(() => {
+                        this.calls.push(`DROP_TEXT_INDEX ${collection} ${field}`);
+                        this.textIndexes.set(
+                            collection,
+                            (this.textIndexes.get(collection) ?? []).filter((indexed) => indexed !== field),
+                        );
                     }),
                 drop: (field: string) =>
                     write(() => {

@@ -58,21 +58,13 @@ public final class FieldPredicateFactory {
 
     private static BiPredicate<JsonObject, String> stringMatchTester(StringMatcher matcher, FieldPath compiled) {
         return (JsonObject toTest, String fieldName) -> {
-            final var stored = pathFor(compiled, fieldName).resolve(toTest);
-            if (stored instanceof JsonArray elements) {
-                for (final var element : elements) {
-                    if (isPlainStringMatching(element, matcher)) {
-                        return true;
-                    }
+            for (final var text : StringMatcher.plainStringsOf(pathFor(compiled, fieldName).resolve(toTest))) {
+                if (matcher.test(text)) {
+                    return true;
                 }
-                return false;
             }
-            return isPlainStringMatching(stored, matcher);
+            return false;
         };
-    }
-
-    private static boolean isPlainStringMatching(JsonBaseElement element, StringMatcher matcher) {
-        return element instanceof JsonString text && !text.isJsonCustom() && matcher.test(text.getValue());
     }
 
     private static FieldPath pathFor(FieldPath compiled, String fieldName) {

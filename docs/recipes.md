@@ -256,7 +256,10 @@ const hits = db.aggregate(db.name, "products", [
 order. For a shape rather than words, such as a SKU or an email domain, use `REGEX`, a JavaScript regular
 expression: `{ fieldOperatorType: "REGEX", field: "sku", value: "^AB-\\d{4}$" }`, with `flags: "i"` to ignore case.
 Put an index on the field you search: both operators then test each distinct value once instead of every document,
-and a `REGEX` starting with `^` and a literal only looks at the values that start with it. See
+and a `REGEX` starting with `^` and a literal only looks at the values that start with it. For descriptions, articles
+or other long text, where almost every value is distinct, create a text index instead:
+`{"type":"CREATE_INDEX", ..., "fieldName":"body", "text":true}`. `TEXT` then reads only the documents holding the words.
+See
 [Pattern and word search](protocol.md#pattern-and-word-search) for the rules.
 
 ## CORS

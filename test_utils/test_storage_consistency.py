@@ -1728,6 +1728,52 @@ def test_an_indexed_text_search_reads_its_own_writes(conn: Conn):
              "t9" in conn.ids(coll, [text]))
 
 
+TEXT_INDEX_COLL = "text_index_writes"
+TEXT_INDEX_QUERIES = [("loud", "ALL", False), ("lou", "ALL", True), ("quiet title", "PHRASE", False),
+                      ("loud quiet", "ANY", False), ("title 2", "ALL", False), ("ti", "ANY", True)]
+
+
+def text_index_mismatches(conn: Conn) -> list:
+    mismatches = []
+    for query, match, prefix in TEXT_INDEX_QUERIES:
+        step = {"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": query,
+                                               "match": match, "prefix": prefix}}
+        indexed = sorted(conn.ids(TEXT_INDEX_COLL, [step]))
+        scanned = sorted(conn.ids(TEXT_INDEX_COLL, [{"type": "SKIP", "skip": 0}, step]))
+        if indexed != scanned:
+            mismatches.append((query, match, prefix, indexed, scanned))
+    return mismatches
+
+
+def test_a_text_index_reads_its_own_writes(conn: Conn):
+    section("A text index right after a save, an update and a delete answers like the scan")
+    bu.check_status("create the collection", conn.create_coll(TEXT_INDEX_COLL), "OK")
+    for i in range(20):
+        conn.save({"_id": f"t{i}", "title": f"Quiet title {i}"}, coll=TEXT_INDEX_COLL)
+    bu.check_status("create the text index", conn.send({
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": TEXT_INDEX_COLL, "fieldName": "title",
+        "text": True}), "OK")
+    mismatches = []
+    for round_number in range(30):
+        title = f"LOUD title {round_number}" if round_number % 3 else ["loud", f"quiet title {round_number}"]
+        conn.save({"_id": f"t{round_number % 20}", "title": title}, coll=TEXT_INDEX_COLL)
+        if round_number % 7 == 6:
+            conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": TEXT_INDEX_COLL,
+                       "_id": f"t{(round_number + 3) % 20}"})
+        mismatches += [(round_number, *m) for m in text_index_mismatches(conn)]
+    bu.check("every TEXT on the text index answered what the scan answered right after each write",
+             not mismatches, detail=str(mismatches[:2]))
+
+
+def test_a_text_index_survives_a_kill(conn: Conn):
+    section("A text index after a kill, read from its files with the cache disabled")
+    mismatches = text_index_mismatches(conn)
+    bu.check("every TEXT agrees with the scan after the restart", not mismatches, detail=str(mismatches[:2]))
+    conn.save({"_id": "t0", "title": "after the restart"}, coll=TEXT_INDEX_COLL)
+    mismatches = text_index_mismatches(conn)
+    bu.check("and after a write that only its log records", not mismatches, detail=str(mismatches[:2]))
+
+
 def test_a_filter_on_id_agrees_with_find_by_id_on_case(conn: Conn):
     section("FILTER _id and FIND_BY_ID name the same document")
     coll = "id_case"
@@ -3576,6 +3622,7 @@ def main():
             test_a_filter_on_id_cannot_destroy_the_pk_index(conn, work_dir)
             test_a_filter_on_id_agrees_with_find_by_id_on_case(conn)
             test_an_indexed_text_search_reads_its_own_writes(conn)
+            test_a_text_index_reads_its_own_writes(conn)
             test_a_filter_on_id_reads_only_the_matching_document(conn)
             test_a_count_after_an_id_filter_matches_the_rows_it_returns(conn)
             test_not_equals_null_returns_the_documents_that_are_not_null(conn)
@@ -3638,6 +3685,7 @@ def main():
         with admin_conn() as conn:
             test_the_parked_batch_is_indexed_after_the_restart(conn)
             test_a_unique_index_still_holds_after_a_kill(conn)
+            test_a_text_index_survives_a_kill(conn)
             test_the_churned_index_is_exact_from_disk(conn, churned_flags)
             test_non_finite_numbers_stay_refused_after_a_restart(conn)
             test_pk_index_rewritten_from_memory_survives_restart(conn, memory_pk_written)

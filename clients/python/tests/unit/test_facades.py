@@ -225,6 +225,20 @@ async def test_index_and_schema_replies() -> None:
     assert await _shop(channel).collection("orders").schema().get() is None
 
 
+async def test_text_indexes_are_named_by_their_field() -> None:
+    channel = RecordingChannel()
+    indexes = _shop(channel).collection("orders").indexes()
+    await indexes.create_text("title")
+    await indexes.drop_text("title")
+    assert [
+        (request["type"], request.get("fieldName"), request.get("fieldNames"), request["text"])
+        for request in channel.requests
+    ] == [
+        ("CREATE_INDEX", "title", None, True),
+        ("DROP_INDEX", "title", None, True),
+    ]
+
+
 async def test_scripting_replies() -> None:
     shop = _shop(
         _replying(

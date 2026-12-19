@@ -1,8 +1,10 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Mpp.Client.Errors;
 using Mpp.Client.IntegrationTests.Support;
 using Xunit;
+using static Mpp.Client.Query.Filters;
 
 namespace Mpp.Client.IntegrationTests;
 
@@ -46,6 +48,40 @@ public sealed class DdlIT(DefaultServer fixture) : IClassFixture<DefaultServer>
         await users.Indexes().DropAsync("tenantId,email");
         await users.SaveAsync(copy);
     }
+
+    [Fact]
+    public async Task ATextIndexAnswersATextFilterUntilDropped()
+    {
+        var project = fixture.Client.Project("text_it");
+        await project.CreateAsync();
+        var posts = project.Collection("posts");
+        await posts.CreateAsync();
+        await posts.SaveAllAsync([
+            Document.Of("_id", "p1", "title", "Red shoes for the Café"),
+            Document.Of("_id", "p2", "title", "Blue shoes"),
+            Document.Of("_id", "p3", "title", "Red hat"),
+        ]);
+        await posts.Indexes().CreateTextAsync("title");
+        await posts.Indexes().CreateTextAsync("title");
+        Assert.Equal(["p1"], Ids(await posts.Query().Filter(Field("title").Text("cafe RED")).ToListAsync()));
+        Assert.Equal(["p1", "p3"], Ids(await posts.Query().Filter(Field("title").Text("re", prefix: true)).ToListAsync()));
+        Assert.Equal(["title"], await TextIndexesAsync(project));
+        Assert.Equal(["title"], (await posts.Indexes().ReindexAsync("title")).RebuiltFields);
+        await posts.Indexes().DropTextAsync("title");
+        Assert.Empty(await TextIndexesAsync(project));
+        Assert.Equal(["p1", "p2"], Ids(await posts.Query().Filter(Field("title").Text("shoes")).ToListAsync()));
+        await posts.Indexes().DropTextAsync("title");
+    }
+
+    private static List<string?> Ids(IEnumerable<Document> rows) => [.. rows.Select(row => row.Id).Order()];
+
+    private static async Task<List<object?>> TextIndexesAsync(Project project) =>
+    [
+        .. (await project.StatsAsync()).GetList("projects")!.Cast<Document>()
+            .Where(entry => entry.GetString("name") == project.Name)
+            .SelectMany(entry => entry.GetList("collections")!.Cast<Document>())
+            .SelectMany(entry => entry.GetList("textIndexes")!),
+    ];
 
     [Fact]
     public async Task OwnersIndexesAndSchemas()

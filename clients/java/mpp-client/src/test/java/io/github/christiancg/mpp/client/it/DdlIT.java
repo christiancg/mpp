@@ -7,9 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.Document;
+import io.github.christiancg.mpp.client.Project;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
+import io.github.christiancg.mpp.client.query.TextMatch;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
@@ -74,6 +77,38 @@ public class DdlIT extends ServerIT {
                 assertThrows(ConflictException.class, () -> users.indexes().createUnique("role")).rawCode());
         users.indexes().drop("tenantId,email");
         users.save(copy);
+    }
+
+    @Test
+    public void test_a_text_index_answers_a_text_filter_until_dropped() {
+        final var project = client.project("text_it");
+        project.create();
+        final var posts = project.collection("posts");
+        posts.create();
+        posts.saveAll(List.of(Document.of("_id", "p1", "title", "Red shoes for the Café"),
+                Document.of("_id", "p2", "title", "Blue shoes"), Document.of("_id", "p3", "title", "Red hat")));
+        posts.indexes().createText("title");
+        posts.indexes().createText("title");
+        assertEquals(List.of("p1"), ids(posts.query().filter(field("title").text("cafe RED")).toList()));
+        assertEquals(List.of("p1", "p3"),
+                ids(posts.query().filter(field("title").text("re", TextMatch.ALL, true)).toList()));
+        assertEquals(List.of("title"), textIndexes(project));
+        assertEquals(List.of("title"), posts.indexes().reindex("title").rebuiltFields());
+        posts.indexes().dropText("title");
+        assertEquals(List.of(), textIndexes(project));
+        assertEquals(List.of("p1", "p2"), ids(posts.query().filter(field("title").text("shoes")).toList()));
+        posts.indexes().dropText("title");
+    }
+
+    private static List<String> ids(List<Document> documents) {
+        return documents.stream().map(document -> document.getString("_id").orElseThrow()).sorted().toList();
+    }
+
+    private static List<Object> textIndexes(Project project) {
+        return project.stats().getList("projects").orElseThrow().stream().map(Map.class::cast)
+                .filter(entry -> project.name().equals(entry.get("name")))
+                .flatMap(entry -> ((List<?>) entry.get("collections")).stream()).map(Map.class::cast)
+                .flatMap(entry -> ((List<?>) entry.get("textIndexes")).stream()).map(Object.class::cast).toList();
     }
 
     @Test

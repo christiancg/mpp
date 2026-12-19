@@ -36,6 +36,18 @@ public final class TextQuery implements StringMatcher {
         };
     }
 
+    public List<String> words() {
+        return words;
+    }
+
+    public TextMatchMode mode() {
+        return mode;
+    }
+
+    public boolean prefix() {
+        return prefix;
+    }
+
     @Override
     public String literalPrefix() {
         return "";

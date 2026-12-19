@@ -514,7 +514,10 @@ does with 100,000 documents in 4 GB.
 A `REGEX` or `TEXT` filter on an indexed field tests each distinct indexed value once and reads no documents, so it
 costs in proportion to the number of distinct values: cheap on names, emails, titles and tags, close to a scan on long
 free text where almost every value is distinct. A `REGEX` anchored with a literal prefix (`^abc`) only walks that
-prefix's slice of the index.
+prefix's slice of the index. On long free text, give the field a [text index](protocol.md#pattern-and-word-search)
+instead: it costs one posting per word per document, about the size of the text it covers, and a `TEXT` over it reads
+only the documents holding the query words. Its build keeps the words in memory up to the build's share of `maxMemory`
+and spills sorted runs next to the index past that, which are merged into the index and deleted when it finishes.
 
 ### Memory management
 
@@ -975,7 +978,8 @@ scan finds, rebuild the indexes from the documents:
 {"type":"REINDEX","projectName":"shop","collectionName":"orders"}
 ```
 
-`fieldNames` limits it to some fields ([`REINDEX`](protocol.md#reindex)).
+`fieldNames` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
+([`REINDEX`](protocol.md#reindex)).
 
 ### A damaged primary-key index
 

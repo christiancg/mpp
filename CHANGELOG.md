@@ -163,6 +163,15 @@ Protocol version 2, storage format version 2: both moved.
   .NET LINQ translates `Regex.IsMatch`, `StartsWith` and `EndsWith` (see
   [docs/protocol.md](docs/protocol.md#pattern-and-word-search) and the search recipe in
   [docs/recipes.md](docs/recipes.md#search)).
+- Text indexes. `CREATE_INDEX` with `"text": true` builds a word index on one field: the words `TEXT` reads, each
+  pointing at the documents that hold it, so a `TEXT` filter reads only the documents holding the query words instead
+  of testing every distinct value. It lives beside the field's ordinary index, which every other operator keeps using,
+  is kept up to date in the background like any index, answers its own writes at once, and builds in sorted runs merged
+  on disk when the field's words don't fit the build's memory share. `DROP_INDEX` takes `"text": true`, `REINDEX` of a field rebuilds its text index too,
+  `GET_PROJECT_STATS` lists the fields under a new `textIndexes`, and `analyze` names it `<field>~text`. It replicates
+  like any index in a cluster, `--dump`/`--push` and the VS Code extension's `indexes.json` carry it as
+  `{"fieldName", "text": true}`, the MCP index tools take `text`, and every client library has `createText`,
+  `dropText` and `reindexText` (see [docs/protocol.md](docs/protocol.md#pattern-and-word-search)).
 - An inline `procedure` of `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE` takes its own `ifVersion`, which every client library
   now sends instead of refusing it.
 - The VS Code extension type-checks a mirror's scripts: the `jsconfig.json` it generates turns on `checkJs`, not

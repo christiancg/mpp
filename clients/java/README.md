@@ -161,12 +161,14 @@ orders.query().filter(field("title").text("red sho", TextMatch.ALL, true)).toLis
 users.indexes().create("status", "createdAt");
 users.indexes().createCompound("tenantId", "role");
 users.indexes().createUnique("tenantId", "email");
+orders.indexes().createText("title");
 ```
 
 `create` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
 them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
-value, ignoring case: the write fails with `ConflictException` and the code `409-26`. See
-[CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+value, ignoring case: the write fails with `ConflictException` and the code `409-26`. A text index holds the words of
+one field and answers `field("title").text(...)` without reading the documents; `dropText` drops it, `reindex("title")`
+rebuilds it along with any plain index on the field, and a project's stats list it under `textIndexes` rather than `indexes`. See [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
 
 ## Transactions
 

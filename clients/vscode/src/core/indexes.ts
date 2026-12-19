@@ -25,11 +25,15 @@ export function indexesIn(stats: Document, project: string): Map<string, IndexSp
         for (const collection of recordsOf(listed.collections)) {
             const name = collection.name;
             const fields = stringsOf(collection.indexes);
-            if (typeof name === "string" && name !== RUN_HISTORY_COLLECTION && fields.length > 0) {
+            const text = stringsOf(collection.textIndexes);
+            if (typeof name === "string" && name !== RUN_HISTORY_COLLECTION && fields.length + text.length > 0) {
                 const unique = stringsOf(collection.uniqueIndexes);
                 found.set(
                     name,
-                    sortedIndexes(fields.map((fieldName) => ({ fieldName, unique: unique.includes(fieldName) }))),
+                    sortedIndexes([
+                        ...fields.map((fieldName) => ({ fieldName, unique: unique.includes(fieldName), text: false })),
+                        ...text.map((fieldName) => ({ fieldName, unique: false, text: true })),
+                    ]),
                 );
             }
         }
@@ -55,20 +59,28 @@ function indexesOf(item: MirrorItem, content: Uint8Array | undefined): IndexSpec
 }
 
 function describe(drop: IndexDrop): string {
-    return `drop index ${drop.field} on ${drop.collection}`;
+    return `drop ${drop.text ? "text index" : "index"} ${drop.field} on ${drop.collection}`;
 }
 
 function dropsOf(item: MirrorItem, path: string, indexes: readonly IndexSpec[]): IndexDrop[] {
     const collection = item.collection ?? "";
-    return indexes.map(({ fieldName }) => ({ path, collection, field: fieldName }));
+    return indexes.map(({ fieldName, text }) => ({ path, collection, field: fieldName, text }));
+}
+
+function sameIndex(a: IndexSpec, b: IndexSpec): boolean {
+    return a.fieldName === b.fieldName && a.text === b.text;
 }
 
 function keeps(wanted: readonly IndexSpec[], held: IndexSpec): boolean {
-    return wanted.some((index) => index.fieldName === held.fieldName && (index.unique || !held.unique));
+    return wanted.some((index) => sameIndex(index, held) && (index.unique || !held.unique));
 }
 
 function satisfies(held: readonly IndexSpec[], wanted: IndexSpec): boolean {
-    return held.some((index) => index.fieldName === wanted.fieldName && (index.unique || !wanted.unique));
+    return held.some((index) => sameIndex(index, wanted) && (index.unique || !wanted.unique));
+}
+
+async function drop(indexes: Indexes, index: IndexSpec): Promise<void> {
+    await (index.text ? indexes.dropText(index.fieldName) : indexes.drop(index.fieldName));
 }
 
 export function syncedHash(item: MirrorItem, content: Uint8Array, version: Version): string {
@@ -139,30 +151,35 @@ export class IndexMirror {
         if (dropExtras) {
             const extras = current.filter((held) => !keeps(wanted, held));
             for (const extra of extras) {
-                await indexes.drop(extra.fieldName);
+                await drop(indexes, extra);
             }
             await this.#create(
                 indexes,
-                wanted.filter((index) => extras.some((extra) => extra.fieldName === index.fieldName)),
+                wanted.filter((index) => extras.some((extra) => sameIndex(extra, index))),
             );
         }
         return versionOf(await this.#currentIndexes(item));
     }
 
     async #create(indexes: Indexes, missing: readonly IndexSpec[]): Promise<void> {
-        const [first, ...rest] = missing.filter((index) => !index.unique).map((index) => index.fieldName);
+        const [first, ...rest] = missing
+            .filter((index) => !index.unique && !index.text)
+            .map((index) => index.fieldName);
         if (first !== undefined) {
             await indexes.create(first, ...rest);
         }
         for (const unique of missing.filter((index) => index.unique)) {
             await indexes.createUnique(unique.fieldName);
         }
+        for (const text of missing.filter((index) => index.text)) {
+            await indexes.createText(text.fieldName);
+        }
     }
 
     async remove(item: MirrorItem): Promise<void> {
         const indexes = this.#remote.collection(item.collection ?? "").indexes();
         for (const index of (await this.#currentIndexes(item)) ?? []) {
-            await indexes.drop(index.fieldName);
+            await drop(indexes, index);
         }
     }
 

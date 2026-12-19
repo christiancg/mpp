@@ -41,10 +41,24 @@ export class Indexes {
         );
     }
 
+    async createText(field: string): Promise<void> {
+        await this.#context.channel.send(
+            "CREATE_INDEX",
+            this.#context.encoder.createTextIndex(this.#project, this.#collection, field),
+        );
+    }
+
     async drop(field: string): Promise<void> {
         await this.#context.channel.send(
             "DROP_INDEX",
             this.#context.encoder.dropIndex(this.#project, this.#collection, field),
+        );
+    }
+
+    async dropText(field: string): Promise<void> {
+        await this.#context.channel.send(
+            "DROP_INDEX",
+            this.#context.encoder.dropTextIndex(this.#project, this.#collection, field),
         );
     }
 

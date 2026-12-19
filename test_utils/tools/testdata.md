@@ -1350,6 +1350,30 @@ Unique index: a second document with the same value → `409-26` (text ignores c
 {"type": "DELETE", "projectName": "test", "collectionName": "testCollection", "_id": "unique-1"}
 ```
 
+Text index: a word index on one field that answers `TEXT`; listed under `textIndexes`, `analyze` names it `aString~text`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true}
+```
+
+```json
+{"type": "AGGREGATE", "projectName": "test", "collectionName": "testCollection", "analyze": true, "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "aString", "value": "hello"}}]}
+```
+
+```json
+{"type": "REINDEX", "projectName": "test", "collectionName": "testCollection", "fieldNames": ["aString"]}
+```
+
+`text` with `unique`, with two fields or on a compound name → `400-1`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true, "unique": true}
+```
+
+```json
+{"type": "DROP_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true}
+```
+
 Drop index
 
 ```json

@@ -32,13 +32,27 @@ Args:
 Raises:
     ConflictError: with code `409-26` when the collection already holds duplicates
 
+## create_text
+
+Creates a word index on one field, which `TEXT` filters on that field read. It is listed under `textIndexes` in the project's stats.
+
+Args:
+    field: the field
+
 ## drop
 
 Drops the index on a field.
 
+## drop_text
+
+Drops the word index on a field.
+
+Args:
+    field: the field
+
 ## reindex
 
-Rebuilds the field indexes from the documents.
+Rebuilds the field indexes from the documents. Naming a field rebuilds its text index too, when it has one.
 
 Args:
     fields: the fields to rebuild; every indexed field when none is named

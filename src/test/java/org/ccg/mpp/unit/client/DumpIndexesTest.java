@@ -50,4 +50,18 @@ public class DumpIndexesTest {
         assertEquals("tenantId,email", Connection.stringOf(createIndexes.getLast(), "fieldName"));
         assertTrue(createIndexes.getLast().get("unique").asJsonBoolean().getValue());
     }
+
+    @Test
+    public void aTextIndexIsDumpedInItsOwnRequestBesideTheFieldIndex() throws IOException {
+        final var source = new FakeSource().project("shop", "orders").documents("shop", "orders", 2, 10).index("shop",
+                "orders", "title");
+        source.textIndex("shop", "orders", "title");
+
+        final var createIndexes = dumpedIndexes(source);
+
+        assertEquals(2, createIndexes.size());
+        assertEquals(List.of("title"), DumpScope.stringsOf(createIndexes.getFirst(), "fieldNames"));
+        assertEquals("title", Connection.stringOf(createIndexes.getLast(), "fieldName"));
+        assertTrue(createIndexes.getLast().get("text").asJsonBoolean().getValue());
+    }
 }

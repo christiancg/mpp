@@ -168,12 +168,26 @@ public final class DataRequestValidator {
 
     static ValidationResult validateCreateIndex(CreateIndexRequest request) {
         final var names = validateCreateIndexNames(request);
+        if (names.isValid() && request.isText()) {
+            return validateTextIndex(request);
+        }
         if (names.isValid() && request.isUnique() && request.targetFieldNames().size() > 1) {
             return ValidationResult
                     .fail("a unique CREATE_INDEX names one index; for several fields together use" + " \"fieldName\":\""
                             + String.join(FieldPath.COMPOUND_SEPARATOR, request.targetFieldNames()) + "\"");
         }
         return names;
+    }
+
+    private static ValidationResult validateTextIndex(CreateIndexRequest request) {
+        if (request.isUnique()) {
+            return ValidationResult.fail("a text index cannot be unique");
+        }
+        final var targets = request.targetFieldNames();
+        if (targets.size() > 1 || FieldPath.isCompound(targets.getFirst())) {
+            return ValidationResult.fail("a text CREATE_INDEX names one field");
+        }
+        return ValidationResult.ok();
     }
 
     private static ValidationResult validateCreateIndexNames(CreateIndexRequest request) {
@@ -248,6 +262,9 @@ public final class DataRequestValidator {
         final var charset = NameValidations.validateIndexName(request.getFieldName());
         if (!charset.isValid()) {
             return charset;
+        }
+        if (request.isText() && FieldPath.isCompound(request.getFieldName())) {
+            return ValidationResult.fail("a text index is on one field");
         }
         return validateIndexFieldNotReserved("DROP_INDEX", request.getFieldName());
     }

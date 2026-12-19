@@ -35,9 +35,19 @@ class AsyncIndexes:
             "CREATE_INDEX", self._context.encoder.create_unique_index(self._project, self._collection, index_name)
         )
 
+    async def create_text(self, field: str) -> None:
+        await self._context.channel.send(
+            "CREATE_INDEX", self._context.encoder.create_text_index(self._project, self._collection, field)
+        )
+
     async def drop(self, field: str) -> None:
         await self._context.channel.send(
             "DROP_INDEX", self._context.encoder.drop_index(self._project, self._collection, field)
+        )
+
+    async def drop_text(self, field: str) -> None:
+        await self._context.channel.send(
+            "DROP_INDEX", self._context.encoder.drop_text_index(self._project, self._collection, field)
         )
 
     async def reindex(self, *fields: str) -> ReindexResult:

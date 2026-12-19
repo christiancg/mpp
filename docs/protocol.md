@@ -566,6 +566,24 @@ and no document is read. A `REGEX` that starts with `^` and a literal, without t
 part of the index that starts with that literal, with or without `i`. When the field also holds arrays, objects or
 values of another type, the index declines and the documents are scanned. `analyze` shows which one ran.
 
+**Text indexes.** A field index holds whole values, so a `TEXT` over it still tests every distinct value. A text
+index holds the words instead, and answers `TEXT` from the documents that hold each query word:
+```json
+{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
+```
+- It takes one field, never compound and never `unique` (`400-1`). It indexes the same words `TEXT` reads: those of a
+  plain string and of each plain-string element of an array.
+- `ALL` intersects the words' documents and `ANY` joins them; `prefix` adds every word that starts with the query word.
+  `ALL` and `PHRASE` re-test the candidates against the document, since `ALL` never joins two array elements and a
+  phrase needs its words in order, so only `ANY` answers a `COUNT` without reading documents.
+- It is separate from the field index on the same field, which `EQUALS`, ranges, `SORT`, `GROUP_BY` and the other
+  operators keep using; a field may have both. `REGEX` never uses it.
+- `DROP_INDEX` reaches it with `"text": true`. `REINDEX` of a field rebuilds every index on it, the text index
+  included, and lists the field once per rebuilt index in `rebuiltFields`. The stats list it under `textIndexes`, by
+  field name. `analyze` names it `title~text` in `indexesUsed`, to tell it from the field index; the `REINDEX` answer
+  and the errors name the field.
+- When `maxMemory` has no room for it, an exact word is still answered from its files, and a prefix query scans.
+
 ### `MAP` operators
 
 Each entry of a `MAP` step's `operators` has a `fieldName`, an optional `operator` and an optional `condition` (a filter
@@ -742,7 +760,9 @@ In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guara
 ### `DROP_INDEX`
 ```json
 {"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
+{"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
 ```
+With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index.
 
 ### `REINDEX`
 Rebuilds field indexes from the documents, for when an index went stale. Without `fieldNames` it rebuilds every index
@@ -751,7 +771,8 @@ of the collection. Needs `READ_WRITE`.
 {"type":"REINDEX","projectName":"my_project","collectionName":"my_coll","fieldNames":["email"]}
 {"type":"REINDEX","status":"OK","message":"Rebuilt 1 index(es)","rebuiltFields":["email"]}
 ```
-A named field without an index is `404-6`. Admin projects can't be reindexed. In a cluster every node rebuilds, and
+A named field has every index on it rebuilt, its text index included, and appears in `rebuiltFields` once per rebuilt
+index. A named field without an index is `404-6`. Admin projects can't be reindexed. In a cluster every node rebuilds, and
 the answer is `503-3` when a majority didn't confirm (the rebuild stands where it ran).
 
 `"primaryKey": true` also rebuilds the primary-key index from the page files, then the page metadata. It's the repair
@@ -2475,10 +2496,12 @@ Returns memory use, totals, and a breakdown per project and collection.
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
     "entryCount":5000,"sizeBytes":2560000},
   "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"entryCount":5000,"sizeBytes":2560000,
-    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"pageCount":2,"entryCount":3000,
+    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"entryCount":3000,
       "sizeBytes":1536000}]}]}}
 ```
 `memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
+A collection's `indexes` lists its field indexes and `textIndexes` the fields with a text index; `indexCount` counts
+both.
 
 Any authenticated user can send it, and the answer only covers what they can see. An admin gets everything. Anyone
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
@@ -2637,6 +2660,7 @@ The subject is `<project>|<collection>` except where the table says otherwise.
 | `REPLICATED_TOMBSTONES_APPENDED` | A replica wrote a replicated delete batch's tombstones and hasn't deleted the documents yet |
 | `PK_INDEX_REPLACED` | A `REINDEX` with `primaryKey` wrote the new primary-key index and hasn't rebuilt the rest yet |
 | `INDEX_BATCH_FLUSHED` | A background index batch wrote the first of several index logs and not the others |
+| `TEXT_INDEX_RUN_WRITTEN` | A text index build too large for its memory share wrote a sorted run and hasn't merged the runs yet |
 | `PAGE_COPY_APPENDED` | An update logged its record and hasn't written the pages yet |
 | `PK_ROW_COMMITTED` | An update or delete wrote everything its logged record describes |
 | `WAL_REWRITE_BEGUN` | A page rewrite logged its start and hasn't rewritten the page yet |
