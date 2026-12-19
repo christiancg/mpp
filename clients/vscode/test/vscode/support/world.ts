@@ -43,6 +43,14 @@ export function freePort(): Promise<number> {
     });
 }
 
+export async function distinctFreePorts(count: number): Promise<number[]> {
+    const ports = new Set<number>();
+    while (ports.size < count) {
+        ports.add(await freePort());
+    }
+    return [...ports];
+}
+
 export function connect(port: number, username = ADMIN, password = PASSWORD): Promise<MppClient> {
     return MppClient.connect({ hosts: [{ host: "localhost", port }], credentials: { username, password } });
 }

@@ -202,7 +202,7 @@ describe("push", () => {
         expect(outcomes[1]).toMatchObject({
             kind: "refused",
             code: undefined,
-            message: expect.stringContaining("entrypoints/app.json") as string,
+            message: expect.stringMatching(/^is not valid JSON/) as string,
         });
     });
 

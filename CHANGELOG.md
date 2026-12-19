@@ -268,6 +268,8 @@ Protocol version 2, storage format version 2: both moved.
   `404-4`/`404-11`. It now creates the missing ones first, as `--push` does.
 - The VS Code extension kept a refused push's error marker on a file after it went back to the server's content or
   was deleted, and its Servers tree showed what was there before a push until refreshed by hand.
+- The VS Code extension named the file twice when it refused a push of an invalid local file, as in
+  `MPP refused collections/articles/indexes.json: collections/articles/indexes.json: a text index cannot be unique`.
 - The client libraries (released on their own) read a project-wide `LIST_TRIGGERS` entry's collection from
   `collection`, but the server sends `collectionName`, so every trigger's collection came back empty.
 - A write that could not be applied or taken back on a full disk (`500-34`) could leave a document whose primary-key
