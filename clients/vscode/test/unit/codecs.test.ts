@@ -109,7 +109,7 @@ describe("definitions", () => {
         const middleware = { kind: ItemKind.MIDDLEWARE, name: "auth" };
         expect(() =>
             decodeDefinition("middleware", middleware, '{"phase":"INGRESS","procedureName":"p","match":[]}'),
-        ).toThrow(/"match" must be a object/);
+        ).toThrow(/"match" must be an object/);
         expect(
             decodeDefinition("middleware", middleware, '{"phase":"INGRESS","procedureName":"p","description":null}'),
         ).toEqual({
@@ -209,7 +209,7 @@ describe("resources", () => {
             options: { idleTimeoutMs: 1 },
         });
         expect(() => decodeResource(item, '{"kind":"service","source":"x"}')).toThrow('unknown field(s) "source"');
-        expect(() => decodeResource(item, '{"kind":"service","options":[]}')).toThrow('"options" must be a object');
+        expect(() => decodeResource(item, '{"kind":"service","options":[]}')).toThrow('"options" must be an object');
     });
 
     test("the kind is required and must be a known one", () => {
