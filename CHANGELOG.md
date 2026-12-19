@@ -240,6 +240,8 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The VS Code extension said a field "must be a object" when a local file gave a non-object value where an object
+  belongs (a middleware's `match`, a service's `options`). It now says "must be an object".
 - `scriptHeapCeilingPercent` refused scripts on an idle server. Past the ceiling it trusted G1's old-generation usage
   from the last concurrent cycle, which counts garbage that later young collections free, and it also wanted that
   figure under half the ceiling. A few scrypt logins (16 MB each) on a 512 MB heap were then refused as

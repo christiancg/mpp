@@ -172,6 +172,15 @@ const TYPE_CHECKS: Record<FieldType, (value: unknown) => boolean> = {
     json: () => true,
 };
 
+const TYPE_NAMES: Record<FieldType, string> = {
+    string: "a string",
+    number: "a number",
+    boolean: "a boolean",
+    object: "an object",
+    stringArray: "an array of strings",
+    json: "any JSON value",
+};
+
 function hasType(value: unknown, type: FieldType): boolean {
     return TYPE_CHECKS[type](value);
 }
@@ -215,10 +224,7 @@ function decodeFields(
                 throw new CodecError(path, `"${key}" is required`);
             }
         } else if (!hasType(value, type)) {
-            throw new CodecError(
-                path,
-                `"${key}" must be ${type === "stringArray" ? "an array of strings" : `a ${type}`}`,
-            );
+            throw new CodecError(path, `"${key}" must be ${TYPE_NAMES[type]}`);
         } else {
             decoded[key] = value;
         }
