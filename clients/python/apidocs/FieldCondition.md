@@ -42,3 +42,16 @@ Matches the documents whose field equals none of the values.
 ## contains
 
 Matches the documents whose text field contains the value.
+
+## regex
+
+Matches the documents whose text field matches the pattern, or that hold an array with a text element that does. The
+pattern is JavaScript (ECMA-262) syntax with Unicode mode always on, not Python `re` syntax, and it is unanchored
+unless it anchors itself. `flags` is any of `i`, `m` and `s`, each at most once; without `i` the match is
+case-sensitive.
+
+## text
+
+Matches the documents whose text field contains the query's words, compared without case or diacritics. `match` is
+`TextMatch.ALL` (the server's default), `TextMatch.ANY` or `TextMatch.PHRASE`; `prefix=True` lets each query word match
+any word that starts with it.

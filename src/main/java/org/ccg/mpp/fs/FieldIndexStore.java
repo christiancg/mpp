@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,6 +13,8 @@ import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IndexKind;
 
 final class FieldIndexStore {
+    private static final String STRING_LABEL = IndexKind.fileLabel(String.class);
+    private static final String RUN_EXTENSION = ".run";
     private static final byte[] EMPTY_FILE = Globals.NEWLINE.getBytes(StandardCharsets.UTF_8);
 
     private final FilePaths paths;
@@ -124,12 +127,65 @@ final class FieldIndexStore {
         }
     }
 
+    void writeIndexRun(String projectName, String collName, String indexName, int run,
+            List<? extends FieldIndexEntry<?>> sorted) throws IOException {
+        final var runFile = runFileOf(projectName, collName, indexName, run);
+        FileLocks.rewriteFileAtomically(runFile.toPath(), out -> {
+            final var lines = new IndexLineWriter(out);
+            for (final var entry : sorted) {
+                lines.write(entry);
+            }
+        });
+    }
+
+    void mergeIndexRuns(String projectName, String collName, String indexName, int runs) throws IOException {
+        final var indexFile = textIndexFile(projectName, collName, indexName);
+        final var runFiles = new ArrayList<Path>(runs);
+        for (var run = 0; run < runs; run++) {
+            runFiles.add(runFileOf(projectName, collName, indexName, run).toPath());
+        }
+        final var lock = FileLocks.lockWrite(indexFile);
+        try {
+            FileLocks.rewriteFileAtomically(indexFile.toPath(),
+                    out -> IndexRunMerge.merge(runFiles, projectName, collName, new IndexLineWriter(out)));
+            FieldIndexLog.replaced(indexFile);
+            if (Files.deleteIfExists(FilePaths.logFileOf(indexFile).toPath())) {
+                syncFolderOf(indexFile);
+            }
+        } finally {
+            lock.unlock();
+        }
+        var deleted = false;
+        for (final var runFile : runFiles) {
+            deleted |= Files.deleteIfExists(runFile);
+        }
+        if (deleted) {
+            syncFolderOf(indexFile);
+        }
+    }
+
+    private File textIndexFile(String projectName, String collName, String indexName) throws IOException {
+        final var indexFile = paths.indexFile(projectName, collName, indexName, STRING_LABEL);
+        if (indexFile == null) {
+            throw new IOException("A text index cannot be stored under the reserved name " + indexName);
+        }
+        return indexFile;
+    }
+
+    private File runFileOf(String projectName, String collName, String indexName, int run) throws IOException {
+        final var indexFile = textIndexFile(projectName, collName, indexName);
+        final var name = indexFile.getName();
+        return new File(indexFile.getParentFile(),
+                name.substring(0, name.length() - Globals.INDEX_FILE_EXTENSION.length()) + RUN_EXTENSION + run);
+    }
+
     boolean dropIndex(String projectName, String collName, String fieldName) {
         final var collFolder = paths.collectionFolder(projectName, collName);
         if (collFolder.exists()) {
             final var prefix = collName + Globals.INDEX_FILE_NAME_SEPARATOR + fieldName
                     + Globals.INDEX_FILE_NAME_SEPARATOR;
-            final var indexFiles = collFolder.listFiles((_, name) -> namesOneTypeOfThisField(name, prefix));
+            final var indexFiles = collFolder.listFiles(
+                    (_, name) -> namesOneTypeOfThisField(name, prefix) || namesARunOfThisIndex(name, prefix));
             if (indexFiles != null) {
                 final var deleted = new ArrayList<Boolean>();
                 for (var index : indexFiles) {
@@ -152,6 +208,15 @@ final class FieldIndexStore {
         return new File(typeFile.getParentFile(),
                 name.substring(0, name.length() - Globals.INDEX_LOG_FILE_EXTENSION.length())
                         + Globals.INDEX_FILE_EXTENSION);
+    }
+
+    private static boolean namesARunOfThisIndex(String fileName, String prefix) {
+        final var runPrefix = prefix + STRING_LABEL + RUN_EXTENSION;
+        if (!fileName.startsWith(runPrefix)) {
+            return false;
+        }
+        final var number = fileName.substring(runPrefix.length()).replaceFirst("\\.repair$", "");
+        return !number.isEmpty() && number.chars().allMatch(Character::isDigit);
     }
 
     private static boolean namesOneTypeOfThisField(String fileName, String prefix) {

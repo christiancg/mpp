@@ -2,7 +2,8 @@ from __future__ import annotations
 
 import pytest
 
-from mpp import AsyncMppClient, ConflictError, MppClient, NotFoundError
+from mpp import AsyncMppClient, ConflictError, Document, MppClient, NotFoundError, Value
+from mpp.query import Filter, TextMatch, field
 
 pytestmark = pytest.mark.it
 
@@ -46,6 +47,59 @@ async def test_a_unique_compound_index_refuses_a_duplicate(client: AsyncMppClien
         await users.indexes().create_unique("role")
     await users.indexes().drop("tenantId,email")
     await users.save({"_id": "u3", "tenantId": "t1", "email": "ANA@x"})
+
+
+def _named(entries: Value, name: str) -> Document:
+    assert isinstance(entries, list)
+    named = [entry for entry in entries if isinstance(entry, dict) and entry.get("name") == name]
+    assert len(named) == 1
+    return named[0]
+
+
+def _text_index_stats(stats: Document) -> tuple[Value, Value]:
+    collection = _named(_named(stats["projects"], "text_index_it")["collections"], "posts")
+    return collection["indexes"], collection["textIndexes"]
+
+
+async def test_a_text_index_answers_text_filters_is_listed_apart_rebuilt_and_dropped(client: AsyncMppClient) -> None:
+    shop = client.project("text_index_it")
+    await shop.create()
+    posts = shop.collection("posts")
+    await posts.create()
+    await posts.save_all(
+        [
+            {"_id": "p1", "title": "Red running shoes"},
+            {"_id": "p2", "title": "Blue shoes for running"},
+            {"_id": "p3", "title": "A red scarf"},
+        ]
+    )
+    await posts.indexes().create_text("title")
+
+    async def matching(condition: Filter) -> list[str]:
+        return sorted(str(row["_id"]) for row in await posts.query().filter(condition).to_list())
+
+    assert await matching(field("title").text("RED shoes")) == ["p1"]
+    assert await matching(field("title").text("red blue", TextMatch.ANY)) == ["p1", "p2", "p3"]
+    assert await matching(field("title").text("shoes for", TextMatch.PHRASE)) == ["p2"]
+    assert await matching(field("title").text("run", prefix=True)) == ["p1", "p2"]
+    assert _text_index_stats(await shop.stats()) == ([], ["title"])
+    assert (await posts.indexes().reindex("title")).rebuilt_fields == ("title",)
+    await posts.indexes().drop_text("title")
+    assert _text_index_stats(await shop.stats()) == ([], [])
+    assert await matching(field("title").text("RED shoes")) == ["p1"]
+
+
+def test_the_sync_client_text_index_round_trip(sync_client: MppClient) -> None:
+    shop = sync_client.project("text_index_sync")
+    shop.create()
+    posts = shop.collection("posts")
+    posts.create()
+    posts.save({"_id": "p1", "title": "Red running shoes"})
+    posts.indexes().create_text("title")
+    assert [row["_id"] for row in posts.query().filter(field("title").text("shoes")).to_list()] == ["p1"]
+    assert posts.indexes().reindex("title").rebuilt_fields == ("title",)
+    posts.indexes().drop_text("title")
+    shop.drop()
 
 
 def test_the_sync_client_runs_the_same_ddl(sync_client: MppClient) -> None:

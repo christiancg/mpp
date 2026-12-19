@@ -512,15 +512,16 @@ show up in their index-backed results. A `JOIN` uses the index of the remote fie
 `IN` and `NOT_IN` on the whole value.
 
 Field operator types: `EQUALS`, `NOT_EQUALS`, `GREATER_THAN`, `GREATER_THAN_EQUALS`, `SMALLER_THAN`,
-`SMALLER_THAN_EQUALS`, `IN`, `NOT_IN`, `CONTAINS`. Every one needs a `value`; a null operand is written
-`"value": null`, and a missing `value` is `400-1`.
+`SMALLER_THAN_EQUALS`, `IN`, `NOT_IN`, `CONTAINS`, `REGEX`, `TEXT`. Every one needs a `value`; a null operand is written
+`"value": null`, and a missing `value` is `400-1`. `REGEX` and `TEXT` are described under
+[Pattern and word search](#pattern-and-word-search).
 
 Conjunction operator types: `AND`, `OR`, `NOR`, `XOR`, `NAND`, with their operands in `operators`.
 
 How values compare:
 
-- Strings compare case-insensitively, except `_id`, which compares exactly, and `CONTAINS` on a string, which is a
-  case-sensitive substring test.
+- Strings compare case-insensitively, except `_id`, which compares exactly, `CONTAINS` on a string, which is a
+  case-sensitive substring test, and `REGEX`, which is case-sensitive unless its `i` flag is set.
 - Custom values compare by meaning (`#datetime(2024-01-01T10:00)` equals `#datetime(2024-01-01T10:00:00)`), numbers by
   value, and objects and arrays as whole values, element by element. Inside an object or array a string compares
   exactly, and so does a string element for `CONTAINS` on an array.
@@ -530,6 +531,58 @@ How values compare:
 - `SORT` uses the same comparison. Custom types sort by their own order (chronologically for `#datetime` and `#time`,
   by geohash for `#geo`, by SimHash signature for `#vector`). Equal values tie and break on `_id`. Mixed types rank
   boolean, number, string, custom.
+
+### Pattern and word search
+
+`REGEX` and `TEXT` search any string field, indexed or not.
+
+```json
+{"type":"FILTER","operator":{"fieldOperatorType":"REGEX","field":"email","value":"^ann\\.","flags":"i"}}
+{"type":"FILTER","operator":{"fieldOperatorType":"TEXT","field":"title","value":"red sho","match":"ALL","prefix":true}}
+```
+
+- `REGEX`: `value` is a JavaScript (ECMA-262) regular expression, the same syntax as scripts and a schema's `pattern`,
+  with Unicode mode (`u`) always on. Whatever the client language, the pattern is read as JavaScript: escaping a
+  character that has no special meaning, like `\_`, is a syntax error, and possessive quantifiers, atomic groups and
+  inline options like `(?i)` don't exist. `flags` is optional, any of `i`, `m` and `s` once each. The test is
+  `RegExp.prototype.test`: unanchored unless the pattern anchors itself.
+- `TEXT`: `value` is a list of words. A word is a run of letters and digits, compared without case and without
+  diacritics, so `cafe` finds `Café`. There is no stemming and no stop-word list. `match` is `ALL` (the default: every
+  word appears), `ANY` (at least one does) or `PHRASE` (all of them, consecutive and in order). With `prefix: true`
+  each query word matches any word that starts with it, which suits autocomplete.
+- A plain string is tested, and an array matches when any of its plain-string elements does; a `PHRASE` never spans two
+  elements. Numbers, booleans, `null`, objects, custom values and a missing field never match. `REGEX` on `_id` is
+  case-sensitive unless `i` is set, like any other field.
+- A pattern that doesn't compile, a flag outside `i`, `m`, `s` or given twice, a pattern longer than
+  `filterMaxPatternLength`, or a `TEXT` query without words is `400-61`. A `value` that isn't a string is `400-1`, and
+  an unknown `match` or a `prefix` that isn't a boolean is `400-43`.
+- A `REGEX` that takes more than `filterRegexStepBudget` steps on one value, or recurses deeper than the stack allows,
+  fails the request with `400-62`, which stops a backtracking pattern like `^(.*)(.*)(.*)y` on a long value. A scan
+  with a `LIMIT` can stop before it reaches such a value, while the index tests every distinct value, so with a `LIMIT`
+  the indexed query can answer `400-62` where the scan answered rows.
+
+With an index on the field, both operators are answered from the index: each distinct indexed value is tested once,
+and no document is read. A `REGEX` that starts with `^` and a literal, without the `m` flag or a `|`, only walks the
+part of the index that starts with that literal, with or without `i`. When the field also holds arrays, objects or
+values of another type, the index declines and the documents are scanned. `analyze` shows which one ran.
+
+**Text indexes.** A field index holds whole values, so a `TEXT` over it still tests every distinct value. A text
+index holds the words instead, and answers `TEXT` from the documents that hold each query word:
+```json
+{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
+```
+- It takes one field, never compound and never `unique` (`400-1`). It indexes the same words `TEXT` reads: those of a
+  plain string and of each plain-string element of an array.
+- `ALL` intersects the words' documents and `ANY` joins them; `prefix` adds every word that starts with the query word.
+  `ALL` and `PHRASE` re-test the candidates against the document, since `ALL` never joins two array elements and a
+  phrase needs its words in order, so only `ANY` answers a `COUNT` without reading documents.
+- It is separate from the field index on the same field, which `EQUALS`, ranges, `SORT`, `GROUP_BY` and the other
+  operators keep using; a field may have both. `REGEX` never uses it.
+- `DROP_INDEX` reaches it with `"text": true`. `REINDEX` of a field rebuilds every index on it, the text index
+  included, and lists the field once per rebuilt index in `rebuiltFields`. The stats list it under `textIndexes`, by
+  field name. `analyze` names it `title~text` in `indexesUsed`, to tell it from the field index; the `REINDEX` answer
+  and the errors name the field.
+- When `maxMemory` has no room for it, an exact word is still answered from its files, and a prefix query scans.
 
 ### `MAP` operators
 
@@ -707,7 +760,9 @@ In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guara
 ### `DROP_INDEX`
 ```json
 {"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
+{"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
 ```
+With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index.
 
 ### `REINDEX`
 Rebuilds field indexes from the documents, for when an index went stale. Without `fieldNames` it rebuilds every index
@@ -716,7 +771,8 @@ of the collection. Needs `READ_WRITE`.
 {"type":"REINDEX","projectName":"my_project","collectionName":"my_coll","fieldNames":["email"]}
 {"type":"REINDEX","status":"OK","message":"Rebuilt 1 index(es)","rebuiltFields":["email"]}
 ```
-A named field without an index is `404-6`. Admin projects can't be reindexed. In a cluster every node rebuilds, and
+A named field has every index on it rebuilt, its text index included, and appears in `rebuiltFields` once per rebuilt
+index. A named field without an index is `404-6`. Admin projects can't be reindexed. In a cluster every node rebuilds, and
 the answer is `503-3` when a majority didn't confirm (the rebuild stands where it ran).
 
 `"primaryKey": true` also rebuilds the primary-key index from the page files, then the page metadata. It's the repair
@@ -2440,10 +2496,12 @@ Returns memory use, totals, and a breakdown per project and collection.
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
     "entryCount":5000,"sizeBytes":2560000},
   "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"entryCount":5000,"sizeBytes":2560000,
-    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"pageCount":2,"entryCount":3000,
+    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"entryCount":3000,
       "sizeBytes":1536000}]}]}}
 ```
 `memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
+A collection's `indexes` lists its field indexes and `textIndexes` the fields with a text index; `indexCount` counts
+both.
 
 Any authenticated user can send it, and the answer only covers what they can see. An admin gets everything. Anyone
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
@@ -2602,6 +2660,7 @@ The subject is `<project>|<collection>` except where the table says otherwise.
 | `REPLICATED_TOMBSTONES_APPENDED` | A replica wrote a replicated delete batch's tombstones and hasn't deleted the documents yet |
 | `PK_INDEX_REPLACED` | A `REINDEX` with `primaryKey` wrote the new primary-key index and hasn't rebuilt the rest yet |
 | `INDEX_BATCH_FLUSHED` | A background index batch wrote the first of several index logs and not the others |
+| `TEXT_INDEX_RUN_WRITTEN` | A text index build too large for its memory share wrote a sorted run and hasn't merged the runs yet |
 | `PAGE_COPY_APPENDED` | An update logged its record and hasn't written the pages yet |
 | `PK_ROW_COMMITTED` | An update or delete wrote everything its logged record describes |
 | `WAL_REWRITE_BEGUN` | A page rewrite logged its start and hasn't rewritten the page yet |
@@ -2711,6 +2770,8 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-58` | `ERROR` |  | The resource definition is not valid |
 | `400-59` | `ERROR` |  | The project has the maximum number of resources (`maxResourcesPerProject`) |
 | `400-60` | `ERROR` |  | The `set` of a `SAVE` can't be applied to a matching document, for example because a field it adds to is text. The message names the document and the field, and nothing was written |
+| `400-61` | `ERROR` |  | A `REGEX` pattern doesn't compile, its `flags` aren't some of `i`, `m`, `s` once each, it is longer than `filterMaxPatternLength`, or a `TEXT` query has no words. The message says which |
+| `400-62` | `ERROR` |  | A `REGEX` filter took more than `filterRegexStepBudget` steps on one value, or recursed deeper than the stack allows, as a backtracking pattern like `^(.*)(.*)(.*)y` does on a long value |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |

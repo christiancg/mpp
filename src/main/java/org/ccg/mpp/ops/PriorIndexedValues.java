@@ -12,6 +12,7 @@ import org.ccg.mpp.data.PkIndexEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.index.IndexedValue;
+import org.ccg.mpp.utils.TextIndexName;
 
 final class PriorIndexedValues {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -31,15 +32,17 @@ final class PriorIndexedValues {
         final var priors = new HashMap<String, IndexedValue>(fields.size() * 2);
         try {
             for (final var field : fields) {
-                priors.put(field,
-                        previous == null
-                                ? null
-                                : IndexedValue.of(IndexedValue.keyReader(field).apply(previous.getData())));
+                priors.put(field, previous == null ? null : priorOf(field, previous));
             }
         } catch (RuntimeException e) {
             return null;
         }
         return priors;
+    }
+
+    private static IndexedValue priorOf(String field, DbEntry previous) {
+        final var value = IndexedValue.keyReader(field).apply(previous.getData());
+        return TextIndexName.isText(field) ? IndexedValue.ofWords(value) : IndexedValue.of(value);
     }
 
     static Map<String, IndexedValue> ofStored(Set<String> fields, String projectName, String collName,

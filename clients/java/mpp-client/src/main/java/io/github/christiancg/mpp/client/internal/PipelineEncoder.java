@@ -9,13 +9,16 @@ import io.github.christiancg.mpp.client.query.DistanceFilter;
 import io.github.christiancg.mpp.client.query.FieldAssignment;
 import io.github.christiancg.mpp.client.query.FieldFilter;
 import io.github.christiancg.mpp.client.query.FieldFunction;
+import io.github.christiancg.mpp.client.query.FieldOperator;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Literal;
 import io.github.christiancg.mpp.client.query.MapOperation;
 import io.github.christiancg.mpp.client.query.MidOperation;
 import io.github.christiancg.mpp.client.query.NearestFilter;
+import io.github.christiancg.mpp.client.query.RegexFilter;
 import io.github.christiancg.mpp.client.query.ScriptFilter;
 import io.github.christiancg.mpp.client.query.ScriptOperation;
+import io.github.christiancg.mpp.client.query.TextFilter;
 import io.github.christiancg.mpp.client.query.ValueAssignment;
 import io.github.christiancg.mpp.client.query.WithinFilter;
 import java.util.List;
@@ -32,6 +35,7 @@ public final class PipelineEncoder {
     private static final String VALUE = "value";
     private static final String OPERATOR = "operator";
     private static final String CUSTOM_OPERATOR = "customOperatorName";
+    private static final String FIELD_OPERATOR = "fieldOperatorType";
 
     private final Json json;
 
@@ -48,8 +52,17 @@ public final class PipelineEncoder {
     public ObjectNode filter(Filter filter) {
         final var node = NODES.objectNode();
         if (filter instanceof FieldFilter field) {
-            node.put("fieldOperatorType", field.operator().name()).put(FIELD, field.field()).set(VALUE,
+            node.put(FIELD_OPERATOR, field.operator().name()).put(FIELD, field.field()).set(VALUE,
                     value(field.value()));
+        } else if (filter instanceof RegexFilter regex) {
+            node.put(FIELD_OPERATOR, FieldOperator.REGEX.name()).put(FIELD, regex.field()).put(VALUE, regex.pattern());
+            regex.flags().ifPresent(flags -> node.put("flags", flags));
+        } else if (filter instanceof TextFilter text) {
+            node.put(FIELD_OPERATOR, FieldOperator.TEXT.name()).put(FIELD, text.field()).put(VALUE, text.query());
+            text.match().ifPresent(match -> node.put("match", match.name()));
+            if (text.prefix()) {
+                node.put("prefix", true);
+            }
         } else if (filter instanceof ConjunctionFilter conjunction) {
             final var operands = node.put("conjunctionType", conjunction.conjunction().name()).putArray("operators");
             conjunction.operands().forEach(operand -> operands.add(filter(operand)));

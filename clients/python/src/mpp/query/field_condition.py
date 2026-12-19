@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from mpp.query.types import FieldFilter, FieldOperator, Filter, require_text
+from mpp.query.types import FieldFilter, FieldOperator, Filter, RegexFilter, TextFilter, TextMatch, require_text
 
 
 class FieldCondition:
@@ -39,6 +39,12 @@ class FieldCondition:
 
     def contains(self, value: object) -> Filter:
         return self._of(FieldOperator.CONTAINS, value)
+
+    def regex(self, pattern: str, flags: str | None = None) -> Filter:
+        return RegexFilter(self._field, pattern, flags)
+
+    def text(self, query: str, match: TextMatch | None = None, prefix: bool = False) -> Filter:
+        return TextFilter(self._field, query, match, prefix)
 
     def __gt__(self, value: object) -> Filter:
         return self.gt(value)

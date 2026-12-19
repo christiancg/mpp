@@ -16,6 +16,7 @@ from mpp import (
     MidOperation,
     MidOps,
     Order,
+    TextMatch,
     Update,
     Vector,
     and_,
@@ -112,6 +113,8 @@ def _aggregate(cases: dict[str, FixtureCall]) -> None:
     cases["aggregate.filter_in"] = filtered(field("status").in_("active", "new"))
     cases["aggregate.filter_not_in"] = filtered(field("status").not_in("closed"))
     cases["aggregate.filter_contains"] = filtered(field("name").contains("an"))
+    cases["aggregate.filter_regex"] = filtered(field("name").regex("^an", "i"))
+    cases["aggregate.filter_text"] = filtered(field("name").text("red shoe", TextMatch.ALL, prefix=True))
     cases["aggregate.filter_null"] = filtered(field("deletedAt").eq(None))
     cases["aggregate.filter_object_value"] = filtered(field("address").eq({"city": "Lima"}))
     cases["aggregate.filter_script"] = filtered(script("export default (doc) => doc.total > 100;"))

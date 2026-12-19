@@ -634,6 +634,10 @@ client creating collections and indexes over the wire and calling a script for t
 | `db.transaction(fn)` | what `fn` returns |
 | `db.name` | the run's project |
 
+A `pipeline` and a `condition` are written exactly as on the wire, so every filter operator works, including the
+[pattern and word search](protocol.md#pattern-and-word-search) of `REGEX` and `TEXT`:
+`db.aggregate(db.name, "users", [{type: "FILTER", operator: {fieldOperatorType: "TEXT", field: "name", value: "ann", prefix: true}}])`.
+
 Every failure throws a catchable `Error`: a denied request, a schema violation, a document too large, an unknown
 collection (`404-11`, for reads too). Only real absence is a value: `findById` answers `null`, `aggregate` answers
 `[]`, `updateById` answers `false`, and `update`, `updateWhere` or `deleteWhere` matching nothing answer `0`. A missing or wrongly typed argument is a

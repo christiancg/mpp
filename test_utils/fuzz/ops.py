@@ -224,6 +224,13 @@ def compound_index(namespace: Namespace) -> str:
     return ",".join(namespace.fields[:2])
 
 
+TEXT_INDEX_SUFFIX = "~text"
+
+
+def text_index(namespace: Namespace) -> str:
+    return namespace.fields[0] + TEXT_INDEX_SUFFIX
+
+
 def generate_plan(rng, length: int):
     namespace = Namespace(rng)
     state = PlanState()
@@ -234,6 +241,7 @@ def generate_plan(rng, length: int):
         plan.extend(_followed_by_update(op, len(plan), namespace))
         if op.kind == CREATE_COLLECTION:
             plan.append(Op(kind=CREATE_INDEX, project=op.project, coll=op.coll, field=compound_index(namespace)))
+            plan.append(Op(kind=CREATE_INDEX, project=op.project, coll=op.coll, field=text_index(namespace)))
     return plan, namespace
 
 

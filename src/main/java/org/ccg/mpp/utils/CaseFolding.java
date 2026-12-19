@@ -48,7 +48,25 @@ public final class CaseFolding {
         return hash;
     }
 
-    private static int fold(int codePoint) {
+    public static boolean startsWithFolded(String value, String prefix) {
+        var i = 0;
+        var j = 0;
+        while (j < prefix.length()) {
+            if (i >= value.length()) {
+                return false;
+            }
+            final var codePoint = value.codePointAt(i);
+            final var prefixCodePoint = prefix.codePointAt(j);
+            if (codePoint != prefixCodePoint && fold(codePoint) != fold(prefixCodePoint)) {
+                return false;
+            }
+            i += Character.charCount(codePoint);
+            j += Character.charCount(prefixCodePoint);
+        }
+        return true;
+    }
+
+    public static int fold(int codePoint) {
         return Character.toLowerCase(Character.toUpperCase(codePoint));
     }
 }

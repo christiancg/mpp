@@ -22,9 +22,11 @@ import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.fs.PageOccupancy;
 import org.ccg.mpp.fs.VacuumedPage;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.filter.TextQuery;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.utils.FieldPath;
 import org.ccg.mpp.utils.RangeBounds;
+import org.ccg.mpp.utils.TextIndexName;
 
 public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     private static final String FIELD_LOOKUP_LABEL = "~lookup";
@@ -158,6 +160,11 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
         return userCache.getIdsFromIndex(projectName, collName, fieldName, operator, value);
     }
 
+    public Set<String> getIdsFromTextIndex(String projectName, String collName, String indexName, TextQuery query)
+            throws IOException {
+        return TextIndexLookup.ids(userCache, projectName, collName, indexName, query);
+    }
+
     public Set<String> getIdsInRange(String projectName, String collName, RangeBounds bounds) throws IOException {
         return IndexLookupResolver.idsInRange(userCache, projectName, collName, bounds);
     }
@@ -289,7 +296,13 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
         if (userCache.isCachingDisabled(projectName)) {
             return adminCache.getIndexesForCollection(projectName, collName);
         }
-        return userCache.sizes().fieldsWithRefusedTypes(getCollectionIdentifier(projectName, collName));
+        final var refused = userCache.sizes().fieldsWithRefusedTypes(getCollectionIdentifier(projectName, collName));
+        final var fields = TextIndexName.namesIn(adminCache.getIndexesForCollection(projectName, collName));
+        if (fields.isEmpty()) {
+            return refused;
+        }
+        fields.addAll(refused);
+        return fields;
     }
 
     public Map<String, DbEntry> getWholeCollection(String projectName, String collName) {
@@ -455,7 +468,8 @@ public class Cache implements UserCacheDelegate, AdminCacheDelegate {
     }
 
     public boolean hasNoIndex(String projectName, String collName, String fieldName) {
-        return FieldPath.isCompound(fieldName) || isIndexMissing(projectName, collName, fieldName);
+        return FieldPath.isCompound(fieldName) || TextIndexName.isText(fieldName)
+                || isIndexMissing(projectName, collName, fieldName);
     }
 
     public Set<String> getUniqueIndexes(String projectName, String collName) {

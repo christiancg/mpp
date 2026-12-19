@@ -81,6 +81,8 @@ const CATALOGUE = [
     ["INVALID_RESOURCE", "400-58", "ERROR", false, "The resource definition is not valid"],
     ["TOO_MANY_RESOURCES", "400-59", "ERROR", false, "The project has the maximum number of resources"],
     ["UPDATE_NOT_APPLICABLE", "400-60", "ERROR", false, "The update can't be applied to a matching document"],
+    ["INVALID_TEXT_SEARCH", "400-61", "ERROR", false, "The REGEX pattern, its flags or the TEXT query is invalid"],
+    ["REGEX_STEP_BUDGET", "400-62", "ERROR", false, "A REGEX filter ran out of steps or stack depth on one value"],
     ["MUST_AUTHENTICATE_FIRST", "401-1", "UNAUTHENTICATED", false, "Must authenticate first"],
     ["USER_NO_LONGER_EXISTS", "401-2", "UNAUTHENTICATED", false, "User no longer exists"],
     [

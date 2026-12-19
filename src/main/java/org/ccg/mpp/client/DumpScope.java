@@ -23,12 +23,14 @@ public final class DumpScope {
     private final List<ProjectPlan> projects;
     private final Map<String, List<String>> indexes;
     private final Map<String, List<String>> uniqueIndexes;
+    private final Map<String, List<String>> textIndexes;
 
     private DumpScope(List<ProjectPlan> projects, Map<String, List<String>> indexes,
-            Map<String, List<String>> uniqueIndexes) {
+            Map<String, List<String>> uniqueIndexes, Map<String, List<String>> textIndexes) {
         this.projects = projects;
         this.indexes = indexes;
         this.uniqueIndexes = uniqueIndexes;
+        this.textIndexes = textIndexes;
     }
 
     public static DumpScope plan(Connection connection, ClientOptions options, PrintStream err) {
@@ -36,7 +38,8 @@ public final class DumpScope {
                 ? wholeProjects(connection, options.projects(), err)
                 : namedCollections(connection, options.collections());
         final var stats = connection.sendOk(Requests.stats());
-        return new DumpScope(projects, indexesOf(stats, "indexes"), indexesOf(stats, "uniqueIndexes"));
+        return new DumpScope(projects, indexesOf(stats, "indexes"), indexesOf(stats, "uniqueIndexes"),
+                indexesOf(stats, "textIndexes"));
     }
 
     public List<ProjectPlan> projects() {
@@ -49,6 +52,10 @@ public final class DumpScope {
 
     public List<String> uniqueIndexesOf(String project, String collection) {
         return uniqueIndexes.getOrDefault(project + "." + collection, List.of());
+    }
+
+    public List<String> textIndexesOf(String project, String collection) {
+        return textIndexes.getOrDefault(project + "." + collection, List.of());
     }
 
     private static List<ProjectPlan> wholeProjects(Connection connection, List<String> filter, PrintStream err) {

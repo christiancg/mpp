@@ -271,6 +271,8 @@ shutdownTimeoutMs=8000
 | `schemaValidationBudget` | `5000000` | Validation steps one write may spend on its schema, then `400-23`. A big `BULK_SAVE` may need more |
 | `schemaMaxPatternLength` | `4096` | Longest regular expression in a schema, then `400-31`. Keep it equal on every node |
 | `schemaMaxPatterns` | `256` | Regular expressions in one schema, then `400-39`. Keep it equal on every node |
+| `filterMaxPatternLength` | `4096` | Longest pattern of a `REGEX` filter operator, then `400-61`. Keep it equal on every node |
+| `filterRegexStepBudget` | `1000000` | Steps a `REGEX` filter operator may take on one value, then `400-62`. Keep it equal on every node |
 | `maxProjects` | `1000` | User projects, then `400-41` |
 | `maxCollectionsPerProject` | `1000` | Collections per project, then `400-40` |
 | `maxIndexesPerCollection` | `64` | Field indexes per collection, then `400-42` |
@@ -508,6 +510,14 @@ the share with `-e JDK_JAVA_OPTIONS=-XX:MaxRAMPercentage=50` (or `-Xmx`). The st
 fit the heap. A small cached document takes about 3 KB of heap, against under 200 bytes on disk, so plan the cache
 around the data you query most. The README's [performance section](../README.md#performance) shows what the server
 does with 100,000 documents in 4 GB.
+
+A `REGEX` or `TEXT` filter on an indexed field tests each distinct indexed value once and reads no documents, so it
+costs in proportion to the number of distinct values: cheap on names, emails, titles and tags, close to a scan on long
+free text where almost every value is distinct. A `REGEX` anchored with a literal prefix (`^abc`) only walks that
+prefix's slice of the index. On long free text, give the field a [text index](protocol.md#pattern-and-word-search)
+instead: it costs one posting per word per document, about the size of the text it covers, and a `TEXT` over it reads
+only the documents holding the query words. Its build keeps the words in memory up to the build's share of `maxMemory`
+and spills sorted runs next to the index past that, which are merged into the index and deleted when it finishes.
 
 ### Memory management
 
@@ -968,7 +978,8 @@ scan finds, rebuild the indexes from the documents:
 {"type":"REINDEX","projectName":"shop","collectionName":"orders"}
 ```
 
-`fieldNames` limits it to some fields ([`REINDEX`](protocol.md#reindex)).
+`fieldNames` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
+([`REINDEX`](protocol.md#reindex)).
 
 ### A damaged primary-key index
 

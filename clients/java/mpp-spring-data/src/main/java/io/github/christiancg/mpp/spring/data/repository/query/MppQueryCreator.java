@@ -1,6 +1,7 @@
 package io.github.christiancg.mpp.spring.data.repository.query;
 
 import io.github.christiancg.mpp.client.Document;
+import io.github.christiancg.mpp.client.query.FieldCondition;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Filters;
 import io.github.christiancg.mpp.client.values.GeoPoint;
@@ -26,8 +27,7 @@ import org.springframework.data.repository.query.parser.PartTree;
 import org.springframework.util.ObjectUtils;
 
 public class MppQueryCreator extends AbstractQueryCreator<MppQuerySpec, Filter> {
-    private static final Set<Part.Type> UNSUPPORTED = EnumSet.of(Part.Type.LIKE, Part.Type.NOT_LIKE,
-            Part.Type.STARTING_WITH, Part.Type.ENDING_WITH, Part.Type.NOT_CONTAINING, Part.Type.REGEX, Part.Type.EXISTS,
+    private static final Set<Part.Type> UNSUPPORTED = EnumSet.of(Part.Type.NOT_CONTAINING, Part.Type.EXISTS,
             Part.Type.IS_EMPTY, Part.Type.IS_NOT_EMPTY, Part.Type.NEAR);
 
     private final MppOperations operations;
@@ -46,7 +46,7 @@ public class MppQueryCreator extends AbstractQueryCreator<MppQuerySpec, Filter> 
                 throw new InvalidDataAccessApiUsageException(
                         methodName + " uses " + part.getType() + ", which MPP cannot query");
             }
-            if (part.shouldIgnoreCase() != Part.IgnoreCaseType.NEVER
+            if (ignoresCase(part)
                     && Document.ID_FIELD.equals(operations.wirePath(type, part.getProperty().toDotPath()))) {
                 throw new InvalidDataAccessApiUsageException(
                         methodName + " ignores case on the id, which MPP" + " always compares exactly");
@@ -86,6 +86,11 @@ public class MppQueryCreator extends AbstractQueryCreator<MppQuerySpec, Filter> 
             case IN -> field.in(listOf(values.next()));
             case NOT_IN -> field.notIn(listOf(values.next()));
             case CONTAINING -> field.contains(values.next());
+            case REGEX -> regex(part, field, text(part, values.next()));
+            case STARTING_WITH -> regex(part, field, RegexPatterns.startingWith(text(part, values.next())));
+            case ENDING_WITH -> regex(part, field, RegexPatterns.endingWith(text(part, values.next())));
+            case LIKE -> like(part, field, values.next());
+            case NOT_LIKE -> Filters.nor(like(part, field, values.next()));
             case WITHIN -> Filters.within(path, geoPoints(values.next()));
             default -> throw new InvalidDataAccessApiUsageException("MPP cannot query " + part.getType());
         };
@@ -104,6 +109,25 @@ public class MppQueryCreator extends AbstractQueryCreator<MppQuerySpec, Filter> 
     @Override
     protected MppQuerySpec complete(@Nullable Filter criteria, Sort sort) {
         return new MppQuerySpec(Optional.ofNullable(criteria), sort, 0, OptionalInt.empty());
+    }
+
+    private static Filter like(Part part, FieldCondition field, @Nullable Object value) {
+        return field.regex(RegexPatterns.like(text(part, value)), ignoresCase(part) ? "is" : "s");
+    }
+
+    private static Filter regex(Part part, FieldCondition field, String pattern) {
+        return ignoresCase(part) ? field.regex(pattern, "i") : field.regex(pattern);
+    }
+
+    private static boolean ignoresCase(Part part) {
+        return part.shouldIgnoreCase() != Part.IgnoreCaseType.NEVER;
+    }
+
+    private static String text(Part part, @Nullable Object value) {
+        if (value instanceof CharSequence sequence) {
+            return sequence.toString();
+        }
+        throw new InvalidDataAccessApiUsageException(part.getType() + " takes a string, got " + value);
     }
 
     private static List<@Nullable Object> listOf(@Nullable Object value) {

@@ -135,8 +135,16 @@ export class RequestEncoder {
         return { ...this.createIndex(project, collection, [indexName]), unique: true };
     }
 
+    createTextIndex(project: string, collection: string, field: string): JsonObject {
+        return { ...request("CREATE_INDEX", project, collection), fieldName: field, text: true };
+    }
+
     dropIndex(project: string, collection: string, field: string): JsonObject {
         return { ...request("DROP_INDEX", project, collection), fieldName: field };
+    }
+
+    dropTextIndex(project: string, collection: string, field: string): JsonObject {
+        return { ...this.dropIndex(project, collection, field), text: true };
     }
 
     reindex(project: string, collection: string, fields: readonly string[]): JsonObject {

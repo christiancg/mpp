@@ -21,6 +21,14 @@ class FieldOperator(StrEnum):
     IN = "IN"
     NOT_IN = "NOT_IN"
     CONTAINS = "CONTAINS"
+    REGEX = "REGEX"
+    TEXT = "TEXT"
+
+
+class TextMatch(StrEnum):
+    ALL = "ALL"
+    ANY = "ANY"
+    PHRASE = "PHRASE"
 
 
 class Conjunction(StrEnum):
@@ -102,6 +110,40 @@ class FieldFilter(Filter):
     operator: FieldOperator
     field: str
     value: object
+
+
+_REGEX_FLAGS = frozenset("ims")
+
+
+@dataclass(frozen=True, slots=True)
+class RegexFilter(Filter):
+    field: str
+    pattern: str
+    flags: str | None = None
+
+    def __post_init__(self) -> None:
+        require_text(self.field, "field")
+        require_text(self.pattern, "pattern")
+        if self.flags is not None:
+            flags = require_text(self.flags, "flags")
+            if not set(flags) <= _REGEX_FLAGS or len(set(flags)) != len(flags):
+                raise ValueError(f"regex flags are any of i, m and s, each at most once: {flags!r}")
+
+
+@dataclass(frozen=True, slots=True)
+class TextFilter(Filter):
+    field: str
+    query: str
+    match: TextMatch | None = None
+    prefix: bool = False
+
+    def __post_init__(self) -> None:
+        require_text(self.field, "field")
+        require_text(self.query, "query")
+        if self.match is not None:
+            object.__setattr__(self, "match", TextMatch(self.match))
+        if not isinstance(self.prefix, bool):
+            raise TypeError("prefix must be a bool")
 
 
 @dataclass(frozen=True, slots=True)

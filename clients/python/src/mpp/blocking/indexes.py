@@ -26,8 +26,14 @@ class Indexes:
     def create_unique(self, field: str, *more_fields: str) -> None:
         self._runtime.run(self._inner.create_unique(field, *more_fields))
 
+    def create_text(self, field: str) -> None:
+        self._runtime.run(self._inner.create_text(field))
+
     def drop(self, field: str) -> None:
         self._runtime.run(self._inner.drop(field))
+
+    def drop_text(self, field: str) -> None:
+        self._runtime.run(self._inner.drop_text(field))
 
     def reindex(self, *fields: str) -> ReindexResult:
         return self._runtime.run(self._inner.reindex(*fields))

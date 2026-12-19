@@ -268,7 +268,7 @@ describe("helpers", () => {
 
 describe("indexes", () => {
     const item = { kind: ItemKind.INDEXES, name: "indexes", collection: "orders" };
-    const plain = (...names: string[]) => names.map((fieldName) => ({ fieldName, unique: false }));
+    const plain = (...names: string[]) => names.map((fieldName) => ({ fieldName, unique: false, text: false }));
 
     test("encode sorts and deduplicates, pretty-printed like the other JSON items", () => {
         expect(encodeIndexes(plain("status", "customerId", "status"))).toBe('[\n    "customerId",\n    "status"\n]\n');
@@ -289,6 +289,26 @@ describe("indexes", () => {
             );
         },
     );
+
+    test("a text index is its own index, written as an object after the ordinary one on that field", () => {
+        const text = { fieldName: "title", unique: false, text: true };
+        const encoded = encodeIndexes([text, ...plain("title"), text]);
+        expect(encoded).toBe('[\n    "title",\n    {\n        "fieldName": "title",\n        "text": true\n    }\n]\n');
+        expect(decodeIndexes(item, encoded)).toEqual([...plain("title"), text]);
+        expect(decodeIndexes(item, '[{"fieldName":"title","text":false}]')).toEqual(plain("title"));
+    });
+
+    test('[{"fieldName":"a","text":"yes"}] is refused like the jar refuses it', () => {
+        expect(() => decodeIndexes(item, '[{"fieldName":"a","text":"yes"}]')).toThrow(
+            'collections/orders/indexes.json: must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects',
+        );
+    });
+
+    test("a unique text index is refused saying the two cannot combine, like the jar", () => {
+        expect(() => decodeIndexes(item, '[{"fieldName":"a","unique":true,"text":true}]')).toThrow(
+            "collections/orders/indexes.json: a text index cannot be unique",
+        );
+    });
 
     test("invalid JSON is refused as such", () => {
         expect(() => decodeIndexes(item, '["a"')).toThrow(/indexes\.json: is not valid JSON/);

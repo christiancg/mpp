@@ -134,6 +134,7 @@ COLL_DELETE_WHERE = "delete_where"
 COLL_SAVE_WHERE = "save_where"
 COLL_INSERT = "insert_only"
 COLL_FIELDS = "field_changes"
+COLL_SEARCH = "text_search"
 
 TEST_USERS = ("api_reader", "api_join_user")
 
@@ -1069,6 +1070,98 @@ def test_filter_with_indexes(c):
                    detail=f"scan={scan[name]}  indexed={indexed}")
 
 
+def regex_step(field: str, pattern, flags=None) -> dict:
+    operator = {"fieldOperatorType": "REGEX", "field": field, "value": pattern}
+    if flags is not None:
+        operator["flags"] = flags
+    return {"type": "FILTER", "operator": operator}
+
+
+def text_step(field: str, query, match=None, prefix=None) -> dict:
+    operator = {"fieldOperatorType": "TEXT", "field": field, "value": query}
+    if match is not None:
+        operator["match"] = match
+    if prefix is not None:
+        operator["prefix"] = prefix
+    return {"type": "FILTER", "operator": operator}
+
+
+def test_regex_and_text_filters(c):
+    section("FILTER — REGEX and TEXT, scanned and indexed")
+
+    create_coll(c, COLL_SEARCH)
+    bulk_save(c, COLL_SEARCH, [
+        {"_id": "s1", "title": "Red Shoe", "tags": ["summer sale", "Shoes"]},
+        {"_id": "s2", "title": "Café crème", "tags": ["drinks"]},
+        {"_id": "s3", "title": "concatenate strings", "tags": []},
+        {"_id": "s4", "title": "Ann", "tags": ["red", "sale"]},
+        {"_id": "s5", "title": "anna-maria", "tags": ["People"]},
+        {"_id": "s6", "title": "Blue", "tags": "red shoe", "code": 42},
+        {"_id": "s7"},
+    ] + [{"_id": f"p{i}", "title": f"plain title {i}"} for i in range(3)])
+    cases = [
+        ("REGEX case-sensitive prefix", regex_step("title", "^Ann"), ["s4"]),
+        ("REGEX i prefix", regex_step("title", "^ann", "i"), ["s4", "s5"]),
+        ("REGEX unanchored", regex_step("title", "ate"), ["s3"]),
+        ("REGEX alternation", regex_step("title", "^(red|ann)", "i"), ["s1", "s4", "s5"]),
+        ("REGEX Unicode property", regex_step("title", "\\p{Ll}\\u00e8"), ["s2"]),
+        ("REGEX on a numeric value never matches", regex_step("code", "4"), []),
+        ("REGEX on _id stays case-sensitive", regex_step("_id", "^S"), []),
+        ("REGEX on _id with i", regex_step("_id", "^S[12]$", "i"), ["s1", "s2"]),
+        ("TEXT ALL", text_step("title", "shoe red"), ["s1"]),
+        ("TEXT ignores accents", text_step("title", "cafe CREME"), ["s2"]),
+        ("TEXT matches whole words", text_step("title", "cat"), []),
+        ("TEXT prefix", text_step("title", "conc str", prefix=True), ["s3"]),
+        ("TEXT ANY", text_step("title", "ann shoe", "ANY"), ["s1", "s4"]),
+        ("TEXT PHRASE", text_step("title", "red shoe", "PHRASE"), ["s1"]),
+        ("TEXT PHRASE out of order", text_step("title", "shoe red", "PHRASE"), []),
+        ("TEXT over array elements", text_step("tags", "sale"), ["s1", "s4"]),
+        ("TEXT PHRASE never spans elements", text_step("tags", "red sale", "PHRASE"), []),
+        ("REGEX over array elements and a plain string", regex_step("tags", "^red"), ["s4", "s6"]),
+    ]
+    for name, step, expected in cases:
+        scanned = ids_of(aggregate(c, COLL_SEARCH, [step]))
+        check(f"scan: {name}", scanned == expected, detail=f"expected={expected} got={scanned}")
+    for field in ("title", "tags"):
+        create_index(c, COLL_SEARCH, field)
+        wait_for_index(c, COLL_SEARCH, field)
+    for name, step, expected in cases:
+        indexed = ids_of(aggregate(c, COLL_SEARCH, [step]))
+        check(f"indexed agrees: {name}", indexed == expected, detail=f"expected={expected} got={indexed}")
+
+    plain = analyze(c, COLL_SEARCH, [regex_step("title", "^plain", "i")])
+    check("analyze: an indexed REGEX over a field of one type uses the index",
+          bu.dig(plain, "analyzeResult.indexUsed") is True, detail=str(plain.get("analyzeResult")))
+    check("analyze: the prefix slice reads only the matching documents",
+          bu.dig(plain, "analyzeResult.documentsScanned") == 3, detail=str(plain.get("analyzeResult")))
+
+    check_code("REGEX that doesn't compile -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "(")]), "ERROR", "400-61")
+    check_code("REGEX with a flag outside i, m, s -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a", "g")]), "ERROR", "400-61")
+    check_code("REGEX with a repeated flag -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a", "ii")]), "ERROR", "400-61")
+    check_code("REGEX identity escape refused in Unicode mode -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "\\_")]), "ERROR", "400-61")
+    check_code("REGEX longer than filterMaxPatternLength -> 400-61",
+               aggregate(c, COLL_SEARCH, [regex_step("title", "a" * 4097)]), "ERROR", "400-61")
+    check_code("TEXT without words -> 400-61",
+               aggregate(c, COLL_SEARCH, [text_step("title", " !? ")]), "ERROR", "400-61")
+    check_code("REGEX with a numeric value -> 400-1",
+               aggregate(c, COLL_SEARCH, [regex_step("title", 5)]), "ERROR", "400-1")
+    check_code("TEXT with an unknown match -> 400-43",
+               aggregate(c, COLL_SEARCH, [text_step("title", "red", "SOME")]), "ERROR", "400-43")
+    check_code("TEXT with a non-boolean prefix -> 400-43",
+               aggregate(c, COLL_SEARCH, [text_step("title", "red", prefix="yes")]), "ERROR", "400-43")
+
+    save(c, COLL_SEARCH, {"_id": "slow", "body": "a" * 3000})
+    for pattern in ("^(.*)(.*)(.*)y", "(a|aa)+\\1x"):
+        check_code(f"REGEX {pattern} past its step budget or the stack -> 400-62",
+                   aggregate(c, COLL_SEARCH, [regex_step("body", pattern)]), "ERROR", "400-62")
+    check_status("the server still answers after a 400-62",
+                 aggregate(c, COLL_SEARCH, [regex_step("body", "^a+$")]), "OK")
+
+
 def test_conjunctions(c):
     section("Conjunction operators (AND / OR / NOR / XOR / NAND)")
 
@@ -1679,6 +1772,100 @@ def test_compound_indexes(c):
     drop_coll(c, coll)
 
 
+def text_index_request(c, op, coll, field, project=PROJECT, **extra) -> dict:
+    payload = {"type": op, "projectName": project, "collectionName": coll, "fieldName": field, "text": True}
+    payload.update(extra)
+    return c.send(payload)
+
+
+def reindex_fields(c, coll, *fields, project=PROJECT) -> dict:
+    return c.send({"type": "REINDEX", "projectName": project, "collectionName": coll, "fieldNames": list(fields)})
+
+
+def collection_stats(c, coll, project=PROJECT) -> dict:
+    stats = c.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    return next((coll_stats for d in stats if d.get("name") == project for coll_stats in d.get("collections", [])
+                 if coll_stats.get("name") == coll), {})
+
+
+def test_text_index(c):
+    section("A text index answers TEXT from its words and stays apart from the field index")
+    coll = "text_idx"
+    create_coll(c, coll)
+    bulk_save(c, coll, [
+        {"_id": "a", "title": "The quick brown fox"},
+        {"_id": "b", "title": ["lazy dog", "quick cat"]},
+        {"_id": "c", "title": "Café crème"},
+        {"_id": "d", "title": 42},
+        {"_id": "e"},
+    ])
+    cases = [
+        ("ALL", text_step("title", "quick"), ["a", "b"]),
+        ("ALL never joins two elements", text_step("title", "quick dog"), []),
+        ("ALL inside one element", text_step("title", "cat quick"), ["b"]),
+        ("accents folded", text_step("title", "CAFE"), ["c"]),
+        ("prefix", text_step("title", "qu", prefix=True), ["a", "b"]),
+        ("ANY", text_step("title", "lazy fox", "ANY"), ["a", "b"]),
+        ("PHRASE", text_step("title", "lazy dog", "PHRASE"), ["b"]),
+        ("PHRASE out of order", text_step("title", "dog lazy", "PHRASE"), []),
+    ]
+    scanned = {name: ids_of(aggregate(c, coll, [step])) for name, step, _ in cases}
+    check_status("CREATE_INDEX title text", text_index_request(c, "CREATE_INDEX", coll, "title"), "OK")
+    check_status("is idempotent", text_index_request(c, "CREATE_INDEX", coll, "title"), "OK")
+    for name, step, expected in cases:
+        indexed = ids_of(aggregate(c, coll, [step]))
+        check(f"text index: {name}", indexed == expected == scanned[name],
+              detail=f"expected={expected} scanned={scanned[name]} indexed={indexed}")
+    used = analyze(c, coll, [text_step("title", "quick")])
+    check("analyze names the text index", bu.dig(used, "analyzeResult.indexesUsed") == ["title~text"],
+          detail=str(used.get("analyzeResult")))
+    stats = collection_stats(c, coll)
+    check("the stats list it under textIndexes alone",
+          stats.get("indexes") == [] and stats.get("textIndexes") == ["title"] and stats.get("indexCount") == 1,
+          detail=str(stats))
+    equals = analyze(c, coll, [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "title",
+                                                              "value": "Café crème"}}])
+    check("EQUALS never reads the text index", bu.dig(equals, "analyzeResult.indexUsed") is False
+          and ids_of(equals) == ["c"], detail=str(equals.get("analyzeResult")))
+
+    save(c, coll, {"_id": "a", "title": "slow fox"})
+    delete(c, coll, "b")
+    check("an update and a delete reach the words",
+          bu.wait_until(lambda: ids_of(aggregate(c, coll, [text_step("title", "quick")])) == []
+                        and ids_of(aggregate(c, coll, [text_step("title", "slow")])) == ["a"], 10.0, 0.1))
+    rebuilt = reindex_fields(c, coll, "title")
+    check("REINDEX of the field rebuilds its text index", rebuilt.get("status") == "OK"
+          and rebuilt.get("rebuiltFields") == ["title"], detail=str(rebuilt))
+    check("and it still answers", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+
+    check_status("a field index beside it", create_index(c, coll, "title"), "OK")
+    both = reindex_fields(c, coll, "title")
+    check("REINDEX of the field rebuilds both of its indexes", both.get("status") == "OK"
+          and both.get("rebuiltFields") == ["title", "title"], detail=str(both))
+    check("and TEXT still answers", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+    check_status("DROP_INDEX text drops the text index", text_index_request(c, "DROP_INDEX", coll, "title"), "OK")
+    stats = collection_stats(c, coll)
+    check("and leaves the field index", stats.get("indexes") == ["title"] and stats.get("textIndexes") == [],
+          detail=str(stats))
+    check_status("DROP_INDEX drops the field index", c.send({"type": "DROP_INDEX", "projectName": PROJECT,
+                                                              "collectionName": coll, "fieldName": "title"}), "OK")
+    missing = reindex_fields(c, coll, "title")
+    check("REINDEX of a field without indexes -> 404-6 naming the field", missing.get("errorCode") == "404-6"
+          and (missing.get("message") or "").endswith(": title"), detail=str(missing))
+    check("TEXT scans once it is gone", ids_of(aggregate(c, coll, [text_step("title", "fox")])) == ["a"])
+
+    check_code("text with unique -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "title", unique=True),
+               "ERROR", "400-1")
+    check_code("text on two fields -> 400-1", c.send({
+        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["a", "b"],
+        "text": True}), "ERROR", "400-1")
+    check_code("text on a compound name -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "a,b"),
+               "ERROR", "400-1")
+    check_code("a client cannot name the internal index -> 400-1", create_index(c, coll, "title~text"),
+               "ERROR", "400-1")
+    drop_coll(c, coll)
+
+
 def test_flows(c):
     section("Multi-operation flows (save -> update -> verify)")
 
@@ -2281,6 +2468,7 @@ def main():
         test_non_ascii_and_malformed_utf8_requests_round_trip,
         test_filter_operators,
         test_filter_with_indexes,
+        test_regex_and_text_filters,
         test_conjunctions,
         test_aggregation_steps,
         test_aggregation_steps_write_dotted_fields_nested,
@@ -2302,6 +2490,7 @@ def main():
         test_create_index_field_names,
         test_unique_indexes,
         test_compound_indexes,
+        test_text_index,
         test_flows,
         test_operation_permissions,
         test_fault_operations_are_disabled_by_default,

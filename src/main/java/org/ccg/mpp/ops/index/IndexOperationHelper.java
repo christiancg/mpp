@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 import org.ccg.mpp.bckg_ops.PendingIndexWrites;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.PkIndexEntry;
@@ -26,6 +27,7 @@ import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
 import org.ccg.mpp.ops.resp.ReindexResponse;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
+import org.ccg.mpp.utils.TextIndexName;
 
 // Index files are built and the field registered in admin metadata under one held collection write lock,
 // which stops a save landing mid-build from being skipped as "not a known index".
@@ -47,7 +49,10 @@ public final class IndexOperationHelper {
     public static OperationResponse processDropIndex(DropIndexRequest dropIndexRequest) {
         final var projectName = dropIndexRequest.getProjectName();
         final var collName = dropIndexRequest.getCollectionName();
-        final var fieldName = dropIndexRequest.getFieldName();
+        final var fieldName = dropIndexRequest.indexName();
+        final var label = dropIndexRequest.isText()
+                ? "text index: " + dropIndexRequest.getFieldName()
+                : "index: " + fieldName;
         // The collection write lock makes the file deletion and the unregistration atomic with respect to
         // saves and the background indexer.
         return OperationLocks.withCollectionLock(projectName, collName, OperationType.DROP_INDEX,
@@ -59,10 +64,10 @@ public final class IndexOperationHelper {
                     if (result) {
                         AdminOperationHelper.deleteIndex(projectName, collName, fieldName);
                         fs.indexMarkers().clear(projectName, collName, fieldName);
-                        return OperationResponse.ok(OperationType.DROP_INDEX,
-                                "Successfully dropped index: " + fieldName);
+                        return OperationResponse.ok(OperationType.DROP_INDEX, "Successfully dropped " + label);
                     } else {
-                        return new OperationResponse(OperationType.DROP_INDEX, ErrorCode.INDEX_NOT_FOUND, fieldName);
+                        return new OperationResponse(OperationType.DROP_INDEX, ErrorCode.INDEX_NOT_FOUND,
+                                TextIndexName.displayName(fieldName));
                     }
                 });
     }
@@ -77,25 +82,33 @@ public final class IndexOperationHelper {
         return OperationLocks.withCollectionLock(projectName, collName, OperationType.REINDEX,
                 ErrorCode.ERROR_REINDEXING, bounded, () -> {
                     final var registeredIndexes = cache.getIndexesForCollection(projectName, collName);
+                    final var requested = new ArrayList<String>();
                     for (var fieldName : request.getFieldNames()) {
-                        if (!registeredIndexes.contains(fieldName)) {
+                        final var indexesOfField = indexesOf(fieldName, registeredIndexes);
+                        if (indexesOfField.isEmpty()) {
                             return new OperationResponse(OperationType.REINDEX, ErrorCode.INDEX_NOT_FOUND, fieldName);
                         }
+                        requested.addAll(indexesOfField);
                     }
                     if (request.isPrimaryKey()) {
-                        return reindexWithPrimaryKey(request, registeredIndexes);
+                        return reindexWithPrimaryKey(request, requested, registeredIndexes);
                     }
-                    final var targets = fieldTargets(request, registeredIndexes, null);
+                    final var targets = fieldTargets(requested, registeredIndexes, null);
                     rebuildFieldIndexes(projectName, collName, targets, registeredIndexes);
                     if (targets.isEmpty()) {
                         return new ReindexResponse("No indexes to rebuild", List.of());
                     }
-                    return new ReindexResponse("Rebuilt " + targets.size() + " index(es)", targets);
+                    return new ReindexResponse("Rebuilt " + targets.size() + " index(es)",
+                            TextIndexName.displayNames(targets));
                 });
     }
 
-    private static OperationResponse reindexWithPrimaryKey(ReindexRequest request, Set<String> registeredIndexes)
-            throws Exception {
+    private static List<String> indexesOf(String fieldName, Set<String> registeredIndexes) {
+        return Stream.of(fieldName, TextIndexName.of(fieldName)).filter(registeredIndexes::contains).toList();
+    }
+
+    private static OperationResponse reindexWithPrimaryKey(ReindexRequest request, List<String> requested,
+            Set<String> registeredIndexes) throws Exception {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final PkRebuild rebuild;
@@ -106,7 +119,7 @@ public final class IndexOperationHelper {
             return new OperationResponse(OperationType.REINDEX, ErrorCode.PRIMARY_KEY_REBUILD_REFUSED,
                     refused.getMessage());
         }
-        final var targets = fieldTargets(request, registeredIndexes, rebuild);
+        final var targets = fieldTargets(requested, registeredIndexes, rebuild);
         recordFieldIndexWork(projectName, collName, rebuild, targets);
         snapshots.abortCollection(projectName, collName, "the primary-key index of " + collName + " was rebuilt");
         fs.applyPkRebuild(projectName, collName, rebuild);
@@ -117,7 +130,8 @@ public final class IndexOperationHelper {
         rebuildFieldIndexes(projectName, collName, targets, registeredIndexes);
         final var rebuiltFields = targets.isEmpty() ? "" : " and " + targets.size() + " index(es)";
         return new PrimaryKeyReindexResponse(
-                "Rebuilt the primary-key index (" + rebuild.entries() + " entries)" + rebuiltFields, targets, rebuild);
+                "Rebuilt the primary-key index (" + rebuild.entries() + " entries)" + rebuiltFields,
+                TextIndexName.displayNames(targets), rebuild);
     }
 
     private static void recordFieldIndexWork(String projectName, String collName, PkRebuild rebuild,
@@ -135,12 +149,12 @@ public final class IndexOperationHelper {
         PageOccupancyReconciler.scheduleIndexCleanupFor(rebuild.vanished());
     }
 
-    private static List<String> fieldTargets(ReindexRequest request, Set<String> registeredIndexes, PkRebuild rebuild) {
+    private static List<String> fieldTargets(List<String> requested, Set<String> registeredIndexes, PkRebuild rebuild) {
         final var everyIndex = new ArrayList<>(registeredIndexes);
         if (rebuild == null) {
-            return request.getFieldNames().isEmpty() ? everyIndex : request.getFieldNames();
+            return requested.isEmpty() ? everyIndex : requested;
         }
-        return rebuild.previousReadable() ? request.getFieldNames() : everyIndex;
+        return rebuild.previousReadable() ? requested : everyIndex;
     }
 
     private static void rebuildFieldIndexes(String projectName, String collName, List<String> targets,

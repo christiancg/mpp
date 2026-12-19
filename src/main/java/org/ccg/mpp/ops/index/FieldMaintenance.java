@@ -11,6 +11,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.ex.IndexLockBusyException;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.utils.TextIndexName;
 
 public final class FieldMaintenance {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -29,6 +30,9 @@ public final class FieldMaintenance {
     static List<DeferredFold> maintain(String projectName, String collName, String fieldName, Collection<String> ids,
             Map<String, DbEntry> byId, Map<String, List<IndexedValue>> priors, HeldTypeLists held,
             CanonicalIds canonicalIds) throws IOException, InterruptedException {
+        if (TextIndexName.isText(fieldName)) {
+            return TextMaintenance.maintain(projectName, collName, fieldName, ids, byId, priors, held, canonicalIds);
+        }
         final var budget = configuration.getTransactionLockTimeoutMs();
         if (!rl.tryLockIndex(projectName, collName, fieldName, budget)) {
             throw new IndexLockBusyException(Cache.getCollectionIdentifier(projectName, collName)

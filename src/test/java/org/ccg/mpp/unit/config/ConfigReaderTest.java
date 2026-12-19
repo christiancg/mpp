@@ -72,6 +72,8 @@ public class ConfigReaderTest {
         expectedConfig.put("schemaMaxPatternLength", "4096");
         expectedConfig.put("schemaMaxPatterns", "256");
         expectedConfig.put("schemaPatternCacheMaxBytes", "32Mb");
+        expectedConfig.put("filterMaxPatternLength", "4096");
+        expectedConfig.put("filterRegexStepBudget", "1000000");
         expectedConfig.put("defaultAdminUsername", "admin");
         expectedConfig.put("defaultAdminPassword", "");
         expectedConfig.put("maxMemory", "auto");

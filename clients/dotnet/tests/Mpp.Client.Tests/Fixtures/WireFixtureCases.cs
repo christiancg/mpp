@@ -93,6 +93,8 @@ internal static class WireFixtureCases
         cases["aggregate.filter_in"] = Filtered(Field("status").In("active", "new"));
         cases["aggregate.filter_not_in"] = Filtered(Field("status").NotIn("closed"));
         cases["aggregate.filter_contains"] = Filtered(Field("name").Contains("an"));
+        cases["aggregate.filter_regex"] = Filtered(Field("name").Regex("^an", "i"));
+        cases["aggregate.filter_text"] = Filtered(Field("name").Text("red shoe", TextMatch.All, prefix: true));
         cases["aggregate.filter_null"] = Filtered(Field("deletedAt").Eq(null));
         cases["aggregate.filter_object_value"] = Filtered(Field("address").Eq(Document.Of("city", "Lima")));
         cases["aggregate.filter_script"] = Filtered(Script("export default (doc) => doc.total > 100;"));

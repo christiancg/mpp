@@ -2,6 +2,7 @@ package org.ccg.mpp.ops;
 
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
+import java.util.Collection;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.ScheduleExecutor;
@@ -20,6 +21,7 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.resp.GetProjectStatsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.utils.TextIndexName;
 
 public final class ProjectStatsHelper {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -234,7 +236,7 @@ public final class ProjectStatsHelper {
         return projectObj;
     }
 
-    private static JsonArray arrayOf(Set<String> names) {
+    private static JsonArray arrayOf(Collection<String> names) {
         final var array = new JsonArray();
         names.forEach(array::add);
         return array;
@@ -250,8 +252,10 @@ public final class ProjectStatsHelper {
         final var collObj = new JsonObject();
         collObj.addProperty("name", collName);
         collObj.addProperty("indexCount", (long) indexes.size());
-        collObj.add("indexes", arrayOf(indexes));
+        final var textIndexes = TextIndexName.namesIn(indexes);
+        collObj.add("indexes", arrayOf(indexes.stream().filter(name -> !textIndexes.contains(name)).toList()));
         collObj.add("uniqueIndexes", arrayOf(cache.getUniqueIndexes(projectName, collName)));
+        collObj.add("textIndexes", arrayOf(textIndexes.stream().map(TextIndexName::fieldOf).toList()));
         collObj.addProperty("pageCount", pageCount);
         collObj.addProperty("entryCount", entryCount);
         collObj.addProperty("sizeBytes", sizeBytes);

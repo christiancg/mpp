@@ -298,14 +298,14 @@ def owned_by_every_node(prefix):
     return owners
 
 
-def indexes_of(port, project, coll):
+def indexes_of(port, project, coll, key="indexes"):
     r = op(port, {"type": "GET_PROJECT_STATS"})
     for d in bu.dig(r, "stats.projects") or []:
         if d.get("name") != project:
             continue
         for c in d.get("collections") or []:
             if c.get("name") == coll:
-                return c.get("indexes") or []
+                return c.get(key) or []
     return None
 
 
@@ -983,6 +983,42 @@ def test_reindex_rebuilds_the_index_on_every_node():
     check("node-2 rebuilt the line it lost",
           wait_until(lambda: sorted(_index_lines(victim, "indexed", "email")) == sorted(lines), timeout_s=20.0),
           detail=str(_index_lines(victim, "indexed", "email")))
+
+
+def test_a_text_index_replicates_reindexes_and_drops():
+    section("A text index is DDL: created, rebuilt and dropped on every node")
+    coll = "texted"
+    create_coll(nodes[0].client_port, PROJECT, coll)
+    bulk_save(nodes[0].client_port, PROJECT, coll,
+              [{"_id": "t1", "title": "Quick brown fox"}, {"_id": "t2", "title": ["lazy dog", "quick cat"]}])
+    request = {"projectName": PROJECT, "collectionName": coll, "text": True}
+    check_status("CREATE_INDEX title text via node-1", op_with_retry(lambda: op(nodes[1].client_port, {
+        "type": "CREATE_INDEX", "fieldName": "title", **request})), "OK")
+    check("it is listed as a text index on every node", wait_until(
+        lambda: all(indexes_of(p, PROJECT, coll, "textIndexes") == ["title"] and indexes_of(p, PROJECT, coll) == []
+                    for p in all_ports()), timeout_s=20.0))
+    query = [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": "quick"}}]
+
+    def _answers(expected):
+        return all(ids_of(aggregate(p, PROJECT, coll, query)) == expected
+                   and "title~text" in (bu.dig(op(p, {"type": "AGGREGATE", "projectName": PROJECT,
+                                                      "collectionName": coll, "aggregationSteps": query,
+                                                      "analyze": True}), "analyzeResult.indexesUsed") or [])
+                   for p in all_ports())
+
+    check("every node answers TEXT from its text index", wait_until(lambda: _answers(["t1", "t2"]), timeout_s=20.0))
+    check_status("a replicated update", op_with_retry(
+        lambda: save(nodes[2].client_port, PROJECT, coll, {"_id": "t1", "title": "slow fox"})), "OK")
+    check("reaches every node's words", wait_until(lambda: _answers(["t2"]), timeout_s=20.0))
+    check_status("REINDEX of the field via node-2", op_with_retry(lambda: op(nodes[2].client_port, {
+        "type": "REINDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["title"]})), "OK")
+    check("every node still answers after the rebuild", wait_until(lambda: _answers(["t2"]), timeout_s=20.0))
+    check_status("DROP_INDEX text via node-0", op_with_retry(lambda: op(nodes[0].client_port, {
+        "type": "DROP_INDEX", "fieldName": "title", **request})), "OK")
+    check("it is gone from every node", wait_until(
+        lambda: all(indexes_of(p, PROJECT, coll, "textIndexes") == [] for p in all_ports()), timeout_s=20.0))
+    check("and TEXT scans the same answer", all(ids_of(aggregate(p, PROJECT, coll, query)) == ["t2"]
+                                               for p in all_ports()))
 
 
 def _pk_path(node, coll) -> str:
@@ -2753,7 +2789,8 @@ def _commit_and_kill_mid_apply(victim, coll, ids):
         if not caught:
             pending.join(60.0)
             return None
-        time.sleep(0.1)
+        wait_until(lambda: all(stored_documents(victim, PROJECT, coll).get(doc_id, {}).get("v") == 2
+                               for doc_id in ids), timeout_s=30.0, interval_s=0.01)
         victim.kill()
         pending.join(30.0)
         return tx_id
@@ -5137,6 +5174,7 @@ GROUPS = {
         test_index_replication,
         test_a_unique_index_is_enforced_from_every_node,
         test_reindex_rebuilds_the_index_on_every_node,
+        test_a_text_index_replicates_reindexes_and_drops,
         test_reindex_primary_key_rebuilds_the_pk_index_on_every_node,
         test_a_snapshot_on_a_replica_keeps_the_versions_replicated_writes_replace,
         test_user_and_permission_replication,

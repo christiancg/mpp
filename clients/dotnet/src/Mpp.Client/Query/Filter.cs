@@ -42,4 +42,8 @@ public sealed record NearestFilter(string Field, Vector Query, int K, bool IsExa
     public NearestFilter Exact() => this with { IsExact = true };
 }
 
+public sealed record RegexFilter(string Field, string Pattern, string? Flags = null) : Filter;
+
+public sealed record TextFilter(string Field, string Query, TextMatch? Match = null, bool Prefix = false) : Filter;
+
 public sealed record ScriptFilter(string Source) : Filter;

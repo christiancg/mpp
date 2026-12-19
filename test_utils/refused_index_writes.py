@@ -132,6 +132,38 @@ def test_writes_on_a_refused_pk_and_refused_index_types(c: Conn, log_path: str):
           "The field index " in log and FIELD_REFUSED_WARNING in log)
 
 
+def text_probes() -> list:
+    return [[{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "s", "value": query,
+                                             "match": match, "prefix": prefix}}]
+            for query, match, prefix in (("s3", "ALL", False), ("loud", "ALL", False), ("s7 loud", "ANY", False),
+                                         ("loud s9", "PHRASE", False), ("s1", "ALL", True))]
+
+
+def text_mismatches(c: Conn) -> list:
+    return [steps[0]["operator"]["value"] for steps in text_probes()
+            if rows(c, steps) != rows(c, [{"type": "SKIP", "skip": 0}] + steps)]
+
+
+def test_writes_on_a_refused_text_index(c: Conn, log_path: str):
+    section("Writes on a text index whose String type maxMemory refuses, kept by its log alone")
+    check_status("CREATE_INDEX s text", send(c, {"type": "CREATE_INDEX", "fieldName": "s", "text": True}), "OK")
+    immediate = []
+    for round_number in range(4):
+        objects = [document(i, i % 50, f"loud s{i % 10}" if round_number % 2 == 0 else f"s{i % 40}")
+                   for i in range(round_number * 500, round_number * 500 + 2000)]
+        check_status(f"BULK_SAVE round {round_number} rewrites 2000 values",
+                     send(c, {"type": "BULK_SAVE", "objects": objects}), "OK")
+        immediate += text_mismatches(c)
+    check("every TEXT answers like a scan right after each bulk write", not immediate, detail=str(immediate[:3]))
+    converged = bu.wait_until(lambda: not text_mismatches(c), CONVERGE_S, interval_s=1.0)
+    check("and once the background batches ran", converged, detail=str(text_mismatches(c)))
+    with open(log_path, "rb") as fp:
+        log = fp.read().decode(errors="replace")
+    check("the text index's type was refused, so its maintenance took the log-only path",
+          f"field index s~text|String of {REFUSED_PROJECT}|{REFUSED_COLL}" in log)
+    check_status("DROP_INDEX s text", send(c, {"type": "DROP_INDEX", "fieldName": "s", "text": True}), "OK")
+
+
 LOG_ROUNDS = 6
 LOG_ROUND_DOCS = 1000
 
@@ -203,6 +235,7 @@ def run_refused_index_phase():
             c.authenticate(bu.USERNAME, bu.PASSWORD)
             test_writes_on_a_refused_pk_and_refused_index_types(c, log_path)
             test_file_answers_follow_a_growing_log_and_its_folds(c, work_dir)
+            test_writes_on_a_refused_text_index(c, log_path)
     finally:
         bu.stop_server(proc, port=REFUSED_PORT)
         if bu.failure_count():

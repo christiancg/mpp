@@ -6,7 +6,9 @@
     {"name":"indexes.create_compound","request":{"type":"CREATE_INDEX","projectName":"shop","collectionName":"orders","fieldName":"tenantId,email"}},
     {"name":"indexes.create_unique","request":{"type":"CREATE_INDEX","projectName":"shop","collectionName":"orders","fieldName":"email","unique":true}},
     {"name":"indexes.create_unique_compound","request":{"type":"CREATE_INDEX","projectName":"shop","collectionName":"orders","fieldName":"tenantId,email","unique":true}},
+    {"name":"indexes.create_text","request":{"type":"CREATE_INDEX","projectName":"shop","collectionName":"orders","fieldName":"title","text":true}},
     {"name":"indexes.drop","request":{"type":"DROP_INDEX","projectName":"shop","collectionName":"orders","fieldName":"email"}},
+    {"name":"indexes.drop_text","request":{"type":"DROP_INDEX","projectName":"shop","collectionName":"orders","fieldName":"title","text":true}},
     {"name":"indexes.reindex_all","request":{"type":"REINDEX","projectName":"shop","collectionName":"orders"}},
     {"name":"indexes.reindex_fields","request":{"type":"REINDEX","projectName":"shop","collectionName":"orders","fieldNames":["email"]}},
     {"name":"indexes.reindex_primary_key","request":{"type":"REINDEX","projectName":"shop","collectionName":"orders","primaryKey":true}}

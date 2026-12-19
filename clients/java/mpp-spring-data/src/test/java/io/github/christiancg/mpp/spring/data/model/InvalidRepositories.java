@@ -5,8 +5,8 @@ import java.util.List;
 
 @SuppressWarnings("unused")
 public interface InvalidRepositories {
-    interface LikeRepository extends MppRepository<Widget, String> {
-        List<Widget> findByNameLike(String pattern);
+    interface NotContainingRepository extends MppRepository<Widget, String> {
+        List<Widget> findByNameNotContaining(String text);
     }
 
     interface TwoOrdersRepository extends MppRepository<Widget, String> {
@@ -15,6 +15,10 @@ public interface InvalidRepositories {
 
     interface IdIgnoreCaseRepository extends MppRepository<Widget, String> {
         List<Widget> findByCodeIgnoreCase(String code);
+    }
+
+    interface IdStartingWithIgnoreCaseRepository extends MppRepository<Widget, String> {
+        List<Widget> findByCodeStartingWithIgnoreCase(String prefix);
     }
 
     interface TransientRepository extends MppRepository<Widget, String> {

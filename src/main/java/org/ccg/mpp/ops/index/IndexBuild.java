@@ -27,6 +27,7 @@ import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.utils.CaseFolding;
+import org.ccg.mpp.utils.TextIndexName;
 
 public final class IndexBuild {
     public static final long BUILDER_BYTES_PER_DOCUMENT_PER_FIELD = 170L;
@@ -62,8 +63,19 @@ public final class IndexBuild {
         }
         var finished = false;
         try {
-            for (final var pass : passesOf(fields, documentCount(projectName, collName))) {
-                buildPass(projectName, collName, pass, refusesDuplicates);
+            final var scalarFields = new ArrayList<String>(fields.size());
+            for (final var field : fields) {
+                if (TextIndexName.isText(field)) {
+                    TextFieldBuilder.build(projectName, collName, field, passBudgetBytes(),
+                            sink -> forEachDocument(projectName, collName, sink));
+                } else {
+                    scalarFields.add(field);
+                }
+            }
+            if (!scalarFields.isEmpty()) {
+                for (final var pass : passesOf(scalarFields, documentCount(projectName, collName))) {
+                    buildPass(projectName, collName, pass, refusesDuplicates);
+                }
             }
             finished = true;
         } catch (DuplicateIndexKeyException nothingWritten) {
@@ -139,8 +151,12 @@ public final class IndexBuild {
                 + duplicates + " have the same value. New duplicates are refused; change or delete one of these.");
     }
 
-    private interface DocumentSink {
+    interface DocumentSink {
         void accept(DbEntry document);
+    }
+
+    interface DocumentSource {
+        void forEachDocument(DocumentSink sink) throws IOException;
     }
 
     private static void forEachDocument(String projectName, String collName, DocumentSink sink) throws IOException {

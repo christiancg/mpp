@@ -150,6 +150,10 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return createIndex(project, collection, List.of(indexName)).put("unique", true);
     }
 
+    public ObjectNode createTextIndex(String project, String collection, String field) {
+        return createIndex(project, collection, List.of(field)).put("text", true);
+    }
+
     public ObjectNode dropIndex(String project, String collection, String field) {
         return of(Operation.DROP_INDEX, project, collection).put("fieldName", field);
     }
@@ -161,6 +165,10 @@ public record RequestEncoder(PipelineEncoder pipeline) {
             fields.forEach(names::add);
         }
         return request;
+    }
+
+    public ObjectNode dropTextIndex(String project, String collection, String field) {
+        return dropIndex(project, collection, field).put("text", true);
     }
 
     public ObjectNode reindexPrimaryKey(String project, String collection) {

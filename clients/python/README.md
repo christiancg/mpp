@@ -134,19 +134,35 @@ true top `k`.
 
 `collection.query()` starts a pipeline. Queries are immutable, so every step returns a new one.
 
-| Step                           | Method                                                                                                                                       |
-| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in_/not_in/contains`, `and_/or_/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
-| `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                                   |
-| `GROUP_BY`, `DISTINCT`, `JOIN` | `group_by(field)`, `distinct()`, `distinct(field)`, `join(collection, local_field, remote_field, as_field)`                                  |
-| `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                                |
-| `REDUCE`                       | `reduce(script)`, `reduce(script, initial_value, result_field)`                                                                              |
-| `COUNT`                        | `count()`                                                                                                                                    |
+| Step                           | Method                                                                                                                                                 |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `FILTER`                       | `filter(...)` with `field(...).eq/ne/gt/gte/lt/lte/in_/not_in/contains/regex/text`, `and_/or_/nor/xor/nand`, `distance`, `within`, `nearest`, `script` |
+| `MAP`                          | `map(MapOps.set(field, MidOps...), MapOps.remove(field))`, each optionally `.when(filter)`                                                             |
+| `GROUP_BY`, `DISTINCT`, `JOIN` | `group_by(field)`, `distinct()`, `distinct(field)`, `join(collection, local_field, remote_field, as_field)`                                            |
+| `SORT`, `SKIP`, `LIMIT`        | `sort(field, Order.ASC \| Order.DESC)`, `skip(n)`, `limit(n)`                                                                                          |
+| `REDUCE`                       | `reduce(script)`, `reduce(script, initial_value, result_field)`                                                                                        |
+| `COUNT`                        | `count()`                                                                                                                                              |
 
 Run it with `to_list()`, `to_documents()`, `first()`, `count()` or `analyze()`.
 
 `<`, `<=`, `>` and `>=` on a `field(...)` are shortcuts for `lt`, `lte`, `gt` and `gte`, and filters combine with `&`,
 `|`, `^` and `~`. Equality is only `eq` and `ne`, since `==` is a plain Python comparison.
+
+`regex(pattern, flags=None)` and `text(query, match=None, prefix=False)` search text fields, and an array field matches
+when one of its text elements does:
+
+```python
+users.query().filter(field("email").regex(r"^ann\.", "i"))
+products.query().filter(field("title").text("red sho", TextMatch.ALL, prefix=True))
+```
+
+A `regex` pattern is JavaScript (ECMA-262) syntax with Unicode mode always on, not Python `re` syntax: the server runs
+it, whatever the client's language. It is unanchored unless it anchors itself, `flags` is any of `i`, `m` and `s`, and
+without `i` the match is case-sensitive. A `text` query matches by words, ignoring case and diacritics, so `cafe` finds
+`Café`. `match` is `TextMatch.ALL` (the default), `TextMatch.ANY` or `TextMatch.PHRASE`, and `prefix=True` lets each
+query word match any word that starts with it. Both use an index on the field when there is one. A bad pattern, flag or
+an empty `text` query fails with the code `400-61`, and a pattern that runs too long on one value with `400-62`. See
+[Pattern and word search](../../docs/protocol.md#pattern-and-word-search) for the details.
 
 ## Indexes
 
@@ -154,12 +170,17 @@ Run it with `to_list()`, `to_documents()`, `first()`, `count()` or `analyze()`.
 users.indexes().create("status", "createdAt")
 users.indexes().create_compound("tenantId", "role")
 users.indexes().create_unique("tenantId", "email")
+posts.indexes().create_text("title")
 ```
 
 `create` builds one index per field. A compound index covers its fields together and answers a filter that tests all of
 them for equality. A unique index, on one field or several, makes the server refuse a second document with the same
 value, ignoring case: the write fails with `ConflictError` and the code `409-26`. See
 [CREATE_INDEX](../../docs/protocol.md#create_index) for the rules.
+
+A text index is a word index on one field, which a `TEXT` filter (`field("title").text("red shoes")`) reads instead of
+scanning. The project's stats list it under `textIndexes`, not `indexes`. `reindex` naming its field rebuilds it with any
+field index there, and `drop_text` removes it; a `TEXT` filter still answers without one.
 
 ## Transactions
 

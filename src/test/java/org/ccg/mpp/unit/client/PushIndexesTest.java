@@ -100,6 +100,20 @@ public class PushIndexesTest {
     }
 
     @Test
+    public void test_a_text_index_travels_in_its_own_request_beside_the_field_index() throws IOException {
+        write(INDEXES, "[\"title\",{\"fieldName\":\"title\",\"text\":true},{\"fieldName\":\"body\",\"text\":false}]");
+
+        assertEquals(ClientException.OK, push());
+
+        final var requests = createIndexRequests();
+        assertEquals(2, requests.size());
+        assertEquals(List.of("body", "title"), DumpScope.stringsOf(requests.getFirst(), "fieldNames"));
+        assertEquals("title", Connection.stringOf(requests.get(1), "fieldName"));
+        assertTrue(requests.get(1).get("text").asJsonBoolean().getValue());
+        assertFalse(requests.get(1).has("unique"));
+    }
+
+    @Test
     public void test_empty_indexes_file_sends_nothing() throws IOException {
         write(INDEXES, "[]");
 
@@ -111,7 +125,8 @@ public class PushIndexesTest {
     @ParameterizedTest(name = "{0}")
     @ValueSource(strings = {"{}", "[\"\"]", "[\" \"]", "[1]", "[\"a\", null]", "[[\"a\"]]", "\"status\"", "null",
             "[\"a\"", "[{}]", "[{\"fieldName\":1}]", "[{\"fieldName\":\"a\",\"unique\":1}]",
-            "[{\"fieldName\":\"a\",\"uniqe\":true}]"})
+            "[{\"fieldName\":\"a\",\"uniqe\":true}]", "[{\"fieldName\":\"a\",\"text\":1}]",
+            "[{\"fieldName\":\"a\",\"unique\":true,\"text\":true}]"})
     public void test_indexes_file_that_is_not_an_array_stops_before_sending(String content) throws IOException {
         write(INDEXES, content);
 
@@ -128,10 +143,19 @@ public class PushIndexesTest {
 
         final var failure = assertThrows(ClientException.class, this::push);
 
-        assertEquals(
-                "nothing was pushed: " + INDEXES
-                        + ": must be a JSON array of field names or {\"fieldName\", \"unique\"} objects",
-                failure.getMessage());
+        assertEquals("nothing was pushed: " + INDEXES
+                + ": must be a JSON array of field names or {\"fieldName\", \"unique\"}"
+                + " or {\"fieldName\", \"text\"} objects", failure.getMessage());
+    }
+
+    @Test
+    public void test_a_unique_text_index_says_the_two_cannot_combine() throws IOException {
+        write(INDEXES, "[{\"fieldName\":\"a\",\"unique\":true,\"text\":true}]");
+
+        final var failure = assertThrows(ClientException.class, this::push);
+
+        assertEquals("nothing was pushed: " + INDEXES + ": a text index cannot be unique", failure.getMessage());
+        assertEquals(List.of("CLOSE_CONNECTION"), server.types());
     }
 
     @Test

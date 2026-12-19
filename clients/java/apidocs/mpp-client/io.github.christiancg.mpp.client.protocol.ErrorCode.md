@@ -241,6 +241,14 @@ unavailable) and the number is sequential.
 
 `400-60`: The update can't be applied to a matching document.
 
+## INVALID_TEXT_SEARCH
+
+`400-61`: The REGEX pattern, its flags or the TEXT query is invalid.
+
+## REGEX_STEP_BUDGET
+
+`400-62`: A REGEX filter ran out of steps or stack depth on one value.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.

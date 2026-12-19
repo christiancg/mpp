@@ -71,6 +71,8 @@ public enum ErrorCode {
     INVALID_RESOURCE("400-58", "The resource definition is not valid", OperationStatus.ERROR),
     TOO_MANY_RESOURCES("400-59", "The project has the maximum number of resources", OperationStatus.ERROR),
     UPDATE_NOT_APPLICABLE("400-60", "The update can't be applied to a matching document", OperationStatus.ERROR),
+    INVALID_TEXT_SEARCH("400-61", "The REGEX pattern, its flags or the TEXT query is invalid", OperationStatus.ERROR),
+    REGEX_STEP_BUDGET("400-62", "A REGEX filter ran out of steps or stack depth on one value", OperationStatus.ERROR),
     MUST_AUTHENTICATE_FIRST("401-1", "Must authenticate first", OperationStatus.UNAUTHENTICATED),
     USER_NO_LONGER_EXISTS("401-2", "User no longer exists", OperationStatus.UNAUTHENTICATED),
     WRONG_CREDENTIALS("401-3", "The user doesn't exist or the wrong credentials have been provided", OperationStatus.ERROR),

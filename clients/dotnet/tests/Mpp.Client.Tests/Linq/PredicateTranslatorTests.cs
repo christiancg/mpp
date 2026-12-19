@@ -138,7 +138,7 @@ public sealed class PredicateTranslatorTests
         Assert.StartsWith("MPP cannot translate", error.Message, StringComparison.Ordinal);
         Assert.Contains("Any", error.Message, StringComparison.Ordinal);
         Assert.Throws<NotSupportedException>(() => _harness.Filter(o => o.Total == o.Count));
-        Assert.Throws<NotSupportedException>(() => _harness.Filter(o => o.Name!.StartsWith('a')));
+        Assert.Throws<NotSupportedException>(() => _harness.Filter(o => o.Name!.StartsWith("a", StringComparison.CurrentCulture)));
         Assert.Throws<NotSupportedException>(() => _harness.Filter(o => true));
         Assert.Throws<NotSupportedException>(() => _harness.Filter(o => o.Name!.ToUpperInvariant() == "A"));
         var query = _harness.Linq;

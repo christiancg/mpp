@@ -177,6 +177,20 @@ describe("collection replies", () => {
         expect((await orders.indexes().reindexPrimaryKey()).primaryKeyEntries).toBe(10);
     });
 
+    test("text indexes are named by their field and rebuilt with it", async () => {
+        const { channel, orders } = setup(() => ({ rebuiltFields: ["title"] }));
+        await orders.indexes().createText("title");
+        await orders.indexes().dropText("title");
+        expect((await orders.indexes().reindex("title")).rebuiltFields).toEqual(["title"]);
+        expect(
+            channel.requests.map(({ type, fieldName, fieldNames, text }) => ({ type, fieldName, fieldNames, text })),
+        ).toEqual([
+            { type: "CREATE_INDEX", fieldName: "title", fieldNames: undefined, text: true },
+            { type: "DROP_INDEX", fieldName: "title", fieldNames: undefined, text: true },
+            { type: "REINDEX", fieldName: undefined, fieldNames: ["title"], text: undefined },
+        ]);
+    });
+
     test("schema returns warnings, the schema, or undefined when there is none", async () => {
         const channel = new RecordingChannel();
         const orders = new Project(recordingContext(channel), "shop").collection("orders");

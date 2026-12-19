@@ -17,6 +17,9 @@ from mpp import (
     GeoPoint,
     MapOps,
     MidOps,
+    RegexFilter,
+    TextFilter,
+    TextMatch,
     Vector,
     and_,
     distance,
@@ -27,6 +30,7 @@ from mpp import (
     within,
     xor,
 )
+from mpp.internal.pipeline_encoder import PipelineEncoder
 
 
 def test_the_operator_aliases_build_the_method_filters() -> None:
@@ -107,3 +111,69 @@ def test_mid_and_map_operations_validate() -> None:
     assert not MapOps.set("x", MidOps.abs("y")).removes
     with pytest.raises(TypeError, match="needs a Filter"):
         removal.when(cast(Any, "status"))
+
+
+def test_regex_sends_the_flags_only_when_given() -> None:
+    encoder = PipelineEncoder()
+    plain = field("email").regex("^ann\\.")
+    assert plain == RegexFilter("email", "^ann\\.")
+    assert encoder.filter(plain) == {"fieldOperatorType": "REGEX", "field": "email", "value": "^ann\\."}
+    assert encoder.filter(field("email").regex("^ann", "ims")) == {
+        "fieldOperatorType": "REGEX",
+        "field": "email",
+        "value": "^ann",
+        "flags": "ims",
+    }
+    assert encoder.filter(field("email").regex("", "")) == {
+        "fieldOperatorType": "REGEX",
+        "field": "email",
+        "value": "",
+        "flags": "",
+    }
+
+
+@pytest.mark.parametrize("flags", ["g", "ii", "u", "is m"])
+def test_regex_refuses_flags_outside_i_m_and_s_or_repeated(flags: str) -> None:
+    with pytest.raises(ValueError, match="i, m and s"):
+        field("email").regex("a", flags)
+
+
+def test_regex_needs_text_arguments() -> None:
+    with pytest.raises(TypeError, match="pattern must be a string"):
+        field("email").regex(cast(Any, 3))
+    with pytest.raises(TypeError, match="flags must be a string"):
+        field("email").regex("a", cast(Any, ["i"]))
+
+
+def test_text_sends_match_and_prefix_only_when_set() -> None:
+    encoder = PipelineEncoder()
+    plain = field("title").text("red shoe")
+    assert plain == TextFilter("title", "red shoe")
+    assert encoder.filter(plain) == {"fieldOperatorType": "TEXT", "field": "title", "value": "red shoe"}
+    assert encoder.filter(field("title").text("red shoe", TextMatch.PHRASE)) == {
+        "fieldOperatorType": "TEXT",
+        "field": "title",
+        "value": "red shoe",
+        "match": "PHRASE",
+    }
+    assert encoder.filter(field("title").text("red", prefix=True)) == {
+        "fieldOperatorType": "TEXT",
+        "field": "title",
+        "value": "red",
+        "prefix": True,
+    }
+
+
+def test_text_accepts_the_match_spelled_as_text() -> None:
+    condition = field("title").text("red", cast(Any, "ANY"))
+    assert isinstance(condition, TextFilter)
+    assert condition.match is TextMatch.ANY
+    with pytest.raises(ValueError, match="SOME"):
+        field("title").text("red", cast(Any, "SOME"))
+
+
+def test_text_needs_a_string_query_and_a_bool_prefix() -> None:
+    with pytest.raises(TypeError, match="query must be a string"):
+        field("title").text(cast(Any, None))
+    with pytest.raises(TypeError, match="prefix must be a bool"):
+        field("title").text("red", prefix=cast(Any, 1))

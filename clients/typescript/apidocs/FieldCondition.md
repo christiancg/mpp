@@ -51,3 +51,22 @@ The field path.
 
 @param value the substring, or the element of an array field
 @returns a `CONTAINS` filter
+
+## regex
+
+Matches a string, or any string element of an array, that the pattern finds. The pattern is JavaScript (ECMA-262)
+syntax with Unicode mode always on, unanchored unless it anchors itself, and case-sensitive unless `i` is given.
+
+@param pattern the pattern; a `RegExp` gives its `source` and its `i`, `m` and `s` flags, and any other flag but `u`
+is refused
+@param flags any of `i`, `m` and `s`, each once; not allowed with a `RegExp`
+@returns a `REGEX` filter
+
+## text
+
+Matches a string, or any string element of an array, whose words hold the query's words. A word is a run of letters
+and digits, compared without case or accents. There is no stemming and no stop-word list.
+
+@param query the words to look for; it must hold at least one
+@param options `match` (`ALL` by default, `ANY` or `PHRASE`) and `prefix` (`false` by default)
+@returns a `TEXT` filter

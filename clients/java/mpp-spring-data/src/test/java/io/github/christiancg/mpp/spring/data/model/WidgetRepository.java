@@ -56,6 +56,24 @@ public interface WidgetRepository extends MppRepository<Widget, String> {
 
     List<Widget> findByNameIgnoreCase(String name);
 
+    List<Widget> findByNameStartingWith(String prefix);
+
+    List<Widget> findByNameStartingWithIgnoreCase(String prefix);
+
+    List<Widget> findByNameEndingWith(String suffix);
+
+    List<Widget> findByNameLike(String pattern);
+
+    List<Widget> findByNameLikeIgnoreCase(String pattern);
+
+    List<Widget> findByNameNotLike(String pattern);
+
+    List<Widget> findByNameRegex(String pattern);
+
+    List<Widget> findByNameMatchesRegexIgnoreCase(String pattern);
+
+    List<Widget> findBySizeStartingWith(double size);
+
     Optional<Widget> findOneByName(String name);
 
     Widget findFirstByNameOrderBySizeDesc(String name);

@@ -66,7 +66,7 @@ describe("indexes in a mirror of a real project", () => {
         const result = await mirror.push();
         expect(result.outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
         expect(indexesIn(await it.client.project(PROJECT).stats(), PROJECT).get("customers")).toEqual([
-            { fieldName: "email", unique: false },
+            { fieldName: "email", unique: false, text: false },
         ]);
     });
 
@@ -86,6 +86,37 @@ describe("indexes in a mirror of a real project", () => {
         await fresh.pull();
         expect(JSON.parse(fresh.read(path))).toEqual([{ fieldName: "tenantId,email", unique: true }]);
         fresh.dispose();
+    });
+
+    test("a text index beside an ordinary one on the same field travels both ways and is dropped on its own", async () => {
+        mirror = new MirrorHarness(it.client, PROJECT);
+        await mirror.pull();
+        const path = "collections/articles/indexes.json";
+        const project = it.client.project(PROJECT);
+        await project.collection("articles").create();
+        await mirror.write(path, '["title", {"fieldName":"title","text":true}]');
+        expect((await mirror.push()).outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
+        expect(indexesIn(await project.stats(), PROJECT).get("articles")).toEqual([
+            { fieldName: "title", unique: false, text: false },
+            { fieldName: "title", unique: false, text: true },
+        ]);
+        const fresh = new MirrorHarness(it.client, PROJECT);
+        await fresh.pull();
+        expect(JSON.parse(fresh.read(path))).toEqual(["title", { fieldName: "title", text: true }]);
+        fresh.dispose();
+
+        await mirror.write(path, '["title"]');
+        const plan = await withIndexDrops(
+            mirror.root,
+            pushPlan(await inspect(mirror.root, mirror.state, mirror.gateway), { allowDeletes: true }),
+        );
+        expect(deletionsOf(plan)).toEqual(["drop text index title on articles"]);
+        const result = await push(mirror.root, mirror.state, mirror.gateway, plan);
+        mirror.state = result.state;
+        expect(result.outcomes.map((outcome) => outcome.kind)).toEqual(["pushed"]);
+        expect(indexesIn(await project.stats(), PROJECT).get("articles")).toEqual([
+            { fieldName: "title", unique: false, text: false },
+        ]);
     });
 
     test("a duplicate value is refused with the server's reason, never reported as a conflict", async () => {

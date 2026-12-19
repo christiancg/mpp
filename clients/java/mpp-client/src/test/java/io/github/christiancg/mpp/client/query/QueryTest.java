@@ -10,6 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import io.github.christiancg.mpp.client.AnalyzeResult;
 import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.DocumentCodec;
+import io.github.christiancg.mpp.client.internal.Json;
+import io.github.christiancg.mpp.client.internal.PipelineEncoder;
 import io.github.christiancg.mpp.client.internal.PipelineStep;
 import io.github.christiancg.mpp.client.internal.QueryTarget;
 import io.github.christiancg.mpp.client.values.CustomType;
@@ -111,5 +113,21 @@ public class QueryTest {
         assertFalse(set.removes());
         assertTrue(set.condition().isPresent());
         assertEquals("a", MidOps.literal("a").text());
+    }
+
+    @Test
+    public void test_regex_and_text_filters_serialise_only_the_options_they_set() {
+        final var encoder = new PipelineEncoder(Json.defaults());
+        assertEquals("{\"fieldOperatorType\":\"REGEX\",\"field\":\"email\",\"value\":\"^ann\\\\.\"}",
+                encoder.filter(Filters.field("email").regex("^ann\\.")).toString());
+        assertEquals("{\"fieldOperatorType\":\"REGEX\",\"field\":\"email\",\"value\":\"^ann\",\"flags\":\"im\"}",
+                encoder.filter(Filters.field("email").regex("^ann", "im")).toString());
+        assertEquals("{\"fieldOperatorType\":\"TEXT\",\"field\":\"title\",\"value\":\"red shoe\"}",
+                encoder.filter(Filters.field("title").text("red shoe")).toString());
+        assertEquals("{\"fieldOperatorType\":\"TEXT\",\"field\":\"title\",\"value\":\"red shoe\",\"match\":\"PHRASE\"}",
+                encoder.filter(Filters.field("title").text("red shoe", TextMatch.PHRASE, false)).toString());
+        assertEquals(
+                "{\"fieldOperatorType\":\"TEXT\",\"field\":\"title\",\"value\":\"red\",\"match\":\"ANY\",\"prefix\":true}",
+                encoder.filter(Filters.field("title").text("red", TextMatch.ANY, true)).toString());
     }
 }

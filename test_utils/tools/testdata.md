@@ -261,6 +261,37 @@ request answers `408-5` once:
 `COMMIT_TRANSACTION` after an admin revoked the user's write grant on a collection the transaction wrote →
 `403-1`, and nothing of the transaction is applied.
 
+Search a string field with a JavaScript regular expression (`REGEX`, flags `i`, `m`, `s`) or by words (`TEXT`, `match`
+`ALL`/`ANY`/`PHRASE`, `prefix`). Both answer the same with an index on the field and without one
+
+```json
+{"type": "AGGREGATE", "projectName": "test", "collectionName": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "^ann", "flags": "i"}}]}
+```
+
+```json
+{"type": "AGGREGATE", "projectName": "test", "collectionName": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": "red sho", "match": "ALL", "prefix": true}}]}
+```
+
+A pattern that doesn't compile, flags outside `i`, `m`, `s`, a pattern longer than `filterMaxPatternLength` or a `TEXT`
+query with no words → `400-61`
+
+```json
+{"type": "AGGREGATE", "projectName": "test", "collectionName": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "("}}]}
+```
+
+```json
+{"type": "AGGREGATE", "status": "ERROR", "message": "The REGEX pattern, its flags or the TEXT query is invalid: Invalid regular expression: expected ')'", "errorCode": "400-61"}
+```
+
+A `REGEX` that runs past `filterRegexStepBudget` steps on one value, or past the stack, → `400-62`: save a document
+whose `name` is 3000 `a`s, then filter it with `^(.*)(.*)(.*)y`
+
+```json
+{"type": "AGGREGATE", "status": "ERROR", "message": "A REGEX filter ran out of steps or stack depth on one value", "errorCode": "400-62"}
+```
+
+A `REGEX` or `TEXT` whose `value` isn't a string → `400-1`; an unknown `match` → `400-43`
+
 An `IN`/`NOT_IN` list with more than `maxFilterOperands` (10 000) values, a `within` polygon with more
 vertices, a conjunction with more operands, a `FILTER` step whose operator tree has more nodes, or a `MAP` step
 with more operators plus mid-operator operands → `400-27`:
@@ -1317,6 +1348,30 @@ Unique index: a second document with the same value → `409-26` (text ignores c
 
 ```json
 {"type": "DELETE", "projectName": "test", "collectionName": "testCollection", "_id": "unique-1"}
+```
+
+Text index: a word index on one field that answers `TEXT`; listed under `textIndexes`, `analyze` names it `aString~text`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true}
+```
+
+```json
+{"type": "AGGREGATE", "projectName": "test", "collectionName": "testCollection", "analyze": true, "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "aString", "value": "hello"}}]}
+```
+
+```json
+{"type": "REINDEX", "projectName": "test", "collectionName": "testCollection", "fieldNames": ["aString"]}
+```
+
+`text` with `unique`, with two fields or on a compound name → `400-1`
+
+```json
+{"type": "CREATE_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true, "unique": true}
+```
+
+```json
+{"type": "DROP_INDEX", "projectName": "test", "collectionName": "testCollection", "fieldName": "aString", "text": true}
 ```
 
 Drop index

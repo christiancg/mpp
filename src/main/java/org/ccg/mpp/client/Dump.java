@@ -89,7 +89,7 @@ public final class Dump {
         }
         for (final var collection : dumped) {
             for (final var request : Requests.createIndexes(project, collection, scope.indexesOf(project, collection),
-                    scope.uniqueIndexesOf(project, collection))) {
+                    scope.uniqueIndexesOf(project, collection), scope.textIndexesOf(project, collection))) {
                 emit(request);
             }
         }

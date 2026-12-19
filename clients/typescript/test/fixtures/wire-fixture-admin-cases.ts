@@ -31,7 +31,9 @@ function ddl(cases: Map<string, FixtureCall>): void {
     cases.set("indexes.create_compound", (r) => r.orders.indexes().createCompound("tenantId", "email"));
     cases.set("indexes.create_unique", (r) => r.orders.indexes().createUnique("email"));
     cases.set("indexes.create_unique_compound", (r) => r.orders.indexes().createUnique("tenantId", "email"));
+    cases.set("indexes.create_text", (r) => r.orders.indexes().createText("title"));
     cases.set("indexes.drop", (r) => r.orders.indexes().drop("email"));
+    cases.set("indexes.drop_text", (r) => r.orders.indexes().dropText("title"));
     cases.set("indexes.reindex_all", (r) => r.orders.indexes().reindex());
     cases.set("indexes.reindex_fields", (r) => r.orders.indexes().reindex("email"));
     cases.set("indexes.reindex_primary_key", (r) => r.orders.indexes().reindexPrimaryKey());

@@ -36,6 +36,14 @@ internal static class WireNames
         _ => throw new ArgumentOutOfRangeException(nameof(fieldOperator), fieldOperator, null),
     };
 
+    public static string Of(TextMatch match) => match switch
+    {
+        TextMatch.All => "ALL",
+        TextMatch.Any => "ANY",
+        TextMatch.Phrase => "PHRASE",
+        _ => throw new ArgumentOutOfRangeException(nameof(match), match, null),
+    };
+
     public static string Of(GeoDistanceComparator comparator) => comparator switch
     {
         GeoDistanceComparator.Equal => "EQUALS",

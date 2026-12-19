@@ -51,6 +51,13 @@ This overload has no cancellation token; use the list overload to pass one.
 @param moreFields further field names, at most four in all
 @returns a task that completes when the index exists
 
+## CreateTextAsync(string, CancellationToken)
+Creates a word index on one field, which answers a `TEXT` filter on it from the index instead of reading every document. It indexes each word of the field's text, compared without case and without diacritics. It is separate from a plain index on the same field, and creating it again is a no-op.
+
+@param field the field name, dotted for a nested field
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns a task that completes when the index exists
+
 ## DropAsync(string, CancellationToken)
 Drops the index on a field.
 
@@ -58,15 +65,22 @@ Drops the index on a field.
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @exception Mpp.Client.Errors.NotFoundException with code `404-6` when the field has no index
 
+## DropTextAsync(string, CancellationToken)
+Drops the word index on a field. A plain index on the same field is kept.
+
+@param field the field whose word index goes
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns a task that completes when the index is gone
+
 ## ReindexAsync(IReadOnlyList<string>, CancellationToken)
-Rebuilds field indexes from the stored documents.
+Rebuilds field indexes from the stored documents. Naming a field rebuilds its text index too, if it has one.
 
 @param fields the fields to rebuild; empty rebuilds every index of the collection
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the rebuilt fields
 
 ## ReindexAsync(string[])
-Rebuilds field indexes from the stored documents.
+Rebuilds field indexes from the stored documents. Naming a field rebuilds its text index too, if it has one.
 
 This overload has no cancellation token; use the list overload to pass one.
 

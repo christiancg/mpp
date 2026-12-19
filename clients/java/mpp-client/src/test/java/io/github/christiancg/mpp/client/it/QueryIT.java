@@ -21,6 +21,7 @@ import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.query.CastType;
 import io.github.christiancg.mpp.client.query.MidOps;
 import io.github.christiancg.mpp.client.query.Order;
+import io.github.christiancg.mpp.client.query.TextMatch;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalDouble;
@@ -70,6 +71,22 @@ public class QueryIT extends ServerIT {
                 () -> orders.query().filter(field("status").notIn("new")).count()));
         assertEquals(11, orders.query().filter(field("name").contains("1")).count());
         assertEquals(10, orders.query().filter(field("tags").contains("t1")).count());
+    }
+
+    @Test
+    public void test_regex_filters_use_javascript_patterns() {
+        assertEquals(10, orders.query().filter(field("name").regex("^item 1\\d$", "i")).count());
+        assertEquals(0, orders.query().filter(field("name").regex("^item")).count());
+        assertEquals(List.of("o-07"), ids(orders.query().filter(field("name").regex("^Item 7$")).toList()));
+    }
+
+    @Test
+    public void test_text_filters_match_words() {
+        assertEquals(List.of("o-07"), ids(orders.query().filter(field("name").text("ITEM 7")).toList()));
+        assertEquals(11, orders.query().filter(field("name").text("ite 1", TextMatch.ALL, true)).count());
+        assertEquals(20, orders.query().filter(field("name").text("item nothing", TextMatch.ANY, false)).count());
+        assertEquals(List.of("o-03"),
+                ids(orders.query().filter(field("name").text("item 3", TextMatch.PHRASE, false)).toList()));
     }
 
     @Test

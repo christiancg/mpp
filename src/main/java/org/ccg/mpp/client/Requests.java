@@ -158,14 +158,27 @@ public final class Requests {
         return request;
     }
 
+    public static JsonObject createTextIndex(String project, String collection, String fieldName) {
+        final var request = onCollection("CREATE_INDEX", project, collection);
+        request.add("fieldName", new JsonString(fieldName));
+        request.add("text", JsonBoolean.TRUE);
+        return request;
+    }
+
     public static List<JsonObject> createIndexes(String project, String collection, Collection<String> plain,
             Collection<String> unique) {
+        return createIndexes(project, collection, plain, unique, List.of());
+    }
+
+    public static List<JsonObject> createIndexes(String project, String collection, Collection<String> plain,
+            Collection<String> unique, Collection<String> text) {
         final var requests = new ArrayList<JsonObject>();
         final var notUnique = plain.stream().filter(indexName -> !unique.contains(indexName)).toList();
         if (!notUnique.isEmpty()) {
             requests.add(createIndexes(project, collection, notUnique));
         }
         unique.forEach(indexName -> requests.add(createUniqueIndex(project, collection, indexName)));
+        text.forEach(fieldName -> requests.add(createTextIndex(project, collection, fieldName)));
         return requests;
     }
 

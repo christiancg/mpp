@@ -9,7 +9,7 @@ org.ccg.mpp.ops.req.ChangePermissionsRequest	{"username":"username","admin":true
 org.ccg.mpp.ops.req.CloseConnectionRequest	{"type":"CLOSE_CONNECTION","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
 org.ccg.mpp.ops.req.CommitTransactionRequest	{"type":"COMMIT_TRANSACTION","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
 org.ccg.mpp.ops.req.CreateCollectionRequest	{"type":"CREATE_COLLECTION","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
-org.ccg.mpp.ops.req.CreateIndexRequest	{"fieldName":"fieldName","fieldNames":["fieldNames0","fieldNames1"],"unique":true,"type":"CREATE_INDEX","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":7}
+org.ccg.mpp.ops.req.CreateIndexRequest	{"fieldName":"fieldName","fieldNames":["fieldNames0","fieldNames1"],"unique":true,"text":true,"type":"CREATE_INDEX","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":8}
 org.ccg.mpp.ops.req.CreateProjectRequest	{"type":"CREATE_PROJECT","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
 org.ccg.mpp.ops.req.CreateUserRequest	{"password":"password","username":"username","admin":true,"globalPermissions":[1,"two",null,true,{"k":"v"},[]],"projectPermissions":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"collectionPermissions":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"scriptPermissions":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"CREATE_USER","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":11}
 org.ccg.mpp.ops.req.DebugAttachRequest	{"kinds":["kinds0","kinds1"],"pauseOnThrow":true,"type":"DEBUG_ATTACH","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":6}
@@ -35,7 +35,7 @@ org.ccg.mpp.ops.req.DeleteStaticMountRequest	{"name":"name","type":"DELETE_STATI
 org.ccg.mpp.ops.req.DeleteTriggerRequest	{"name":"name","type":"DELETE_TRIGGER","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":5}
 org.ccg.mpp.ops.req.DeleteUserRequest	{"username":"username","type":"DELETE_USER","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":5}
 org.ccg.mpp.ops.req.DropCollectionRequest	{"type":"DROP_COLLECTION","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
-org.ccg.mpp.ops.req.DropIndexRequest	{"fieldName":"fieldName","type":"DROP_INDEX","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":5}
+org.ccg.mpp.ops.req.DropIndexRequest	{"fieldName":"fieldName","text":true,"type":"DROP_INDEX","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":6}
 org.ccg.mpp.ops.req.DropProjectRequest	{"type":"DROP_PROJECT","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
 org.ccg.mpp.ops.req.FindByIdRequest	{"_id":"_id","type":"FIND_BY_ID","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":5}
 org.ccg.mpp.ops.req.GetProjectStatsRequest	{"type":"GET_PROJECT_STATS","projectName":"projectName","collectionName":"collectionName","dirtyRead":true,"triggerDepth":4}
@@ -97,7 +97,9 @@ org.ccg.mpp.ops.req.agg.mid_operators.ScriptMidOperator	{"source":"source","type
 org.ccg.mpp.ops.req.agg.operators.ConjunctionOperator	{"conjunctionType":"AND","operators":[{"type":"FIELD"},{"type":"FIELD"}],"type":"CONJUNCTION"}
 org.ccg.mpp.ops.req.agg.operators.CustomOperator	{"field":"field","customOperatorName":"customOperatorName","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"args":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"CUSTOM"}
 org.ccg.mpp.ops.req.agg.operators.FieldOperator	{"fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
+org.ccg.mpp.ops.req.agg.operators.RegexFieldOperator	{"flags":"flags","fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
 org.ccg.mpp.ops.req.agg.operators.ScriptOperator	{"source":"source","type":"SCRIPT"}
+org.ccg.mpp.ops.req.agg.operators.TextFieldOperator	{"match":"ALL","prefix":true,"fieldOperatorType":"EQUALS","field":"field","value":{"s":"a\"b\\c\n\t\u0001é€","n":1.5,"i":3,"t":true,"f":false,"z":null,"o":{"k":[1,"x",{}],"e":{}},"a":[],"g":"#geo(10.5,20.5)"},"type":"FIELD"}
 org.ccg.mpp.ops.req.agg.step.CountAggregationStep	{"type":"COUNT"}
 org.ccg.mpp.ops.req.agg.step.DistinctAggregationStep	{"fieldName":"fieldName","type":"DISTINCT"}
 org.ccg.mpp.ops.req.agg.step.FilterAggregationStep	{"operator":{"type":"FIELD"},"type":"FILTER"}

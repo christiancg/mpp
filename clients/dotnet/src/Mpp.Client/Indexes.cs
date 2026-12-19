@@ -58,6 +58,13 @@ public sealed class Indexes
                 Operation.CreateIndex, RequestEncoder.CreateUniqueIndex(_project, _collection, IndexName(fields)), ct)
             .ConfigureAwait(false);
 
+    public async Task CreateTextAsync(string field, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        await _context.Channel.SendAsync(Operation.CreateIndex, RequestEncoder.CreateTextIndex(_project, _collection, field), ct)
+            .ConfigureAwait(false);
+    }
+
     private static string IndexName(IReadOnlyList<string> fields)
     {
         ArgumentNullException.ThrowIfNull(fields);
@@ -69,6 +76,13 @@ public sealed class Indexes
     public async Task DropAsync(string field, CancellationToken ct = default) =>
         await _context.Channel.SendAsync(Operation.DropIndex, RequestEncoder.DropIndex(_project, _collection, field), ct)
             .ConfigureAwait(false);
+
+    public async Task DropTextAsync(string field, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        await _context.Channel.SendAsync(Operation.DropIndex, RequestEncoder.DropTextIndex(_project, _collection, field), ct)
+            .ConfigureAwait(false);
+    }
 
     public async Task<ReindexResult> ReindexAsync(params string[] fields) =>
         await ReindexAsync(fields, CancellationToken.None).ConfigureAwait(false);

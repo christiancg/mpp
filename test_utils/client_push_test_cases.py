@@ -263,6 +263,15 @@ def _push_indexes(cwd: str, port: int):
                                 "object": {"_id": doc_id, "tenantId": "t", "email": "x"}}) for doc_id in ("a", "b")]
             check("and the server enforces it", saved[0].get("status") == "OK"
                   and saved[1].get("errorCode") == "409-26", str(saved))
+            _write(mirror, {indexes: json.dumps(["status", {"fieldName": "note", "text": True}])})
+            texted = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
+            listed = conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}
+            text_indexes = [index for d in listed.get("projects") or [] if d.get("name") == INDEXES_PROJECT
+                            for coll in d.get("collections") or [] if coll.get("name") == "orders"
+                            for index in coll.get("textIndexes") or []]
+            check("--push creates a text index", texted.returncode == 0 and text_indexes == ["note"]
+                  and "note" not in _indexes_of(conn, INDEXES_PROJECT, "orders"),
+                  f"{text_indexes} {texted.stderr.decode()}")
             _write(mirror, {indexes: json.dumps({"fields": ["total"]}), "procedures/marker.js": "return 1;\n"})
             refused = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
             check("--push refuses a non-array indexes.json before sending anything", refused.returncode == 1

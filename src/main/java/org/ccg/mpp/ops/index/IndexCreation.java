@@ -19,6 +19,7 @@ import org.ccg.mpp.ops.OperationLocks;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
+import org.ccg.mpp.utils.TextIndexName;
 
 final class IndexCreation {
     private static final Cache cache = IocContainer.get(Cache.class);
@@ -31,7 +32,7 @@ final class IndexCreation {
     static OperationResponse process(CreateIndexRequest request) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        final var targets = request.targetFieldNames();
+        final var targets = indexNamesOf(request);
         final var tooMany = tooManyIndexes(targets.size());
         if (tooMany != null) {
             return tooMany;
@@ -79,6 +80,11 @@ final class IndexCreation {
                 });
     }
 
+    private static List<String> indexNamesOf(CreateIndexRequest request) {
+        final var fieldNames = request.targetFieldNames();
+        return request.isText() ? fieldNames.stream().map(TextIndexName::of).toList() : fieldNames;
+    }
+
     private static boolean isUnique(String projectName, String collName, String fieldName) {
         return cache.getUniqueIndexes(projectName, collName).contains(fieldName);
     }
@@ -107,7 +113,8 @@ final class IndexCreation {
                 colliding = earlier == null || earlier.equals(fieldName) ? null : earlier;
             }
             if (colliding != null) {
-                return new OperationResponse(OperationType.CREATE_INDEX, ErrorCode.NAME_COLLIDES_ON_DISK, colliding);
+                return new OperationResponse(OperationType.CREATE_INDEX, ErrorCode.NAME_COLLIDES_ON_DISK,
+                        TextIndexName.displayName(colliding));
             }
         }
         return null;
@@ -124,8 +131,7 @@ final class IndexCreation {
     }
 
     private static String createdMessage(CreateIndexRequest request, List<String> targets, List<String> missing) {
-        final var created = (request.isUnique() ? "Created unique index for " : "Created index for ")
-                + fieldsLabel(missing);
+        final var created = createdPrefix(request) + fieldsLabel(missing);
         if (missing.size() == targets.size()) {
             return created;
         }
@@ -134,7 +140,16 @@ final class IndexCreation {
         return created + "; already existed for " + fieldsLabel(existing);
     }
 
-    private static String fieldsLabel(List<String> fieldNames) {
+    private static String createdPrefix(CreateIndexRequest request) {
+        if (request.isText()) {
+            return "Created text index for ";
+        }
+        return request.isUnique() ? "Created unique index for " : "Created index for ";
+    }
+
+    private static String fieldsLabel(List<String> indexNames) {
+        final var fieldNames = indexNames.stream()
+                .map(name -> TextIndexName.isText(name) ? TextIndexName.fieldOf(name) : name).toList();
         return fieldNames.size() == 1 ? "field: " + fieldNames.getFirst() : "fields: " + String.join(", ", fieldNames);
     }
 }
