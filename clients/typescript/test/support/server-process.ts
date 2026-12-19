@@ -24,6 +24,14 @@ function freePort(): Promise<number> {
     });
 }
 
+async function portOutside(taken: ReadonlySet<string>): Promise<number> {
+    let port = await freePort();
+    while (taken.has(String(port))) {
+        port = await freePort();
+    }
+    return port;
+}
+
 function accepts(port: number): Promise<boolean> {
     return new Promise((resolveAccepts) => {
         const socket = connect({ host: "localhost", port });
@@ -53,13 +61,13 @@ export class ServerProcess {
         });
     }
 
-    static async start(overrides: Record<string, string> = {}): Promise<ServerProcess> {
+    static async start(overrides: Record<string, string> = {}, avoid: readonly number[] = []): Promise<ServerProcess> {
         const jar = resolve(process.env.MPP_JAR ?? DEFAULT_JAR);
         if (!existsSync(jar)) {
             throw new Error(`no server jar at ${jar}; run mvn package -DskipTests at the repository root`);
         }
         const workDir = mkdtempSync(join(tmpdir(), "mpp-it-"));
-        const port = await freePort();
+        const port = await portOutside(new Set([...Object.values(overrides), ...avoid.map(String)]));
         const config: Record<string, string> = {
             port: String(port),
             filePath: "db",

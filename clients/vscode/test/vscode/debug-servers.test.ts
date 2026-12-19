@@ -8,7 +8,7 @@ import * as vscode from "vscode";
 import { evaluate, locals, resume, settled, sleep, step, topFrame, until } from "./support/dap.js";
 import { suite, suiteSetup, suiteTeardown, teardown, test } from "./support/mocha.js";
 import { SOURCES } from "./support/sources.js";
-import { ADMIN, connect, DebugWorld, freePort, PASSWORD, ServerProcess } from "./support/world.js";
+import { ADMIN, connect, DebugWorld, distinctFreePorts, PASSWORD, ServerProcess } from "./support/world.js";
 
 const LOCKED = "servers_locked";
 const DEV = "debugdev";
@@ -150,7 +150,7 @@ async function aDeveloperWhoIsNotAnAdmin(): Promise<void> {
 }
 
 async function startCluster(): Promise<ServerProcess[]> {
-    const ports = [await freePort(), await freePort(), await freePort()];
+    const ports = await distinctFreePorts(3);
     const resourceKeyPath = join(mkdtempSync(join(tmpdir(), "mpp-cluster-key-")), "resources.key");
     writeFileSync(resourceKeyPath, `${randomBytes(32).toString("base64")}\n`, { mode: 0o600 });
     const node = (index: number): Record<string, string> => ({
@@ -169,8 +169,11 @@ async function startCluster(): Promise<ServerProcess[]> {
         scriptRoutingEnabled: index === 2 ? "false" : "true",
         maxMemory: "96mb",
     });
-    const first = await ServerProcess.start(node(0));
-    return [first, ...(await Promise.all([ServerProcess.start(node(1)), ServerProcess.start(node(2))]))];
+    const nodes: ServerProcess[] = [];
+    for (const index of [0, 1, 2]) {
+        nodes.push(await ServerProcess.start(node(index), ports));
+    }
+    return nodes;
 }
 
 async function aClusterForwardsDebugging(): Promise<void> {
