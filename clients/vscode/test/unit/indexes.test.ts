@@ -332,9 +332,16 @@ describe("text indexes", () => {
     });
 
     test("a text index that is also unique, or a text flag that is not a boolean, is refused", async () => {
-        for (const text of ['[{"fieldName":"a","unique":true,"text":true}]', '[{"fieldName":"a","text":1}]']) {
+        const refusals = [
+            ['[{"fieldName":"a","unique":true,"text":true}]', `${PATH}: a text index cannot be unique`],
+            ['[{"fieldName":"a","text":1}]', `${PATH}: must be a JSON array of field names`],
+        ] as const;
+        for (const [text, message] of refusals) {
             await edit(PATH, text);
-            expect((await onSave()).outcomes.map((outcome) => outcome.kind)).toEqual(["refused"]);
+            const { outcomes } = await onSave();
+            expect(outcomes.map((outcome) => outcome.kind)).toEqual(["refused"]);
+            const [outcome] = outcomes;
+            expect(outcome !== undefined && "message" in outcome ? outcome.message : "").toContain(message);
         }
         expect(indexCalls()).toEqual([]);
     });

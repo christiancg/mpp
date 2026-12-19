@@ -298,14 +298,17 @@ describe("indexes", () => {
         expect(decodeIndexes(item, '[{"fieldName":"title","text":false}]')).toEqual(plain("title"));
     });
 
-    test.each(['[{"fieldName":"a","unique":true,"text":true}]', '[{"fieldName":"a","text":"yes"}]'])(
-        "%s is refused like the jar refuses it",
-        (text) => {
-            expect(() => decodeIndexes(item, text)).toThrow(
-                'collections/orders/indexes.json: must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects',
-            );
-        },
-    );
+    test('[{"fieldName":"a","text":"yes"}] is refused like the jar refuses it', () => {
+        expect(() => decodeIndexes(item, '[{"fieldName":"a","text":"yes"}]')).toThrow(
+            'collections/orders/indexes.json: must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects',
+        );
+    });
+
+    test("a unique text index is refused saying the two cannot combine, like the jar", () => {
+        expect(() => decodeIndexes(item, '[{"fieldName":"a","unique":true,"text":true}]')).toThrow(
+            "collections/orders/indexes.json: a text index cannot be unique",
+        );
+    });
 
     test("invalid JSON is refused as such", () => {
         expect(() => decodeIndexes(item, '["a"')).toThrow(/indexes\.json: is not valid JSON/);

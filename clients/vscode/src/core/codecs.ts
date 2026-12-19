@@ -289,6 +289,8 @@ export function decodeSchema(item: MirrorItem, text: string): Document {
 
 const NOT_INDEXES = 'must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects';
 
+const TEXT_NOT_UNIQUE = "a text index cannot be unique";
+
 export interface IndexSpec {
     readonly fieldName: string;
     readonly unique: boolean;
@@ -328,9 +330,11 @@ function indexIn(path: string, element: unknown): IndexSpec {
             fieldName.trim() !== "" &&
             typeof unique === "boolean" &&
             typeof text === "boolean" &&
-            !(unique && text) &&
             Object.keys(unknown).length === 0
         ) {
+            if (unique && text) {
+                throw new CodecError(path, TEXT_NOT_UNIQUE);
+            }
             return { fieldName, unique, text };
         }
     }

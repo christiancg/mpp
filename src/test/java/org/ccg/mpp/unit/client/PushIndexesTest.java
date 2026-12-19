@@ -149,6 +149,16 @@ public class PushIndexesTest {
     }
 
     @Test
+    public void test_a_unique_text_index_says_the_two_cannot_combine() throws IOException {
+        write(INDEXES, "[{\"fieldName\":\"a\",\"unique\":true,\"text\":true}]");
+
+        final var failure = assertThrows(ClientException.class, this::push);
+
+        assertEquals("nothing was pushed: " + INDEXES + ": a text index cannot be unique", failure.getMessage());
+        assertEquals(List.of("CLOSE_CONNECTION"), server.types());
+    }
+
+    @Test
     public void test_indexes_pushed_after_schema_before_triggers() throws IOException {
         write("collections/orders/triggers/audit.json", "{\"procedureName\":\"a\",\"events\":[\"CREATED\"]}");
         write(INDEXES, "[\"status\"]");
