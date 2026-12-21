@@ -2462,9 +2462,11 @@ data: [{"_id":"o-17","status":"shipped"}]
 - **Headers.** `stream(query, {headers})` adds response headers, with the rules of an envelope's `headers`.
   `Content-Type` and `Cache-Control` belong to the stream.
 - **Ending.** `stream(query, {while: query})` keeps the stream open while the `while` query finds something: when it
-  comes back empty the stream ends. A stream also ends when a collection it reads or its project is dropped, when the
-  definer can no longer read it, and on [`CLOSE_LIVE_STREAMS`](#close_live_streams). Before closing it sends one `end`
-  event per query, `{"name": "...", "reason": "..."}`, so a client can call `close()` instead of reconnecting.
+  comes back empty the stream ends. Each query is recomputed on its own, so the change that empties it can still
+  deliver the other queries' emptied results just before the `end` events. A stream also ends when a collection it
+  reads or its project is dropped, when the definer can no longer read it, and on
+  [`CLOSE_LIVE_STREAMS`](#close_live_streams). Before closing it sends one `end` event per query,
+  `{"name": "...", "reason": "..."}`, so a client can call `close()` instead of reconnecting.
 - **Closing without `end`.** After `liveStreamLifetimeMs` (default 1 h), when a result is over `liveMaxEventBytes`
   (default `1Mb`), when the client hasn't read for `clientWriteStallTimeoutMs`, and on shutdown, the connection closes
   without an event and the client reconnects. So does a stream whose entrypoint or procedure was saved again,

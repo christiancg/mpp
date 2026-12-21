@@ -1548,6 +1548,8 @@ events.addEventListener("end", () => events.close());
   refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefused`.
 - `options.headers` adds response headers, with the rules of an envelope's `headers`; `content-type` and
   `cache-control` belong to the stream. `options.while` is a query that keeps the stream open while it finds something.
+  A change that empties it can still deliver the emptied results of the other queries just before the `end` events,
+  since each query is recomputed on its own.
 - The call is the decision, like `next()` in a middleware: the script's return value is ignored after it, and a second
   call throws a `TypeError`. A run that never calls it answers like any entrypoint. A query that isn't an object with a
   string `collection` and an array of `steps`, an unknown key, a name other than 1-64 letters, digits, `_` or `-`, and
