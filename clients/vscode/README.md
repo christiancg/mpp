@@ -30,7 +30,7 @@ A mirror holds one project of one connection:
 | `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))       |
 | `resources/<name>.json`                         | a resource (`kind`, `description`, `enabled`; a config's `value`; a service's `options` if set) |
 | `resources/<name>.js`                           | a service's source (see [Resources](#resources))                                                |
-| `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `timeoutMs`, `description`, `enabled`)   |
+| `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `enabled`, `live`, ...)                  |
 | `middlewares/<name>.json`                       | a middleware (`phase`, `order`, `match`, `procedureName`, ...)                                  |
 | `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)       |
 | `schedules/<name>.json`                         | a schedule (`procedureName`, `cron` or `intervalMs`, `args`, ...)                               |
@@ -152,6 +152,10 @@ call).
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
 - **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps)
   and shows the rows. It runs as a script, so it needs script `RUN` on the project.
+- A live entrypoint (saved with `"live": true`, it answers with server-sent events) shows `live` in the tree. To a user
+  who may manage the project's scripts (an admin, an owner or script `MANAGE`) it also shows how many streams are open
+  on it, and offers **Close Live Streams** on it and **Close All Live Streams** on **Entrypoints**. Both ask first, end
+  the streams with an `end` event and say how many were closed.
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
   also see the scripts running now, with **Cancel Script**, and the dead trigger runs, with **Retry** and **Discard**.
 

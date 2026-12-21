@@ -6,8 +6,16 @@ import java.util.function.Consumer;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.simplejs.debug.DebugTarget;
 
-public record MiddlewareHostBindings(ProjectHostBindings delegate,
-        MiddlewareDecision decision) implements HostBindings {
+public record DecidingHostBindings(ProjectHostBindings delegate, MiddlewareDecision middlewareDecision,
+        LiveDecision liveDecision) implements HostBindings {
+    public static DecidingHostBindings forMiddleware(ProjectHostBindings delegate, MiddlewareDecision decision) {
+        return new DecidingHostBindings(delegate, decision, null);
+    }
+
+    public static DecidingHostBindings forLive(ProjectHostBindings delegate, LiveDecision decision) {
+        return new DecidingHostBindings(delegate, null, decision);
+    }
+
     @Override
     public JsonObject args() {
         return delegate.args();
@@ -71,11 +79,6 @@ public record MiddlewareHostBindings(ProjectHostBindings delegate,
     @Override
     public boolean keepsBytes() {
         return delegate.keepsBytes();
-    }
-
-    @Override
-    public MiddlewareDecision middlewareDecision() {
-        return decision;
     }
 
     @Override

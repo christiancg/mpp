@@ -76,6 +76,7 @@ public sealed class Operation
     public static readonly Operation MakeDirectory = new("MAKE_DIRECTORY", OperationScope.Project, false, false);
     public static readonly Operation ListScripts = new("LIST_SCRIPTS", OperationScope.None, true, false);
     public static readonly Operation CancelScript = new("CANCEL_SCRIPT", OperationScope.None, true, false);
+    public static readonly Operation CloseLiveStreams = new("CLOSE_LIVE_STREAMS", OperationScope.Project, false, false);
     public static readonly Operation DebugAttach = new("DEBUG_ATTACH", OperationScope.Project, false, false);
     public static readonly Operation DebugConfigure = new("DEBUG_CONFIGURE", OperationScope.None, false, false);
     public static readonly Operation DebugSetBreakpoints = new("DEBUG_SET_BREAKPOINTS", OperationScope.None, false, false);

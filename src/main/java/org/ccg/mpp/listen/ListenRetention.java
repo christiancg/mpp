@@ -27,6 +27,18 @@ public class ListenRetention {
         return null;
     }
 
+    public synchronized ErrorCode reserveBytes(long bytes) {
+        if (retainedBytes + bytes > configuration.sizeValue(ConfigKey.LISTEN_MAX_RETAINED_BYTES)) {
+            return ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED;
+        }
+        retainedBytes += bytes;
+        return null;
+    }
+
+    public synchronized void releaseBytes(long bytes) {
+        retainedBytes -= bytes;
+    }
+
     public synchronized boolean hasUserCapacity(String username) {
         final var userLimit = configuration.intValue(ConfigKey.MAX_LISTENS_PER_USER);
         return userLimit == 0 || listensPerUser.getOrDefault(keyOf(username), 0) < userLimit;

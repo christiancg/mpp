@@ -1,6 +1,7 @@
 package org.ccg.mpp.listen;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
@@ -12,6 +13,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.conn.OutboundQueue;
 import org.ccg.mpp.ejson.elements.JsonObject;
+import org.ccg.mpp.ejson.internal.EncodedJson;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.AggregateLimitException;
@@ -82,6 +84,11 @@ public class ListenProcessorThread implements Runnable {
                 if (newHash.equals(oldHash) || !registration.lastHash().compareAndSet(oldHash, newHash)) {
                     continue;
                 }
+                final var outlet = manager.outletOf(registration.clientId());
+                if (outlet != null) {
+                    offerToOutlet(outlet, registration, newHash, encoded.body());
+                    continue;
+                }
                 final var split = ListenPushFrames.split(registration.listenId(), newHash);
                 push(registration.listenId(), registration.clientId(),
                         outbound -> outbound.offer(split.head(), encoded.body(), split.tail()), registration);
@@ -110,7 +117,9 @@ public class ListenProcessorThread implements Runnable {
 
     private boolean stillAuthorized(ListenRegistration registration, ListenGroup group,
             HashMap<String, Boolean> allowedByUser) {
-        final var username = clientTracker.getAuthenticatedUsername(registration.clientId());
+        final var username = registration.outlet()
+                ? registration.username()
+                : clientTracker.getAuthenticatedUsername(registration.clientId());
         if (username == null) {
             return false;
         }
@@ -147,8 +156,22 @@ public class ListenProcessorThread implements Runnable {
     private void pushEndedOnceDelivered(UUID listenId, ListenManager.EndedListen endedListen) {
         final var registration = endedListen.registration();
         if (registration.delivered().get() && manager.consumeEnded(listenId, endedListen)) {
+            final var outlet = manager.outletOf(registration.clientId());
+            if (outlet != null) {
+                outlet.end(listenId, endedListen.reason());
+                return;
+            }
             final var frame = OutboundQueue.frameOf(new ListenEndedResponse(listenId.toString(), endedListen.reason()));
             push(listenId, registration.clientId(), outbound -> outbound.offer(frame), null);
+        }
+    }
+
+    private void offerToOutlet(ListenOutlet outlet, ListenRegistration registration, String hash, EncodedJson body) {
+        if (manager.getRegistration(registration.listenId()) != registration) {
+            return;
+        }
+        if (!outlet.offer(registration.listenId(), hash, Arrays.copyOf(body.bytes(), body.length()))) {
+            manager.unregister(registration.listenId());
         }
     }
 

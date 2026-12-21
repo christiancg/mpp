@@ -20,3 +20,17 @@ Internal: use `Project.entrypoints()`.
 ## list()
 
 @return the entrypoints
+
+## closeLiveStreams()
+
+Closes every open live stream of the project's entrypoints, on every node. Needs admin, project owner or script
+`MANAGE` on the project.
+
+@return how many streams were closed
+
+## closeLiveStreams(String)
+
+Closes every open live stream of one entrypoint, on every node.
+
+@param name the live entrypoint
+@return how many streams were closed

@@ -83,7 +83,8 @@ public class DefinitionsTest {
     public void test_an_entrypoint_definition_exposes_its_fields() {
         final var inline = ProcedureDefinition.builder("p", "return 1;").build();
         final var entrypoint = EntrypointDefinition.builder("e", EntrypointMethod.QUERY, "/search/{term}")
-                .procedure(inline).timeout(Duration.ofSeconds(5)).description("d").enabled(false).ifVersion(3).build();
+                .procedure(inline).timeout(Duration.ofSeconds(5)).description("d").enabled(false).live(true)
+                .ifVersion(3).build();
         assertEquals("e", entrypoint.name());
         assertEquals(EntrypointMethod.QUERY, entrypoint.method());
         assertEquals("/search/{term}", entrypoint.path());
@@ -92,11 +93,13 @@ public class DefinitionsTest {
         assertEquals(Duration.ofSeconds(5), entrypoint.timeout().orElseThrow());
         assertEquals("d", entrypoint.description().orElseThrow());
         assertEquals(false, entrypoint.enabled().orElseThrow());
+        assertEquals(true, entrypoint.live().orElseThrow());
         assertEquals(OptionalLong.of(3), entrypoint.ifVersion());
         final var byName = EntrypointDefinition.builder("e", EntrypointMethod.GET, "/e").procedureName("p").build();
         assertEquals("p", byName.procedureName().orElseThrow());
         assertTrue(byName.procedure().isEmpty());
         assertTrue(byName.ifVersion().isEmpty());
+        assertTrue(byName.live().isEmpty());
     }
 
     @Test

@@ -41,11 +41,13 @@ import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.fs.FileSystem;
+import org.ccg.mpp.http.HttpServer;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ScriptRunKind;
 import org.ccg.mpp.ops.ScriptRunRegistry;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.admin.CollectionIncarnation;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.test.TestGlobals;
@@ -70,6 +72,7 @@ public class ShutdownCoordinatorTest {
     static void tearDown() throws Exception {
         IocContainer.get(TriggerExecutor.class).stop();
         IocContainer.get(ServiceInstances.class).resume();
+        IocContainer.get(LiveStreams.class).resume();
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -313,6 +316,23 @@ public class ShutdownCoordinatorTest {
         order.verify(services).stopAll(anyLong());
         order.verify(background).drain(anyLong());
         order.verify(files).checkpointWriteAheadLogs(anyLong());
+    }
+
+    @Test
+    public void test_live_streams_end_before_the_http_drain_and_their_sweep_stops() throws Exception {
+        final var live = mock(LiveStreams.class);
+        final var http = mock(HttpServer.class);
+        final var coordinator = coordinator();
+        TestUtils.setPrivateField(coordinator, "liveStreams", live);
+        TestUtils.setPrivateField(coordinator, "httpServer", http);
+
+        coordinator.shutdown(null, null);
+
+        final var order = inOrder(live, http);
+        order.verify(http).stopAccepting();
+        order.verify(live).stopAndCloseAll();
+        order.verify(http).drain(anyLong());
+        verify(live).stopSweep();
     }
 
     @Test

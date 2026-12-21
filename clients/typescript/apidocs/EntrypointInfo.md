@@ -30,6 +30,10 @@ Its time limit in milliseconds; `0` means the server's default.
 
 Whether it answers.
 
+## live
+
+Whether it can answer with a stream of server-sent events.
+
 ## version
 
 Its version.

@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.ModuleReferences;
 import org.ccg.mpp.simplejs.builtins.DbModule;
+import org.ccg.mpp.simplejs.builtins.LiveModule;
 import org.ccg.mpp.simplejs.builtins.MiddlewareModule;
 import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.builtins.ResourcesModule;
@@ -75,6 +76,7 @@ public final class ModuleEvaluator {
     }
 
     private static final String MIDDLEWARE_MODULE = "middleware";
+    private static final String LIVE_MODULE = "live";
     private static final String IMPORT_BINDING_KIND = "const";
 
     private record ResolvedBinding(JsValue value, boolean moduleNamespace) {
@@ -114,6 +116,10 @@ public final class ModuleEvaluator {
                     ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
                     : builtin(interp.cacheBuiltinModule("builtin:middleware",
                             () -> MiddlewareModule.create(host.middlewareDecision(), interp.getOps())));
+            case LIVE_MODULE -> host.liveDecision() == null
+                    ? new ResolvedBinding(resolveHostModule(source, coroutine), true)
+                    : builtin(interp.cacheBuiltinModule("builtin:live",
+                            () -> LiveModule.create(host.liveDecision(), interp.getOps())));
             default -> BundledModules.nameOf(source) == null
                     ? registeredOrProcedure(source, coroutine)
                     : builtin(bundledModule(BundledModules.nameOf(source), coroutine));

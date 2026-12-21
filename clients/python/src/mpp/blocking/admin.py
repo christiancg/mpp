@@ -67,6 +67,9 @@ class Scripts:
     def cancel(self, run_id: str) -> bool:
         return self._runtime.run(self._inner.cancel(run_id))
 
+    def close_live_streams(self) -> int:
+        return self._runtime.run(self._inner.close_live_streams())
+
 
 class TriggerRuns:
     def __init__(self, runtime: SyncRuntime, inner: AsyncTriggerRuns) -> None:

@@ -20,10 +20,11 @@ import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.entrypoint.EntrypointReply;
 import org.ccg.mpp.ops.entrypoint.InvalidEnvelopeException;
 import org.ccg.mpp.ops.entrypoint.ReplyEnvelope;
+import org.ccg.mpp.ops.live.LiveStreamOpening;
 import org.ccg.mpp.ops.middleware.MiddlewareChain;
 import org.ccg.mpp.simplejs.builtins.MiddlewareModule;
+import org.ccg.mpp.simplejs.host.DecidingHostBindings;
 import org.ccg.mpp.simplejs.host.MiddlewareDecision;
-import org.ccg.mpp.simplejs.host.MiddlewareHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
 
 final class MiddlewareChainRunner {
@@ -40,6 +41,9 @@ final class MiddlewareChainRunner {
         }
 
         record Served(Supplier<HttpResponse> server) implements ChainTarget {
+        }
+
+        record LiveProcedure(Procedure procedure, LiveStreamOpening opening) implements ChainTarget {
         }
     }
 
@@ -94,11 +98,9 @@ final class MiddlewareChainRunner {
         }
         if (response == null) {
             response = switch (request.chainTarget()) {
-                case ChainTarget.Procedure procedure -> {
-                    final var targetArgs = copyOf(args);
-                    targetArgs.add(MiddlewareModule.LOCALS, copyOf(locals));
-                    yield runTarget(request, targetArgs, procedure);
-                }
+                case ChainTarget.Procedure procedure -> runTarget(request, targetArgsOf(args, locals), procedure, null);
+                case ChainTarget.LiveProcedure live ->
+                    runTarget(request, targetArgsOf(args, locals), live.procedure(), live.opening());
                 case ChainTarget.Served served -> ReplyEnvelope.served(served.server().get());
             };
             if (response == null) {
@@ -106,6 +108,12 @@ final class MiddlewareChainRunner {
             }
         }
         return runEgress(request, args, locals, chain, response);
+    }
+
+    private static JsonObject targetArgsOf(JsonObject args, JsonObject locals) {
+        final var targetArgs = copyOf(args);
+        targetArgs.add(MiddlewareModule.LOCALS, copyOf(locals));
+        return targetArgs;
     }
 
     private static ReplyEnvelope runEgress(ChainRequest request, JsonObject args, JsonObject locals,
@@ -133,7 +141,7 @@ final class MiddlewareChainRunner {
     }
 
     private static ReplyEnvelope runTarget(ChainRequest request, JsonObject targetArgs,
-            ChainTarget.Procedure procedureTarget) {
+            ChainTarget.Procedure procedureTarget, LiveStreamOpening opening) {
         final var timeout = request.deadlineMillis().get() - System.currentTimeMillis();
         if (timeout <= 0) {
             logger.warning("The " + request.describe() + " ran out of its timeout before its procedure started");
@@ -150,8 +158,21 @@ final class MiddlewareChainRunner {
         final var start = System.currentTimeMillis();
         final var outcome = ScriptOperationHelper.runCompiled(compiled, targetArgs, request.projectName(), definer,
                 null, logPrefix, ScriptRunKind.ENTRYPOINT, entrypoint.getName(), entrypoint.getProcedureName(),
-                ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null);
+                ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null,
+                opening == null ? host -> host : host -> DecidingHostBindings.forLive(host, opening.decision()));
         request.deadlineMillis().addAndGet(outcome.pausedMillis());
+        final var decided = opening == null ? null : opening.decision().outcome();
+        if (!outcome.result().isError() && decided != null) {
+            final var reply = opening.open(decided, outcome.runId());
+            if (opening.opened() == null) {
+                ChainRunHistory.recordLiveRefused(request.projectName(), entrypoint.getName(),
+                        entrypoint.getProcedureName(), definer, start, outcome, opening.failureReason());
+            } else {
+                ChainRunHistory.record(ScriptRunKind.ENTRYPOINT, request.projectName(), entrypoint.getName(),
+                        entrypoint.getProcedureName(), definer, start, outcome);
+            }
+            return reply;
+        }
         if (!outcome.result().isError()) {
             try {
                 final var envelope = EntrypointReply.envelopeOrThrow(outcome.result().getValue());
@@ -198,7 +219,7 @@ final class MiddlewareChainRunner {
                 middleware.getDefiner(), null, logPrefix, ScriptRunKind.MIDDLEWARE, middleware.getName(),
                 middleware.getProcedureName(),
                 ProjectHostBindings.limitsFromConfiguration().withWallClockMillis(timeout), null,
-                host -> new MiddlewareHostBindings(host, decision));
+                host -> DecidingHostBindings.forMiddleware(host, decision));
         request.deadlineMillis().addAndGet(outcome.pausedMillis());
         if (outcome.result().isError()) {
             ChainRunHistory.record(ScriptRunKind.MIDDLEWARE, request.projectName(), middleware.getName(),

@@ -277,6 +277,10 @@ Scope none; admin only.
 
 Scope none; admin only.
 
+## CLOSE_LIVE_STREAMS
+
+Scope project; an admin may leave the project out to close every live stream on the server.
+
 ## DEBUG_ATTACH
 
 Scope project.

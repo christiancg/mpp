@@ -55,8 +55,9 @@ public final class Descriptors {
 
     public static EntrypointInfo entrypoint(Document row) {
         return new EntrypointInfo(text(row, NAME), text(row, "method"), text(row, "path"), text(row, "url"),
-                text(row, "procedureName"), whole(row, "timeoutMs"), flag(row, "enabled", true), whole(row, "version"),
-                row.getString("definer"), row.getString("description"), row.getString("disabledReason"), row);
+                text(row, "procedureName"), whole(row, "timeoutMs"), flag(row, "enabled", true),
+                flag(row, "live", false), whole(row, "version"), row.getString("definer"), row.getString("description"),
+                row.getString("disabledReason"), row);
     }
 
     public static MiddlewareInfo middleware(Document row) {

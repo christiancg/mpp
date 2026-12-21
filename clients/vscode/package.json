@@ -119,6 +119,16 @@
                 "icon": "$(key)"
             },
             {
+                "command": "mpp.closeLiveStreams",
+                "title": "Close Live Streams",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.closeAllLiveStreams",
+                "title": "Close All Live Streams",
+                "category": "MPP"
+            },
+            {
                 "command": "mpp.newProcedure",
                 "title": "New Procedure",
                 "category": "MPP"
@@ -273,6 +283,14 @@
                     "when": "view == mppServers && viewItem == item.document"
                 },
                 {
+                    "command": "mpp.closeLiveStreams",
+                    "when": "view == mppServers && viewItem == item.entrypoint.live"
+                },
+                {
+                    "command": "mpp.closeAllLiveStreams",
+                    "when": "view == mppServers && viewItem == group.entrypoints.live"
+                },
+                {
                     "command": "mpp.setSecretValue",
                     "when": "view == mppServers && viewItem == item.resource.secret",
                     "group": "inline"
@@ -339,6 +357,14 @@
                 },
                 {
                     "command": "mpp.editDocument",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.closeLiveStreams",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.closeAllLiveStreams",
                     "when": "false"
                 },
                 {

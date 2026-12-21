@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
@@ -165,6 +166,7 @@ public class HttpServer {
         final var in = new BufferedInputStream(deadline);
         final var out = new BufferedOutputStream(socket.getOutputStream());
         final var remoteAddress = socket.getInetAddress().getHostAddress();
+        final var hangUp = hangUpOnce(socket);
         var waitMillis = limits.readTimeoutMs();
         while (!stopping) {
             deadline.rearm(waitMillis);
@@ -176,7 +178,7 @@ public class HttpServer {
             if (head == null) {
                 return;
             }
-            if (!serveOne(head, in, out, remoteAddress, deadline)) {
+            if (!serveOne(head, in, out, remoteAddress, deadline, hangUp)) {
                 return;
             }
             waitMillis = limits.idleTimeoutMs();
@@ -214,8 +216,27 @@ public class HttpServer {
         return null;
     }
 
+    private static Runnable hangUpOnce(Socket socket) {
+        final var hungUp = new AtomicBoolean();
+        return () -> {
+            if (hungUp.compareAndSet(false, true)) {
+                Thread.ofVirtual().name("mpp-http-hang-up").start(() -> closeBounded(socket));
+            }
+        };
+    }
+
+    private static void closeBounded(Socket socket) {
+        try {
+            if (socket instanceof SSLSocket) {
+                socket.setSoLinger(true, Globals.TLS_CLOSE_LINGER_SECONDS);
+            }
+            socket.close();
+        } catch (IOException ignored) {
+        }
+    }
+
     private boolean serveOne(HttpRequestHead head, BufferedInputStream in, OutputStream out, String remoteAddress,
-            DeadlineInput deadline) throws IOException {
+            DeadlineInput deadline, Runnable hangUp) throws IOException {
         final long length;
         try {
             length = HttpBodyReader.declaredLength(head, limits.maxRequestBytes());
@@ -236,6 +257,12 @@ public class HttpServer {
         inFlight.incrementAndGet();
         try {
             final var response = stopping ? HttpResponse.error(503, "The server is shutting down") : answer(request);
+            if (response.stream() instanceof OpenEndedBody openEnded && !response.hasNoBody()) {
+                deadline.disarm();
+                HttpResponseWriter.write(out, response, false, true);
+                openEnded.writeTo(out, in, hangUp);
+                return false;
+            }
             final var keepAlive = !response.closes() && !stopping && request.leavesTheStreamAligned()
                     && !head.wantsClose();
             HttpResponseWriter.write(out, response, keepAlive, HEAD.equals(head.method()));

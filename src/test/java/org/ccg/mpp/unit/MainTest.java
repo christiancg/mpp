@@ -32,6 +32,7 @@ import org.ccg.mpp.fs.io.OwnerOnlyFiles;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.ops.ScriptRunHistory;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.simplejs.host.ScriptHeapGuard;
@@ -73,6 +74,8 @@ public class MainTest {
         IocContainer.get(ServiceInstances.class).stopIdleSweep();
         IocContainer.get(ServiceInstances.class).stopAll(KEYSTORE_WAIT_MS);
         IocContainer.get(ServiceInstances.class).resume();
+        IocContainer.get(LiveStreams.class).stopSweep();
+        IocContainer.get(LiveStreams.class).resume();
         IocContainer.get(ServiceHooks.class).reset();
         IocContainer.get(WriteStallWatchdog.class).stop();
         ScriptHeapGuard.setCeilingPercent(ScriptHeapGuard.OFF);

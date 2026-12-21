@@ -42,7 +42,8 @@ public final class ListenOperationHelper {
         }
         OperationResponse response = null;
         try {
-            response = registerReserved(listenRequest, clientId, username, retainedBytes);
+            response = registerReserved(listenRequest, (dirtyReq, initialHash) -> listenManager.register(clientId,
+                    username, dirtyReq, initialHash, retainedBytes));
             return response;
         } finally {
             if (!(response instanceof ListenResponse)) {
@@ -55,8 +56,30 @@ public final class ListenOperationHelper {
         return eJson.toJson(listenRequest).length();
     }
 
-    private static OperationResponse registerReserved(ListenRequest listenRequest, UUID clientId, String username,
-            long retainedBytes) {
+    @FunctionalInterface
+    public interface Registrar {
+        UUID register(AggregateRequest dirtyRequest, String initialHash);
+    }
+
+    public static OperationResponse openForOutlet(ListenRequest listenRequest, UUID outletId, String username) {
+        final var retainedBytes = retainedBytesOf(listenRequest);
+        final var refusal = listenManager.reserveOutletBytes(retainedBytes);
+        if (refusal != null) {
+            return new OperationResponse(OperationType.LISTEN, refusal);
+        }
+        OperationResponse response = null;
+        try {
+            response = registerReserved(listenRequest, (dirtyReq, initialHash) -> listenManager
+                    .registerForOutlet(outletId, username, dirtyReq, initialHash, retainedBytes));
+            return response;
+        } finally {
+            if (!(response instanceof ListenResponse)) {
+                listenManager.releaseOutletBytes(retainedBytes);
+            }
+        }
+    }
+
+    private static OperationResponse registerReserved(ListenRequest listenRequest, Registrar registrar) {
         final var projectName = listenRequest.getProjectName();
         final var collName = listenRequest.getCollectionName();
         final var aggReq = new AggregateRequest(projectName, collName);
@@ -80,8 +103,7 @@ public final class ListenOperationHelper {
                     dirtyReq.setAggregationSteps(listenRequest.getAggregationSteps());
                     dirtyReq.setDirtyRead(true);
                     CollectionAccessHelper.recordCollectionAccess(projectName, collName);
-                    final var listenId = listenManager.register(clientId, username, dirtyReq, initialHash,
-                            retainedBytes);
+                    final var listenId = registrar.register(dirtyReq, initialHash);
                     return new ListenResponse(listenId.toString(), results, initialHash, false);
                 });
     }

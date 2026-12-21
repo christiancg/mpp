@@ -98,6 +98,13 @@ public class ConfigReaderTest {
         expectedConfig.put("entrypointTimeoutMs", "30000");
         expectedConfig.put("entrypointMaxTimeoutMs", "300000");
         expectedConfig.put("maxEntrypointsPerProject", "1000");
+        expectedConfig.put("liveMaxStreams", "10000");
+        expectedConfig.put("liveMaxStreamsPerProject", "1000");
+        expectedConfig.put("liveMaxQueriesPerStream", "8");
+        expectedConfig.put("liveStreamLifetimeMs", "3600000");
+        expectedConfig.put("liveHeartbeatMs", "15000");
+        expectedConfig.put("liveMaxEventBytes", "1Mb");
+        expectedConfig.put("liveRetryMs", "3000");
         expectedConfig.put("maxMiddlewaresPerProject", "64");
         expectedConfig.put("maxStaticMountsPerProject", "64");
         putResourceDefaults(expectedConfig);

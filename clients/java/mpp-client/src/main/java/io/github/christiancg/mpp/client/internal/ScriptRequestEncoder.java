@@ -139,6 +139,7 @@ public final class ScriptRequestEncoder {
         entrypoint.timeout().ifPresent(timeout -> request.put(TIMEOUT, timeout.toMillis()));
         entrypoint.description().ifPresent(description -> request.put(DESCRIPTION, description));
         entrypoint.enabled().ifPresent(enabled -> request.put(ENABLED, enabled));
+        entrypoint.live().ifPresent(live -> request.put("live", live));
         entrypoint.ifVersion().ifPresent(version -> request.put(IF_VERSION, version));
         return request;
     }
@@ -149,6 +150,18 @@ public final class ScriptRequestEncoder {
 
     public ObjectNode listEntrypoints(String project) {
         return RequestEncoder.of(Operation.LIST_ENTRYPOINTS, project);
+    }
+
+    public ObjectNode closeLiveStreams() {
+        return RequestEncoder.of(Operation.CLOSE_LIVE_STREAMS);
+    }
+
+    public ObjectNode closeLiveStreams(String project) {
+        return RequestEncoder.of(Operation.CLOSE_LIVE_STREAMS, project);
+    }
+
+    public ObjectNode closeLiveStreams(String project, String entrypointName) {
+        return closeLiveStreams(project).put("entrypointName", entrypointName);
     }
 
     public ObjectNode saveMiddleware(String project, MiddlewareDefinition middleware) {

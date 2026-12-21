@@ -62,6 +62,17 @@ describe("definitions", () => {
         expect(encodeDefinition("entrypoint", decoded as never)).toBe(text);
     });
 
+    test("a live entrypoint keeps live through encode and decode, and a non-boolean live is refused", () => {
+        const text = encodeDefinition("entrypoint", { ...LISTED_ENTRYPOINT, live: true });
+        expect(text).toContain('    "enabled": true,\n    "live": true\n}');
+        const decoded = decodeDefinition("entrypoint", ENTRYPOINT, text);
+        expect(decoded).toMatchObject({ name: "getOrder", method: "GET", live: true });
+        expect(encodeDefinition("entrypoint", decoded as never)).toBe(text);
+        expect(() =>
+            decodeDefinition("entrypoint", ENTRYPOINT, '{"method":"GET","path":"/","procedureName":"p","live":"yes"}'),
+        ).toThrow(/"live" must be a boolean/);
+    });
+
     test("a missing name is taken from the file name", () => {
         const decoded = decodeDefinition(
             "mount",

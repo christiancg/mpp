@@ -266,7 +266,7 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Transactions | `start_transaction`, `commit_transaction`, `rollback_transaction`, `list_transactions`, `resolve_transaction` |
 | Scripts and procedures | `run_script`, `save_procedure`, `delete_procedure`, `list_procedures`, `call_procedure`, `save_shared_module`, `delete_shared_module`, `list_shared_modules`, `list_scripts`, `cancel_script` |
 | Triggers and schedules | `save_trigger`, `test_trigger`, `delete_trigger`, `list_triggers`, `list_trigger_runs`, `resolve_trigger_run`, `save_schedule`, `delete_schedule`, `list_schedules` |
-| HTTP entrypoints and middlewares | `save_entrypoint`, `delete_entrypoint`, `list_entrypoints`, `save_middleware`, `delete_middleware`, `list_middlewares` |
+| HTTP entrypoints and middlewares | `save_entrypoint`, `delete_entrypoint`, `list_entrypoints`, `close_live_streams`, `save_middleware`, `delete_middleware`, `list_middlewares` |
 | Static mounts | `save_static_mount`, `delete_static_mount`, `list_static_mounts` |
 | Project resources | `save_resource`, `delete_resource`, `list_resources` |
 | Project files | `write_file`, `read_file`, `stat_file`, `list_files`, `delete_file`, `move_file`, `make_directory` |

@@ -14,3 +14,10 @@ Cancels a running script.
 
 Returns:
     whether a script with that run id was cancelled
+
+## close_live_streams
+
+Closes every open live-entrypoint stream on the server, whatever its project.
+
+Returns:
+    how many streams were closed

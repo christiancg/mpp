@@ -4,6 +4,7 @@ import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
 import { MppDebugging } from "./vscode/debug-adapter.js";
+import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
 import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
@@ -99,6 +100,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         },
         "mpp.setSecretValue": async (node: SecretTarget | undefined) => {
             if (await setSecretValue(connections, output, node)) {
+                tree.refresh();
+            }
+        },
+        "mpp.closeLiveStreams": async (node: LiveStreamsTarget) => {
+            if (await closeLiveStreams(connections, output, node)) {
+                tree.refresh();
+            }
+        },
+        "mpp.closeAllLiveStreams": async (node: LiveStreamsTarget) => {
+            if (await closeLiveStreams(connections, output, node)) {
                 tree.refresh();
             }
         },

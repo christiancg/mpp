@@ -35,6 +35,11 @@ Optional description.
 
 Optional; enabled by default.
 
+## live
+
+Optional: `true` lets the procedure answer with a stream of server-sent events, through `stream` from the `live`
+module. Only a `GET` entrypoint can be live; the server refuses any other method with `400-46`.
+
 ## ifVersion
 
 Optional: save only when the stored version is this one.

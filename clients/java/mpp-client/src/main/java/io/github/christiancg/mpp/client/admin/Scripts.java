@@ -22,4 +22,9 @@ public final class Scripts {
         return context.channel().send(Operation.CANCEL_SCRIPT, context.scripts().cancelScript(runId)).path("cancelled")
                 .asBoolean(false);
     }
+
+    public long closeLiveStreams() {
+        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams()).path("closed")
+                .asLong(0);
+    }
 }

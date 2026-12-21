@@ -10,7 +10,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
@@ -296,6 +298,28 @@ public class EntrypointOperationHelperTest {
                 .sorted().toList();
 
         assertEquals(List.of("/" + TestGlobals.PROJECT, "/" + TestGlobals.PROJECT + "/orders/{id}"), urls);
+    }
+
+    @Test
+    public void test_a_live_entrypoint_must_use_get_and_is_listed_as_live() throws Exception {
+        final var post = byName("feed", "POST", "/feed");
+        post.setLive(true);
+        assertEquals(ErrorCode.INVALID_ENTRYPOINT.getCode(), codeOf(save(post, DEFINER)));
+
+        final var live = byName("feed", "get", "/feed");
+        live.setLive(true);
+        save(live, DEFINER);
+        save(byName("read", "GET", "/x"), DEFINER);
+        final var listed = assertInstanceOf(ListEntrypointsResponse.class,
+                EntrypointOperationHelper.executeList(new ListEntrypointsRequest(TestGlobals.PROJECT)));
+        final var flags = listed.getEntrypoints().stream()
+                .collect(Collectors.toMap(json -> json.get("name").asJsonString().getValue(),
+                        json -> json.get("live").asJsonBoolean().getValue()));
+
+        assertEquals(Map.of("feed", true, "read", false), flags);
+        final var stored = cache.getEntrypoint(TestGlobals.PROJECT, "feed");
+        assertTrue(stored.isLive());
+        assertTrue(stored.disabledCopy("gone", 1L).isLive());
     }
 
     @Test

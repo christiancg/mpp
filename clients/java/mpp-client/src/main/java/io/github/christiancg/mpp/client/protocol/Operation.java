@@ -71,6 +71,7 @@ public enum Operation {
     MAKE_DIRECTORY(Scope.PROJECT, false, false, false),
     LIST_SCRIPTS(Scope.NONE, true, false, true),
     CANCEL_SCRIPT(Scope.NONE, true, false, false),
+    CLOSE_LIVE_STREAMS(Scope.PROJECT, false, false, false),
     DEBUG_ATTACH(Scope.PROJECT, false, false, false),
     DEBUG_CONFIGURE(Scope.NONE, false, false, false),
     DEBUG_SET_BREAKPOINTS(Scope.NONE, false, false, false),

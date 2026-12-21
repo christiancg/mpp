@@ -406,6 +406,13 @@ never sees the name the browser asked for.
 | `entrypointTimeoutMs` | `30000` | Default time per run |
 | `entrypointMaxTimeoutMs` | `300000` | Largest `timeoutMs` an entrypoint may ask for, then `400-48` |
 | `maxEntrypointsPerProject` | `1000` | Entrypoints per project, then `400-47` |
+| `liveMaxStreams` | `10000` | [Live entrypoint](protocol.md#live-entrypoints) streams open on a node, then `503`. `0` turns live entrypoints off |
+| `liveMaxStreamsPerProject` | `1000` | Live streams open in one project on a node, then `503`. `0` means no per-project cap |
+| `liveMaxQueriesPerStream` | `8` | Queries one `stream()` call may name, then the run throws `RangeError` |
+| `liveStreamLifetimeMs` | `3600000` | Longest a live stream stays open before it closes and the browser reconnects, re-running the procedure |
+| `liveHeartbeatMs` | `15000` | Keep-alive interval on a live stream; a redeployed entrypoint or procedure closes its open streams within this time |
+| `liveMaxEventBytes` | `1Mb` | Largest result one live event may carry; a larger one closes the stream |
+| `liveRetryMs` | `3000` | The `retry:` a live stream sends, plus up to the same again at random, so reconnects after a restart spread out |
 | `maxMiddlewaresPerProject` | `64` | HTTP middlewares per project, then `400-50` |
 | `maxStaticMountsPerProject` | `64` | Static mounts per project, then `400-54` |
 | `httpHostProjects` | blank | `host=project` pairs separated by commas, like `shop.example.com=shop,admin.example.com=backoffice`. A request whose `Host` names a mapped host is routed inside that project from the root path, entrypoints and static mounts alike. Hosts compare case-insensitively, without a port or a trailing dot; a host that isn't a DNS name, an invalid project name or a host listed twice stops the server at startup. Blank maps none |
@@ -553,6 +560,13 @@ traffic to one user's entrypoints shares those slots), `maxConcurrentScriptsPerP
 lift it, and keep the script memory worst case above in mind. The body is read only once a run has its slot, so request
 bodies in memory are bounded by `maxConcurrentScripts x httpMaxRequestBytes`, not by the open connections.
 
+[Live entrypoint](protocol.md#live-entrypoints) streams hold their connection for up to `liveStreamLifetimeMs` but no
+script slot once open, so they count against `httpMaxConnections`, not the script keys. Size `httpMaxConnections` above
+`liveMaxStreams` plus the ordinary request traffic. Each stream's queries are re-run like a `LISTEN` on every write to
+the collections they read, so many streams over a busy collection cost `listenThreads` time, as many `LISTEN`s would.
+Behind a reverse proxy, turn off response buffering for live paths (the server sends `X-Accel-Buffering: no` for nginx)
+and set the proxy's read timeout above `liveHeartbeatMs`.
+
 Each open connection holds a file descriptor. `httpMaxConnections=10000` needs a limit above it (`ulimit -n`) plus room
 for the client port and the data files. Docker's default is usually enough, a bare Linux login shell's 1024 is not.
 
@@ -690,6 +704,7 @@ user projects, never one collection.
 | `connections` | gauge | | Open client connections |
 | `connections_refused_total` | counter | `reason` (`max_connections`, `unauthenticated_per_address`) | Connections refused (`503-1`, `503-14`) |
 | `in_flight_requests` | gauge | | Requests being served |
+| `live_streams` | gauge | | [Live entrypoint](protocol.md#live-entrypoints) streams open on this node |
 | `unsent_response_bytes`, `unsent_response_limit_bytes` | gauge | | Responses waiting to be sent, and `maxUnsentResponseBytes` |
 | `cache_bytes`, `cache_limit_bytes` | gauge | | What the cache holds, and `maxMemory` (`+Inf` unlimited, `0` off) |
 | `heap_used_bytes`, `heap_max_bytes` | gauge | | JVM heap |
@@ -735,6 +750,7 @@ Starting points in PromQL. Tune the windows to your traffic.
 | `rate(mpp_connections_refused_total[5m]) > 0` | Connections hit a cap | Raise it, or find the client that leaks connections |
 | `sum by (code) (rate(mpp_requests_total{code=~"5.."}[5m])) > 0` | Server-side errors | Look the code up in the [error table](protocol.md#error-codes) |
 | `rate(mpp_scripts_rejected_total[5m]) > 0` | Every script slot was busy | Raise `maxConcurrentScripts` or find the slow script in `script_runs` |
+| `mpp_live_streams` near `liveMaxStreams` | New live streams will answer `503` | Raise `liveMaxStreams` and `httpMaxConnections`, or [close streams](protocol.md#close_live_streams) of a runaway entrypoint |
 
 ## Logs
 
@@ -793,6 +809,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `Failed to load the schedule definitions` | Some schedules didn't load. The exception names the file |
 | `Could not checkpoint ... in the background` and `Still cannot checkpoint` | Usually a full disk. The server keeps going and retries, so free some space ([Disk full](#disk-full)) |
 | `Trigger queue full; dropped` / `Schedule queue full; dropped` | A run was dropped, see the alerts above |
+| `Live entrypoint '...' in project '...' could not open its stream` / `... closed a stream: the '...' result is ... bytes, over liveMaxEventBytes` | A live entrypoint's query is invalid, unreadable for its definer, or returns too much: its callers get `500` or reconnect in a loop. Fix the query (a `LIMIT`, a narrower `FILTER`) or raise `liveMaxEventBytes` |
 | `The shutdown budget ran out with ... write-ahead log(s) not checkpointed` | Nothing is lost, the next start replays them. Raise `shutdownTimeoutMs` if it happens every time |
 | `... request(s) still running at the end of the shutdown budget` / `Shutdown step '...' failed` | Check the next start for the index warnings above |
 | `The secret '...' of project '...' cannot be unsealed` | A script read a secret sealed under another key (the line names both) or whose file was changed. Restore the key file it was sealed with, or save the secret again |
@@ -885,8 +902,9 @@ such a copy only into the same release, with the resource key it was running wit
 `SIGTERM` (what `docker stop` sends) or Ctrl+C starts a graceful shutdown. The log shows
 `Shutting down; up to 15000ms to finish outstanding work` and, at the end, `Shutdown complete`.
 
-In that time the server stops accepting connections, rolls back open transactions, lets the HTTP entrypoint requests in
-flight finish (closing idle HTTP connections), finishes the queued trigger work and the schedules, stops the
+In that time the server stops accepting connections, rolls back open transactions, closes the live entrypoint streams
+(their browsers reconnect to another node; a live request that arrives or finishes its procedure after that answers
+`503` or is closed at once), lets the HTTP entrypoint requests in flight finish (closing idle HTTP connections), finishes the queued trigger work and the schedules, stops the
 [services](simplejs.md#a-services-lifecycle) (each runs its `stop()`), finishes the index work, releases snapshots and
 checkpoints the write-ahead logs. Whatever is still pending when `shutdownTimeoutMs` runs out is dropped with a warning.
 If that was index work, run `REINDEX` on the collections it names. Keep `shutdownTimeoutMs` below your supervisor's kill

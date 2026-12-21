@@ -188,6 +188,7 @@ class ScriptRequestEncoder:
                 description=entrypoint.description,
                 enabled=entrypoint.enabled,
                 ifVersion=entrypoint.if_version,
+                live=entrypoint.live,
             ),
         }
 
@@ -232,6 +233,10 @@ class ScriptRequestEncoder:
     @staticmethod
     def cancel_script(run_id: str) -> JsonObject:
         return {**request("CANCEL_SCRIPT"), "runId": run_id}
+
+    @staticmethod
+    def close_live_streams(project: str | None, entrypoint: str | None) -> JsonObject:
+        return {**request("CLOSE_LIVE_STREAMS", project), **_optional(entrypointName=entrypoint)}
 
     @staticmethod
     def list_trigger_runs(status: TriggerRunStatus | None) -> JsonObject:

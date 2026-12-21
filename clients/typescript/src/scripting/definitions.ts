@@ -67,6 +67,7 @@ export interface EntrypointDefinition {
     readonly timeoutMs?: number;
     readonly description?: string;
     readonly enabled?: boolean;
+    readonly live?: boolean;
     readonly ifVersion?: number;
 }
 
@@ -137,6 +138,7 @@ export interface EntrypointInfo {
     readonly procedureName: string;
     readonly timeoutMs: number;
     readonly enabled: boolean;
+    readonly live: boolean;
     readonly version: number;
     readonly definer: string | undefined;
     readonly description: string | undefined;

@@ -109,6 +109,11 @@ public record CapturingHostBindings(HostBindings delegate, ConsoleCapture captur
     }
 
     @Override
+    public LiveDecision liveDecision() {
+        return delegate.liveDecision();
+    }
+
+    @Override
     public DebugTarget debugTarget() {
         return delegate.debugTarget();
     }

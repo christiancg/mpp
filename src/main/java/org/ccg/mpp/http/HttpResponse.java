@@ -28,6 +28,11 @@ public record HttpResponse(int status, Map<String, List<String>> headers, byte[]
         return new HttpResponse(status, singleValued(headers), NO_BODY, false, stream);
     }
 
+    public static HttpResponse streamedUntilClosed(int status, Map<String, List<String>> headers,
+            OpenEndedBody stream) {
+        return new HttpResponse(status, headers, NO_BODY, true, stream);
+    }
+
     private static Map<String, List<String>> singleValued(Map<String, String> headers) {
         final var lists = new LinkedHashMap<String, List<String>>();
         headers.forEach((name, value) -> lists.put(name, List.of(value)));

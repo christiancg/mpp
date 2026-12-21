@@ -10,6 +10,7 @@ public class SaveEntrypointRequest extends VersionedDefinitionRequest {
     private InlineProcedure procedure;
     private long timeoutMs;
     private String description;
+    private boolean live;
 
     public SaveEntrypointRequest() {
         super(OperationType.SAVE_ENTRYPOINT, null, null);
@@ -76,6 +77,14 @@ public class SaveEntrypointRequest extends VersionedDefinitionRequest {
 
     public void setDescription(String description) {
         this.description = description;
+    }
+
+    public boolean isLive() {
+        return live;
+    }
+
+    public void setLive(boolean live) {
+        this.live = live;
     }
 
     public String boundProcedureName() {

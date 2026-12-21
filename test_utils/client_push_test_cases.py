@@ -28,6 +28,8 @@ MIRROR = {
                               "return { status: 200, body: quote(10) };\n"),
     "procedures/audit.js": "return null;\n",
     "entrypoints/get-quote.json": json.dumps({"method": "GET", "path": "/quote", "procedureName": "handler"}),
+    "entrypoints/quote-live.json": json.dumps({"method": "GET", "path": "/quote/live", "procedureName": "audit",
+                                               "live": True}),
     "schedules/nightly.json": json.dumps({"name": "nightly", "procedureName": "audit", "cron": "0 3 * * *",
                                           "enabled": False}),
     "collections/orders/schema.json": json.dumps({"type": "object", "properties": {"total": {"type": "number"}}}),
@@ -107,8 +109,10 @@ def _check_pushed(conn: Conn):
     check("both shared modules are shared with the project", _names(shared, "sharedModules") >= {"fmt", "tags"},
           json.dumps(shared)[:400])
     entrypoints = conn.send({"type": "LIST_ENTRYPOINTS", "projectName": PROJECT})
-    check("the entrypoint took its name from the file", _names(entrypoints, "entrypoints") == {"get-quote"},
-          json.dumps(entrypoints)[:300])
+    check("each entrypoint took its name from the file",
+          _names(entrypoints, "entrypoints") == {"get-quote", "quote-live"}, json.dumps(entrypoints)[:300])
+    live = {entry.get("name"): entry.get("live") for entry in entrypoints.get("entrypoints") or []}
+    check("live came through the push", live == {"get-quote": False, "quote-live": True}, json.dumps(live))
     schedules = conn.send({"type": "LIST_SCHEDULES", "projectName": PROJECT})
     nightly = next(iter(schedules.get("schedules") or []), {})
     check("the schedule is there, disabled as written",

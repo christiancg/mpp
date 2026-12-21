@@ -8,3 +8,9 @@ The scripts running on the server. Admin only.
 
 @param runId the run's id
 @return `true` when the run was found and stopped
+
+## closeLiveStreams()
+
+Closes every open live stream of every project, on every node.
+
+@return how many streams were closed

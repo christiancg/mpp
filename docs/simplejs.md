@@ -1510,6 +1510,52 @@ if (session === null) {
 
 where `notFoundPage` is `next({body: "<h1>Not found</h1>", headers: {"content-type": "text/html"}})`.
 
+### Live entrypoints
+
+An entrypoint saved with `"live": true` (always a `GET`) can answer with a stream of [server-sent
+events](protocol.md#live-entrypoints) instead of one reply. Its procedure decides with the `live` module, which exists
+only inside a live entrypoint's run:
+
+```js
+import db from "db";
+import args from "args";
+import { stream } from "live";
+const order = db.findById(db.name, "orders", args.pathParams.id);
+if (order === null) {
+  return {status: 404, body: {error: "no such order"}};
+}
+const byOrder = {fieldOperatorType: "EQUALS", field: "orderId", value: order._id};
+stream({
+  order: {collection: "orders", steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: order._id}}]},
+  lines: {collection: "order_lines", steps: [{type: "FILTER", operator: byOrder}]}
+}, {
+  headers: {"access-control-allow-origin": "*"},
+  while: {collection: "orders", steps: [{type: "FILTER", operator: {fieldOperatorType: "NOT_EQUALS", field: "status", value: "delivered"}}]}
+});
+```
+
+```js
+const events = new EventSource("/shop/orders/o-17/live");
+events.addEventListener("order", (e) => render(JSON.parse(e.data)[0]));
+events.addEventListener("lines", (e) => renderLines(JSON.parse(e.data)));
+events.addEventListener("end", () => events.close());
+```
+
+- `stream(queries, options)` takes one query, `{collection, steps, project}`, whose results arrive as unnamed
+  `message` events, or an object of named queries whose results arrive as events of each name. `steps` are
+  `aggregationSteps` as in `db.aggregate`. Like every request a procedure makes, a query reads only the entrypoint's
+  own project: `project` may name it and nothing else, and a query naming another one, or one `db.aggregate` would
+  refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefused`.
+- `options.headers` adds response headers, with the rules of an envelope's `headers`; `content-type` and
+  `cache-control` belong to the stream. `options.while` is a query that keeps the stream open while it finds something.
+- The call is the decision, like `next()` in a middleware: the script's return value is ignored after it, and a second
+  call throws a `TypeError`. A run that never calls it answers like any entrypoint. A query that isn't an object with a
+  string `collection` and an array of `steps`, an unknown key, a name other than 1-64 letters, digits, `_` or `-`, and
+  the name `end` are `TypeError`s; more than `liveMaxQueriesPerStream` queries is a `RangeError`.
+- The run only opens the stream. The queries run afterwards, outside any script, as the entrypoint's definer, so the
+  run holds its script slot only until it returns. Every rule of the stream itself (events, ends, reconnects, limits) is
+  in [protocol.md](protocol.md#live-entrypoints).
+
 ### Pipeline scripts
 
 An `AGGREGATE` can run a script in three places: a `SCRIPT` operator in a `FILTER`, a `SCRIPT` value in a `MAP`, and the

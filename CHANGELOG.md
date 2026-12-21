@@ -172,6 +172,21 @@ Protocol version 2, storage format version 2: both moved.
   like any index in a cluster, `--dump`/`--push` and the VS Code extension's `indexes.json` carry it as
   `{"fieldName", "text": true}`, the MCP index tools take `text`, and every client library has `createText`,
   `dropText` and `reindexText` (see [docs/protocol.md](docs/protocol.md#pattern-and-word-search)).
+- Live entrypoints: an entrypoint saved with `"live": true` (a `GET`) answers a browser's `EventSource` with
+  server-sent events. Its procedure calls `stream()` from the new `live` module with one query or several named ones,
+  and the server sends their results at once and again whenever they change, on top of the `LISTEN` machinery, with
+  heartbeats, `Last-Event-ID` resumption, jittered `retry`, an optional `while` query that ends the stream, and `end`
+  events when a stream ends on purpose. A query reads only the entrypoint's own project and is validated like a `db.aggregate`. A stream closes on redeploy, definer loss, its lifetime, an oversized result, a
+  stalled reader and shutdown, and the client reconnects. New operation `CLOSE_LIVE_STREAMS` (admin, owner or script
+  `MANAGE`; one entrypoint, a project, or for admins the whole server, across the cluster), `liveStreams` in
+  `GET_PROJECT_STATS` (per project and entrypoint for managers, node-wide for admins), the `mpp_live_streams` metric,
+  and configuration keys `liveMaxStreams`, `liveMaxStreamsPerProject`, `liveMaxQueriesPerStream`,
+  `liveStreamLifetimeMs`, `liveHeartbeatMs`, `liveMaxEventBytes` and `liveRetryMs` (see
+  [docs/protocol.md](docs/protocol.md#live-entrypoints) and the live order status recipe in
+  [docs/recipes.md](docs/recipes.md#live-order-status)). The Java, TypeScript, .NET and Python clients read `live`, save it
+  and close live streams (per entrypoint, per project, and server-wide for admins); the VS Code extension mirrors `live`,
+  marks live entrypoints in the tree with their open-stream count and adds **Close Live Streams** and **Close All Live
+  Streams**.
 - An inline `procedure` of `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE` takes its own `ifVersion`, which every client library
   now sends instead of refusing it.
 - The VS Code extension type-checks a mirror's scripts: the `jsconfig.json` it generates turns on `checkJs`, not

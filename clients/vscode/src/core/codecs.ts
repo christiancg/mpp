@@ -39,6 +39,7 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
         TIMEOUT,
         DESCRIPTION,
         ENABLED,
+        { key: "live", type: "boolean" },
     ],
     middleware: [
         NAME_FIELD,

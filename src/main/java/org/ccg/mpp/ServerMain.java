@@ -59,6 +59,7 @@ import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.DeferredWrites;
 import org.ccg.mpp.ops.admin.PageOccupancyReconciler;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.ops.resource.ResourceKey;
 import org.ccg.mpp.ops.resource.ServiceHooks;
@@ -85,6 +86,7 @@ public class ServerMain {
     private static final MetadataCachePruner metadataCachePruner = IocContainer.get(MetadataCachePruner.class);
     private static final ShutdownCoordinator shutdownCoordinator = IocContainer.get(ShutdownCoordinator.class);
     private static final WriteStallWatchdog writeStallWatchdog = IocContainer.get(WriteStallWatchdog.class);
+    private static final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
     private static final MetricsServer metricsServer = IocContainer.get(MetricsServer.class);
     private static final HttpServer httpServer = IocContainer.get(HttpServer.class);
     private static final EntrypointRouter entrypointRouter = IocContainer.get(EntrypointRouter.class);
@@ -199,6 +201,7 @@ public class ServerMain {
         serviceInstances.resume();
         serviceInstances.startIdleSweep();
         writeStallWatchdog.start();
+        liveStreams.startSweep();
         snapshotSweeper.start();
         StartupWarnings.warnIfMaxMemoryClamped();
         StartupWarnings.warnIfXmxExceedsMaxMemory();

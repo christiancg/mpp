@@ -201,17 +201,25 @@ public class FacadeDecodingTest {
         assertTrue(entrypoint.definer().isEmpty());
         assertTrue(entrypoint.description().isEmpty());
         assertTrue(entrypoint.disabledReason().isEmpty());
+        assertFalse(entrypoint.live());
+        assertTrue(recorder.shop.entrypoints().list().get(1).live());
+        assertEquals(12, recorder.shop.entrypoints().closeLiveStreams("orderLive"));
+        assertEquals("orderLive", recorder.channel.last().get("entrypointName").asString());
+        assertEquals(12, recorder.shop.entrypoints().closeLiveStreams());
+        assertEquals("shop", recorder.channel.last().get("projectName").asString());
+        assertFalse(recorder.channel.last().has("entrypointName"));
     }
 
     @Test
     public void test_an_entrypoint_row_decodes_every_field() {
         final var row = Document.of("name", "e", "method", "POST", "path", "/e", "url", "/shop/e", "procedureName", "p",
                 "timeoutMs", 5000, "enabled", false, "version", 3, "definer", "alice", "description", "d",
-                "disabledReason", "definer deleted");
+                "disabledReason", "definer deleted", "live", true);
         final var entrypoint = Descriptors.entrypoint(row);
         assertEquals("p", entrypoint.procedureName());
         assertEquals(5000, entrypoint.timeoutMs());
         assertFalse(entrypoint.enabled());
+        assertTrue(entrypoint.live());
         assertEquals(3, entrypoint.version());
         assertEquals("alice", entrypoint.definer().orElseThrow());
         assertEquals("d", entrypoint.description().orElseThrow());
@@ -396,6 +404,9 @@ public class FacadeDecodingTest {
         final var scripts = recorder.admin.scripts().list();
         assertEquals("RUN_SCRIPT", scripts.get(0).kind());
         assertTrue(recorder.admin.scripts().cancel("r"));
+        assertEquals(12, recorder.admin.scripts().closeLiveStreams());
+        assertEquals("CLOSE_LIVE_STREAMS", recorder.channel.last().get("type").asString());
+        assertFalse(recorder.channel.last().has("projectName"));
         final var runs = recorder.admin.triggerRuns().list(TriggerRunStatus.DEAD);
         assertEquals("DEAD", runs.get(0).status());
         assertTrue(recorder.admin.triggerRuns().resolve("r",

@@ -42,7 +42,8 @@ public final class AuthorizationChecker {
             OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE, OperationType.TEST_TRIGGER,
             OperationType.SAVE_ENTRYPOINT, OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE,
             OperationType.DELETE_MIDDLEWARE, OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT,
-            OperationType.DEBUG_ATTACH, OperationType.SAVE_RESOURCE, OperationType.DELETE_RESOURCE);
+            OperationType.DEBUG_ATTACH, OperationType.SAVE_RESOURCE, OperationType.DELETE_RESOURCE,
+            OperationType.CLOSE_LIVE_STREAMS);
     private static final Set<OperationType> TRIGGER_OPERATIONS = Set.of(OperationType.SAVE_TRIGGER,
             OperationType.DELETE_TRIGGER, OperationType.TEST_TRIGGER);
 
@@ -208,6 +209,10 @@ public final class AuthorizationChecker {
     }
 
     public static boolean mayReadProcedureSource(AdminUserEntry user, String projectName) {
+        return managesScripts(user, projectName);
+    }
+
+    public static boolean managesScripts(AdminUserEntry user, String projectName) {
         if (user == null) {
             return false;
         }

@@ -364,6 +364,12 @@ The records of trigger runs waiting to run (`admin/trigger_runs`) are not replic
 own, but a node that never comes back takes its pending runs with it: they are lost, never run twice. Replicating them
 would add a network round trip to every write that fires a trigger.
 
+[Live entrypoints](protocol.md#live-entrypoints) stream from the node the browser connected to, re-running their
+queries against that node's copy like a `LISTEN`, so an event can trail the owner's write by a moment. A stream doesn't
+move: when its node stops, the browser reconnects through the load balancer and resumes on another node with
+`Last-Event-ID`. `liveMaxStreams` and `liveMaxStreamsPerProject` are per node. `CLOSE_LIVE_STREAMS` and the per-project
+`liveStreams` counts of `GET_PROJECT_STATS` ask every live member; a member that doesn't answer is left out and logged.
+
 ## Listenable queries in a cluster
 
 `LISTEN` is served by the node the client is connected to and re-runs against that node's copy. It sees every write,

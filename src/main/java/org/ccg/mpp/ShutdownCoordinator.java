@@ -26,6 +26,7 @@ import org.ccg.mpp.ops.ScriptRunHistory;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.admin.PageRowWriteBack;
 import org.ccg.mpp.ops.debug.DebugSessions;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.ops.snapshot.SnapshotSweeper;
@@ -54,6 +55,7 @@ public class ShutdownCoordinator {
     private final AdminAntiEntropyService adminAntiEntropyService = IocContainer.get(AdminAntiEntropyService.class);
     private final Tx2pcRecovery tx2pcRecovery = IocContainer.get(Tx2pcRecovery.class);
     private final WriteStallWatchdog writeStallWatchdog = IocContainer.get(WriteStallWatchdog.class);
+    private final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
     private final MetricsServer metricsServer = IocContainer.get(MetricsServer.class);
     private final HttpServer httpServer = IocContainer.get(HttpServer.class);
     private final DebugSessions debugSessions = IocContainer.get(DebugSessions.class);
@@ -88,6 +90,7 @@ public class ShutdownCoordinator {
             triggerExecutor.stopSweep();
             scheduleExecutor.stopTicking();
             writeStallWatchdog.stop();
+            liveStreams.stopSweep();
             snapshotSweeper.stop();
             if (clusterConfig.isEnabled()) {
                 antiEntropyService.stop(remaining(deadline));
@@ -98,6 +101,7 @@ public class ShutdownCoordinator {
         });
         step("roll back open transactions", TransactionOperationHelper::rollbackOpenTransactionsAtShutdown);
         step("wait for in-flight requests", () -> awaitInFlightRequests(deadline));
+        step("end live streams", liveStreams::stopAndCloseAll);
         step("drain HTTP requests", () -> httpServer.drain(remaining(deadline)));
         step("release snapshots", snapshotRegistry::releaseAll);
         step("drain triggers", () -> triggerExecutor.drain(remaining(deadline)));

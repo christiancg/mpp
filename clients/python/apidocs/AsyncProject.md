@@ -37,7 +37,8 @@ Args:
 
 ## stats
 
-Returns this project's statistics document.
+Returns this project's statistics document. For an admin, a project owner or a holder of script `MANAGE`, its entry
+carries `liveStreams`: the open live-entrypoint streams across the cluster, in all and per entrypoint.
 
 ## set_owners
 

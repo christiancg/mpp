@@ -209,6 +209,9 @@ The `LIST_SCRIPTS` operation. Lists the running scripts.
 ## CancelScript
 The `CANCEL_SCRIPT` operation. Cancels a running script.
 
+## CloseLiveStreams
+The `CLOSE_LIVE_STREAMS` operation. Closes the open streams of live entrypoints.
+
 ## DebugAttach
 The `DEBUG_ATTACH` operation. Attaches a debug session to a project.
 

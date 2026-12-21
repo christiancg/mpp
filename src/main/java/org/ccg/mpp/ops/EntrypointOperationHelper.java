@@ -36,6 +36,7 @@ public final class EntrypointOperationHelper {
     private static final Configuration configuration = Configuration.getInstance();
     private static final String URL_FIELD = "url";
     private static final String ROOT_PATH = "/";
+    private static final String LIVE_METHOD = "GET";
 
     private record Route(String method, RouteTemplate template) {
     }
@@ -67,6 +68,9 @@ public final class EntrypointOperationHelper {
         if (method == null) {
             return invalid("method must be one of "
                     + String.join(", ", EntrypointMethods.ROUTABLE.stream().sorted().toList()));
+        }
+        if (request.isLive() && !LIVE_METHOD.equals(method)) {
+            return invalid("a live entrypoint must use GET");
         }
         final RouteTemplate template;
         try {
@@ -184,7 +188,7 @@ public final class EntrypointOperationHelper {
         final var createdAt = existing == null ? updatedAt : existing.getCreatedAt();
         return new EntrypointDefinition(request.getName(), route.method(), route.template().normalized(),
                 request.boundProcedureName(), request.getTimeoutMs(), request.isEnabled(), actingUser,
-                request.getDescription(), version, createdAt, updatedAt, actingUser);
+                request.getDescription(), version, createdAt, updatedAt, actingUser).withLive(request.isLive());
     }
 
     private static OperationResponse invalid(String reason) {

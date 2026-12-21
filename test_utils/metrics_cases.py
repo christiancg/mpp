@@ -6,22 +6,24 @@ import urllib.error
 import urllib.request
 
 import base_utils as bu
+import http_utils as hu
 from base_utils import Conn, check, check_status, section
 
 METRICS_PORT = int(os.environ.get("METRICS_TEST_PORT", "9460"))
+HTTP_PORT = int(os.environ.get("METRICS_TEST_HTTP_PORT", "9480"))
 TOKEN = "metrics-T0ken"
 PROJECT = "metrics_project"
 COLL = "items"
 SAVES = 5
 CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
-SAMPLE = re.compile(r'^([a-zA-Z_:][a-zA-Z0-9_:]*)(\{(.*)\})? (\S+)$')
+SAMPLE = re.compile(r'^([a-zA-Z_:][a-zA-Z0-9_:]*)(\{(.*)})? (\S+)$')
 LABEL = re.compile(r'([a-zA-Z_][a-zA-Z0-9_]*)="((?:[^"\\]|\\.)*)"')
 GUIDE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "docs", "operations.md")
 METRICS_HEADING = "### Metrics"
 DOCUMENTED_NAME = re.compile(r"`([a-z_]+)`")
 
 
-def _request(path: str = "/metrics", token=TOKEN, method: str = "GET"):
+def _request(path: str = "/metrics", token: str | None = TOKEN, method: str = "GET"):
     request = urllib.request.Request(f"http://127.0.0.1:{METRICS_PORT}{path}", method=method)
     if token is not None:
         request.add_header("Authorization", f"Bearer {token}")
@@ -109,9 +111,10 @@ def test_requests_are_counted_by_operation_status_and_code():
     after = scrape()
     check(f"SAVE/OK grew by {SAVES}", requests(after, "SAVE", "OK") - requests(before, "SAVE", "OK") == SAVES)
     missing_code = missing.get("errorCode", "")
+    missing_status = str(missing.get("status"))
     check("The missing FIND_BY_ID is counted under its status and code",
-          requests(after, "FIND_BY_ID", missing.get("status"), missing_code)
-          - requests(before, "FIND_BY_ID", missing.get("status"), missing_code) == 1, str(missing))
+          requests(after, "FIND_BY_ID", missing_status, missing_code)
+          - requests(before, "FIND_BY_ID", missing_status, missing_code) == 1, str(missing))
     check("The unauthenticated LIST_PROJECTS is counted under 401-1",
           requests(after, "LIST_PROJECTS", "UNAUTHENTICATED", "401-1")
           - requests(before, "LIST_PROJECTS", "UNAUTHENTICATED", "401-1") == 1, str(refused))
@@ -149,6 +152,23 @@ def test_the_document_total_matches_project_stats():
     agreed = bu.wait_until(lambda: stats_entries() == SAVES and value(scrape(), "documents") == SAVES, 15)
     check(f"Both report {SAVES} documents", agreed,
           f"stats={stats_entries()} metrics={value(scrape(), 'documents')}")
+
+
+def test_the_live_stream_gauge_follows_open_streams():
+    section("mpp_live_streams follows the open live entrypoint streams")
+    with Conn.authenticated() as c:
+        check_status("expose a live entrypoint", c.send({
+            "type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "feed", "method": "GET", "path": "/feed",
+            "live": True, "procedure": {"name": "feed", "script": 'import { stream } from "live";\n'
+                                                                  f'stream({{collection: "{COLL}", steps: []}});'}}),
+            "OK")
+    baseline = value(scrape(), "live_streams")
+    with hu.SseStream(bu.HOST, HTTP_PORT, f"/{PROJECT}/feed") as stream:
+        check("the stream opens", stream.status == 200 and stream.next_event() is not None, f"got {stream.status}")
+        check("the gauge counts it", bu.wait_until(lambda: value(scrape(), "live_streams") == baseline + 1, 10),
+              f"baseline={baseline} now={value(scrape(), 'live_streams')}")
+    check("it leaves the gauge once closed", bu.wait_until(lambda: value(scrape(), "live_streams") == baseline, 10),
+          f"baseline={baseline} now={value(scrape(), 'live_streams')}")
 
 
 def documented_metrics(guide_text: str) -> set:
@@ -203,7 +223,8 @@ def test_a_metrics_port_equal_to_the_client_port_refuses_to_start(write_config, 
 
 def run_all(write_config, port: int):
     work_dir = tempfile.mkdtemp(prefix="mpp-metrics-")
-    write_config(work_dir, port, metricsPort=METRICS_PORT, metricsToken=TOKEN)
+    write_config(work_dir, port, metricsPort=METRICS_PORT, metricsToken=TOKEN, httpPort=HTTP_PORT,
+                 scriptsEnabled=True)
     log_path = os.path.join(work_dir, "server.log")
     print(f"  Metrics phase working dir: {work_dir}")
     proc = None
@@ -218,6 +239,7 @@ def run_all(write_config, port: int):
         test_requests_are_counted_by_operation_status_and_code()
         test_the_connection_gauge_follows_open_connections()
         test_the_document_total_matches_project_stats()
+        test_the_live_stream_gauge_follows_open_streams()
         test_refusals()
         test_every_scraped_family_is_documented()
     finally:

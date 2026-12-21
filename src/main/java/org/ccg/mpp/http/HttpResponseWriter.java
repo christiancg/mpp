@@ -38,7 +38,7 @@ public final class HttpResponseWriter {
                 head.append(header.getKey()).append(": ").append(value).append("\r\n");
             }
         }
-        if (!response.hasNoBody()) {
+        if (!response.hasNoBody() && response.contentLength() != HttpBody.UNKNOWN_LENGTH) {
             head.append("Content-Length: ").append(response.contentLength()).append("\r\n");
         }
         head.append("Connection: ").append(keepAlive ? "keep-alive" : "close").append("\r\n\r\n");

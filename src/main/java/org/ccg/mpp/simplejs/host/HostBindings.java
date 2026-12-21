@@ -63,6 +63,10 @@ public interface HostBindings {
         return null;
     }
 
+    default LiveDecision liveDecision() {
+        return null;
+    }
+
     default DebugTarget debugTarget() {
         return null;
     }

@@ -7,6 +7,7 @@ An entrypoint as listed.
 @param procedureName the procedure it calls
 @param timeoutMs a call's timeout, 0 for the server's default
 @param enabled whether it answers
+@param live whether it answers with a Server-Sent Events stream
 @param version its version
 @param definer whose authority it runs with
 @param description its description

@@ -52,6 +52,8 @@ public sealed record EntrypointDefinition(string Name, EntrypointMethod Method, 
 
     public TimeSpan? Timeout { get; init; }
 
+    public bool? Live { get; init; }
+
     public string? Description { get; init; }
 
     public bool? Enabled { get; init; }
@@ -112,6 +114,7 @@ public sealed record EntrypointInfo(
     string ProcedureName,
     long TimeoutMs,
     bool Enabled,
+    bool Live,
     long Version,
     string? Definer,
     string? Description,
