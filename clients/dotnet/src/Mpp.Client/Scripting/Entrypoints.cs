@@ -37,4 +37,12 @@ public sealed class Entrypoints
             .ConfigureAwait(false);
         return [.. ResponseDecoder.Documents(reply, "entrypoints").Select(Descriptors.Entrypoint)];
     }
+
+    public async Task<long> CloseLiveStreamsAsync(string? entrypointName = null, CancellationToken ct = default)
+    {
+        var reply = await _context.Channel
+            .SendAsync(Operation.CloseLiveStreams, ScriptRequestEncoder.CloseLiveStreams(_project, entrypointName), ct)
+            .ConfigureAwait(false);
+        return ResponseDecoder.WholeOf(reply["closed"]) ?? 0;
+    }
 }

@@ -187,7 +187,11 @@ internal static class WireFixtureAdminCases
                 IfVersion = 0,
             });
         cases["scripting.delete_entrypoint"] = r => r.Shop.Entrypoints().DeleteAsync("getOrder");
+        cases["scripting.save_entrypoint_live"] = r => r.Shop.Entrypoints().SaveAsync(
+            new EntrypointDefinition("orderLive", EntrypointMethod.Get, "/orders/{id}/live") { ProcedureName = "orderLive", Live = true });
         cases["scripting.list_entrypoints"] = r => r.Shop.Entrypoints().ListAsync();
+        cases["scripting.close_live_streams"] = r => r.Shop.Entrypoints().CloseLiveStreamsAsync("orderLive");
+        cases["scripting.close_live_streams_project"] = r => r.Shop.Entrypoints().CloseLiveStreamsAsync();
     }
 
     private static void Middlewares(Dictionary<string, FixtureCall> cases)

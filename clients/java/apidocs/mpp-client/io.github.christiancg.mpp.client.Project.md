@@ -40,7 +40,8 @@ also declares `_id`.
 
 ## stats()
 
-@return this project's part of `GET_PROJECT_STATS`: totals and per-collection memory
+@return this project's part of `GET_PROJECT_STATS`: totals, per-collection memory and, for an admin, owner or script
+`MANAGE` holder, its open live streams (`liveStreams`)
 
 ## setOwners(List)
 

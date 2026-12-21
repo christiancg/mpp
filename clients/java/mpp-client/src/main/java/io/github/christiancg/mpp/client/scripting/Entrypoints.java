@@ -30,4 +30,14 @@ public final class Entrypoints {
                 context.scripts().listEntrypoints(project));
         return ResponseDecoder.documents(reply, "entrypoints").stream().map(Descriptors::entrypoint).toList();
     }
+
+    public long closeLiveStreams() {
+        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams(project))
+                .path("closed").asLong(0);
+    }
+
+    public long closeLiveStreams(String name) {
+        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams(project, name))
+                .path("closed").asLong(0);
+    }
 }

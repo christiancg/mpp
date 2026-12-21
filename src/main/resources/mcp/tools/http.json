@@ -18,6 +18,7 @@
           "timeoutMs": {"type": "integer"},
           "description": {"type": "string"},
           "enabled": {"type": "boolean"},
+          "live": {"type": "boolean", "description": "A live entrypoint (GET only) whose procedure can stream query results as server-sent events with stream() from the live module; see mpp://protocol/live-entrypoints"},
           "ifVersion": {"type": "integer"}
         }
       }
@@ -40,6 +41,16 @@
       "inputSchema": {
         "type": "object", "required": ["projectName"],
         "properties": {"projectName": {"type": "string"}}
+      }
+    },
+    {
+      "name": "close_live_streams", "operation": "CLOSE_LIVE_STREAMS", "title": "Close live entrypoint streams",
+      "description": "Ends the open server-sent event streams of one live entrypoint (entrypointName) or of every live entrypoint of the project, on every node, and answers how many were closed. Browsers reconnect after their retry delay, so disable or delete the entrypoint first to keep them away. Needs script MANAGE.",
+      "reference": "mpp://protocol/close_live_streams",
+      "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName"],
+        "properties": {"projectName": {"type": "string"}, "entrypointName": {"type": "string"}}
       }
     },
     {

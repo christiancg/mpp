@@ -7,6 +7,7 @@ import time
 
 import base_utils as bu
 import http_utils as hu
+import live_entrypoint_cases
 from base_utils import check, check_code, check_field, check_status, section
 
 HOST = "127.0.0.1"
@@ -73,6 +74,7 @@ def write_config(work_dir: str, **overrides):
         "httpReadTimeoutMs": READ_TIMEOUT_MS, "scriptsEnabled": True, "scriptInstructionBudget": 2_000_000_000,
         "scriptTimeoutMs": 20000, "maxConcurrentScriptsPerUser": 1, "maxConcurrentScriptsPerProject": 0,
         "scriptRunHistoryEnabled": True, "scriptRunHistoryKinds": "CALL_PROCEDURE",
+        "liveMaxStreamsPerProject": 2, "liveHeartbeatMs": 3000,
     }
     settings.update(overrides)
     bu.write_config(work_dir, PORT, **settings)
@@ -503,6 +505,7 @@ def main():
             test_inline_procedure_version(conn)
             test_disabled_entrypoint(conn)
             test_runs_as_definer(conn)
+            live_entrypoint_cases.run(conn, user_conn, HOST, HTTP_PORT, PROJECT, COLL, USER_PASSWORD)
             test_framing_refusals()
             test_refused_admission_never_reads_the_body(conn)
             test_keep_alive_and_idle_close()

@@ -14,6 +14,7 @@ public final class EntrypointDefinition {
     private final Duration timeout;
     private final String description;
     private final Boolean enabled;
+    private final Boolean live;
     private final Long ifVersion;
 
     private EntrypointDefinition(Builder builder) {
@@ -28,6 +29,7 @@ public final class EntrypointDefinition {
         timeout = builder.timeout;
         description = builder.description;
         enabled = builder.enabled;
+        live = builder.live;
         ifVersion = builder.ifVersion;
     }
 
@@ -67,6 +69,10 @@ public final class EntrypointDefinition {
         return Optional.ofNullable(enabled);
     }
 
+    public Optional<Boolean> live() {
+        return Optional.ofNullable(live);
+    }
+
     public OptionalLong ifVersion() {
         return ifVersion == null ? OptionalLong.empty() : OptionalLong.of(ifVersion);
     }
@@ -80,6 +86,7 @@ public final class EntrypointDefinition {
         private Duration timeout;
         private String description;
         private Boolean enabled;
+        private Boolean live;
         private Long ifVersion;
 
         private Builder(String name, EntrypointMethod method, String path) {
@@ -110,6 +117,11 @@ public final class EntrypointDefinition {
 
         public Builder enabled(boolean enabled) {
             this.enabled = enabled;
+            return this;
+        }
+
+        public Builder live(boolean live) {
+            this.live = live;
             return this;
         }
 

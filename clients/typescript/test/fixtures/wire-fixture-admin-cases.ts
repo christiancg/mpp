@@ -223,6 +223,17 @@ function entrypoints(cases: Map<string, FixtureCall>): void {
             ifVersion: 0,
         }),
     );
+    cases.set("scripting.save_entrypoint_live", (r) =>
+        r.shop.entrypoints().save({
+            name: "orderLive",
+            method: EntrypointMethod.GET,
+            path: "/orders/{id}/live",
+            procedureName: "orderLive",
+            live: true,
+        }),
+    );
+    cases.set("scripting.close_live_streams", (r) => r.shop.entrypoints().closeLiveStreams("orderLive"));
+    cases.set("scripting.close_live_streams_project", (r) => r.shop.entrypoints().closeLiveStreams());
     cases.set("scripting.delete_entrypoint", (r) => r.shop.entrypoints().delete("getOrder"));
     cases.set("scripting.list_entrypoints", (r) => r.shop.entrypoints().list());
 }

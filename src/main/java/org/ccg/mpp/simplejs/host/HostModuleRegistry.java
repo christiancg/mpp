@@ -11,7 +11,7 @@ import org.ccg.mpp.simplejs.builtins.zlib.ZlibModule;
 public final class HostModuleRegistry {
     public static final Set<String> RESERVED = Set.of("args", "db", ModuleReferences.SCRIPT_MODULE, "fs", "node:fs",
             "fs/promises", "node:fs/promises", "buffer", "node:buffer", "path", "node:path", "path/posix",
-            "node:path/posix", "middleware", "events", "node:events", "util", "node:util", "url", "node:url",
+            "node:path/posix", "middleware", "live", "events", "node:events", "util", "node:util", "url", "node:url",
             "querystring", "node:querystring", "crypto", "node:crypto", "stream", "node:stream", "stream/promises",
             "node:stream/promises", "stream/web", "node:stream/web", "assert", "node:assert", "assert/strict",
             "node:assert/strict", "test", "node:test", ResourcesModule.SPECIFIER);

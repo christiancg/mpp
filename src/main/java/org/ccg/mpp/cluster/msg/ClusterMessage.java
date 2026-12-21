@@ -32,6 +32,7 @@ public class ClusterMessage {
     private String triggerRunDecision;
     private boolean triggerRunResolved;
     private boolean cancelledRun;
+    private LiveStreamsPayload liveStreams;
     private AdminSnapshotPayload adminSnapshot;
     private FilePayload files;
     private String errorMessage;
@@ -241,6 +242,14 @@ public class ClusterMessage {
 
     public void setCancelRunId(String cancelRunId) {
         this.cancelRunId = cancelRunId;
+    }
+
+    public LiveStreamsPayload getLiveStreams() {
+        return liveStreams;
+    }
+
+    public void setLiveStreams(LiveStreamsPayload liveStreams) {
+        this.liveStreams = liveStreams;
     }
 
     public boolean isCancelledRun() {

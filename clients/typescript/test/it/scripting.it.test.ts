@@ -221,3 +221,44 @@ describe("scripting", () => {
         await running;
     });
 });
+
+describe("live entrypoints", () => {
+    test("a live entrypoint is saved and listed, refused on POST, and its streams close and show in the stats", async () => {
+        const entrypoints = shop.entrypoints();
+        await entrypoints.save({
+            name: "orders_live",
+            method: EntrypointMethod.GET,
+            path: "/orders/live",
+            procedure: {
+                name: "orders_live_proc",
+                script: 'import { stream } from "live";\nstream({ collection: "orders", steps: [] });',
+            },
+            live: true,
+        });
+        const listed = await entrypoints.list();
+        expect(listed.find((entrypoint) => entrypoint.name === "orders_live")?.live).toBe(true);
+        expect(listed.find((entrypoint) => entrypoint.name === "orders_live")?.raw.live).toBe(true);
+        const post = entrypoints.save({
+            name: "orders_live_post",
+            method: EntrypointMethod.POST,
+            path: "/orders/live",
+            procedureName: "orders_live_proc",
+            live: true,
+        });
+        await expect(post).rejects.toMatchObject({ rawCode: "400-46" });
+        expect(await entrypoints.closeLiveStreams("orders_live")).toBe(0);
+        expect(await entrypoints.closeLiveStreams()).toBe(0);
+        expect(await it.client.admin().scripts().closeLiveStreams()).toBe(0);
+        await expect(it.client.project("no_such_live").entrypoints().closeLiveStreams()).rejects.toMatchObject({
+            rawCode: "404-4",
+        });
+        const stats = await it.client.projectStats();
+        expect(stats.liveStreams).toMatchObject({ open: 0, refused: 0 });
+        const projects = stats.projects as { name: string; liveStreams?: { open: number; entrypoints: unknown[] } }[];
+        const project = projects.find((candidate) => candidate.name === "script_it");
+        expect(project?.liveStreams?.open).toBe(0);
+        expect(Array.isArray(project?.liveStreams?.entrypoints)).toBe(true);
+        await entrypoints.delete("orders_live");
+        expect((await entrypoints.list()).some((entrypoint) => entrypoint.name === "orders_live")).toBe(false);
+    });
+});

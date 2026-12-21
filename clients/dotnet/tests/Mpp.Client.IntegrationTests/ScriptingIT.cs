@@ -212,6 +212,39 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
     }
 
     [Fact]
+    public async Task LiveEntrypointsAreSavedListedClosedAndCounted()
+    {
+        await Shop.Procedures().SaveAsync(new ProcedureDefinition("live_feed", "return 0;"));
+        var entrypoints = Shop.Entrypoints();
+        try
+        {
+            await entrypoints.SaveAsync(new EntrypointDefinition("live_feed", EntrypointMethod.Get, "/live-feed") { ProcedureName = "live_feed", Live = true });
+            var listed = await entrypoints.ListAsync();
+            Assert.True(listed.Single(entrypoint => entrypoint.Name == "live_feed").Live);
+            var refused = await Assert.ThrowsAnyAsync<MppException>(() => entrypoints.SaveAsync(
+                new EntrypointDefinition("live_post", EntrypointMethod.Post, "/live-post") { ProcedureName = "live_feed", Live = true }));
+            Assert.True(refused.HasCode(ErrorCode.InvalidEntrypoint));
+            Assert.DoesNotContain(await entrypoints.ListAsync(), entrypoint => entrypoint.Name == "live_post");
+            Assert.Equal(0, await entrypoints.CloseLiveStreamsAsync("live_feed"));
+            Assert.Equal(0, await entrypoints.CloseLiveStreamsAsync());
+            Assert.Equal(0, await fixture.Client.Admin().Scripts().CloseLiveStreamsAsync());
+            var missing = await Assert.ThrowsAsync<NotFoundException>(
+                () => fixture.Client.Project("no_such_live").Entrypoints().CloseLiveStreamsAsync());
+            Assert.True(missing.HasCode(ErrorCode.ProjectNotFound));
+            var stats = await Shop.StatsAsync();
+            var project = stats.GetList("projects")!.Cast<Document>().Single(entry => entry.GetString("name") == "script_it");
+            Assert.Equal(0, project.GetDocument("liveStreams")!.GetDouble("open"));
+            var node = stats.GetDocument("liveStreams")!;
+            Assert.Equal(0, node.GetDouble("open"));
+            Assert.True(node.GetDouble("capacity") > 0);
+        }
+        finally
+        {
+            await entrypoints.DeleteAsync("live_feed");
+        }
+    }
+
+    [Fact]
     public async Task ALongScriptIsListedAndCancelled()
     {
         var running = Shop.RunScriptAsync("let i = 0;\nwhile (true) { i++; }");

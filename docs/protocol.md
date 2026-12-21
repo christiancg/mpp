@@ -1328,6 +1328,24 @@ Stops the run with that `runId`, wherever it runs.
 - The cancelled caller gets `408-2`, and an open `db.transaction` is rolled back.
 - A cancelled trigger run is dropped, not retried.
 
+### `CLOSE_LIVE_STREAMS`
+Ends the open streams of a project's [live entrypoints](#live-entrypoints), on every node of the cluster.
+```json
+{"type":"CLOSE_LIVE_STREAMS","projectName":"shop","entrypointName":"orderStatus"}
+{"type":"CLOSE_LIVE_STREAMS","status":"OK","message":"Ok","closed":12}
+```
+- Without `entrypointName` it closes every live stream of the project. An admin can also leave out `projectName` to
+  close every live stream on the server. `entrypointName` needs a `projectName` (`400-1`).
+- Each stream gets an `end` event per query with the reason `closed by an operator`, then the connection closes. A
+  browser's `EventSource` reconnects after its `retry` delay, so to keep a client away, disable or delete the
+  entrypoint first.
+- `closed` counts the streams that were told to end. An entrypoint with no open stream, or none by that name, answers
+  `closed: 0`. A node that doesn't answer is left out of the count, and logged.
+- Needs admin, ownership or script `MANAGE` on the project.
+
+Errors: `403-1` not allowed (and for anyone but an admin without `projectName`), `404-4` unknown project, `400-1` an
+invalid `projectName` or `entrypointName`.
+
 ### `LIST_TRIGGER_RUNS` (admin only)
 Lists the trigger runs still recorded across the cluster: pending ones, and dead ones that used up their attempts.
 ```json
@@ -1789,12 +1807,14 @@ Or with the procedure inline:
 - `timeoutMs` bounds one run, and `0` or missing means `entrypointTimeoutMs`. It can't exceed `entrypointMaxTimeoutMs`
   (default `300000`).
 - `enabled` defaults to `true`. A disabled entrypoint answers `404`. `ifVersion` works as in `SAVE_PROCEDURE`.
+- `live: true` makes it a [live entrypoint](#live-entrypoints), whose procedure can answer with a stream of query
+  results instead of one reply. It must use `GET` (`400-46`). `live` defaults to `false`.
 
 Errors: `403-2` scripting disabled, `403-1` not allowed, `403-4` an inline procedure bound by another user's trigger,
 schedule, entrypoint or middleware, `403-5` replacing another user's entrypoint, `404-4` unknown project, `404-8`
 unknown procedure, `400-1` an invalid name, `400-10`, `400-13`, `400-18` and `400-34` for an inline procedure as in
-`SAVE_PROCEDURE`, `400-46` a bad method or path, neither or both of `procedureName` and `procedure`, or a negative
-`timeoutMs`, `400-47` more than `maxEntrypointsPerProject`, `400-48` `timeoutMs` over `entrypointMaxTimeoutMs`,
+`SAVE_PROCEDURE`, `400-46` a bad method or path, neither or both of `procedureName` and `procedure`, a negative
+`timeoutMs`, or `live` with a method other than `GET`, `400-47` more than `maxEntrypointsPerProject`, `400-48` `timeoutMs` over `entrypointMaxTimeoutMs`,
 `409-8` version conflict of the entrypoint or the inline procedure, `409-11` a name that differs only by case, `409-19` another entrypoint already serves the
 same method and path shape.
 
@@ -1815,7 +1835,7 @@ Answers `OK` whether or not the entrypoint existed. Only its definer, an owner o
   "status": "OK",
   "entrypoints": [
     {"name":"getOrder","method":"GET","path":"/orders/{id}","procedureName":"getOrder","timeoutMs":5000,
-     "enabled":true,"definer":"alice","description":"Order by id","version":3,
+     "enabled":true,"live":false,"definer":"alice","description":"Order by id","version":3,
      "createdAt":1763700000000,"updatedAt":1763710000000,"updatedBy":"alice","url":"/shop/orders/{id}"}
   ]
 }
@@ -2386,6 +2406,82 @@ request are all ordinary middlewares.
   path. The entrypoint's timeout (`entrypointTimeoutMs` for a file or an unrouted path) is a deadline for the whole
   chain: no run starts after it, and a chain that reaches it answers `500`.
 
+### Live entrypoints
+
+An entrypoint saved with `"live": true` can answer with a stream of [server-sent events](https://html.spec.whatwg.org/multipage/server-sent-events.html) instead of one reply. Its
+procedure imports `stream` from the `live` module and calls it with one or more queries. The server sends their results
+right away, runs them again whenever the collections they read change, like [`LISTEN`](#listen), and sends the new
+results when they differ. A browser reads it with `EventSource`; the script side is in
+[simplejs.md](simplejs.md#live-entrypoints).
+
+```js
+import args from "args";
+import { stream } from "live";
+stream({
+  collection: "orders",
+  steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.pathParams.id}}]
+});
+```
+
+```
+GET /shop/orders/o-17/live HTTP/1.1
+Accept: text/event-stream
+
+HTTP/1.1 200 OK
+Content-Type: text/event-stream; charset=utf-8
+Cache-Control: no-cache
+X-Accel-Buffering: no
+Connection: close
+
+retry: 4127
+
+id: message.a3f5d91e
+data: [{"_id":"o-17","status":"paid"}]
+
+: keep-alive
+
+id: message.b7c2f308
+data: [{"_id":"o-17","status":"shipped"}]
+```
+
+- **Deciding.** Calling `stream()` is the decision: what the procedure returns afterwards is ignored. A procedure that
+  never calls it answers like any entrypoint, so it can still `return {status: 401, body: ...}` to a caller it refuses.
+- **Queries.** One query `{collection, steps, project}` sends its results as unnamed events (`message` for
+  `EventSource`). An object of named queries, `{order: {...}, items: {...}}`, sends each one's results as events of
+  that name. `steps` are the `aggregationSteps` of `LISTEN` and `project` defaults to the entrypoint's project. A
+  stream takes at most `liveMaxQueriesPerStream` queries (default `8`), and a name is 1-64 letters, digits, `_` or `-`
+  (`end` is reserved).
+- **Identity.** The queries run as the entrypoint's definer, who needs `READ` on every collection they read. A query the
+  definer can't read, an invalid query, or first results over `liveMaxEventBytes` answer `500` and nothing streams.
+- **Events.** Each event carries `data:`, the JSON array of results, and `id:`, the query's name and the hash of those
+  results. Only the latest results of a query are sent: changes made while the client is still reading an older event
+  collapse into one. A comment line (`: keep-alive`) is sent after `liveHeartbeatMs` without events (default 15 s).
+- **Reconnecting.** The stream opens with `retry:`, `liveRetryMs` plus a random share of it, so clients cut off together
+  don't come back together. `EventSource` reconnects on its own and sends `Last-Event-ID`; when the results of that
+  query are still the same, its first event isn't sent again.
+- **Headers.** `stream(query, {headers})` adds response headers, with the rules of an envelope's `headers`.
+  `Content-Type` and `Cache-Control` belong to the stream.
+- **Ending.** `stream(query, {while: query})` keeps the stream open while the `while` query finds something: when it
+  comes back empty the stream ends. Each query is recomputed on its own, so the change that empties it can still
+  deliver the other queries' emptied results just before the `end` events. A stream also ends when a collection it
+  reads or its project is dropped, when the definer can no longer read it, and on
+  [`CLOSE_LIVE_STREAMS`](#close_live_streams). Before closing it sends one `end` event per query,
+  `{"name": "...", "reason": "..."}`, so a client can call `close()` instead of reconnecting.
+- **Closing without `end`.** After `liveStreamLifetimeMs` (default 1 h), when a result is over `liveMaxEventBytes`
+  (default `1Mb`), when the client hasn't read for `clientWriteStallTimeoutMs`, and on shutdown, the connection closes
+  without an event and the client reconnects. So does a stream whose entrypoint or procedure was saved again,
+  disabled or deleted, or whose definer lost script `RUN`, found at the next heartbeat: the reconnect runs the new
+  version or gets its `404`.
+- **Limits.** A server keeps at most `liveMaxStreams` streams open (default `10000`, `0` turns live entrypoints off) and
+  a project `liveMaxStreamsPerProject` (default `1000`). Past them the request answers `503` with `Retry-After`. The
+  procedure holds a script slot only while it runs. Each stream keeps its HTTP connection, which counts against
+  `httpMaxConnections`, and its queries count against `listenMaxRetainedBytes` but not against the `LISTEN`
+  registration limits.
+- **Middlewares** wrap a live entrypoint like any other. An egress middleware sees `response.body` as `null`; changing
+  `status` or `headers` keeps the stream, and replacing the body drops it.
+- **Watching.** [`GET_PROJECT_STATS`](#get_project_stats) counts a project's open streams per entrypoint, across the
+  cluster, and the `mpp_live_streams` metric counts a node's.
+
 ### Connections
 
 HTTP/1.1 connections are kept alive and serve one request at a time, in order. A connection closes when the client
@@ -2493,11 +2589,13 @@ Returns memory use, totals, and a breakdown per project and collection.
   "triggers":{"enabled":true,"fired":128,"failed":0,"dropped":0,"queued":0},
   "scripts":{"routingEnabled":true,"running":2,"capacity":16,"available":14,"rejected":0,"waited":7,
     "forwarded":118,"forwardFallbacks":3,"outcomeUnknown":0,"localityWeight":50,"localityPreferred":47,"cancelled":1},
+  "liveStreams":{"open":40,"capacity":10000,"refused":0},
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
     "entryCount":5000,"sizeBytes":2560000},
   "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"entryCount":5000,"sizeBytes":2560000,
     "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"entryCount":3000,
-      "sizeBytes":1536000}]}]}}
+      "sizeBytes":1536000}],
+    "liveStreams":{"open":52,"entrypoints":[{"name":"orderStatus","open":52}]}}]}}
 ```
 `memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
 A collection's `indexes` lists its field indexes and `textIndexes` the fields with a text index; `indexCount` counts
@@ -2506,8 +2604,13 @@ both.
 Any authenticated user can send it, and the answer only covers what they can see. An admin gets everything. Anyone
 else gets the projects [`LIST_PROJECTS`](#list_projects) shows them, the collections in them they own or can read,
 and `totals` over that, without `userCount`. The node-wide sections (`memory`, `inDoubtTransactions`, `triggers`,
-`schedules`, `scripts`) are for admins only. A project's `files` (`{"entries","bytes"}`, its [project
+`schedules`, `scripts`, `background`, `liveStreams`) are for admins only. A project's `files` (`{"entries","bytes"}`, its [project
 files](#project-files)) appears only for a caller who can read them: an admin, an owner, or `READ` on the project.
+
+The node-wide `liveStreams` counts this node's open [live streams](#live-entrypoints), `liveMaxStreams` as `capacity`,
+and the streams refused since startup. A project's `liveStreams` counts its open streams on every node of the cluster,
+per entrypoint, and appears only for an admin, an owner, or script `MANAGE` on the project. A node that doesn't answer is
+left out of the count.
 
 ### Snapshots (`START_SNAPSHOT`, `READ_SNAPSHOT`, `RELEASE_SNAPSHOT`)
 

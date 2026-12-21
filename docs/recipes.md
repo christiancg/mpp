@@ -1,7 +1,7 @@
 # Recipes
 
 Ways to build the usual parts of an app on MPP: bringing in npm packages, user accounts with sign-in, Google
-sign-in, CORS and money. Everything here runs with the server as shipped. [`examples/auth`](../examples/auth) is a
+sign-in, live order status, CORS and money. Everything here runs with the server as shipped. [`examples/auth`](../examples/auth) is a
 whole project you can deploy with `--push`, and the `examples` integration suite (`test_utils/test_examples.py`) runs
 every flow below against it.
 
@@ -261,6 +261,41 @@ or other long text, where almost every value is distinct, create a text index in
 `{"type":"CREATE_INDEX", ..., "fieldName":"body", "text":true}`. `TEXT` then reads only the documents holding the words.
 See
 [Pattern and word search](protocol.md#pattern-and-word-search) for the rules.
+
+## Live order status
+
+A page that shows an order's status as it changes, without polling, is one live entrypoint. Save it with `"live": true`
+on `GET /orders/{id}/live`, and have its procedure check the caller before streaming:
+
+```js
+import db from "db";
+import args from "args";
+import { stream } from "live";
+const session = db.findById(db.name, "sessions", args.query.token ?? "");
+const order = db.findById(db.name, "orders", args.pathParams.id);
+if (session === null || order === null || order.userId !== session.userId) {
+  return {status: 404, body: {error: "no such order"}};
+}
+const thisOrder = {fieldOperatorType: "EQUALS", field: "_id", value: order._id};
+stream({collection: "orders", steps: [{type: "FILTER", operator: thisOrder}]}, {
+  while: {collection: "orders", steps: [{type: "FILTER", operator: {conjunctionType: "AND", operators: [
+    thisOrder, {fieldOperatorType: "NOT_EQUALS", field: "status", value: "delivered"}]}}]}
+});
+```
+
+```js
+const events = new EventSource(`/shop/orders/${id}/live?token=${token}`);
+events.onmessage = (e) => showStatus(JSON.parse(e.data)[0].status);
+events.addEventListener("end", () => events.close());
+```
+
+- `EventSource` can't send headers, so pass the session in the query or a cookie; a middleware that checks
+  `authorization` won't see one.
+- The stream sends the order at once and again on every change. Once it's delivered the `while` query finds nothing,
+  the stream sends `end`, and the page stops reconnecting.
+- Behind a reverse proxy, turn off response buffering for the path (the server already sends `X-Accel-Buffering: no`
+  for nginx) and raise the proxy's read timeout above `liveHeartbeatMs`.
+- Limits, reconnects and what ends a stream are in [protocol.md](protocol.md#live-entrypoints).
 
 ## CORS
 

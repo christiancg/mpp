@@ -294,6 +294,22 @@ declare module "middleware" {
     export = middleware;
 }
 
+declare module "live" {
+    namespace live {
+        interface LiveQuery {
+            collection: string;
+            steps: unknown[];
+            project?: string;
+        }
+        interface StreamOptions {
+            headers?: mpp.ResponseHeaders;
+            while?: LiveQuery;
+        }
+        function stream(queries: LiveQuery | Record<string, LiveQuery>, options?: StreamOptions): void;
+    }
+    export = live;
+}
+
 declare module "resources" {
     namespace resources {
         function get(name: string): any;

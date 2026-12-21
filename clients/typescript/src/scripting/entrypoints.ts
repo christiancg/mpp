@@ -34,4 +34,12 @@ export class Entrypoints {
         );
         return documents(reply, "entrypoints").map(entrypoint);
     }
+
+    async closeLiveStreams(entrypointName?: string): Promise<number> {
+        const reply = await this.#context.channel.send(
+            "CLOSE_LIVE_STREAMS",
+            this.#context.scripts.closeLiveStreams(this.#project, entrypointName),
+        );
+        return numberOf(reply.closed) ?? 0;
+    }
 }

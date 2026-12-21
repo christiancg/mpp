@@ -78,6 +78,7 @@ const CATALOGUE = [
     ["MAKE_DIRECTORY", "PROJECT", false, false, false],
     ["LIST_SCRIPTS", "NONE", true, false, true],
     ["CANCEL_SCRIPT", "NONE", true, false, false],
+    ["CLOSE_LIVE_STREAMS", "PROJECT", false, false, false],
     ["DEBUG_ATTACH", "PROJECT", false, false, false],
     ["DEBUG_CONFIGURE", "NONE", false, false, false],
     ["DEBUG_SET_BREAKPOINTS", "NONE", false, false, false],

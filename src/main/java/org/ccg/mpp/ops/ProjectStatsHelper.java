@@ -3,6 +3,7 @@ package org.ccg.mpp.ops;
 import java.io.IOException;
 import java.lang.management.ManagementFactory;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Set;
 import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.bckg_ops.ScheduleExecutor;
@@ -10,6 +11,7 @@ import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.CacheableResource;
+import org.ccg.mpp.cluster.LiveStreamDirectory;
 import org.ccg.mpp.cluster.ScriptPlacement;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.admin.AdminUserEntry;
@@ -19,6 +21,7 @@ import org.ccg.mpp.fs.ProjectFileStore;
 import org.ccg.mpp.fs.TombstoneStore;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.resp.GetProjectStatsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.utils.TextIndexName;
@@ -36,6 +39,8 @@ public final class ProjectStatsHelper {
     private static final ScriptAdmission scriptAdmission = IocContainer.get(ScriptAdmission.class);
     private static final ScriptPlacement scriptPlacement = IocContainer.get(ScriptPlacement.class);
     private static final ProjectFileStore projectFiles = IocContainer.get(ProjectFileStore.class);
+    private static final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
+    private static final LiveStreamDirectory liveStreamDirectory = IocContainer.get(LiveStreamDirectory.class);
     private static final Logger logger = Logger.logFor(ProjectStatsHelper.class);
 
     private ProjectStatsHelper() {
@@ -59,13 +64,23 @@ public final class ProjectStatsHelper {
             stats.add("schedules", buildScheduleStats());
             stats.add("scripts", buildScriptStats());
             stats.add("background", buildBackgroundStats());
+            stats.add("liveStreams", buildNodeLiveStreamStats());
         }
+        Map<String, Map<String, Integer>> liveCounts = null;
         final var projectArray = new JsonArray();
         final var totals = new Totals();
         var projectCount = 0;
         for (var projectName : cache.getUserProjectNames()) {
             if (view.includesProject(projectName)) {
-                projectArray.add(buildProjectStats(view, projectName, totals));
+                final var project = buildProjectStats(view, projectName, totals);
+                if (view.includesLiveStreams(projectName)) {
+                    if (liveCounts == null) {
+                        liveCounts = liveStreamDirectory.countsClusterWide();
+                    }
+                    project.add("liveStreams",
+                            buildProjectLiveStreamStats(liveCounts.getOrDefault(projectName, Map.of())));
+                }
+                projectArray.add(project);
                 projectCount++;
             }
         }
@@ -183,6 +198,30 @@ public final class ProjectStatsHelper {
         json.addProperty("middlewareEntries", (long) stats.middlewareEntries());
         json.addProperty("missEntries", (long) stats.missEntries());
         return json;
+    }
+
+    private static JsonObject buildNodeLiveStreamStats() {
+        final var live = new JsonObject();
+        live.addProperty("open", (long) liveStreams.openStreams());
+        live.addProperty("capacity", (long) liveStreams.capacity());
+        live.addProperty("refused", liveStreams.refusedStreams());
+        return live;
+    }
+
+    private static JsonObject buildProjectLiveStreamStats(Map<String, Integer> byEntrypoint) {
+        final var live = new JsonObject();
+        final var entrypoints = new JsonArray();
+        var open = 0L;
+        for (final var count : byEntrypoint.entrySet()) {
+            final var entrypoint = new JsonObject();
+            entrypoint.addProperty("name", count.getKey());
+            entrypoint.addProperty("open", (long) count.getValue());
+            entrypoints.add(entrypoint);
+            open += count.getValue();
+        }
+        live.addProperty("open", open);
+        live.add("entrypoints", entrypoints);
+        return live;
     }
 
     private static JsonObject buildFileStats(String projectName) {

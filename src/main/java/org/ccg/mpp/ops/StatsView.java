@@ -25,6 +25,10 @@ public record StatsView(AdminUserEntry user) {
         return AuthorizationChecker.canReadProjectFiles(user(), project);
     }
 
+    public boolean includesLiveStreams(String project) {
+        return AuthorizationChecker.managesScripts(user(), project);
+    }
+
     public boolean includesCollection(String project, String collection) {
         return AuthorizationChecker.canReadCollection(user(), project, collection);
     }

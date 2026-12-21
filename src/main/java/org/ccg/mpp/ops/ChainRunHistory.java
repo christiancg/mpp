@@ -5,6 +5,7 @@ final class ChainRunHistory {
     }
 
     static final String INVALID_ENVELOPE = "InvalidEnvelope";
+    static final String LIVE_STREAM_REFUSED = "LiveStreamRefused";
 
     static void record(ScriptRunKind kind, String projectName, String name, String procedureName, String definer,
             long startedAt, ScriptOperationHelper.RunOutcome outcome) {
@@ -16,8 +17,19 @@ final class ChainRunHistory {
 
     static void recordUnsendable(ScriptRunKind kind, String projectName, String name, String procedureName,
             String definer, long startedAt, ScriptOperationHelper.RunOutcome outcome, String reason) {
-        record(new Run(kind, projectName, name, procedureName, definer, startedAt), outcome,
-                ScriptRunRecord.OUTCOME_ERROR, INVALID_ENVELOPE, reason);
+        recordFailure(new Run(kind, projectName, name, procedureName, definer, startedAt), outcome, INVALID_ENVELOPE,
+                reason);
+    }
+
+    static void recordLiveRefused(String projectName, String name, String procedureName, String definer, long startedAt,
+            ScriptOperationHelper.RunOutcome outcome, String reason) {
+        recordFailure(new Run(ScriptRunKind.ENTRYPOINT, projectName, name, procedureName, definer, startedAt), outcome,
+                LIVE_STREAM_REFUSED, reason);
+    }
+
+    private static void recordFailure(Run run, ScriptOperationHelper.RunOutcome outcome, String errorName,
+            String reason) {
+        record(run, outcome, ScriptRunRecord.OUTCOME_ERROR, errorName, reason);
     }
 
     private record Run(ScriptRunKind kind, String projectName, String name, String procedureName, String definer,

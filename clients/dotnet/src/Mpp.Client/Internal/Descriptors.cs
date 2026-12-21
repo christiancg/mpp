@@ -50,6 +50,7 @@ internal static class Descriptors
         Text(row, "procedureName"),
         Whole(row, "timeoutMs"),
         row.GetBoolean("enabled") ?? true,
+        row.GetBoolean("live") ?? false,
         Whole(row, "version"),
         row.GetString("definer"),
         row.GetString("description"),

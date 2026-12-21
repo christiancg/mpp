@@ -222,8 +222,15 @@ def _entrypoints(cases: dict[str, FixtureCall]) -> None:
             if_version=0,
         )
     )
+    cases["scripting.save_entrypoint_live"] = lambda r: r.shop.entrypoints().save(
+        EntrypointDefinition(
+            "orderLive", EntrypointMethod.GET, "/orders/{id}/live", procedure_name="orderLive", live=True
+        )
+    )
     cases["scripting.delete_entrypoint"] = lambda r: r.shop.entrypoints().delete("getOrder")
     cases["scripting.list_entrypoints"] = lambda r: r.shop.entrypoints().list()
+    cases["scripting.close_live_streams"] = lambda r: r.shop.entrypoints().close_live_streams("orderLive")
+    cases["scripting.close_live_streams_project"] = lambda r: r.shop.entrypoints().close_live_streams()
 
 
 def _middlewares(cases: dict[str, FixtureCall]) -> None:

@@ -25,3 +25,14 @@ Deletes an entrypoint by name; an inline procedure it saved stays.
 ## list
 
 Lists the project's entrypoints.
+
+## close_live_streams
+
+Closes the open streams of the project's live entrypoints, or only those of the entrypoint named, across the cluster.
+Needs admin, project ownership or script `MANAGE` on the project.
+
+Returns:
+    how many streams were closed
+
+Raises:
+    NotFoundError: the project does not exist (`404-4`)

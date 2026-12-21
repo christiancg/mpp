@@ -32,10 +32,10 @@ import org.ccg.mpp.ops.resp.RunScriptResponse;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.host.CapturingHostBindings;
 import org.ccg.mpp.simplejs.host.ConsoleCapture;
+import org.ccg.mpp.simplejs.host.DecidingHostBindings;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
 import org.ccg.mpp.simplejs.host.HookHostBindings;
 import org.ccg.mpp.simplejs.host.MiddlewareDecision;
-import org.ccg.mpp.simplejs.host.MiddlewareHostBindings;
 import org.ccg.mpp.simplejs.host.PipelineHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
 import org.ccg.mpp.simplejs.host.ScriptResult;
@@ -111,9 +111,8 @@ public class FsAvailabilityTest {
         assertSame(files, project.files());
         final var bindings = ProjectHostBindings.of(new JsonObject(), project, files, _ -> {
         }, FsTestSupport.limits(), null);
-        assertSame(files,
-                new MiddlewareHostBindings(bindings, new MiddlewareDecision(MiddlewarePhase.INGRESS, Set.of()))
-                        .files());
+        assertSame(files, DecidingHostBindings
+                .forMiddleware(bindings, new MiddlewareDecision(MiddlewarePhase.INGRESS, Set.of())).files());
         assertSame(files, new CapturingHostBindings(bindings, new ConsoleCapture(10, 100)).files());
     }
 

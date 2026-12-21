@@ -69,6 +69,7 @@
     {"name":"MAKE_DIRECTORY","scope":"PROJECT","adminOnly":false,"allowedInTransaction":false},
     {"name":"LIST_SCRIPTS","scope":"NONE","adminOnly":true,"allowedInTransaction":false},
     {"name":"CANCEL_SCRIPT","scope":"NONE","adminOnly":true,"allowedInTransaction":false},
+    {"name":"CLOSE_LIVE_STREAMS","scope":"PROJECT","adminOnly":false,"allowedInTransaction":false},
     {"name":"DEBUG_ATTACH","scope":"PROJECT","adminOnly":false,"allowedInTransaction":false},
     {"name":"DEBUG_CONFIGURE","scope":"NONE","adminOnly":false,"allowedInTransaction":false},
     {"name":"DEBUG_SET_BREAKPOINTS","scope":"NONE","adminOnly":false,"allowedInTransaction":false},

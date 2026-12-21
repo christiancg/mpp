@@ -25,7 +25,7 @@ public class ListenRegistrationTest {
         final var groupId = UUID.randomUUID();
 
         final var reg = new ListenRegistration(listenId, clientId, request, keys, lastHash, new AtomicBoolean(true),
-                "listener", 42L, groupId);
+                "listener", 42L, groupId, true);
 
         assertEquals(listenId, reg.listenId());
         assertEquals(clientId, reg.clientId());
@@ -42,7 +42,7 @@ public class ListenRegistrationTest {
     public void lastHash_canBeUpdated() {
         final var reg = new ListenRegistration(UUID.randomUUID(), UUID.randomUUID(), new AggregateRequest("db", "coll"),
                 Set.of("db|coll"), new AtomicReference<>("hash1"), new AtomicBoolean(false), null, 0L,
-                UUID.randomUUID());
+                UUID.randomUUID(), false);
 
         reg.lastHash().set("hash2");
 

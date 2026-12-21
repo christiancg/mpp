@@ -19,3 +19,11 @@ Deletes an entrypoint. Deleting one that does not exist succeeds. An inline proc
 ## list
 
 @returns the entrypoints
+
+## closeLiveStreams
+
+Closes the open live streams of this project, on every node of the cluster. Needs admin, ownership of the project or
+script `MANAGE` on it.
+
+@param entrypointName the entrypoint whose streams to close; omitted, every live stream of the project
+@returns how many streams were closed

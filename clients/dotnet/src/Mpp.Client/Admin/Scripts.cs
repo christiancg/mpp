@@ -29,4 +29,12 @@ public sealed class Scripts
             .ConfigureAwait(false);
         return ResponseDecoder.BooleanOf(reply["cancelled"], false);
     }
+
+    public async Task<long> CloseLiveStreamsAsync(CancellationToken ct = default)
+    {
+        var reply = await _context.Channel
+            .SendAsync(Operation.CloseLiveStreams, ScriptRequestEncoder.CloseLiveStreams(null, null), ct)
+            .ConfigureAwait(false);
+        return ResponseDecoder.WholeOf(reply["closed"]) ?? 0;
+    }
 }

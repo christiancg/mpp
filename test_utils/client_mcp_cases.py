@@ -249,6 +249,11 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check("GET /todos runs the procedure", status == 200 and sorted(r["_id"] for r in listed) == ["t1", "t2"],
               detail=f"{status} {body[:200]!r}")
         check_http_request_tool(mcp, http_port)
+        check_tool_ok("save_entrypoint with live", mcp.call("save_entrypoint", {
+            "projectName": PROJECT, "name": "todosLive", "method": "GET", "path": "/todos/live",
+            "procedureName": "listTodos", "live": True}))
+        closed = wire(mcp.call("close_live_streams", {"projectName": PROJECT, "entrypointName": "todosLive"}))
+        check("close_live_streams answers the count closed", closed.get("closed") == 0, detail=str(closed))
         check_tool_ok("write_file", mcp.call("write_file", {"projectName": PROJECT, "path": "/notes/readme.txt",
                                                             "content": "hello", "encoding": "utf8"}))
         check_tool_ok("upload_folder", mcp.call("upload_folder", {"localPath": "mcp_site", "projectName": PROJECT,

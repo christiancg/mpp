@@ -114,6 +114,7 @@ def entrypoint(row: Document) -> EntrypointInfo:
         definer=_optional_text(row, "definer"),
         description=_optional_text(row, "description"),
         disabled_reason=_optional_text(row, "disabledReason"),
+        live=_flag(row, "live", fallback=False),
         raw=row,
     )
 

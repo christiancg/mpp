@@ -11,6 +11,7 @@ import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.req.ArmFaultRequest;
 import org.ccg.mpp.ops.req.AwaitFaultRequest;
 import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.ListTriggerRunsRequest;
 import org.ccg.mpp.ops.req.ListenRequest;
 import org.ccg.mpp.ops.req.ReleaseFaultRequest;
@@ -23,6 +24,21 @@ public final class ControlRequestValidator {
     private static final String FAULT_POINT_RULE = "point must name a fault point";
 
     private ControlRequestValidator() {
+    }
+
+    static ValidationResult validateCloseLiveStreams(CloseLiveStreamsRequest request) {
+        if (request.getProjectName() != null) {
+            final var projectResult = NameValidations.validateProjectName(request.getProjectName(), true);
+            if (!projectResult.isValid()) {
+                return projectResult;
+            }
+        } else if (request.getEntrypointName() != null) {
+            return ValidationResult.fail("entrypointName needs a projectName");
+        }
+        if (request.getEntrypointName() != null) {
+            return NameValidations.validateDefinitionName(request.getEntrypointName(), "entrypoint");
+        }
+        return ValidationResult.ok();
     }
 
     static ValidationResult validateCancelScript(CancelScriptRequest request) {

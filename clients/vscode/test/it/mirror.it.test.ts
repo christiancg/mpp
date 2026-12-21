@@ -38,6 +38,9 @@ beforeAll(async () => {
     await project
         .entrypoints()
         .save({ name: "getOrder", method: "GET", path: "/orders/{id}", procedureName: "getOrder" });
+    await project
+        .entrypoints()
+        .save({ name: "orderLive", method: "GET", path: "/live/orders", procedureName: "getOrder", live: true });
     await project.middlewares().save({ name: "tag", phase: "EGRESS", procedureName: "getOrder", order: 1 });
     await project
         .schedules()
@@ -62,6 +65,7 @@ describe("a mirror of a real project", () => {
             "collections/orders/schema.json",
             "collections/orders/triggers/audit.json",
             "entrypoints/getOrder.json",
+            "entrypoints/orderLive.json",
             "files/public/index.html",
             "middlewares/tag.json",
             "mounts/site.json",
@@ -69,13 +73,14 @@ describe("a mirror of a real project", () => {
             "procedures/lib.js",
             "schedules/hourly.json",
         ]);
-        expect(first.pulled).toHaveLength(9);
+        expect(first.pulled).toHaveLength(10);
         expect(JSON.parse(mirror.read("entrypoints/getOrder.json"))).toMatchObject({
             method: "GET",
             path: "/orders/{id}",
             procedureName: "getOrder",
         });
         expect(mirror.read("entrypoints/getOrder.json")).not.toContain("definer");
+        expect(JSON.parse(mirror.read("entrypoints/orderLive.json"))).toMatchObject({ method: "GET", live: true });
         expect((await mirror.pull()).pulled).toEqual([]);
         expect(
             (await inspect(mirror.root, mirror.state, mirror.gateway)).every(
@@ -240,5 +245,34 @@ describe("a mirror of a real project", () => {
         expect(outcome).toMatchObject({ path: "procedures/getOrder.js", kind: "refused" });
         expect(outcome?.kind === "refused" ? outcome.code : undefined).toMatch(/^400-/);
         expect(mirror.state.items["procedures/getOrder.js"]).toBeDefined();
+    });
+});
+
+describe("a live entrypoint in a mirror", () => {
+    test("a live entrypoint keeps live when its definition is edited and pushed", async () => {
+        mirror = new MirrorHarness(it.client, PROJECT);
+        await mirror.pull();
+        const definition = JSON.parse(mirror.read("entrypoints/orderLive.json")) as Record<string, unknown>;
+        await mirror.write("entrypoints/orderLive.json", JSON.stringify({ ...definition, description: "order feed" }));
+        const outcomes = (await mirror.push()).outcomes;
+        expect(outcomes.map((outcome) => [outcome.path, outcome.kind])).toEqual([
+            ["entrypoints/orderLive.json", "pushed"],
+        ]);
+        const saved = (await it.client.project(PROJECT).entrypoints().list()).find(
+            (entrypoint) => entrypoint.name === "orderLive",
+        );
+        expect(saved).toMatchObject({ live: true, description: "order feed" });
+        await mirror.write("entrypoints/orderLive.json", JSON.stringify({ ...definition, live: false }));
+        await mirror.push();
+        expect(
+            (await it.client.project(PROJECT).entrypoints().list()).find(
+                (entrypoint) => entrypoint.name === "orderLive",
+            )?.live,
+        ).toBe(false);
+        expect(
+            (await inspect(mirror.root, mirror.state, mirror.gateway)).every(
+                (entry) => entry.status === ItemStatus.UNCHANGED,
+            ),
+        ).toBe(true);
     });
 });

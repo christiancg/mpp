@@ -9,6 +9,7 @@ import java.util.concurrent.TimeUnit;
 public final class DeadlineInput extends FilterInputStream {
     private final Socket socket;
     private volatile long deadlineNanos;
+    private volatile boolean disarmed;
 
     public DeadlineInput(Socket socket, long deadlineNanos) throws IOException {
         super(socket.getInputStream());
@@ -17,7 +18,12 @@ public final class DeadlineInput extends FilterInputStream {
     }
 
     public void rearm(long timeoutMillis) {
+        disarmed = false;
         deadlineNanos = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+    }
+
+    public void disarm() {
+        disarmed = true;
     }
 
     @Override
@@ -34,6 +40,10 @@ public final class DeadlineInput extends FilterInputStream {
     }
 
     private void armTimeout() throws IOException {
+        if (disarmed) {
+            socket.setSoTimeout(0);
+            return;
+        }
         final var remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
         if (remainingMs <= 0) {
             throw new SocketTimeoutException("The request did not arrive in time");

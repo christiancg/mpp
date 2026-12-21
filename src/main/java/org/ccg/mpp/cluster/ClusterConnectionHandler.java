@@ -16,6 +16,7 @@ import org.ccg.mpp.cluster.admin.AdminRecordMerge;
 import org.ccg.mpp.cluster.membership.MembershipService;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
+import org.ccg.mpp.cluster.msg.LiveStreamsPayload;
 import org.ccg.mpp.cluster.msg.ReplicationPayload;
 import org.ccg.mpp.cluster.msg.TxReplicationPayload;
 import org.ccg.mpp.config.Globals;
@@ -55,6 +56,7 @@ public class ClusterConnectionHandler implements Runnable {
     private final AntiEntropyService antiEntropyService = IocContainer.get(AntiEntropyService.class);
     private final AdminAntiEntropyService adminAntiEntropyService = IocContainer.get(AdminAntiEntropyService.class);
     private final ScriptRunDirectory scriptRunDirectory = IocContainer.get(ScriptRunDirectory.class);
+    private final LiveStreamDirectory liveStreamDirectory = IocContainer.get(LiveStreamDirectory.class);
     private final TriggerRunDirectory triggerRunDirectory = IocContainer.get(TriggerRunDirectory.class);
     private final ScriptRunRegistry scriptRunRegistry = IocContainer.get(ScriptRunRegistry.class);
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
@@ -177,7 +179,9 @@ public class ClusterConnectionHandler implements Runnable {
 
     private static boolean mayOvertake(ClusterMessageType type) {
         return switch (type) {
-            case GOSSIP, FORWARD_REQUEST, DIGEST, PULL, TX_STATUS, LIST_TX, FILE_DIGEST, FILE_FETCH -> true;
+            case GOSSIP, FORWARD_REQUEST, DIGEST, PULL, TX_STATUS, LIST_TX, FILE_DIGEST, FILE_FETCH, LIVE_STREAM_COUNTS,
+                    CLOSE_LIVE_STREAMS ->
+                true;
             default -> false;
         };
     }
@@ -241,6 +245,8 @@ public class ClusterConnectionHandler implements Runnable {
             case LIST_TX -> ClusterTxMessageHandler.handleListTx();
             case LIST_SCRIPTS -> handleListScripts();
             case CANCEL_SCRIPT -> handleCancelScript(request);
+            case LIVE_STREAM_COUNTS -> handleLiveStreamCounts();
+            case CLOSE_LIVE_STREAMS -> handleCloseLiveStreams(request);
             case DEBUG_SYNC, DEBUG_EVENT, DEBUG_COMMAND -> DebugPeerHandler.handle(request);
             case LIST_TRIGGER_RUNS -> handleListTriggerRuns(request);
             case RESOLVE_TRIGGER_RUN -> handleResolveTriggerRun(request);
@@ -265,6 +271,24 @@ public class ClusterConnectionHandler implements Runnable {
     private ClusterMessage handleListScripts() {
         return ClusterMessages.reply(ClusterMessageType.LIST_SCRIPTS_ACK, "Failed to list running scripts",
                 response -> response.setRunningScripts(scriptRunDirectory.localRuns()));
+    }
+
+    private ClusterMessage handleLiveStreamCounts() {
+        return ClusterMessages.reply(ClusterMessageType.LIVE_STREAM_COUNTS_ACK, "Failed to count live streams",
+                response -> {
+                    final var payload = new LiveStreamsPayload(null, null);
+                    payload.setCounts(liveStreamDirectory.localCounts());
+                    response.setLiveStreams(payload);
+                });
+    }
+
+    private ClusterMessage handleCloseLiveStreams(ClusterMessage request) {
+        return ClusterMessages.reply(ClusterMessageType.CLOSE_LIVE_STREAMS_ACK, "Failed to close live streams",
+                response -> {
+                    final var payload = new LiveStreamsPayload(null, null);
+                    payload.setClosed(liveStreamDirectory.localClose(request.getLiveStreams()));
+                    response.setLiveStreams(payload);
+                });
     }
 
     private ClusterMessage handleCancelScript(ClusterMessage request) {

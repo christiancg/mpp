@@ -1,7 +1,7 @@
 import type { ClientContext } from "../internal/client-context.js";
 import { emptyOn } from "../internal/collection-ops.js";
 import { scriptRun, transaction, triggerRun, user } from "../internal/descriptors.js";
-import { booleanOf, documents } from "../internal/response-decoder.js";
+import { booleanOf, documents, numberOf } from "../internal/response-decoder.js";
 import { ErrorCode } from "../errors/error-codes.js";
 import type { Filter } from "../query/types.js";
 import type {
@@ -90,6 +90,14 @@ export class Scripts {
     async cancel(runId: string): Promise<boolean> {
         const reply = await this.#context.channel.send("CANCEL_SCRIPT", this.#context.scripts.cancelScript(runId));
         return booleanOf(reply.cancelled, false);
+    }
+
+    async closeLiveStreams(): Promise<number> {
+        const reply = await this.#context.channel.send(
+            "CLOSE_LIVE_STREAMS",
+            this.#context.scripts.closeLiveStreams(undefined, undefined),
+        );
+        return numberOf(reply.closed) ?? 0;
     }
 }
 

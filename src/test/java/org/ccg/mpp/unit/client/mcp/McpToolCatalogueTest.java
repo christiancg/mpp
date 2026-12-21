@@ -39,7 +39,8 @@ public class McpToolCatalogueTest {
 
     private static boolean isDestructive(String operation) {
         return operation.startsWith("DROP_") || operation.startsWith("DELETE") || operation.startsWith("RESOLVE_")
-                || "CANCEL_SCRIPT".equals(operation) || "REINDEX".equals(operation);
+                || "CANCEL_SCRIPT".equals(operation) || "CLOSE_LIVE_STREAMS".equals(operation)
+                || "REINDEX".equals(operation);
     }
 
     private static boolean isReadOnly(String operation) {
@@ -152,7 +153,7 @@ public class McpToolCatalogueTest {
                 assertEquals(tool.operation().toLowerCase(java.util.Locale.ROOT), tool.name());
             }
         }
-        assertEquals(74, names.size());
+        assertEquals(75, names.size());
     }
 
     @Test

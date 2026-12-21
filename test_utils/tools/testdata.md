@@ -2289,6 +2289,65 @@ Both operations are admin-only: any non-admin — even a project owner holding a
 gets `403-1`. The counters `running` and `cancelled` in `GET_PROJECT_STATS` report the same numbers per
 node.
 
+Live entrypoints: streams and closing them
+
+A live entrypoint answers a browser's `EventSource` with server-sent events: its procedure calls `stream()` from the
+`live` module and the server pushes the query's results again whenever they change. Save one (live entrypoints must
+use `GET`):
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "liveItems", "method": "GET", "path": "/items/live", "live": true, "procedure": {"name": "liveItems", "script": "import { stream } from \"live\";\nstream({collection: \"testCollection\", steps: []});"}}
+```
+
+Open it with `curl -N http://localhost:8990/test/items/live` and leave it open: the first lines are `retry:` and an
+`id: message.<hash>` / `data: [...]` event with the documents. Save a document on another connection and a new event
+arrives. `LIST_ENTRYPOINTS` shows `"live": true`, and `GET_PROJECT_STATS` now has, under project `test`,
+`"liveStreams": {"open": 1, "entrypoints": [{"name": "liveItems", "open": 1}]}`.
+
+A query naming another project answers `500` instead of a stream, even for an admin definer, and the server log says
+`the 'message' query may only read project 'test'`; its `script_runs` row has `errorName` `LiveStreamRefused`:
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "liveAdmin", "method": "GET", "path": "/items/admins", "live": true, "procedure": {"name": "liveAdmin", "script": "import { stream } from \"live\";\nstream({project: \"admin\", collection: \"users\", steps: []});"}}
+```
+
+A live entrypoint with any other method → `400-46`
+
+```json
+{"type": "SAVE_ENTRYPOINT", "projectName": "test", "name": "liveBad", "method": "POST", "path": "/items/live", "live": true, "procedureName": "liveItems"}
+```
+
+Close that entrypoint's streams. The `curl` gets `event: end` with `{"name":"message","reason":"closed by an operator"}`
+and ends; the answer counts it.
+
+```json
+{"type": "CLOSE_LIVE_STREAMS", "projectName": "test", "entrypointName": "liveItems"}
+```
+
+Every live stream of the project, then (admin only) every one on the server. With nothing open, `closed` is `0`:
+
+```json
+{"type": "CLOSE_LIVE_STREAMS", "projectName": "test"}
+```
+
+```json
+{"type": "CLOSE_LIVE_STREAMS"}
+```
+
+An unknown project → `404-4`
+
+```json
+{"type": "CLOSE_LIVE_STREAMS", "projectName": "nope_project"}
+```
+
+An `entrypointName` without a `projectName`, or an invalid name → `400-1`
+
+```json
+{"type": "CLOSE_LIVE_STREAMS", "entrypointName": "liveItems"}
+```
+
+A user without script `MANAGE` on the project (or any non-admin leaving out `projectName`) → `403-1`.
+
 Debugging stored procedures
 
 A debug session pauses the runs of a project's procedures at breakpoints, whatever started them. Like the

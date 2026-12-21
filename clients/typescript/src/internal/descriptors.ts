@@ -132,6 +132,7 @@ export function entrypoint(row: Document): EntrypointInfo {
         procedureName: text(row, "procedureName"),
         timeoutMs: whole(row, "timeoutMs"),
         enabled: flag(row, "enabled", true),
+        live: flag(row, "live", false),
         version: whole(row, "version"),
         definer: optionalText(row, "definer"),
         description: optionalText(row, "description"),

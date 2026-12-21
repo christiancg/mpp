@@ -2,6 +2,7 @@ import { ForbiddenError, type Document, type MppClient, type Project } from "mpp
 import * as vscode from "vscode";
 import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
 import { companionOf, ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
+import { liveDescription, liveStreamsIn, type LiveStreams } from "../core/live-streams.js";
 import { resourceState, resourceSummary } from "../core/resources.js";
 import { SOURCE_HIDDEN, sharedModuleSummary, sourceIsReadable } from "../core/shared-modules.js";
 import { ConnectionStore } from "./connection-store.js";
@@ -10,7 +11,13 @@ import { remoteUri } from "./remote-documents.js";
 export type TreeNode =
     | { readonly type: "connection"; readonly connection: string }
     | { readonly type: "project"; readonly connection: string; readonly project: string }
-    | { readonly type: "group"; readonly connection: string; readonly project: string; readonly group: Group }
+    | {
+          readonly type: "group";
+          readonly connection: string;
+          readonly project: string;
+          readonly group: Group;
+          readonly liveStreams?: LiveStreams;
+      }
     | {
           readonly type: "collection";
           readonly connection: string;
@@ -26,6 +33,7 @@ export type TreeNode =
           readonly project: string;
           readonly item: MirrorItem;
           readonly info: Document | undefined;
+          readonly liveOpen?: number;
       }
     | { readonly type: "more"; readonly parent: Extract<TreeNode, { type: "documents" }> }
     | { readonly type: "message"; readonly text: string; readonly icon: string };
@@ -151,8 +159,14 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
         switch (node.type) {
             case "connection":
                 return (await client.listProjects()).map((project) => ({ type: "project", connection, project }));
-            case "project":
-                return GROUPS.map(({ group }) => ({ type: "group", connection, project: node.project, group }));
+            case "project": {
+                const liveStreams = await ServerTree.#liveStreams(client, node.project);
+                return GROUPS.map(({ group }) =>
+                    group === "entrypoints" && liveStreams !== undefined
+                        ? { type: "group", connection, project: node.project, group, liveStreams }
+                        : { type: "group", connection, project: node.project, group },
+                );
+            }
             case "group":
                 return this.#groupChildren(client, node);
             case "collection": {
@@ -213,10 +227,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     name,
                 }));
             case "entrypoints":
-                return ServerTree.#items(node, await project.entrypoints().list(), (name) => ({
-                    kind: ItemKind.ENTRYPOINT,
-                    name,
-                }));
+                return ServerTree.#entrypoints(node, await project.entrypoints().list());
             case "middlewares":
                 return ServerTree.#items(node, await project.middlewares().list(), (name) => ({
                     kind: ItemKind.MIDDLEWARE,
@@ -300,6 +311,23 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
         return { type: "item", connection, project, item, info: undefined };
     }
 
+    static async #liveStreams(client: MppClient, project: string): Promise<LiveStreams | undefined> {
+        try {
+            return liveStreamsIn(await client.project(project).stats(), project);
+        } catch {
+            return undefined;
+        }
+    }
+
+    static #entrypoints(node: Extract<TreeNode, { type: "group" }>, listed: readonly Listed[]): TreeNode[] {
+        const live = node.liveStreams;
+        return ServerTree.#items(node, listed, (name) => ({ kind: ItemKind.ENTRYPOINT, name })).map((child) =>
+            child.type === "item" && live !== undefined && child.info?.live === true
+                ? { ...child, liveOpen: live.byEntrypoint.get(child.item.name) ?? 0 }
+                : child,
+        );
+    }
+
     static #pageSize(): number {
         return ConnectionStore.number("documentPageSize", 50);
     }
@@ -369,8 +397,15 @@ function itemTreeItem(node: Extract<TreeNode, { type: "item" }>): vscode.TreeIte
     if (node.item.kind === ItemKind.RESOURCE) {
         return resourceTreeItem(node, tree);
     }
-    if (node.info?.enabled === false) {
-        tree.description = "disabled";
+    const states = [
+        ...(node.info?.live === true ? [liveDescription(node.liveOpen)] : []),
+        ...(node.info?.enabled === false ? ["disabled"] : []),
+    ];
+    if (states.length > 0) {
+        tree.description = states.join(", ");
+    }
+    if (node.liveOpen !== undefined) {
+        tree.contextValue = `item.${node.item.kind}.live`;
     }
     if (node.item.kind === ItemKind.SHARED_MODULE && !sourceIsReadable(node.info)) {
         tree.command = { command: SHOW_HIDDEN_SOURCE, title: "Source hidden", arguments: [node] };
@@ -379,6 +414,13 @@ function itemTreeItem(node: Extract<TreeNode, { type: "item" }>): vscode.TreeIte
     const uri = remoteUri(node.connection, node.project, node.item);
     tree.command = { command: "vscode.open", title: "Open", arguments: [uri] };
     return tree;
+}
+
+function groupContext(node: Extract<TreeNode, { type: "group" }>): string {
+    if (node.group === "resources") {
+        return "group.resources";
+    }
+    return node.liveStreams === undefined ? "group" : "group.entrypoints.live";
 }
 
 function treeItemOf(node: TreeNode): vscode.TreeItem {
@@ -397,7 +439,7 @@ function treeItemOf(node: TreeNode): vscode.TreeItem {
         case "group": {
             const group = GROUPS.find((candidate) => candidate.group === node.group);
             return Object.assign(new vscode.TreeItem(group?.label ?? node.group, collapsed), {
-                contextValue: node.group === "resources" ? "group.resources" : "group",
+                contextValue: groupContext(node),
                 iconPath: new vscode.ThemeIcon(group?.icon ?? "folder"),
             });
         }

@@ -102,7 +102,7 @@ Replaces the project's owners. Admin only.
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 
 ## StatsAsync(CancellationToken)
-Reads the project's statistics (`GET_PROJECT_STATS`).
+Reads the project's statistics (`GET_PROJECT_STATS`). For an admin, an owner or a user with the script permission `Manage`, the project's entry also carries `liveStreams`: the open streams of its live entrypoints, in total and per entrypoint, across the cluster.
 
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the statistics as the server reports them

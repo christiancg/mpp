@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.ccg.mpp.bckg_ops.RestartablePool;
 import org.ccg.mpp.config.ConfigKey;
@@ -39,11 +40,13 @@ public class ListenManager implements DirtySink {
     private final ApplyTracker applyTracker = new ApplyTracker();
     private final Set<UUID> heldBack = ConcurrentHashMap.newKeySet();
     private final ListenGroups groups = new ListenGroups();
+    private final Map<UUID, ListenOutlet> outlets = new ConcurrentHashMap<>();
+    private final AtomicInteger outletRegistrations = new AtomicInteger();
     private volatile ExecutorService pool = Executors.newVirtualThreadPerTaskExecutor();
 
     public boolean hasCapacityFor(UUID clientId) {
         final var globalLimit = configuration.intValue(ConfigKey.MAX_LISTENS);
-        if (globalLimit != 0 && registrations.size() >= globalLimit) {
+        if (globalLimit != 0 && registrations.size() - outletRegistrations.get() >= globalLimit) {
             return false;
         }
         final var perConnection = configuration.intValue(ConfigKey.MAX_LISTENS_PER_CONNECTION);
@@ -72,18 +75,56 @@ public class ListenManager implements DirtySink {
         return retention.listensOf(username);
     }
 
+    public UUID openOutlet(ListenOutlet outlet) {
+        final var outletId = UUID.randomUUID();
+        outlets.put(outletId, outlet);
+        return outletId;
+    }
+
+    public void closeOutlet(UUID outletId) {
+        unregisterAllForClient(outletId);
+        outlets.remove(outletId);
+    }
+
+    public ListenOutlet outletOf(UUID clientId) {
+        return outlets.get(clientId);
+    }
+
+    public ErrorCode reserveOutletBytes(long retainedBytes) {
+        return retention.reserveBytes(retainedBytes);
+    }
+
+    public void releaseOutletBytes(long retainedBytes) {
+        retention.releaseBytes(retainedBytes);
+    }
+
+    public UUID registerForOutlet(UUID outletId, String username, AggregateRequest dirtyRequest, String initialHash,
+            long retainedBytes) {
+        if (!outlets.containsKey(outletId)) {
+            throw new IllegalStateException("The listen outlet " + outletId + " is closed");
+        }
+        outletRegistrations.incrementAndGet();
+        return register(outletId, username, dirtyRequest, initialHash, retainedBytes, true);
+    }
+
     public UUID register(UUID clientId, AggregateRequest dirtyRequest, String initialHash) {
         return register(clientId, null, dirtyRequest, initialHash, 0L);
     }
 
     public UUID register(UUID clientId, String username, AggregateRequest dirtyRequest, String initialHash,
             long retainedBytes) {
+        return register(clientId, username, dirtyRequest, initialHash, retainedBytes, false);
+    }
+
+    private UUID register(UUID clientId, String username, AggregateRequest dirtyRequest, String initialHash,
+            long retainedBytes, boolean outlet) {
         final var listenId = UUID.randomUUID();
         final var group = groups.join(ListenGroups.keyOf(username, dirtyRequest), dirtyRequest,
                 collectKeys(dirtyRequest), listenId);
         final var keys = group.collectionKeys();
         final var registration = new ListenRegistration(listenId, clientId, group.request(), keys,
-                new AtomicReference<>(initialHash), new AtomicBoolean(false), username, retainedBytes, group.id());
+                new AtomicReference<>(initialHash), new AtomicBoolean(false), username, retainedBytes, group.id(),
+                outlet);
         registrations.put(listenId, registration);
         for (var key : keys) {
             collectionToListens.compute(key, (_, listenIds) -> {
@@ -161,6 +202,11 @@ public class ListenManager implements DirtySink {
     }
 
     private void releaseRetention(ListenRegistration registration) {
+        if (registration.outlet()) {
+            outletRegistrations.decrementAndGet();
+            retention.releaseBytes(registration.retainedBytes());
+            return;
+        }
         retention.release(registration.username(), registration.retainedBytes());
     }
 

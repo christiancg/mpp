@@ -16,7 +16,7 @@ from mpp.error_codes import ErrorCode
 from mpp.internal.client_context import ClientContext
 from mpp.internal.collection_ops import empty_on
 from mpp.internal.descriptors import script_run, transaction, trigger_run, user
-from mpp.internal.response_decoder import boolean_of, documents
+from mpp.internal.response_decoder import boolean_of, documents, number_of
 from mpp.query.types import Filter, FilterStep, PipelineStep, require_filter
 
 
@@ -82,6 +82,12 @@ class AsyncScripts:
     async def cancel(self, run_id: str) -> bool:
         reply = await self._context.channel.send("CANCEL_SCRIPT", self._context.scripts.cancel_script(run_id))
         return boolean_of(reply.get("cancelled"), fallback=False)
+
+    async def close_live_streams(self) -> int:
+        reply = await self._context.channel.send(
+            "CLOSE_LIVE_STREAMS", self._context.scripts.close_live_streams(None, None)
+        )
+        return int(number_of(reply.get("closed")) or 0)
 
 
 class AsyncTriggerRuns:

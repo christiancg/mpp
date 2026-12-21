@@ -22,6 +22,7 @@ import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CallProcedureRequest;
 import org.ccg.mpp.ops.req.CancelScriptRequest;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
+import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.CreateCollectionRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.CreateProjectRequest;
@@ -165,6 +166,7 @@ public class OperationProcessor {
                 DebugOperationHelper.process(operationRequest, clientId, actingUser);
             case LIST_SCRIPTS -> processListScripts();
             case CANCEL_SCRIPT -> processCancelScript((CancelScriptRequest) operationRequest);
+            case CLOSE_LIVE_STREAMS -> processCloseLiveStreams((CloseLiveStreamsRequest) operationRequest);
             case LIST_TRIGGER_RUNS -> processListTriggerRuns((ListTriggerRunsRequest) operationRequest);
             case RESOLVE_TRIGGER_RUN -> processResolveTriggerRun((ResolveTriggerRunRequest) operationRequest);
             case START_SNAPSHOT ->
@@ -218,6 +220,10 @@ public class OperationProcessor {
 
     private OperationResponse processCancelScript(CancelScriptRequest request) {
         return RunDirectoryHelper.processCancelScript(request);
+    }
+
+    private OperationResponse processCloseLiveStreams(CloseLiveStreamsRequest request) {
+        return LiveStreamsOperationHelper.processCloseLiveStreams(request);
     }
 
     private OperationResponse processListTriggerRuns(ListTriggerRunsRequest request) {

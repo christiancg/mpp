@@ -43,7 +43,7 @@ Returns a handle for one project. No request is sent, and the project need not e
 @exception System.ArgumentException when the name is not valid
 
 ## ProjectStatsAsync(CancellationToken)
-Reads the statistics of every project the user can see (`GET_PROJECT_STATS`).
+Reads the statistics of every project the user can see (`GET_PROJECT_STATS`). A project's entry carries `liveStreams` when the user is an admin, an owner of it or holds its script permission `Manage`; an admin also gets the node's own `liveStreams`: the open streams, the capacity and how many were refused.
 
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the statistics as the server reports them

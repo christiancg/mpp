@@ -22,6 +22,9 @@ False keeps the entrypoint stored but answering `404`; null leaves it to the ser
 ## IfVersion
 The version the stored definition must have, or the save is refused with `409-8`. Null saves unconditionally.
 
+## Live
+True makes the entrypoint a live entrypoint: a `GET` that holds its response open as a server-sent event stream and pushes the changes its procedure subscribes to. The server refuses `Live` with any other method (`400-46`). Null leaves it to the server's default, which is not live.
+
 ## Method
 The HTTP method the entrypoint answers.
 

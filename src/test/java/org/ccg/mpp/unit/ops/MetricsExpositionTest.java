@@ -32,7 +32,7 @@ import org.junit.jupiter.api.Test;
 public class MetricsExpositionTest {
     private static final List<String> FAMILIES = List.of("build_info", "uptime_seconds", "requests_total",
             "request_duration_seconds", "connections", "connections_refused_total", "in_flight_requests",
-            "unsent_response_bytes", "unsent_response_limit_bytes", "cache_bytes", "cache_limit_bytes",
+            "live_streams", "unsent_response_bytes", "unsent_response_limit_bytes", "cache_bytes", "cache_limit_bytes",
             "heap_used_bytes", "heap_max_bytes", "gc_collections_total", "gc_seconds_total", "background_queued",
             "triggers_total", "trigger_queue", "schedules_total", "schedule_queue", "scripts_running",
             "scripts_rejected_total", "in_doubt_transactions", "script_debug_sessions", "script_debug_paused_runs",

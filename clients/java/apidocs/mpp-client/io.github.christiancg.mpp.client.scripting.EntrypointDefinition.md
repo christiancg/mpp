@@ -40,6 +40,10 @@ saved with it.
 
 @return whether it is enabled
 
+## live()
+
+@return whether it is a live entrypoint
+
 ## ifVersion()
 
 @return the required current version

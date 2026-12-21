@@ -37,7 +37,8 @@ Creates a client and opens one connection to check the address and credentials.
 
 ## projectStats()
 
-@return the server's memory usage and per-project totals
+@return the server's memory usage and per-project totals; for an admin, also the node's live-stream counts
+(`liveStreams`)
 
 ## changePassword(String, String)
 

@@ -8,6 +8,7 @@ import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CallProcedureRequest;
 import org.ccg.mpp.ops.req.CancelScriptRequest;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
+import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.CreateUserRequest;
 import org.ccg.mpp.ops.req.DeleteEntrypointRequest;
@@ -108,6 +109,8 @@ public class RequestValidator {
                 SharedModuleRequestValidator.validate(request);
             case SAVE_RESOURCE, DELETE_RESOURCE, LIST_RESOURCES -> ResourceRequestValidator.validate(request);
             case CANCEL_SCRIPT -> ControlRequestValidator.validateCancelScript((CancelScriptRequest) request);
+            case CLOSE_LIVE_STREAMS ->
+                ControlRequestValidator.validateCloseLiveStreams((CloseLiveStreamsRequest) request);
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
                     DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->
                 DebugRequestValidator.validate(request);

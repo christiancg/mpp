@@ -214,7 +214,7 @@ public final class Requests {
 
     public static JsonObject saveEntrypointFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_ENTRYPOINT", project);
-        copy(listed, request, NAME, "method", "path", PROCEDURE_NAME, "timeoutMs", DESCRIPTION, ENABLED);
+        copy(listed, request, NAME, "method", "path", PROCEDURE_NAME, "timeoutMs", DESCRIPTION, ENABLED, "live");
         return request;
     }
 

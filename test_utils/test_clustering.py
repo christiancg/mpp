@@ -17,6 +17,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 import base_utils as bu
+import http_utils as hu
 import script_debug_cases as debug_cases
 from base_utils import (
     Conn,
@@ -3816,6 +3817,61 @@ def test_entrypoint_replicates_and_every_node_serves_it():
         "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "clusterEcho"}), "OK")
 
 
+def live_open_counts(port: int) -> dict:
+    projects = op(port, {"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    stats = next((p for p in projects if p.get("name") == PROJECT), {})
+    return stats.get("liveStreams", {})
+
+
+def test_live_streams_span_the_cluster():
+    section("Live entrypoints — streams on two nodes see a write through a third; stats and closing span the cluster")
+    coll = "live_cluster_orders"
+    check_status("create a collection", op(nodes[0].client_port, {
+        "type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+    script = ('import { stream } from "live";\n'
+              f'stream({{collection: "{coll}", steps: [{{type: "SORT", fieldName: "_id", ascending: true}}]}});')
+    check_status("save a live entrypoint via node-0", op(nodes[0].client_port, {
+        "type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "clusterLive", "method": "GET", "path": "/live",
+        "live": True, "procedure": {"name": "clusterLive", "script": script}}), "OK")
+    path = f"/{PROJECT}/live"
+    alive = [node for node in nodes if node.alive]
+    check("every node knows it", wait_until(lambda: all(
+        any(entry.get("name") == "clusterLive" and entry.get("live")
+            for entry in op(node.client_port, {"type": "LIST_ENTRYPOINTS", "projectName": PROJECT})
+            .get("entrypoints") or []) for node in alive), timeout_s=20.0))
+    first, second = (hu.SseStream(HOST, node.http_port, path) for node in alive[1:3])
+    try:
+        check("both streams open with the empty result", all(
+            stream.status == 200 and (stream.next_event() or {}).get("data") == [] for stream in (first, second)),
+              str([(stream.status, stream.headers.get("content-type"), stream.body[:300]) for stream in (first, second)]))
+        check_status("save through node-0", op(nodes[0].client_port, {
+            "type": "SAVE", "projectName": PROJECT, "collectionName": coll, "object": {"_id": "c1", "qty": 1}}),
+            "OK")
+        for index, stream in enumerate((first, second)):
+            event = stream.next_event(20)
+            check(f"stream {index + 1} gets the write", event is not None and [row.get("_id") for row in
+                                                                              event["data"]] == ["c1"],
+                  f"got {event}")
+        check("GET_PROJECT_STATS on node-0 counts both streams", wait_until(
+            lambda: live_open_counts(nodes[0].client_port) == {
+                "open": 2, "entrypoints": [{"name": "clusterLive", "open": 2}]}, timeout_s=10.0),
+              detail=str(live_open_counts(nodes[0].client_port)))
+        closed = op(nodes[0].client_port, {"type": "CLOSE_LIVE_STREAMS", "projectName": PROJECT,
+                                           "entrypointName": "clusterLive"})
+        check("CLOSE_LIVE_STREAMS on node-0 closes the streams on the other nodes", closed.get("closed") == 2,
+              f"got {closed}")
+        check("both streams end", all(stream.wait_closed(10) for stream in (first, second)))
+    finally:
+        first.close()
+        second.close()
+    check_status("delete the entrypoint", op(nodes[0].client_port, {
+        "type": "DELETE_ENTRYPOINT", "projectName": PROJECT, "name": "clusterLive"}), "OK")
+    check_status("delete the procedure", op(nodes[0].client_port, {
+        "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "clusterLive"}), "OK")
+    check_status("drop the collection", op(nodes[0].client_port, {
+        "type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+
+
 def middleware_names(port: int) -> list:
     listed = op(port, {"type": "LIST_MIDDLEWARES", "projectName": PROJECT}).get("middlewares") or []
     return [entry.get("name") for entry in listed]
@@ -5205,6 +5261,7 @@ GROUPS = {
         test_a_procedure_bound_by_another_definer_is_protected_through_any_node,
         test_a_revoked_definer_is_disabled_on_every_node,
         test_entrypoint_replicates_and_every_node_serves_it,
+        test_live_streams_span_the_cluster,
         test_middleware_replicates_and_every_node_applies_it,
         test_a_static_mount_serves_the_same_bytes_on_every_node,
         test_a_shared_module_replicates_and_runs_on_every_node,

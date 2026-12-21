@@ -166,6 +166,12 @@ final class WireFixtureAdminCases {
                                 .ifVersion(0).build()));
         cases.put("scripting.delete_entrypoint", r -> r.shop.entrypoints().delete("getOrder"));
         cases.put("scripting.list_entrypoints", r -> r.shop.entrypoints().list());
+        cases.put("scripting.save_entrypoint_live",
+                r -> r.shop.entrypoints()
+                        .save(EntrypointDefinition.builder("orderLive", EntrypointMethod.GET, "/orders/{id}/live")
+                                .procedureName("orderLive").live(true).build()));
+        cases.put("scripting.close_live_streams", r -> r.shop.entrypoints().closeLiveStreams("orderLive"));
+        cases.put("scripting.close_live_streams_project", r -> r.shop.entrypoints().closeLiveStreams());
     }
 
     private static void middlewares(Map<String, Consumer<Recorder>> cases) {

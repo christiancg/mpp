@@ -18,6 +18,7 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.metrics.PrometheusText;
 import org.ccg.mpp.ops.debug.DebugMetrics;
 import org.ccg.mpp.ops.debug.DebugSessions;
+import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.simplejs.debug.StopKind;
 
 public final class MetricsExposition {
@@ -27,6 +28,7 @@ public final class MetricsExposition {
     private static final Cache cache = IocContainer.get(Cache.class);
     private static final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private static final InFlightRequests inFlightRequests = IocContainer.get(InFlightRequests.class);
+    private static final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
     private static final RequestMetrics requestMetrics = IocContainer.get(RequestMetrics.class);
     private static final ResponseBudget responseBudget = IocContainer.get(ResponseBudget.class);
     private static final BackgroundTaskManager backgroundTaskManager = IocContainer.get(BackgroundTaskManager.class);
@@ -95,6 +97,7 @@ public final class MetricsExposition {
             text.sample(refused, requestMetrics.refusedCount(reason), "reason", reason.label());
         }
         gauge(text, "in_flight_requests", "Requests being served right now.", inFlightRequests.current());
+        gauge(text, "live_streams", "Live entrypoint streams open on this node.", liveStreams.openStreams());
         gauge(text, "unsent_response_bytes", "Bytes of responses encoded but not yet written to their clients.",
                 responseBudget.unsentBytes());
         gauge(text, "unsent_response_limit_bytes", "The maxUnsentResponseBytes budget in bytes.",

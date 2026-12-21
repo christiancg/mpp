@@ -25,7 +25,7 @@ public final class PushDefinitions {
     private static final String DESCRIPTION = "description";
     private static final String ENABLED = "enabled";
     private static final Set<String> ENTRYPOINT_FIELDS = Set.of(NAME, "method", "path", PROCEDURE_NAME, TIMEOUT,
-            DESCRIPTION, ENABLED);
+            DESCRIPTION, ENABLED, "live");
     private static final Set<String> MIDDLEWARE_FIELDS = Set.of(NAME, "phase", "order", "match", PROCEDURE_NAME,
             TIMEOUT, DESCRIPTION, ENABLED);
     private static final Set<String> MOUNT_FIELDS = Set.of(NAME, "pathPrefix", "folder", "indexFile", "fallbackFile",

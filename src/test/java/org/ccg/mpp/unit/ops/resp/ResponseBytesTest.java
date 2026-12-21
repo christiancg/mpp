@@ -31,6 +31,7 @@ import org.ccg.mpp.ops.resp.BulkSaveResponse;
 import org.ccg.mpp.ops.resp.CallProcedureResponse;
 import org.ccg.mpp.ops.resp.CancelScriptResponse;
 import org.ccg.mpp.ops.resp.CloseConnectionResponse;
+import org.ccg.mpp.ops.resp.CloseLiveStreamsResponse;
 import org.ccg.mpp.ops.resp.DeleteFileResponse;
 import org.ccg.mpp.ops.resp.DeleteManyResponse;
 import org.ccg.mpp.ops.resp.DeleteResponse;
@@ -129,10 +130,11 @@ public class ResponseBytesTest {
                 new BulkSaveResponse("ok", List.of("a", "界"), List.of("c")),
                 new CallProcedureResponse("ok", doc, logs, false, "run-1"),
                 new CallProcedureResponse("failed", ErrorCode.ERROR_RETRIEVING, logs, true, "run-2", List.of("at x")),
-                new CancelScriptResponse("ok", true), new CloseConnectionResponse(), new DeleteResponse("ok"),
-                new DeleteManyResponse(42L), new SaveWhereResponse(42L), new FindByIdResponse("ok", doc),
-                new FindByIdResponse("ok", null), new GetProjectStatsResponse("ok", doc),
-                new GetSchemaResponse("ok", doc), new ListCollectionsResponse("ok", List.of("c1", "c2")),
+                new CancelScriptResponse("ok", true), new CloseLiveStreamsResponse("ok", 3L),
+                new CloseConnectionResponse(), new DeleteResponse("ok"), new DeleteManyResponse(42L),
+                new SaveWhereResponse(42L), new FindByIdResponse("ok", doc), new FindByIdResponse("ok", null),
+                new GetProjectStatsResponse("ok", doc), new GetSchemaResponse("ok", doc),
+                new ListCollectionsResponse("ok", List.of("c1", "c2")),
                 new ListProjectsResponse("ok", List.of("project1")), new ListProceduresResponse("ok", rows),
                 new ListSchedulesResponse("ok", rows), new ListEntrypointsResponse("ok", rows),
                 new ListMiddlewaresResponse("ok", rows), new SaveMiddlewareResponse("ok", 3L, 4L),

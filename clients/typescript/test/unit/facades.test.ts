@@ -334,6 +334,7 @@ describe("entrypoint replies", () => {
             procedureName: "getOrder",
             timeoutMs: 5000,
             enabled: false,
+            live: true,
             version: 3,
             definer: "alice",
             description: "Order by id",
@@ -358,6 +359,7 @@ describe("entrypoint replies", () => {
                 procedureName: "",
                 timeoutMs: 0,
                 enabled: true,
+                live: false,
                 version: 0,
                 definer: undefined,
                 description: undefined,
@@ -448,6 +450,8 @@ describe("admin replies", () => {
                     return { scripts: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, node: "n1" }] };
                 case "CANCEL_SCRIPT":
                     return { cancelled: true };
+                case "CLOSE_LIVE_STREAMS":
+                    return { closed: 12 };
                 case "LIST_TRIGGER_RUNS":
                     return { runs: [{ runId: "t", status: "DEAD", attempts: 3, lastError: "boom" }] };
                 default:
@@ -463,6 +467,7 @@ describe("admin replies", () => {
         });
         expect((await admin.scripts().list())[0]).toMatchObject({ runId: "r", node: "n1", project: undefined });
         expect(await admin.scripts().cancel("r")).toBe(true);
+        expect(await admin.scripts().closeLiveStreams()).toBe(12);
         expect((await admin.triggerRuns().list())[0]).toMatchObject({ status: "DEAD", attempts: 3, lastError: "boom" });
         expect(await admin.triggerRuns().resolve("t", TriggerRunDecision.REPLAY)).toBe(true);
     });

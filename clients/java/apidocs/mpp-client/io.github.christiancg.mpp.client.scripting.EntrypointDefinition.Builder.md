@@ -26,6 +26,11 @@ to replace one
 @param enabled `false` keeps it stored but answering 404
 @return this builder
 
+## live(boolean)
+
+@param live `true` serves the procedure as a Server-Sent Events stream; only a `GET` entrypoint can be live
+@return this builder
+
 ## ifVersion(long)
 
 @param version the version the stored definition must have, or the save is refused

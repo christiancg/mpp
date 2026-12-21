@@ -11,6 +11,7 @@ import io.github.christiancg.mpp.client.admin.TriggerRunDecision;
 import io.github.christiancg.mpp.client.admin.TriggerRunStatus;
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.MppException;
+import io.github.christiancg.mpp.client.error.NotFoundException;
 import io.github.christiancg.mpp.client.scripting.EntrypointDefinition;
 import io.github.christiancg.mpp.client.scripting.EntrypointInfo;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
@@ -190,6 +191,35 @@ public class ScriptingIT extends ServerIT {
         shop.entrypoints().delete("echo");
         assertTrue(shop.entrypoints().list().isEmpty());
         assertTrue(shop.procedures().list().stream().map(ProcedureInfo::name).anyMatch("echo_proc"::equals));
+    }
+
+    @Test
+    public void test_a_live_entrypoint_is_saved_listed_closed_and_counted() {
+        shop.procedures().save(ProcedureDefinition.builder("order_live", "return 0;").build());
+        shop.entrypoints().save(EntrypointDefinition.builder("order_live", EntrypointMethod.GET, "/orders/{id}/live")
+                .procedureName("order_live").live(true).build());
+        final var listed = shop.entrypoints().list().stream()
+                .filter(entrypoint -> entrypoint.name().equals("order_live")).findFirst().orElseThrow();
+        assertTrue(listed.live());
+        final var refused = assertThrows(MppException.class,
+                () -> shop.entrypoints()
+                        .save(EntrypointDefinition.builder("order_live_post", EntrypointMethod.POST, "/orders/live")
+                                .procedureName("order_live").live(true).build()));
+        assertEquals("400-46", refused.rawCode().orElseThrow());
+        assertEquals(0, shop.entrypoints().closeLiveStreams("order_live"));
+        assertEquals(0, shop.entrypoints().closeLiveStreams());
+        assertEquals(0, client.admin().scripts().closeLiveStreams());
+        final var missing = assertThrows(NotFoundException.class,
+                () -> client.project("no_such_project").entrypoints().closeLiveStreams());
+        assertEquals("404-4", missing.rawCode().orElseThrow());
+        final var stats = shop.stats().getList("projects").orElseThrow().stream().map(Map.class::cast)
+                .filter(entry -> shop.name().equals(entry.get("name"))).findFirst().orElseThrow();
+        assertEquals(0, ((Number) ((Map<?, ?>) stats.get("liveStreams")).get("open")).intValue());
+        final var node = client.projectStats().getDocument("liveStreams").orElseThrow();
+        assertEquals(0, node.getLong("open").orElseThrow());
+        assertTrue(node.getLong("capacity").orElseThrow() > 0);
+        shop.entrypoints().delete("order_live");
+        assertTrue(shop.entrypoints().list().stream().noneMatch(EntrypointInfo::live));
     }
 
     @Test

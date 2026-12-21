@@ -90,6 +90,7 @@ class EntrypointDefinition:
     description: str | None = None
     enabled: bool | None = None
     if_version: int | None = None
+    live: bool | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -174,6 +175,7 @@ class EntrypointInfo:
     definer: str | None
     description: str | None
     disabled_reason: str | None
+    live: bool
     raw: Document
 
 

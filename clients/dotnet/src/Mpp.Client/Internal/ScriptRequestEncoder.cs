@@ -161,6 +161,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         Optional(frame, "procedureName", entrypoint.ProcedureName);
         Optional(frame, "procedure", InlineProcedure(entrypoint.Procedure));
         Optional(frame, "timeoutMs", Millis(entrypoint.Timeout));
+        Optional(frame, "live", entrypoint.Live);
         Optional(frame, "description", entrypoint.Description);
         Optional(frame, "enabled", entrypoint.Enabled);
         Optional(frame, "ifVersion", entrypoint.IfVersion);
@@ -171,6 +172,9 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         With(Request("DELETE_ENTRYPOINT", project), "name", name);
 
     public static JsonObject ListEntrypoints(string project) => Request("LIST_ENTRYPOINTS", project);
+
+    public static JsonObject CloseLiveStreams(string? project, string? entrypointName) =>
+        Optional(Request("CLOSE_LIVE_STREAMS", project), "entrypointName", entrypointName);
 
     public static JsonObject SaveMiddleware(string project, MiddlewareDefinition middleware)
     {

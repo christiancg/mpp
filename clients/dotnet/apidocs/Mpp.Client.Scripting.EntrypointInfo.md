@@ -7,13 +7,14 @@ An HTTP entrypoint as listed.
 @param ProcedureName the procedure it runs
 @param TimeoutMs how long one run may take, in milliseconds
 @param Enabled whether it answers
+@param Live whether it serves a server-sent event stream
 @param Version its version
 @param Definer whose authority it runs with
 @param Description its description
 @param DisabledReason why the server disabled it
 @param Raw the row as the server sent it
 
-## EntrypointInfo(string, string, string, string, string, long, bool, long, string, string, string, Document)
+## EntrypointInfo(string, string, string, string, string, long, bool, bool, long, string, string, string, Document)
 Creates the description.
 
 @param Name the entrypoint's name
@@ -23,6 +24,7 @@ Creates the description.
 @param ProcedureName the procedure it runs
 @param TimeoutMs how long one run may take, in milliseconds
 @param Enabled whether it answers
+@param Live whether it serves a server-sent event stream
 @param Version its version
 @param Definer whose authority it runs with
 @param Description its description
@@ -40,6 +42,9 @@ Why the server disabled the entrypoint, such as its definer losing script `Run`,
 
 ## Enabled
 Whether the entrypoint answers.
+
+## Live
+Whether the entrypoint is a live entrypoint, answering with a server-sent event stream.
 
 ## Method
 The HTTP method, upper case. A string rather than `EntrypointMethod`, so a method a newer server adds still lists.

@@ -231,6 +231,32 @@ def test_auth_filter_rejects_and_passes(conn: Conn):
           and reply.json() == {"user": "alice"}, f"got {reply.status} {reply.body!r}")
 
 
+def test_a_live_entrypoint_behind_the_auth_filter(conn: Conn):
+    section("A live entrypoint behind the auth filter streams only with a token, and egress tags its head")
+    script = ('import args from "args";\nimport { stream } from "live";\n'
+              f'stream({{collection: "{COLL}", steps: []}}, {{headers: {{"x-user": args.locals.user}}}});')
+    check_status("expose a live entrypoint", conn.send({
+        "type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "authLive", "method": "GET",
+        "path": "/auth/live", "live": True, "procedure": {"name": "authLive", "script": script}}), "OK")
+    check_status("save an egress tagger", conn.save_middleware(
+        "liveTag", "EGRESS", IMPORTS + 'next({headers: {"x-body-null": String(args.response.body === null)}});',
+        match=under("/auth/live")), "OK")
+    with hu.SseStream(HOST, HTTP_PORT, f"{BASE}/auth/live") as refused:
+        check("no token is 401 and no stream", refused.status == 401, f"got {refused.status}")
+    with hu.SseStream(HOST, HTTP_PORT, f"{BASE}/auth/live", {"Authorization": "Bearer tok1"}) as stream:
+        check("a token opens the stream", stream.status == 200
+              and stream.headers.get("content-type", "").startswith("text/event-stream"),
+              f"got {stream.status} {stream.headers}")
+        check("the procedure saw the ingress locals", stream.headers.get("x-user") == "alice", f"got {stream.headers}")
+        check("egress saw no body", stream.headers.get("x-body-null") == "true", f"got {stream.headers}")
+        first = stream.next_event()
+        check("the first event carries the orders", first is not None and any(
+            row.get("_id") == "o1" for row in first["data"]), f"got {first}")
+    cleanup(conn, "liveTag")
+    check_status("delete the live entrypoint", conn.send({"type": "DELETE_ENTRYPOINT", "projectName": PROJECT,
+                                                          "name": "authLive"}), "OK")
+
+
 def test_cache_hit_short_circuits(conn: Conn):
     section("A cache hit answers 200 from the middleware and the target never runs")
     script = (f'import db from "db";\nconst c = db.findById(db.name, "{COUNTERS}", "target") ?? {{_id: "target", n: 0}};'
@@ -646,6 +672,7 @@ def main():
             test_egress_replaces_the_reply_with_bytes(conn)
             test_bad_change_is_500(conn, log_path)
             test_auth_filter_rejects_and_passes(conn)
+            test_a_live_entrypoint_behind_the_auth_filter(conn)
             test_cache_hit_short_circuits(conn)
             test_egress_sees_ingress_rejects_and_target_failures(conn)
             test_order_and_ties(conn)

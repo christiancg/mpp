@@ -182,6 +182,7 @@ export class ScriptRequestEncoder {
             ...optional("timeoutMs", entrypoint.timeoutMs),
             ...optional("description", entrypoint.description),
             ...optional("enabled", entrypoint.enabled),
+            ...optional("live", entrypoint.live),
             ...optional("ifVersion", entrypoint.ifVersion),
         };
     }
@@ -221,6 +222,10 @@ export class ScriptRequestEncoder {
 
     listScripts(): JsonObject {
         return request("LIST_SCRIPTS");
+    }
+
+    closeLiveStreams(project: string | undefined, entrypointName: string | undefined): JsonObject {
+        return { ...request("CLOSE_LIVE_STREAMS", project), ...optional("entrypointName", entrypointName) };
     }
 
     cancelScript(runId: string): JsonObject {
