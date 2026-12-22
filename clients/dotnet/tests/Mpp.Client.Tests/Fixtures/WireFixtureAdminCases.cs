@@ -34,6 +34,16 @@ internal static class WireFixtureAdminCases
     {
         cases["ddl.list_projects"] = r => r.Raw(RequestEncoder.Request("LIST_PROJECTS"));
         cases["ddl.create_project"] = r => r.Shop.CreateAsync();
+        cases["ddl.create_project_with_quotas"] = r => r.Shop.CreateAsync(new Dictionary<ProjectQuota, long>
+        {
+            [ProjectQuota.Services] = 4,
+            [ProjectQuota.DataBytes] = 1073741824,
+        });
+        cases["ddl.set_project_quotas"] = r => r.Shop.SetQuotasAsync(new Dictionary<ProjectQuota, long?>
+        {
+            [ProjectQuota.Services] = 8,
+            [ProjectQuota.DataBytes] = null,
+        });
         cases["ddl.drop_project"] = r => r.Shop.DropAsync();
         cases["ddl.list_collections"] = r => r.Shop.ListCollectionsAsync();
         cases["ddl.create_collection"] = r => r.Orders.CreateAsync();

@@ -2806,6 +2806,7 @@ def test_resources(conn: Conn, echo: resources.EchoServer):
     resources.test_a_runaway_call_fails_the_instance_and_the_next_call_restarts_it(conn, echo, PROJECT)
     resources.test_a_deleted_service_stops(conn, echo, history_rows, PROJECT)
     resources.test_the_node_caps_its_services(conn, PROJECT)
+    resources.test_a_project_caps_its_own_services(conn, PROJECT, "proc_quota_scratch")
 
 
 def main():

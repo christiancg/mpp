@@ -13,7 +13,12 @@ import io.github.christiancg.mpp.client.admin.DataPermission;
 import io.github.christiancg.mpp.client.admin.Permissions;
 import io.github.christiancg.mpp.client.error.AuthenticationException;
 import io.github.christiancg.mpp.client.error.ForbiddenException;
+import io.github.christiancg.mpp.client.error.MppException;
+import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.QuotaLimit;
+import io.github.christiancg.mpp.client.quotas.Quotas;
 import java.util.List;
+import java.util.OptionalLong;
 import org.junit.jupiter.api.Test;
 
 public class AdminIT extends ServerIT {
@@ -63,5 +68,27 @@ public class AdminIT extends ServerIT {
         assertFalse(client.projectStats().fieldNames().isEmpty());
         assertNotNull(client.project("stats_it").stats());
         assertTrue(client.admin().transactions().list().isEmpty());
+    }
+
+    @Test
+    public void test_quotas_are_set_at_creation_changed_reset_and_enforced() {
+        final var project = client.project("quota_it");
+        project.create(Quotas.create().set(Quota.COLLECTIONS, 1).set(Quota.SERVICES, 4));
+        project.collection("first").create();
+        final var created = project.quotas();
+        assertEquals(15, created.size());
+        assertEquals(new QuotaLimit(1, false, true, OptionalLong.of(1)), created.get(Quota.COLLECTIONS));
+        assertEquals(4, created.get(Quota.SERVICES).limit());
+        assertThrows(MppException.class, () -> project.collection("second").create());
+        final var changed = project.setQuotas(Quotas.create().set(Quota.COLLECTIONS, 2).reset(Quota.SERVICES));
+        assertEquals(15, changed.size());
+        assertEquals(2, changed.get(Quota.COLLECTIONS).limit());
+        assertTrue(changed.get(Quota.COLLECTIONS).overridden());
+        assertFalse(changed.get(Quota.SERVICES).overridden());
+        project.collection("second").create();
+        assertEquals(OptionalLong.of(2), project.quotas().get(Quota.COLLECTIONS).used());
+        final var invalid = assertThrows(MppException.class,
+                () -> client.project("missing_quota_it").setQuotas(Quotas.create().set(Quota.SERVICES, 1)));
+        assertTrue(invalid.rawCode().isPresent());
     }
 }

@@ -74,6 +74,9 @@ The `CHANGE_PERMISSIONS` operation. Replaces a user's permissions.
 ## SetProjectOwners
 The `SET_PROJECT_OWNERS` operation. Replaces a project's owners.
 
+## SetProjectQuotas
+The `SET_PROJECT_QUOTAS` operation. Changes a project's quotas.
+
 ## ListUsers
 The `LIST_USERS` operation. Lists users.
 

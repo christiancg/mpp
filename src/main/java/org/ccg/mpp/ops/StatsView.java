@@ -29,6 +29,10 @@ public record StatsView(AdminUserEntry user) {
         return AuthorizationChecker.managesScripts(user(), project);
     }
 
+    public boolean includesQuotas(String project) {
+        return AuthorizationChecker.ownsOrAdministers(user(), project);
+    }
+
     public boolean includesCollection(String project, String collection) {
         return AuthorizationChecker.canReadCollection(user(), project, collection);
     }

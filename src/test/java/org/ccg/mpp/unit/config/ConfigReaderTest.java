@@ -61,6 +61,7 @@ public class ConfigReaderTest {
         expectedConfig.put("filesMaxReadBytes", "16Mb");
         expectedConfig.put("filesMaxBytesPerProject", "0");
         expectedConfig.put("filesMaxEntriesPerProject", "100000");
+        expectedConfig.put("dataMaxBytesPerProject", "0");
         expectedConfig.put("logLevel", "INFO");
         expectedConfig.put("maxLogFiles", "7");
         expectedConfig.put("maxPageSize", "2Mb");
@@ -143,6 +144,9 @@ public class ConfigReaderTest {
         expectedConfig.put("resourceMaxValueBytes", "64Kb");
         expectedConfig.put("servicesEnabled", "true");
         expectedConfig.put("maxServicesPerNode", "64");
+        expectedConfig.put("maxServicesPerProject", "16");
+        expectedConfig.put("serviceMaxMemoryBytesPerProject", "auto");
+        expectedConfig.put("serviceMaxInstructionsPerSecondPerProject", "50000000");
         expectedConfig.put("serviceIdleTimeoutMs", "300000");
         expectedConfig.put("serviceStartTimeoutMs", "10000");
         expectedConfig.put("serviceStopTimeoutMs", "2000");

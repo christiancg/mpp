@@ -1,5 +1,7 @@
 import type { Filter, PipelineStep } from "../query/types.js";
 import { Update } from "../query/update.js";
+import type { ProjectQuotaChanges, ProjectQuotaName, ProjectQuotas } from "../quotas.js";
+import { checkNumber } from "./number-guard.js";
 import { PipelineEncoder } from "./pipeline-encoder.js";
 import { encodeDocument, encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
 
@@ -9,6 +11,17 @@ export function request(type: string, project?: string, collection?: string): Js
         ...(project === undefined ? {} : { projectName: project }),
         ...(collection === undefined ? {} : { collectionName: collection }),
     };
+}
+
+function encodeQuotas(quotas: ProjectQuotaChanges): JsonObject {
+    const encoded: JsonObject = {};
+    for (const name of Object.keys(quotas) as ProjectQuotaName[]) {
+        const value = quotas[name];
+        if (value !== undefined) {
+            encoded[name] = value === null ? null : checkNumber(value, `quotas.${name}`);
+        }
+    }
+    return encoded;
 }
 
 function dirty(frame: JsonObject, dirtyRead: boolean): JsonObject {
@@ -103,8 +116,11 @@ export class RequestEncoder {
         return request("LIST_PROJECTS");
     }
 
-    createProject(project: string): JsonObject {
-        return request("CREATE_PROJECT", project);
+    createProject(project: string, quotas: ProjectQuotas = {}): JsonObject {
+        const encoded = encodeQuotas(quotas);
+        return Object.keys(encoded).length === 0
+            ? request("CREATE_PROJECT", project)
+            : { ...request("CREATE_PROJECT", project), quotas: encoded };
     }
 
     dropProject(project: string): JsonObject {
@@ -194,6 +210,10 @@ export class RequestEncoder {
 
     setProjectOwners(project: string, owners: readonly string[]): JsonObject {
         return { ...request("SET_PROJECT_OWNERS", project), owners: [...owners] };
+    }
+
+    setProjectQuotas(project: string, quotas: ProjectQuotaChanges): JsonObject {
+        return { ...request("SET_PROJECT_QUOTAS", project), quotas: encodeQuotas(quotas) };
     }
 
     #changes(changes: unknown): JsonObject {

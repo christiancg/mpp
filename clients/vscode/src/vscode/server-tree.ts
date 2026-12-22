@@ -3,6 +3,7 @@ import * as vscode from "vscode";
 import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
 import { companionOf, ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
 import { liveDescription, liveStreamsIn, type LiveStreams } from "../core/live-streams.js";
+import { quotaDescription, quotasIn, quotaTooltip, type QuotaRow } from "../core/quotas.js";
 import { resourceState, resourceSummary } from "../core/resources.js";
 import { SOURCE_HIDDEN, sharedModuleSummary, sourceIsReadable } from "../core/shared-modules.js";
 import { ConnectionStore } from "./connection-store.js";
@@ -35,6 +36,7 @@ export type TreeNode =
           readonly info: Document | undefined;
           readonly liveOpen?: number;
       }
+    | { readonly type: "quota"; readonly connection: string; readonly project: string; readonly row: QuotaRow }
     | { readonly type: "more"; readonly parent: Extract<TreeNode, { type: "documents" }> }
     | { readonly type: "message"; readonly text: string; readonly icon: string };
 
@@ -47,7 +49,8 @@ type Group =
     | "middlewares"
     | "mounts"
     | "schedules"
-    | "files";
+    | "files"
+    | "quotas";
 
 export const SHOW_HIDDEN_SOURCE = "mpp.showHiddenSource";
 
@@ -65,6 +68,7 @@ const GROUPS: readonly { group: Group; label: string; icon: string }[] = [
     { group: "mounts", label: "Static mounts", icon: "file-symlink-directory" },
     { group: "schedules", label: "Schedules", icon: "watch" },
     { group: "files", label: "Files", icon: "files" },
+    { group: "quotas", label: "Quotas", icon: "dashboard" },
 ];
 
 const ICON_BY_KIND: Readonly<Record<ItemKind, string>> = {
@@ -135,7 +139,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                 .map((profile) => ({ type: "connection", connection: profile.name }) as const);
             return [...problems, ...connections];
         }
-        if (node.type === "message" || node.type === "item" || node.type === "more") {
+        if (node.type === "message" || node.type === "item" || node.type === "more" || node.type === "quota") {
             return [];
         }
         try {
@@ -153,15 +157,17 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
 
     async #childrenOf(
         client: MppClient,
-        node: Exclude<TreeNode, { type: "message" | "item" | "more" }>,
+        node: Exclude<TreeNode, { type: "message" | "item" | "more" | "quota" }>,
     ): Promise<TreeNode[]> {
         const { connection } = node;
         switch (node.type) {
             case "connection":
                 return (await client.listProjects()).map((project) => ({ type: "project", connection, project }));
             case "project": {
-                const liveStreams = await ServerTree.#liveStreams(client, node.project);
-                return GROUPS.map(({ group }) =>
+                const stats = await ServerTree.#stats(client, node.project);
+                const liveStreams = stats === undefined ? undefined : liveStreamsIn(stats, node.project);
+                const quotas = stats === undefined ? undefined : quotasIn(stats, node.project);
+                return GROUPS.filter(({ group }) => group !== "quotas" || quotas !== undefined).map(({ group }) =>
                     group === "entrypoints" && liveStreams !== undefined
                         ? { type: "group", connection, project: node.project, group, liveStreams }
                         : { type: "group", connection, project: node.project, group },
@@ -245,6 +251,13 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                 }));
             case "files":
                 return this.#folder(project, { type: "folder", connection, project: project.name, path: "/" });
+            case "quotas":
+                return (quotasIn(await project.stats(), project.name) ?? []).map((row) => ({
+                    type: "quota",
+                    connection,
+                    project: project.name,
+                    row,
+                }));
         }
     }
 
@@ -311,9 +324,9 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
         return { type: "item", connection, project, item, info: undefined };
     }
 
-    static async #liveStreams(client: MppClient, project: string): Promise<LiveStreams | undefined> {
+    static async #stats(client: MppClient, project: string): Promise<Document | undefined> {
         try {
-            return liveStreamsIn(await client.project(project).stats(), project);
+            return await client.project(project).stats();
         } catch {
             return undefined;
         }
@@ -423,6 +436,15 @@ function groupContext(node: Extract<TreeNode, { type: "group" }>): string {
     return node.liveStreams === undefined ? "group" : "group.entrypoints.live";
 }
 
+function quotaTreeItem(node: Extract<TreeNode, { type: "quota" }>): vscode.TreeItem {
+    return Object.assign(new vscode.TreeItem(node.row.name, vscode.TreeItemCollapsibleState.None), {
+        contextValue: node.row.overridden ? "quota.overridden" : "quota",
+        description: quotaDescription(node.row),
+        tooltip: new vscode.MarkdownString(quotaTooltip(node.row).join("\n")),
+        iconPath: new vscode.ThemeIcon(node.row.overridden ? "pinned" : "dashboard"),
+    });
+}
+
 function treeItemOf(node: TreeNode): vscode.TreeItem {
     const collapsed = vscode.TreeItemCollapsibleState.Collapsed;
     switch (node.type) {
@@ -461,6 +483,8 @@ function treeItemOf(node: TreeNode): vscode.TreeItem {
             });
         case "item":
             return itemTreeItem(node);
+        case "quota":
+            return quotaTreeItem(node);
         case "more":
             return Object.assign(new vscode.TreeItem("Load more...", vscode.TreeItemCollapsibleState.None), {
                 command: { command: "mpp.loadMore", title: "Load more", arguments: [node.parent] },

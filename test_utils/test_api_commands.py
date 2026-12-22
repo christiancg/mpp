@@ -198,6 +198,42 @@ def test_reserved_script_runs_collection(c):
                create_index(c, "script_runs", "outcome"), "NOT_FOUND", "404-11")
 
 
+def test_project_quotas_cap_collections_and_data(c):
+    section("Project quotas - a collections override and a soft dataBytes quota")
+    project = "quota_api_project"
+    drop_project(c, project)
+    check_status("CREATE_PROJECT with collections=1 and dataBytes=1500",
+                 c.send({"type": "CREATE_PROJECT", "projectName": project,
+                         "quotas": {"collections": 1, "dataBytes": 1500}}), "OK")
+    check_code("CREATE_PROJECT with a fractional quota -> 400-63",
+               c.send({"type": "CREATE_PROJECT", "projectName": "quota_api_bad", "quotas": {"services": 1.5}}),
+               "ERROR", "400-63")
+    check_status("the first collection fits", create_coll(c, "first", project), "OK")
+    refused = create_coll(c, "second", project)
+    check_code("the second is past the collections quota -> 400-40", refused, "ERROR", "400-40")
+    check("the refusal names the effective limit", refused.get("message", "").endswith("(1)"), str(refused))
+    check_status("SET_PROJECT_QUOTAS collections=null puts it back to the default",
+                 c.send({"type": "SET_PROJECT_QUOTAS", "projectName": project, "quotas": {"collections": None}}),
+                 "OK")
+    check_status("the second collection now fits", create_coll(c, "second", project), "OK")
+
+    payload = "x" * 600
+    saved = [save(c, "first", {"_id": f"d{i}", "p": payload}, project).get("status") for i in range(3)]
+    check("saves are accepted until the stored bytes reach the quota", saved == ["OK", "OK", "OK"], str(saved))
+    check_code("the next SAVE -> 413-4", save(c, "first", {"_id": "d3", "p": payload}, project), "ERROR", "413-4")
+    check_code("a BULK_SAVE too -> 413-4", bulk_save(c, "second", [{"_id": "b1"}], project), "ERROR", "413-4")
+    check_status("a DELETE is always accepted", delete(c, "first", "d0", project), "OK")
+    check_status("so is a second one", delete(c, "first", "d1", project), "OK")
+    check_status("saves resume once the project is under its quota",
+                 save(c, "first", {"_id": "d3", "p": payload}, project), "OK")
+    stats = c.send({"type": "GET_PROJECT_STATS"})["stats"]
+    quotas = next(p for p in stats["projects"] if p["name"] == project)["quotas"]
+    check("GET_PROJECT_STATS reports the dataBytes limit and what is used",
+          quotas["dataBytes"]["limit"] == 1500 and quotas["dataBytes"]["used"] > 0
+          and quotas["collections"]["used"] == 2 and not quotas["collections"]["overridden"], str(quotas))
+    check_status("drop the quota project", drop_project(c, project), "OK")
+
+
 def test_project_and_collection_ops(c):
     section("Project & collection operations (DDL + metadata)")
 
@@ -2443,6 +2479,7 @@ def main():
 
     groups = [
         test_project_and_collection_ops,
+        test_project_quotas_cap_collections_and_data,
         test_name_case_collisions,
         test_admin_project_reads_follow_admin_writes,
         test_a_dropped_collections_usage_rows_go_with_it,

@@ -26,6 +26,7 @@ public enum Operation {
     DELETE_USER(Scope.NONE, true, false, false),
     CHANGE_PERMISSIONS(Scope.NONE, true, false, false),
     SET_PROJECT_OWNERS(Scope.PROJECT, true, false, false),
+    SET_PROJECT_QUOTAS(Scope.PROJECT, false, false, false),
     LIST_USERS(Scope.NONE, true, false, true),
     SET_PASSWORD(Scope.NONE, false, false, false),
     GET_PROJECT_STATS(Scope.PROJECT, false, false, true),

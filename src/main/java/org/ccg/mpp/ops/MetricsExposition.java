@@ -19,6 +19,10 @@ import org.ccg.mpp.metrics.PrometheusText;
 import org.ccg.mpp.ops.debug.DebugMetrics;
 import org.ccg.mpp.ops.debug.DebugSessions;
 import org.ccg.mpp.ops.live.LiveStreams;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
+import org.ccg.mpp.ops.resource.ProjectServiceCpu;
+import org.ccg.mpp.ops.resource.ServiceInstances;
 import org.ccg.mpp.simplejs.debug.StopKind;
 
 public final class MetricsExposition {
@@ -39,6 +43,10 @@ public final class MetricsExposition {
     private static final Configuration configuration = Configuration.getInstance();
     private static final DebugSessions debugSessions = IocContainer.get(DebugSessions.class);
     private static final DebugMetrics debugMetrics = IocContainer.get(DebugMetrics.class);
+    private static final ServiceInstances serviceInstances = IocContainer.get(ServiceInstances.class);
+    private static final ProjectServiceCpu serviceCpu = IocContainer.get(ProjectServiceCpu.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
+    private static final String PROJECT = "project";
 
     private MetricsExposition() {
     }
@@ -162,6 +170,39 @@ public final class MetricsExposition {
         gauge(text, "in_doubt_transactions", "Distributed transactions prepared on this node and not yet resolved.",
                 Tx2pcLog.preparedDtxIds().size());
         renderDebugging(text);
+        renderServices(text);
+        renderQuotaRefusals(text);
+    }
+
+    private static void renderServices(PrometheusText text) {
+        final var usage = serviceInstances.usageByProject();
+        final var instances = name("service_instances");
+        final var instanceFamily = text.family(instances, PrometheusText.GAUGE,
+                "Service instances running on this node, by project.");
+        usage.forEach((project, used) -> instanceFamily.sample(instances, used.instances(), PROJECT, project));
+        final var memory = name("service_reserved_memory_bytes");
+        final var memoryFamily = text.family(memory, PrometheusText.GAUGE,
+                "Memory the running services of a project reserve on this node, by project.");
+        usage.forEach((project, used) -> memoryFamily.sample(memory, used.reservedMemoryBytes(), PROJECT, project));
+        final var cpu = serviceCpu.totalsByProject();
+        final var instructions = name("service_instructions_total");
+        final var instructionFamily = text.family(instructions, PrometheusText.COUNTER,
+                "Instructions the services of a project ran on this node, by project.");
+        cpu.forEach(
+                (project, totals) -> instructionFamily.sample(instructions, totals.instructions(), PROJECT, project));
+        final var throttled = name("service_throttled_turns_total");
+        final var throttledFamily = text.family(throttled, PrometheusText.COUNTER,
+                "Service turns delayed because their project was over its instruction share, by project.");
+        cpu.forEach((project, totals) -> throttledFamily.sample(throttled, totals.throttledTurns(), PROJECT, project));
+    }
+
+    private static void renderQuotaRefusals(PrometheusText text) {
+        final var refusals = name("quota_refusals_total");
+        final var family = text.family(refusals, PrometheusText.COUNTER,
+                "Requests refused because a project reached one of its quotas, by quota.");
+        for (final var quota : ProjectQuota.values()) {
+            family.sample(refusals, quotas.refusals(quota), "quota", quota.wireName());
+        }
     }
 
     private static void renderDebugging(PrometheusText text) {

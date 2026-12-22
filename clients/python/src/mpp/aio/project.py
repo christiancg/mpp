@@ -18,10 +18,11 @@ from mpp.errors import MppError
 from mpp.internal.client_context import ClientContext, debuggers_of
 from mpp.internal.codecs import codec_for
 from mpp.internal.collection_ops import CollectionOps
-from mpp.internal.descriptors import script_result, trigger
+from mpp.internal.descriptors import effective_quotas, script_result, trigger
 from mpp.internal.handler_adapter import async_debug_callbacks
 from mpp.internal.names import project_name
 from mpp.internal.response_decoder import document, documents, strings
+from mpp.quota_types import EffectiveQuota, ProjectQuota
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -39,8 +40,8 @@ class AsyncProject:
     def name(self) -> str:
         return self._name
 
-    async def create(self) -> None:
-        await self._context.channel.send("CREATE_PROJECT", self._context.encoder.create_project(self._name))
+    async def create(self, quotas: Mapping[ProjectQuota, int] | None = None) -> None:
+        await self._context.channel.send("CREATE_PROJECT", self._context.encoder.create_project(self._name, quotas))
 
     async def drop(self) -> None:
         await self._context.channel.send("DROP_PROJECT", self._context.encoder.drop_project(self._name))
@@ -75,6 +76,12 @@ class AsyncProject:
         await self._context.channel.send(
             "SET_PROJECT_OWNERS", self._context.encoder.set_project_owners(self._name, owners)
         )
+
+    async def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, EffectiveQuota]:
+        reply = await self._context.channel.send(
+            "SET_PROJECT_QUOTAS", self._context.encoder.set_project_quotas(self._name, quotas)
+        )
+        return effective_quotas(reply)
 
     async def run_script(self, script: str, args: Mapping[str, object] | None = None) -> ScriptResult:
         return script_result(

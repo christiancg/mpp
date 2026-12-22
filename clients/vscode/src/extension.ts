@@ -9,6 +9,7 @@ import { Feedback } from "./vscode/feedback.js";
 import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
+import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
 import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js";
 import { RunCommands } from "./vscode/run-commands.js";
@@ -110,6 +111,21 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         },
         "mpp.closeAllLiveStreams": async (node: LiveStreamsTarget) => {
             if (await closeLiveStreams(connections, output, node)) {
+                tree.refresh();
+            }
+        },
+        "mpp.newProject": async (node: NewProjectTarget | undefined) => {
+            if (await newProject(connections, output, node)) {
+                tree.refresh();
+            }
+        },
+        "mpp.setQuota": async (node: QuotaTarget) => {
+            if (await setQuota(connections, output, node)) {
+                tree.refresh();
+            }
+        },
+        "mpp.resetQuota": async (node: QuotaTarget) => {
+            if (await resetQuota(connections, output, node)) {
                 tree.refresh();
             }
         },

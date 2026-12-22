@@ -13,6 +13,7 @@ from mpp import (
     MiddlewareTarget,
     Permissions,
     ProcedureDefinition,
+    ProjectQuota,
     ResourceDefinition,
     ResourceKind,
     ScheduleDefinition,
@@ -39,6 +40,12 @@ SERVICE_SOURCE = "export async function query(sql, params) { return [sql, params
 def _ddl(cases: dict[str, FixtureCall]) -> None:
     cases["ddl.list_projects"] = lambda r: r.raw(r.encoder.list_projects())
     cases["ddl.create_project"] = lambda r: r.shop.create()
+    cases["ddl.create_project_with_quotas"] = lambda r: r.shop.create(
+        {ProjectQuota.SERVICES: 4, ProjectQuota.DATA_BYTES: 1073741824}
+    )
+    cases["ddl.set_project_quotas"] = lambda r: r.shop.set_quotas(
+        {ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None}
+    )
     cases["ddl.drop_project"] = lambda r: r.shop.drop()
     cases["ddl.list_collections"] = lambda r: r.shop.list_collections()
     cases["ddl.create_collection"] = lambda r: r.orders.create()

@@ -321,6 +321,24 @@ answered); one of a kind added to the server after this client comes back as an 
 fields and `raw`. Its `kind` is a plain string, so checking `kind` does not narrow the type;
 `isConfigResource`, `isSecretResource` and `isServiceResource` do.
 
+## Project quotas
+
+A project can override the server's default quotas when it is created, and an admin or a project owner changes them
+later; `null` resets one to the default:
+
+```ts
+const shop = client.project("shop");
+await shop.create({ services: 4, dataBytes: 1024 * 1024 * 1024 });
+const quotas = await shop.setQuotas({ services: 8, dataBytes: null });
+console.log(quotas.services?.limit, quotas.dataBytes?.overridden);
+```
+
+`setQuotas` returns every quota as it now applies: its `limit`, whether it is `unlimited` and whether the project
+`overridden` the default. A project owner who is not an admin may only stay at or below each default (`403-8`); an
+unknown quota, a negative or fractional value, or a `setQuotas` that names none is refused with `400-63`. A save past
+the `dataBytes` quota is refused with `413-4`, and a service start past the services quota with `503-25`, which is
+not retried. `stats()` reports each quota with what the project `used`.
+
 ## Errors and retries
 
 Every refusal from the server is an `MppError` with the server's error code. There is a subclass per range:

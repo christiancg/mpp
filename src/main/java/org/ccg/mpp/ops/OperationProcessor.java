@@ -14,6 +14,7 @@ import org.ccg.mpp.ops.admin.RunDirectoryHelper;
 import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.files.FileOperationHelper;
 import org.ccg.mpp.ops.index.IndexOperationHelper;
+import org.ccg.mpp.ops.quota.ProjectQuotaOperationHelper;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.ArmFaultRequest;
 import org.ccg.mpp.ops.req.AuthenticateRequest;
@@ -125,6 +126,7 @@ public class OperationProcessor {
             case CHANGE_PERMISSIONS ->
                 UserOperationHelper.processChangePermissions((ChangePermissionsRequest) operationRequest, restamped);
             case SET_PROJECT_OWNERS -> processSetProjectOwners((SetProjectOwnersRequest) operationRequest, restamped);
+            case SET_PROJECT_QUOTAS -> ProjectQuotaOperationHelper.process(operationRequest, actingUser);
             case LIST_USERS -> processListUsers((ListUsersRequest) operationRequest);
             case SET_PASSWORD ->
                 UserOperationHelper.processSetPassword((SetPasswordRequest) operationRequest, clientId);

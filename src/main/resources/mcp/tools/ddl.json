@@ -15,7 +15,23 @@
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
         "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"}}
+        "properties": {
+          "projectName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"},
+          "quotas": {"type": "object", "description": "Quota overrides by name (collections, dataBytes, services, ...); a non-admin may not go above the server default", "additionalProperties": {"type": "integer", "minimum": 0}}
+        }
+      }
+    },
+    {
+      "name": "set_project_quotas", "operation": "SET_PROJECT_QUOTAS", "title": "Set a project's quotas",
+      "description": "Overrides some of a project's quotas and answers every effective limit; null puts a quota back to the server default. Needs admin or project ownership; only an admin goes above the default.",
+      "reference": "mpp://protocol/set_project_quotas",
+      "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+      "inputSchema": {
+        "type": "object", "required": ["projectName", "quotas"],
+        "properties": {
+          "projectName": {"type": "string"},
+          "quotas": {"type": "object", "description": "Quota name to a whole number, or null for the server default", "additionalProperties": {"type": ["integer", "null"], "minimum": 0}}
+        }
       }
     },
     {

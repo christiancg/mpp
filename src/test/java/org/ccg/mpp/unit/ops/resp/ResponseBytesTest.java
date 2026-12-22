@@ -60,6 +60,7 @@ import org.ccg.mpp.ops.resp.MakeDirectoryResponse;
 import org.ccg.mpp.ops.resp.MoveFileResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
+import org.ccg.mpp.ops.resp.ProjectQuotasResponse;
 import org.ccg.mpp.ops.resp.ReadFileResponse;
 import org.ccg.mpp.ops.resp.ReadSnapshotResponse;
 import org.ccg.mpp.ops.resp.ReindexResponse;
@@ -134,6 +135,7 @@ public class ResponseBytesTest {
                 new CloseConnectionResponse(), new DeleteResponse("ok"), new DeleteManyResponse(42L),
                 new SaveWhereResponse(42L), new FindByIdResponse("ok", doc), new FindByIdResponse("ok", null),
                 new GetProjectStatsResponse("ok", doc), new GetSchemaResponse("ok", doc),
+                new ProjectQuotasResponse("ok", "project1", doc),
                 new ListCollectionsResponse("ok", List.of("c1", "c2")),
                 new ListProjectsResponse("ok", List.of("project1")), new ListProceduresResponse("ok", rows),
                 new ListSchedulesResponse("ok", rows), new ListEntrypointsResponse("ok", rows),

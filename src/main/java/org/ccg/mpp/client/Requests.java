@@ -125,6 +125,14 @@ public final class Requests {
         return onProject("CREATE_PROJECT", project);
     }
 
+    public static JsonObject createProject(String project, JsonObject quotas) {
+        final var request = createProject(project);
+        if (!quotas.isEmpty()) {
+            request.add("quotas", quotas);
+        }
+        return request;
+    }
+
     public static JsonObject createCollection(String project, String collection) {
         return onCollection("CREATE_COLLECTION", project, collection);
     }

@@ -3,6 +3,7 @@ package org.ccg.mpp.ops.resource;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
@@ -20,6 +21,8 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ex.MetadataReadException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.validations.NameValidations;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
 import org.ccg.mpp.simplejs.host.ResourceAccessException;
@@ -31,6 +34,8 @@ import org.ccg.mpp.simplejs.host.ServiceHostBindings;
 public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoints {
     private static final Logger logger = Logger.logFor(ServiceInstances.class);
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
+    private static final ProjectServiceCpu serviceCpu = IocContainer.get(ProjectServiceCpu.class);
     private static final long SWEEP_INTERVAL_MS = 1_000L;
     private static final long SWEEPER_STOP_SECONDS = 5L;
     private static final long ABORT_GRACE_MS = 1_000L;
@@ -42,6 +47,16 @@ public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoint
     private volatile boolean stopping;
 
     private record Key(String projectName, String name) {
+    }
+
+    private record Started(ServiceInstance instance, String refusalName, String refusal) {
+        static Started running(ServiceInstance instance) {
+            return new Started(instance, null, null);
+        }
+
+        static Started refusedWith(String refusalName, String refusal) {
+            return new Started(null, refusalName, refusal);
+        }
     }
 
     private record Endpoint(ServiceInstances owner, String projectName, String name,
@@ -78,15 +93,11 @@ public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoint
         if (!exportsOf(definition).contains(function)) {
             return refused("TypeError", "resources: service '" + name + "' has no function '" + function + "'");
         }
-        final var instance = instanceFor(projectName, definition);
-        if (instance == null && stopping) {
-            return refused("Error", ServiceInstance.stoppedMessage(name));
+        final var started = instanceFor(projectName, definition);
+        if (started.instance() == null) {
+            return refused(started.refusalName(), started.refusal());
         }
-        if (instance == null) {
-            return refused(ScriptErrorNames.SERVICE_CAPACITY, "resources: this node already runs "
-                    + configuration.intValue(ConfigKey.MAX_SERVICES_PER_NODE) + " services (maxServicesPerNode)");
-        }
-        return instance.call(function, arguments, callerDeadlineNanos);
+        return started.instance().call(function, arguments, callerDeadlineNanos);
     }
 
     @Override
@@ -104,6 +115,7 @@ public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoint
                 retire(key.projectName(), key.name());
             }
         }
+        serviceCpu.forgetProject(projectName);
     }
 
     @Override
@@ -218,32 +230,84 @@ public final class ServiceInstances implements ServiceLifecycle, ServiceEndpoint
         }
     }
 
-    private ServiceInstance instanceFor(String projectName, ResourceDefinition definition) {
+    private Started instanceFor(String projectName, ResourceDefinition definition) {
         final var key = new Key(projectName, definition.getName());
         final var current = instances.get(key);
         if (current != null && serves(current, definition)) {
-            return current;
+            return Started.running(current);
         }
         admission.lock();
         try {
             final var existing = instances.get(key);
             if (existing != null) {
                 if (serves(existing, definition)) {
-                    return existing;
+                    return Started.running(existing);
                 }
                 instances.remove(key, existing);
                 existing.stop();
             }
-            if (stopping || instances.size() >= configuration.intValue(ConfigKey.MAX_SERVICES_PER_NODE)) {
-                return null;
+            if (stopping) {
+                return Started.refusedWith("Error", ServiceInstance.stoppedMessage(definition.getName()));
             }
-            final var created = new ServiceInstance(projectName, definition, settingsFor(definition), this);
+            final var nodeCap = configuration.intValue(ConfigKey.MAX_SERVICES_PER_NODE);
+            if (instances.size() >= nodeCap) {
+                return Started.refusedWith(ScriptErrorNames.SERVICE_CAPACITY,
+                        "resources: this node already runs " + nodeCap + " services (maxServicesPerNode)");
+            }
+            final var settings = settingsFor(definition);
+            final var projectRefusal = projectRefusal(projectName, settings.limits().turnMemoryBytes());
+            if (projectRefusal != null) {
+                return Started.refusedWith(ScriptErrorNames.PROJECT_SERVICE_CAPACITY, projectRefusal);
+            }
+            final var created = new ServiceInstance(projectName, definition, settings, this);
             instances.put(key, created);
             created.start();
-            return created;
+            return Started.running(created);
         } finally {
             admission.unlock();
         }
+    }
+
+    private String projectRefusal(String projectName, long reservation) {
+        final var running = runningIn(projectName);
+        final var serviceCap = quotas.reached(projectName, ProjectQuota.SERVICES, running.size());
+        if (serviceCap.isPresent()) {
+            return "resources: project '" + projectName + "' already runs " + serviceCap.getAsLong()
+                    + " services on this node (its services quota)";
+        }
+        final var reserved = running.stream().mapToLong(ServiceInstance::reservedMemoryBytes).sum();
+        final var memoryCap = quotas.limitOf(projectName, ProjectQuota.SERVICE_MEMORY_BYTES);
+        if (reserved + reservation > memoryCap) {
+            quotas.countRefusal(ProjectQuota.SERVICE_MEMORY_BYTES);
+            return "resources: project '" + projectName + "' services would reserve " + (reserved + reservation)
+                    + " bytes on this node, more than its serviceMemoryBytes quota (" + memoryCap + ")";
+        }
+        return null;
+    }
+
+    private List<ServiceInstance> runningIn(String projectName) {
+        return instances.entrySet().stream().filter(entry -> entry.getKey().projectName().equals(projectName))
+                .map(Map.Entry::getValue).toList();
+    }
+
+    public record ProjectUsage(int instances, long reservedMemoryBytes) {
+        ProjectUsage plus(ServiceInstance instance) {
+            return new ProjectUsage(instances + 1, reservedMemoryBytes + instance.reservedMemoryBytes());
+        }
+    }
+
+    public Map<String, ProjectUsage> usageByProject() {
+        final var usage = new TreeMap<String, ProjectUsage>();
+        for (final var entry : instances.entrySet()) {
+            usage.merge(entry.getKey().projectName(), new ProjectUsage(0, 0L).plus(entry.getValue()),
+                    (sum, one) -> new ProjectUsage(sum.instances() + one.instances(),
+                            sum.reservedMemoryBytes() + one.reservedMemoryBytes()));
+        }
+        return usage;
+    }
+
+    public ProjectUsage usageOf(String projectName) {
+        return usageByProject().getOrDefault(projectName, new ProjectUsage(0, 0L));
     }
 
     private static boolean serves(ServiceInstance instance, ResourceDefinition definition) {

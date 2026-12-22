@@ -3,10 +3,9 @@ package org.ccg.mpp.ops;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
-import org.ccg.mpp.config.ConfigKey;
-import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.ProjectFilePath;
 import org.ccg.mpp.data.StaticMountDefinition;
@@ -17,6 +16,8 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.DeleteStaticMountRequest;
 import org.ccg.mpp.ops.req.ListStaticMountsRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
@@ -30,9 +31,9 @@ import org.ccg.mpp.ops.site.MountTable;
 public final class StaticMountOperationHelper {
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     private static final MountTable mountTable = IocContainer.get(MountTable.class);
-    private static final Configuration configuration = Configuration.getInstance();
     private static final String URL_FIELD = "url";
 
     private StaticMountOperationHelper() {
@@ -116,10 +117,12 @@ public final class StaticMountOperationHelper {
             return foreign;
         }
         final var names = fs.metadataFiles().listMountNames(projectName);
-        final var max = configuration.intValue(ConfigKey.MAX_STATIC_MOUNTS_PER_PROJECT);
-        if (existing == null && names.size() >= max) {
+        final var max = existing == null
+                ? quotas.reached(projectName, ProjectQuota.STATIC_MOUNTS, names.size())
+                : OptionalLong.empty();
+        if (max.isPresent()) {
             return new OperationResponse(OperationType.SAVE_STATIC_MOUNT,
-                    ErrorCode.TOO_MANY_STATIC_MOUNTS.getDefaultMessage() + " (" + max + ")",
+                    ErrorCode.TOO_MANY_STATIC_MOUNTS.getDefaultMessage() + " (" + max.getAsLong() + ")",
                     ErrorCode.TOO_MANY_STATIC_MOUNTS);
         }
         final var colliding = OnDiskNameRegistry.collidingDefinition(names, request.getName());

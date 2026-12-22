@@ -159,6 +159,8 @@ public final class Globals {
     public static final double AUTO_AGGREGATE_RESULT_HEAP_FRACTION = 0.25;
     public static final double AUTO_AGGREGATE_TOTAL_HEAP_FRACTION = 0.25;
     public static final double AUTO_TRANSACTION_TOTAL_HEAP_FRACTION = 0.25;
+    public static final double AUTO_SERVICE_MEMORY_HEAP_FRACTION = 0.5;
+    public static final long SERVICE_CPU_WINDOW_MS = 10_000L;
     public static final int WRITE_STALL_MIN_PROGRESS_BYTES = 64 * 1024;
     public static final int CLIENT_MAX_REPLY_DEPTH = 512;
     public static final double TRANSIENT_LOAD_HEAP_FRACTION = 0.25;

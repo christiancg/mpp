@@ -188,6 +188,9 @@ Code `400-61` (`INVALID_TEXT_SEARCH`). The REGEX pattern, its flags or the TEXT 
 ## RegexStepBudget
 Code `400-62` (`REGEX_STEP_BUDGET`). A REGEX filter ran out of steps or stack depth on one value.
 
+## InvalidProjectQuota
+Code `400-63` (`INVALID_PROJECT_QUOTA`). A project quota is unknown, not a whole number or negative.
+
 ## MustAuthenticateFirst
 Code `401-1` (`MUST_AUTHENTICATE_FIRST`). Must authenticate first.
 
@@ -220,6 +223,9 @@ Code `403-6` (`SOURCE_REQUIRES_MANAGE`). Sources, schedule args and resource val
 
 ## DebuggingDisabled
 Code `403-7` (`DEBUGGING_DISABLED`). Script debugging is disabled on this server.
+
+## QuotaAboveDefault
+Code `403-8` (`QUOTA_ABOVE_DEFAULT`). Only an admin may set a project quota above the server default.
 
 ## UserNotFound
 Code `404-1` (`USER_NOT_FOUND`). User not found.
@@ -377,6 +383,9 @@ Code `413-2` (`FILE_TOO_LARGE`). The file would exceed the maximum file size.
 ## FileQuotaExceeded
 Code `413-3` (`FILE_QUOTA_EXCEEDED`). The project's files would exceed their quota.
 
+## ProjectDataQuotaExceeded
+Code `413-4` (`PROJECT_DATA_QUOTA_EXCEEDED`). The project's documents are at their data quota.
+
 ## NotCollectionOwner
 Code `421-1` (`NOT_COLLECTION_OWNER`). This node is not the owner of the target collection.
 
@@ -530,6 +539,9 @@ Code `500-48` (`ERROR_SAVING_RESOURCE`). Error while saving the resource.
 ## ErrorDeletingResource
 Code `500-49` (`ERROR_DELETING_RESOURCE`). Error while deleting the resource.
 
+## ErrorUpdatingProjectQuotas
+Code `500-50` (`ERROR_UPDATING_PROJECT_QUOTAS`). Error updating project quotas.
+
 ## MaxConnectionsReached
 Code `503-1` (`MAX_CONNECTIONS_REACHED`). Max number of connections reached.
 
@@ -598,6 +610,9 @@ Code `503-23` (`DEBUG_SESSION_LIMIT`). The server holds the maximum number of de
 
 ## TooManyServices
 Code `503-24` (`TOO_MANY_SERVICES`). The node runs the maximum number of services; retry shortly.
+
+## ProjectServicesAtQuota
+Code `503-25` (`PROJECT_SERVICES_AT_QUOTA`). The project runs the maximum number of services or service memory on this node; retry shortly.
 
 ## Of(string)
 Looks a code up in the catalogue.

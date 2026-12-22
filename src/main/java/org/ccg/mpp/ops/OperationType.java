@@ -26,6 +26,7 @@ public enum OperationType {
     DELETE_USER(Scope.NONE),
     CHANGE_PERMISSIONS(Scope.NONE),
     SET_PROJECT_OWNERS(Scope.PROJECT),
+    SET_PROJECT_QUOTAS(Scope.PROJECT),
     LIST_USERS(Scope.NONE),
     SET_PASSWORD(Scope.NONE),
     GET_PROJECT_STATS(Scope.PROJECT),

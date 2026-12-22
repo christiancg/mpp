@@ -9,10 +9,14 @@ import io.github.christiancg.mpp.client.internal.ClientContext;
 import io.github.christiancg.mpp.client.internal.CollectionOps;
 import io.github.christiancg.mpp.client.internal.Descriptors;
 import io.github.christiancg.mpp.client.internal.Names;
+import io.github.christiancg.mpp.client.internal.QuotaReplies;
 import io.github.christiancg.mpp.client.internal.ResponseDecoder;
 import io.github.christiancg.mpp.client.internal.ScriptResults;
 import io.github.christiancg.mpp.client.mapping.JacksonCodec;
 import io.github.christiancg.mpp.client.protocol.Operation;
+import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.QuotaLimit;
+import io.github.christiancg.mpp.client.quotas.Quotas;
 import io.github.christiancg.mpp.client.resources.Resources;
 import io.github.christiancg.mpp.client.scripting.Entrypoints;
 import io.github.christiancg.mpp.client.scripting.Middlewares;
@@ -20,6 +24,7 @@ import io.github.christiancg.mpp.client.scripting.Procedures;
 import io.github.christiancg.mpp.client.scripting.Schedules;
 import io.github.christiancg.mpp.client.scripting.TriggerInfo;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import tools.jackson.databind.node.ObjectNode;
 
@@ -38,6 +43,11 @@ public final class Project {
 
     public void create() {
         context.channel().send(Operation.CREATE_PROJECT, context.encoder().createProject(name));
+    }
+
+    public void create(Quotas quotas) {
+        context.channel().send(Operation.CREATE_PROJECT,
+                context.encoder().createProject(name, Objects.requireNonNull(quotas, "quotas")));
     }
 
     public void drop() {
@@ -68,6 +78,19 @@ public final class Project {
 
     public void setOwners(List<String> owners) {
         context.channel().send(Operation.SET_PROJECT_OWNERS, context.encoder().setProjectOwners(name, owners));
+    }
+
+    public Map<Quota, QuotaLimit> setQuotas(Quotas quotas) {
+        if (Objects.requireNonNull(quotas, "quotas").isEmpty()) {
+            throw new IllegalArgumentException("quotas needs at least one quota to set or reset");
+        }
+        return QuotaReplies.of(
+                context.channel().send(Operation.SET_PROJECT_QUOTAS, context.encoder().setProjectQuotas(name, quotas)));
+    }
+
+    public Map<Quota, QuotaLimit> quotas() {
+        return QuotaReplies.ofProjectStats(
+                context.channel().send(Operation.GET_PROJECT_STATS, context.encoder().projectStats(name)), name);
     }
 
     public ScriptResult runScript(String script) {

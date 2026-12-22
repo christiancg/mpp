@@ -57,7 +57,7 @@ final class ServiceInstance {
     private final ReentrantLock lock = new ReentrantLock();
     private final List<ServiceCall> queued = new ArrayList<>();
     private final Set<ServiceCall> pending = Collections.newSetFromMap(new IdentityHashMap<>());
-    private State state = State.STARTING;
+    private volatile State state = State.STARTING;
     private ScriptService service;
     private long startedAt;
     private long failedAt;
@@ -81,6 +81,10 @@ final class ServiceInstance {
 
     long version() {
         return definition.getVersion();
+    }
+
+    long reservedMemoryBytes() {
+        return settings.limits().turnMemoryBytes();
     }
 
     void start() {
@@ -237,7 +241,8 @@ final class ServiceInstance {
             final var host = ServiceHostBindings.of(projectName, definition.getDefiner(), settings.limits(),
                     this::console, redaction, aborted::get, endpoints);
             serve(simpleJs.openService(simpleJs.compile(definition.bodyString(ServiceKind.SOURCE_FIELD), false), host,
-                    settings.limits()));
+                    ProjectTurnGate.gating(projectName, settings.limits(),
+                            () -> state == State.STOPPING || aborted.get())));
         } catch (ScriptCallableException thrown) {
             failure = thrown;
         } catch (RuntimeException unexpected) {

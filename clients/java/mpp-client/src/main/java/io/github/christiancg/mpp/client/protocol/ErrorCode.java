@@ -70,6 +70,7 @@ public enum ErrorCode {
     UPDATE_NOT_APPLICABLE("400-60", Status.ERROR, false, "The update can't be applied to a matching document"),
     INVALID_TEXT_SEARCH("400-61", Status.ERROR, false, "The REGEX pattern, its flags or the TEXT query is invalid"),
     REGEX_STEP_BUDGET("400-62", Status.ERROR, false, "A REGEX filter ran out of steps or stack depth on one value"),
+    INVALID_PROJECT_QUOTA("400-63", Status.ERROR, false, "A project quota is unknown, not a whole number or negative"),
     MUST_AUTHENTICATE_FIRST("401-1", Status.UNAUTHENTICATED, false, "Must authenticate first"),
     USER_NO_LONGER_EXISTS("401-2", Status.UNAUTHENTICATED, false, "User no longer exists"),
     WRONG_CREDENTIALS("401-3", Status.ERROR, false, "The user doesn't exist or the wrong credentials have been provided"),
@@ -81,6 +82,7 @@ public enum ErrorCode {
     DEFINITION_OWNED_BY_OTHER_DEFINER("403-5", Status.FORBIDDEN, false, "The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it"),
     SOURCE_REQUIRES_MANAGE("403-6", Status.FORBIDDEN, false, "Sources, schedule args and resource values require script MANAGE"),
     DEBUGGING_DISABLED("403-7", Status.FORBIDDEN, false, "Script debugging is disabled on this server"),
+    QUOTA_ABOVE_DEFAULT("403-8", Status.FORBIDDEN, false, "Only an admin may set a project quota above the server default"),
     USER_NOT_FOUND("404-1", Status.NOT_FOUND, false, "User not found"),
     ENTRY_NOT_FOUND("404-2", Status.NOT_FOUND, false, "Entry not found"),
     NO_RESULTS("404-3", Status.NOT_FOUND, false, "No results"),
@@ -133,6 +135,7 @@ public enum ErrorCode {
     OUTBOUND_BACKLOG("413-1", Status.ERROR, false, "The connection's outbound buffer overflowed"),
     FILE_TOO_LARGE("413-2", Status.ERROR, false, "The file would exceed the maximum file size"),
     FILE_QUOTA_EXCEEDED("413-3", Status.ERROR, false, "The project's files would exceed their quota"),
+    PROJECT_DATA_QUOTA_EXCEEDED("413-4", Status.ERROR, false, "The project's documents are at their data quota"),
     NOT_COLLECTION_OWNER("421-1", Status.ERROR, false, "This node is not the owner of the target collection"),
     TRANSACTION_READ_SPANS_NODES("421-3", Status.ERROR, false, "This read joins collections the transaction wrote on different nodes"),
     AUTHENTICATION_ERROR("500-1", Status.ERROR, false, "Error during authentication"),
@@ -184,6 +187,7 @@ public enum ErrorCode {
     ERROR_DELETING_SHARED_MODULE("500-47", Status.ERROR, false, "Error while deleting the shared module"),
     ERROR_SAVING_RESOURCE("500-48", Status.ERROR, false, "Error while saving the resource"),
     ERROR_DELETING_RESOURCE("500-49", Status.ERROR, false, "Error while deleting the resource"),
+    ERROR_UPDATING_PROJECT_QUOTAS("500-50", Status.ERROR, false, "Error updating project quotas"),
     MAX_CONNECTIONS_REACHED("503-1", Status.ERROR, false, "Max number of connections reached"),
     NO_QUORUM("503-2", Status.ERROR, true, "Cluster does not have a write quorum"),
     REPLICATION_TIMEOUT("503-3", Status.ERROR, false, "Timed out waiting for the replication quorum"),
@@ -206,7 +210,8 @@ public enum ErrorCode {
     TRANSACTION_BUDGET_EXHAUSTED("503-21", Status.ERROR, true, "The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly"),
     SNAPSHOT_LIMIT_REACHED("503-22", Status.ERROR, true, "The server holds the maximum number of open snapshots; retry shortly"),
     DEBUG_SESSION_LIMIT("503-23", Status.ERROR, true, "The server holds the maximum number of debug sessions; retry shortly"),
-    TOO_MANY_SERVICES("503-24", Status.ERROR, false, "The node runs the maximum number of services; retry shortly");
+    TOO_MANY_SERVICES("503-24", Status.ERROR, false, "The node runs the maximum number of services; retry shortly"),
+    PROJECT_SERVICES_AT_QUOTA("503-25", Status.ERROR, false, "The project runs the maximum number of services or service memory on this node; retry shortly");
     // @formatter:on
 
     private static final Map<String, ErrorCode> BY_CODE = Stream.of(values())

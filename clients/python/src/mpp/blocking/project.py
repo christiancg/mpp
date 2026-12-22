@@ -18,6 +18,7 @@ from mpp.internal.codecs import codec_for
 from mpp.internal.collection_ops import CollectionOps
 from mpp.internal.handler_adapter import threaded_debug_callbacks
 from mpp.internal.portal import SyncRuntime
+from mpp.quota_types import EffectiveQuota, ProjectQuota
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -36,8 +37,8 @@ class Project:
     def name(self) -> str:
         return self._inner.name
 
-    def create(self) -> None:
-        self._runtime.run(self._inner.create())
+    def create(self, quotas: Mapping[ProjectQuota, int] | None = None) -> None:
+        self._runtime.run(self._inner.create(quotas))
 
     def drop(self) -> None:
         self._runtime.run(self._inner.drop())
@@ -68,6 +69,9 @@ class Project:
 
     def set_owners(self, owners: Sequence[str]) -> None:
         self._runtime.run(self._inner.set_owners(owners))
+
+    def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, EffectiveQuota]:
+        return self._runtime.run(self._inner.set_quotas(quotas))
 
     def run_script(self, script: str, args: Mapping[str, object] | None = None) -> ScriptResult:
         return self._runtime.run(self._inner.run_script(script, args))

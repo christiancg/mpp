@@ -18,11 +18,14 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.DefinerAuthority;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 
 public class LiveStreams {
     private static final long SWEEP_INTERVAL_MS = 1000L;
     private final Configuration configuration = Configuration.getInstance();
     private final Cache cache = IocContainer.get(Cache.class);
+    private final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private final ListenManager listenManager = IocContainer.get(ListenManager.class);
     private final Logger logger = Logger.logFor(LiveStreams.class);
     private final Set<LiveStream> open = ConcurrentHashMap.newKeySet();
@@ -34,17 +37,29 @@ public class LiveStreams {
 
     public synchronized HttpResponse reserve(String projectName) {
         final var serverCap = configuration.intValue(ConfigKey.LIVE_MAX_STREAMS);
-        final var projectCap = configuration.intValue(ConfigKey.LIVE_MAX_STREAMS_PER_PROJECT);
         final var projectCount = reservedByProject.computeIfAbsent(projectName, _ -> new AtomicInteger());
-        if (stopping || serverCap == 0 || reserved.get() >= serverCap
-                || projectCap != 0 && projectCount.get() >= projectCap) {
-            refused.incrementAndGet();
-            return HttpResponse.error(503, refusalReason(serverCap)).withHeader("Retry-After",
-                    String.valueOf(Math.max(1, configuration.longValue(ConfigKey.LIVE_RETRY_MS) / 1000)));
+        if (stopping || serverCap == 0 || reserved.get() >= serverCap) {
+            return refusal(refusalReason(serverCap));
+        }
+        final var projectCap = quotas.reached(projectName, ProjectQuota.LIVE_STREAMS, projectCount.get());
+        if (projectCap.isPresent()) {
+            return refusal("The project has the maximum number of live streams open (" + projectCap.getAsLong()
+                    + "), retry shortly");
         }
         reserved.incrementAndGet();
         projectCount.incrementAndGet();
         return null;
+    }
+
+    private HttpResponse refusal(String reason) {
+        refused.incrementAndGet();
+        return HttpResponse.error(503, reason).withHeader("Retry-After",
+                String.valueOf(Math.max(1, configuration.longValue(ConfigKey.LIVE_RETRY_MS) / 1000)));
+    }
+
+    public int openFor(String projectName) {
+        final var count = reservedByProject.get(projectName);
+        return count == null ? 0 : count.get();
     }
 
     private String refusalReason(int serverCap) {

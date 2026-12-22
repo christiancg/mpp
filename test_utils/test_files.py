@@ -204,6 +204,45 @@ def test_quotas(conn: Conn):
     check_status("deleting frees the quota", conn.delete("/many", recursive=True), "OK")
 
 
+def file_quota(conn: Conn, name: str) -> dict:
+    stats = conn.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    project = next((entry for entry in stats if entry.get("name") == PROJECT), {})
+    return project.get("quotas", {}).get(name, {})
+
+
+def set_file_quotas(conn: Conn, **quotas) -> dict:
+    return conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": PROJECT, "quotas": quotas})
+
+
+def test_project_file_quotas(conn: Conn):
+    section("The project's fileBytes and fileEntries quotas")
+    used = file_quota(conn, "fileBytes").get("used", -1)
+    check("fileBytes reports the bytes held", used >= 0, f"got {used}")
+    check_status("lower fileBytes to 10 bytes above the use", set_file_quotas(conn, fileBytes=used + 10), "OK")
+    try:
+        check_status("a write within the quota lands", conn.write("/quota/small.txt", "12345"), "OK")
+        refused = conn.write("/quota/big.txt", "x" * 100)
+        check_code("a write past fileBytes is refused", refused, "ERROR", "413-3")
+        check("and names the quota", "fileBytes quota" in refused.get("message", ""), f"got {refused}")
+        check_code("growing an existing file past it is refused too",
+                   conn.write("/quota/small.txt", "y" * 100, mode="APPEND"), "ERROR", "413-3")
+        check_code("nothing past the quota was stored", conn.stat("/quota/big.txt"), "NOT_FOUND", "404-14")
+    finally:
+        check_status("put fileBytes back to the default", set_file_quotas(conn, fileBytes=None), "OK")
+    check_status("the same write lands once the quota is lifted", conn.write("/quota/big.txt", "x" * 100), "OK")
+
+    entries = file_quota(conn, "fileEntries").get("used", -1)
+    check_status("lower fileEntries to the entries held", set_file_quotas(conn, fileEntries=entries), "OK")
+    try:
+        refused = conn.write("/quota/new.txt", "n")
+        check_code("a new file past fileEntries is refused", refused, "ERROR", "413-3")
+        check("and names the quota", "fileEntries quota" in refused.get("message", ""), f"got {refused}")
+        check_status("replacing an existing file adds no entry", conn.write("/quota/small.txt", "z"), "OK")
+    finally:
+        check_status("put fileEntries back to the default", set_file_quotas(conn, fileEntries=None), "OK")
+    check_status("clean up", conn.delete("/quota", recursive=True), "OK")
+
+
 def test_permissions(admin: Conn):
     section("Project grants gate the files, collection grants don't")
     users = {READER: {"projectPermissions": {PROJECT: "READ"}},
@@ -469,6 +508,7 @@ def main():
             test_folders_listing_moves_and_deletes(conn)
             test_path_refusals(conn)
             test_quotas(conn)
+            test_project_file_quotas(conn)
             test_permissions(conn)
             test_transactions(conn)
             test_scripts_and_the_wire_share_the_tree(conn)

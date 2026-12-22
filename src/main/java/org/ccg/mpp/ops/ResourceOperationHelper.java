@@ -3,11 +3,10 @@ package org.ccg.mpp.ops;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.ResourceCache;
 import org.ccg.mpp.concurrency.ResourceLocking;
-import org.ccg.mpp.config.ConfigKey;
-import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.ResourceDefinition;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
@@ -18,6 +17,8 @@ import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.DeleteResourceRequest;
 import org.ccg.mpp.ops.req.ListResourcesRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
@@ -35,10 +36,10 @@ import org.ccg.mpp.ops.resp.SaveResourceResponse;
 public final class ResourceOperationHelper {
     private static final Logger logger = Logger.logFor(ResourceOperationHelper.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final ResourceCache resources = IocContainer.get(ResourceCache.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
-    private static final Configuration configuration = Configuration.getInstance();
 
     private ResourceOperationHelper() {
     }
@@ -125,10 +126,13 @@ public final class ResourceOperationHelper {
             return foreign;
         }
         final var names = resources.names(projectName);
-        final var max = configuration.intValue(ConfigKey.MAX_RESOURCES_PER_PROJECT);
-        if (existing == null && names.size() >= max) {
+        final var max = existing == null
+                ? quotas.reached(projectName, ProjectQuota.RESOURCES, names.size())
+                : OptionalLong.empty();
+        if (max.isPresent()) {
             return new OperationResponse(OperationType.SAVE_RESOURCE,
-                    ErrorCode.TOO_MANY_RESOURCES.getDefaultMessage() + " (" + max + ")", ErrorCode.TOO_MANY_RESOURCES);
+                    ErrorCode.TOO_MANY_RESOURCES.getDefaultMessage() + " (" + max.getAsLong() + ")",
+                    ErrorCode.TOO_MANY_RESOURCES);
         }
         final var colliding = OnDiskNameRegistry.collidingDefinition(names, request.getName());
         return colliding == null

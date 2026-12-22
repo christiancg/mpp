@@ -1,5 +1,12 @@
 export { MppClient, type TransactionBody } from "./client.js";
 export { Project } from "./project.js";
+export type {
+    EffectiveProjectQuotas,
+    ProjectQuota,
+    ProjectQuotaChanges,
+    ProjectQuotaName,
+    ProjectQuotas,
+} from "./quotas.js";
 export { Collection } from "./collection.js";
 export { Transaction, TransactionCollection } from "./transaction.js";
 export { Indexes } from "./indexes.js";

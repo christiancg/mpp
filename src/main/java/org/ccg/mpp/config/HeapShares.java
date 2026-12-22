@@ -29,6 +29,7 @@ public final class HeapShares {
             case AGGREGATE_MAX_RESULT_BYTES -> Globals.AUTO_AGGREGATE_RESULT_HEAP_FRACTION;
             case AGGREGATE_TOTAL_HELD_BYTES -> Globals.AUTO_AGGREGATE_TOTAL_HEAP_FRACTION;
             case TRANSACTION_TOTAL_MAX_BYTES -> Globals.AUTO_TRANSACTION_TOTAL_HEAP_FRACTION;
+            case SERVICE_MAX_MEMORY_BYTES_PER_PROJECT -> Globals.AUTO_SERVICE_MEMORY_HEAP_FRACTION;
             default -> throw new IllegalArgumentException(key.key() + " has no auto value");
         };
     }

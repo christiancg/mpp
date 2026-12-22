@@ -261,8 +261,51 @@ collections, or a script level other than `NONE`).
 ### `CREATE_PROJECT`
 ```json
 {"type":"CREATE_PROJECT","projectName":"my_project"}
+{"type":"CREATE_PROJECT","projectName":"my_project","quotas":{"services":4,"dataBytes":1073741824}}
 ```
-The creator becomes its first owner. Refused with `400-41` once the server holds `maxProjects` projects.
+The creator becomes its first owner. Refused with `400-41` once the server holds `maxProjects` projects. `quotas` is
+optional and takes the same names and rules as [`SET_PROJECT_QUOTAS`](#set_project_quotas); a quota it leaves out
+follows the server default.
+
+### `SET_PROJECT_QUOTAS`
+```json
+{"type":"SET_PROJECT_QUOTAS","projectName":"my_project","quotas":{"services":8,"dataBytes":null}}
+```
+```json
+{"type":"SET_PROJECT_QUOTAS","status":"OK","message":"Project quotas updated successfully","errorCode":null,
+  "projectName":"my_project","quotas":{"collections":{"limit":1000,"unlimited":false,"overridden":false},
+  "services":{"limit":8,"unlimited":false,"overridden":true},"dataBytes":{"limit":0,"unlimited":true,"overridden":false}}}
+```
+Changes the quotas a project overrides; the ones not named keep their value, and `null` puts one back to the server
+default. The reply lists every quota with its effective `limit`. Needs admin or ownership of the project. An owner may
+set a quota anywhere from the lowest value its configuration key accepts up to the server default; only an admin goes
+above it (`403-8`). A stored value stays as it is when the default changes later. Lowering a quota below what the
+project already uses deletes nothing: only new creations, writes and starts are refused until usage is under it.
+
+| Quota | Default | Counts | Refused with |
+|---|---|---|---|
+| `collections` | `maxCollectionsPerProject` | collections | `400-40` |
+| `procedures` | `maxProceduresPerProject` | stored procedures | `400-34` |
+| `schedules` | `scheduleMaxPerProject` | schedules | `400-17` |
+| `entrypoints` | `maxEntrypointsPerProject` | entrypoints | `400-47` |
+| `middlewares` | `maxMiddlewaresPerProject` | middlewares | `400-50` |
+| `staticMounts` | `maxStaticMountsPerProject` | static mounts | `400-54` |
+| `resources` | `maxResourcesPerProject` | resources | `400-59` |
+| `concurrentScripts` | `maxConcurrentScriptsPerProject` | scripts running at once on a node | `503-6` |
+| `liveStreams` | `liveMaxStreamsPerProject` | live streams open on a node | HTTP `503` with `Retry-After` |
+| `dataBytes` | `dataMaxBytesPerProject` | bytes of stored documents | `413-4` |
+| `fileBytes` | `filesMaxBytesPerProject` | bytes of project files | `413-3` |
+| `fileEntries` | `filesMaxEntriesPerProject` | project files and folders | `413-3` |
+| `services` | `maxServicesPerProject` | service instances running on a node | `503-25` |
+| `serviceMemoryBytes` | `serviceMaxMemoryBytesPerProject` | memory reserved by running service instances on a node | `503-25` |
+| `serviceInstructionsPerSecond` | `serviceMaxInstructionsPerSecondPerProject` | service instructions per second, over 10 seconds | throttled, never refused |
+
+A value is a whole number of at least 0. Where the default key reads `0` as unlimited (`concurrentScripts`,
+`liveStreams`, `dataBytes`, `fileBytes`), so does the quota; the others take the same minimum as their key. An unknown
+name, a fraction, a negative or a value the key refuses answers `400-63`. Definition counts are checked across the
+cluster; the runtime quotas (scripts, live streams, services) hold per node. `dataBytes` is soft: a write is refused
+once the stored total has reached the quota, so the write that crosses it is still accepted, and deletes are always
+accepted.
 
 ### `DROP_PROJECT`
 ```json
@@ -2473,7 +2516,7 @@ data: [{"_id":"o-17","status":"shipped"}]
   disabled or deleted, or whose definer lost script `RUN`, found at the next heartbeat: the reconnect runs the new
   version or gets its `404`.
 - **Limits.** A server keeps at most `liveMaxStreams` streams open (default `10000`, `0` turns live entrypoints off) and
-  a project `liveMaxStreamsPerProject` (default `1000`). Past them the request answers `503` with `Retry-After`. The
+  a project its `liveStreams` [quota](#set_project_quotas) (default `liveMaxStreamsPerProject`, `1000`). Past them the request answers `503` with `Retry-After`. The
   procedure holds a script slot only while it runs. Each stream keeps its HTTP connection, which counts against
   `httpMaxConnections`, and its queries count against `listenMaxRetainedBytes` but not against the `LISTEN`
   registration limits.
@@ -2597,6 +2640,11 @@ Returns memory use, totals, and a breakdown per project and collection.
       "sizeBytes":1536000}],
     "liveStreams":{"open":52,"entrypoints":[{"name":"orderStatus","open":52}]}}]}}
 ```
+For an admin or one of the project's owners, each project also carries `quotas`: every
+[project quota](#set_project_quotas) with its `limit`, `unlimited`, `overridden` and `used`, where `used` counts what
+the quota limits (on this node for the runtime ones) and is left out when it couldn't be read. Other users don't get the
+section, since `used` covers the whole project (every collection, file and service), not only what they can read.
+
 `memory.userCacheBytes` is the cache size `maxMemory` is enforced against, and the `heap*` fields are the JVM's own.
 A collection's `indexes` lists its field indexes and `textIndexes` the fields with a text index; `indexCount` counts
 both.
@@ -2875,6 +2923,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-60` | `ERROR` |  | The `set` of a `SAVE` can't be applied to a matching document, for example because a field it adds to is text. The message names the document and the field, and nothing was written |
 | `400-61` | `ERROR` |  | A `REGEX` pattern doesn't compile, its `flags` aren't some of `i`, `m`, `s` once each, it is longer than `filterMaxPatternLength`, or a `TEXT` query has no words. The message says which |
 | `400-62` | `ERROR` |  | A `REGEX` filter took more than `filterRegexStepBudget` steps on one value, or recursed deeper than the stack allows, as a backtracking pattern like `^(.*)(.*)(.*)y` does on a long value |
+| `400-63` | `ERROR` |  | A project quota is unknown, not a whole number, negative, or below the lowest value its configuration key accepts |
 | `401-1` | `UNAUTHENTICATED` |  | Must authenticate first |
 | `401-2` | `UNAUTHENTICATED` |  | User no longer exists |
 | `401-3` | `ERROR` |  | Wrong username or password |
@@ -2886,6 +2935,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user |
 | `403-6` | `FORBIDDEN` |  | `includeSource`, `includeArgs` or `includeValues` needs script `MANAGE` |
 | `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |
+| `403-8` | `FORBIDDEN` |  | Only an admin may set a project quota above the server default |
 | `404-1` | `NOT_FOUND` |  | User not found |
 | `404-2` | `NOT_FOUND` |  | Entry not found |
 | `404-3` | `NOT_FOUND` |  | No results |
@@ -2938,6 +2988,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `413-1` | `ERROR` |  | Too many unread responses; sent as a `CLOSE_CONNECTION` frame, then the connection is closed |
 | `413-2` | `ERROR` |  | The file would be larger than `filesMaxFileSize` |
 | `413-3` | `ERROR` |  | The project's files would pass `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` |
+| `413-4` | `ERROR` |  | The project's stored documents have reached its `dataBytes` quota |
 | `421-1` | `ERROR` |  | This node doesn't own the collection |
 | `421-3` | `ERROR` |  | This read joins collections the transaction wrote on different nodes |
 | `500-1` | `ERROR` |  | Error during authentication |
@@ -2989,6 +3040,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-47` | `ERROR` |  | Error deleting the shared module |
 | `500-48` | `ERROR` |  | Error saving the resource, or no resource key is loaded to seal a secret |
 | `500-49` | `ERROR` |  | Error deleting the resource |
+| `500-50` | `ERROR` |  | Error updating project quotas |
 | `503-1` | `ERROR` |  | Too many connections; sent as a `CLOSE_CONNECTION` frame, then the connection is closed (with TLS, closed with no frame) |
 | `503-2` | `ERROR` | yes | The cluster has no write quorum |
 | `503-3` | `ERROR` |  | Timed out waiting for the replication quorum. The write did happen, so don't resend it blindly |
@@ -3012,3 +3064,4 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `503-22` | `ERROR` | yes | The node has `snapshotMaxOpen` snapshots open |
 | `503-23` | `ERROR` | yes | The node holds `scriptDebugMaxSessions` debug sessions |
 | `503-24` | `ERROR` |  | The node runs `maxServicesPerNode` service instances, and a run let the `ServiceCapacityError` of a service call escape |
+| `503-25` | `ERROR` |  | The project runs its `services` instances or reserves its `serviceMemoryBytes` on this node, and a run let the `ProjectServiceCapacityError` of a service call escape |

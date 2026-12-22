@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.conn;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.concurrent.TimeUnit;
@@ -18,8 +19,8 @@ public class HandshakeDeadlineTest {
     }
 
     private static void withConnectedPair(SocketCheck check) throws Exception {
-        try (var server = new ServerSocket(0);
-                var client = new Socket("127.0.0.1", server.getLocalPort());
+        try (var server = new ServerSocket(0, 1, InetAddress.getLoopbackAddress());
+                var client = new Socket(server.getInetAddress(), server.getLocalPort());
                 var accepted = server.accept()) {
             check.run(accepted);
             assertTrue(client.isConnected());

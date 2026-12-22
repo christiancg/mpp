@@ -79,6 +79,9 @@ surface, the error codes and how big reads and writes are split.
 | `filesMaxEntriesPerProject` | `100000` | `413-3` |
 | `filesMaxReadBytes` | `16Mb` | (the largest window one `READ_FILE` answers) |
 
+The two per-project keys are the defaults of the project's `fileBytes` and `fileEntries`
+[quotas](protocol.md#set_project_quotas), which a project can override.
+
 A project's file index is loaded into memory the first time its files are used, about 200 bytes per file or folder.
 `GET_PROJECT_STATS` shows each project's `files.entries` and `files.bytes` to the callers who can read its files.
 

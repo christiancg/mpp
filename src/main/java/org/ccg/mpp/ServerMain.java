@@ -61,6 +61,8 @@ import org.ccg.mpp.ops.admin.PageOccupancyReconciler;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.live.LiveStreams;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.resource.ResourceKey;
 import org.ccg.mpp.ops.resource.ServiceHooks;
 import org.ccg.mpp.ops.resource.ServiceInstances;
@@ -81,6 +83,7 @@ public class ServerMain {
     private static final ListenManager listenManager = IocContainer.get(ListenManager.class);
     private static final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);
     private static final HybridClock hybridClock = IocContainer.get(HybridClock.class);
+    private static final ProjectQuotas projectQuotas = IocContainer.get(ProjectQuotas.class);
     private static final MembershipService membershipService = IocContainer.get(MembershipService.class);
     private static final OwnershipManager ownershipManager = IocContainer.get(OwnershipManager.class);
     private static final MetadataCachePruner metadataCachePruner = IocContainer.get(MetadataCachePruner.class);
@@ -318,7 +321,17 @@ public class ServerMain {
             final var project = cache.getAdminProjectEntry(projectName);
             return project == null ? 0L : project.getIncarnation();
         });
+        projectFiles.useProjectQuotas(projectName -> fileQuota(projectName, ProjectQuota.FILE_BYTES),
+                projectName -> fileQuota(projectName, ProjectQuota.FILE_ENTRIES));
         StorageFormatGuard.stampFilesIfUnstamped(projectFiles);
+    }
+
+    private static long fileQuota(String projectName, ProjectQuota quota) {
+        final var limit = projectQuotas.limitOf(projectName, quota);
+        if (quota.isUnlimited(limit)) {
+            return 0L;
+        }
+        return limit;
     }
 
     private static void recoverTransactionsAtStartup() {

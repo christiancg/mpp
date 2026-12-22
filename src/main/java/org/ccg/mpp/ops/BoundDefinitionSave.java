@@ -2,23 +2,24 @@ package org.ccg.mpp.ops;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.OptionalLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
-import org.ccg.mpp.config.ConfigKey;
-import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.StoredDefinition;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.VersionedDefinitionRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
 abstract class BoundDefinitionSave<T extends StoredDefinition> {
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
-    private static final Configuration configuration = Configuration.getInstance();
 
-    record Kind(OperationType type, ErrorCode savingError, String folder, ConfigKey cap, ErrorCode tooMany) {
+    record Kind(OperationType type, ErrorCode savingError, String folder, ProjectQuota cap, ErrorCode tooMany) {
     }
 
     private final Kind kind;
@@ -107,9 +108,9 @@ abstract class BoundDefinitionSave<T extends StoredDefinition> {
             return foreign;
         }
         final var names = names(projectName);
-        final var max = configuration.intValue(kind.cap());
-        if (existing == null && names.size() >= max) {
-            return new OperationResponse(kind.type(), kind.tooMany().getDefaultMessage() + " (" + max + ")",
+        final var max = existing == null ? quotas.reached(projectName, kind.cap(), names.size()) : OptionalLong.empty();
+        if (max.isPresent()) {
+            return new OperationResponse(kind.type(), kind.tooMany().getDefaultMessage() + " (" + max.getAsLong() + ")",
                     kind.tooMany());
         }
         final var colliding = OnDiskNameRegistry.collidingDefinition(names, name);

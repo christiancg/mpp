@@ -7,6 +7,7 @@ final class TurnBudget implements EventLoop.Turns {
     private final Interpreter interpreter;
     private final ServiceLimits limits;
     private long carriedBytes;
+    private long instructionsAtBegin;
     private boolean inTurn;
 
     TurnBudget(Interpreter interpreter, ServiceLimits limits) {
@@ -16,7 +17,9 @@ final class TurnBudget implements EventLoop.Turns {
 
     @Override
     public void begin() {
+        limits.gate().beforeTurn();
         inTurn = true;
+        instructionsAtBegin = interpreter.getLifecycle().getInstructionsUsed();
         final var memory = limits.turnMemoryBytes();
         final var timeout = limits.turnTimeoutMillis();
         interpreter.getLifecycle().beginTurn(limits.turnInstructionBudget(),
@@ -37,6 +40,8 @@ final class TurnBudget implements EventLoop.Turns {
         coroutines.removeIf(Coroutine::isDone);
         carriedBytes = promises.size() * JsPromise.PROMISE_BYTES + coroutines.size() * Interpreter.COROUTINE_BYTES
                 + eventLoop.retainedBytes();
+        limits.gate().afterTurn(interpreter.getLifecycle().getInstructionsUsed() - instructionsAtBegin);
+        Thread.yield();
     }
 
     private boolean settled(JsPromise promise) {

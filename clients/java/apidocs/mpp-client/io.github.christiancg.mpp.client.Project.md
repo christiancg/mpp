@@ -8,6 +8,13 @@ One project of the server. Obtained from `MppClient.project(name)`; nothing is s
 
 Creates the project.
 
+## create(Quotas)
+
+Creates the project with quota overrides; the quotas it does not name keep the server's defaults. An empty `Quotas`
+creates it like `create()`. Only an admin may set a quota above the server default (`403-8`).
+
+@param quotas the overrides, from `Quotas.create()`
+
 ## drop()
 
 Drops the project with every collection, procedure and schedule in it.
@@ -48,6 +55,22 @@ also declares `_id`.
 Replaces the project's owners. Admin only.
 
 @param owners existing usernames
+
+## setQuotas(Quotas)
+
+Changes the project's quota overrides: a `set` replaces one, a `reset` returns it to the server default and every quota
+not named keeps its current value. An admin or a project owner; only an admin may raise one above the server default
+(`403-8`). A quota lowered under what the project already holds refuses new work only, nothing is removed.
+
+@param quotas at least one change
+@return every quota's effective limit after the change, without `used`
+@throws IllegalArgumentException when `quotas` names no quota
+
+## quotas()
+
+Reads the project's quotas from `GET_PROJECT_STATS`.
+
+@return every quota's effective limit with what the project uses, empty when the reply holds no entry for the project
 
 ## runScript(String)
 

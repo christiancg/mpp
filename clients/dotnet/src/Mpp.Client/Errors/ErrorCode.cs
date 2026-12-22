@@ -70,6 +70,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode UpdateNotApplicable = new("400-60", "UPDATE_NOT_APPLICABLE", Status.Error, false, "The update can't be applied to a matching document");
     public static readonly ErrorCode InvalidTextSearch = new("400-61", "INVALID_TEXT_SEARCH", Status.Error, false, "The REGEX pattern, its flags or the TEXT query is invalid");
     public static readonly ErrorCode RegexStepBudget = new("400-62", "REGEX_STEP_BUDGET", Status.Error, false, "A REGEX filter ran out of steps or stack depth on one value");
+    public static readonly ErrorCode InvalidProjectQuota = new("400-63", "INVALID_PROJECT_QUOTA", Status.Error, false, "A project quota is unknown, not a whole number or negative");
     public static readonly ErrorCode MustAuthenticateFirst = new("401-1", "MUST_AUTHENTICATE_FIRST", Status.Unauthenticated, false, "Must authenticate first");
     public static readonly ErrorCode UserNoLongerExists = new("401-2", "USER_NO_LONGER_EXISTS", Status.Unauthenticated, false, "User no longer exists");
     public static readonly ErrorCode WrongCredentials = new("401-3", "WRONG_CREDENTIALS", Status.Error, false, "The user doesn't exist or the wrong credentials have been provided");
@@ -81,6 +82,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode DefinitionOwnedByOtherDefiner = new("403-5", "DEFINITION_OWNED_BY_OTHER_DEFINER", Status.Forbidden, false, "The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it");
     public static readonly ErrorCode SourceRequiresManage = new("403-6", "SOURCE_REQUIRES_MANAGE", Status.Forbidden, false, "Sources, schedule args and resource values require script MANAGE");
     public static readonly ErrorCode DebuggingDisabled = new("403-7", "DEBUGGING_DISABLED", Status.Forbidden, false, "Script debugging is disabled on this server");
+    public static readonly ErrorCode QuotaAboveDefault = new("403-8", "QUOTA_ABOVE_DEFAULT", Status.Forbidden, false, "Only an admin may set a project quota above the server default");
     public static readonly ErrorCode UserNotFound = new("404-1", "USER_NOT_FOUND", Status.NotFound, false, "User not found");
     public static readonly ErrorCode EntryNotFound = new("404-2", "ENTRY_NOT_FOUND", Status.NotFound, false, "Entry not found");
     public static readonly ErrorCode NoResults = new("404-3", "NO_RESULTS", Status.NotFound, false, "No results");
@@ -133,6 +135,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode OutboundBacklog = new("413-1", "OUTBOUND_BACKLOG", Status.Error, false, "The connection's outbound buffer overflowed");
     public static readonly ErrorCode FileTooLarge = new("413-2", "FILE_TOO_LARGE", Status.Error, false, "The file would exceed the maximum file size");
     public static readonly ErrorCode FileQuotaExceeded = new("413-3", "FILE_QUOTA_EXCEEDED", Status.Error, false, "The project's files would exceed their quota");
+    public static readonly ErrorCode ProjectDataQuotaExceeded = new("413-4", "PROJECT_DATA_QUOTA_EXCEEDED", Status.Error, false, "The project's documents are at their data quota");
     public static readonly ErrorCode NotCollectionOwner = new("421-1", "NOT_COLLECTION_OWNER", Status.Error, false, "This node is not the owner of the target collection");
     public static readonly ErrorCode TransactionReadSpansNodes = new("421-3", "TRANSACTION_READ_SPANS_NODES", Status.Error, false, "This read joins collections the transaction wrote on different nodes");
     public static readonly ErrorCode AuthenticationError = new("500-1", "AUTHENTICATION_ERROR", Status.Error, false, "Error during authentication");
@@ -184,6 +187,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorDeletingSharedModule = new("500-47", "ERROR_DELETING_SHARED_MODULE", Status.Error, false, "Error while deleting the shared module");
     public static readonly ErrorCode ErrorSavingResource = new("500-48", "ERROR_SAVING_RESOURCE", Status.Error, false, "Error while saving the resource");
     public static readonly ErrorCode ErrorDeletingResource = new("500-49", "ERROR_DELETING_RESOURCE", Status.Error, false, "Error while deleting the resource");
+    public static readonly ErrorCode ErrorUpdatingProjectQuotas = new("500-50", "ERROR_UPDATING_PROJECT_QUOTAS", Status.Error, false, "Error updating project quotas");
     public static readonly ErrorCode MaxConnectionsReached = new("503-1", "MAX_CONNECTIONS_REACHED", Status.Error, false, "Max number of connections reached");
     public static readonly ErrorCode NoQuorum = new("503-2", "NO_QUORUM", Status.Error, true, "Cluster does not have a write quorum");
     public static readonly ErrorCode ReplicationTimeout = new("503-3", "REPLICATION_TIMEOUT", Status.Error, false, "Timed out waiting for the replication quorum");
@@ -207,6 +211,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode SnapshotLimitReached = new("503-22", "SNAPSHOT_LIMIT_REACHED", Status.Error, true, "The server holds the maximum number of open snapshots; retry shortly");
     public static readonly ErrorCode DebugSessionLimit = new("503-23", "DEBUG_SESSION_LIMIT", Status.Error, true, "The server holds the maximum number of debug sessions; retry shortly");
     public static readonly ErrorCode TooManyServices = new("503-24", "TOO_MANY_SERVICES", Status.Error, false, "The node runs the maximum number of services; retry shortly");
+    public static readonly ErrorCode ProjectServicesAtQuota = new("503-25", "PROJECT_SERVICES_AT_QUOTA", Status.Error, false, "The project runs the maximum number of services or service memory on this node; retry shortly");
 
     private static readonly FrozenDictionary<string, ErrorCode> ByCode = typeof(ErrorCode)
         .GetFields(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static)

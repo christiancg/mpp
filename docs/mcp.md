@@ -260,7 +260,7 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 
 | Area | Tools |
 |---|---|
-| Projects and collections | `list_projects`, `create_project`, `drop_project`, `list_collections`, `create_collection`, `drop_collection` |
+| Projects and collections | `list_projects`, `create_project`, `set_project_quotas`, `drop_project`, `list_collections`, `create_collection`, `drop_collection` |
 | Documents and queries | `save`, `bulk_save`, `find_by_id`, `delete`, `aggregate` |
 | Indexes and schemas | `create_index`, `drop_index`, `reindex`, `save_schema`, `delete_schema`, `get_schema` |
 | Transactions | `start_transaction`, `commit_transaction`, `rollback_transaction`, `list_transactions`, `resolve_transaction` |

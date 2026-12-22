@@ -118,10 +118,39 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     public static JsonObject SetProjectOwners(string project, IEnumerable<string> owners) =>
         With(Request("SET_PROJECT_OWNERS", project), "owners", Strings(owners));
 
+    public static JsonObject CreateProject(string project, IReadOnlyDictionary<ProjectQuota, long> quotas)
+    {
+        var frame = Request("CREATE_PROJECT", project);
+        return quotas.Count == 0 ? frame : With(frame, "quotas", Quotas(quotas.Select(entry => (entry.Key, (long?)entry.Value))));
+    }
+
+    public static JsonObject SetProjectQuotas(string project, IReadOnlyDictionary<ProjectQuota, long?> quotas)
+    {
+        if (quotas.Count == 0)
+        {
+            throw new ArgumentException("name at least one quota", nameof(quotas));
+        }
+        return With(Request("SET_PROJECT_QUOTAS", project), "quotas", Quotas(quotas.Select(entry => (entry.Key, entry.Value))));
+    }
+
     public static JsonObject With(JsonObject frame, string field, JsonNode? value)
     {
         frame[field] = value;
         return frame;
+    }
+
+    private static JsonObject Quotas(IEnumerable<(ProjectQuota Quota, long? Value)> quotas)
+    {
+        var encoded = new JsonObject();
+        foreach (var (quota, value) in quotas)
+        {
+            if (value < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(quotas), value, $"the {quota} quota must not be negative");
+            }
+            encoded[WireNames.Of(quota)] = value;
+        }
+        return encoded;
     }
 
     private JsonObject WithChanges(JsonObject frame, Update changes, JsonSerializerOptions json)

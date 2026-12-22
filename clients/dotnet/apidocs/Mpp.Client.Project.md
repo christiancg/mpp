@@ -24,6 +24,16 @@ Creates the project.
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @exception Mpp.Client.Errors.ConflictException with code `409-2` when it already exists
 
+## CreateAsync(IReadOnlyDictionary<ProjectQuota, long>, CancellationToken)
+Creates the project with its own quotas. Quotas left out follow the server default; an empty map sends none.
+
+@param quotas the project's limits, each a whole number of at least 0
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@exception System.ArgumentOutOfRangeException when a limit is negative
+@exception Mpp.Client.Errors.ConflictException with code `409-2` when it already exists
+@exception Mpp.Client.Errors.ForbiddenException with code `403-8` when a user who is not an admin sets a limit above the server default
+@exception Mpp.Client.Errors.MppException with code `400-63` when the server refuses a limit
+
 ## DebugAsync(DebugOptions, CancellationToken)
 Attaches a remote debugger to the project's scripts on a dedicated connection. Runs that reach one of its breakpoints pause and are reported to `DebugOptions.OnEvent` as `DebugStopped`.
 
@@ -101,8 +111,19 @@ Replaces the project's owners. Admin only.
 @param owners the user names of the new owners
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 
+## SetQuotasAsync(IReadOnlyDictionary<ProjectQuota, long?>, CancellationToken)
+Changes the project's quotas (`SET_PROJECT_QUOTAS`). Admin or project owner. Quotas left out keep their value; a null value drops the override, so that quota follows the server default again.
+
+@param quotas the limits to change, each a whole number of at least 0 or null to reset it; at least one
+@param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
+@returns every quota as it is now in effect
+@exception System.ArgumentException when no quota is named
+@exception System.ArgumentOutOfRangeException when a limit is negative
+@exception Mpp.Client.Errors.ForbiddenException with code `403-8` when an owner who is not an admin sets a limit above the server default, or `403-1` for anyone else
+@exception Mpp.Client.Errors.NotFoundException with code `404-4` when the project does not exist
+
 ## StatsAsync(CancellationToken)
-Reads the project's statistics (`GET_PROJECT_STATS`). For an admin, an owner or a user with the script permission `Manage`, the project's entry also carries `liveStreams`: the open streams of its live entrypoints, in total and per entrypoint, across the cluster.
+Reads the project's statistics (`GET_PROJECT_STATS`). For an admin, an owner or a user with the script permission `Manage`, the project's entry also carries `liveStreams`: the open streams of its live entrypoints, in total and per entrypoint, across the cluster. It also carries `quotas`: per quota, by its camelCase name, the `limit`, `unlimited`, `overridden` and the current `used`, which is absent when it could not be read.
 
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the statistics as the server reports them

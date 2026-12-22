@@ -4,10 +4,10 @@ import static org.ccg.mpp.simplejs.host.ProcedureModuleResolver.SPECIFIER_PREFIX
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.OptionalLong;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.cache.SharedModuleCache;
 import org.ccg.mpp.concurrency.ResourceLocking;
-import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.ProcedureDefinition;
@@ -17,6 +17,8 @@ import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
 import org.ccg.mpp.ops.auth.AuthorizationChecker;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.DeleteProcedureRequest;
 import org.ccg.mpp.ops.req.ListProceduresRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
@@ -30,6 +32,7 @@ import org.ccg.mpp.simplejs.SimpleJs;
 public final class ProcedureOperationHelper {
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final SharedModuleCache sharedModules = IocContainer.get(SharedModuleCache.class);
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
@@ -103,10 +106,12 @@ public final class ProcedureOperationHelper {
             return refused(versionConflict(type, request.getName(), existing));
         }
         final var procedureNames = fs.metadataFiles().listProcedureNames(projectName);
-        final var maxProcedures = configuration.intValue(ConfigKey.MAX_PROCEDURES_PER_PROJECT);
-        if (existing == null && procedureNames.size() >= maxProcedures) {
+        final var maxProcedures = existing == null
+                ? quotas.reached(projectName, ProjectQuota.PROCEDURES, procedureNames.size())
+                : OptionalLong.empty();
+        if (maxProcedures.isPresent()) {
             return refused(new OperationResponse(type,
-                    ErrorCode.TOO_MANY_PROCEDURES.getDefaultMessage() + " (" + maxProcedures + ")",
+                    ErrorCode.TOO_MANY_PROCEDURES.getDefaultMessage() + " (" + maxProcedures.getAsLong() + ")",
                     ErrorCode.TOO_MANY_PROCEDURES));
         }
         final var colliding = OnDiskNameRegistry.collidingDefinition(procedureNames, request.getName());

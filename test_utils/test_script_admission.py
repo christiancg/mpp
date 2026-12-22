@@ -88,7 +88,7 @@ class Burst:
         self.other = [r for r in responses if r not in self.ok and r not in self.rejected]
 
 
-def fire_burst(request: dict, callers: int = CALLERS, credentials: list = None) -> Burst:
+def fire_burst(request: dict, callers: int = CALLERS, credentials: list | None = None) -> Burst:
     responses = []
     responses_lock = threading.Lock()
     ready = threading.Barrier(callers + 1)
@@ -384,7 +384,7 @@ def test_wait_absorbs_the_burst(conn: Conn):
 
     stats = conn.script_stats()
     check("stats counted no rejections", stats.get("rejected") == 0, f"got {stats!r}")
-    check("stats counted the callers that queued", stats.get("waited") >= CALLERS - CAPACITY,
+    check("stats counted the callers that queued", (stats.get("waited") or 0) >= CALLERS - CAPACITY,
           f"waited={stats.get('waited')}, expected at least {CALLERS - CAPACITY}")
     check("every permit came back", await_available(conn, CAPACITY) == CAPACITY)
 
@@ -428,7 +428,7 @@ def test_a_tenant_refusal_frees_the_node_permit(conn: Conn):
     fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT}, credentials=[TENANTS[0]])
     stats = conn.script_stats()
     check("the node-wide permits are all available again",
-          await_available(conn, stats.get("capacity")) == stats.get("capacity"),
+          await_available(conn, stats.get("capacity") or 0) == stats.get("capacity"),
           f"available={conn.script_stats().get('available')} capacity={stats.get('capacity')}")
     check("the per-user rejections are counted", (stats.get("rejectedPerUser") or 0) > 0, f"got {stats}")
     check("the capacities are reported",
@@ -554,6 +554,52 @@ def test_owner_keeps_a_project_slot_when_users_fill_it(conn: Conn):
                  conn.send({"type": "SET_PROJECT_OWNERS", "projectName": PROJECT, "owners": []}), "OK")
 
 
+def set_concurrent_quota(conn: Conn, value) -> dict:
+    return conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": PROJECT, "quotas": {"concurrentScripts": value}})
+
+
+def concurrent_quota(conn: Conn) -> dict:
+    projects = conn.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
+    project = next((entry for entry in projects if entry.get("name") == PROJECT), {})
+    return project.get("quotas", {}).get("concurrentScripts", {})
+
+
+def test_the_concurrent_scripts_quota(conn: Conn):
+    section("The project's concurrentScripts quota overrides maxConcurrentScriptsPerProject")
+    check("the default is the configured per-project cap", concurrent_quota(conn).get("limit") == PER_PROJECT_CAPACITY,
+          f"got {concurrent_quota(conn)}")
+    check_status("lower the project's quota to 1", set_concurrent_quota(conn, 1), "OK")
+    started = threading.Event()
+
+    def holder():
+        with Conn() as held:
+            held.authenticate(*TENANTS[0])
+            started.set()
+            held.run(f"export default new Promise(r => setTimeout(() => r(1), {SLOW_SCRIPT_MS * 5}));")
+
+    thread = threading.Thread(target=holder)
+    try:
+        thread.start()
+        started.wait(10)
+        check("one run holds the only slot",
+              bu.wait_until(lambda: concurrent_quota(conn).get("used") == 1, 10.0, 0.05), f"{concurrent_quota(conn)}")
+        with Conn() as other:
+            other.authenticate(*TENANTS[1])
+            refused = other.run("export default 7;")
+            check_code("a second run in the project is refused", refused, "ERROR", "503-6")
+            check("the refusal names the project scope", "project" in (refused.get("message") or ""),
+                  f"got {refused.get('message')!r}")
+        thread.join(120)
+        with Conn() as other:
+            other.authenticate(*TENANTS[1])
+            check_result("once the slot frees, the run goes through", other.run("export default 7;"), 7)
+    finally:
+        thread.join(120)
+        check_status("put concurrentScripts back to the default", set_concurrent_quota(conn, None), "OK")
+    check("the default cap is back", concurrent_quota(conn).get("limit") == PER_PROJECT_CAPACITY,
+          f"got {concurrent_quota(conn)}")
+
+
 def test_cap_disabled(conn: Conn):
     section("The cap disabled (maxConcurrentScripts=0)")
     stats_before = conn.script_stats()
@@ -628,6 +674,7 @@ def main():
             test_triggers_and_schedules_take_their_definers_slice(conn)
             test_per_project_cap(conn)
             test_owner_keeps_a_project_slot_when_users_fill_it(conn)
+            test_the_concurrent_scripts_quota(conn)
 
         bu.stop_server(proc)
         proc = None

@@ -33,6 +33,7 @@ const CATALOGUE = [
     ["DELETE_USER", "NONE", true, false, false],
     ["CHANGE_PERMISSIONS", "NONE", true, false, false],
     ["SET_PROJECT_OWNERS", "PROJECT", true, false, false],
+    ["SET_PROJECT_QUOTAS", "PROJECT", false, false, false],
     ["LIST_USERS", "NONE", true, false, true],
     ["SET_PASSWORD", "NONE", false, false, false],
     ["GET_PROJECT_STATS", "PROJECT", false, false, true],

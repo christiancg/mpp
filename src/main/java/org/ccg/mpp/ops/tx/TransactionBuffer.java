@@ -27,6 +27,7 @@ import org.ccg.mpp.ops.EntrySizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.InsertOnlyGuard;
 import org.ccg.mpp.ops.OperationType;
+import org.ccg.mpp.ops.ProjectDataQuota;
 import org.ccg.mpp.ops.SchemaValidationHelper;
 import org.ccg.mpp.ops.UniqueGuard;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
@@ -89,6 +90,10 @@ public final class TransactionBuffer {
             final var sizeError = EntrySizeGuard.check(entry, OperationType.SAVE);
             if (sizeError != null) {
                 return sizeError;
+            }
+            final var quotaError = ProjectDataQuota.check(projectName, OperationType.SAVE);
+            if (quotaError != null) {
+                return quotaError;
             }
             final var duplicate = UniqueGuard.check(OperationType.SAVE, projectName, collName, List.of(effective),
                     transaction.overlayFor(collId));
@@ -252,6 +257,10 @@ public final class TransactionBuffer {
             Map<String, JsonObject> documents, long bytes) throws IOException {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
+        final var quotaError = ProjectDataQuota.check(projectName, OperationType.BULK_SAVE);
+        if (quotaError != null) {
+            return quotaError;
+        }
         final var duplicate = UniqueGuard.check(OperationType.BULK_SAVE, projectName, collName,
                 List.copyOf(documents.values()),
                 transaction.overlayFor(Cache.getCollectionIdentifier(projectName, collName)));
@@ -282,9 +291,10 @@ public final class TransactionBuffer {
             return schemaError;
         }
         final var duplicateError = validateBulkObjects(request);
-        return duplicateError != null
-                ? duplicateError
-                : existingIdsRefusal(request, transaction, collId, primaryKeyIndex);
+        if (duplicateError != null) {
+            return duplicateError;
+        }
+        return existingIdsRefusal(request, transaction, collId, primaryKeyIndex);
     }
 
     private static OperationResponse existingIdsRefusal(BulkSaveRequest request, Transaction transaction, String collId,
