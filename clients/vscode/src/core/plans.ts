@@ -92,17 +92,21 @@ function wanted(entries: readonly Entry[], only: ReadonlySet<string> | undefined
     return only === undefined ? entries : entries.filter((entry) => only.has(entry.path));
 }
 
-function pulled(entry: Entry): boolean {
+function pulled(entry: Entry, writableShared: boolean): boolean {
     return (
         PULLED.has(entry.status) ||
         (entry.status === ItemStatus.UNCHANGED && entry.base === undefined) ||
-        (isServerOwned(entry.item.kind) && RESTORED.has(entry.status))
+        (!writableShared && isServerOwned(entry.item.kind) && RESTORED.has(entry.status))
     );
 }
 
 export function pullPlan(
     entries: readonly Entry[],
-    options: { readonly only?: ReadonlySet<string>; readonly caseInsensitive?: boolean } = {},
+    options: {
+        readonly only?: ReadonlySet<string>;
+        readonly caseInsensitive?: boolean;
+        readonly writableShared?: boolean;
+    } = {},
 ): PullPlan {
     const collisions =
         options.caseInsensitive === true
@@ -111,7 +115,7 @@ export function pullPlan(
     const colliding = new Set(collisions);
     const selected = wanted(entries, options.only);
     return {
-        apply: selected.filter((entry) => !colliding.has(entry.path) && pulled(entry)),
+        apply: selected.filter((entry) => !colliding.has(entry.path) && pulled(entry, options.writableShared === true)),
         conflicts: selected.filter((entry) => entry.status === ItemStatus.CONFLICT),
         collisions,
     };
@@ -125,18 +129,27 @@ export function hasLocalChanges(entries: readonly Entry[]): boolean {
     );
 }
 
+export function changesSharedModules(entries: readonly Entry[]): boolean {
+    return entries.some((entry) => isServerOwned(entry.item.kind) && LOCAL_CHANGES.has(entry.status));
+}
+
 export function pushPlan(
     entries: readonly Entry[],
-    options: { readonly only?: ReadonlySet<string>; readonly allowDeletes?: boolean } = {},
+    options: {
+        readonly only?: ReadonlySet<string>;
+        readonly allowDeletes?: boolean;
+        readonly writableShared?: boolean;
+    } = {},
 ): PushPlan {
     const chosen = wanted(entries, options.only);
-    const selected = chosen.filter((entry) => !isServerOwned(entry.item.kind));
+    const pushable = (entry: Entry): boolean => options.writableShared === true || !isServerOwned(entry.item.kind);
+    const selected = chosen.filter(pushable);
     const deleted = selected.filter((entry) => entry.status === ItemStatus.LOCAL_DELETED);
     return {
         writes: selected.filter(
             (entry) => entry.status === ItemStatus.LOCAL_MODIFIED || entry.status === ItemStatus.LOCAL_ONLY,
         ),
-        refused: chosen.filter((entry) => isServerOwned(entry.item.kind) && LOCAL_CHANGES.has(entry.status)),
+        refused: chosen.filter((entry) => !pushable(entry) && LOCAL_CHANGES.has(entry.status)),
         deletes: options.allowDeletes === true ? deleted : [],
         skippedDeletes: options.allowDeletes === true ? [] : deleted,
         conflicts: selected.filter((entry) => entry.status === ItemStatus.CONFLICT),

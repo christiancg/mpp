@@ -35,6 +35,20 @@ export async function pickProject(
     return project === undefined ? undefined : { connection, project };
 }
 
+export async function pickCollection(
+    connections: ConnectionStore,
+): Promise<{ connection: string; project: string; collection: string } | undefined> {
+    const picked = await pickProject(connections);
+    if (picked === undefined) {
+        return undefined;
+    }
+    const collections = await connections.use(picked.connection, (client) =>
+        client.project(picked.project).listCollections(),
+    );
+    const collection = await vscode.window.showQuickPick(collections, { placeHolder: "Which collection?" });
+    return collection === undefined ? undefined : { ...picked, collection };
+}
+
 export async function targetOf(
     argument: unknown,
     mirrors: Mirrors,

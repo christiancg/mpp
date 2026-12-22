@@ -4,8 +4,10 @@ import {
     NotFoundError,
     ServerClosedConnectionError,
     Order,
+    TransactionDecision,
     TriggerRunDecision,
     TriggerRunStatus,
+    type TransactionInfo,
     type ListenEndedError,
     type MppClient,
     type ScriptRun,
@@ -32,9 +34,21 @@ export type ActivityNode =
     | { readonly type: "section"; readonly label: string; readonly nodes: readonly ActivityNode[] }
     | { readonly type: "running"; readonly run: ScriptRun }
     | { readonly type: "dead"; readonly run: TriggerRun }
+    | { readonly type: "transaction"; readonly transaction: TransactionInfo }
     | { readonly type: "message"; readonly text: string };
 
 const RETRY_MS = 10_000;
+
+function transactionItem(transaction: TransactionInfo): vscode.TreeItem {
+    const coordinator = transaction.coordinator ?? "unknown coordinator";
+    const reachable = transaction.coordinatorReachable ? "" : " (unreachable)";
+    return Object.assign(new vscode.TreeItem(transaction.dtxId), {
+        description: `${coordinator}${reachable} · ${Math.round(transaction.ageMs / 1000)} s`,
+        tooltip: `participants: ${transaction.participants.join(", ")}`,
+        contextValue: "stuckTransaction",
+        iconPath: new vscode.ThemeIcon("warning"),
+    });
+}
 
 export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vscode.Disposable {
     readonly #connections: ConnectionStore;
@@ -88,6 +102,8 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                     contextValue: "deadTriggerRun",
                     iconPath: new vscode.ThemeIcon("warning"),
                 });
+            case "transaction":
+                return transactionItem(node.transaction);
             case "message":
                 return new vscode.TreeItem(node.text);
         }
@@ -124,6 +140,24 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
         this.refresh();
     }
 
+    async resolveTransaction(node: Extract<ActivityNode, { type: "transaction" }>, commit: boolean): Promise<void> {
+        const verb = commit ? "Commit" : "Abort";
+        const confirmed = await vscode.window.showWarningMessage(
+            `${verb} the distributed transaction ${node.transaction.dtxId}?`,
+            {
+                modal: true,
+                detail: `Every participant (${node.transaction.participants.join(", ")}) is told to ${verb.toLowerCase()} it.`,
+            },
+            verb,
+        );
+        if (confirmed !== verb) {
+            return;
+        }
+        const decision = commit ? TransactionDecision.COMMIT : TransactionDecision.ABORT;
+        await this.#admin((client) => client.admin().transactions().resolve(node.transaction.dtxId, decision));
+        this.refresh();
+    }
+
     async showRun(row: RunRow): Promise<void> {
         await this.#output.openReadOnly(`${row.name}-${row.runId}.log`, runDetails(row), "log");
     }
@@ -144,7 +178,19 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                 const dead = (await client.admin().triggerRuns().list(TriggerRunStatus.DEAD)).filter(
                     (run) => run.project === project,
                 );
+                const stuck = await client.admin().transactions().list();
+                const transactions: ActivityNode[] =
+                    stuck.length === 0
+                        ? []
+                        : [
+                              {
+                                  type: "section",
+                                  label: `Stuck transactions (${stuck.length})`,
+                                  nodes: stuck.map((transaction) => ({ type: "transaction", transaction }) as const),
+                              },
+                          ];
                 return [
+                    ...transactions,
                     {
                         type: "section",
                         label: `Running scripts (${running.length})`,

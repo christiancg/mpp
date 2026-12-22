@@ -1,7 +1,7 @@
-import type { Document } from "mpp-client";
+import { TriggerEvent, type Document } from "mpp-client";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
-import { decodeDefinition, fromPlain } from "../core/codecs.js";
+import { decodeDefinition, fromPlain, prettyJson } from "../core/codecs.js";
 import { baseUrlOf, fillPath, listenerOf, parametersOf, send } from "../core/http-probe.js";
 import { ItemKind, type MirrorItem } from "../core/layout.js";
 import { QUERY_SCRIPT, queryArguments } from "../core/query.js";
@@ -77,6 +77,52 @@ export class RunCommands {
             client.project(target.project).runScript(QUERY_SCRIPT, args),
         );
         await this.#output.openReadOnly(`${args.collection}.json`, describeValue(result.value), "json");
+    }
+
+    async testTrigger(argument: unknown): Promise<void> {
+        const target = await this.#target(argument, ItemKind.TRIGGER);
+        const item = target?.item;
+        if (target === undefined || item?.collection === undefined) {
+            return;
+        }
+        const triggers = await this.#connections.use(target.connection, (client) =>
+            client
+                .project(target.project)
+                .collection(item.collection ?? "")
+                .triggers()
+                .list(),
+        );
+        const events = triggers.find((trigger) => trigger.name === item.name)?.events;
+        if (events === undefined) {
+            throw new Error(`${item.collection} has no trigger ${item.name} on the server yet: push it first`);
+        }
+        const event = await vscode.window.showQuickPick([...events], {
+            placeHolder: `Test ${item.name} on which event?`,
+        });
+        const chosen = Object.values(TriggerEvent).find((candidate) => candidate === event);
+        if (chosen === undefined) {
+            return;
+        }
+        const key = `mpp.sample/${target.connection}/${target.project}/${item.collection}/${item.name}`;
+        const typed = await vscode.window.showInputBox({
+            prompt: `A sample ${item.collection} document for ${item.name} (a JSON object)`,
+            value: this.#memory.get<string>(key, "{}"),
+            validateInput: (value) =>
+                RunCommands.#argumentsOf(value) === undefined ? "must be a JSON object" : undefined,
+        });
+        const sample = typed === undefined ? undefined : RunCommands.#argumentsOf(typed);
+        if (typed === undefined || sample === undefined) {
+            return;
+        }
+        await this.#memory.update(key, typed);
+        const result = await this.#connections.use(target.connection, (client) =>
+            client
+                .project(target.project)
+                .collection(item.collection ?? "")
+                .triggers()
+                .test(item.name, chosen, sample),
+        );
+        await this.#output.openReadOnly(`${item.name} ${chosen}.json`, prettyJson(result), "json");
     }
 
     async sendRequest(argument: unknown): Promise<void> {

@@ -26,7 +26,6 @@ import {
     textOf,
     type DefinitionKind,
 } from "./codecs.js";
-import { SHARED_MODULE_REFUSAL } from "./classify.js";
 import { contentVersion, RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { IndexMirror } from "./indexes.js";
 import { ItemKind, pathOf, RUN_HISTORY_COLLECTION, SCHEMA_NAME, type MirrorItem } from "./layout.js";
@@ -201,7 +200,7 @@ export class ClientGateway implements ProjectGateway {
         const path = pathOf(item);
         switch (item.kind) {
             case ItemKind.SHARED_MODULE:
-                throw new Error(`${path}: ${SHARED_MODULE_REFUSAL}`);
+                return this.#writeShared(item, textOf(path, content), base);
             case ItemKind.RESOURCE:
             case ItemKind.SERVICE_SOURCE:
                 return this.#resources.write(item, content, base, companion);
@@ -223,7 +222,7 @@ export class ClientGateway implements ProjectGateway {
     async remove(item: MirrorItem): Promise<void> {
         switch (item.kind) {
             case ItemKind.SHARED_MODULE:
-                throw new Error(`${pathOf(item)}: ${SHARED_MODULE_REFUSAL}`);
+                return this.#shared.delete(item.name);
             case ItemKind.PROCEDURE:
                 return this.#remote.procedures().delete(item.name);
             case ItemKind.ENTRYPOINT:
@@ -359,6 +358,24 @@ export class ClientGateway implements ProjectGateway {
             .schema()
             .get();
         return schema === undefined ? undefined : bytesOf(prettyJson(schema));
+    }
+
+    async #writeShared(item: MirrorItem, source: string, base: BaseEntry | undefined): Promise<Version> {
+        const listed = await this.#shared.list();
+        const current = listed.find((module) => module.name === item.name);
+        const scope =
+            current?.allProjects === true
+                ? { allProjects: true as const }
+                : { projects: current?.projects ?? [this.#remote.name] };
+        const saved = await this.#shared.save({
+            name: item.name,
+            source,
+            ...scope,
+            ...(current?.description === undefined ? {} : { description: current.description }),
+            ...(current === undefined ? {} : { enabled: current.enabled }),
+            ifVersion: Number(base?.version ?? 0),
+        });
+        return saved.version;
     }
 
     async #writeProcedure(

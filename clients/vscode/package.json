@@ -217,6 +217,12 @@
                 "category": "MPP"
             },
             {
+                "command": "mpp.browseDocuments",
+                "title": "Browse Documents",
+                "category": "MPP",
+                "icon": "$(table)"
+            },
+            {
                 "command": "mpp.watchActivity",
                 "title": "Show Activity of Project",
                 "category": "MPP"
@@ -247,6 +253,73 @@
                 "title": "Attach Debugger",
                 "category": "MPP",
                 "icon": "$(debug)"
+            },
+            {
+                "command": "mpp.newUser",
+                "title": "New User...",
+                "category": "MPP",
+                "icon": "$(person-add)"
+            },
+            {
+                "command": "mpp.deleteUser",
+                "title": "Delete User",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.setUserPassword",
+                "title": "Set Password...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.editPermissions",
+                "title": "Edit Permissions",
+                "category": "MPP",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "mpp.changeMyPassword",
+                "title": "Change My Password...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.setOwners",
+                "title": "Set Owners...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.dropProject",
+                "title": "Drop Project...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.dropCollection",
+                "title": "Drop Collection...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.reindex",
+                "title": "Reindex...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newSharedModule",
+                "title": "New Shared Module",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.commitTransaction",
+                "title": "Commit Transaction",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.abortTransaction",
+                "title": "Abort Transaction",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.testTrigger",
+                "title": "Test Trigger",
+                "category": "MPP"
             }
         ],
         "menus": {
@@ -311,6 +384,16 @@
                     "when": "view == mppServers && viewItem == item.document"
                 },
                 {
+                    "command": "mpp.browseDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.browseDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "documents@1"
+                },
+                {
                     "command": "mpp.closeLiveStreams",
                     "when": "view == mppServers && viewItem == item.entrypoint.live"
                 },
@@ -363,6 +446,69 @@
                 {
                     "command": "mpp.discardTriggerRun",
                     "when": "view == mppActivity && viewItem == deadTriggerRun"
+                },
+                {
+                    "command": "mpp.newUser",
+                    "when": "view == mppServers && viewItem == users",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.newUser",
+                    "when": "view == mppServers && viewItem == users",
+                    "group": "user@1"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@1"
+                },
+                {
+                    "command": "mpp.setUserPassword",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@2"
+                },
+                {
+                    "command": "mpp.deleteUser",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@3"
+                },
+                {
+                    "command": "mpp.changeMyPassword",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "user@2"
+                },
+                {
+                    "command": "mpp.setOwners",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "project@1"
+                },
+                {
+                    "command": "mpp.dropProject",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "project@9"
+                },
+                {
+                    "command": "mpp.reindex",
+                    "when": "view == mppServers && viewItem == collection",
+                    "group": "documents@2"
+                },
+                {
+                    "command": "mpp.dropCollection",
+                    "when": "view == mppServers && viewItem == collection",
+                    "group": "documents@9"
+                },
+                {
+                    "command": "mpp.commitTransaction",
+                    "when": "view == mppActivity && viewItem == stuckTransaction"
+                },
+                {
+                    "command": "mpp.abortTransaction",
+                    "when": "view == mppActivity && viewItem == stuckTransaction"
                 }
             ],
             "explorer/context": [
@@ -392,6 +538,11 @@
                     "command": "mpp.runQuery",
                     "when": "editorLangId == json",
                     "group": "mpp@2"
+                },
+                {
+                    "command": "mpp.testTrigger",
+                    "when": "resourceScheme == file && resourceExtname == .json && resourceDirname =~ /[\\\\/]triggers$/ && mpp.hasMirror",
+                    "group": "mpp@3"
                 }
             ],
             "commandPalette": [
@@ -433,6 +584,30 @@
                 },
                 {
                     "command": "mpp.resetQuota",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.deleteUser",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.setUserPassword",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.commitTransaction",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.abortTransaction",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.testTrigger",
                     "when": "false"
                 }
             ],
@@ -682,7 +857,7 @@
         "lint": "eslint .",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/webview/tsconfig.json --noEmit",
         "test": "vitest run --coverage",
         "test:it": "vitest run -c vitest.integration.config.ts",
         "test:vscode": "node scripts/build.ts --tests && vscode-test",

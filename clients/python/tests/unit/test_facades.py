@@ -421,7 +421,7 @@ async def test_trigger_replies() -> None:
     listed = await triggers.list()
     assert (listed[0].timing, listed[0].mode, listed[0].events) == ("after", "document", ())
     tested = await triggers.test("audit", TriggerEvent.CREATED, {"_id": "o-1"})
-    assert (tested.decision, tested.document) == ("replace", {"_id": "o-1"})
+    assert (tested.decision, tested.document, tested.reason, tested.stack) == ("replace", {"_id": "o-1"}, None, ())
 
 
 async def test_definitions_are_validated() -> None:

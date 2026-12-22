@@ -34,6 +34,19 @@ await build({
     footer: { js: "module.exports = module.exports.init;" },
 });
 
+await build({
+    bundle: true,
+    platform: "browser",
+    format: "iife",
+    target: "es2023",
+    entryPoints: [join(ROOT, "src", "webview", "document-browser.ts")],
+    outfile: join(ROOT, "dist", "document-browser.js"),
+    tsconfig: join(ROOT, "src", "webview", "tsconfig.json"),
+    minify: !withTests,
+    sourcemap: withTests,
+    logLevel: "warning",
+});
+
 if (withTests) {
     const suites = join(ROOT, "test", "vscode");
     const entries = (await readdir(suites)).filter((name) => name.endsWith(".test.ts"));

@@ -141,4 +141,10 @@ public sealed record EntrypointSaved(long Version, long ProcedureVersion);
 
 public sealed record MiddlewareSaved(long Version, long ProcedureVersion);
 
-public sealed record TriggerTestResult(string Decision, Document? Document, IReadOnlyList<string> Logs, bool LogsTruncated);
+public sealed record TriggerTestResult(
+    string Decision,
+    Document? Document,
+    IReadOnlyList<string> Logs,
+    bool LogsTruncated,
+    string? Reason,
+    IReadOnlyList<string> Stack);

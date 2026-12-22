@@ -42,4 +42,6 @@ class AsyncTriggers:
             document(reply, "document"),
             strings(reply.get("logs")),
             boolean_of(reply.get("logsTruncated"), fallback=False),
+            text_of(reply.get("reason")),
+            strings(reply.get("stack")),
         )

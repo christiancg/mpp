@@ -74,7 +74,12 @@ async function makeWritable(target: string): Promise<void> {
     }
 }
 
-export async function writeLocal(root: string, path: string, content: Uint8Array): Promise<void> {
+export async function writeLocal(
+    root: string,
+    path: string,
+    content: Uint8Array,
+    writableShared = false,
+): Promise<void> {
     const target = join(root, path);
     await mkdir(dirname(target), { recursive: true });
     if (!isReadOnly(path)) {
@@ -83,7 +88,9 @@ export async function writeLocal(root: string, path: string, content: Uint8Array
     }
     await makeWritable(target);
     await writeFile(target, content);
-    await chmod(target, READ_ONLY);
+    if (!writableShared) {
+        await chmod(target, READ_ONLY);
+    }
 }
 
 export async function removeLocal(root: string, path: string): Promise<void> {

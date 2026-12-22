@@ -21,6 +21,18 @@ beforeAll(async () => {
     await shop.collection("audit").create();
 });
 
+async function expectTriggerTests(orders: ReturnType<Project["collection"]>): Promise<void> {
+    const rejected = await orders.triggers().test("guard", TriggerEvent.CREATED, { _id: "t1" });
+    expect(rejected).toMatchObject({ decision: "reject", document: undefined });
+    expect(rejected.reason).toContain("total missing");
+    expect(Array.isArray(rejected.stack)).toBe(true);
+    expect(await orders.triggers().test("guard", TriggerEvent.CREATED, { _id: "t2", total: 1 })).toMatchObject({
+        decision: "accept",
+        reason: undefined,
+        stack: [],
+    });
+}
+
 describe("scripting", () => {
     test("runScript returns its value and logs", async () => {
         const result = await shop.runScript(
@@ -78,7 +90,7 @@ describe("scripting", () => {
         expect((await shop.listTriggers()).map((trigger) => trigger.name)).toEqual(
             expect.arrayContaining(["audit", "guard"]) as string[],
         );
-        expect((await orders.triggers().test("guard", TriggerEvent.CREATED, { _id: "t1" })).decision).not.toBe("");
+        await expectTriggerTests(orders);
         const refused = orders.save({ _id: "o1" });
         await expect(refused).rejects.toMatchObject({ rawCode: "400-21" });
         await expect(refused).rejects.toThrow(/total missing/);

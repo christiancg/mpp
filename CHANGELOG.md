@@ -14,6 +14,15 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension browses documents: **Browse Documents** opens a panel per collection with a filter form (field,
+  operator, value; all or any; sort; page size), paging, the matching count, a JSON view, a raw pipeline tab, and
+  open, edit and delete on each row, plus **Delete Matching** and **Update Matching** over the filter. The form reads
+  with `AGGREGATE`, so it needs only `READ`.
+- The VS Code extension now covers the rest of the server's tooling operations: a **Users** node for admins with **New
+  User...**, **Delete User**, **Set Password...** and a permissions document saved through `CHANGE_PERMISSIONS`;
+  **Change My Password...**; **Set Owners...**, **Drop Project...**, **Drop Collection...** and **Reindex...**; the
+  cluster's stuck distributed transactions in the Activity view with commit and abort; a **Test** lens on triggers;
+  and, for admins, pushing, deleting and creating (**New Shared Module**) shared modules from the mirror.
 - Project quotas: fifteen per-project limits (collections, procedures, schedules, entrypoints, middlewares, static
   mounts, resources, concurrent scripts, live streams, document bytes, file bytes, file entries, services, service
   memory and service CPU), each defaulting to a configuration key. `CREATE_PROJECT` takes optional `quotas`, and the
@@ -268,6 +277,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- Every client library's trigger test result now carries the `reason` and `stack` a rejecting trigger sends with
+  `TEST_TRIGGER`; they were dropped, so a rejected test said only `reject`. The VS Code extension's **Test** lens
+  shows them, and offers only the events the trigger watches.
 - `HandshakeDeadlineTest` could hang the unit run on macOS. Its listener was bound to every address, so when another
   process held the same port on `127.0.0.1` the test's own connection went to that process and `accept()` never
   returned. The listener is now bound to loopback.

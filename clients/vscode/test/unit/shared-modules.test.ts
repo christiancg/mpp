@@ -8,7 +8,7 @@ import { SHARED_MODULE_REFUSAL } from "../../src/core/classify.js";
 import { bytesOf } from "../../src/core/codecs.js";
 import { ItemKind } from "../../src/core/layout.js";
 import { removeLocal, writeLocal } from "../../src/core/local.js";
-import { pullPlan, pushPlan } from "../../src/core/plans.js";
+import { changesSharedModules, pullPlan, pushPlan } from "../../src/core/plans.js";
 import { SOURCE_HIDDEN, sharedModuleSummary, sourceIsReadable } from "../../src/core/shared-modules.js";
 import type { MirrorState } from "../../src/core/state.js";
 import { inspect, pull, push } from "../../src/core/sync.js";
@@ -81,9 +81,40 @@ describe("the gateway", () => {
         await expect(gateway.read(LIB)).rejects.toBeInstanceOf(ForbiddenError);
     });
 
-    test("a module is never written or deleted through the gateway", async () => {
-        await expect(gateway.write(LIB, bytesOf("x"), undefined, undefined)).rejects.toThrow(SHARED_MODULE_REFUSAL);
-        await expect(gateway.remove(LIB)).rejects.toThrow(SHARED_MODULE_REFUSAL);
+    test("a write keeps the module's scope, description and enabled flag, guarded by the base version", async () => {
+        remote.shared$.put("text", { source: "old", allProjects: true, enabled: false }, 4);
+        expect(
+            await gateway.write(LIB, bytesOf("export const one = 'new';"), { version: 2, hash: "" }, undefined),
+        ).toBe(3);
+        expect(await gateway.write({ ...LIB, name: "text" }, bytesOf("y"), { version: 4, hash: "" }, undefined)).toBe(
+            5,
+        );
+        expect(remote.shared$.saved).toEqual([
+            {
+                name: "lib",
+                source: "export const one = 'new';",
+                projects: ["shop"],
+                description: "helpers",
+                enabled: true,
+                ifVersion: 2,
+            },
+            { name: "text", source: "y", allProjects: true, enabled: false, ifVersion: 4 },
+        ]);
+        await expect(gateway.write(LIB, bytesOf("z"), { version: 1, hash: "" }, undefined)).rejects.toThrow(
+            "modified by someone else",
+        );
+    });
+
+    test("a new module is shared with the mirror's project only, and a delete removes the module", async () => {
+        expect(
+            await gateway.write({ ...LIB, name: "fresh" }, bytesOf("export const f = 1;"), undefined, undefined),
+        ).toBe(1);
+        expect(remote.shared$.saved).toEqual([
+            { name: "fresh", source: "export const f = 1;", projects: ["shop"], ifVersion: 0 },
+        ]);
+        await gateway.remove(LIB);
+        expect(remote.calls).toContain("DELETE_SHARED_MODULE lib");
+        expect(await gateway.read(LIB)).toBeUndefined();
     });
 
     test("of builds a gateway over the client's project and its shared modules", async () => {
@@ -161,6 +192,45 @@ describe("a mirror", () => {
         ]);
         expect(remote.shared$.saved).toEqual([]);
         expect(result.state.items["shared/lib.js"]).toEqual(state.items["shared/lib.js"]);
+    });
+
+    test("for an admin, a push saves an edited and a new module and deletes a removed one", async () => {
+        await pullAll();
+        chmodSync(join(root, "shared/lib.js"), 0o644);
+        await writeLocal(root, "shared/lib.js", bytesOf("export const one = 'mine';"));
+        await writeLocal(root, "shared/mine.js", bytesOf("export const four = 4;"));
+        await removeLocal(root, "shared/text.js");
+        const entries = await inspect(root, state, gateway);
+        expect(changesSharedModules(entries)).toBe(true);
+        const plan = pushPlan(entries, { allowDeletes: true, writableShared: true });
+        expect(plan.refused).toEqual([]);
+        expect(plan.writes.map((entry) => entry.path)).toEqual(["shared/lib.js", "shared/mine.js"]);
+        expect(plan.deletes.map((entry) => entry.path)).toEqual(["shared/text.js"]);
+        const result = await push(root, state, gateway, plan);
+        expect(result.outcomes.map((outcome) => `${outcome.kind} ${outcome.path}`)).toEqual([
+            "pushed shared/lib.js",
+            "pushed shared/mine.js",
+            "deleted shared/text.js",
+        ]);
+        expect(result.state.items["shared/lib.js"]?.version).toBe(3);
+        expect(
+            (await remote.asSharedModules().list({ project: "shop", includeSource: true })).map((m) => m.name),
+        ).toEqual(["lib", "mine"]);
+        state = result.state;
+        expect(changesSharedModules(await inspect(root, state, gateway))).toBe(false);
+    });
+
+    test("for an admin, a pull writes modules writable and keeps an unpushed local edit", async () => {
+        const first = pullPlan(await inspect(root, state, gateway), { writableShared: true });
+        state = (await pull(root, state, gateway, first, true)).state;
+        expect(modeOf("shared/lib.js")).toBe(0o644);
+        await writeLocal(root, "shared/lib.js", bytesOf("export const one = 'mine';"), true);
+        const second = pullPlan(await inspect(root, state, gateway), { writableShared: true });
+        expect(second.apply).toEqual([]);
+        expect(pullPlan(await inspect(root, state, gateway)).apply.map((entry) => entry.path)).toEqual([
+            "shared/lib.js",
+        ]);
+        expect(local("shared/lib.js")).toBe("export const one = 'mine';");
     });
 
     test("removing a module that is already gone succeeds", async () => {

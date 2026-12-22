@@ -1,24 +1,37 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import { AdminCommands, type ConnectionTarget, type UserTarget } from "./vscode/admin-commands.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
 import { MppDebugging } from "./vscode/debug-adapter.js";
+import { DocumentBrowser, type BrowserTarget } from "./vscode/document-browser.js";
 import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
 import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
+import { PermissionDocuments } from "./vscode/permission-documents.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
 import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js";
 import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
 import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
-import { pickProject } from "./vscode/targets.js";
+import { pickCollection, pickProject } from "./vscode/targets.js";
 import { TestExplorer, type TestingApi } from "./vscode/test-explorer.js";
 
 type Handler = (...args: never[]) => Promise<void> | void;
+type ProjectNode = Extract<TreeNode, { type: "project" }>;
+type TransactionNode = Extract<ActivityNode, { type: "transaction" }>;
+
+function refreshing<A>(tree: ServerTree, action: (argument: A) => Promise<boolean>): (argument: A) => Promise<void> {
+    return async (argument) => {
+        if (await action(argument)) {
+            tree.refresh();
+        }
+    };
+}
 
 function scmRoot(argument: unknown): vscode.Uri | undefined {
     if (argument instanceof vscode.Uri) {
@@ -33,6 +46,7 @@ export interface MppApi {
     readonly connections: ConnectionStore;
     readonly tree: ServerTree;
     readonly testing: TestingApi;
+    readonly documents: DocumentBrowser;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -48,8 +62,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const scm = new MirrorScm(mirrors, output);
     const debugging = new MppDebugging(connections, mirrors, context.workspaceState);
     const testing = new TestExplorer(connections, mirrors, mirrorCommands);
+    const documents = new DocumentBrowser(connections, context.workspaceState, context.extensionUri);
+    const admin = new AdminCommands(connections, mirrors, output);
+    const permissions = new PermissionDocuments(connections);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
-    context.subscriptions.push(testing);
+    context.subscriptions.push(testing, documents, permissions);
     context.subscriptions.push(
         ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppServers", tree),
@@ -129,6 +146,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
                 tree.refresh();
             }
         },
+        "mpp.newUser": refreshing(tree, (node: ConnectionTarget | undefined) => admin.newUser(node)),
+        "mpp.deleteUser": refreshing(tree, (node: UserTarget) => admin.deleteUser(node)),
+        "mpp.setUserPassword": async (node: UserTarget) => {
+            await admin.setPassword(node);
+        },
+        "mpp.changeMyPassword": async (node: ConnectionTarget | undefined) => {
+            await admin.changeMyPassword(node);
+        },
+        "mpp.editPermissions": (node: UserTarget) => admin.editPermissions(node),
+        "mpp.setOwners": refreshing(tree, (node: ProjectNode | undefined) => admin.setOwners(node)),
+        "mpp.dropProject": refreshing(tree, (node: ProjectNode | undefined) => admin.dropProject(node)),
+        "mpp.dropCollection": refreshing(tree, (node: BrowserTarget | undefined) => admin.dropCollection(node)),
+        "mpp.reindex": (node: BrowserTarget | undefined) => admin.reindex(node),
+        "mpp.newSharedModule": () => admin.newSharedModule(),
+        "mpp.commitTransaction": (node: TransactionNode) => activity.resolveTransaction(node, true),
+        "mpp.abortTransaction": (node: TransactionNode) => activity.resolveTransaction(node, false),
+        "mpp.testTrigger": (argument: unknown) => run.testTrigger(argument),
         "mpp.newProcedure": () => mirrorCommands.newItem("procedure"),
         "mpp.newEntrypoint": () => mirrorCommands.newItem("entrypoint"),
         "mpp.newMiddleware": () => mirrorCommands.newItem("middleware"),
@@ -140,6 +174,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.openMount": (argument: unknown) => run.openMount(argument),
         "mpp.runScript": (argument: unknown) => run.runScript(argument),
         "mpp.runQuery": (argument: unknown) => run.runQuery(argument),
+        "mpp.browseDocuments": async (node: BrowserTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            if (target !== undefined) {
+                documents.open(target);
+            }
+        },
         "mpp.debugProcedure": (argument: unknown) => debugging.debugProcedure(argument),
         "mpp.attachDebugger": (node: Extract<TreeNode, { type: "project" }> | undefined) =>
             debugging.attachDebugger(node),
@@ -179,7 +219,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
 
     await discover();
     await testing.refresh();
-    return { mirrors, connections, tree, testing };
+    return { mirrors, connections, tree, testing, documents };
 }
 
 export function deactivate(): void {

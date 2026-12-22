@@ -50,6 +50,8 @@ public sealed class Triggers
             ResponseDecoder.TextOf(reply["decision"]) ?? string.Empty,
             ResponseDecoder.DocumentOf(reply, "document"),
             ResponseDecoder.Strings(reply["logs"]),
-            ResponseDecoder.BooleanOf(reply["logsTruncated"], false));
+            ResponseDecoder.BooleanOf(reply["logsTruncated"], false),
+            ResponseDecoder.TextOf(reply["reason"]),
+            ResponseDecoder.Strings(reply["stack"]));
     }
 }

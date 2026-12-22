@@ -142,6 +142,7 @@ export async function pull(
     state: MirrorState,
     gateway: ProjectGateway,
     plan: PullPlan,
+    writableShared = false,
 ): Promise<PullResult> {
     const session = new Session(root, state);
     const pulled: string[] = [];
@@ -160,7 +161,7 @@ export async function pull(
             if (content === undefined) {
                 continue;
             }
-            await writeLocal(root, entry.path, content);
+            await writeLocal(root, entry.path, content, writableShared);
             session.set(entry.path, { version: entry.remote.version, hash: sha256(content) });
             pulled.push(entry.path);
         }

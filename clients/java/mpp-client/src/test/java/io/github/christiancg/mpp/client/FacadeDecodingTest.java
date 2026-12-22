@@ -69,6 +69,20 @@ public class FacadeDecodingTest {
     }
 
     @Test
+    public void test_a_rejected_trigger_test_decodes_its_reason_and_stack() {
+        final var frame = (ObjectNode) ProtocolFixtures.responses().stream()
+                .filter(fixture -> fixture.name().equals("ok.test_trigger_reject")).findFirst().orElseThrow().body()
+                .get("frame");
+        recorder.channel.replyWith(request -> frame.deepCopy());
+        final var tested = recorder.orders.triggers().test("guard", TriggerEvent.CREATED, Document.of("_id", "o-1"));
+        assertEquals("reject", tested.decision());
+        assertTrue(tested.document().isEmpty());
+        assertEquals("Before trigger 'guard' rejected this write: Error: total missing", tested.reason().orElseThrow());
+        assertEquals(List.of("default (main:2:33)", "main"), tested.stack());
+        assertEquals(List.of("checking o-1"), tested.logs());
+    }
+
+    @Test
     public void test_a_conditional_delete_reply_decodes_its_count() {
         final var frame = (ObjectNode) ProtocolFixtures.responses().stream()
                 .filter(fixture -> fixture.name().equals("ok.delete_where")).findFirst().orElseThrow().body()
@@ -179,6 +193,8 @@ public class FacadeDecodingTest {
         final var tested = recorder.orders.triggers().test("t", TriggerEvent.CREATED, Document.of("_id", "o-1"));
         assertEquals("replace", tested.decision());
         assertTrue(tested.document().isPresent());
+        assertTrue(tested.reason().isEmpty());
+        assertEquals(List.of(), tested.stack());
         assertEquals(3, recorder.shop.schedules().save(ScheduleDefinition.builder("s", "p").cron("* * * * *").build()));
         assertEquals("nightly", recorder.shop.schedules().list().get(0).name());
     }

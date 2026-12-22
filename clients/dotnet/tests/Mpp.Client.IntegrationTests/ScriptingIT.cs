@@ -54,7 +54,12 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         await orders.Triggers().SaveAsync(new TriggerDefinition("guard", "require_total", [TriggerEvent.Created]) { Timing = TriggerTiming.Before });
         Assert.Equal(2, (await orders.Triggers().ListAsync()).Count);
         Assert.Contains("guard", (await Shop.ListTriggersAsync()).Select(trigger => trigger.Name));
-        Assert.NotEqual(string.Empty, (await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t1"))).Decision);
+        var rejected = await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t1"));
+        Assert.Equal("reject", rejected.Decision);
+        Assert.Contains("total missing", rejected.Reason, StringComparison.Ordinal);
+        var accepted = await orders.Triggers().TestAsync("guard", TriggerEvent.Created, Document.Of("_id", "t2", "total", 1));
+        Assert.Equal(("accept", null), (accepted.Decision, accepted.Reason));
+        Assert.Empty(accepted.Stack);
         var refused = await Assert.ThrowsAnyAsync<MppException>(() => orders.SaveAsync(Document.Of("_id", "o1")));
         Assert.Equal("400-21", refused.RawCode);
         Assert.Contains("total missing", refused.Message, StringComparison.Ordinal);

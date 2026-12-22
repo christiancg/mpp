@@ -27,7 +27,7 @@ A mirror holds one project of one connection:
 | Path                                            | What it is                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `procedures/<name>.js`                          | the procedure's source                                                                          |
-| `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))       |
+| `shared/<name>.js`                              | a shared module the project can import (see [Shared modules](#shared-modules))                  |
 | `resources/<name>.json`                         | a resource (`kind`, `description`, `enabled`; a config's `value`; a service's `options` if set) |
 | `resources/<name>.js`                           | a service's source (see [Resources](#resources))                                                |
 | `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `enabled`, `live`, ...)                  |
@@ -106,14 +106,18 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
   the description, version, who last saved it and which projects it is shared with; a disabled one says so. Clicking one
   opens the server's copy read-only. Reading the source needs script `MANAGE` on the project (or an admin); without it
   clicking one shows a notification saying the source is hidden, and no editor opens.
-- **MPP: Pull** writes every module shared with the project to `shared/<name>.js`, read-only, and removes the ones that
-  were deleted or are no longer shared. The server owns them: a pull always overwrites the local copy, so they are
-  never a conflict.
+- **MPP: Pull** writes every module shared with the project to `shared/<name>.js` and removes the ones that were
+  deleted or are no longer shared. For anyone but an admin the files are read-only and the server owns them: a pull
+  always overwrites the local copy, so they are never a conflict. For an admin they are writable and a pull leaves an
+  unpushed local edit alone.
 - The generated `jsconfig.json` maps `shared/*` onto that folder, so an `import { connect } from "shared/postgres"`
   type-checks, completes the module's exports and goes to their definition. While debugging, a frame in a shared module
   opens the mirrored file when it matches the server's copy.
-- They are never pushed. A local change under `shared/` is reported as refused: shared modules are saved by an admin,
-  for example with `client.sharedModules.save(...)` from the TypeScript client.
+- An admin pushes them like any other item: a save keeps the module's description, enabled flag and the projects it is
+  shared with, a new file is shared with the mirror's project only, and deleting one is listed by **MPP: Push** with the
+  other deletions. **New Shared Module** asks for the name and whether only this project or every project may import
+  it, saves it on the server and opens it. For anyone else a local change under `shared/` is reported as refused:
+  shared modules are saved by an admin.
 
 ### Resources
 
@@ -156,6 +160,47 @@ call).
   owner may go up to the server default; only an admin goes above it, and the server's refusal is shown as an error.
   Lowering a quota below what the project uses deletes nothing: only new creations, writes and starts are refused.
 
+- **Drop Project...** (on a project) and **Drop Collection...** (on a collection) ask you to type the name before
+  anything is deleted. A dropped project's mirror is left on disk; after a collection drop the project's mirror is
+  pulled.
+- **Reindex...** (on a collection) rebuilds all its indexes, one indexed field, or the primary key, and prints what was
+  rebuilt in the output.
+
+## Users and permissions
+
+An admin sees a **Users** node under each connection, listing every user with `admin` and the projects they own.
+
+- **New User...** (on **Users**) asks for the name, the password twice and whether it is a user or an
+  admin. A new user has no permissions until you give them some.
+- **Edit Permissions** (clicking a user) opens their permissions as one JSON document, the shape `CHANGE_PERMISSIONS`
+  takes: `admin`, `global` (`CREATE_PROJECT`, `DROP_PROJECT`), `projects` and `scripts` keyed by project, and
+  `collections` keyed `project|collection`. Saving it replaces all of the user's permissions; an unknown key or value
+  is refused with the allowed ones listed, and so is demoting the last admin.
+- **Set Password...** and **Delete User** (on a user) ask for the password twice, or confirm first.
+- **Set Owners...** (on a project) picks the project's owners from the users, the current ones preselected.
+- **Change My Password...** (on a connection) asks for the current password and the new one twice, and replaces the
+  password the extension keeps for that connection.
+
+## Browsing documents
+
+**Browse Documents** (the table icon on a collection or its **Documents**, or the command palette) opens a panel per
+collection with a table of its documents. It reads them with `AGGREGATE`, so `READ` on the collection is enough.
+
+- The filter form takes conditions of a field, an operator (`=`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `not in`,
+  `contains`, `regex`, `text`) and a value, matching all or any of them, plus a sort field and order and a page size
+  (default `mpp.documentPageSize`). A value is read as JSON when it parses, so `5` is a number, `"5"` a string, `null`
+  matches a missing field and `#geo(1,2)` a custom value; anything else is plain text. `in` and `not in` take
+  comma-separated values or a JSON array. Enter in a value box runs the query.
+- The status line shows how many documents match, which rows are on screen and how long it took; **Previous** and
+  **Next** page through them. **JSON** switches the table to the documents' JSON. The form is remembered per
+  collection.
+- Each row has **Open** (the server's copy, read-only), **Edit** (into the project's mirror, as **Edit in Mirror**) and
+  **Delete** (after confirming).
+- **Delete Matching** and **Update Matching** (with a JSON object of the fields to set) act on every document the
+  conditions match, not only the page. Both refuse to run without a condition and confirm with the count first.
+- The **Pipeline** tab runs raw `AGGREGATE` steps (a JSON array) and shows the rows. It runs as a script, so it needs
+  script `RUN` on the project; the form does not.
+
 ## Seeing what happens
 
 - **Call** (above a procedure, or on a procedure in the tree) runs it with JSON arguments and prints the value, the logs
@@ -165,13 +210,18 @@ call).
   server reports, so the server needs `httpPort` set.
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
 - **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps)
-  and shows the rows. It runs as a script, so it needs script `RUN` on the project.
+  and shows the rows. It runs as a script, so it needs script `RUN` on the project. For looking at data,
+  [Browse Documents](#browsing-documents) needs only read.
+- **Test** (above a trigger in the mirror) runs the server's trigger with `TEST_TRIGGER` for an event you pick and a
+  sample document, and shows its decision, the document it would save and its logs, without writing anything.
 - A live entrypoint (saved with `"live": true`, it answers with server-sent events) shows `live` in the tree. To a user
   who may manage the project's scripts (an admin, an owner or script `MANAGE`) it also shows how many streams are open
   on it, and offers **Close Live Streams** on it and **Close All Live Streams** on **Entrypoints**. Both ask first, end
   the streams with an `end` event and say how many were closed.
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
-  also see the scripts running now, with **Cancel Script**, and the dead trigger runs, with **Retry** and **Discard**.
+  also see the scripts running now, with **Cancel Script**, the dead trigger runs, with **Retry** and **Discard**, and,
+  when there are any, the cluster's stuck distributed transactions, with **Commit Transaction** and
+  **Abort Transaction**.
 
 ## Debugging
 

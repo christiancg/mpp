@@ -13,17 +13,35 @@ export class QueryFileError extends Error {
     }
 }
 
+export class PipelineTextError extends Error {
+    constructor(problem: string) {
+        super(`a pipeline is a JSON array of AGGREGATE steps: ${problem}`);
+        this.name = "PipelineTextError";
+    }
+}
+
 export interface QueryArguments extends Document {
     readonly collection: string;
 }
 
-export function queryArguments(text: string): QueryArguments {
-    let parsed: unknown;
+function parsedText(text: string, refusal: new (problem: string) => Error): unknown {
     try {
-        parsed = JSON.parse(text);
+        return JSON.parse(text);
     } catch (failure) {
-        throw new QueryFileError(`the text is not JSON (${(failure as Error).message})`);
+        throw new refusal(`the text is not JSON (${(failure as Error).message})`);
     }
+}
+
+export function pipelineArguments(collection: string, text: string): QueryArguments {
+    const pipeline = parsedText(text, PipelineTextError);
+    if (!Array.isArray(pipeline)) {
+        throw new PipelineTextError("the text is not an array");
+    }
+    return { collection, pipeline: fromPlain(pipeline) };
+}
+
+export function queryArguments(text: string): QueryArguments {
+    const parsed = parsedText(text, QueryFileError);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
         throw new QueryFileError("the text is not a JSON object");
     }
