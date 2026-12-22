@@ -82,6 +82,7 @@ def run(conn, user_conn, host: str, http_port: int, project: str, coll: str, pas
     test_a_redeploy_closes_the_stream(live)
     test_a_closed_tab_is_released(live)
     test_the_project_cap(live)
+    test_the_live_streams_quota(live)
     test_close_live_streams(live)
     test_stats(live)
     check("every stream is released at the end", bu.wait_until(lambda: live.open_count() == 0, 10),
@@ -266,6 +267,41 @@ def test_the_project_cap(live: Live):
         first.close()
         second.close()
     check("the cap frees up", bu.wait_until(lambda: live.open_count() == 0, 10), "")
+
+
+def set_live_quota(live: Live, value) -> dict:
+    return live.conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": live.project,
+                           "quotas": {"liveStreams": value}})
+
+
+def test_the_live_streams_quota(live: Live):
+    section("Live entrypoints: the project's liveStreams quota")
+    check_status("lower the project's liveStreams quota to 1", set_live_quota(live, 1), "OK")
+    try:
+        with live.open("/orders/o-live/live") as first:
+            check("the first stream opens", first.status == 200 and first.next_event() is not None,
+                  f"got {first.status}")
+            quota = live.project_stats(live.conn).get("quotas", {}).get("liveStreams", {})
+            check("the stats count it against the quota", quota.get("used") == 1 and quota.get("limit") == 1,
+                  f"got {quota}")
+            with live.open("/orders/o-live/live") as second:
+                body = json.loads(second.body or b"{}")
+                check("the stream past the quota is 503 with Retry-After and the reason",
+                      second.status == 503 and "retry-after" in second.headers
+                      and "maximum number of live streams open (1)" in body.get("error", ""),
+                      f"got {second.status} {second.headers} {body}")
+        check("closing the first frees the slot", bu.wait_until(lambda: live.open_count() == 0, 10), "")
+        with live.open("/orders/o-live/live") as again:
+            check("a new stream opens under the quota", again.status == 200, f"got {again.status}")
+    finally:
+        check_status("put liveStreams back to the default", set_live_quota(live, None), "OK")
+    first = live.open("/orders/o-live/live")
+    try:
+        with live.open("/orders/o-live/live") as second:
+            check("back at the default, a second stream opens", second.status == 200, f"got {second.status}")
+    finally:
+        first.close()
+    check("the default frees up too", bu.wait_until(lambda: live.open_count() == 0, 10), "")
 
 
 def test_close_live_streams(live: Live):
