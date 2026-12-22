@@ -34,7 +34,7 @@ public final class ProjectFileWrites {
         this.projectName = projectName;
         this.manifest = manifest;
         this.tree = tree;
-        this.checks = new FileWriteChecks(store, manifest);
+        this.checks = new FileWriteChecks(store, projectName, manifest);
     }
 
     public List<FileChange> write(ProjectFilePath path, byte[] content, WriteSpec spec, long version)

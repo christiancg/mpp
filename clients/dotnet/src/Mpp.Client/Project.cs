@@ -27,6 +27,9 @@ public sealed class Project
     public async Task CreateAsync(CancellationToken ct = default) =>
         await SendAsync(Operation.CreateProject, RequestEncoder.Request("CREATE_PROJECT", Name), ct).ConfigureAwait(false);
 
+    public async Task CreateAsync(IReadOnlyDictionary<ProjectQuota, long> quotas, CancellationToken ct = default) =>
+        await SendAsync(Operation.CreateProject, RequestEncoder.CreateProject(Name, quotas), ct).ConfigureAwait(false);
+
     public async Task DropAsync(CancellationToken ct = default) =>
         await SendAsync(Operation.DropProject, RequestEncoder.Request("DROP_PROJECT", Name), ct).ConfigureAwait(false);
 
@@ -53,6 +56,12 @@ public sealed class Project
     public async Task SetOwnersAsync(IEnumerable<string> owners, CancellationToken ct = default) =>
         await SendAsync(Operation.SetProjectOwners, RequestEncoder.SetProjectOwners(Name, [.. owners]), ct)
             .ConfigureAwait(false);
+
+    public async Task<IReadOnlyDictionary<ProjectQuota, QuotaLimit>> SetQuotasAsync(
+        IReadOnlyDictionary<ProjectQuota, long?> quotas,
+        CancellationToken ct = default) =>
+        ResponseDecoder.QuotaLimits(await SendAsync(Operation.SetProjectQuotas, RequestEncoder.SetProjectQuotas(Name, quotas), ct)
+            .ConfigureAwait(false));
 
     public async Task<ScriptResult> RunScriptAsync(string script, Document? args = null, CancellationToken ct = default) =>
         Descriptors.ScriptResult(await SendAsync(Operation.RunScript, ScriptRequestEncoder.RunScript(Name, script, args), ct)

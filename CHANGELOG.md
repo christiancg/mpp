@@ -14,6 +14,19 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- Project quotas: fifteen per-project limits (collections, procedures, schedules, entrypoints, middlewares, static
+  mounts, resources, concurrent scripts, live streams, document bytes, file bytes, file entries, services, service
+  memory and service CPU), each defaulting to a configuration key. `CREATE_PROJECT` takes optional `quotas`, and the
+  new `SET_PROJECT_QUOTAS` changes them later; an admin may set any value, an owner only up to the server default.
+  `GET_PROJECT_STATS` reports each project's limits and use to its owners and admins, and dumps carry the overrides.
+  Services gain per-project bounds: an instance count and a memory reservation per node (`ProjectServiceCapacityError`) and a CPU share in
+  SimpleJS instructions over a 10-second window that slows a project's services instead of failing them; every
+  service turn now yields its carrier thread. New error codes `400-63`, `403-8`, `413-4`, `500-50` and `503-25`,
+  configuration keys `dataMaxBytesPerProject`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject` and
+  `serviceMaxInstructionsPerSecondPerProject`, metrics `mpp_service_instances`, `mpp_service_reserved_memory_bytes`,
+  `mpp_service_instructions_total`, `mpp_service_throttled_turns_total` and `mpp_quota_refusals_total`, and the MCP
+  tool `set_project_quotas`. The VS Code extension creates projects with **New Project...**, optionally with their own
+  quotas, and shows an owner or admin each project's **Quotas** with their use and limit, set and reset from the tree.
 - Project resources: named configs, secrets and services that every script of a project reads through the new
   `resources` module (`get`, `has`, `names`). A config is any JSON value; a secret is sealed with AES-256-GCM under a
   per-server key file (`resourceKeyPath`), never returned over the wire and masked as `[secret:<name>]` in a run's
@@ -255,6 +268,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- `HandshakeDeadlineTest` could hang the unit run on macOS. Its listener was bound to every address, so when another
+  process held the same port on `127.0.0.1` the test's own connection went to that process and `accept()` never
+  returned. The listener is now bound to loopback.
 - The VS Code extension said a field "must be a object" when a local file gave a non-object value where an object
   belongs (a middleware's `match`, a service's `options`). It now says "must be an object".
 - `scriptHeapCeilingPercent` refused scripts on an idle server. Past the ceiling it trusted G1's old-generation usage

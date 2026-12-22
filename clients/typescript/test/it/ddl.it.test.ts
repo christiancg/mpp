@@ -34,6 +34,21 @@ describe("projects, collections, indexes and schemas", () => {
         expect(await it.client.listProjects()).not.toContain("ddl_it");
     });
 
+    test("a project is created with quotas and they are changed and reset", async () => {
+        const project = it.client.project("quota_it");
+        await project.create({ collections: 2, dataBytes: 1048576 });
+        const changed = await project.setQuotas({ collections: 5, dataBytes: null });
+        expect(Object.keys(changed)).toHaveLength(15);
+        expect(changed.collections).toEqual({ limit: 5, unlimited: false, overridden: true });
+        expect(changed.dataBytes?.overridden).toBe(false);
+        expect(changed.services?.overridden).toBe(false);
+        await project.collection("orders").create();
+        const quotas = named((await project.stats()).projects, "quota_it").quotas as Document;
+        expect(quotas.collections).toEqual({ limit: 5, unlimited: false, overridden: true, used: 1 });
+        await expect(project.setQuotas({})).rejects.toMatchObject({ rawCode: "400-63" });
+        await project.drop();
+    });
+
     test("names differing only by case and reserved names are refused", async () => {
         await it.client.project("Case_db").create();
         const conflict = it.client.project("case_DB").create();

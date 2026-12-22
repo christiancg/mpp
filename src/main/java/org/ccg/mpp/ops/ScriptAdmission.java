@@ -5,12 +5,16 @@ import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 import org.ccg.mpp.config.Configuration;
+import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 
 public class ScriptAdmission {
     public static final String SCOPE_NODE = "node";
     public static final String SCOPE_USER = "user";
     public static final String SCOPE_PROJECT = "project";
     private static final Configuration configuration = Configuration.getInstance();
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
 
     private volatile int capacity;
     private volatile long waitMs;
@@ -40,45 +44,82 @@ public class ScriptAdmission {
         NONE, SHARED, RESERVED
     }
 
+    private static final class ResizableSemaphore extends Semaphore {
+        private ResizableSemaphore(int permits) {
+            super(permits, true);
+        }
+
+        private void shrink(int by) {
+            reducePermits(by);
+        }
+    }
+
     private static final class SlicePool {
-        private final Semaphore shared;
+        private final ResizableSemaphore shared;
         private final Semaphore reserved;
-        private final int sharedCapacity;
         private final int reservedCapacity;
+        private int sharedCapacity;
+        private boolean reserveOpen;
         private int users;
 
-        private SlicePool(int sharedCapacity, int reservedCapacity) {
+        private SlicePool(int sharedCapacity, int reservedCapacity, boolean reserveOpen) {
             this.sharedCapacity = sharedCapacity;
             this.reservedCapacity = reservedCapacity;
-            this.shared = new Semaphore(sharedCapacity, true);
+            this.shared = new ResizableSemaphore(sharedCapacity);
             this.reserved = reservedCapacity > 0 ? new Semaphore(reservedCapacity, true) : null;
+            this.reserveOpen = reserveOpen;
+        }
+
+        SlicePool resizedTo(int limit) {
+            reserveOpen = reserved != null && limit >= 2;
+            final var target = Math.max(0, limit - (reserveOpen ? reservedCapacity : reservedInUse()));
+            if (target > sharedCapacity) {
+                shared.release(target - sharedCapacity);
+            } else if (target < sharedCapacity) {
+                shared.shrink(sharedCapacity - target);
+            }
+            sharedCapacity = target;
+            return this;
         }
 
         static SlicePool forUser(int limit) {
-            return new SlicePool(limit, 0);
+            return new SlicePool(limit, 0, false);
         }
 
         static SlicePool forProject(int limit) {
-            final var reserve = limit >= 2 ? 1 : 0;
-            return new SlicePool(limit - reserve, reserve);
+            final var open = limit >= 2;
+            return new SlicePool(open ? limit - 1 : limit, 1, open);
         }
 
         Slot take(boolean privileged) {
             if (shared.tryAcquire()) {
                 return Slot.SHARED;
             }
-            if (privileged && reserved != null && reserved.tryAcquire()) {
+            if (privileged && reserveOpen && reserved.tryAcquire()) {
                 return Slot.RESERVED;
             }
             return Slot.NONE;
         }
 
+        private int reservedInUse() {
+            return reserved == null ? 0 : reservedCapacity - reserved.availablePermits();
+        }
+
         void give(Slot slot) {
             if (slot == Slot.RESERVED) {
                 reserved.release();
+                if (!reserveOpen) {
+                    shared.release();
+                    sharedCapacity++;
+                }
             } else if (slot == Slot.SHARED) {
                 shared.release();
             }
+        }
+
+        int inUse() {
+            return sharedCapacity - shared.availablePermits()
+                    + (reserved == null ? 0 : reservedCapacity - reserved.availablePermits());
         }
 
         boolean idle() {
@@ -158,7 +199,7 @@ public class ScriptAdmission {
             rejectedPerUser.incrementAndGet();
             return new Refusal(SCOPE_USER);
         }
-        final var projectSlice = take(projectPermits, project, perProjectCapacity, true, privileged);
+        final var projectSlice = take(projectPermits, project, projectLimit(project), true, privileged);
         if (!projectSlice.taken()) {
             giveBack(userPermits, username, userSlice);
             rejectedPerProject.incrementAndGet();
@@ -174,13 +215,18 @@ public class ScriptAdmission {
             rejectedPerUser.incrementAndGet();
             return new Refusal(SCOPE_USER);
         }
-        final var projectSlice = waitFor(projectPermits, project, perProjectCapacity, true, deadline);
+        final var projectSlice = waitFor(projectPermits, project, projectLimit(project), true, deadline);
         if (!projectSlice.taken()) {
             giveBack(userPermits, username, userSlice);
             rejectedPerProject.incrementAndGet();
             return new Refusal(SCOPE_PROJECT);
         }
         return new Permit(username, project, false, userSlice, projectSlice);
+    }
+
+    private int projectLimit(String project) {
+        final var override = quotas.overrideOf(project, ProjectQuota.CONCURRENT_SCRIPTS);
+        return override.isPresent() ? (int) override.getAsLong() : perProjectCapacity;
     }
 
     private static SlicePool newPool(int limit, boolean project) {
@@ -194,7 +240,7 @@ public class ScriptAdmission {
         }
         final var taken = new Slice[]{Slice.REFUSED};
         pools.compute(key, (_, mapped) -> {
-            final var pool = mapped == null ? newPool(limit, project) : mapped;
+            final var pool = mapped == null ? newPool(limit, project) : mapped.resizedTo(limit);
             final var slot = pool.take(privileged);
             if (slot != Slot.NONE) {
                 pool.users++;
@@ -212,7 +258,7 @@ public class ScriptAdmission {
         }
         final var entered = new Slice[1];
         pools.compute(key, (_, mapped) -> {
-            final var pool = mapped == null ? newPool(limit, project) : mapped;
+            final var pool = mapped == null ? newPool(limit, project) : mapped.resizedTo(limit);
             pool.users++;
             entered[0] = new Slice(pool, pool.take(false));
             return pool;
@@ -313,6 +359,11 @@ public class ScriptAdmission {
 
     public long queueWaitMs() {
         return waitMs;
+    }
+
+    public int projectSlicesInUse(String project) {
+        final var pool = projectPermits.get(project);
+        return pool == null ? 0 : Math.max(0, pool.inUse());
     }
 
     public int tenantPools() {

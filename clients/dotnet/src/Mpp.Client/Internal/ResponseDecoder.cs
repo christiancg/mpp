@@ -68,6 +68,26 @@ internal static class ResponseDecoder
     public static IReadOnlyList<string> Strings(JsonNode? node) =>
         node is JsonArray array ? [.. array.Select(item => TextOf(item) ?? "null")] : [];
 
+    public static IReadOnlyDictionary<ProjectQuota, QuotaLimit> QuotaLimits(JsonObject frame)
+    {
+        var limits = new Dictionary<ProjectQuota, QuotaLimit>();
+        if (frame["quotas"] is not JsonObject quotas)
+        {
+            return limits;
+        }
+        foreach (var (name, node) in quotas)
+        {
+            if (WireNames.QuotaOf(name) is { } quota && node is JsonObject limit)
+            {
+                limits[quota] = new QuotaLimit(
+                    WholeOf(limit["limit"]) ?? 0,
+                    BooleanOf(limit["unlimited"], false),
+                    BooleanOf(limit["overridden"], false));
+            }
+        }
+        return limits;
+    }
+
     public static bool IsEmptyAnswer(Exception error, params string[] codes) =>
         error is NotFoundException notFound && codes.Any(notFound.HasCode);
 

@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from mpp.internal.pipeline_encoder import PipelineEncoder
 from mpp.internal.values_codec import NO_ZONE, EncodeOptions, Json, JsonObject, encode_document, encode_value
 from mpp.query.types import Filter, PipelineStep
 from mpp.query.update import Update
+from mpp.quota_types import ProjectQuota
 
 
 def request(kind: str, project: str | None = None, collection: str | None = None) -> JsonObject:
@@ -19,6 +20,13 @@ def request(kind: str, project: str | None = None, collection: str | None = None
 
 def _dirty(frame: JsonObject, dirty_read: bool) -> JsonObject:
     return {**frame, "dirtyRead": True} if dirty_read else frame
+
+
+def _quotas(quotas: Mapping[ProjectQuota, int | None]) -> JsonObject:
+    encoded: JsonObject = {}
+    for quota, value in quotas.items():
+        encoded[str(quota)] = value
+    return encoded
 
 
 class RequestEncoder:
@@ -103,8 +111,9 @@ class RequestEncoder:
         return request("LIST_PROJECTS")
 
     @staticmethod
-    def create_project(project: str) -> JsonObject:
-        return request("CREATE_PROJECT", project)
+    def create_project(project: str, quotas: Mapping[ProjectQuota, int] | None = None) -> JsonObject:
+        frame = request("CREATE_PROJECT", project)
+        return {**frame, "quotas": _quotas(quotas)} if quotas else frame
 
     @staticmethod
     def drop_project(project: str) -> JsonObject:
@@ -196,3 +205,9 @@ class RequestEncoder:
     def set_project_owners(project: str, owners: Sequence[str]) -> JsonObject:
         names: list[Json] = list(owners)
         return {**request("SET_PROJECT_OWNERS", project), "owners": names}
+
+    @staticmethod
+    def set_project_quotas(project: str, quotas: Mapping[ProjectQuota, int | None]) -> JsonObject:
+        if not quotas:
+            raise ValueError("set_quotas names at least one quota")
+        return {**request("SET_PROJECT_QUOTAS", project), "quotas": _quotas(quotas)}

@@ -83,6 +83,7 @@ const CATALOGUE = [
     ["UPDATE_NOT_APPLICABLE", "400-60", "ERROR", false, "The update can't be applied to a matching document"],
     ["INVALID_TEXT_SEARCH", "400-61", "ERROR", false, "The REGEX pattern, its flags or the TEXT query is invalid"],
     ["REGEX_STEP_BUDGET", "400-62", "ERROR", false, "A REGEX filter ran out of steps or stack depth on one value"],
+    ["INVALID_PROJECT_QUOTA", "400-63", "ERROR", false, "A project quota is unknown, not a whole number or negative"],
     ["MUST_AUTHENTICATE_FIRST", "401-1", "UNAUTHENTICATED", false, "Must authenticate first"],
     ["USER_NO_LONGER_EXISTS", "401-2", "UNAUTHENTICATED", false, "User no longer exists"],
     [
@@ -124,6 +125,13 @@ const CATALOGUE = [
         "Sources, schedule args and resource values require script MANAGE",
     ],
     ["DEBUGGING_DISABLED", "403-7", "FORBIDDEN", false, "Script debugging is disabled on this server"],
+    [
+        "QUOTA_ABOVE_DEFAULT",
+        "403-8",
+        "FORBIDDEN",
+        false,
+        "Only an admin may set a project quota above the server default",
+    ],
     ["USER_NOT_FOUND", "404-1", "NOT_FOUND", false, "User not found"],
     ["ENTRY_NOT_FOUND", "404-2", "NOT_FOUND", false, "Entry not found"],
     ["NO_RESULTS", "404-3", "NOT_FOUND", false, "No results"],
@@ -260,6 +268,7 @@ const CATALOGUE = [
     ["OUTBOUND_BACKLOG", "413-1", "ERROR", false, "The connection's outbound buffer overflowed"],
     ["FILE_TOO_LARGE", "413-2", "ERROR", false, "The file would exceed the maximum file size"],
     ["FILE_QUOTA_EXCEEDED", "413-3", "ERROR", false, "The project's files would exceed their quota"],
+    ["PROJECT_DATA_QUOTA_EXCEEDED", "413-4", "ERROR", false, "The project's documents are at their data quota"],
     ["NOT_COLLECTION_OWNER", "421-1", "ERROR", false, "This node is not the owner of the target collection"],
     [
         "TRANSACTION_READ_SPANS_NODES",
@@ -335,6 +344,7 @@ const CATALOGUE = [
     ["ERROR_DELETING_SHARED_MODULE", "500-47", "ERROR", false, "Error while deleting the shared module"],
     ["ERROR_SAVING_RESOURCE", "500-48", "ERROR", false, "Error while saving the resource"],
     ["ERROR_DELETING_RESOURCE", "500-49", "ERROR", false, "Error while deleting the resource"],
+    ["ERROR_UPDATING_PROJECT_QUOTAS", "500-50", "ERROR", false, "Error updating project quotas"],
     ["MAX_CONNECTIONS_REACHED", "503-1", "ERROR", false, "Max number of connections reached"],
     ["NO_QUORUM", "503-2", "ERROR", true, "Cluster does not have a write quorum"],
     ["REPLICATION_TIMEOUT", "503-3", "ERROR", false, "Timed out waiting for the replication quorum"],
@@ -448,6 +458,13 @@ const CATALOGUE = [
         "The server holds the maximum number of debug sessions; retry shortly",
     ],
     ["TOO_MANY_SERVICES", "503-24", "ERROR", false, "The node runs the maximum number of services; retry shortly"],
+    [
+        "PROJECT_SERVICES_AT_QUOTA",
+        "503-25",
+        "ERROR",
+        false,
+        "The project runs the maximum number of services or service memory on this node; retry shortly",
+    ],
 ] as const;
 
 type CatalogueEntry = (typeof CATALOGUE)[number];

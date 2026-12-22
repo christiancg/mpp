@@ -10,10 +10,15 @@ The project's name.
 
 ## create
 
-Creates the project.
+Creates the project. `quotas` overrides some of its quotas from the start; the rest follow the server defaults.
+
+Args:
+    quotas: a whole number of at least 0 per `ProjectQuota` to override
 
 Raises:
     ConflictError: it already exists (`409-2`)
+    MppError: a quota is not a whole number of at least 0 (`400-63`)
+    ForbiddenError: a quota is above the server default and the caller is not an admin (`403-8`)
 
 ## drop
 
@@ -38,7 +43,8 @@ Args:
 ## stats
 
 Returns this project's statistics document. For an admin, a project owner or a holder of script `MANAGE`, its entry
-carries `liveStreams`: the open live-entrypoint streams across the cluster, in all and per entrypoint.
+carries `liveStreams`: the open live-entrypoint streams across the cluster, in all and per entrypoint. Its `quotas`
+document has one entry per quota with its `limit`, `unlimited`, `overridden` and, when it could be read, `used`.
 
 ## set_owners
 
@@ -46,6 +52,22 @@ Replaces the project's owners. Admin only.
 
 Args:
     owners: the usernames that own the project
+
+## set_quotas
+
+Overrides some of the project's quotas; a quota mapped to `None` goes back to the server default and a quota left out
+keeps its value. Admin or project owner; only an admin may go above the server default.
+
+Args:
+    quotas: a whole number of at least 0, or `None`, per `ProjectQuota` to change
+
+Returns:
+    every quota of the project as it applies now
+
+Raises:
+    ValueError: `quotas` is empty
+    MppError: a quota is not a whole number of at least 0 (`400-63`)
+    ForbiddenError: a quota is above the server default and the caller is not an admin (`403-8`)
 
 ## run_script
 

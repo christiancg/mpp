@@ -1735,6 +1735,44 @@ Clear the owners again
 {"type": "SET_PROJECT_OWNERS", "projectName": "test", "owners": []}
 ```
 
+Project quotas — a project overrides the server defaults it names, at creation or later. `null` puts a quota back to
+its default, and the reply lists every quota with its effective `limit`.
+
+```json
+{"type": "CREATE_PROJECT", "projectName": "quota_test", "quotas": {"collections": 2, "services": 1, "dataBytes": 5000}}
+```
+
+```json
+{"type": "SET_PROJECT_QUOTAS", "projectName": "quota_test", "quotas": {"collections": null, "procedures": 3}}
+```
+
+```json
+{"type": "GET_PROJECT_STATS"}
+```
+
+Each project in the stats carries `quotas`, with `limit`, `unlimited`, `overridden` and `used` per quota.
+
+An unknown quota, a fraction, a negative or a value below its key's minimum (`collections: 0`) → `400-63`, and so
+does `SET_PROJECT_QUOTAS` without `quotas` or with an empty object
+
+```json
+{"type": "SET_PROJECT_QUOTAS", "projectName": "quota_test", "quotas": {"bogus": 1}}
+```
+
+A non-admin owner (or a `CREATE_PROJECT` user creating one) may lower a quota or raise it back to the default, never
+above it → `403-8`. A user who isn't an owner, even with script `MANAGE`, → `403-1`
+
+```json
+{"type": "SET_PROJECT_QUOTAS", "projectName": "quota_test", "quotas": {"collections": 1001}}
+```
+
+Once a project's stored documents reach its `dataBytes` quota, the next `SAVE` or `BULK_SAVE` → `413-4`; deletes are
+still accepted. `500-50` is a quota change that failed on disk.
+
+```json
+{"type": "DROP_PROJECT", "projectName": "quota_test"}
+```
+
 The last admin can be neither demoted → `400-5`
 
 ```json
@@ -4343,7 +4381,9 @@ save or delete that failed on disk; `500-48` also answers a secret saved while n
 `503-24` answers a run whose uncaught service call would start more than `maxServicesPerNode` service instances
 on one node: the call rejects with a `ServiceCapacityError`, and a run that lets it escape answers `503-24`. Lower
 `maxServicesPerNode` to 1, call one service from `RUN_SCRIPT`, then `await resources.get("other").ping()` without a
-`try`.
+`try`. `503-25` is the same with the project's own `services` quota (`SET_PROJECT_QUOTAS` with `"services": 1`) or its
+`serviceMemoryBytes` quota: the call rejects with a `ProjectServiceCapacityError`, and another project still starts
+its services.
 
 Delete an unknown resource → `404-16`
 

@@ -55,6 +55,7 @@
     {"name":"ok.list_trigger_runs","frame":{"type":"LIST_TRIGGER_RUNS","status":"OK","message":"Ok","runs":[{"runId":"8f0e","status":"DEAD"}]},"expect":"ok"},
     {"name":"ok.resolve_trigger_run","frame":{"type":"RESOLVE_TRIGGER_RUN","status":"OK","message":"Ok","resolved":true},"expect":"ok"},
     {"name":"ok.list_users","frame":{"type":"LIST_USERS","status":"OK","message":"Ok","users":[{"_id":"alice","admin":true}]},"expect":"ok"},
+    {"name":"ok.set_project_quotas","frame":{"type":"SET_PROJECT_QUOTAS","status":"OK","message":"Project quotas updated successfully","errorCode":null,"projectName":"shop","quotas":{"services":{"limit":8,"unlimited":false,"overridden":true},"dataBytes":{"limit":0,"unlimited":true,"overridden":false}}},"expect":"ok"},
     {"name":"ok.get_project_stats","frame":{"type":"GET_PROJECT_STATS","status":"OK","message":"Ok","stats":{"memory":{"userCacheBytes":1}}},"expect":"ok"},
     {"name":"ok.server_info","frame":{"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY"}},"expect":"ok"},
     {"name":"ok.authenticate","frame":{"type":"AUTHENTICATE","status":"OK","message":"Authenticated"},"expect":"ok"},

@@ -21,14 +21,18 @@ record StoredTotals(long projects, long collections, long pages, long entries, l
         return new StoredTotals(0L, 1L, pageEntries.size(), entryCount, sizeBytes);
     }
 
+    static StoredTotals ofProject(String projectName) {
+        var project = new StoredTotals(1L, 0L, 0L, 0L, 0L);
+        for (var collName : cache.getCollectionNamesForProject(projectName)) {
+            project = project.plus(ofCollection(projectName, collName));
+        }
+        return project;
+    }
+
     static StoredTotals ofEveryUserProject() {
         var totals = NONE;
         for (var projectName : cache.getUserProjectNames()) {
-            var project = new StoredTotals(1L, 0L, 0L, 0L, 0L);
-            for (var collName : cache.getCollectionNamesForProject(projectName)) {
-                project = project.plus(ofCollection(projectName, collName));
-            }
-            totals = totals.plus(project);
+            totals = totals.plus(ofProject(projectName));
         }
         return totals;
     }

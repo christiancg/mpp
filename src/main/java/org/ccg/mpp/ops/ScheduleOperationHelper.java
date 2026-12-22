@@ -5,6 +5,7 @@ import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.OptionalLong;
 import java.util.concurrent.locks.ReentrantLock;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.cache.Cache;
@@ -21,6 +22,8 @@ import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.admin.AdminRecordKey;
 import org.ccg.mpp.ops.admin.AdminStamp;
 import org.ccg.mpp.ops.admin.StoredDefinitions;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.DeleteScheduleRequest;
 import org.ccg.mpp.ops.req.ListSchedulesRequest;
 import org.ccg.mpp.ops.req.SaveScheduleRequest;
@@ -32,6 +35,7 @@ import org.ccg.mpp.ops.schedule.CronExpression;
 public final class ScheduleOperationHelper {
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     private static final ScheduleRegistry registry = IocContainer.get(ScheduleRegistry.class);
     private static final OwnershipManager ownershipManager = IocContainer.get(OwnershipManager.class);
@@ -89,8 +93,13 @@ public final class ScheduleOperationHelper {
                 return foreign;
             }
             final var scheduleNames = fs.metadataFiles().listScheduleNames(projectName);
-            if (existing == null && scheduleNames.size() >= configuration.getScheduleMaxPerProject()) {
-                return new OperationResponse(OperationType.SAVE_SCHEDULE, ErrorCode.TOO_MANY_SCHEDULES);
+            final var maxSchedules = existing == null
+                    ? quotas.reached(projectName, ProjectQuota.SCHEDULES, scheduleNames.size())
+                    : OptionalLong.empty();
+            if (maxSchedules.isPresent()) {
+                return new OperationResponse(OperationType.SAVE_SCHEDULE,
+                        ErrorCode.TOO_MANY_SCHEDULES.getDefaultMessage() + " (" + maxSchedules.getAsLong() + ")",
+                        ErrorCode.TOO_MANY_SCHEDULES);
             }
             final var colliding = OnDiskNameRegistry.collidingDefinition(scheduleNames, request.getName());
             if (colliding != null) {

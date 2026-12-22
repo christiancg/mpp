@@ -249,6 +249,10 @@ unavailable) and the number is sequential.
 
 `400-62`: A REGEX filter ran out of steps or stack depth on one value.
 
+## INVALID_PROJECT_QUOTA
+
+`400-63`: A project quota is unknown, not a whole number or negative.
+
 ## MUST_AUTHENTICATE_FIRST
 
 `401-1`: Must authenticate first.
@@ -292,6 +296,10 @@ unavailable) and the number is sequential.
 ## DEBUGGING_DISABLED
 
 `403-7`: Script debugging is disabled on this server.
+
+## QUOTA_ABOVE_DEFAULT
+
+`403-8`: Only an admin may set a project quota above the server default.
 
 ## USER_NOT_FOUND
 
@@ -501,6 +509,10 @@ unavailable) and the number is sequential.
 
 `413-3`: The project's files would exceed their quota.
 
+## PROJECT_DATA_QUOTA_EXCEEDED
+
+`413-4`: The project's documents are at their data quota.
+
 ## NOT_COLLECTION_OWNER
 
 `421-1`: This node is not the owner of the target collection.
@@ -705,6 +717,10 @@ unavailable) and the number is sequential.
 
 `500-49`: Error while deleting the resource.
 
+## ERROR_UPDATING_PROJECT_QUOTAS
+
+`500-50`: Error updating project quotas.
+
 ## MAX_CONNECTIONS_REACHED
 
 `503-1`: Max number of connections reached.
@@ -796,6 +812,11 @@ unavailable) and the number is sequential.
 ## TOO_MANY_SERVICES
 
 `503-24`: The node runs the maximum number of services; retry shortly.
+
+## PROJECT_SERVICES_AT_QUOTA
+
+`503-25`: The project runs the maximum number of services or service memory on this node; retry shortly. Not
+retried by the client: the run may have written.
 
 ## code()
 

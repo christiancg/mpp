@@ -82,7 +82,7 @@ public final class Dump {
 
     private void dumpProject(DumpScope scope, DumpScope.ProjectPlan plan) throws IOException {
         final var project = plan.name();
-        emit(Requests.createProject(project));
+        emit(Requests.createProject(project, scope.quotaOverridesOf(project)));
         final var dumped = plan.collections().isEmpty() ? List.<String>of() : dumpCollections(project, plan);
         for (final var collection : dumped) {
             dumpSchema(project, collection);

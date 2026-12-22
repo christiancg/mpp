@@ -8,9 +8,10 @@ import { StaticMounts } from "./files/mounts.js";
 import type { ClientContext } from "./internal/client-context.js";
 import { identityCodec, rowCodec } from "./internal/codecs.js";
 import { CollectionOps, type RowCodec } from "./internal/collection-ops.js";
-import { scriptResult, trigger } from "./internal/descriptors.js";
+import { effectiveQuotas, scriptResult, trigger } from "./internal/descriptors.js";
 import { projectName } from "./internal/names.js";
 import { document, documents, strings } from "./internal/response-decoder.js";
+import type { EffectiveProjectQuotas, ProjectQuotaChanges, ProjectQuotas } from "./quotas.js";
 import { Resources } from "./resources/resources.js";
 import type { ScriptResult } from "./results.js";
 import type { TriggerInfo } from "./scripting/definitions.js";
@@ -28,8 +29,8 @@ export class Project {
         this.name = projectName(name);
     }
 
-    async create(): Promise<void> {
-        await this.#context.channel.send("CREATE_PROJECT", this.#context.encoder.createProject(this.name));
+    async create(quotas?: ProjectQuotas): Promise<void> {
+        await this.#context.channel.send("CREATE_PROJECT", this.#context.encoder.createProject(this.name, quotas));
     }
 
     async drop(): Promise<void> {
@@ -63,6 +64,15 @@ export class Project {
         await this.#context.channel.send(
             "SET_PROJECT_OWNERS",
             this.#context.encoder.setProjectOwners(this.name, owners),
+        );
+    }
+
+    async setQuotas(quotas: ProjectQuotaChanges): Promise<EffectiveProjectQuotas> {
+        return effectiveQuotas(
+            await this.#context.channel.send(
+                "SET_PROJECT_QUOTAS",
+                this.#context.encoder.setProjectQuotas(this.name, quotas),
+            ),
         );
     }
 

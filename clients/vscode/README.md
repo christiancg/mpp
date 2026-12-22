@@ -142,6 +142,20 @@ call).
 - Reading values and sources needs script `MANAGE` on the project. Without it, a config's value and a service's source
   open as a placeholder, and resources are left out of the mirror.
 
+## Projects and quotas
+
+- **New Project...** (the folder icon on a connection, or the command palette) asks for the name, then whether to keep
+  the server's default quotas or set some now: pick the quotas to set and type a limit for each. Creating a project
+  needs admin or the `CREATE_PROJECT` permission, and the creator becomes its first owner.
+- To an admin and the project's owners, each project shows **Quotas**: every
+  [project quota](https://github.com/christiancg/mpp/blob/main/docs/protocol.md#set_project_quotas) with what the project
+  uses and its limit (`3 of 16`), and `override` when the project has its own value instead of the server default. The
+  runtime quotas (scripts, live streams, services) count what runs on the node the connection reached.
+- **Set Quota...** (the pencil on a quota) changes the limit; **Reset Quota to Server Default** (on an overridden one)
+  removes the override. Byte quotas take a unit (`512MiB`, `2GiB`), and where `0` means unlimited the prompt says so. An
+  owner may go up to the server default; only an admin goes above it, and the server's refusal is shown as an error.
+  Lowering a quota below what the project uses deletes nothing: only new creations, writes and starts are refused.
+
 ## Seeing what happens
 
 - **Call** (above a procedure, or on a procedure in the tree) runs it with JSON arguments and prints the value, the logs

@@ -35,6 +35,10 @@ public class ProjectFileStore {
     private volatile LongConsumer versionObserver = _ -> {
     };
     private volatile ToLongFunction<String> incarnations = _ -> 0L;
+    private volatile ToLongFunction<String> maxBytesOf = _ -> configuration
+            .sizeValue(ConfigKey.FILES_MAX_BYTES_PER_PROJECT);
+    private volatile ToLongFunction<String> maxEntriesOf = _ -> configuration
+            .intValue(ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT);
 
     public record Totals(long entries, long bytes) {
     }
@@ -42,6 +46,11 @@ public class ProjectFileStore {
     public void useClock(LongSupplier nextVersion, LongConsumer observer) {
         this.versions = nextVersion;
         this.versionObserver = observer;
+    }
+
+    public void useProjectQuotas(ToLongFunction<String> maxBytes, ToLongFunction<String> maxEntries) {
+        this.maxBytesOf = maxBytes;
+        this.maxEntriesOf = maxEntries;
     }
 
     public void useIncarnations(ToLongFunction<String> projectIncarnations) {
@@ -387,11 +396,11 @@ public class ProjectFileStore {
         return configuration.sizeValue(ConfigKey.FILES_MAX_FILE_SIZE);
     }
 
-    long maxBytesPerProject() {
-        return configuration.sizeValue(ConfigKey.FILES_MAX_BYTES_PER_PROJECT);
+    long maxBytesPerProject(String projectName) {
+        return maxBytesOf.applyAsLong(projectName);
     }
 
-    long maxEntriesPerProject() {
-        return configuration.intValue(ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT);
+    long maxEntriesPerProject(String projectName) {
+        return maxEntriesOf.applyAsLong(projectName);
     }
 }

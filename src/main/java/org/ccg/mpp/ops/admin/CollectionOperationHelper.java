@@ -1,11 +1,10 @@
 package org.ccg.mpp.ops.admin;
 
 import java.util.List;
+import java.util.OptionalLong;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
-import org.ccg.mpp.config.ConfigKey;
-import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.admin.AdminCollEntry;
 import org.ccg.mpp.ex.CollectionBusyException;
@@ -21,6 +20,8 @@ import org.ccg.mpp.ops.OperationLocks;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.TriggerRunLog;
+import org.ccg.mpp.ops.quota.ProjectQuota;
+import org.ccg.mpp.ops.quota.ProjectQuotas;
 import org.ccg.mpp.ops.req.CreateCollectionRequest;
 import org.ccg.mpp.ops.req.DropCollectionRequest;
 import org.ccg.mpp.ops.req.ListCollectionsRequest;
@@ -30,11 +31,11 @@ import org.ccg.mpp.ops.resp.OperationResponse;
 public final class CollectionOperationHelper {
     private static final Logger logger = Logger.logFor(CollectionOperationHelper.class);
     private static final Cache cache = IocContainer.get(Cache.class);
+    private static final ProjectQuotas quotas = IocContainer.get(ProjectQuotas.class);
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
     private static final ResourceLocking locks = IocContainer.get(ResourceLocking.class);
     private static final ListenManager listenManager = IocContainer.get(ListenManager.class);
     private static final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
-    private static final Configuration configuration = Configuration.getInstance();
     private static final org.ccg.mpp.cluster.HybridClock hybridClock = IocContainer
             .get(org.ccg.mpp.cluster.HybridClock.class);
 
@@ -73,11 +74,14 @@ public final class CollectionOperationHelper {
                 return new OperationResponse(OperationType.CREATE_COLLECTION, ErrorCode.NAME_COLLIDES_ON_DISK,
                         colliding);
             }
-            final var maxCollections = configuration.intValue(ConfigKey.MAX_COLLECTIONS_PER_PROJECT);
-            if (isNotRegistered(projectName, createCollectionRequest.getCollectionName())
-                    && cache.getCollectionNamesForProject(projectName).size() >= maxCollections) {
+            final var maxCollections = isNotRegistered(projectName, createCollectionRequest.getCollectionName())
+                    ? quotas.reached(projectName, ProjectQuota.COLLECTIONS,
+                            cache.getCollectionNamesForProject(projectName).size())
+                    : OptionalLong.empty();
+            if (maxCollections.isPresent()) {
                 return new OperationResponse(OperationType.CREATE_COLLECTION,
-                        ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT.getDefaultMessage() + " (" + maxCollections + ")",
+                        ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT.getDefaultMessage() + " ("
+                                + maxCollections.getAsLong() + ")",
                         ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT);
             }
             return register(createCollectionRequest);

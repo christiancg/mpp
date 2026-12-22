@@ -76,9 +76,8 @@ final class ProjectRecordApplier {
         }
         fs.createProjectFolder(projectName);
         final var incoming = AdminProjectEntry.fromJsonObject(record.body());
-        final var installed = new AdminProjectEntry(projectName,
-                local == null ? new ArrayList<>() : new ArrayList<>(local.getCollections()),
-                new ArrayList<>(incoming.getOwners()), incoming.getIncarnation());
+        final var installed = incoming
+                .withCollections(local == null ? new ArrayList<>() : new ArrayList<>(local.getCollections()));
         installed.setVersion(record.version());
         AdminOperationHelper.saveProjectEntry(installed);
         return true;

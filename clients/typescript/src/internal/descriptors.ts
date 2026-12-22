@@ -1,6 +1,7 @@
 import type { ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo } from "../admin/types.js";
 import type { Document } from "../document.js";
 import type { StaticMountInfo } from "../files/types.js";
+import type { EffectiveProjectQuotas, ProjectQuota } from "../quotas.js";
 import type { ResourceInfo, ResourceInfoFields, ServiceInstanceInfo, ServiceOptions } from "../resources/types.js";
 import type { ScriptResult } from "../results.js";
 import type {
@@ -311,6 +312,24 @@ export function triggerRun(row: Document): TriggerRun {
 
 export function server(row: Document): ServerInfo {
     return { state: optionalText(row, "state"), version: optionalText(row, "version"), raw: row };
+}
+
+function projectQuota(row: Document): ProjectQuota {
+    return {
+        limit: whole(row, "limit"),
+        unlimited: flag(row, "unlimited", false),
+        overridden: flag(row, "overridden", false),
+    };
+}
+
+export function effectiveQuotas(reply: JsonObject): EffectiveProjectQuotas {
+    const quotas = objectOf(reply.quotas) ?? {};
+    return Object.fromEntries(
+        Object.entries(quotas).flatMap(([name, value]) => {
+            const row = objectOf(value);
+            return row === undefined ? [] : [[name, projectQuota(row)]];
+        }),
+    );
 }
 
 export function scriptResult(reply: JsonObject): ScriptResult {

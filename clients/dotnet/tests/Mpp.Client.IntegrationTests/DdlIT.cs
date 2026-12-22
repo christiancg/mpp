@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -82,6 +83,33 @@ public sealed class DdlIT(DefaultServer fixture) : IClassFixture<DefaultServer>
             .SelectMany(entry => entry.GetList("collections")!.Cast<Document>())
             .SelectMany(entry => entry.GetList("textIndexes")!),
     ];
+
+    [Fact]
+    public async Task QuotasAreSetAtCreationChangedAndReportedInStats()
+    {
+        var project = fixture.Client.Project("quota_it");
+        await project.CreateAsync(new Dictionary<ProjectQuota, long> { [ProjectQuota.Collections] = 1, [ProjectQuota.DataBytes] = 4096 });
+        await project.Collection("first").CreateAsync();
+        var refused = await Assert.ThrowsAsync<MppException>(() => project.Collection("second").CreateAsync());
+        Assert.Equal("400-40", refused.RawCode);
+        var limits = await project.SetQuotasAsync(new Dictionary<ProjectQuota, long?>
+        {
+            [ProjectQuota.Collections] = 2,
+            [ProjectQuota.DataBytes] = null,
+        });
+        Assert.Equal(Enum.GetValues<ProjectQuota>().Length, limits.Count);
+        Assert.Equal(new QuotaLimit(2, false, true), limits[ProjectQuota.Collections]);
+        Assert.False(limits[ProjectQuota.DataBytes].Overridden);
+        await project.Collection("second").CreateAsync();
+        var quotas = (await project.StatsAsync()).GetList("projects")!.Cast<Document>()
+            .Single(entry => entry.GetString("name") == project.Name).GetDocument("quotas")!;
+        Assert.Equal(2, quotas.GetDocument("collections")!.GetDouble("used"));
+        Assert.Equal(2, quotas.GetDocument("collections")!.GetDouble("limit"));
+        var invalid = await Assert.ThrowsAsync<MppException>(
+            () => project.SetQuotasAsync(new Dictionary<ProjectQuota, long?> { [ProjectQuota.Collections] = 0 }));
+        Assert.Equal("400-63", invalid.RawCode);
+        await project.DropAsync();
+    }
 
     [Fact]
     public async Task OwnersIndexesAndSchemas()

@@ -24,13 +24,16 @@ public final class DumpScope {
     private final Map<String, List<String>> indexes;
     private final Map<String, List<String>> uniqueIndexes;
     private final Map<String, List<String>> textIndexes;
+    private final Map<String, JsonObject> quotaOverrides;
 
     private DumpScope(List<ProjectPlan> projects, Map<String, List<String>> indexes,
-            Map<String, List<String>> uniqueIndexes, Map<String, List<String>> textIndexes) {
+            Map<String, List<String>> uniqueIndexes, Map<String, List<String>> textIndexes,
+            Map<String, JsonObject> quotaOverrides) {
         this.projects = projects;
         this.indexes = indexes;
         this.uniqueIndexes = uniqueIndexes;
         this.textIndexes = textIndexes;
+        this.quotaOverrides = quotaOverrides;
     }
 
     public static DumpScope plan(Connection connection, ClientOptions options, PrintStream err) {
@@ -39,7 +42,7 @@ public final class DumpScope {
                 : namedCollections(connection, options.collections());
         final var stats = connection.sendOk(Requests.stats());
         return new DumpScope(projects, indexesOf(stats, "indexes"), indexesOf(stats, "uniqueIndexes"),
-                indexesOf(stats, "textIndexes"));
+                indexesOf(stats, "textIndexes"), quotaOverridesOf(stats));
     }
 
     public List<ProjectPlan> projects() {
@@ -52,6 +55,10 @@ public final class DumpScope {
 
     public List<String> uniqueIndexesOf(String project, String collection) {
         return uniqueIndexes.getOrDefault(project + "." + collection, List.of());
+    }
+
+    public JsonObject quotaOverridesOf(String project) {
+        return quotaOverrides.getOrDefault(project, new JsonObject());
     }
 
     public List<String> textIndexesOf(String project, String collection) {
@@ -119,6 +126,26 @@ public final class DumpScope {
                 found.put(projectName + "." + Connection.stringOf(collection, Requests.NAME),
                         stringsOf(collection, field));
             }
+        }
+        return found;
+    }
+
+    private static Map<String, JsonObject> quotaOverridesOf(JsonObject statsReply) {
+        final var found = new HashMap<String, JsonObject>();
+        for (final var project : objectsOf(statsReply.get("stats").asJsonObject(), "projects")) {
+            final var quotas = project.get("quotas");
+            if (quotas == null || !quotas.isJsonObject()) {
+                continue;
+            }
+            final var overrides = new JsonObject();
+            for (final var quota : quotas.asJsonObject().entrySet()) {
+                final var described = quota.getValue().asJsonObject();
+                final var overridden = described.get("overridden");
+                if (overridden != null && overridden.isJsonBoolean() && overridden.asJsonBoolean().getValue()) {
+                    overrides.add(quota.getKey(), described.get("limit"));
+                }
+            }
+            found.put(Connection.stringOf(project, Requests.NAME), overrides);
         }
         return found;
     }

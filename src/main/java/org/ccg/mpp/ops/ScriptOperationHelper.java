@@ -6,6 +6,7 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.EXHAUSTED_MEMORY_MESSAG
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.LIMIT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.MEMORY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PENDING_RESULT;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PROJECT_SERVICE_CAPACITY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_TOO_LARGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.SERVICE_CAPACITY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
@@ -206,6 +207,7 @@ public final class ScriptOperationHelper {
             case RESULT_TOO_LARGE -> ErrorCode.SCRIPT_RESULT_TOO_LARGE;
             case PENDING_RESULT -> ErrorCode.SCRIPT_RESULT_PENDING;
             case SERVICE_CAPACITY -> ErrorCode.TOO_MANY_SERVICES;
+            case PROJECT_SERVICE_CAPACITY -> ErrorCode.PROJECT_SERVICES_AT_QUOTA;
             default -> ErrorCode.SCRIPT_FAILED;
         };
     }

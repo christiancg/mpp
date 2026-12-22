@@ -64,6 +64,7 @@ class ErrorCode(StrEnum):
     UPDATE_NOT_APPLICABLE = '400-60'
     INVALID_TEXT_SEARCH = '400-61'
     REGEX_STEP_BUDGET = '400-62'
+    INVALID_PROJECT_QUOTA = '400-63'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
     WRONG_CREDENTIALS = '401-3'
@@ -75,6 +76,7 @@ class ErrorCode(StrEnum):
     DEFINITION_OWNED_BY_OTHER_DEFINER = '403-5'
     SOURCE_REQUIRES_MANAGE = '403-6'
     DEBUGGING_DISABLED = '403-7'
+    QUOTA_ABOVE_DEFAULT = '403-8'
     USER_NOT_FOUND = '404-1'
     ENTRY_NOT_FOUND = '404-2'
     NO_RESULTS = '404-3'
@@ -127,6 +129,7 @@ class ErrorCode(StrEnum):
     OUTBOUND_BACKLOG = '413-1'
     FILE_TOO_LARGE = '413-2'
     FILE_QUOTA_EXCEEDED = '413-3'
+    PROJECT_DATA_QUOTA_EXCEEDED = '413-4'
     NOT_COLLECTION_OWNER = '421-1'
     TRANSACTION_READ_SPANS_NODES = '421-3'
     AUTHENTICATION_ERROR = '500-1'
@@ -178,6 +181,7 @@ class ErrorCode(StrEnum):
     ERROR_DELETING_SHARED_MODULE = '500-47'
     ERROR_SAVING_RESOURCE = '500-48'
     ERROR_DELETING_RESOURCE = '500-49'
+    ERROR_UPDATING_PROJECT_QUOTAS = '500-50'
     MAX_CONNECTIONS_REACHED = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
@@ -201,6 +205,7 @@ class ErrorCode(StrEnum):
     SNAPSHOT_LIMIT_REACHED = '503-22'
     DEBUG_SESSION_LIMIT = '503-23'
     TOO_MANY_SERVICES = '503-24'
+    PROJECT_SERVICES_AT_QUOTA = '503-25'
 
 
 ERROR_CODES = (
@@ -266,6 +271,7 @@ ERROR_CODES = (
     ('UPDATE_NOT_APPLICABLE', '400-60', 'ERROR', False, "The update can't be applied to a matching document"),
     ('INVALID_TEXT_SEARCH', '400-61', 'ERROR', False, 'The REGEX pattern, its flags or the TEXT query is invalid'),
     ('REGEX_STEP_BUDGET', '400-62', 'ERROR', False, 'A REGEX filter ran out of steps or stack depth on one value'),
+    ('INVALID_PROJECT_QUOTA', '400-63', 'ERROR', False, 'A project quota is unknown, not a whole number or negative'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
     ('WRONG_CREDENTIALS', '401-3', 'ERROR', False, "The user doesn't exist or the wrong credentials have been provided"),
@@ -277,6 +283,7 @@ ERROR_CODES = (
     ('DEFINITION_OWNED_BY_OTHER_DEFINER', '403-5', 'FORBIDDEN', False, 'The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user; only that user, a project owner or an admin may change it'),
     ('SOURCE_REQUIRES_MANAGE', '403-6', 'FORBIDDEN', False, 'Sources, schedule args and resource values require script MANAGE'),
     ('DEBUGGING_DISABLED', '403-7', 'FORBIDDEN', False, 'Script debugging is disabled on this server'),
+    ('QUOTA_ABOVE_DEFAULT', '403-8', 'FORBIDDEN', False, 'Only an admin may set a project quota above the server default'),
     ('USER_NOT_FOUND', '404-1', 'NOT_FOUND', False, 'User not found'),
     ('ENTRY_NOT_FOUND', '404-2', 'NOT_FOUND', False, 'Entry not found'),
     ('NO_RESULTS', '404-3', 'NOT_FOUND', False, 'No results'),
@@ -329,6 +336,7 @@ ERROR_CODES = (
     ('OUTBOUND_BACKLOG', '413-1', 'ERROR', False, "The connection's outbound buffer overflowed"),
     ('FILE_TOO_LARGE', '413-2', 'ERROR', False, 'The file would exceed the maximum file size'),
     ('FILE_QUOTA_EXCEEDED', '413-3', 'ERROR', False, "The project's files would exceed their quota"),
+    ('PROJECT_DATA_QUOTA_EXCEEDED', '413-4', 'ERROR', False, "The project's documents are at their data quota"),
     ('NOT_COLLECTION_OWNER', '421-1', 'ERROR', False, 'This node is not the owner of the target collection'),
     ('TRANSACTION_READ_SPANS_NODES', '421-3', 'ERROR', False, 'This read joins collections the transaction wrote on different nodes'),
     ('AUTHENTICATION_ERROR', '500-1', 'ERROR', False, 'Error during authentication'),
@@ -380,6 +388,7 @@ ERROR_CODES = (
     ('ERROR_DELETING_SHARED_MODULE', '500-47', 'ERROR', False, 'Error while deleting the shared module'),
     ('ERROR_SAVING_RESOURCE', '500-48', 'ERROR', False, 'Error while saving the resource'),
     ('ERROR_DELETING_RESOURCE', '500-49', 'ERROR', False, 'Error while deleting the resource'),
+    ('ERROR_UPDATING_PROJECT_QUOTAS', '500-50', 'ERROR', False, 'Error updating project quotas'),
     ('MAX_CONNECTIONS_REACHED', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),
@@ -403,4 +412,5 @@ ERROR_CODES = (
     ('SNAPSHOT_LIMIT_REACHED', '503-22', 'ERROR', True, 'The server holds the maximum number of open snapshots; retry shortly'),
     ('DEBUG_SESSION_LIMIT', '503-23', 'ERROR', True, 'The server holds the maximum number of debug sessions; retry shortly'),
     ('TOO_MANY_SERVICES', '503-24', 'ERROR', False, 'The node runs the maximum number of services; retry shortly'),
+    ('PROJECT_SERVICES_AT_QUOTA', '503-25', 'ERROR', False, 'The project runs the maximum number of services or service memory on this node; retry shortly'),
 )

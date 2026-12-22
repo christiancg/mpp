@@ -129,6 +129,24 @@
                 "category": "MPP"
             },
             {
+                "command": "mpp.newProject",
+                "title": "New Project...",
+                "category": "MPP",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "mpp.setQuota",
+                "title": "Set Quota...",
+                "category": "MPP",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "mpp.resetQuota",
+                "title": "Reset Quota to Server Default",
+                "category": "MPP",
+                "icon": "$(discard)"
+            },
+            {
                 "command": "mpp.newProcedure",
                 "title": "New Procedure",
                 "category": "MPP"
@@ -271,6 +289,16 @@
                     "group": "mirror@2"
                 },
                 {
+                    "command": "mpp.newProject",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.newProject",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "project@1"
+                },
+                {
                     "command": "mpp.forgetPassword",
                     "when": "view == mppServers && viewItem == connection"
                 },
@@ -299,6 +327,26 @@
                     "command": "mpp.setSecretValue",
                     "when": "view == mppServers && viewItem =~ /^(item\\.resource\\.secret|group\\.resources)$/",
                     "group": "resource@1"
+                },
+                {
+                    "command": "mpp.setQuota",
+                    "when": "view == mppServers && viewItem =~ /^quota/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "mpp.resetQuota",
+                    "when": "view == mppServers && viewItem == quota.overridden",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mpp.setQuota",
+                    "when": "view == mppServers && viewItem =~ /^quota/",
+                    "group": "quota@1"
+                },
+                {
+                    "command": "mpp.resetQuota",
+                    "when": "view == mppServers && viewItem == quota.overridden",
+                    "group": "quota@2"
                 },
                 {
                     "command": "mpp.callProcedure",
@@ -377,6 +425,14 @@
                 },
                 {
                     "command": "mpp.discardTriggerRun",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.setQuota",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.resetQuota",
                     "when": "false"
                 }
             ],

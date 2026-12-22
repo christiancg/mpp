@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Frozen;
 using System.Text;
+using System.Text.Json;
 using Mpp.Client.Protocol;
 using Mpp.Client.Query;
 using Mpp.Client.Values;
@@ -8,6 +10,9 @@ namespace Mpp.Client.Internal;
 
 internal static class WireNames
 {
+    private static readonly FrozenDictionary<string, ProjectQuota> QuotasByName =
+        Enum.GetValues<ProjectQuota>().ToFrozenDictionary(Of, StringComparer.Ordinal);
+
     public static string Of(Status status) => Upper(status.ToString());
 
     public static Status? StatusOf(string? text) => text switch
@@ -62,6 +67,10 @@ internal static class WireNames
         CustomType.Vector => "vector",
         _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
     };
+
+    public static string Of(ProjectQuota quota) => JsonNamingPolicy.CamelCase.ConvertName(quota.ToString());
+
+    public static ProjectQuota? QuotaOf(string name) => QuotasByName.TryGetValue(name, out var quota) ? quota : null;
 
     public static string Upper(string pascal)
     {

@@ -337,8 +337,9 @@ key file, which is why every node must hold the same one:
 instance, which serves the scripts running on that node. A pool of 4 connections in a 3-node cluster can open 12, so
 size the Postgres server's (or other backend's) connection limit for the whole cluster. A re-save, a delete, a disable or a definer losing
 `RUN` reaches each node with the replicated record and retires that node's instance there, and a node that hasn't
-applied the change yet keeps serving the previous definition until it does. `maxServicesPerNode` and the idle timeout
-count per node, and `LIST_RESOURCES` describes the instance of the node that answered it.
+applied the change yet keeps serving the previous definition until it does. `maxServicesPerNode`, the idle timeout and
+a project's `services`, `serviceMemoryBytes` and `serviceInstructionsPerSecond` quotas count per node, and
+`LIST_RESOURCES` describes the instance of the node that answered it.
 
 ## Project files
 
@@ -367,7 +368,7 @@ would add a network round trip to every write that fires a trigger.
 [Live entrypoints](protocol.md#live-entrypoints) stream from the node the browser connected to, re-running their
 queries against that node's copy like a `LISTEN`, so an event can trail the owner's write by a moment. A stream doesn't
 move: when its node stops, the browser reconnects through the load balancer and resumes on another node with
-`Last-Event-ID`. `liveMaxStreams` and `liveMaxStreamsPerProject` are per node. `CLOSE_LIVE_STREAMS` and the per-project
+`Last-Event-ID`. `liveMaxStreams` and a project's `liveStreams` quota are per node. `CLOSE_LIVE_STREAMS` and the per-project
 `liveStreams` counts of `GET_PROJECT_STATS` ask every live member; a member that doesn't answer is left out and logged.
 
 ## Listenable queries in a cluster

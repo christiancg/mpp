@@ -245,6 +245,24 @@ A resource never changes kind. Saving a secret without `value` keeps the sealed 
 `has_value`. `include_values` adds each config's value and each service's source and needs script `MANAGE`; a listed
 service also shows its `instance` on the node that answered.
 
+## Project quotas
+
+Every project has quotas, such as how many collections it holds, the bytes its documents take or the services it runs
+on a node. They follow the server defaults until a project overrides some, at creation or later. An admin or a project
+owner can lower a quota; only an admin can raise one above the server default.
+
+```python
+from mpp import ProjectQuota
+
+shop = client.project("shop")
+shop.create(quotas={ProjectQuota.SERVICES: 4, ProjectQuota.DATA_BYTES: 1 << 30})
+effective = shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None})
+print(effective[ProjectQuota.SERVICES].limit)
+```
+
+`None` puts a quota back to the server default. `set_quotas` returns every quota as it now applies, and the project's
+`stats()` entry shows each one with its `used` amount.
+
 ## Shared modules
 
 An admin saves a SimpleJS module once and shares it with some projects, or with all of them; their scripts import it

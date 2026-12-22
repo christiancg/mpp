@@ -22,6 +22,8 @@ const RUN_ID = "8f0e1a2b";
 function ddl(cases: Map<string, FixtureCall>): void {
     cases.set("ddl.list_projects", (r) => r.raw(r.encoder.listProjects()));
     cases.set("ddl.create_project", (r) => r.shop.create());
+    cases.set("ddl.create_project_with_quotas", (r) => r.shop.create({ services: 4, dataBytes: 1073741824 }));
+    cases.set("ddl.set_project_quotas", (r) => r.shop.setQuotas({ services: 8, dataBytes: null }));
     cases.set("ddl.drop_project", (r) => r.shop.drop());
     cases.set("ddl.list_collections", (r) => r.shop.listCollections());
     cases.set("ddl.create_collection", (r) => r.orders.create());

@@ -69,6 +69,9 @@ public final class RequestParser {
             DeleteSharedModuleRequest.class, OperationType.LIST_SHARED_MODULES, ListSharedModulesRequest.class,
             OperationType.DELETE_RESOURCE, DeleteResourceRequest.class, OperationType.LIST_RESOURCES,
             ListResourcesRequest.class);
+    private static final Map<OperationType, Class<? extends OperationRequest>> FAULT_REQUESTS = Map.of(
+            OperationType.ARM_FAULT, ArmFaultRequest.class, OperationType.AWAIT_FAULT, AwaitFaultRequest.class,
+            OperationType.RELEASE_FAULT, ReleaseFaultRequest.class);
     private static final String UNREADABLE_FIELD = "a field has a value of the wrong type";
     private static final String CONDITION_FIELD = "condition";
     private static final Set<String> CONDITION_KEY = Set.of(CONDITION_FIELD);
@@ -129,6 +132,7 @@ public final class RequestParser {
                 case DELETE_USER -> eJson.fromJson(root, DeleteUserRequest.class);
                 case CHANGE_PERMISSIONS -> eJson.fromJson(root, ChangePermissionsRequest.class);
                 case SET_PROJECT_OWNERS -> eJson.fromJson(root, SetProjectOwnersRequest.class);
+                case SET_PROJECT_QUOTAS -> eJson.fromJson(root, SetProjectQuotasRequest.class);
                 case LIST_USERS -> parseListUsersRequest(root);
                 case SET_PASSWORD -> eJson.fromJson(root, SetPasswordRequest.class);
                 case GET_PROJECT_STATS -> eJson.fromJson(root, GetProjectStatsRequest.class);
@@ -179,9 +183,7 @@ public final class RequestParser {
                 case DELETE_FILE -> eJson.fromJson(root, DeleteFileRequest.class);
                 case MOVE_FILE -> eJson.fromJson(root, MoveFileRequest.class);
                 case MAKE_DIRECTORY -> eJson.fromJson(root, MakeDirectoryRequest.class);
-                case ARM_FAULT -> eJson.fromJson(root, ArmFaultRequest.class);
-                case AWAIT_FAULT -> eJson.fromJson(root, AwaitFaultRequest.class);
-                case RELEASE_FAULT -> eJson.fromJson(root, ReleaseFaultRequest.class);
+                case ARM_FAULT, AWAIT_FAULT, RELEASE_FAULT -> eJson.fromJson(root, FAULT_REQUESTS.get(type));
             };
             return Objects.requireNonNull(request, UNREADABLE_FIELD);
         } catch (Exception e) {

@@ -97,6 +97,10 @@ Scope none; admin only.
 
 Scope project; admin only.
 
+## SET_PROJECT_QUOTAS
+
+Scope project; an admin or a project owner.
+
 ## LIST_USERS
 
 Scope none; admin only.

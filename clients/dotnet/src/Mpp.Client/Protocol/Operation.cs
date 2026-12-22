@@ -31,6 +31,7 @@ public sealed class Operation
     public static readonly Operation DeleteUser = new("DELETE_USER", OperationScope.None, true, false);
     public static readonly Operation ChangePermissions = new("CHANGE_PERMISSIONS", OperationScope.None, true, false);
     public static readonly Operation SetProjectOwners = new("SET_PROJECT_OWNERS", OperationScope.Project, true, false);
+    public static readonly Operation SetProjectQuotas = new("SET_PROJECT_QUOTAS", OperationScope.Project, false, false);
     public static readonly Operation ListUsers = new("LIST_USERS", OperationScope.None, true, false);
     public static readonly Operation SetPassword = new("SET_PASSWORD", OperationScope.None, false, false);
     public static readonly Operation GetProjectStats = new("GET_PROJECT_STATS", OperationScope.Project, false, false);

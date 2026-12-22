@@ -24,6 +24,7 @@
     {"name":"DELETE_USER","scope":"NONE","adminOnly":true,"allowedInTransaction":false},
     {"name":"CHANGE_PERMISSIONS","scope":"NONE","adminOnly":true,"allowedInTransaction":false},
     {"name":"SET_PROJECT_OWNERS","scope":"PROJECT","adminOnly":true,"allowedInTransaction":false},
+    {"name":"SET_PROJECT_QUOTAS","scope":"PROJECT","adminOnly":false,"allowedInTransaction":false},
     {"name":"LIST_USERS","scope":"NONE","adminOnly":true,"allowedInTransaction":false},
     {"name":"SET_PASSWORD","scope":"NONE","adminOnly":false,"allowedInTransaction":false},
     {"name":"GET_PROJECT_STATS","scope":"PROJECT","adminOnly":false,"allowedInTransaction":false},

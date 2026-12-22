@@ -123,7 +123,7 @@ public record AdminRecordKey(Kind kind, String projectName, String name) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         return switch (request.getType()) {
-            case CREATE_PROJECT, DROP_PROJECT, SET_PROJECT_OWNERS -> List.of(project(projectName));
+            case CREATE_PROJECT, DROP_PROJECT, SET_PROJECT_OWNERS, SET_PROJECT_QUOTAS -> List.of(project(projectName));
             case CREATE_COLLECTION, DROP_COLLECTION, CREATE_INDEX, DROP_INDEX ->
                 List.of(collection(projectName, collName));
             case SAVE_SCHEMA, DELETE_SCHEMA -> List.of(schema(projectName, collName));

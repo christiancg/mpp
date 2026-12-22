@@ -23,14 +23,14 @@ public final class ClusterAdminHelper {
     private static final Set<OperationType> ADMIN_DDL = Set.of(OperationType.CREATE_PROJECT, OperationType.DROP_PROJECT,
             OperationType.CREATE_COLLECTION, OperationType.DROP_COLLECTION, OperationType.CREATE_INDEX,
             OperationType.DROP_INDEX, OperationType.REINDEX, OperationType.SET_PROJECT_OWNERS,
-            OperationType.SAVE_SCHEMA, OperationType.DELETE_SCHEMA, OperationType.SAVE_PROCEDURE,
-            OperationType.DELETE_PROCEDURE, OperationType.SAVE_TRIGGER, OperationType.DELETE_TRIGGER,
-            OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE, OperationType.SAVE_ENTRYPOINT,
-            OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE, OperationType.DELETE_MIDDLEWARE,
-            OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT, OperationType.CREATE_USER,
-            OperationType.DELETE_USER, OperationType.SET_PASSWORD, OperationType.CHANGE_PERMISSIONS,
-            OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE, OperationType.SAVE_RESOURCE,
-            OperationType.DELETE_RESOURCE);
+            OperationType.SET_PROJECT_QUOTAS, OperationType.SAVE_SCHEMA, OperationType.DELETE_SCHEMA,
+            OperationType.SAVE_PROCEDURE, OperationType.DELETE_PROCEDURE, OperationType.SAVE_TRIGGER,
+            OperationType.DELETE_TRIGGER, OperationType.SAVE_SCHEDULE, OperationType.DELETE_SCHEDULE,
+            OperationType.SAVE_ENTRYPOINT, OperationType.DELETE_ENTRYPOINT, OperationType.SAVE_MIDDLEWARE,
+            OperationType.DELETE_MIDDLEWARE, OperationType.SAVE_STATIC_MOUNT, OperationType.DELETE_STATIC_MOUNT,
+            OperationType.CREATE_USER, OperationType.DELETE_USER, OperationType.SET_PASSWORD,
+            OperationType.CHANGE_PERMISSIONS, OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE,
+            OperationType.SAVE_RESOURCE, OperationType.DELETE_RESOURCE);
     private static final Logger logger = Logger.logFor(ClusterAdminHelper.class);
     private static final ClusterCoordinator coordinator = IocContainer.get(ClusterCoordinator.class);
     private static final ClusterConfig clusterConfig = IocContainer.get(ClusterConfig.class);

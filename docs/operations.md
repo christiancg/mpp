@@ -428,6 +428,7 @@ What project files are and how they behave is in [files.md](files.md).
 | `filesMaxReadBytes` | `16Mb` | Most bytes one `READ_FILE` answers; a client reads a larger file window by window |
 | `filesMaxBytesPerProject` | `0` | Most bytes of files one project holds, then `413-3`. `0` means no cap |
 | `filesMaxEntriesPerProject` | `100000` | Most files and folders one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
+| `dataMaxBytesPerProject` | `0` | Default `dataBytes` [project quota](#project-quotas): bytes of stored documents one project holds, then `413-4` on the next save. `0` means no cap |
 
 ### Project resources
 
@@ -444,6 +445,9 @@ default below, within the `serviceMax*` ceilings.
 | `resourceMaxValueBytes` | `64Kb` | Largest config or secret value, serialized as JSON, then `400-58` |
 | `servicesEnabled` | `true` | Whether this node starts service instances. With `false`, a script's `resources.get` of a service throws, while services can still be saved |
 | `maxServicesPerNode` | `64` | Service instances running on one node at once; a call that would start one more rejects, and a run that lets it escape answers `503-24` (never retried, since the run may have written first) |
+| `maxServicesPerProject` | `16` | Default `services` [project quota](#project-quotas): service instances one project runs on one node; past it a call that would start one more rejects with `ProjectServiceCapacityError`, `503-25` if it escapes (never retried) |
+| `serviceMaxMemoryBytesPerProject` | `auto` | Default `serviceMemoryBytes` [project quota](#project-quotas): memory one project's running service instances reserve on one node, each reserving `serviceTurnMemoryBytes`. `auto` is half the JVM's max heap |
+| `serviceMaxInstructionsPerSecondPerProject` | `50000000` | Default `serviceInstructionsPerSecond` [project quota](#project-quotas): SimpleJS instructions per second one project's services run on one node, averaged over 10 seconds; past it the next turn waits instead of failing |
 | `serviceIdleTimeoutMs` | `300000` | A service instance with no call for this long is stopped, unless the service sets `idleTimeoutMs` |
 | `serviceStartTimeoutMs` | `10000` | Budget of a service's `start()` |
 | `serviceStopTimeoutMs` | `2000` | When an instance is retired, how long the calls it is running get to finish, and then how long its `stop()` may take, before what is left is rejected and its sockets are closed |
@@ -570,6 +574,33 @@ and set the proxy's read timeout above `liveHeartbeatMs`.
 Each open connection holds a file descriptor. `httpMaxConnections=10000` needs a limit above it (`ulimit -n`) plus room
 for the client port and the data files. Docker's default is usually enough, a bare Linux login shell's 1024 is not.
 
+### Project quotas
+
+Every project has fifteen [quotas](protocol.md#set_project_quotas): how many collections, procedures, schedules,
+entrypoints, middlewares, static mounts and resources it may define, how many scripts, live streams and services it may
+run at once, how many document bytes, file bytes and file entries it may store, and how much memory and CPU its
+services may take. Each one defaults to a configuration key (`maxCollectionsPerProject`, `dataMaxBytesPerProject`,
+`maxServicesPerProject`, ...); a project overrides only the ones it names, given on `CREATE_PROJECT` or changed later
+with `SET_PROJECT_QUOTAS`. Changing a default key changes every project that doesn't override that quota, at the next
+restart; a stored override keeps its value.
+
+An admin may set any value. A project's owner, its creator included, may lower a quota or raise it back to the
+default, never above it (`403-8`), so a user with `CREATE_PROJECT` cannot grant their project more than the server
+gives by default. Set the defaults for the projects you don't watch, and raise the few that need more as the admin.
+
+- The definition counts are checked across the cluster, on the node that coordinates admin changes.
+- Scripts, live streams, services, service memory and service CPU are counted per node, like `maxServicesPerNode`.
+- `dataBytes` is soft: a save is refused once the project's stored bytes have reached the quota, so the last one
+  accepted can cross it, and the total can lag another node's writes by a moment. Deletes are always accepted.
+- Service memory is a reservation: each running instance holds `serviceTurnMemoryBytes` of the project's
+  `serviceMemoryBytes` for as long as it runs.
+- Service CPU is counted in SimpleJS instructions over the last 10 seconds. A project past its share has its next
+  service turn wait, so its calls get slower rather than failing, and every service turn yields its carrier thread.
+- Lowering a quota below what a project already uses deletes nothing; new definitions, writes and starts are refused
+  until it is under the quota again.
+
+`GET_PROJECT_STATS` shows each project's limits and use, and `mpp_quota_refusals_total` counts the refusals.
+
 ### Debugging
 
 A paused run keeps everything a running one holds: its script slots (so paused runs count against the three
@@ -693,7 +724,8 @@ scrape_configs:
 In Docker, set `metricsBindAddress=0.0.0.0` and a `metricsToken`, and publish the port (`-p 9100:9100`).
 
 Every metric starts with `mpp_`. A scrape takes no lock, so it answers while a collection is busy. Totals cover all
-user projects, never one collection.
+user projects, never one collection; the service families carry a `project` label, one series per project running
+services on this node.
 
 | Metric | Type | Labels | Meaning |
 |---|---|---|---|
@@ -720,6 +752,9 @@ user projects, never one collection.
 | `fsync_total`, `fsync_failures_total` | counter | | Forces to disk, and the ones that failed |
 | `fsync_duration_seconds` | histogram | | Time of one force |
 | `projects`, `collections`, `documents`, `live_bytes` | gauge | | Totals across all user projects |
+| `service_instances`, `service_reserved_memory_bytes` | gauge | `project` | Service instances running on this node, and the memory they reserve against the project's `serviceMemoryBytes` quota |
+| `service_instructions_total`, `service_throttled_turns_total` | counter | `project` | SimpleJS instructions a project's services ran on this node, and turns that waited for its `serviceInstructionsPerSecond` quota |
+| `quota_refusals_total` | counter | `quota` | Requests refused, and service turns throttled, by a [project quota](#project-quotas), by quota name |
 
 The histogram buckets go from 0.5 ms to 10 s.
 
@@ -750,6 +785,8 @@ Starting points in PromQL. Tune the windows to your traffic.
 | `rate(mpp_connections_refused_total[5m]) > 0` | Connections hit a cap | Raise it, or find the client that leaks connections |
 | `sum by (code) (rate(mpp_requests_total{code=~"5.."}[5m])) > 0` | Server-side errors | Look the code up in the [error table](protocol.md#error-codes) |
 | `rate(mpp_scripts_rejected_total[5m]) > 0` | Every script slot was busy | Raise `maxConcurrentScripts` or find the slow script in `script_runs` |
+| `rate(mpp_quota_refusals_total[15m]) > 0` | A project hit one of its quotas | Find the project in `GET_PROJECT_STATS` `quotas`, then [raise its quota](protocol.md#set_project_quotas) or ask its owner why |
+| `rate(mpp_service_throttled_turns_total[5m]) > 0` | A project's services run past their CPU share and are slowed | Raise its `serviceInstructionsPerSecond` quota or find the busy service |
 | `mpp_live_streams` near `liveMaxStreams` | New live streams will answer `503` | Raise `liveMaxStreams` and `httpMaxConnections`, or [close streams](protocol.md#close_live_streams) of a runaway entrypoint |
 
 ## Logs
@@ -861,6 +898,10 @@ with `CREATE_USER`, [`CHANGE_PERMISSIONS`](protocol.md#change_permissions-admin-
 schedules and entrypoints belong to the user who ran the restore, and run with that user's permissions.
 
 Script run history, pending trigger runs and in-doubt transactions aren't dumped either.
+
+A project's quota overrides are dumped, on its `CREATE_PROJECT` line; the quotas that follow the server default are
+not, so a restore takes the new server's defaults for them. Restoring an override above the default as a user who isn't
+an admin fails with `403-8`: restore as the admin.
 
 [Configs and services](simplejs.md#project-resources) are dumped with their project, after its procedures and
 triggers and before its schedules (a service may import a procedure, and an import is checked when it is saved), but no

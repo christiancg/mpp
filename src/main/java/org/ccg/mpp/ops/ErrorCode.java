@@ -73,6 +73,8 @@ public enum ErrorCode {
     UPDATE_NOT_APPLICABLE("400-60", "The update can't be applied to a matching document", OperationStatus.ERROR),
     INVALID_TEXT_SEARCH("400-61", "The REGEX pattern, its flags or the TEXT query is invalid", OperationStatus.ERROR),
     REGEX_STEP_BUDGET("400-62", "A REGEX filter ran out of steps or stack depth on one value", OperationStatus.ERROR),
+    INVALID_PROJECT_QUOTA("400-63", "A project quota is unknown, not a whole number or negative",
+            OperationStatus.ERROR),
     MUST_AUTHENTICATE_FIRST("401-1", "Must authenticate first", OperationStatus.UNAUTHENTICATED),
     USER_NO_LONGER_EXISTS("401-2", "User no longer exists", OperationStatus.UNAUTHENTICATED),
     WRONG_CREDENTIALS("401-3", "The user doesn't exist or the wrong credentials have been provided", OperationStatus.ERROR),
@@ -90,6 +92,8 @@ public enum ErrorCode {
     SOURCE_REQUIRES_MANAGE("403-6", "Sources, schedule args and resource values require script MANAGE",
             OperationStatus.FORBIDDEN),
     DEBUGGING_DISABLED("403-7", "Script debugging is disabled on this server", OperationStatus.FORBIDDEN),
+    QUOTA_ABOVE_DEFAULT("403-8", "Only an admin may set a project quota above the server default",
+            OperationStatus.FORBIDDEN),
     USER_NOT_FOUND("404-1", "User not found", OperationStatus.NOT_FOUND),
     ENTRY_NOT_FOUND("404-2", "Entry not found", OperationStatus.NOT_FOUND),
     NO_RESULTS("404-3", "No results", OperationStatus.NOT_FOUND),
@@ -160,6 +164,7 @@ public enum ErrorCode {
     OUTBOUND_BACKLOG("413-1", "The connection's outbound buffer overflowed", OperationStatus.ERROR),
     FILE_TOO_LARGE("413-2", "The file would exceed the maximum file size", OperationStatus.ERROR),
     FILE_QUOTA_EXCEEDED("413-3", "The project's files would exceed their quota", OperationStatus.ERROR),
+    PROJECT_DATA_QUOTA_EXCEEDED("413-4", "The project's documents are at their data quota", OperationStatus.ERROR),
     NOT_COLLECTION_OWNER("421-1", "This node is not the owner of the target collection", OperationStatus.ERROR),
     TRANSACTION_READ_SPANS_NODES("421-3",
             "This read joins collections the transaction wrote on different nodes", OperationStatus.ERROR),
@@ -218,6 +223,7 @@ public enum ErrorCode {
     ERROR_DELETING_SHARED_MODULE("500-47", "Error while deleting the shared module", OperationStatus.ERROR),
     ERROR_SAVING_RESOURCE("500-48", "Error while saving the resource", OperationStatus.ERROR),
     ERROR_DELETING_RESOURCE("500-49", "Error while deleting the resource", OperationStatus.ERROR),
+    ERROR_UPDATING_PROJECT_QUOTAS("500-50", "Error updating project quotas", OperationStatus.ERROR),
     MAX_CONNECTIONS_REACHED("503-1", "Max number of connections reached", OperationStatus.ERROR),
     NO_QUORUM("503-2", "Cluster does not have a write quorum", OperationStatus.ERROR),
     REPLICATION_TIMEOUT("503-3", "Timed out waiting for the replication quorum", OperationStatus.ERROR),
@@ -257,6 +263,9 @@ public enum ErrorCode {
     DEBUG_SESSION_LIMIT("503-23", "The server holds the maximum number of debug sessions; retry shortly",
             OperationStatus.ERROR),
     TOO_MANY_SERVICES("503-24", "The node runs the maximum number of services; retry shortly",
+            OperationStatus.ERROR),
+    PROJECT_SERVICES_AT_QUOTA("503-25",
+            "The project runs the maximum number of services or service memory on this node; retry shortly",
             OperationStatus.ERROR);
     // @formatter:on
 

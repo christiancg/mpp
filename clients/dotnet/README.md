@@ -284,6 +284,26 @@ foreach (var resource in await resources.ListAsync())
 Saving and deleting need the script permission `Manage`, and listing needs `Read`. `ListAsync(includeValues: true)`
 adds each config's value and each service's source; a secret only reports `HasValue`.
 
+## Project quotas
+
+A project can override the server's per-project limits: collections, scripts, stored bytes, services and the rest of
+`ProjectQuota`. Set them when creating the project, or later as an admin or one of its owners; a null value puts a
+quota back to the server default, and only an admin may go above that default (`403-8`):
+
+```csharp
+var shop = client.Project("shop");
+await shop.CreateAsync(new Dictionary<ProjectQuota, long> { [ProjectQuota.Services] = 4, [ProjectQuota.DataBytes] = 1L << 30 });
+var limits = await shop.SetQuotasAsync(new Dictionary<ProjectQuota, long?>
+{
+    [ProjectQuota.Services] = 8,
+    [ProjectQuota.DataBytes] = null,
+});
+Console.WriteLine($"services: {limits[ProjectQuota.Services].Limit}");
+```
+
+`SetQuotasAsync` answers every quota as it is now in effect. `StatsAsync` reports the same per project under `quotas`,
+with what each one currently uses.
+
 ## Project files
 
 ```csharp

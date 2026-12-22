@@ -9,6 +9,8 @@ import io.github.christiancg.mpp.client.admin.ScriptPermission;
 import io.github.christiancg.mpp.client.admin.TransactionDecision;
 import io.github.christiancg.mpp.client.admin.TriggerRunDecision;
 import io.github.christiancg.mpp.client.admin.TriggerRunStatus;
+import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.Quotas;
 import io.github.christiancg.mpp.client.scripting.EntrypointDefinition;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
@@ -48,6 +50,10 @@ final class WireFixtureAdminCases {
     private static void ddl(Map<String, Consumer<Recorder>> cases) {
         cases.put("ddl.list_projects", r -> r.channel.send(null, r.encoder.listProjects()));
         cases.put("ddl.create_project", r -> r.shop.create());
+        cases.put("ddl.create_project_with_quotas",
+                r -> r.shop.create(Quotas.create().set(Quota.SERVICES, 4).set(Quota.DATA_BYTES, 1_073_741_824L)));
+        cases.put("ddl.set_project_quotas",
+                r -> r.shop.setQuotas(Quotas.create().set(Quota.SERVICES, 8).reset(Quota.DATA_BYTES)));
         cases.put("ddl.drop_project", r -> r.shop.drop());
         cases.put("ddl.list_collections", r -> r.shop.listCollections());
         cases.put("ddl.create_collection", r -> r.orders.create());

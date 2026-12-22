@@ -11,6 +11,11 @@ The project's name.
 
 Creates the project. A project that already exists is refused with `409-2`.
 
+@param quotas optional overrides of the server's default quotas; only the quotas named are sent, and none at all
+when it is empty. A project owner who is not an admin may only stay at or below each default.
+@throws MppError (`400-63`) when a quota is unknown, not a whole number or negative
+@throws ForbiddenError (`403-8`) when a non-admin sets a quota above the server default
+
 ## drop
 
 Drops the project with every collection, procedure and schedule in it.
@@ -39,6 +44,17 @@ Without a codec, documents are plain objects: `T` describes them for the compile
 Replaces the project's owners. Admin only.
 
 @param owners the usernames that own the project
+
+## setQuotas
+
+Changes the project's quotas. Admin or project owner. The quotas named replace their overrides, `null` resets one to
+the server default, and the quotas left out keep what they had. At least one quota must be named. Lowering a quota
+below what the project already uses deletes nothing: it only refuses what would go past it.
+
+@param quotas the quotas to change, `null` for the ones to reset
+@returns every quota as it now applies to the project
+@throws MppError (`400-63`) when no quota is named, or one is unknown, not a whole number or negative
+@throws ForbiddenError (`403-8`) when a non-admin sets a quota above the server default
 
 ## runScript
 

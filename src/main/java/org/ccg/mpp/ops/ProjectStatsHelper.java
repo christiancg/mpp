@@ -22,6 +22,7 @@ import org.ccg.mpp.fs.TombstoneStore;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
 import org.ccg.mpp.ops.live.LiveStreams;
+import org.ccg.mpp.ops.quota.ProjectQuotaStats;
 import org.ccg.mpp.ops.resp.GetProjectStatsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.utils.TextIndexName;
@@ -265,6 +266,10 @@ public final class ProjectStatsHelper {
         projectObj.add("collections", collArray);
         if (view.includesFiles(projectName)) {
             projectObj.add("files", buildFileStats(projectName));
+        }
+        if (view.includesQuotas(projectName)) {
+            projectObj.add("quotas",
+                    ProjectQuotaStats.describe(projectName, quota -> ProjectQuotaUsage.of(projectName, quota)));
         }
 
         totals.collections += collNames.size();

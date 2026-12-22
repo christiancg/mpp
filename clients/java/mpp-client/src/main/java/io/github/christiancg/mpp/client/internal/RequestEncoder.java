@@ -4,6 +4,7 @@ import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Update;
+import io.github.christiancg.mpp.client.quotas.Quotas;
 import java.util.List;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -14,6 +15,7 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     static final String COLLECTION = "collectionName";
     static final String STEPS = "aggregationSteps";
     private static final String ID = "_id";
+    private static final String QUOTAS = "quotas";
 
     public RequestEncoder(Json json) {
         this(new PipelineEncoder(json));
@@ -120,6 +122,11 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return of(Operation.CREATE_PROJECT, project);
     }
 
+    public ObjectNode createProject(String project, Quotas quotas) {
+        final var request = createProject(project);
+        return quotas.isEmpty() ? request : request.set(QUOTAS, quotas(quotas));
+    }
+
     public ObjectNode dropProject(String project) {
         return of(Operation.DROP_PROJECT, project);
     }
@@ -220,6 +227,22 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         final var array = request.putArray("owners");
         owners.forEach(array::add);
         return request;
+    }
+
+    public ObjectNode setProjectQuotas(String project, Quotas quotas) {
+        return of(Operation.SET_PROJECT_QUOTAS, project).set(QUOTAS, quotas(quotas));
+    }
+
+    private static ObjectNode quotas(Quotas quotas) {
+        final var node = NODES.objectNode();
+        quotas.changes().forEach((quota, limit) -> {
+            if (limit.isPresent()) {
+                node.put(quota.wireName(), limit.getAsLong());
+            } else {
+                node.putNull(quota.wireName());
+            }
+        });
+        return node;
     }
 
     private static ObjectNode dirty(ObjectNode request, boolean dirtyRead) {

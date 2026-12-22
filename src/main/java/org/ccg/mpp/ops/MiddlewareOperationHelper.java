@@ -20,6 +20,7 @@ import org.ccg.mpp.ops.admin.StoredDefinitions;
 import org.ccg.mpp.ops.middleware.InvalidMiddlewareException;
 import org.ccg.mpp.ops.middleware.MiddlewareChains;
 import org.ccg.mpp.ops.middleware.MiddlewareMatchParser;
+import org.ccg.mpp.ops.quota.ProjectQuota;
 import org.ccg.mpp.ops.req.DeleteMiddlewareRequest;
 import org.ccg.mpp.ops.req.ListMiddlewaresRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
@@ -97,7 +98,7 @@ public final class MiddlewareOperationHelper {
 
     private static final class MiddlewareSave extends BoundDefinitionSave<MiddlewareDefinition> {
         private static final Kind KIND = new Kind(OperationType.SAVE_MIDDLEWARE, ErrorCode.ERROR_SAVING_MIDDLEWARE,
-                Globals.MIDDLEWARES_FOLDER, ConfigKey.MAX_MIDDLEWARES_PER_PROJECT, ErrorCode.TOO_MANY_MIDDLEWARES);
+                Globals.MIDDLEWARES_FOLDER, ProjectQuota.MIDDLEWARES, ErrorCode.TOO_MANY_MIDDLEWARES);
         private final SaveMiddlewareRequest request;
         private final Shape shape;
         private final String actingUser;

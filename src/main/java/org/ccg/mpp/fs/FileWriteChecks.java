@@ -10,13 +10,15 @@ import org.ccg.mpp.ex.ProjectFileException.Reason;
 
 final class FileWriteChecks {
     private final ProjectFileStore store;
+    private final String projectName;
     private final FileManifest manifest;
 
     record MovePlan(List<ProjectFilePath> parents) {
     }
 
-    FileWriteChecks(ProjectFileStore store, FileManifest manifest) {
+    FileWriteChecks(ProjectFileStore store, String projectName, FileManifest manifest) {
         this.store = store;
+        this.projectName = projectName;
         this.manifest = manifest;
     }
 
@@ -76,17 +78,17 @@ final class FileWriteChecks {
             throw new ProjectFileException(Reason.TOO_LARGE, "The file would hold " + newSize
                     + " bytes, more than filesMaxFileSize (" + store.maxFileSize() + ")");
         }
-        final var maxEntries = store.maxEntriesPerProject();
+        final var maxEntries = store.maxEntriesPerProject(projectName);
         if (addedEntries > 0 && manifest.entryCount() + (long) addedEntries > maxEntries) {
             throw new ProjectFileException(Reason.QUOTA_EXCEEDED,
-                    "The project would hold more than filesMaxEntriesPerProject (" + maxEntries + ") files and"
+                    "The project would hold more than its fileEntries quota (" + maxEntries + ") of files and"
                             + " folders");
         }
-        final var maxBytes = store.maxBytesPerProject();
+        final var maxBytes = store.maxBytesPerProject(projectName);
         final var bytes = manifest.bytes() - (replaced == null ? 0L : replaced.size()) + newSize;
         if (maxBytes > 0 && bytes > maxBytes && newSize > (replaced == null ? 0L : replaced.size())) {
             throw new ProjectFileException(Reason.QUOTA_EXCEEDED, "The project's files would hold " + bytes
-                    + " bytes, more than filesMaxBytesPerProject (" + maxBytes + ")");
+                    + " bytes, more than its fileBytes quota (" + maxBytes + ")");
         }
     }
 

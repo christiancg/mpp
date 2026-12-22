@@ -90,6 +90,10 @@ public final class SaveOperationHelper {
         if (sizeError != null) {
             return sizeError;
         }
+        final var quotaError = version > 0 ? null : ProjectDataQuota.check(projectName, OperationType.SAVE);
+        if (quotaError != null) {
+            return quotaError;
+        }
         final var duplicate = version > 0
                 ? null
                 : UniqueGuard.check(OperationType.SAVE, projectName, collName, List.of(entry.getData()));
@@ -205,6 +209,10 @@ public final class SaveOperationHelper {
                 return new OperationResponse(OperationType.BULK_SAVE,
                         "Duplicate _id in bulk save request: " + entry.get_id(), ErrorCode.DUPLICATE_ID);
             }
+        }
+        final var quotaError = versions != null ? null : ProjectDataQuota.check(projectName, OperationType.BULK_SAVE);
+        if (quotaError != null) {
+            return quotaError;
         }
         final var duplicate = versions != null
                 ? null

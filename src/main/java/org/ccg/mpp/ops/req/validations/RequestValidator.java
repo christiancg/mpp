@@ -10,6 +10,7 @@ import org.ccg.mpp.ops.req.CancelScriptRequest;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
 import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
+import org.ccg.mpp.ops.req.CreateProjectRequest;
 import org.ccg.mpp.ops.req.CreateUserRequest;
 import org.ccg.mpp.ops.req.DeleteEntrypointRequest;
 import org.ccg.mpp.ops.req.DeleteMiddlewareRequest;
@@ -43,6 +44,7 @@ import org.ccg.mpp.ops.req.SaveStaticMountRequest;
 import org.ccg.mpp.ops.req.SaveTriggerRequest;
 import org.ccg.mpp.ops.req.SetPasswordRequest;
 import org.ccg.mpp.ops.req.SetProjectOwnersRequest;
+import org.ccg.mpp.ops.req.SetProjectQuotasRequest;
 import org.ccg.mpp.ops.req.StartSnapshotRequest;
 import org.ccg.mpp.ops.req.StopListenRequest;
 import org.ccg.mpp.ops.req.TestTriggerRequest;
@@ -60,7 +62,10 @@ public class RequestValidator {
             case FIND_BY_ID -> DataRequestValidator.validateFindById((FindByIdRequest) request);
             case DELETE -> DataRequestValidator.validateDelete((DeleteRequest) request);
             case AGGREGATE -> DataRequestValidator.validateAggregate((AggregateRequest) request);
-            case CREATE_PROJECT, DROP_PROJECT -> NameValidations.validateProjectOnly(request, true);
+            case CREATE_PROJECT -> ProjectQuotaValidations.validateCreateProject((CreateProjectRequest) request);
+            case SET_PROJECT_QUOTAS ->
+                ProjectQuotaValidations.validateSetProjectQuotas((SetProjectQuotasRequest) request);
+            case DROP_PROJECT -> NameValidations.validateProjectOnly(request, true);
             case LIST_PROJECTS, CLOSE_CONNECTION, GET_PROJECT_STATS, SERVER_INFO -> ValidationResult.ok();
             case CREATE_COLLECTION, DROP_COLLECTION, DELETE_SCHEMA, GET_SCHEMA ->
                 NameValidations.validateProjectAndColl(request, true, true);

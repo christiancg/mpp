@@ -3,8 +3,9 @@ from __future__ import annotations
 from mpp.admin_types import ScriptRun, ServerInfo, TransactionInfo, TriggerRun, UserInfo
 from mpp.document import Document
 from mpp.files_types import StaticMountInfo
-from mpp.internal.response_decoder import boolean_of, strings, text_of
+from mpp.internal.response_decoder import boolean_of, document, strings, text_of
 from mpp.internal.values_codec import JsonObject, decode_value
+from mpp.quota_types import EffectiveQuota, ProjectQuota
 from mpp.resource_types import ResourceInfo, ServiceInstanceInfo, ServiceOptions
 from mpp.results import ScriptResult
 from mpp.scripting_types import (
@@ -22,6 +23,7 @@ from mpp.shared_types import SharedModuleInfo
 
 _METHODS = {method.value: method for method in EntrypointMethod}
 _TARGETS = {target.value: target for target in MiddlewareTarget}
+_QUOTAS = {quota.value: quota for quota in ProjectQuota}
 
 
 def _optional_text(row: Document, field: str) -> str | None:
@@ -327,3 +329,16 @@ def script_result(reply: JsonObject) -> ScriptResult:
         logs_truncated=boolean_of(reply.get("logsTruncated"), fallback=False),
         run_id=text_of(reply.get("runId")),
     )
+
+
+def effective_quotas(reply: JsonObject) -> dict[ProjectQuota, EffectiveQuota]:
+    quotas = document(reply, "quotas") or {}
+    return {
+        _QUOTAS[name]: EffectiveQuota(
+            limit=int(_number(row, "limit")),
+            unlimited=_flag(row, "unlimited", fallback=False),
+            overridden=_flag(row, "overridden", fallback=False),
+        )
+        for name, row in quotas.items()
+        if name in _QUOTAS and isinstance(row, dict)
+    }

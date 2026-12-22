@@ -110,6 +110,7 @@ from mpp.query import (
     within,
     xor,
 )
+from mpp.quota_types import EffectiveQuota, ProjectQuota
 from mpp.resource_types import (
     ResourceDefinition,
     ResourceInfo,
@@ -269,6 +270,7 @@ __all__ = [
     "DistributedTransactions",
     "Document",
     "DocumentCodec",
+    "EffectiveQuota",
     "EntrypointDefinition",
     "EntrypointInfo",
     "EntrypointMethod",
@@ -331,6 +333,7 @@ __all__ = [
     "Procedures",
     "Project",
     "ProjectFiles",
+    "ProjectQuota",
     "Query",
     "QueryBuilder",
     "RegexFilter",

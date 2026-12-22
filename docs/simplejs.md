@@ -490,7 +490,17 @@ Each node runs at most one instance of each service, started by the first call t
   first call after `serviceRestartBackoffMs` starts a new one.
 - At most `maxServicesPerNode` (64) instances run on one node. A call that would start one more rejects with a
   `ServiceCapacityError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
-  written before the call; catch the error in the script to back off. With `servicesEnabled=false` a node starts none: `get` of a service throws
+  written before the call; catch the error in the script to back off.
+- A project runs at most its `services` [quota](protocol.md#set_project_quotas) of instances on one node
+  (`maxServicesPerProject`, 16), and each running instance reserves `serviceTurnMemoryBytes` of its
+  `serviceMemoryBytes` quota (`serviceMaxMemoryBytesPerProject`, half the heap). A start past either rejects with a
+  `ProjectServiceCapacityError`, `503-25` when it escapes, never retried; other projects keep starting theirs.
+- A project's services share its `serviceInstructionsPerSecond` quota (`serviceMaxInstructionsPerSecondPerProject`,
+  50 million), counted over the last 10 seconds on each node. Past it the next turn waits until the window falls
+  under the share, so calls get slower instead of failing. Once a service is stopping its turns are no longer throttled, so the
+  calls it is draining and its `stop()` hook still run, within `serviceStopTimeoutMs`. Every turn yields its
+  thread when it ends, so a busy service doesn't hold a carrier between turns.
+- With `servicesEnabled=false` a node starts none: `get` of a service throws
   `resources: service 'x' is not available`, though services can still be saved.
 - Each lifetime, from start to stop or failure, is one `SERVICE` row in the [run history](#run-history), with the
   failure as its error. The service's console goes to the server log at `INFO`, each line starting with
@@ -598,6 +608,7 @@ that node, and `LIST_RESOURCES` describes the instance of the node that answered
 | `Error: resources: service 'x' is not available` | `get` of a service on a node with `servicesEnabled=false` |
 | `TypeError: resources: service 'x' has no function 'f'` | A stub called after a re-save removed that export |
 | `ServiceCapacityError` | The node runs `maxServicesPerNode` instances; uncaught, the run answers `503-24` |
+| `ProjectServiceCapacityError` | The project runs its `services` quota or reserves its `serviceMemoryBytes` quota on this node; uncaught, the run answers `503-25` |
 | `Error: resources: service 'x' is busy` | `maxPendingCalls` calls are waiting or running |
 | `Error: resources: service call timed out` | The call took longer than `callTimeoutMs` or the caller's deadline |
 | `Error: resources: service 'x' failed to start: ...` | Its top level or `start()` threw or timed out, now or less than `serviceRestartBackoffMs` ago |
@@ -1875,7 +1886,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Pipeline scripts | `aggregationScriptInstructionBudget`, `aggregationScriptTimeoutMs`, `aggregationScriptMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
-| Services | `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
+| Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
 | History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |
 | Cluster | `scriptRoutingEnabled`, `scriptLocalityWeight` |
 

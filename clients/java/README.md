@@ -276,6 +276,24 @@ runs `maxServicesPerNode` services answers `503-24`, which the client never retr
 before its service call. See
 [Project resources](../../docs/protocol.md#project-resources) for the wire operations.
 
+## Project quotas
+
+Every project has fifteen quotas (`Quota`), each defaulting to a server setting. `create(Quotas)` overrides some at
+creation and `setQuotas(Quotas)` changes them later: `set` overrides one, `reset` returns it to the server default, and
+the reply holds every quota's effective limit. `quotas()` reads them back from the project stats with what the project
+uses.
+
+```java
+shop.create(Quotas.create().set(Quota.SERVICES, 4).set(Quota.DATA_BYTES, 1L << 30));
+Map<Quota, QuotaLimit> limits = shop.setQuotas(Quotas.create().set(Quota.SERVICES, 8).reset(Quota.DATA_BYTES));
+long used = shop.quotas().get(Quota.COLLECTIONS).used().orElse(0);
+```
+
+An admin or a project owner changes them; only an admin may raise one above the server default (`403-8`). A save into
+a project at its `dataBytes` quota answers `413-4`, and a service run past the project's `services` or
+`serviceMemoryBytes` quota answers `503-25`, which the client never retries. See
+[`SET_PROJECT_QUOTAS`](../../docs/protocol.md#set_project_quotas).
+
 ## Files
 
 Each project has a tree of folders and files beside its collections. `Project.files()` reads and writes it.

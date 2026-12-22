@@ -923,6 +923,74 @@ def test_list_users(c):
           "FORBIDDEN")
 
 
+def stats_quotas(c, project_name: str) -> dict:
+    stats = c.send({"type": "GET_PROJECT_STATS"})["stats"]
+    return next(p for p in stats["projects"] if p["name"] == project_name)["quotas"]
+
+
+def test_project_quotas(c):
+    section("Project quotas — set at creation, changed by an admin or an owner, never above the default by an owner")
+    c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
+    create_user(c, "quota_manager", "quota_manager1234", project_perms={"quota_project": "READ_WRITE"})
+    limit = c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "auth_project",
+                    "quotas": {"procedures": None}})["quotas"]["collections"]["limit"]
+
+    c.authenticate("project_maker", "project_maker1234")
+    check_code("A CREATE_PROJECT user cannot create a project with a quota above the default (403-8)",
+               c.send({"type": "CREATE_PROJECT", "projectName": "quota_project",
+                       "quotas": {"collections": limit + 1}}), "FORBIDDEN", "403-8")
+    check_status("A CREATE_PROJECT user creates one with quotas at or below the default",
+                 c.send({"type": "CREATE_PROJECT", "projectName": "quota_project",
+                         "quotas": {"collections": 2, "dataBytes": 4096}}), "OK")
+    created = stats_quotas(c, "quota_project")
+    check("Its stats show the overrides and the used counts",
+          created["collections"] == {"limit": 2, "unlimited": False, "overridden": True, "used": 0}
+          and created["dataBytes"]["limit"] == 4096 and not created["procedures"]["overridden"], str(created))
+    lowered = c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project",
+                      "quotas": {"collections": 1, "dataBytes": None}})
+    check("The owner lowers a quota and resets another; the reply lists all fifteen",
+          lowered.get("status") == "OK" and len(lowered["quotas"]) == 15
+          and lowered["quotas"]["collections"]["limit"] == 1 and not lowered["quotas"]["dataBytes"]["overridden"],
+          str(lowered))
+    check_status("The owner raises it back up to the default",
+                 c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project",
+                         "quotas": {"collections": limit}}), "OK")
+    check_code("The owner cannot raise it above the default (403-8)",
+               c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project",
+                       "quotas": {"collections": limit + 1}}), "FORBIDDEN", "403-8")
+    check_code("An unknown quota is refused (400-63)",
+               c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project", "quotas": {"bogus": 1}}),
+               "ERROR", "400-63")
+    check_code("An owner cannot change another project's quotas (403-1)",
+               c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "auth_project", "quotas": {"collections": 1}}),
+               "FORBIDDEN", "403-1")
+
+    c.authenticate("quota_manager", "quota_manager1234")
+    check_code("A READ_WRITE user who isn't an owner cannot change quotas (403-1)",
+               c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project",
+                       "quotas": {"collections": 1}}), "FORBIDDEN", "403-1")
+    visible = next(p for p in c.send({"type": "GET_PROJECT_STATS"})["stats"]["projects"]
+                   if p["name"] == "quota_project")
+    check("A user who isn't an owner sees the project's stats without its quotas", "quotas" not in visible,
+          str(sorted(visible)))
+
+    c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
+    raised = c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "quota_project",
+                     "quotas": {"collections": limit + 1}})
+    check("An admin raises a quota above the default",
+          raised.get("status") == "OK" and raised["quotas"]["collections"]["limit"] == limit + 1, str(raised))
+    check_code("A quota on an unknown project is not found (404-4)",
+               c.send({"type": "SET_PROJECT_QUOTAS", "projectName": "no_such_quota_project",
+                       "quotas": {"collections": 1}}), "NOT_FOUND", "404-4")
+    c.send({"type": "DROP_PROJECT", "projectName": "quota_project"})
+    check_status("A project recreated under the same name starts from the defaults",
+                 c.send({"type": "CREATE_PROJECT", "projectName": "quota_project"}), "OK")
+    check("Its quotas are no longer overridden",
+          not any(q["overridden"] for q in stats_quotas(c, "quota_project").values()))
+    c.send({"type": "DROP_PROJECT", "projectName": "quota_project"})
+    delete_user(c, "quota_manager")
+
+
 def test_ownership(c):
     section("Project ownership — creation, transfer, and access control")
 
@@ -1313,6 +1381,9 @@ def main():
 
     with Conn() as c:
         test_ownership(c)
+
+    with Conn() as c:
+        test_project_quotas(c)
 
     with Conn() as c:
         test_owners_of_a_dropped_project(c)

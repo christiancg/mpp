@@ -19,6 +19,7 @@ import org.ccg.mpp.ops.entrypoint.EntrypointMethods;
 import org.ccg.mpp.ops.entrypoint.EntrypointRouter;
 import org.ccg.mpp.ops.entrypoint.InvalidRouteException;
 import org.ccg.mpp.ops.entrypoint.RouteTemplate;
+import org.ccg.mpp.ops.quota.ProjectQuota;
 import org.ccg.mpp.ops.req.DeleteEntrypointRequest;
 import org.ccg.mpp.ops.req.ListEntrypointsRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
@@ -107,7 +108,7 @@ public final class EntrypointOperationHelper {
 
     private static final class EntrypointSave extends BoundDefinitionSave<EntrypointDefinition> {
         private static final Kind KIND = new Kind(OperationType.SAVE_ENTRYPOINT, ErrorCode.ERROR_SAVING_ENTRYPOINT,
-                Globals.ENTRYPOINTS_FOLDER, ConfigKey.MAX_ENTRYPOINTS_PER_PROJECT, ErrorCode.TOO_MANY_ENTRYPOINTS);
+                Globals.ENTRYPOINTS_FOLDER, ProjectQuota.ENTRYPOINTS, ErrorCode.TOO_MANY_ENTRYPOINTS);
         private final SaveEntrypointRequest request;
         private final Route route;
         private final String actingUser;

@@ -3,6 +3,7 @@ package org.ccg.mpp.ops.admin;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.ccg.mpp.bckg_ops.ScheduleRegistry;
 import org.ccg.mpp.bckg_ops.TriggerExecutor;
@@ -28,6 +29,7 @@ import org.ccg.mpp.ops.OperationLocks;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.TriggerRunLog;
+import org.ccg.mpp.ops.quota.ProjectQuotaOperationHelper;
 import org.ccg.mpp.ops.req.CreateProjectRequest;
 import org.ccg.mpp.ops.req.DropProjectRequest;
 import org.ccg.mpp.ops.req.SetProjectOwnersRequest;
@@ -55,6 +57,11 @@ public final class ProjectOperationHelper {
     public static OperationResponse processCreateProjectOperation(CreateProjectRequest createProjectRequest,
             UUID clientId) {
         final var projectName = createProjectRequest.getProjectName();
+        final var ceiling = ProjectQuotaOperationHelper.ceilingRefusal(OperationType.CREATE_PROJECT,
+                createProjectRequest.getQuotaChanges(), clientTracker.getAuthenticatedUsername(clientId));
+        if (ceiling != null) {
+            return ceiling;
+        }
         return OperationResponse.respondOrError(OperationType.CREATE_PROJECT, ErrorCode.ERROR_CREATING_PROJECT, () -> {
             if (!locks.tryLockProjectExclusive(projectName, OperationLocks.lockBudgetMillis(false))) {
                 return new OperationResponse(OperationType.CREATE_PROJECT, ErrorCode.TRANSACTION_LOCK_TIMEOUT);
@@ -107,7 +114,9 @@ public final class ProjectOperationHelper {
         }
         if (fs.createProjectFolder(projectName)) {
             final var username = clientTracker.getAuthenticatedUsername(clientId);
-            return AdminOperationHelper.withUsersLock(() -> saveNewProjectEntry(projectName, existingUser(username)));
+            final var quotas = ProjectQuotaOperationHelper.initialQuotas(createProjectRequest.getQuotaChanges());
+            return AdminOperationHelper
+                    .withUsersLock(() -> saveNewProjectEntry(projectName, existingUser(username), quotas));
         }
         return new OperationResponse(OperationType.CREATE_PROJECT, ErrorCode.PROJECT_ALREADY_EXISTS);
     }
@@ -116,11 +125,11 @@ public final class ProjectOperationHelper {
         return username != null && cache.getAdminUserEntry(username) != null ? username : null;
     }
 
-    private static OperationResponse saveNewProjectEntry(String projectName, String owner)
+    private static OperationResponse saveNewProjectEntry(String projectName, String owner, Map<String, Long> quotas)
             throws IOException, InterruptedException {
         final var owners = owner != null ? List.of(owner) : List.<String>of();
-        AdminOperationHelper.saveProjectEntry(
-                new AdminProjectEntry(projectName, new ArrayList<>(), new ArrayList<>(owners), hybridClock.next()));
+        AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(projectName, new ArrayList<>(),
+                new ArrayList<>(owners), hybridClock.next(), quotas));
         return OperationResponse.ok(OperationType.CREATE_PROJECT, "Project created successfully");
     }
 

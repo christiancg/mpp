@@ -4,6 +4,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.ccg.mpp.bckg_ops.events.EntityRef;
@@ -171,8 +172,24 @@ public final class AdminOperationHelper {
             if (dbEntry == null || pk == null) {
                 return false;
             }
-            final var updated = new AdminProjectEntry(projectName, new ArrayList<>(dbEntry.getCollections()),
-                    new ArrayList<>(owners), dbEntry.getIncarnation());
+            final var updated = dbEntry.withOwners(new ArrayList<>(owners));
+            cache.putAdminProjectEntry(updated, writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, updated, pk));
+            return true;
+        } finally {
+            releaseAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
+        }
+    }
+
+    public static boolean updateProjectQuotas(String projectName, UnaryOperator<Map<String, Long>> change)
+            throws IOException, InterruptedException {
+        lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
+        try {
+            final var dbEntry = cache.getAdminProjectEntry(projectName);
+            final var pk = cache.getPkIndexAdminProjectEntry(projectName);
+            if (dbEntry == null || pk == null) {
+                return false;
+            }
+            final var updated = dbEntry.withQuotas(change.apply(dbEntry.getQuotas()));
             cache.putAdminProjectEntry(updated, writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, updated, pk));
             return true;
         } finally {
@@ -210,8 +227,7 @@ public final class AdminOperationHelper {
         }
         final var collections = new ArrayList<>(current.getCollections());
         collections.add(split[1]);
-        publishProjectEntry(new AdminProjectEntry(split[0], collections, new ArrayList<>(current.getOwners()),
-                current.getIncarnation()));
+        publishProjectEntry(current.withCollections(collections));
     }
 
     private static void unregisterNewCollectionRow(AdminCollEntry collEntry, Exception cause) {
@@ -250,8 +266,7 @@ public final class AdminOperationHelper {
                 final var adminProjectEntry = cache.getAdminProjectEntry(projectName);
                 final var remaining = new ArrayList<>(adminProjectEntry.getCollections());
                 remaining.remove(collName);
-                publishProjectEntry(new AdminProjectEntry(projectName, remaining,
-                        new ArrayList<>(adminProjectEntry.getOwners()), adminProjectEntry.getIncarnation()));
+                publishProjectEntry(adminProjectEntry.withCollections(remaining));
             } finally {
                 releaseAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
                 releaseAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
@@ -388,8 +403,7 @@ public final class AdminOperationHelper {
                 + ": registered but missing from the project's list, which a process killed during"
                 + " CREATE_COLLECTION leaves");
         listed.addAll(unlisted);
-        return new AdminProjectEntry(project.get_id(), listed, new ArrayList<>(project.getOwners()),
-                project.getIncarnation());
+        return project.withCollections(listed);
     }
 
     public static void saveTransactionOp(AdminTransactionEntry entry) throws IOException, InterruptedException {

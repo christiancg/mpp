@@ -396,6 +396,45 @@ def _await_rows(fetch, at_least: int) -> list:
     return rows
 
 
+def test_a_project_caps_its_own_services(conn, project: str, scratch_project: str):
+    section("Resources - a project's services quota refuses its next instance with 503-25, not another project's")
+    conn.send({"type": "DROP_PROJECT", "projectName": scratch_project})
+    check_status("create a scratch project with services=1 and resources=2", conn.send(
+        {"type": "CREATE_PROJECT", "projectName": scratch_project, "quotas": {"services": 1, "resources": 2}}), "OK")
+    for name in ("quotaPoolA", "quotaPoolB"):
+        check_status(f"save {name}", save_resource(
+            conn, scratch_project, name, "service", source="export function ping() { return '" + name + "'; }"),
+                     "OK")
+    check_code("a third resource is past its resources quota (400-59)",
+               save_resource(conn, scratch_project, "quotaPoolC", "config", 1), "ERROR", "400-59")
+    ran = _run(conn, scratch_project, "return await resources.get('quotaPoolA').ping();")
+    check("the first service starts", ran.get("result") == "quotaPoolA", f"got {ran}")
+    caught = _run(conn, scratch_project, "try { await resources.get('quotaPoolB').ping(); return 'started'; }"
+                                         " catch (e) { return e.name + ': ' + e.message; }")
+    check("the second rejects with a ProjectServiceCapacityError",
+          str(caught.get("result", "")).startswith("ProjectServiceCapacityError"), f"got {caught}")
+    check_status("a procedure calling it", conn.save_procedure(
+        "res_project_capped", "import resources from 'resources';\n"
+                              "return await resources.get('quotaPoolB').ping();", project=scratch_project), "OK")
+    check_code("an uncaught project refusal answers 503-25", conn.call("res_project_capped", project=scratch_project),
+               "ERROR", "503-25")
+    stats = conn.send({"type": "GET_PROJECT_STATS"})["stats"]
+    quotas = next(p for p in stats["projects"] if p["name"] == scratch_project)["quotas"]
+    check("stats count the running instance and its reserved memory",
+          quotas["services"].get("used") == 1 and quotas["serviceMemoryBytes"].get("used", 0) > 0, str(quotas))
+    check_status("save a service in another project", save_resource(
+        conn, project, "otherProjectPool", "service", source="export function ping() { return 'other'; }"), "OK")
+    other = _run(conn, project, "return await resources.get('otherProjectPool').ping();")
+    check("another project still starts its service", other.get("result") == "other", f"got {other}")
+    delete_resource(conn, project, "otherProjectPool")
+    raised = conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": scratch_project, "quotas": {"services": 2}})
+    check_status("raise the scratch project's services quota", raised, "OK")
+    again = _run(conn, scratch_project, "return await resources.get('quotaPoolB').ping();")
+    check("the second service now starts", again.get("result") == "quotaPoolB", f"got {again}")
+    check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "projectName": scratch_project}),
+                 "OK")
+
+
 def test_the_node_caps_its_services(conn, project: str):
     section(f"Resources - maxServicesPerNode={SERVICE_CAP} refuses one more instance with 503-24")
     names = [f"capPool{index}" for index in range(SERVICE_CAP + 1)]

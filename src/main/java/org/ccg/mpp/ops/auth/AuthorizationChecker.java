@@ -83,7 +83,7 @@ public final class AuthorizationChecker {
                     : AuthorizationResult.deny("action is forbidden, no permissions");
         }
 
-        if (type == OperationType.DROP_PROJECT) {
+        if (type == OperationType.DROP_PROJECT || type == OperationType.SET_PROJECT_QUOTAS) {
             final var dbEntry = cache.getAdminProjectEntry(req.getProjectName());
             if (dbEntry != null && dbEntry.isOwner(user.get_id())) {
                 return AuthorizationResult.allow();
