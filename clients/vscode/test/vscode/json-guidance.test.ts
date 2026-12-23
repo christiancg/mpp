@@ -324,10 +324,10 @@ suite("JSON guidance", () => {
             vscode.commands.executeCommand(ADD, uri, "permissions.projects"),
         );
         assert.deepEqual(project.picks, [projects, ["READ", "READ_WRITE"]]);
-        const collection = await withAnswers([world.project, `${world.project}|orders`, "READ_WRITE"], () =>
+        const collection = await withAnswers([world.project, "orders", "READ_WRITE"], () =>
             vscode.commands.executeCommand(ADD, uri, "permissions.collections"),
         );
-        assert.deepEqual(collection.picks[1], [`${world.project}|orders`]);
+        assert.deepEqual(collection.picks[1], ["orders"]);
         await withAnswers([], () => vscode.commands.executeCommand(REMOVE, uri, "permissions.scripts", world.project));
         const again = await withAnswers([world.project], () =>
             vscode.commands.executeCommand(ADD, uri, "permissions.collections"),

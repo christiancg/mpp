@@ -146,8 +146,12 @@ export class ListLenses implements vscode.CodeLensProvider {
         const collections = await this.#connections.use(connection, (client) =>
             client.project(project).listCollections(),
         );
-        const keys = collections.map((collection) => `${project}|${collection}`).filter((key) => !present.has(key));
-        return this.#pickFrom(keys, "Which collection?", `${project} has no collection left to grant.`);
+        const collection = await this.#pickFrom(
+            collections.filter((name) => !present.has(`${project}|${name}`)),
+            `Which collection of ${project}?`,
+            `${project} has no collection left to grant.`,
+        );
+        return collection === undefined ? undefined : `${project}|${collection}`;
     }
 
     async #pickFrom(choices: string[], placeHolder: string, nothingLeft: string): Promise<string | undefined> {
