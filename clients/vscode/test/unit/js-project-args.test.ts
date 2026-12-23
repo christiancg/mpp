@@ -59,7 +59,9 @@ function completionsAfter(name: string, marker: string): string[] {
 
 const WRONG_NUMBER = "Type 'string' is not assignable to type 'number'.";
 
-describe("args of a procedure", () => {
+const COMPILING_TIMEOUT_MS = 30_000;
+
+describe("args of a procedure", { timeout: COMPILING_TIMEOUT_MS }, () => {
     test("nothing binds it: every shape is offered, and custom args still pass", async () => {
         await procedure("free", [
             "/** @type {string} */ const path = args.path;",
