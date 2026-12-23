@@ -1,10 +1,13 @@
 import { ForbiddenError, type Document, type MppClient, type Project } from "mpp-client";
 import * as vscode from "vscode";
 import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import type { IndexSpec } from "../core/codecs.js";
+import { indexesIn } from "../core/indexes.js";
 import { ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
 import { liveStreamsIn, type LiveStreams } from "../core/live-streams.js";
 import { isAdmin } from "../core/permissions.js";
 import { quotasIn, type QuotaRow } from "../core/quotas.js";
+import { serverInfoLines } from "../core/server-info.js";
 import { ConnectionStore } from "./connection-store.js";
 import { GROUPS, treeItemOf } from "./tree-items.js";
 
@@ -28,6 +31,14 @@ export type TreeNode =
       }
     | { readonly type: "triggers"; readonly connection: string; readonly project: string; readonly collection: string }
     | { readonly type: "documents"; readonly connection: string; readonly project: string; readonly collection: string }
+    | { readonly type: "indexes"; readonly connection: string; readonly project: string; readonly collection: string }
+    | {
+          readonly type: "index";
+          readonly connection: string;
+          readonly project: string;
+          readonly collection: string;
+          readonly index: IndexSpec;
+      }
     | { readonly type: "folder"; readonly connection: string; readonly project: string; readonly path: string }
     | {
           readonly type: "item";
@@ -72,6 +83,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
     readonly #changed = new vscode.EventEmitter<TreeNode | undefined>();
     readonly onDidChangeTreeData = this.#changed.event;
     readonly #loaded = new Map<string, number>();
+    readonly #versions = new Map<string, string>();
     readonly #subscription: vscode.Disposable;
 
     constructor(connections: ConnectionStore) {
@@ -92,7 +104,33 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
     }
 
     getTreeItem(node: TreeNode): vscode.TreeItem {
-        return treeItemOf(node);
+        const item = treeItemOf(node);
+        const version = node.type === "connection" ? this.#versions.get(node.connection) : undefined;
+        if (version !== undefined) {
+            item.description = version;
+        }
+        return item;
+    }
+
+    async resolveTreeItem(item: vscode.TreeItem, node: TreeNode): Promise<vscode.TreeItem> {
+        if (node.type !== "connection") {
+            return item;
+        }
+        try {
+            const info = await this.#connections.serverInfo(node.connection);
+            this.#remember(node, info.version);
+            item.tooltip = new vscode.MarkdownString(serverInfoLines(info.raw).join("  \n"));
+        } catch (failure) {
+            item.tooltip = `${node.connection}: ${(failure as Error).message}`;
+        }
+        return item;
+    }
+
+    #remember(node: Extract<TreeNode, { type: "connection" }>, version: string | undefined): void {
+        if (version !== undefined && this.#versions.get(node.connection) !== version) {
+            this.#versions.set(node.connection, version);
+            this.refresh(node);
+        }
     }
 
     async getChildren(node?: TreeNode): Promise<TreeNode[]> {
@@ -110,7 +148,8 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
             node.type === "item" ||
             node.type === "more" ||
             node.type === "quota" ||
-            node.type === "user"
+            node.type === "user" ||
+            node.type === "index"
         ) {
             return [];
         }
@@ -129,11 +168,12 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
 
     async #childrenOf(
         client: MppClient,
-        node: Exclude<TreeNode, { type: "message" | "item" | "more" | "quota" | "user" }>,
+        node: Exclude<TreeNode, { type: "message" | "item" | "more" | "quota" | "user" | "index" }>,
     ): Promise<TreeNode[]> {
         const { connection } = node;
         switch (node.type) {
             case "connection": {
+                this.#remember(node, (await client.serverInfo()).version);
                 const projects = (await client.listProjects()).map(
                     (project) => ({ type: "project", connection, project }) as const,
                 );
@@ -171,8 +211,9 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                 }
                 return [
                     await ServerTree.#schemaNode(client, connection, node.project, node.collection),
-                    { type: "triggers", connection, project: node.project, collection: node.collection },
                     documents,
+                    { type: "indexes", connection, project: node.project, collection: node.collection },
+                    { type: "triggers", connection, project: node.project, collection: node.collection },
                 ];
             }
             case "triggers": {
@@ -185,6 +226,12 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
             }
             case "documents":
                 return this.#documents(client.project(node.project), node);
+            case "indexes": {
+                const indexes = indexesIn(await client.project(node.project).stats(), node.project).get(
+                    node.collection,
+                );
+                return (indexes ?? []).map((index) => ({ ...node, type: "index", index }));
+            }
             case "folder":
                 return this.#folder(client.project(node.project), node);
         }

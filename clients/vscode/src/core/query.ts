@@ -1,11 +1,6 @@
 import type { Document } from "mpp-client";
 import { fromPlain } from "./codecs.js";
 
-export const QUERY_SCRIPT = `import db from "db";
-import args from "args";
-return db.aggregate(db.name, args.collection, args.pipeline);
-`;
-
 export class QueryFileError extends Error {
     constructor(problem: string) {
         super(`a query is {"collection": "<name>", "pipeline": [<AGGREGATE steps>]}: ${problem}`);
@@ -20,8 +15,9 @@ export class PipelineTextError extends Error {
     }
 }
 
-export interface QueryArguments extends Document {
+export interface QueryFile {
     readonly collection: string;
+    readonly steps: Document[];
 }
 
 function parsedText(text: string, refusal: new (problem: string) => Error): unknown {
@@ -32,15 +28,27 @@ function parsedText(text: string, refusal: new (problem: string) => Error): unkn
     }
 }
 
-export function pipelineArguments(collection: string, text: string): QueryArguments {
+function stepsOf(value: readonly unknown[], refusal: new (problem: string) => Error): Document[] {
+    return value.map((step, index) => {
+        if (typeof step !== "object" || step === null || Array.isArray(step)) {
+            throw new refusal(`step ${index + 1} is not a JSON object`);
+        }
+        if (typeof (step as Record<string, unknown>).type !== "string") {
+            throw new refusal(`step ${index + 1} has no "type"`);
+        }
+        return fromPlain(step) as Document;
+    });
+}
+
+export function pipelineSteps(text: string): Document[] {
     const pipeline = parsedText(text, PipelineTextError);
     if (!Array.isArray(pipeline)) {
         throw new PipelineTextError("the text is not an array");
     }
-    return { collection, pipeline: fromPlain(pipeline) };
+    return stepsOf(pipeline, PipelineTextError);
 }
 
-export function queryArguments(text: string): QueryArguments {
+export function queryFile(text: string): QueryFile {
     const parsed = parsedText(text, QueryFileError);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
         throw new QueryFileError("the text is not a JSON object");
@@ -52,5 +60,5 @@ export function queryArguments(text: string): QueryArguments {
     if (pipeline !== undefined && !Array.isArray(pipeline)) {
         throw new QueryFileError('"pipeline" must be an array');
     }
-    return { collection, pipeline: fromPlain(pipeline ?? []) };
+    return { collection, steps: stepsOf(pipeline ?? [], QueryFileError) };
 }

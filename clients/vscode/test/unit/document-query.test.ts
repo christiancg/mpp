@@ -273,6 +273,21 @@ describe("browserRequestOf", () => {
         expect(browserRequestOf({ ...browse, kind: "deleteMatching" })).toMatchObject({ patch: "" });
     });
 
+    test("reads the explain, live, new document and export requests", () => {
+        const form = { conditions: browse.conditions, match: "any", sort: browse.sort, limit: 10 };
+        expect(browserRequestOf({ ...browse, kind: "explain", pipeline: "[]" })).toEqual({
+            kind: "explain",
+            ...form,
+            pipeline: "[]",
+        });
+        expect(browserRequestOf({ ...browse, kind: "explain", pipeline: 3 })).toMatchObject({ pipeline: undefined });
+        expect(browserRequestOf({ ...browse, kind: "live", on: true })).toEqual({ kind: "live", ...form, on: true });
+        expect(browserRequestOf({ ...browse, kind: "live", on: "yes" })).toMatchObject({ on: false });
+        expect(browserRequestOf({ ...browse, kind: "newDocument" })).toEqual({ kind: "newDocument", ...form });
+        expect(browserRequestOf({ ...browse, kind: "export" })).toEqual({ kind: "export", ...form });
+        expect(() => browserRequestOf({ kind: "export" })).toThrow("the message has no conditions");
+    });
+
     test.each([
         [null, "a request is an object"],
         [{ kind: "drop" }, "unknown request drop"],

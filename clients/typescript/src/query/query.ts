@@ -13,6 +13,16 @@ function requireInteger(name: string, value: number, min: number): number {
     return value;
 }
 
+function requireStep(step: unknown): Document {
+    if (typeof step !== "object" || step === null || Array.isArray(step)) {
+        throw new TypeError("a raw step must be a JSON object");
+    }
+    if (typeof (step as { type?: unknown }).type !== "string") {
+        throw new TypeError('a raw step needs a string "type"');
+    }
+    return step as Document;
+}
+
 export class Query<R> {
     readonly #target: QueryTarget<R>;
     readonly #steps: readonly PipelineStep[];
@@ -92,6 +102,10 @@ export class Query<R> {
             initialValue: hasInitialValue ? (initialValue ?? null) : undefined,
             resultField: resultField === undefined ? undefined : requireText(resultField, "resultField"),
         });
+    }
+
+    raw(...steps: Document[]): Query<R> {
+        return steps.reduce<Query<R>>((query, step) => query.#then({ type: "RAW", step: requireStep(step) }), this);
     }
 
     dirtyRead(): Query<R> {

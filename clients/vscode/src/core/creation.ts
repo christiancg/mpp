@@ -1,5 +1,5 @@
-import { prettyJson, ResourceFileKind } from "./codecs.js";
-import { ItemKind, type MirrorItem } from "./layout.js";
+import { prettyJson, ResourceFileKind, type IndexSpec } from "./codecs.js";
+import { FILES_FOLDER, ItemKind, type MirrorItem } from "./layout.js";
 
 export type CreatableResourceKind = typeof ResourceFileKind.CONFIG | typeof ResourceFileKind.SERVICE;
 
@@ -54,4 +54,67 @@ export function fileNameProblem(value: string): string | undefined {
 export function filePathIn(folder: string, name: string): string {
     const trimmed = folder.replace(/^\/+|\/+$/g, "");
     return trimmed === "" ? `/${name}` : `/${trimmed}/${name}`;
+}
+
+export type NewIndexKind = "index" | "compound" | "unique" | "text";
+
+const MAX_COMPOUND_FIELDS = 4;
+const MAX_INDEX_NAME = 128;
+
+export function indexFieldsOf(text: string): string[] {
+    return text.split(",").map((field) => field.trim());
+}
+
+export function indexFieldsProblem(text: string, kind: NewIndexKind): string | undefined {
+    const fields = indexFieldsOf(text);
+    const most = kind === "compound" || kind === "unique" ? MAX_COMPOUND_FIELDS : 1;
+    const least = kind === "compound" ? 2 : 1;
+    if (fields.some((field) => field === "")) {
+        return "a field name can't be blank";
+    }
+    if (fields.length < least || fields.length > most) {
+        return least === most ? "exactly one field" : `${least} to ${most} fields, separated by commas`;
+    }
+    if (fields.includes("_id")) {
+        return "_id is always indexed";
+    }
+    if (new Set(fields.map((field) => field.toLowerCase())).size < fields.length) {
+        return "a field is named twice";
+    }
+    return fields.join(",").length > MAX_INDEX_NAME ? `at most ${MAX_INDEX_NAME} characters in all` : undefined;
+}
+
+export function indexKindOf(index: IndexSpec): string {
+    if (index.text) {
+        return "text index";
+    }
+    const compound = index.fieldName.includes(",") ? "compound " : "";
+    return index.unique ? `unique ${compound}index` : `${compound}index`;
+}
+
+export function movedPaths(tracked: Iterable<string>, from: string, to: string): Set<string> {
+    const source = `${FILES_FOLDER}${from}`;
+    const destination = `${FILES_FOLDER}${to}`;
+    const paths = new Set([source, destination]);
+    for (const path of tracked) {
+        if (path.startsWith(`${source}/`)) {
+            paths.add(path);
+            paths.add(destination + path.slice(source.length));
+        }
+    }
+    return paths;
+}
+
+export function movePathProblem(path: string): string | undefined {
+    if (!path.startsWith("/") || path === "/") {
+        return "a path from the project's root, such as /docs/readme.md";
+    }
+    const segments = path.slice(1).split("/");
+    for (const segment of segments) {
+        const problem = fileNameProblem(segment);
+        if (problem !== undefined) {
+            return `${segment === "" ? "an empty name" : segment}: ${problem}`;
+        }
+    }
+    return undefined;
 }

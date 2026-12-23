@@ -237,6 +237,40 @@ export class MirrorCommands implements vscode.Disposable {
         await this.#writeNew(mirror, [[item, templateFor(item, procedureName)]]);
     }
 
+    async newDocument(node?: CreationTarget): Promise<void> {
+        const mirror = await this.mirrorFor(node);
+        if (mirror === undefined) {
+            return;
+        }
+        const { connection, project } = mirror.state;
+        const collection = node?.collection ?? (await this.#collectionOf(connection, project));
+        const id =
+            collection === undefined
+                ? undefined
+                : await vscode.window.showInputBox({
+                      prompt: `_id of the new document in ${collection}`,
+                      validateInput: (value) => (isName(value) ? undefined : "1 to 64 letters, digits, _ and -"),
+                  });
+        if (collection === undefined || id === undefined) {
+            return;
+        }
+        const item: MirrorItem = { kind: ItemKind.DOCUMENT, name: id, collection };
+        await this.#refuseExisting(mirror, item);
+        const held = await this.#connections.use(connection, (client) =>
+            client.project(project).collection(collection).findById(id),
+        );
+        if (held !== undefined) {
+            await this.editDocument({ type: "item", connection, project, item, info: undefined });
+            throw new Error(`${id} already exists in ${collection}, so it was opened instead`);
+        }
+        await this.#writeNew(mirror, [[item, encodeDocument({ _id: id })]]);
+    }
+
+    async #collectionOf(connection: string, project: string): Promise<string | undefined> {
+        const names = await this.#connections.use(connection, (client) => client.project(project).listCollections());
+        return vscode.window.showQuickPick(names, { placeHolder: `Which collection of ${project}?` });
+    }
+
     async #refuseExisting(mirror: Mirror, item: MirrorItem): Promise<void> {
         const uri = this.#mirrors.uriOf(mirror, pathOf(item));
         if (existsSync(uri.fsPath)) {

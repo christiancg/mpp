@@ -68,6 +68,7 @@ def test_sync_calls_return_plain_values(client: MppClient) -> None:
     assert found is not None
     assert found["_id"] == "o-1"
     assert orders.query().filter(field("a").eq(1)).to_list() == []
+    assert orders.query().raw({"type": "LIMIT", "limit": 1}).to_list() == []
     assert orders.insert({"_id": "o-2"}).id is None
     assert orders.update_where(field("a").eq(1), {"b": 2}) == 0
     assert orders.update(field("a").eq(1), Update().set("b", 2)) == 0

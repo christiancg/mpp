@@ -49,7 +49,22 @@ export interface BulkRequest extends BrowseForm {
     readonly patch: string;
 }
 
-export type BrowserRequest = BrowseRequest | PipelineRequest | RowAction | BulkRequest;
+export interface FormAction extends BrowseForm {
+    readonly kind: "newDocument" | "export";
+}
+
+export interface ExplainRequest extends BrowseForm {
+    readonly kind: "explain";
+    readonly pipeline: string | undefined;
+}
+
+export interface LiveRequest extends BrowseForm {
+    readonly kind: "live";
+    readonly on: boolean;
+}
+
+export type BrowserRequest =
+    BrowseRequest | PipelineRequest | RowAction | BulkRequest | FormAction | ExplainRequest | LiveRequest;
 
 export interface Table {
     readonly columns: readonly string[];
@@ -85,7 +100,21 @@ export interface DoneReply {
     readonly kind: "done";
 }
 
-export type BrowserReply = PageReply | PipelineReply | FailureReply | DoneReply;
+export interface ExplainReply {
+    readonly kind: "explain";
+    readonly analysis: string;
+    readonly durationMs: number;
+}
+
+export interface LiveReply {
+    readonly kind: "live";
+    readonly on: boolean;
+    readonly notice: string | undefined;
+}
+
+export type BrowserReply = PageReply | PipelineReply | FailureReply | DoneReply | ExplainReply | LiveReply;
+
+export const LIVE_UPDATE_ID = 0;
 
 export interface BrowserState {
     readonly title: string;

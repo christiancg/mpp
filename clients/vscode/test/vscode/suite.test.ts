@@ -412,8 +412,8 @@ suite("MPP extension", () => {
                       : child.type,
             );
         };
-        assert.deepEqual(await childrenOf("typed"), ["item:schema", "triggers", "documents"]);
-        assert.deepEqual(await childrenOf("plain"), ["message:no schema", "triggers", "documents"]);
+        assert.deepEqual(await childrenOf("typed"), ["item:schema", "documents", "indexes", "triggers"]);
+        assert.deepEqual(await childrenOf("plain"), ["message:no schema", "documents", "indexes", "triggers"]);
         assert.deepEqual(await childrenOf("script_runs"), ["documents"]);
     });
 

@@ -1,32 +1,28 @@
 import { GeoPoint } from "mpp-client";
 import { describe, expect, test } from "vitest";
-import { PipelineTextError, pipelineArguments, queryArguments } from "../../src/core/query.js";
+import { PipelineTextError, pipelineSteps } from "../../src/core/query.js";
 
-describe("pipelineArguments", () => {
-    test("reads a JSON array of steps for the collection, custom values included", () => {
+describe("pipelineSteps", () => {
+    test("reads a JSON array of steps, custom values included", () => {
         expect(
-            pipelineArguments("orders", '[{"type": "GROUP_BY", "fieldName": "status"}, {"at": "#geo(1,2)"}]'),
-        ).toEqual({
-            collection: "orders",
-            pipeline: [{ type: "GROUP_BY", fieldName: "status" }, { at: GeoPoint.of(1, 2) }],
-        });
-        expect(pipelineArguments("orders", "[]")).toEqual({ collection: "orders", pipeline: [] });
+            pipelineSteps('[{"type": "GROUP_BY", "fieldName": "status"}, {"type": "FILTER", "at": "#geo(1,2)"}]'),
+        ).toEqual([
+            { type: "GROUP_BY", fieldName: "status" },
+            { type: "FILTER", at: GeoPoint.of(1, 2) },
+        ]);
+        expect(pipelineSteps("[]")).toEqual([]);
     });
 
     test.each([
         ["[", "a pipeline is a JSON array of AGGREGATE steps: the text is not JSON"],
         ['{"type": "COUNT"}', "a pipeline is a JSON array of AGGREGATE steps: the text is not an array"],
         ["5", "a pipeline is a JSON array of AGGREGATE steps: the text is not an array"],
+        ["[null]", "a pipeline is a JSON array of AGGREGATE steps: step 1 is not a JSON object"],
+        ['[{"type": "COUNT"}, ["x"]]', "a pipeline is a JSON array of AGGREGATE steps: step 2 is not a JSON object"],
+        ['[{"type": 3}]', 'a pipeline is a JSON array of AGGREGATE steps: step 1 has no "type"'],
     ])("%j is refused", (text, problem) => {
-        const attempt = (): unknown => pipelineArguments("orders", text);
+        const attempt = (): unknown => pipelineSteps(text);
         expect(attempt).toThrow(PipelineTextError);
         expect(attempt).toThrow(problem);
-    });
-});
-
-describe("queryArguments", () => {
-    test("still reads a query file", () => {
-        expect(queryArguments('{"collection": "orders"}')).toEqual({ collection: "orders", pipeline: [] });
-        expect(() => queryArguments("[")).toThrow("the text is not JSON");
     });
 });

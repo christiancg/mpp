@@ -90,6 +90,14 @@ Folds all rows into one with a SimpleJS `(accumulator, doc) => accumulator` func
 @param resultField where the result is stored, `value` when `null`
 @return the extended query
 
+## raw(Document...)
+
+Appends one step per document, in order. A raw step is sent exactly as written and checked only by the server.
+
+@param steps the wire steps, each with a string `type`
+@return the extended query
+@throws IllegalArgumentException when a step is `null` or has no string `type`
+
 ## dirtyRead()
 
 @return the query reading without the collection's read lock

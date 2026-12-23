@@ -112,6 +112,15 @@ function aggregate(cases: Map<string, FixtureCall>): void {
     );
     cases.set("aggregate.dirty_read", (r) => r.orders.query().filter(ACTIVE).dirtyRead().toArray());
     cases.set("aggregate.analyze", (r) => r.orders.query().filter(ACTIVE).analyze());
+    cases.set("aggregate.raw_steps", (r) =>
+        r.orders
+            .query()
+            .raw(
+                { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "active" } },
+                { type: "SORT", fieldName: "createdAt", ascending: false },
+            )
+            .analyze(),
+    );
     cases.set("aggregate.filter_in", filtered(field("status").in("active", "new")));
     cases.set("aggregate.filter_not_in", filtered(field("status").notIn("closed")));
     cases.set("aggregate.filter_contains", filtered(field("name").contains("an")));

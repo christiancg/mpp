@@ -300,6 +300,17 @@ export function browserRequestOf(value: unknown): BrowserRequest {
         case "deleteMatching":
         case "updateMatching":
             return { kind, ...formOf(value), patch: typeof value.patch === "string" ? value.patch : "" };
+        case "newDocument":
+        case "export":
+            return { kind, ...formOf(value) };
+        case "explain":
+            return {
+                kind,
+                ...formOf(value),
+                pipeline: typeof value.pipeline === "string" ? value.pipeline : undefined,
+            };
+        case "live":
+            return { kind, ...formOf(value), on: value.on === true };
         default:
             throw new BrowseInputError(`unknown request ${typeof kind === "string" ? kind : typeof kind}`);
     }

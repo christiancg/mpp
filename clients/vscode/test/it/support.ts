@@ -97,8 +97,8 @@ export class MirrorHarness {
         await writeLocal(this.root, path, typeof text === "string" ? new TextEncoder().encode(text) : text);
     }
 
-    async pull(): Promise<PullResult & { conflicts: readonly string[] }> {
-        const plan = pullPlan(await inspect(this.root, this.state, this.gateway));
+    async pull(only?: ReadonlySet<string>): Promise<PullResult & { conflicts: readonly string[] }> {
+        const plan = pullPlan(await inspect(this.root, this.state, this.gateway), only === undefined ? {} : { only });
         const result = await pull(this.root, this.state, this.gateway, plan);
         this.state = result.state;
         return { ...result, conflicts: plan.conflicts.map((entry) => entry.path) };

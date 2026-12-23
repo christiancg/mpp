@@ -1,7 +1,10 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import type { BrowseForm } from "./core/browser-messages.js";
+import { DataTransfer, type DocumentsTarget } from "./vscode/data-transfer.js";
 import { FileCommands, type FileTarget } from "./vscode/file-commands.js";
+import { IndexCommands, type IndexTarget } from "./vscode/index-commands.js";
 import { AdminCommands, type ConnectionTarget, type UserTarget } from "./vscode/admin-commands.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
@@ -45,6 +48,33 @@ function scmRoot(argument: unknown): vscode.Uri | undefined {
     return root instanceof vscode.Uri ? root : undefined;
 }
 
+function dataCommands(
+    connections: ConnectionStore,
+    mirrors: Mirrors,
+    output: Output,
+    tree: ServerTree,
+): Readonly<Record<string, Handler>> {
+    const indexes = new IndexCommands(connections, mirrors, output);
+    const transfer = new DataTransfer(connections, output);
+    return {
+        "mpp.newIndex": refreshing(tree, async (node: IndexTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            return target !== undefined && indexes.newIndex(target);
+        }),
+        "mpp.dropIndex": refreshing(tree, (node: Extract<TreeNode, { type: "index" }>) => indexes.dropIndex(node)),
+        "mpp.importDocuments": refreshing(tree, async (node: DocumentsTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            return target !== undefined && transfer.importDocuments(target);
+        }),
+        "mpp.exportDocuments": async (node: DocumentsTarget | undefined, form?: BrowseForm) => {
+            const target = node ?? (await pickCollection(connections));
+            if (target !== undefined) {
+                await transfer.exportDocuments(target, form);
+            }
+        },
+    };
+}
+
 export interface MppApi {
     readonly mirrors: Mirrors;
     readonly connections: ConnectionStore;
@@ -76,10 +106,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const schemas = new MirrorSchemas(mirrors);
     const lists = new ListLenses(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
-    context.subscriptions.push(testing, documents, permissions, schemas);
+    const serversView = vscode.window.createTreeView("mppServers", { treeDataProvider: tree });
+    context.subscriptions.push(testing, documents, permissions, schemas, serversView);
     context.subscriptions.push(
         ...debugging.register(),
-        vscode.window.registerTreeDataProvider("mppServers", tree),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
         vscode.languages.registerCodeLensProvider(LIST_LENS_SELECTOR, lists),
@@ -183,6 +213,11 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.uploadFiles": refreshing(tree, (node: FileTarget | undefined) => files.uploadFiles(node)),
         "mpp.newFolder": refreshing(tree, (node: FileTarget | undefined) => files.newFolder(node)),
         "mpp.newFile": (node: FileTarget | undefined) => files.newFile(node),
+        "mpp.moveFile": refreshing(tree, (node: unknown) => files.move(node ?? serversView.selection[0])),
+        "mpp.newDocument": (node: CreationTarget | undefined) => mirrorCommands.newDocument(node),
+        ...dataCommands(connections, mirrors, output, tree),
+        "mpp.explainQuery": (argument: unknown) => run.explainQuery(argument),
+        "mpp.showServerInfo": (node: ConnectionTarget) => run.showServerInfo(node),
         "mpp.commitTransaction": (node: TransactionNode) => activity.resolveTransaction(node, true),
         "mpp.abortTransaction": (node: TransactionNode) => activity.resolveTransaction(node, false),
         "mpp.testTrigger": (argument: unknown) => run.testTrigger(argument),

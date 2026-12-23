@@ -70,6 +70,17 @@ Args:
     initial_value: the accumulator's start; the server's default when omitted (`None` is a value)
     result_field: the field of the result document that holds the value
 
+## raw
+
+Appends pipeline steps written as wire documents, one step per argument in order, for a step this builder does not
+cover yet. Each is sent exactly as written and checked only by the server.
+
+Args:
+    steps: dicts, each with a string `type`
+
+Raises:
+    ValueError: a step is not a dict or has no string `type`
+
 ## dirty_read
 
 Returns the same query reading without waiting for writers holding the collection's lock.

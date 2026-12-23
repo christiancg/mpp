@@ -13,7 +13,9 @@ It speaks the wire protocol of the server built from the same commit (it is buil
 
 1. Open the **MPP** view in the activity bar and choose **Add Connection** (or edit `mpp.connections` in the settings).
    The password is asked once and kept in VS Code's secret storage, never in the settings.
-2. Expand the connection to browse its projects. Clicking an item opens the server's copy read-only.
+2. Expand the connection to browse its projects. Clicking an item opens the server's copy read-only. The connection's
+   row shows the server's version, and its tooltip the server's state, protocol, uptime, HTTP port and, to an admin,
+   the cluster; **Show Server Info** (on the connection) writes the same to the **MPP** output channel.
 3. Right-click a project and choose **Pull Project into Folder...** (or use the cloud icon on its row, or the command
    palette). The folder becomes a _mirror_ of the project and is added to the workspace.
 4. Edit any file in the mirror and save: it is pushed to the server. Above a procedure, **Call** runs it with the
@@ -96,7 +98,23 @@ file instead. A collection is created on the server straight away.
 **Files** and every folder under it have **Upload Files...** (the upload icon), **New File...** and **New Folder...**.
 Uploads and folders go to the server directly, and the uploaded files are then pulled into the mirror if there is one;
 uploading over a name already in the folder asks whether to replace it. **New File...** creates an empty file under the
-mirror's `files/`, which is pushed when it is written.
+mirror's `files/`, which is pushed when it is written. **Rename or Move...** (or F2) on a file or folder asks for its
+new path, with the name selected, moves it on the server (creating the folders it needs) and pulls both places into
+the mirror; moving onto an existing file asks whether to replace it.
+
+A collection's **Documents** has **New Document...**, which asks for the `_id`, writes `{"_id": ...}` to
+`data/<collection>/<id>.json` in the mirror and opens it; saving pushes it. An `_id` the server already holds opens
+that document instead. **Import Documents...** and **Export Documents...** are on **Documents** and on the collection:
+see [Browsing documents](#browsing-documents).
+
+### Indexes
+
+Each collection lists its **Indexes**, each with its kind (`unique`, `compound`, `text`). **New Index...** (the `+`)
+asks for the kind and the fields: one field for an index or a text index, 2 to 4 for a compound index (used by an
+`AND` of `EQUALS` on all of them), 1 to 4 for a unique one. It is created on the server, so a unique index over a
+collection that already has duplicates is refused with the server's `409-26` at once. **Drop Index** asks first.
+Either way, the mirror's `collections/<collection>/indexes.json` is pulled afterwards, so it stays in step and a later
+push never drops the new index. **Reindex...** is on **Indexes** too.
 
 ### Push, pull and conflicts
 
@@ -237,8 +255,19 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
   **Delete** (after confirming).
 - **Delete Matching** and **Update Matching** (with a JSON object of the fields to set) act on every document the
   conditions match, not only the page. Both refuse to run without a condition and confirm with the count first.
-- The **Pipeline** tab runs raw `AGGREGATE` steps (a JSON array) and shows the rows. It runs as a script, so it needs
-  script `RUN` on the project; the form does not.
+- The **Pipeline** tab runs raw `AGGREGATE` steps (a JSON array) and shows the rows. It sends them as written, so
+  `READ` on the collection is enough here too.
+- **Explain**, in both tabs, runs the query with `"analyze": true` and shows the server's analysis under the table:
+  whether an index was used and which, how many documents were scanned, the locks taken and the server's suggestions.
+- **New Document** runs [New Document...](#creating-from-the-tree) for the collection. **Export** writes every document
+  the conditions match, in the chosen sort (by `_id` when none), to a `.ndjson` file, one document per line, or a
+  `.json` array, by the name you give it. **Import Documents...** (on the collection or its **Documents**) reads a JSON
+  array or NDJSON file, checks every line before sending anything (a bad line is named), confirms the count, then saves
+  in batches of 500: a document whose `_id` exists is replaced. If the server refuses a batch, the import stops and
+  says how many batches landed.
+- **Live** follows the conditions with `LISTEN`: when another client changes a matching document, the page is read
+  again and the status line says `updated live`. Switching to the Pipeline tab, or closing the panel, turns it off;
+  if the server ends the subscription the box unchecks with the reason.
 
 ## Seeing what happens
 
@@ -248,9 +277,9 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
   body, then shows the status and headers in the output and the body in a read-only editor. It uses the HTTP port the
   server reports, so the server needs `httpPort` set.
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
-- **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps)
-  and shows the rows. It runs as a script, so it needs script `RUN` on the project. For looking at data,
-  [Browse Documents](#browsing-documents) needs only read.
+- **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps,
+  sent as written) and shows the rows; it needs `READ` on the collection. **Explain Query** runs it with
+  `"analyze": true` and shows the server's analysis and the rows.
 - **Test** (above a trigger in the mirror) runs the server's trigger with `TEST_TRIGGER` for an event you pick and a
   sample document, and shows its decision, the document it would save and its logs, without writing anything.
 - A live entrypoint (saved with `"live": true`, it answers with server-sent events) shows `live` in the tree. To a user

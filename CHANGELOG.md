@@ -14,6 +14,18 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension covers what a developer still had to leave it for: **New Document...** on a collection's
+  **Documents** and in the document browser, written into the mirror; an **Indexes** node per collection listing each
+  index and its kind, with **New Index...** (plain, compound, unique or text) and **Drop Index**, then the mirror's
+  `indexes.json` pulled; **Explain** in the document browser's filter and pipeline tabs and **Explain Query** on a query
+  file, showing the server's `analyze` result; **Import Documents...** from a JSON array or NDJSON file in batches of
+  500, every line checked first, and **Export Documents...** of a collection or the browser's filter; **Rename or
+  Move...** (F2) on a project file or folder; a **Live** checkbox in the document browser that re-reads the page when
+  another client changes a matching document; and the server's version on each connection, with its state, protocol,
+  uptime, HTTP port and cluster in the tooltip and in **Show Server Info**.
+- Every client library has a `raw` pipeline step (`raw(...)` in TypeScript, Java and Python, `Raw(...)` in .NET) that
+  sends an `AGGREGATE` step exactly as written, for a pipeline read from JSON, and composes with the typed steps and
+  with `analyze`. A shared wire fixture, `aggregate.raw_steps`, keeps the four equal.
 - The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the
   top of its context menu for collections, procedures, shared modules, resources (config, service or secret),
   entrypoints, middlewares, static mounts, schedules and a collection's triggers, and **Files** and its folders have
@@ -248,6 +260,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- The VS Code extension's **Run as Query** and the document browser's pipeline tab send their steps with the client's
+  `raw` step instead of running them as a script, so they need only `READ` on the collection, no longer script `RUN` on
+  the project.
 - `triggersEnabled` now defaults to `true`, so after triggers and before-write hooks work out of the box, and
   `triggerTimeoutMs` defaults to 5 s instead of 1 s, as long as one `fetch`.
 - An entrypoint or middleware reply the server can't send is recorded in the run history as a failed run

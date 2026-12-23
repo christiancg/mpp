@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { field } from "mpp-client";
 import * as vscode from "vscode";
 import type { BrowseForm, BrowserReply, PageReply } from "../../src/core/browser-messages.js";
+import { BrowserLive } from "../../src/vscode/browser-live.js";
 import type { BrowserTarget } from "../../src/vscode/document-browser.js";
 import { until } from "./support/dap.js";
 import { withAnswers } from "./support/dialogs.js";
@@ -140,15 +141,62 @@ suite("document browser", () => {
         await seed();
     });
 
-    test("pipeline mode answers rows for an admin and explains the permission to a reader", async () => {
+    test("pipeline mode answers rows for an admin and for a reader with only READ", async () => {
         const text = JSON.stringify([{ type: "COUNT" }]);
         const reply = await world.api.documents.handle(target(), { kind: "pipeline", text });
         assert.ok(reply.kind === "pipeline");
         assert.deepEqual(reply.table?.cells, [["5"]]);
-        const refused = await world.api.documents.handle(target(READER), { kind: "pipeline", text });
-        assert.ok(refused.kind === "failure");
-        assert.match(refused.message, /needs script RUN on browse_vs/);
+        const read = await world.api.documents.handle(target(READER), { kind: "pipeline", text });
+        assert.ok(read.kind === "pipeline");
+        assert.deepEqual(read.table?.cells, [["5"]]);
         assert.deepEqual(page(await browse({ limit: 10 }, 0, READER)).table.ids, ["o1", "o2", "o3", "o4", "o5"]);
+    });
+
+    test("Explain shows the analysis in both modes", explainBothModes);
+
+    test("New Document runs the tree's New Document for this collection", async () => {
+        const seen = await withAnswers(["o9"], () =>
+            world.api.documents.handle(target(), { kind: "newDocument", ...form() }),
+        );
+        assert.match(seen.inputs[0]?.prompt ?? "", /_id of the new document in orders/);
+        const path = join(world.rootOf(world.project), "data", "orders", "o9.json");
+        await until(
+            () => vscode.window.activeTextEditor?.document.uri.fsPath,
+            (opened) => opened === path,
+            "the new document",
+        );
+    });
+
+    test("Live follows the filter until it is turned off or the panel closes", followLive);
+
+    test("Live reports a change another client saves, and a re-follow replaces the old subscription", async () => {
+        const live = new BrowserLive(world.api.connections);
+        let changes = 0;
+        const stopped: string[] = [];
+        const listener = {
+            onChange: () => {
+                changes += 1;
+                return Promise.resolve();
+            },
+            onStopped: (reason: string) => {
+                stopped.push(reason);
+                return Promise.resolve();
+            },
+        };
+        await live.follow("orders", target(), form(), listener);
+        await Promise.all([1, 2].map(() => live.follow("orders", target(), form(), listener)));
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        assert.deepEqual(live.keys(), ["orders"]);
+        await world.client.project(world.project).collection("orders").save({ _id: "o1", status: "open", total: 6 });
+        await until(
+            () => changes,
+            (count) => count > 0,
+            "the live change",
+        );
+        await live.stop("orders");
+        assert.deepEqual(live.keys(), []);
+        assert.deepEqual(stopped, []);
+        await seed();
     });
 
     test("a panel closes when its connection is removed", async () => {
@@ -168,3 +216,38 @@ suite("document browser", () => {
         );
     });
 });
+
+async function explainBothModes(): Promise<void> {
+    const shipped = form({ conditions: [{ field: "status", operator: "=", value: "shipped" }] });
+    const byForm = await world.api.documents.handle(target(), { kind: "explain", ...shipped, pipeline: undefined });
+    assert.ok(byForm.kind === "explain", JSON.stringify(byForm));
+    assert.equal((JSON.parse(byForm.analysis) as { results: unknown[] }).results.length, 2);
+    const pipeline = JSON.stringify([{ type: "COUNT" }]);
+    const byPipeline = await world.api.documents.handle(target(READER), { kind: "explain", ...form(), pipeline });
+    assert.ok(byPipeline.kind === "explain", JSON.stringify(byPipeline));
+    assert.match(byPipeline.analysis, /"documentsScanned"/);
+    const refused = await world.api.documents.handle(target(), { kind: "explain", ...form(), pipeline: "{}" });
+    assert.ok(refused.kind === "failure");
+    assert.match(refused.message, /not an array/);
+}
+
+async function followLive(): Promise<void> {
+    const node = { type: "collection", ...target() };
+    await vscode.commands.executeCommand("mpp.browseDocuments", node);
+    const key = JSON.stringify([world.options.connection, world.project, "orders"]);
+    const on = await world.api.documents.handle(target(), { kind: "live", ...form(), on: true });
+    assert.deepEqual(on, { kind: "live", on: true, notice: undefined });
+    assert.deepEqual(world.api.documents.liveKeys(), [key]);
+    await world.api.documents.handle(target(), { kind: "browse", ...form({ limit: 3 }), skip: 0 });
+    assert.deepEqual(world.api.documents.liveKeys(), [key]);
+    const off = await world.api.documents.handle(target(), { kind: "live", ...form(), on: false });
+    assert.deepEqual(off, { kind: "live", on: false, notice: undefined });
+    assert.deepEqual(world.api.documents.liveKeys(), []);
+    await world.api.documents.handle(target(), { kind: "live", ...form(), on: true });
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    await until(
+        () => world.api.documents.liveKeys(),
+        (keys) => keys.length === 0,
+        "live to stop with the panel",
+    );
+}

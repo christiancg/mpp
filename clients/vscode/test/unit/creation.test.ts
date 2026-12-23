@@ -1,7 +1,17 @@
 import { describe, expect, test } from "vitest";
 import { ClientGateway } from "../../src/core/catalogue.js";
 import { bytesOf, decodeResource } from "../../src/core/codecs.js";
-import { collectionNameProblem, fileNameProblem, filePathIn, resourceTemplates } from "../../src/core/creation.js";
+import {
+    collectionNameProblem,
+    fileNameProblem,
+    filePathIn,
+    indexFieldsOf,
+    indexFieldsProblem,
+    indexKindOf,
+    movedPaths,
+    movePathProblem,
+    resourceTemplates,
+} from "../../src/core/creation.js";
 import { ItemKind } from "../../src/core/layout.js";
 import { FakeProject } from "./support/fake-project.js";
 
@@ -89,5 +99,77 @@ describe("file paths", () => {
         expect(filePathIn("", "a.txt")).toBe("/a.txt");
         expect(filePathIn("/img/icons", "a.png")).toBe("/img/icons/a.png");
         expect(filePathIn("img/", "a.png")).toBe("/img/a.png");
+    });
+});
+
+describe("index fields", () => {
+    test.each([
+        ["status", "index", undefined],
+        [" status ", "text", undefined],
+        ["tenantId, email", "compound", undefined],
+        ["a,b,c,d", "unique", undefined],
+        ["email", "unique", undefined],
+        ["a,b", "index", "exactly one field"],
+        ["a,b", "text", "exactly one field"],
+        ["a", "compound", "2 to 4 fields, separated by commas"],
+        ["a,b,c,d,e", "compound", "2 to 4 fields, separated by commas"],
+        ["a,b,c,d,e", "unique", "1 to 4 fields, separated by commas"],
+        ["", "index", "a field name can't be blank"],
+        ["a,,b", "compound", "a field name can't be blank"],
+        ["_id", "unique", "_id is always indexed"],
+        ["a,A", "compound", "a field is named twice"],
+        [`${"a".repeat(64)},${"b".repeat(64)}`, "compound", "at most 128 characters in all"],
+        [`${"a".repeat(63)},${"b".repeat(64)}`, "compound", undefined],
+    ] as const)("%j as %s: %s", (text, kind, problem) => {
+        expect(indexFieldsProblem(text, kind)).toBe(problem);
+    });
+
+    test("the fields are split on commas and trimmed", () => {
+        expect(indexFieldsOf(" a , b")).toEqual(["a", "b"]);
+    });
+
+    test.each([
+        [{ fieldName: "a", unique: false, text: false }, "index"],
+        [{ fieldName: "a,b", unique: false, text: false }, "compound index"],
+        [{ fieldName: "a", unique: true, text: false }, "unique index"],
+        [{ fieldName: "a,b", unique: true, text: false }, "unique compound index"],
+        [{ fieldName: "body", unique: false, text: true }, "text index"],
+    ])("%j is a %s", (index, kind) => {
+        expect(indexKindOf(index)).toBe(kind);
+    });
+});
+
+describe("moving files", () => {
+    test("a file pulls its old and new path", () => {
+        expect(movedPaths(["files/a.txt", "procedures/p.js"], "/a.txt", "/b/a.txt")).toEqual(
+            new Set(["files/a.txt", "files/b/a.txt"]),
+        );
+    });
+
+    test("a folder pulls every tracked file under it, old and new", () => {
+        const tracked = ["files/img/a.png", "files/img/sub/b.png", "files/imgs/c.png", "files/img"];
+        expect(movedPaths(tracked, "/img", "/assets")).toEqual(
+            new Set([
+                "files/img",
+                "files/assets",
+                "files/img/a.png",
+                "files/assets/a.png",
+                "files/img/sub/b.png",
+                "files/assets/sub/b.png",
+            ]),
+        );
+    });
+
+    test.each([
+        ["/docs/readme.md", undefined],
+        ["/a", undefined],
+        ["docs/readme.md", "a path from the project's root, such as /docs/readme.md"],
+        ["/", "a path from the project's root, such as /docs/readme.md"],
+        ["/docs//a", "an empty name: 1 to 255 characters"],
+        ["/docs/", "an empty name: 1 to 255 characters"],
+        ["/a/b?.txt", 'b?.txt: printable ASCII without / \\ : * ? " < > | % #'],
+        ["/CON", "CON: a Windows device name is refused"],
+    ])("%j: %s", (path, problem) => {
+        expect(movePathProblem(path)).toBe(problem);
     });
 });

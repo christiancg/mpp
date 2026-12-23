@@ -30,6 +30,8 @@ const CREATORS: Readonly<Record<string, string>> = {
     "group.files": "mpp.uploadFiles",
     folder: "mpp.uploadFiles",
     triggers: "mpp.newTrigger",
+    documents: "mpp.newDocument",
+    indexes: "mpp.newIndex",
 };
 
 const manifest = JSON.parse(readFileSync(join(ROOT, "package.json"), "utf8")) as Manifest;
@@ -63,4 +65,35 @@ test("the files group and a folder also offer New File and New Folder in the con
             .sort();
         expect(commands).toEqual(["mpp.newFile", "mpp.newFolder", "mpp.uploadFiles"]);
     }
+});
+
+function contextCommands(value: string): string[] {
+    return manifest.contributes.menus["view/item/context"]
+        .filter((entry) => shownOn(entry, value))
+        .map((entry) => entry.command);
+}
+
+test("Documents and a collection offer Import and Export, Indexes offers Reindex", () => {
+    for (const value of ["documents", "collection"]) {
+        expect(contextCommands(value)).toEqual(expect.arrayContaining(["mpp.importDocuments", "mpp.exportDocuments"]));
+    }
+    expect(contextCommands("indexes")).toContain("mpp.reindex");
+});
+
+test("an index offers Drop Index inline and in its menu", () => {
+    const groups = manifest.contributes.menus["view/item/context"]
+        .filter((entry) => entry.command === "mpp.dropIndex" && shownOn(entry, "index"))
+        .map((entry) => entry.group?.split("@")[0]);
+    expect(groups.sort()).toEqual(["index", "inline"]);
+});
+
+test("a file and a folder offer Rename or Move, a document or the files group does not", () => {
+    expect(contextCommands("item.file")).toContain("mpp.moveFile");
+    expect(contextCommands("folder")).toContain("mpp.moveFile");
+    expect(contextCommands("item.document")).not.toContain("mpp.moveFile");
+    expect(contextCommands("group.files")).not.toContain("mpp.moveFile");
+});
+
+test("a connection offers Show Server Info", () => {
+    expect(contextCommands("connection")).toContain("mpp.showServerInfo");
 });

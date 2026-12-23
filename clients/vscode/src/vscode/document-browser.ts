@@ -1,12 +1,15 @@
 import { ForbiddenError, type Collection, type Document, type Filter, type Stored } from "mpp-client";
 import * as vscode from "vscode";
-import type {
-    BrowseForm,
-    BrowseRequest,
-    BrowserReply,
-    BrowserRequest,
-    BulkRequest,
-    RequestEnvelope,
+import {
+    LIVE_UPDATE_ID,
+    type BrowseForm,
+    type BrowseRequest,
+    type BrowserReply,
+    type BrowserRequest,
+    type BulkRequest,
+    type ExplainRequest,
+    type LiveRequest,
+    type RequestEnvelope,
 } from "../core/browser-messages.js";
 import {
     browserRequestOf,
@@ -18,7 +21,9 @@ import {
     requiredFilterOf,
 } from "../core/document-query.js";
 import { ItemKind, type MirrorItem } from "../core/layout.js";
-import { pipelineArguments, QUERY_SCRIPT } from "../core/query.js";
+import { explainText } from "../core/explain.js";
+import { pipelineSteps } from "../core/query.js";
+import { BrowserLive } from "./browser-live.js";
 import { ConnectionStore } from "./connection-store.js";
 import { browserHtml } from "./document-browser-html.js";
 import { remoteUri } from "./remote-documents.js";
@@ -52,11 +57,14 @@ export class DocumentBrowser implements vscode.Disposable {
     readonly #scripts: vscode.Uri;
     readonly #panels = new Map<string, vscode.WebviewPanel>();
     readonly #subscription: vscode.Disposable;
+    readonly #live: BrowserLive;
+    readonly #lastRequests = new Map<string, BrowseRequest>();
 
     constructor(connections: ConnectionStore, memory: vscode.Memento, extensionUri: vscode.Uri) {
         this.#connections = connections;
         this.#memory = memory;
         this.#scripts = vscode.Uri.joinPath(extensionUri, "dist");
+        this.#live = new BrowserLive(connections);
         this.#subscription = connections.onDidChange(() => {
             this.#closeRemoved();
         });
@@ -64,6 +72,10 @@ export class DocumentBrowser implements vscode.Disposable {
 
     openKeys(): string[] {
         return [...this.#panels.keys()];
+    }
+
+    liveKeys(): string[] {
+        return this.#live.keys();
     }
 
     formOf(target: BrowserTarget): BrowseForm {
@@ -101,6 +113,8 @@ export class DocumentBrowser implements vscode.Disposable {
         });
         panel.onDidDispose(() => {
             this.#panels.delete(key);
+            this.#lastRequests.delete(key);
+            void this.#live.stop(key);
         });
         this.#panels.set(key, panel);
     }
@@ -115,6 +129,7 @@ export class DocumentBrowser implements vscode.Disposable {
 
     dispose(): void {
         this.#subscription.dispose();
+        this.#live.dispose();
         [...this.#panels.values()].forEach((panel) => {
             panel.dispose();
         });
@@ -123,7 +138,7 @@ export class DocumentBrowser implements vscode.Disposable {
     async #answer(target: BrowserTarget, request: BrowserRequest): Promise<BrowserReply> {
         switch (request.kind) {
             case "browse":
-                return this.#browse(target, request);
+                return this.#browseFollowing(target, request);
             case "pipeline":
                 return this.#pipeline(target, request.text);
             case "open":
@@ -140,10 +155,72 @@ export class DocumentBrowser implements vscode.Disposable {
             case "deleteMatching":
             case "updateMatching":
                 return this.#bulk(target, request);
+            case "newDocument":
+                await vscode.commands.executeCommand("mpp.newDocument", this.#documentsNode(target));
+                return { kind: "done" };
+            case "export":
+                await vscode.commands.executeCommand("mpp.exportDocuments", this.#documentsNode(target), request);
+                return { kind: "done" };
+            case "explain":
+                return this.#explain(target, request);
+            case "live":
+                return this.#toggleLive(target, request);
         }
     }
 
+    async #browseFollowing(target: BrowserTarget, request: BrowseRequest): Promise<BrowserReply> {
+        const reply = await this.#browse(target, request);
+        if (this.#live.isFollowing(keyOf(target))) {
+            await this.#follow(target, request);
+        }
+        return reply;
+    }
+
+    async #explain(target: BrowserTarget, request: ExplainRequest): Promise<BrowserReply> {
+        const started = Date.now();
+        const pipeline = request.pipeline;
+        const result = await this.#use(target, (collection) =>
+            pipeline === undefined
+                ? queryOf(collection.query(), request, 0).analyze()
+                : collection
+                      .query()
+                      .raw(...pipelineSteps(pipeline))
+                      .analyze(),
+        );
+        return { kind: "explain", analysis: explainText(result), durationMs: Date.now() - started };
+    }
+
+    async #toggleLive(target: BrowserTarget, request: LiveRequest): Promise<BrowserReply> {
+        if (!request.on) {
+            await this.#live.stop(keyOf(target));
+            return { kind: "live", on: false, notice: undefined };
+        }
+        const { conditions, match, sort, limit } = request;
+        this.#lastRequests.set(keyOf(target), { kind: "browse", conditions, match, sort, limit, skip: 0 });
+        await this.#follow(target, request);
+        return { kind: "live", on: true, notice: undefined };
+    }
+
+    async #follow(target: BrowserTarget, form: BrowseForm): Promise<void> {
+        const key = keyOf(target);
+        await this.#live.follow(key, target, form, {
+            onChange: async () => {
+                const request = this.#lastRequests.get(key) ?? this.#lastBrowse(target);
+                await this.#post(key, await this.handle(target, request), "updated live");
+            },
+            onStopped: async (reason) => {
+                await this.#post(key, { kind: "live", on: false, notice: `live stopped: ${reason}` });
+            },
+        });
+    }
+
+    async #post(key: string, reply: BrowserReply, notice?: string): Promise<void> {
+        const shown = notice !== undefined && reply.kind === "page" ? { ...reply, notice } : reply;
+        await this.#panels.get(key)?.webview.postMessage({ id: LIVE_UPDATE_ID, reply: shown });
+    }
+
     async #browse(target: BrowserTarget, request: BrowseRequest, notice?: string): Promise<BrowserReply> {
+        this.#lastRequests.set(keyOf(target), { ...request, kind: "browse" });
         const started = Date.now();
         const { rows, matching } = await this.#use(target, async (collection) => {
             const [rows, matching] = await Promise.all([
@@ -169,18 +246,21 @@ export class DocumentBrowser implements vscode.Disposable {
     }
 
     async #pipeline(target: BrowserTarget, text: string): Promise<BrowserReply> {
-        const args = pipelineArguments(target.collection, text);
+        const steps = pipelineSteps(text);
         const started = Date.now();
         try {
-            const result = await this.#connections.use(target.connection, (client) =>
-                client.project(target.project).runScript(QUERY_SCRIPT, args),
+            const rows = await this.#use(target, (collection) =>
+                collection
+                    .query()
+                    .raw(...steps)
+                    .toDocuments(),
             );
-            return pipelineReplyOf(result.value, Date.now() - started);
+            return pipelineReplyOf(rows, Date.now() - started);
         } catch (failure) {
             if (failure instanceof ForbiddenError) {
                 return {
                     kind: "failure",
-                    message: `pipeline mode runs as a script and needs script RUN on ${target.project}; the filter form needs only read (${failure.message})`,
+                    message: `pipeline mode needs READ on ${target.collection} (${failure.message})`,
                 };
             }
             throw failure;
@@ -241,6 +321,10 @@ export class DocumentBrowser implements vscode.Disposable {
             item: documentItem(target, id),
             info: undefined,
         };
+    }
+
+    #documentsNode(target: BrowserTarget): Extract<TreeNode, { type: "documents" }> {
+        return { type: "documents", ...target };
     }
 
     #use<V>(target: BrowserTarget, action: (collection: DocumentCollection) => Promise<V>): Promise<V> {

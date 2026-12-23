@@ -2,7 +2,8 @@ import { ForbiddenError, MppClient, type Document } from "mpp-client";
 import { afterAll, beforeAll, describe, expect, test } from "vitest";
 import type { BrowseForm, Condition, ConditionOperator } from "../../src/core/browser-messages.js";
 import { filtered, idOf, pageOf, pipelineReplyOf, queryOf, requiredFilterOf } from "../../src/core/document-query.js";
-import { pipelineArguments, QUERY_SCRIPT } from "../../src/core/query.js";
+import { explainText } from "../../src/core/explain.js";
+import { pipelineSteps } from "../../src/core/query.js";
 import { serverIt } from "./support.js";
 
 const it = serverIt();
@@ -109,26 +110,58 @@ describe("the document browser's filter form", () => {
 });
 
 describe("pipeline mode", () => {
-    test("runs the steps as a script and answers the grouped rows", async () => {
-        const args = pipelineArguments(
-            "orders",
-            JSON.stringify([
-                {
-                    type: "FILTER",
-                    operator: { fieldOperatorType: "EQUALS", field: "status", value: "shipped" },
-                },
-                { type: "COUNT" },
-            ]),
-        );
-        const result = await it.client.project(PROJECT).runScript(QUERY_SCRIPT, args);
-        const reply = pipelineReplyOf(result.value, 1);
+    const shippedCount = JSON.stringify([
+        { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "shipped" } },
+        { type: "COUNT" },
+    ]);
+
+    test("runs the steps as written and answers the grouped rows, for a reader with only READ", async () => {
+        const rows = await reader
+            .project(PROJECT)
+            .collection("orders")
+            .query()
+            .raw(...pipelineSteps(shippedCount))
+            .toDocuments();
+        const reply = pipelineReplyOf(rows, 1);
         expect(reply.table?.columns).toEqual(["count"]);
         expect(reply.table?.cells).toEqual([["2"]]);
     });
 
-    test("a reader without script RUN is refused", async () => {
-        const args = pipelineArguments("orders", "[]");
-        await expect(reader.project(PROJECT).runScript(QUERY_SCRIPT, args)).rejects.toBeInstanceOf(ForbiddenError);
+    test("explain names the index a filter used, in both modes", async () => {
+        const notes = it.client.project(PROJECT).collection("notes");
+        await notes.save({ _id: "n3", body: "a", kind: "x" });
+        await notes.save({ _id: "n4", body: "b", kind: "y" });
+        await notes.indexes().create("kind");
+        const byPipeline = await notes
+            .query()
+            .raw(
+                ...pipelineSteps(
+                    '[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"kind","value":"x"}}]',
+                ),
+            )
+            .analyze();
+        expect(byPipeline.analysis.indexesUsed).toEqual(["kind"]);
+        const byForm = await queryOf(notes.query(), form([where("kind", "=", "x")]), 0).analyze();
+        expect(byForm.analysis.indexesUsed).toEqual(["kind"]);
+        expect(JSON.parse(explainText(byForm))).toMatchObject({
+            analysis: { indexUsed: true },
+            results: [{ _id: "n3" }],
+        });
+        await notes.indexes().drop("kind");
+        await notes.delete("n3");
+        await notes.delete("n4");
+    });
+
+    test("a step the server can't read is the server's refusal", async () => {
+        const steps = pipelineSteps('[{"type":"NOPE"}]');
+        await expect(
+            reader
+                .project(PROJECT)
+                .collection("orders")
+                .query()
+                .raw(...steps)
+                .toDocuments(),
+        ).rejects.toThrow(/400-/);
     });
 });
 

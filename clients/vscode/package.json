@@ -373,6 +373,49 @@
                 "command": "mpp.testTrigger",
                 "title": "Test Trigger",
                 "category": "MPP"
+            },
+            {
+                "command": "mpp.newDocument",
+                "title": "New Document...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newIndex",
+                "title": "New Index...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.dropIndex",
+                "title": "Drop Index",
+                "category": "MPP",
+                "icon": "$(trash)"
+            },
+            {
+                "command": "mpp.importDocuments",
+                "title": "Import Documents...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.exportDocuments",
+                "title": "Export Documents...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.explainQuery",
+                "title": "Explain Query",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.moveFile",
+                "title": "Rename or Move...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.showServerInfo",
+                "title": "Show Server Info",
+                "category": "MPP"
             }
         ],
         "menus": {
@@ -682,6 +725,61 @@
                 {
                     "command": "mpp.abortTransaction",
                     "when": "view == mppActivity && viewItem == stuckTransaction"
+                },
+                {
+                    "command": "mpp.newDocument",
+                    "when": "view == mppServers && viewItem == documents",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newDocument",
+                    "when": "view == mppServers && viewItem == documents",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.importDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.exportDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "create@3"
+                },
+                {
+                    "command": "mpp.newIndex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newIndex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.reindex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "view == mppServers && viewItem == index",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "view == mppServers && viewItem == index",
+                    "group": "index@1"
+                },
+                {
+                    "command": "mpp.moveFile",
+                    "when": "view == mppServers && viewItem =~ /^(item\\.file|folder)$/",
+                    "group": "files@1"
+                },
+                {
+                    "command": "mpp.showServerInfo",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "info@1"
                 }
             ],
             "explorer/context": [
@@ -716,6 +814,11 @@
                     "command": "mpp.testTrigger",
                     "when": "resourceScheme == file && resourceExtname == .json && resourceDirname =~ /[\\\\/]triggers$/ && mpp.hasMirror",
                     "group": "mpp@3"
+                },
+                {
+                    "command": "mpp.explainQuery",
+                    "when": "editorLangId == json",
+                    "group": "mpp@2"
                 }
             ],
             "commandPalette": [
@@ -793,6 +896,18 @@
                 },
                 {
                     "command": "mpp.testTrigger",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.moveFile",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.showServerInfo",
                     "when": "false"
                 }
             ],
@@ -1072,6 +1187,13 @@
             {
                 "fileMatch": "mpp-user:/*/*.json",
                 "url": "./dist/schemas/permissions.schema.json"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "mpp.moveFile",
+                "key": "f2",
+                "when": "focusedView == mppServers"
             }
         ]
     },

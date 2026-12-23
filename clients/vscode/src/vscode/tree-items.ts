@@ -1,6 +1,7 @@
 import type { Document } from "mpp-client";
 import * as vscode from "vscode";
 import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import { indexKindOf } from "../core/creation.js";
 import { companionOf, ItemKind } from "../core/layout.js";
 import { liveDescription } from "../core/live-streams.js";
 import { quotaDescription, quotaTooltip } from "../core/quotas.js";
@@ -121,6 +122,17 @@ function groupContext(node: Extract<TreeNode, { type: "group" }>): string {
     return node.liveStreams === undefined ? `group.${node.group}` : "group.entrypoints.live";
 }
 
+function indexTreeItem(node: Extract<TreeNode, { type: "index" }>): vscode.TreeItem {
+    const kind = indexKindOf(node.index);
+    const icon = node.index.text ? "whole-word" : node.index.unique ? "lock" : "symbol-key";
+    return Object.assign(new vscode.TreeItem(node.index.fieldName, vscode.TreeItemCollapsibleState.None), {
+        contextValue: "index",
+        description: kind === "index" ? undefined : kind,
+        tooltip: `${kind} on ${node.collection}`,
+        iconPath: new vscode.ThemeIcon(icon),
+    });
+}
+
 function quotaTreeItem(node: Extract<TreeNode, { type: "quota" }>): vscode.TreeItem {
     return Object.assign(new vscode.TreeItem(node.row.name, vscode.TreeItemCollapsibleState.None), {
         contextValue: node.row.overridden ? "quota.overridden" : "quota",
@@ -176,6 +188,13 @@ export function treeItemOf(node: TreeNode): vscode.TreeItem {
                 contextValue: "documents",
                 iconPath: new vscode.ThemeIcon("json"),
             });
+        case "indexes":
+            return Object.assign(new vscode.TreeItem("Indexes", collapsed), {
+                contextValue: "indexes",
+                iconPath: new vscode.ThemeIcon("list-tree"),
+            });
+        case "index":
+            return indexTreeItem(node);
         case "folder":
             return Object.assign(new vscode.TreeItem(node.path.split("/").pop() ?? node.path, collapsed), {
                 contextValue: "folder",

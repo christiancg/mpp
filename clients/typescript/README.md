@@ -118,6 +118,17 @@ doubles, so keep integers past the safe range in strings. `nearest` is approxima
 
 Run it with `toArray()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
 
+`raw(...steps)` adds steps written as the server reads them, for a pipeline that comes as JSON from a file or a user.
+A raw step is sent exactly as written and only the server checks it:
+
+```ts
+const steps = JSON.parse(text);
+const { results, analysis } = await orders
+    .query()
+    .raw(...steps)
+    .analyze();
+```
+
 ### Pattern and word search
 
 ```ts

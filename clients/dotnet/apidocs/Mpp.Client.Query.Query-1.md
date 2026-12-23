@@ -68,6 +68,14 @@ Adds a `MAP` step that sets or removes fields on every row.
 @returns the new query
 @exception System.ArgumentException when no operation is given
 
+## Raw(Document[])
+Adds one step per document, in order, each sent exactly as written and checked only by the server. With no document it returns the same steps.
+
+@param steps the step documents, each with a string `type`
+@returns the new query
+@exception System.ArgumentNullException when the array or a step is null
+@exception System.ArgumentException when a step has no string `type`
+
 ## Reduce(string)
 Adds a `REDUCE` step that folds all rows into one with a script, starting from null. The script's default export is `(accumulator, doc) => accumulator`.
 

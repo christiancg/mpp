@@ -1,3 +1,4 @@
+import type { Document } from "../document.js";
 import type { CustomType } from "../values/custom-type.js";
 import type { GeoDistanceComparator } from "../values/geo-distance-comparator.js";
 import type { GeoPoint } from "../values/geo-point.js";
@@ -168,7 +169,8 @@ export type PipelineStep =
           readonly hasInitialValue: boolean;
           readonly initialValue: unknown;
           readonly resultField: string | undefined;
-      };
+      }
+    | { readonly type: "RAW"; readonly step: Document };
 
 export class MapOperation {
     readonly field: string;

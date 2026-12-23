@@ -2,7 +2,7 @@ import { GeoPoint } from "mpp-client";
 import { describe, expect, test } from "vitest";
 import { ACTIVITY_LIMIT, runDescription, runDetails, runFailed, runLabel, runRowOf } from "../../src/core/activity.js";
 import { ItemKind } from "../../src/core/layout.js";
-import { QUERY_SCRIPT, QueryFileError, queryArguments } from "../../src/core/query.js";
+import { QueryFileError, queryFile } from "../../src/core/query.js";
 import { describeValue, formatProbeResult, formatScriptResult, languageOf } from "../../src/core/results.js";
 import { templateFor } from "../../src/core/templates.js";
 
@@ -125,14 +125,13 @@ describe("activity rows", () => {
 });
 
 describe("query files", () => {
-    test("a query becomes the script's arguments, custom values parsed", () => {
-        const args = queryArguments(
+    test("a query becomes the collection and its steps, custom values parsed", () => {
+        const file = queryFile(
             '{"collection":"orders","pipeline":[{"type":"FILTER","operator":{"value":"#geo(1,2)"}}]}',
         );
-        expect(args.collection).toBe("orders");
-        expect(args.pipeline).toEqual([{ type: "FILTER", operator: { value: GeoPoint.of(1, 2) } }]);
-        expect(queryArguments('{"collection":"orders"}').pipeline).toEqual([]);
-        expect(QUERY_SCRIPT).toContain("db.aggregate");
+        expect(file.collection).toBe("orders");
+        expect(file.steps).toEqual([{ type: "FILTER", operator: { value: GeoPoint.of(1, 2) } }]);
+        expect(queryFile('{"collection":"orders"}').steps).toEqual([]);
     });
 
     test.each([
@@ -140,8 +139,10 @@ describe("query files", () => {
         ["[]", /not a JSON object/],
         ['{"pipeline":[]}', /"collection" is missing/],
         ['{"collection":"c","pipeline":{}}', /"pipeline" must be an array/],
+        ['{"collection":"c","pipeline":[3]}', /step 1 is not a JSON object/],
+        ['{"collection":"c","pipeline":[{"type":"COUNT"},{"fieldName":"a"}]}', /step 2 has no "type"/],
     ])("%s is refused", (text, problem) => {
-        expect(() => queryArguments(text)).toThrow(problem);
-        expect(() => queryArguments(text)).toThrow(QueryFileError);
+        expect(() => queryFile(text)).toThrow(problem);
+        expect(() => queryFile(text)).toThrow(QueryFileError);
     });
 });

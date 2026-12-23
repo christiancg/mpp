@@ -1,5 +1,6 @@
 import {
     CONDITION_OPERATORS,
+    LIVE_UPDATE_ID,
     type BrowseForm,
     type BrowserReply,
     type BrowserRequest,
@@ -33,6 +34,10 @@ function send(request: BrowserRequest): Promise<BrowserReply> {
 }
 
 window.addEventListener("message", (event: MessageEvent<ReplyEnvelope>) => {
+    if (event.data.id === LIVE_UPDATE_ID) {
+        show(event.data.reply);
+        return;
+    }
     const resolve = pending.get(event.data.id);
     if (resolve !== undefined) {
         pending.delete(event.data.id);
@@ -83,6 +88,9 @@ const results = el("div", { class: "results" });
 const previous = button("Previous", () => void browse(Math.max(0, skip - currentLimit())), "secondary");
 const next = button("Next", () => void browse(skip + currentLimit()), "secondary");
 const viewToggle = button("JSON", toggleView, "secondary");
+const explanation = el("pre", { class: "explanation hidden" });
+const live = el("input", { type: "checkbox", id: "live" });
+live.addEventListener("change", () => void act({ kind: "live", ...readForm(), on: live.checked }));
 let skip = 0;
 let view: "table" | "json" = "table";
 let shown: { table: Table | undefined; json: string; rowActions: boolean } | undefined;
@@ -194,6 +202,17 @@ function show(reply: BrowserReply): void {
             return;
         case "done":
             return;
+        case "explain":
+            explanation.textContent = reply.analysis;
+            explanation.classList.remove("hidden");
+            status.textContent = `explained in ${reply.durationMs} ms`;
+            return;
+        case "live":
+            live.checked = reply.on;
+            if (reply.notice !== undefined) {
+                status.textContent = reply.notice;
+            }
+            return;
         case "page": {
             skip = reply.skip;
             const rows = reply.table.ids.length;
@@ -223,6 +242,10 @@ async function act(request: BrowserRequest): Promise<void> {
 
 function browse(from: number): Promise<void> {
     return act({ kind: "browse", ...readForm(), skip: from });
+}
+
+function explain(pipeline: string | undefined): Promise<void> {
+    return act({ kind: "explain", ...readForm(), pipeline });
 }
 
 function bulk(kind: "deleteMatching" | "updateMatching"): Promise<void> {
@@ -257,6 +280,7 @@ function filterPanel(): HTMLElement {
             el("span", {}, "limit"),
             limit,
             button("Run", () => void browse(0)),
+            button("Explain", () => void explain(undefined), "secondary"),
         ),
         el(
             "div",
@@ -264,6 +288,14 @@ function filterPanel(): HTMLElement {
             button("Delete Matching", () => void bulk("deleteMatching"), "secondary"),
             patch,
             button("Update Matching", () => void bulk("updateMatching"), "secondary"),
+        ),
+        el(
+            "div",
+            { class: "row" },
+            button("New Document", () => void act({ kind: "newDocument", ...readForm() }), "secondary"),
+            button("Export", () => void act({ kind: "export", ...readForm() }), "secondary"),
+            live,
+            el("label", { for: "live" }, "Live"),
         ),
     );
 }
@@ -277,7 +309,8 @@ function pipelinePanel(): HTMLElement {
             "div",
             { class: "row" },
             button("Run Pipeline", () => void act({ kind: "pipeline", text: pipelineText.value })),
-            el("span", { class: "status" }, "runs as a script: needs script RUN on the project"),
+            button("Explain", () => void explain(pipelineText.value), "secondary"),
+            el("span", { class: "status" }, "needs READ on the collection"),
         ),
     );
 }
@@ -302,6 +335,11 @@ function start(): void {
         paging.classList.toggle("hidden", !filtering);
         filterTab.classList.toggle("active", filtering);
         pipelineTab.classList.toggle("active", !filtering);
+        explanation.classList.add("hidden");
+        if (!filtering && live.checked) {
+            live.checked = false;
+            void act({ kind: "live", ...readForm(), on: false });
+        }
     }
     previous.disabled = true;
     next.disabled = true;
@@ -316,6 +354,7 @@ function start(): void {
             status,
             errorLine,
             results,
+            explanation,
         );
     void browse(0);
 }
