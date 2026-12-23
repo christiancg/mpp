@@ -178,7 +178,10 @@ export class FakeProject {
     schedules(): unknown {
         const store = this.schedules$;
         return {
-            list: () => store.list(),
+            list: async (includeArgs?: boolean) =>
+                (await store.list()).map((row) =>
+                    includeArgs === true ? row : { ...row, raw: { ...row.raw, args: undefined } },
+                ),
             save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
             delete: (name: string) => store.delete(name),
         };

@@ -88,6 +88,21 @@ is: add the two options to it, or delete it and reload the window.
 TypeScript reports a top-level `return` as an error, although that is how a procedure returns its value. The extension
 includes a TypeScript server plugin that removes that error in mirrors and checks the returned expression.
 
+`args` is typed by what calls the procedure, read from the mirror's definition files:
+
+| The procedure is the `procedureName` of      | `args` is                                                                                                        |
+| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| an entrypoint                                | `HttpArgs`: `path`, `pathParams`, `query`, `headers`, `body`, `remoteAddress`, ...                               |
+| a middleware                                 | `MiddlewareArgs`: the request plus `middleware`, `target`, `locals` and, on egress, `response`                   |
+| an after trigger                             | `TriggerArgs`: `event`, `collection`, `id`, `document`, `actingUser`, ...                                        |
+| a schedule                                   | the shape of that schedule's own `args`                                                                          |
+| several of these                             | all of their fields together, and any other field too                                                            |
+| nothing (a before hook's procedure included) | every field of the three shapes, and any other field too, since `CALL_PROCEDURE` and `RUN_SCRIPT` pass their own |
+
+The plugin resolves `import args from "args"` in `procedures/<name>.js` to `.mpp/types/args/<name>.d.ts`, which the
+extension rewrites whenever a procedure or a definition file changes, so saving an entrypoint updates the hints of its
+procedure. The shapes are also named types: `/** @type {args.TriggerArgs} */`.
+
 ### Creating from the tree
 
 Every group in the **MPP Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click

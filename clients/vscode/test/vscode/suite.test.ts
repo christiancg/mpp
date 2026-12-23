@@ -287,6 +287,8 @@ suite("MPP extension", () => {
         await api.mirrors.create(root, CONNECTION, PROJECT);
         const types = await vscode.workspace.fs.readDirectory(vscode.Uri.file(join(root, ".mpp", "types")));
         assert.deepEqual(types.map(([name]) => name).sort(), [
+            "args",
+            "mpp-args.d.ts",
             "mpp-buffer.d.ts",
             "mpp-crypto.d.ts",
             "mpp-events-util.d.ts",

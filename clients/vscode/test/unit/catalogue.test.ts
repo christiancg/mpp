@@ -58,6 +58,20 @@ describe("listing", () => {
         expect(remote.calls).toContain("LIST_PROCEDURES true");
     });
 
+    test("a schedule is pulled with its args, so a push of it keeps them", async () => {
+        remote.schedules$.put("weekly", {
+            procedureName: "getOrder",
+            intervalMs: 1000,
+            args: { days: 7, region: "eu" },
+        });
+        const listing = await gateway.listing([]);
+        expect(JSON.parse(text(listing.entries.get("schedules/weekly.json")?.content))).toMatchObject({
+            args: { days: 7, region: "eu" },
+        });
+        const one = await gateway.entry({ kind: ItemKind.SCHEDULE, name: "weekly" });
+        expect(JSON.parse(text(one?.content))).toMatchObject({ args: { days: 7, region: "eu" } });
+    });
+
     test("indexes come from the project's stats, and a collection without indexes has no file", async () => {
         remote.indexes.set("orders", ["status", "customerId"]);
         remote.indexes.set("script_runs", ["startedAt"]);

@@ -207,6 +207,7 @@ declare namespace mpp {
         firedAt: number;
         depth: number;
     }
+    type AnyArgs = HttpArgs & MiddlewareArgs & TriggerArgs & Record<string, any>;
     interface IngressChanges {
         headers?: Record<string, string | null>;
         query?: Record<string, string | string[] | null>;
@@ -267,16 +268,6 @@ declare module "db" {
     }
     const db: Db;
     export = db;
-}
-
-declare module "args" {
-    namespace args {
-        type HttpArgs = mpp.HttpArgs;
-        type MiddlewareArgs = mpp.MiddlewareArgs;
-        type TriggerArgs = mpp.TriggerArgs;
-    }
-    const args: any;
-    export = args;
 }
 
 declare module "script" {

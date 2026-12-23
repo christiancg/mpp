@@ -14,6 +14,10 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension types `args` in a stored procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
+  `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
+  schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
+  `args.`. Saving a definition file updates the hints of its procedure.
 - The VS Code extension covers what a developer still had to leave it for: **New Document...** on a collection's
   **Documents** and in the document browser, written into the mirror; an **Indexes** node per collection listing each
   index and its kind, with **New Index...** (plain, compound, unique or text) and **Drop Index**, then the mirror's
@@ -308,6 +312,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The VS Code extension pulled a schedule without its `args`: it listed schedules without `includeArgs`, so the mirror's
+  `schedules/<name>.json` had none, and saving that file pushed the schedule back with its `args` removed. Pull now
+  asks for them.
 - The VS Code extension's New File could leave the new file only in the mirror: it relied on the file watcher to
   push it, and a watcher that missed the creation, as one on a folder created moments earlier can, never pushed it.
   New File now schedules the push itself.

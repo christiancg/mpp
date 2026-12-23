@@ -27,6 +27,7 @@ describe("js project shared modules", () => {
         expect(config.compilerOptions.paths).toEqual({
             "procedures/*": ["./procedures/*.js"],
             "shared/*": ["./shared/*.js"],
+            args: ["./.mpp/types/mpp-args.d.ts"],
         });
         expect(config.include).toContain("shared/*.js");
         expect(config.include).toContain("resources/*.js");
