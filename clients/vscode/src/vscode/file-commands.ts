@@ -166,6 +166,7 @@ export class FileCommands {
             throw new Error(`${path} already exists, so it was opened instead`);
         }
         await writeLocal(mirror.root, path, new Uint8Array());
+        this.#mirrorCommands.schedulePush(uri);
         await vscode.window.showTextDocument(uri);
     }
 

@@ -308,6 +308,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The VS Code extension's New File could leave the new file only in the mirror: it relied on the file watcher to
+  push it, and a watcher that missed the creation, as one on a folder created moments earlier can, never pushed it.
+  New File now schedules the push itself.
 - The TypeScript client's "could not connect" error ended in an empty reason when a host name such as `localhost`
   resolves to several addresses and every one refuses: Node reports that as an `AggregateError` with no message of
   its own. It now names each address's reason, such as `connect ECONNREFUSED ::1:8989; connect ECONNREFUSED
