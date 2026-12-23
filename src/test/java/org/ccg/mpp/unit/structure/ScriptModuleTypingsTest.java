@@ -26,7 +26,7 @@ public class ScriptModuleTypingsTest {
             for (final var file : files.filter(path -> path.toString().endsWith(".d.ts")).toList()) {
                 final var text = Files.readString(file, StandardCharsets.UTF_8);
                 DECLARED_MODULE.matcher(text).results().forEach(match -> declared.add(match.group(1)));
-                final var moduleFile = MODULE_FILE.matcher(file.getFileName().toString());
+                final var moduleFile = MODULE_FILE.matcher(String.valueOf(file.getFileName()));
                 if (moduleFile.matches() && TOP_LEVEL_EXPORT.matcher(text).find()) {
                     declared.add(moduleFile.group(1));
                 }
