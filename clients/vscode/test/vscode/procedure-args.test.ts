@@ -1,5 +1,5 @@
 import { strict as assert } from "node:assert";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import * as vscode from "vscode";
 import { until } from "./support/dap.js";
@@ -21,9 +21,27 @@ function mirrored(path: string): string {
     return join(world.rootOf(world.project), path);
 }
 
-function put(path: string, content: string | object): void {
+function put(path: string, content: string): void {
     mkdirSync(dirname(mirrored(path)), { recursive: true });
-    writeFileSync(mirrored(path), typeof content === "string" ? content : JSON.stringify(content));
+    writeFileSync(mirrored(path), content);
+}
+
+async function define(path: string, definition: object): Promise<void> {
+    const uri = vscode.Uri.file(mirrored(path));
+    const edit = new vscode.WorkspaceEdit();
+    edit.createFile(uri, { ignoreIfExists: true });
+    await vscode.workspace.applyEdit(edit);
+    const document = await vscode.workspace.openTextDocument(uri);
+    const replace = new vscode.WorkspaceEdit();
+    replace.replace(uri, new vscode.Range(0, 0, document.lineCount, 0), JSON.stringify(definition));
+    await vscode.workspace.applyEdit(replace);
+    assert.ok(await document.save(), `${path} saved`);
+}
+
+async function undefine(path: string): Promise<void> {
+    const edit = new vscode.WorkspaceEdit();
+    edit.deleteFile(vscode.Uri.file(mirrored(path)));
+    assert.ok(await vscode.workspace.applyEdit(edit), `${path} deleted`);
 }
 
 async function open(name: string): Promise<vscode.Uri> {
@@ -56,9 +74,16 @@ async function offeredOnce(
 }
 
 suite("args hints in a stored procedure follow what binds it", () => {
-    suiteSetup(() => world.setUp());
+    const settings = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration("mpp");
+    let pushOnSave: boolean | undefined;
+    suiteSetup(async () => {
+        await world.setUp();
+        pushOnSave = settings().inspect<boolean>("pushOnSave")?.globalValue;
+        await settings().update("pushOnSave", false, vscode.ConfigurationTarget.Global);
+    });
     suiteTeardown(async () => {
         await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+        await settings().update("pushOnSave", pushOnSave, vscode.ConfigurationTarget.Global);
         await world.tearDown();
     });
 
@@ -70,7 +95,7 @@ suite("args hints in a stored procedure follow what binds it", () => {
             [],
             "every args shape on an unbound procedure",
         );
-        put("entrypoints/free_get.json", {
+        await define("entrypoints/free_get.json", {
             name: "free_get",
             method: "GET",
             path: "/free",
@@ -82,15 +107,18 @@ suite("args hints in a stored procedure follow what binds it", () => {
             [...TRIGGER_ONLY, ...MIDDLEWARE_ONLY],
             "HttpArgs once an entrypoint binds it",
         );
-        rmSync(mirrored("entrypoints/free_get.json"));
+        await undefine("entrypoints/free_get.json");
         await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape again once the entrypoint is gone");
     });
 
     test("an after trigger offers TriggerArgs, and a before hook binds nothing", async () => {
         const uri = await open("audit_args");
-        put("collections/orders/triggers/audit_args.json", { name: "audit_args", procedureName: "audit_args" });
+        await define("collections/orders/triggers/audit_args.json", {
+            name: "audit_args",
+            procedureName: "audit_args",
+        });
         await offeredOnce(uri, TRIGGER_ONLY, [...HTTP_ONLY, ...MIDDLEWARE_ONLY], "TriggerArgs for an after trigger");
-        put("collections/orders/triggers/audit_args.json", {
+        await define("collections/orders/triggers/audit_args.json", {
             name: "audit_args",
             procedureName: "audit_args",
             timing: "before",
@@ -117,10 +145,10 @@ suite("args hints in a stored procedure follow what binds it", () => {
 
     test("a middleware offers MiddlewareArgs and a schedule offers its own args", async () => {
         const hook = await open("hook_args");
-        put("middlewares/hook_args.json", { name: "hook_args", phase: "INGRESS", procedureName: "hook_args" });
+        await define("middlewares/hook_args.json", { name: "hook_args", phase: "INGRESS", procedureName: "hook_args" });
         await offeredOnce(hook, [...MIDDLEWARE_ONLY, "path"], TRIGGER_ONLY, "MiddlewareArgs for a middleware");
         const nightly = await open("nightly_args");
-        put("schedules/nightly_args.json", {
+        await define("schedules/nightly_args.json", {
             name: "nightly_args",
             procedureName: "nightly_args",
             intervalMs: 60_000,
