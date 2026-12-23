@@ -15,7 +15,11 @@ It speaks the wire protocol of the server built from the same commit (it is buil
    The password is asked once and kept in VS Code's secret storage, never in the settings.
 2. Expand the connection to browse its projects. Clicking an item opens the server's copy read-only. The connection's
    row shows the server's version, and its tooltip the server's state, protocol, uptime, HTTP port and, to an admin,
-   the cluster; **Show Server Info** (on the connection) writes the same to the **MPP** output channel.
+   the cluster; **Show Server Info** (the info icon on the connection, or the command palette) writes the same to the
+   **MPP** output channel, with the server's totals of what you can see and, to an admin, its memory, cache, triggers,
+   schedules, scripts, live streams and background work. **Show Project Stats** (on a project) writes the project's
+   collections, indexes, pages, documents and size, its files and open live streams, and one line per collection with
+   its document count, size and indexes.
 3. Right-click a project and choose **Pull Project into Folder...** (or use the cloud icon on its row, or the command
    palette). The folder becomes a _mirror_ of the project and is added to the workspace.
 4. Edit any file in the mirror and save: it is pushed to the server. Above a procedure, **Call** runs it with the

@@ -201,6 +201,19 @@ suite("Documents, indexes, files and server info from the tree", () => {
         assert.match(tooltip, /Cluster: off/);
         const seen = await run("mpp.showServerInfo", connection, []);
         assert.deepEqual(seen.errors, []);
+        const picked = await run("mpp.showServerInfo", undefined, [world.options.connection]);
+        assert.deepEqual(picked.errors, []);
+    });
+
+    test("Show Project Stats works from a project and from the palette, and names a project it can't find", async () => {
+        const seen = await run("mpp.showProjectStats", node("project"), []);
+        assert.deepEqual(seen.errors, []);
+        const picked = await run("mpp.showProjectStats", undefined, [world.options.connection, PROJECT]);
+        assert.deepEqual(picked.errors, []);
+        const cancelled = await run("mpp.showProjectStats", undefined, [undefined]);
+        assert.deepEqual(cancelled.errors, []);
+        const missing = await run("mpp.showProjectStats", node("project", {}, "gaps_vs_missing"), []);
+        assert.match(missing.errors.join(), /gaps_vs_missing is not a project you can see on gaps_vs/);
     });
 
     test("Explain Query on a query file opens the analysis next to it", async () => {

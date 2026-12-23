@@ -20,13 +20,17 @@ export function uriArgument(argument: unknown): vscode.Uri | undefined {
     return argument instanceof vscode.Uri ? argument : vscode.window.activeTextEditor?.document.uri;
 }
 
-export async function pickProject(
-    connections: ConnectionStore,
-): Promise<{ connection: string; project: string } | undefined> {
-    const connection = await vscode.window.showQuickPick(
+export async function pickConnection(connections: ConnectionStore): Promise<string | undefined> {
+    return vscode.window.showQuickPick(
         connections.profiles().map((profile) => profile.name),
         { placeHolder: "Which connection?" },
     );
+}
+
+export async function pickProject(
+    connections: ConnectionStore,
+): Promise<{ connection: string; project: string } | undefined> {
+    const connection = await pickConnection(connections);
     if (connection === undefined) {
         return undefined;
     }

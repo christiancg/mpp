@@ -5,7 +5,6 @@ import { decodeDefinition, fromPlain, prettyJson } from "../core/codecs.js";
 import { baseUrlOf, fillPath, listenerOf, parametersOf, send } from "../core/http-probe.js";
 import { ItemKind, type MirrorItem } from "../core/layout.js";
 import { explainText } from "../core/explain.js";
-import { serverInfoLines } from "../core/server-info.js";
 import { queryFile, type QueryFile } from "../core/query.js";
 import { formatProbeResult, formatScriptResult, languageOf } from "../core/results.js";
 import type { ConnectionStore } from "./connection-store.js";
@@ -107,11 +106,6 @@ export class RunCommands {
             return undefined;
         }
         return { ...target, file: queryFile(editor.document.getText()) };
-    }
-
-    async showServerInfo(node: { readonly connection: string }): Promise<void> {
-        const info = await this.#connections.serverInfo(node.connection);
-        this.#output.show([`${node.connection}:`, ...serverInfoLines(info.raw).map((line) => `  ${line}`)].join("\n"));
     }
 
     async testTrigger(argument: unknown): Promise<void> {

@@ -25,6 +25,7 @@ import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js
 import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
 import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
+import { StatsCommands, type StatsConnection, type StatsProject } from "./vscode/stats-commands.js";
 import { pickCollection, pickProject } from "./vscode/targets.js";
 import { TestExplorer, type TestingApi } from "./vscode/test-explorer.js";
 
@@ -46,6 +47,14 @@ function scmRoot(argument: unknown): vscode.Uri | undefined {
     }
     const root = (argument as { rootUri?: unknown } | undefined)?.rootUri;
     return root instanceof vscode.Uri ? root : undefined;
+}
+
+function statsCommands(connections: ConnectionStore, output: Output): Readonly<Record<string, Handler>> {
+    const stats = new StatsCommands(connections, output);
+    return {
+        "mpp.showServerInfo": (node: StatsConnection | undefined) => stats.showServerInfo(node),
+        "mpp.showProjectStats": (node: StatsProject | undefined) => stats.showProjectStats(node),
+    };
 }
 
 function dataCommands(
@@ -217,7 +226,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.newDocument": (node: CreationTarget | undefined) => mirrorCommands.newDocument(node),
         ...dataCommands(connections, mirrors, output, tree),
         "mpp.explainQuery": (argument: unknown) => run.explainQuery(argument),
-        "mpp.showServerInfo": (node: ConnectionTarget) => run.showServerInfo(node),
+        ...statsCommands(connections, output),
         "mpp.commitTransaction": (node: TransactionNode) => activity.resolveTransaction(node, true),
         "mpp.abortTransaction": (node: TransactionNode) => activity.resolveTransaction(node, false),
         "mpp.testTrigger": (argument: unknown) => run.testTrigger(argument),

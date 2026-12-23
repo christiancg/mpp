@@ -21,8 +21,10 @@ Protocol version 2, storage format version 2: both moved.
   file, showing the server's `analyze` result; **Import Documents...** from a JSON array or NDJSON file in batches of
   500, every line checked first, and **Export Documents...** of a collection or the browser's filter; **Rename or
   Move...** (F2) on a project file or folder; a **Live** checkbox in the document browser that re-reads the page when
-  another client changes a matching document; and the server's version on each connection, with its state, protocol,
-  uptime, HTTP port and cluster in the tooltip and in **Show Server Info**.
+  another client changes a matching document; the server's version on each connection, with its state, protocol,
+  uptime, HTTP port and cluster in the tooltip and in **Show Server Info** (an info icon on the connection and a palette
+  command), which also prints the server's node-wide stats; and **Show Project Stats** on a project, with its
+  collections, documents, sizes, indexes, files and live streams.
 - Every client library has a `raw` pipeline step (`raw(...)` in TypeScript, Java and Python, `Raw(...)` in .NET) that
   sends an `AGGREGATE` step exactly as written, for a pipeline read from JSON, and composes with the typed steps and
   with `analyze`. A shared wire fixture, `aggregate.raw_steps`, keeps the four equal.

@@ -415,7 +415,14 @@
             {
                 "command": "mpp.showServerInfo",
                 "title": "Show Server Info",
-                "category": "MPP"
+                "category": "MPP",
+                "icon": "$(info)"
+            },
+            {
+                "command": "mpp.showProjectStats",
+                "title": "Show Project Stats",
+                "category": "MPP",
+                "icon": "$(graph)"
             }
         ],
         "menus": {
@@ -779,6 +786,16 @@
                 {
                     "command": "mpp.showServerInfo",
                     "when": "view == mppServers && viewItem == connection",
+                    "group": "inline@9"
+                },
+                {
+                    "command": "mpp.showServerInfo",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "info@1"
+                },
+                {
+                    "command": "mpp.showProjectStats",
+                    "when": "view == mppServers && viewItem == project",
                     "group": "info@1"
                 }
             ],
@@ -904,10 +921,6 @@
                 },
                 {
                     "command": "mpp.moveFile",
-                    "when": "false"
-                },
-                {
-                    "command": "mpp.showServerInfo",
                     "when": "false"
                 }
             ],

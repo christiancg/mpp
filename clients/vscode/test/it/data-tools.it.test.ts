@@ -16,6 +16,7 @@ import {
     IMPORT_BATCH,
 } from "../../src/core/data-transfer.js";
 import { pageOf, queryOf } from "../../src/core/document-query.js";
+import { nodeStatsLines, projectStatsLines } from "../../src/core/stats.js";
 import { inspect } from "../../src/core/sync.js";
 import { MirrorHarness, serverIt } from "./support.js";
 
@@ -171,5 +172,35 @@ describe("moving project files", () => {
 
     test("moving a folder into itself is the server's 400-51", async () => {
         await expect(it.client.project(PROJECT).files().move("/assets", "/assets/inner")).rejects.toThrow(/400-51/);
+    });
+
+    test("the server's stats read as one line per collection, and an admin gets the node-wide lines", async () => {
+        const project = it.client.project(PROJECT);
+        const stats = project.collection("stats");
+        await stats.create();
+        await stats.indexes().create("kind");
+        await stats.indexes().createUnique("code");
+        await stats.saveAll([
+            { _id: "s1", kind: "a", code: "x" },
+            { _id: "s2", kind: "b", code: "y" },
+        ]);
+        const lines = projectStatsLines(await project.stats(), PROJECT) ?? [];
+        expect(lines[0]).toMatch(/^\d+ collections, \d+ indexes, \d+ pages?, [\d,]+ documents, [\d.]+ (B|KB|MB)$/);
+        expect(lines).toContainEqual(expect.stringMatching(/^Files: \d+ entr(y|ies), /));
+        expect(lines).toContainEqual(
+            expect.stringMatching(/^stats: 2 documents, 1 page, [\d.]+ (B|KB), indexes kind, code \(unique\)$/),
+        );
+        expect(projectStatsLines(await project.stats(), "no_such_project")).toBeUndefined();
+        const node = nodeStatsLines(await it.client.projectStats());
+        expect(node.map((line) => line.split(":")[0])).toEqual([
+            "Totals",
+            "Memory",
+            "Triggers",
+            "Schedules",
+            "Scripts",
+            "Live streams",
+            "Background",
+            "In-doubt transactions",
+        ]);
     });
 });
