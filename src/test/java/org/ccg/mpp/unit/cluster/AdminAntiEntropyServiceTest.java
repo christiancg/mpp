@@ -68,6 +68,7 @@ public class AdminAntiEntropyServiceTest {
 
     @BeforeEach
     public void setUp() throws Exception {
+        drainRounds();
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         origEnabled = config.isClusterEnabled();
@@ -90,6 +91,7 @@ public class AdminAntiEntropyServiceTest {
 
     @AfterEach
     public void tearDown() throws Exception {
+        drainRounds();
         TestUtils.setPrivateField(service, "pool", realPool);
         TestUtils.setPrivateField(antiEntropyService, "pool", realDocPool);
         TestUtils.setPrivateField(service, "started", false);
@@ -150,7 +152,12 @@ public class AdminAntiEntropyServiceTest {
     }
 
     private void drainRounds() throws Exception {
-        final var sweep = TestUtils.getPrivateField(service, "sweep", Object.class);
+        drainRoundsOf(service);
+        drainRoundsOf(antiEntropyService);
+    }
+
+    private static void drainRoundsOf(Object reconciler) throws Exception {
+        final var sweep = TestUtils.getPrivateField(reconciler, "sweep", Object.class);
         final var executor = TestUtils.getPrivateField(sweep, "reconcileExecutor", ExecutorService.class);
         try {
             executor.submit(() -> null).get(3, TimeUnit.SECONDS);

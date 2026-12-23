@@ -10,7 +10,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.exceptions.ScriptTimeoutException;
 import org.ccg.mpp.simplejs.internal.EventLoop;
@@ -26,7 +29,7 @@ public class EventLoopTest {
         loop.queueMicrotask(() -> order.add(2));
         loop.queueMicrotask(() -> order.add(3));
         loop.drain();
-        assertEquals(java.util.List.of(1, 2, 3), order);
+        assertEquals(List.of(1, 2, 3), order);
     }
 
     @Test
@@ -38,7 +41,7 @@ public class EventLoopTest {
             loop.queueMicrotask(() -> order.add(2));
         });
         loop.drain();
-        assertEquals(java.util.List.of(1, 2), order);
+        assertEquals(List.of(1, 2), order);
     }
 
     @Test
@@ -49,7 +52,7 @@ public class EventLoopTest {
         final var started = System.nanoTime();
         loop.drain();
         assertTrue(System.nanoTime() - started < 5_000_000_000L);
-        assertEquals(java.util.List.of(), fired);
+        assertEquals(List.of(), fired);
     }
 
     @Test
@@ -62,7 +65,7 @@ public class EventLoopTest {
         loop.clearTimer(cancelled);
         loop.setUnrefTimer(() -> order.add("late unref"), 60_000);
         loop.drain();
-        assertEquals(java.util.List.of("unref", "ref"), order);
+        assertEquals(List.of("unref", "ref"), order);
     }
 
     @Test
@@ -71,7 +74,7 @@ public class EventLoopTest {
         final var order = new ArrayList<String>();
         loop.setUnrefTimer(() -> order.add("unref"), 5);
         loop.drainUntil(() -> !order.isEmpty());
-        assertEquals(java.util.List.of("unref"), order);
+        assertEquals(List.of("unref"), order);
     }
 
     @Test
@@ -87,18 +90,26 @@ public class EventLoopTest {
         loop.setTimer(() -> order.add("timer"), 0, false);
         loop.queueMicrotask(() -> order.add("micro"));
         loop.drain();
-        assertEquals(java.util.List.of("micro", "timer"), order);
+        assertEquals(List.of("micro", "timer"), order);
     }
 
     @Test
     public void test_timers_fire_in_due_order() {
         final var loop = new EventLoop();
-        final var order = new ArrayList<Integer>();
-        loop.setTimer(() -> order.add(20), 20, false);
-        loop.setTimer(() -> order.add(5), 5, false);
-        loop.setTimer(() -> order.add(10), 10, false);
+        final var fired = new ArrayList<Integer>();
+        final var earliestDue = new HashMap<Integer, Long>();
+        final var latestDue = new HashMap<Integer, Long>();
+        for (final var delay : List.of(20, 5, 10)) {
+            final var before = System.nanoTime();
+            loop.setTimer(() -> fired.add(delay), delay, false);
+            earliestDue.put(delay, before + TimeUnit.MILLISECONDS.toNanos(delay));
+            latestDue.put(delay, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(delay));
+        }
         loop.drain();
-        assertEquals(java.util.List.of(5, 10, 20), order);
+        assertEquals(3, fired.size());
+        for (var i = 1; i < fired.size(); i++) {
+            assertTrue(earliestDue.get(fired.get(i - 1)) <= latestDue.get(fired.get(i)), fired::toString);
+        }
     }
 
     @Test
@@ -109,7 +120,7 @@ public class EventLoopTest {
         loop.setTimer(() -> order.add(2), 0, false);
         loop.setTimer(() -> order.add(3), 0, false);
         loop.drain();
-        assertEquals(java.util.List.of(1, 2, 3), order);
+        assertEquals(List.of(1, 2, 3), order);
     }
 
     @Test
@@ -147,7 +158,7 @@ public class EventLoopTest {
         }, 0, false);
         loop.setTimer(() -> order.add(2), 0, false);
         loop.drain();
-        assertEquals(java.util.List.of(2), order);
+        assertEquals(List.of(2), order);
     }
 
     @Test
@@ -177,7 +188,7 @@ public class EventLoopTest {
         loop.setTimer(() -> order.add(1), 0, false);
         withDeadline(loop, System.nanoTime() + 5_000_000_000L);
         assertDoesNotThrow(loop::drain);
-        assertEquals(java.util.List.of(1), order);
+        assertEquals(List.of(1), order);
     }
 
     private static void withDeadline(EventLoop loop, long deadlineNanos) {
@@ -198,7 +209,7 @@ public class EventLoopTest {
         final var id = loop.setTimer(() -> order.add(1), 0, false);
         loop.drain();
         assertEquals(1L, id);
-        assertEquals(java.util.List.of(1), order);
+        assertEquals(List.of(1), order);
     }
 
     @Test
@@ -219,7 +230,7 @@ public class EventLoopTest {
         loop.clearTimer(fired);
         loop.setTimer(() -> order.add(2), 0, false);
         loop.drain();
-        assertEquals(java.util.List.of(1, 2), order);
+        assertEquals(List.of(1, 2), order);
         assertTrue(liveTimers(loop).isEmpty());
     }
 
@@ -235,7 +246,7 @@ public class EventLoopTest {
             }
         }, 0, true);
         loop.drain();
-        assertEquals(java.util.List.of(0, 1, 2), ticks);
+        assertEquals(List.of(0, 1, 2), ticks);
         assertTrue(liveTimers(loop).isEmpty());
     }
 

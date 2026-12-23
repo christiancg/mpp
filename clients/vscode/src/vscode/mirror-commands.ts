@@ -52,15 +52,15 @@ export class MirrorCommands implements vscode.Disposable {
         this.#output = output;
         const watcher = vscode.workspace.createFileSystemWatcher(`**/${FILES_FOLDER}/**`);
         watcher.onDidChange((uri) => {
-            this.#schedulePush(uri);
+            this.schedulePush(uri);
         });
         watcher.onDidCreate((uri) => {
-            this.#schedulePush(uri);
+            this.schedulePush(uri);
         });
         this.#disposables.push(
             watcher,
             vscode.workspace.onDidSaveTextDocument((document) => {
-                this.#schedulePush(document.uri);
+                this.schedulePush(document.uri);
             }),
         );
     }
@@ -331,7 +331,7 @@ export class MirrorCommands implements vscode.Disposable {
         return picked === undefined || picked.startsWith("(new) ") ? fallback : picked;
     }
 
-    #schedulePush(uri: vscode.Uri): void {
+    schedulePush(uri: vscode.Uri): void {
         const mirror = this.#mirrors.mirrorOf(uri);
         if (mirror === undefined || !ConnectionStore.flag("pushOnSave", true)) {
             return;
