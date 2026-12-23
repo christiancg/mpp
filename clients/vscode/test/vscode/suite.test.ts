@@ -1,10 +1,9 @@
 import { strict as assert } from "node:assert";
-import { chmodSync, statSync, writeFileSync } from "node:fs";
+import { statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { ADMIN, PASSWORD, ServerProcess } from "../../../typescript/test/support/server-process.js";
-import { SHARED_MODULE_REFUSAL } from "../../src/core/classify.js";
 import type { MppApi } from "../../src/extension.js";
 import { REMOTE_SCHEME } from "../../src/vscode/remote-documents.js";
 import { SHOW_HIDDEN_SOURCE, type TreeNode } from "../../src/vscode/server-tree.js";
@@ -144,7 +143,7 @@ async function checkSharedModule(api: MppApi, client: MppClient, root: string): 
         (mode) => mode !== undefined,
         "the shared module to be pulled",
     );
-    assert.equal(statSync(shared).mode & 0o222, 0);
+    assert.equal(statSync(shared).mode & 0o777, 0o644);
 
     const importer = vscode.Uri.file(join(root, "procedures", "uses_lib.js"));
     const importing = 'import { double } from "shared/suite_lib";\nreturn double(2);\n';
@@ -178,17 +177,21 @@ async function checkSharedModule(api: MppApi, client: MppClient, root: string): 
     const targetUri = target === undefined ? undefined : "targetUri" in target ? target.targetUri : target.uri;
     assert.equal(targetUri?.fsPath, vscode.Uri.file(shared).fsPath);
 
-    chmodSync(shared, 0o644);
-    writeFileSync(shared, "export const one = 'mine';\n");
+    const edited = "export const one = 'mine';\n";
+    writeFileSync(shared, edited);
     await vscode.commands.executeCommand("mpp.push", vscode.Uri.file(root));
-    const refusals = await until(
-        () => vscode.languages.getDiagnostics(vscode.Uri.file(shared)).filter((found) => found.source === "MPP"),
-        (found) => found.length > 0,
-        "the refusal of the edited shared module",
+    const stored = await until(
+        async () => (await client.sharedModules.list({ project: PROJECT, includeSource: true }))[0],
+        (found) => found?.source === edited,
+        "the edited shared module to be pushed",
     );
-    assert.equal(refusals[0]?.message, SHARED_MODULE_REFUSAL);
-    const [stored] = await client.sharedModules.list({ project: PROJECT, includeSource: true });
-    assert.equal(stored?.source, SHARED_SOURCE);
+    assert.ok(stored);
+    assert.deepEqual(stored.projects, [PROJECT]);
+    assert.equal(stored.description, "helpers");
+    assert.deepEqual(
+        vscode.languages.getDiagnostics(vscode.Uri.file(shared)).filter((found) => found.source === "MPP"),
+        [],
+    );
 }
 
 async function checkResources(api: MppApi, client: MppClient): Promise<void> {
@@ -409,12 +412,12 @@ suite("MPP extension", () => {
                       : child.type,
             );
         };
-        assert.deepEqual(await childrenOf("typed"), ["item:schema", "triggers", "documents"]);
-        assert.deepEqual(await childrenOf("plain"), ["message:no schema", "triggers", "documents"]);
+        assert.deepEqual(await childrenOf("typed"), ["item:schema", "documents", "indexes", "triggers"]);
+        assert.deepEqual(await childrenOf("plain"), ["message:no schema", "documents", "indexes", "triggers"]);
         assert.deepEqual(await childrenOf("script_runs"), ["documents"]);
     });
 
-    test("a shared module is listed and opens read-only, mirrors read-only, completes, resolves and is refused on push", () =>
+    test("a shared module is listed and opens read-only, mirrors writable for an admin, completes, resolves and is pushed", () =>
         checkSharedModule(api, client, root));
 
     test("resources are listed with a lock on secrets, and configs and services open as documents", () =>

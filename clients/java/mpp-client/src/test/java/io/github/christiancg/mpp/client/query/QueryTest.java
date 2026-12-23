@@ -73,6 +73,34 @@ public class QueryTest {
     }
 
     @Test
+    public void test_raw_steps_append_in_order_and_encode_verbatim() {
+        final var first = Document.of("type", "SORT", "fieldName", "a", "ascending", false);
+        final var second = Document.of("type", "LIMIT", "limit", 3);
+        final var query = new Query<>(new Target()).filter(Filters.field("a").eq(1)).raw(first, second);
+        assertEquals(3, query.steps().size());
+        assertInstanceOf(PipelineStep.FilterStep.class, query.steps().get(0));
+        assertEquals(new PipelineStep.RawStep(first), query.steps().get(1));
+        assertEquals(new PipelineStep.RawStep(second), query.steps().get(2));
+        final var encoded = new PipelineEncoder(Json.defaults()).steps(query.steps());
+        assertEquals("{\"type\":\"SORT\",\"fieldName\":\"a\",\"ascending\":false}", encoded.get(1).toString());
+        assertEquals("{\"type\":\"LIMIT\",\"limit\":3}", encoded.get(2).toString());
+    }
+
+    @Test
+    public void test_raw_without_steps_leaves_the_query_unchanged() {
+        final var query = new Query<>(new Target()).limit(2);
+        assertEquals(query.steps(), query.raw().steps());
+    }
+
+    @Test
+    public void test_raw_refuses_a_null_step_or_one_without_a_string_type() {
+        final var query = new Query<>(new Target());
+        assertThrows(IllegalArgumentException.class, () -> query.raw((Document) null));
+        assertThrows(IllegalArgumentException.class, () -> query.raw(Document.of("limit", 1)));
+        assertThrows(IllegalArgumentException.class, () -> query.raw(Document.of("type", 5)));
+    }
+
+    @Test
     public void test_filter_and_operation_validation() {
         assertThrows(IllegalArgumentException.class, () -> Filters.within("f", GeoPoint.of(0, 0), GeoPoint.of(1, 1)));
         assertThrows(IllegalArgumentException.class, () -> Filters.nearest("f", Vector.of(1), 0));

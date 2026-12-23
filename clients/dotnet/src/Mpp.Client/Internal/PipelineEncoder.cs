@@ -115,6 +115,7 @@ internal sealed class PipelineEncoder(TimeZoneInfo? temporalZone)
         SkipStep skip => Typed("SKIP", ("skip", skip.Skip)),
         SortStep sort => Typed("SORT", ("fieldName", sort.Field), ("ascending", sort.Ascending)),
         ReduceStep reduce => Reduce(reduce),
+        RawStep raw => (JsonObject)raw.Step.Node.DeepClone(),
         _ => throw new ArgumentException($"unknown step {step.GetType().Name}", nameof(step)),
     };
 

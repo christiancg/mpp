@@ -90,6 +90,11 @@ internal static class WireFixtureCases
         cases["aggregate.reduce_defaults"] = r => r.Orders.Query().Reduce("export default (acc, doc) => acc;").ToListAsync();
         cases["aggregate.dirty_read"] = r => r.Orders.Query().Filter(Active).DirtyRead().ToListAsync();
         cases["aggregate.analyze"] = r => r.Orders.Query().Filter(Active).AnalyzeAsync();
+        cases["aggregate.raw_steps"] = r => r.Orders.Query()
+            .Raw(
+                Document.Of("type", "FILTER", "operator", Document.Of("fieldOperatorType", "EQUALS", "field", "status", "value", "active")),
+                Document.Of("type", "SORT", "fieldName", "createdAt", "ascending", false))
+            .AnalyzeAsync();
         cases["aggregate.filter_in"] = Filtered(Field("status").In("active", "new"));
         cases["aggregate.filter_not_in"] = Filtered(Field("status").NotIn("closed"));
         cases["aggregate.filter_contains"] = Filtered(Field("name").Contains("an"));

@@ -228,6 +228,20 @@ public sealed class FacadeTests
         var test = await _recorder.Orders.Triggers().TestAsync("t", Scripting.TriggerEvent.Updated, Document.Of("_id", "o"));
         Assert.Equal("allow", test.Decision);
         Assert.Equal("o", test.Document!.Id);
+        Assert.Null(test.Reason);
+        Assert.Empty(test.Stack);
+        _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
+        {
+            ["decision"] = "reject",
+            ["document"] = null,
+            ["reason"] = "total missing",
+            ["logs"] = new JsonArray(),
+            ["stack"] = new JsonArray("default (main:2:33)", "main"),
+        });
+        var rejected = await _recorder.Orders.Triggers().TestAsync("t", Scripting.TriggerEvent.Created, Document.Of("_id", "o"));
+        Assert.Equal(("reject", "total missing"), (rejected.Decision, rejected.Reason));
+        Assert.Null(rejected.Document);
+        Assert.Equal(["default (main:2:33)", "main"], rejected.Stack);
     }
 
     [Fact]

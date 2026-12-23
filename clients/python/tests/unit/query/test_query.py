@@ -4,8 +4,8 @@ from typing import Any, cast
 
 import pytest
 
-from mpp import AsyncProject, MapOps, MidOps, Order, field
-from mpp.query.types import CountStep, LimitStep, SkipStep
+from mpp import AsyncProject, Document, LocalTime, MapOps, MidOps, Order, field
+from mpp.query.types import CountStep, LimitStep, RawStep, SkipStep
 from tests.support.json_trees import at
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
 
@@ -41,11 +41,42 @@ def test_a_query_is_immutable_and_reusable() -> None:
         (lambda query: query.join("c", "l", "r", None), TypeError),
         (lambda query: query.reduce("s", 0, 3), TypeError),
         (lambda query: query.distinct(3), TypeError),
+        (lambda query: query.raw(cast(Any, "FILTER")), ValueError),
+        (lambda query: query.raw(cast(Any, [{"type": "LIMIT"}])), ValueError),
+        (lambda query: query.raw({"limit": 1}), ValueError),
+        (lambda query: query.raw({"type": 1}), ValueError),
     ],
 )
 def test_invalid_steps_are_refused(build, raised: type[Exception]) -> None:
     with pytest.raises(raised):
         build(_orders(RecordingChannel()).query())
+
+
+def test_raw_appends_each_step_in_order_after_typed_steps() -> None:
+    query = _orders(RecordingChannel()).query().limit(5)
+    first: Document = {"type": "SKIP", "skip": 1}
+    second: Document = {"type": "COUNT"}
+    assert query.raw(first, second).steps == (LimitStep(5), RawStep(first), RawStep(second))
+
+
+def test_raw_without_steps_keeps_the_steps() -> None:
+    query = _orders(RecordingChannel()).query().limit(5)
+    assert query.raw().steps == query.steps
+
+
+def test_raw_keeps_its_own_copy_of_the_step() -> None:
+    step: dict[str, Any] = {"type": "LIMIT", "limit": 2}
+    query = _orders(RecordingChannel()).query().raw(step)
+    step["limit"] = 9
+    assert query.steps == (RawStep({"type": "LIMIT", "limit": 2}),)
+
+
+async def test_raw_steps_are_sent_as_written_through_the_value_encoding() -> None:
+    channel = RecordingChannel()
+    channel.replies = ok
+    when = LocalTime(10, 0)
+    await _orders(channel).query().filter(field("a").eq(1)).raw({"type": "X", "at": when, "n": [1, None]}).to_list()
+    assert at(channel.last(), "aggregationSteps", -1) == {"type": "X", "at": "#time(10:00)", "n": [1, None]}
 
 
 def test_sort_accepts_the_order_spelled_as_text() -> None:

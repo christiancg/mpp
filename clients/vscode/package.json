@@ -148,33 +148,69 @@
             },
             {
                 "command": "mpp.newProcedure",
-                "title": "New Procedure",
-                "category": "MPP"
+                "title": "New Procedure...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newEntrypoint",
-                "title": "New Entrypoint",
-                "category": "MPP"
+                "title": "New Entrypoint...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newMiddleware",
-                "title": "New Middleware",
-                "category": "MPP"
+                "title": "New Middleware...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newMount",
-                "title": "New Static Mount",
-                "category": "MPP"
+                "title": "New Static Mount...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newSchedule",
-                "title": "New Schedule",
-                "category": "MPP"
+                "title": "New Schedule...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newTrigger",
-                "title": "New Trigger",
-                "category": "MPP"
+                "title": "New Trigger...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newFolder",
+                "title": "New Folder...",
+                "category": "MPP",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "mpp.uploadFiles",
+                "title": "Upload Files...",
+                "category": "MPP",
+                "icon": "$(cloud-upload)"
+            },
+            {
+                "command": "mpp.newFile",
+                "title": "New File...",
+                "category": "MPP",
+                "icon": "$(new-file)"
+            },
+            {
+                "command": "mpp.newResource",
+                "title": "New Resource...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newCollection",
+                "title": "New Collection...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.callProcedure",
@@ -212,9 +248,31 @@
                 "category": "MPP"
             },
             {
+                "command": "mpp.goToProcedure",
+                "title": "Go to Procedure",
+                "category": "MPP",
+                "icon": "$(symbol-function)"
+            },
+            {
+                "command": "mpp.addListValue",
+                "title": "Add Value",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.removeListValue",
+                "title": "Remove Value",
+                "category": "MPP"
+            },
+            {
                 "command": "mpp.runQuery",
                 "title": "Run as Query",
                 "category": "MPP"
+            },
+            {
+                "command": "mpp.browseDocuments",
+                "title": "Browse Documents",
+                "category": "MPP",
+                "icon": "$(table)"
             },
             {
                 "command": "mpp.watchActivity",
@@ -247,6 +305,124 @@
                 "title": "Attach Debugger",
                 "category": "MPP",
                 "icon": "$(debug)"
+            },
+            {
+                "command": "mpp.newUser",
+                "title": "New User...",
+                "category": "MPP",
+                "icon": "$(person-add)"
+            },
+            {
+                "command": "mpp.deleteUser",
+                "title": "Delete User",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.setUserPassword",
+                "title": "Set Password...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.editPermissions",
+                "title": "Edit Permissions",
+                "category": "MPP",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "mpp.changeMyPassword",
+                "title": "Change My Password...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.setOwners",
+                "title": "Set Owners...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.dropProject",
+                "title": "Drop Project...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.dropCollection",
+                "title": "Drop Collection...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.reindex",
+                "title": "Reindex...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newSharedModule",
+                "title": "New Shared Module...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.commitTransaction",
+                "title": "Commit Transaction",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.abortTransaction",
+                "title": "Abort Transaction",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.testTrigger",
+                "title": "Test Trigger",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.newDocument",
+                "title": "New Document...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newIndex",
+                "title": "New Index...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.dropIndex",
+                "title": "Drop Index",
+                "category": "MPP",
+                "icon": "$(trash)"
+            },
+            {
+                "command": "mpp.importDocuments",
+                "title": "Import Documents...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.exportDocuments",
+                "title": "Export Documents...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.explainQuery",
+                "title": "Explain Query",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.moveFile",
+                "title": "Rename or Move...",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.showServerInfo",
+                "title": "Show Server Info",
+                "category": "MPP",
+                "icon": "$(info)"
+            },
+            {
+                "command": "mpp.showProjectStats",
+                "title": "Show Project Stats",
+                "category": "MPP",
+                "icon": "$(graph)"
             }
         ],
         "menus": {
@@ -268,6 +444,116 @@
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "mpp.newCollection",
+                    "when": "view == mppServers && viewItem == group.collections",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newCollection",
+                    "when": "view == mppServers && viewItem == group.collections",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newProcedure",
+                    "when": "view == mppServers && viewItem == group.procedures",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newProcedure",
+                    "when": "view == mppServers && viewItem == group.procedures",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newSharedModule",
+                    "when": "view == mppServers && viewItem == group.shared",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newSharedModule",
+                    "when": "view == mppServers && viewItem == group.shared",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newResource",
+                    "when": "view == mppServers && viewItem == group.resources",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newResource",
+                    "when": "view == mppServers && viewItem == group.resources",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newEntrypoint",
+                    "when": "view == mppServers && viewItem =~ /^group\\.entrypoints(\\.live)?$/",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newEntrypoint",
+                    "when": "view == mppServers && viewItem =~ /^group\\.entrypoints(\\.live)?$/",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newMiddleware",
+                    "when": "view == mppServers && viewItem == group.middlewares",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newMiddleware",
+                    "when": "view == mppServers && viewItem == group.middlewares",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newMount",
+                    "when": "view == mppServers && viewItem == group.mounts",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newMount",
+                    "when": "view == mppServers && viewItem == group.mounts",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newSchedule",
+                    "when": "view == mppServers && viewItem == group.schedules",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newSchedule",
+                    "when": "view == mppServers && viewItem == group.schedules",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newTrigger",
+                    "when": "view == mppServers && viewItem == triggers",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newTrigger",
+                    "when": "view == mppServers && viewItem == triggers",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.uploadFiles",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newFile",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.uploadFiles",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.newFolder",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@3"
+                },
                 {
                     "command": "mpp.pullProject",
                     "when": "view == mppServers && viewItem == project",
@@ -309,6 +595,26 @@
                 {
                     "command": "mpp.editDocument",
                     "when": "view == mppServers && viewItem == item.document"
+                },
+                {
+                    "command": "mpp.goToProcedure",
+                    "when": "view == mppServers && viewItem =~ /^item\\.(trigger|schedule|entrypoint|middleware)(\\.live)?$/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mpp.goToProcedure",
+                    "when": "view == mppServers && viewItem =~ /^item\\.(trigger|schedule|entrypoint|middleware)(\\.live)?$/",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "mpp.browseDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.browseDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "documents@1"
                 },
                 {
                     "command": "mpp.closeLiveStreams",
@@ -363,6 +669,134 @@
                 {
                     "command": "mpp.discardTriggerRun",
                     "when": "view == mppActivity && viewItem == deadTriggerRun"
+                },
+                {
+                    "command": "mpp.newUser",
+                    "when": "view == mppServers && viewItem == users",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.newUser",
+                    "when": "view == mppServers && viewItem == users",
+                    "group": "user@1"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "inline"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@1"
+                },
+                {
+                    "command": "mpp.setUserPassword",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@2"
+                },
+                {
+                    "command": "mpp.deleteUser",
+                    "when": "view == mppServers && viewItem == user",
+                    "group": "user@3"
+                },
+                {
+                    "command": "mpp.changeMyPassword",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "user@2"
+                },
+                {
+                    "command": "mpp.setOwners",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "project@1"
+                },
+                {
+                    "command": "mpp.dropProject",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "project@9"
+                },
+                {
+                    "command": "mpp.reindex",
+                    "when": "view == mppServers && viewItem == collection",
+                    "group": "documents@2"
+                },
+                {
+                    "command": "mpp.dropCollection",
+                    "when": "view == mppServers && viewItem == collection",
+                    "group": "documents@9"
+                },
+                {
+                    "command": "mpp.commitTransaction",
+                    "when": "view == mppActivity && viewItem == stuckTransaction"
+                },
+                {
+                    "command": "mpp.abortTransaction",
+                    "when": "view == mppActivity && viewItem == stuckTransaction"
+                },
+                {
+                    "command": "mpp.newDocument",
+                    "when": "view == mppServers && viewItem == documents",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newDocument",
+                    "when": "view == mppServers && viewItem == documents",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.importDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.exportDocuments",
+                    "when": "view == mppServers && viewItem =~ /^(collection|documents)$/",
+                    "group": "create@3"
+                },
+                {
+                    "command": "mpp.newIndex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newIndex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.reindex",
+                    "when": "view == mppServers && viewItem == indexes",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "view == mppServers && viewItem == index",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "view == mppServers && viewItem == index",
+                    "group": "index@1"
+                },
+                {
+                    "command": "mpp.moveFile",
+                    "when": "view == mppServers && viewItem =~ /^(item\\.file|folder)$/",
+                    "group": "files@1"
+                },
+                {
+                    "command": "mpp.showServerInfo",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "inline@9"
+                },
+                {
+                    "command": "mpp.showServerInfo",
+                    "when": "view == mppServers && viewItem == connection",
+                    "group": "info@1"
+                },
+                {
+                    "command": "mpp.showProjectStats",
+                    "when": "view == mppServers && viewItem == project",
+                    "group": "info@1"
                 }
             ],
             "explorer/context": [
@@ -392,6 +826,16 @@
                     "command": "mpp.runQuery",
                     "when": "editorLangId == json",
                     "group": "mpp@2"
+                },
+                {
+                    "command": "mpp.testTrigger",
+                    "when": "resourceScheme == file && resourceExtname == .json && resourceDirname =~ /[\\\\/]triggers$/ && mpp.hasMirror",
+                    "group": "mpp@3"
+                },
+                {
+                    "command": "mpp.explainQuery",
+                    "when": "editorLangId == json",
+                    "group": "mpp@2"
                 }
             ],
             "commandPalette": [
@@ -405,6 +849,18 @@
                 },
                 {
                     "command": "mpp.editDocument",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.goToProcedure",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.addListValue",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.removeListValue",
                     "when": "false"
                 },
                 {
@@ -433,6 +889,38 @@
                 },
                 {
                     "command": "mpp.resetQuota",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.deleteUser",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.setUserPassword",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.editPermissions",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.commitTransaction",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.abortTransaction",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.testTrigger",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.dropIndex",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.moveFile",
                     "when": "false"
                 }
             ],
@@ -675,6 +1163,51 @@
                     }
                 ]
             }
+        ],
+        "jsonValidation": [
+            {
+                "fileMatch": "mpp-remote:/*/*/entrypoints/*.json",
+                "url": "./dist/schemas/entrypoint.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/middlewares/*.json",
+                "url": "./dist/schemas/middleware.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/mounts/*.json",
+                "url": "./dist/schemas/mount.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/schedules/*.json",
+                "url": "./dist/schemas/schedule.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/resources/*.json",
+                "url": "./dist/schemas/resource.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/triggers/*.json",
+                "url": "./dist/schemas/trigger.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/indexes.json",
+                "url": "./dist/schemas/indexes.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/schema.json",
+                "url": "https://json-schema.org/draft/2020-12/schema"
+            },
+            {
+                "fileMatch": "mpp-user:/*/*.json",
+                "url": "./dist/schemas/permissions.schema.json"
+            }
+        ],
+        "keybindings": [
+            {
+                "command": "mpp.moveFile",
+                "key": "f2",
+                "when": "focusedView == mppServers"
+            }
         ]
     },
     "scripts": {
@@ -682,7 +1215,7 @@
         "lint": "eslint .",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "typecheck": "tsc -p tsconfig.json --noEmit",
+        "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p src/webview/tsconfig.json --noEmit",
         "test": "vitest run --coverage",
         "test:it": "vitest run -c vitest.integration.config.ts",
         "test:vscode": "node scripts/build.ts --tests && vscode-test",
@@ -690,6 +1223,7 @@
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
     },
     "dependencies": {
+        "jsonc-parser": "3.3.1",
         "mpp-typescript-plugin": "file:typescript-plugin"
     },
     "devDependencies": {

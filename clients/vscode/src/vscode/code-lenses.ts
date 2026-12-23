@@ -6,12 +6,14 @@ const LENSES: Readonly<Partial<Record<ItemKind, { title: string; command: string
     procedure: { title: "$(play) Call", command: "mpp.callProcedure" },
     entrypoint: { title: "$(globe) Send Request", command: "mpp.sendRequest" },
     mount: { title: "$(link-external) Open in Browser", command: "mpp.openMount" },
+    trigger: { title: "$(beaker) Test", command: "mpp.testTrigger" },
 };
 
 export const LENS_SELECTOR: vscode.DocumentSelector = [
     { scheme: "file", pattern: "**/procedures/*.js" },
     { scheme: "file", pattern: "**/entrypoints/*.json" },
     { scheme: "file", pattern: "**/mounts/*.json" },
+    { scheme: "file", pattern: "**/collections/*/triggers/*.json" },
 ];
 
 export class MirrorLenses implements vscode.CodeLensProvider {

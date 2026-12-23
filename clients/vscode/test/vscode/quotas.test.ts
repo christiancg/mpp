@@ -1,6 +1,7 @@
 import { strict as assert } from "node:assert";
 import * as vscode from "vscode";
 import type { TreeNode } from "../../src/vscode/server-tree.js";
+import { firstInput, withAnswers } from "./support/dialogs.js";
 import { suite, suiteSetup, suiteTeardown, test } from "./support/mocha.js";
 import { DebugWorld } from "./support/world.js";
 
@@ -12,43 +13,6 @@ const READER_PASSWORD = "Reader-Pass-8mW3";
 const OWNED = "quota_owned";
 
 type QuotaNode = Extract<TreeNode, { type: "quota" }>;
-type Dialog = "showInputBox" | "showQuickPick" | "showErrorMessage" | "showInformationMessage";
-
-interface Seen {
-    readonly inputs: vscode.InputBoxOptions[];
-    readonly picks: unknown[];
-    readonly errors: string[];
-    readonly infos: string[];
-}
-
-async function withAnswers(answers: unknown[], body: () => Thenable<unknown>): Promise<Seen> {
-    const window = vscode.window as unknown as Record<Dialog, (...args: unknown[]) => Thenable<unknown>>;
-    const { showInputBox, showQuickPick, showErrorMessage, showInformationMessage } = window;
-    const seen: Seen = { inputs: [], picks: [], errors: [], infos: [] };
-    const next = () => Promise.resolve(answers.shift());
-    window.showInputBox = (options: unknown) => {
-        seen.inputs.push(options as vscode.InputBoxOptions);
-        return next();
-    };
-    window.showQuickPick = (items: unknown) => {
-        seen.picks.push(items);
-        return next();
-    };
-    window.showErrorMessage = (message: unknown) => {
-        seen.errors.push(String(message));
-        return Promise.resolve(undefined);
-    };
-    window.showInformationMessage = (message: unknown) => {
-        seen.infos.push(String(message));
-        return Promise.resolve(undefined);
-    };
-    try {
-        await body();
-    } finally {
-        Object.assign(window, { showInputBox, showQuickPick, showErrorMessage, showInformationMessage });
-    }
-    return seen;
-}
 
 async function groupsOf(connection: string, project: string): Promise<string[]> {
     const children = await world.api.tree.getChildren({ type: "project", connection, project });
@@ -67,12 +31,6 @@ async function quotaRow(connection: string, project: string, name: string): Prom
     const row = (await quotaRows(connection, project)).get(name);
     assert.ok(row, `${name} is listed`);
     return row;
-}
-
-function firstInput(seen: Seen): vscode.InputBoxOptions {
-    const [box] = seen.inputs;
-    assert.ok(box, "an input box was shown");
-    return box;
 }
 
 function shown(node: QuotaNode): { description: unknown; contextValue: unknown } {

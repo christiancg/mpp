@@ -102,7 +102,13 @@ public class ScriptingIT extends ServerIT {
         assertTrue(shop.listTriggers().stream().map(TriggerInfo::name).toList()
                 .containsAll(java.util.List.of("audit", "guard")));
         final var tested = orders.triggers().test("guard", TriggerEvent.CREATED, Document.of("_id", "t1"));
-        assertFalse(tested.decision().isEmpty());
+        assertEquals("reject", tested.decision());
+        assertTrue(tested.reason().orElseThrow().contains("total missing"), tested.reason().orElseThrow());
+        final var accepted = orders.triggers().test("guard", TriggerEvent.CREATED,
+                Document.of("_id", "t2", "total", 1));
+        assertEquals("accept", accepted.decision());
+        assertTrue(accepted.reason().isEmpty());
+        assertEquals(java.util.List.of(), accepted.stack());
         final var refused = assertThrows(MppException.class, () -> orders.save(Document.of("_id", "o1")));
         assertEquals("400-21", refused.rawCode().orElseThrow());
         assertTrue(refused.getMessage().contains("total missing"), refused.getMessage());

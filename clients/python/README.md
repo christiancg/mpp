@@ -145,6 +145,14 @@ true top `k`.
 
 Run it with `to_list()`, `to_documents()`, `first()`, `count()` or `analyze()`.
 
+`raw(*steps)` appends steps written as wire documents, for a step the builder does not cover yet:
+
+```python
+orders.query().filter(field("status").eq("active")).raw({"type": "SORT", "fieldName": "createdAt", "ascending": False})
+```
+
+A raw step is sent exactly as written and checked only by the server.
+
 `<`, `<=`, `>` and `>=` on a `field(...)` are shortcuts for `lt`, `lte`, `gt` and `gte`, and filters combine with `&`,
 `|`, `^` and `~`. Equality is only `eq` and `ne`, since `==` is a plain Python comparison.
 

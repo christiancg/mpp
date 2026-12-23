@@ -6,6 +6,7 @@ from datetime import datetime, time
 from mpp import (
     CastType,
     CustomType,
+    Document,
     FieldCondition,
     Filter,
     GeoDistanceComparator,
@@ -36,6 +37,11 @@ from tests.fixtures.wire_file_cases import add_file_cases
 
 REDUCE_SUM = "export default (acc, doc) => acc + doc.total;"
 ACTIVE = field("status").eq("active")
+FILTER_DOC: Document = {
+    "type": "FILTER",
+    "operator": {"fieldOperatorType": "EQUALS", "field": "status", "value": "active"},
+}
+SORT_DOC: Document = {"type": "SORT", "fieldName": "createdAt", "ascending": False}
 
 COMPARISONS: list[tuple[str, Callable[[FieldCondition, object], Filter]]] = [
     ("equals", lambda condition, value: condition.eq(value)),
@@ -109,6 +115,7 @@ def _aggregate(cases: dict[str, FixtureCall]) -> None:
         r.orders.query().reduce("export default (acc, doc) => acc;").to_list()
     )
     cases["aggregate.dirty_read"] = lambda r: r.orders.query().filter(ACTIVE).dirty_read().to_list()
+    cases["aggregate.raw_steps"] = lambda r: r.orders.query().raw(FILTER_DOC, SORT_DOC).analyze()
     cases["aggregate.analyze"] = lambda r: r.orders.query().filter(ACTIVE).analyze()
     cases["aggregate.filter_in"] = filtered(field("status").in_("active", "new"))
     cases["aggregate.filter_not_in"] = filtered(field("status").not_in("closed"))

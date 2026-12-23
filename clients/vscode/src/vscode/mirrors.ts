@@ -1,12 +1,22 @@
 import { readdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
+import type { MppClient } from "mpp-client";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import type { ProjectGateway } from "../core/gateway.js";
 import { withIndexDrops } from "../core/indexes.js";
 import { prepareJsProject } from "../core/js-project.js";
-import { normalizePath } from "../core/layout.js";
-import { hasLocalChanges, pullPlan, pushPlan, type Entry, type PullPlan, type PushPlan } from "../core/plans.js";
+import { ItemKind, normalizePath } from "../core/layout.js";
+import {
+    changesSharedModules,
+    hasLocalChanges,
+    pullPlan,
+    pushPlan,
+    type Entry,
+    type PullPlan,
+    type PushPlan,
+} from "../core/plans.js";
+import { isAdmin } from "../core/permissions.js";
 import { SerialQueue } from "../core/serial-queue.js";
 import { readLocal, writeLocal } from "../core/local.js";
 import { readState, sha256, updateState, writeState, type MirrorState, type Version } from "../core/state.js";
@@ -87,6 +97,10 @@ export class Mirrors implements vscode.Disposable {
         return vscode.Uri.file(join(mirror.root, ...path.split("/")));
     }
 
+    of(connection: string, project: string): Mirror | undefined {
+        return this.all().find((mirror) => mirror.state.connection === connection && mirror.state.project === project);
+    }
+
     async pick(uri?: vscode.Uri): Promise<Mirror | undefined> {
         const target = uri ?? vscode.window.activeTextEditor?.document.uri;
         const owning = target === undefined ? undefined : this.mirrorOf(target);
@@ -130,22 +144,30 @@ export class Mirrors implements vscode.Disposable {
     }
 
     pull(mirror: Mirror, only?: ReadonlySet<string>): Promise<PullReport> {
-        return this.#run(mirror, async (gateway) => {
+        return this.#run(mirror, async (gateway, client) => {
             const entries = await inspect(mirror.root, mirror.state, gateway);
+            const writableShared = entries.some((entry) => entry.item.kind === ItemKind.SHARED_MODULE)
+                ? await isAdmin(client)
+                : false;
             const plan = pullPlan(entries, {
                 caseInsensitive: CASE_INSENSITIVE,
+                writableShared,
                 ...(only === undefined ? {} : { only }),
             });
-            return { ...(await this.#settle(mirror, pull(mirror.root, mirror.state, gateway, plan))), plan };
+            return {
+                ...(await this.#settle(mirror, pull(mirror.root, mirror.state, gateway, plan, writableShared))),
+                plan,
+            };
         });
     }
 
     planPush(mirror: Mirror, only?: ReadonlySet<string>): Promise<PushPlan> {
-        return this.#run(mirror, async (gateway) => {
+        return this.#run(mirror, async (gateway, client) => {
             const entries = await inspect(mirror.root, mirror.state, gateway);
+            const writableShared = await Mirrors.#writesShared(entries, client);
             return withIndexDrops(
                 mirror.root,
-                pushPlan(entries, { allowDeletes: true, ...(only === undefined ? {} : { only }) }),
+                pushPlan(entries, { allowDeletes: true, writableShared, ...(only === undefined ? {} : { only }) }),
             );
         });
     }
@@ -158,9 +180,10 @@ export class Mirrors implements vscode.Disposable {
     }
 
     pushPath(mirror: Mirror, path: string): Promise<PushReport> {
-        return this.#run(mirror, async (gateway) => {
+        return this.#run(mirror, async (gateway, client) => {
             const entry = await inspectOne(mirror.root, mirror.state, gateway, path);
-            const plan = pushPlan(entry === undefined ? [] : [entry]);
+            const entries = entry === undefined ? [] : [entry];
+            const plan = pushPlan(entries, { writableShared: await Mirrors.#writesShared(entries, client) });
             return { ...(await this.#settle(mirror, push(mirror.root, mirror.state, gateway, plan))), plan };
         });
     }
@@ -215,13 +238,17 @@ export class Mirrors implements vscode.Disposable {
         }
     }
 
-    #run<V>(mirror: Mirror, action: (gateway: ProjectGateway) => Promise<V>): Promise<V> {
+    #run<V>(mirror: Mirror, action: (gateway: ProjectGateway, client: MppClient) => Promise<V>): Promise<V> {
         return this.#queue.run(mirror.root, async () => {
             mirror.state = (await readState(mirror.root)) ?? mirror.state;
             return this.#connections.use(mirror.state.connection, (client) =>
-                action(ClientGateway.of(client, mirror.state.project)),
+                action(ClientGateway.of(client, mirror.state.project), client),
             );
         });
+    }
+
+    static async #writesShared(entries: readonly Entry[], client: MppClient): Promise<boolean> {
+        return changesSharedModules(entries) && isAdmin(client);
     }
 
     async #adopt(found: Map<string, Mirror>, problems: string[], root: string): Promise<void> {

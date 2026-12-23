@@ -13,7 +13,13 @@ It speaks the wire protocol of the server built from the same commit (it is buil
 
 1. Open the **MPP** view in the activity bar and choose **Add Connection** (or edit `mpp.connections` in the settings).
    The password is asked once and kept in VS Code's secret storage, never in the settings.
-2. Expand the connection to browse its projects. Clicking an item opens the server's copy read-only.
+2. Expand the connection to browse its projects. Clicking an item opens the server's copy read-only. The connection's
+   row shows the server's version, and its tooltip the server's state, protocol, uptime, HTTP port and, to an admin,
+   the cluster; **Show Server Info** (the info icon on the connection, or the command palette) writes the same to the
+   **MPP** output channel, with the server's totals of what you can see and, to an admin, its memory, cache, triggers,
+   schedules, scripts, live streams and background work. **Show Project Stats** (on a project) writes the project's
+   collections, indexes, pages, documents and size, its files and open live streams, and one line per collection with
+   its document count, size and indexes.
 3. Right-click a project and choose **Pull Project into Folder...** (or use the cloud icon on its row, or the command
    palette). The folder becomes a _mirror_ of the project and is added to the workspace.
 4. Edit any file in the mirror and save: it is pushed to the server. Above a procedure, **Call** runs it with the
@@ -27,7 +33,7 @@ A mirror holds one project of one connection:
 | Path                                            | What it is                                                                                      |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `procedures/<name>.js`                          | the procedure's source                                                                          |
-| `shared/<name>.js`                              | a shared module the project can import, read-only (see [Shared modules](#shared-modules))       |
+| `shared/<name>.js`                              | a shared module the project can import (see [Shared modules](#shared-modules))                  |
 | `resources/<name>.json`                         | a resource (`kind`, `description`, `enabled`; a config's `value`; a service's `options` if set) |
 | `resources/<name>.js`                           | a service's source (see [Resources](#resources))                                                |
 | `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `enabled`, `live`, ...)                  |
@@ -47,6 +53,23 @@ mirror can be committed to git and its diffs stay readable. What the server owns
 Entrypoints and middlewares always name their procedure with `procedureName`. A file outside this layout, such as a
 `scratch/` folder of scripts, is never pushed.
 
+The `procedureName` of a trigger, schedule, entrypoint or middleware is a link: Ctrl+click it (Cmd+click on macOS) or
+press F12 to open the procedure. The mirror's copy opens when it has one, otherwise the server's, and a name that is in
+neither is not a link. A definition opened from the **MPP Servers** tree links the same way. In the tree, **Go to Procedure** (the function icon on the row)
+opens the procedure of the definition it is on. A procedure that imports another one (`procedures/<name>`) already
+jumps to it through the mirror's `jsconfig.json`.
+
+Every definition file is checked against a JSON Schema as you type, in the mirror and when opened from the server:
+Ctrl+Space completes field names and the values a field allows (a trigger's `events`, an entrypoint's `method`, a
+middleware's `phase` and `match`, ...), hovering a field describes it, and an unknown field, a wrong type, a missing
+required field or a value the server refuses is underlined before you push. This covers entrypoints, middlewares,
+static mounts, schedules, triggers, resources and `indexes.json`; a collection's `schema.json` is checked against the
+JSON Schema meta-schema. The extension associates the schemas with each mirror's folder in the user-level
+`json.schemas` setting, so JSON files of other projects are left alone. The entries of a mirror whose folder was deleted go the next time the extension starts.
+Fields that take values from a fixed list also get lenses: **Add event** above a trigger's `events` picks one of the
+events not yet there, **Add method** and **Add target** do the same for a middleware's `match`, and **Remove ...** on
+each entry takes it out. The edit stays unsaved, so saving pushes it as usual.
+
 A mirror also gets a `jsconfig.json` (only when it has none) and the engine's type declarations in `.mpp/types/`, kept
 in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`,
 `args`, `script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`,
@@ -64,6 +87,38 @@ is: add the two options to it, or delete it and reload the window.
 
 TypeScript reports a top-level `return` as an error, although that is how a procedure returns its value. The extension
 includes a TypeScript server plugin that removes that error in mirrors and checks the returned expression.
+
+### Creating from the tree
+
+Every group in the **MPP Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click
+menu: **New Collection...**, **New Procedure...**, **New Shared Module...**, **New Resource...**, **New Entrypoint...**,
+**New Middleware...**, **New Static Mount...** and **New Schedule...**, and **New Trigger...** on a collection's
+**Triggers**. A definition is written as a template into the mirror of the project you right-clicked, even when
+another mirror is open, and opened: saving it pushes it. A project with no mirror offers **Pull Project into
+Folder...** first. **New Resource...** asks for the kind: a config or a service is written to the mirror (a service
+as its `.json` and its `.js`), and a secret goes to **Set Secret Value...**. A name already in the mirror opens that
+file instead. A collection is created on the server straight away.
+
+**Files** and every folder under it have **Upload Files...** (the upload icon), **New File...** and **New Folder...**.
+Uploads and folders go to the server directly, and the uploaded files are then pulled into the mirror if there is one;
+uploading over a name already in the folder asks whether to replace it. **New File...** creates an empty file under the
+mirror's `files/`, which is pushed when it is written. **Rename or Move...** (or F2) on a file or folder asks for its
+new path, with the name selected, moves it on the server (creating the folders it needs) and pulls both places into
+the mirror; moving onto an existing file asks whether to replace it.
+
+A collection's **Documents** has **New Document...**, which asks for the `_id`, writes `{"_id": ...}` to
+`data/<collection>/<id>.json` in the mirror and opens it; saving pushes it. An `_id` the server already holds opens
+that document instead. **Import Documents...** and **Export Documents...** are on **Documents** and on the collection:
+see [Browsing documents](#browsing-documents).
+
+### Indexes
+
+Each collection lists its **Indexes**, each with its kind (`unique`, `compound`, `text`). **New Index...** (the `+`)
+asks for the kind and the fields: one field for an index or a text index, 2 to 4 for a compound index (used by an
+`AND` of `EQUALS` on all of them), 1 to 4 for a unique one. It is created on the server, so a unique index over a
+collection that already has duplicates is refused with the server's `409-26` at once. **Drop Index** asks first.
+Either way, the mirror's `collections/<collection>/indexes.json` is pulled afterwards, so it stays in step and a later
+push never drops the new index. **Reindex...** is on **Indexes** too.
 
 ### Push, pull and conflicts
 
@@ -106,14 +161,18 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
   the description, version, who last saved it and which projects it is shared with; a disabled one says so. Clicking one
   opens the server's copy read-only. Reading the source needs script `MANAGE` on the project (or an admin); without it
   clicking one shows a notification saying the source is hidden, and no editor opens.
-- **MPP: Pull** writes every module shared with the project to `shared/<name>.js`, read-only, and removes the ones that
-  were deleted or are no longer shared. The server owns them: a pull always overwrites the local copy, so they are
-  never a conflict.
+- **MPP: Pull** writes every module shared with the project to `shared/<name>.js` and removes the ones that were
+  deleted or are no longer shared. For anyone but an admin the files are read-only and the server owns them: a pull
+  always overwrites the local copy, so they are never a conflict. For an admin they are writable and a pull leaves an
+  unpushed local edit alone.
 - The generated `jsconfig.json` maps `shared/*` onto that folder, so an `import { connect } from "shared/postgres"`
   type-checks, completes the module's exports and goes to their definition. While debugging, a frame in a shared module
   opens the mirrored file when it matches the server's copy.
-- They are never pushed. A local change under `shared/` is reported as refused: shared modules are saved by an admin,
-  for example with `client.sharedModules.save(...)` from the TypeScript client.
+- An admin pushes them like any other item: a save keeps the module's description, enabled flag and the projects it is
+  shared with, a new file is shared with the mirror's project only, and deleting one is listed by **MPP: Push** with the
+  other deletions. **New Shared Module** asks for the name and whether only this project or every project may import
+  it, saves it on the server and opens it. For anyone else a local change under `shared/` is reported as refused:
+  shared modules are saved by an admin.
 
 ### Resources
 
@@ -124,6 +183,8 @@ call).
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
   shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and its pending
   calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never opens.
+- **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see
+  [Creating from the tree](#creating-from-the-tree)).
 - **Set Secret Value...** (on a secret, or on **Resources** to create one) asks for the value in a password box and
   saves it straight to the server. A secret's value is never written to the mirror, the state file or the output.
 - **MPP: Pull** writes `resources/<name>.json` for every resource and `resources/<name>.js` for every service. Both
@@ -156,6 +217,62 @@ call).
   owner may go up to the server default; only an admin goes above it, and the server's refusal is shown as an error.
   Lowering a quota below what the project uses deletes nothing: only new creations, writes and starts are refused.
 
+- **Drop Project...** (on a project) and **Drop Collection...** (on a collection) ask you to type the name before
+  anything is deleted. A dropped project's mirror is left on disk; after a collection drop the project's mirror is
+  pulled.
+- **Reindex...** (on a collection) rebuilds all its indexes, one indexed field, or the primary key, and prints what was
+  rebuilt in the output.
+
+## Users and permissions
+
+An admin sees a **Users** node under each connection, listing every user with `admin` and the projects they own.
+
+- **New User...** (on **Users**) asks for the name, the password twice and whether it is a user or an
+  admin. A new user has no permissions until you give them some.
+- **Edit Permissions** (clicking a user) opens their permissions as one JSON document, the shape `CHANGE_PERMISSIONS`
+  takes: `admin`, `global` (`CREATE_PROJECT`, `DROP_PROJECT`), `projects` and `scripts` keyed by project, and
+  `collections` keyed `project|collection`. Saving it replaces all of the user's permissions; an unknown key or value
+  is refused with the allowed ones listed, and so is demoting the last admin. The document completes and checks those
+  keys and values as you type, and lenses edit it: **Add global permission** picks one the user lacks, **Add project
+  grant** and **Add script grant** pick a project from the server that has none yet and then the level, **Add collection
+  grant** picks a project, then one of its collections, then the level, and **Remove ...** on each entry takes it out.
+  Nothing changes on the server until you save.
+- **Set Password...** and **Delete User** (on a user) ask for the password twice, or confirm first.
+- **Set Owners...** (on a project) picks the project's owners from the users, the current ones preselected.
+- **Change My Password...** (on a connection) asks for the current password and the new one twice, and replaces the
+  password the extension keeps for that connection.
+
+## Browsing documents
+
+**Browse Documents** (the table icon on a collection or its **Documents**, or the command palette) opens a panel per
+collection with a table of its documents. It reads them with `AGGREGATE`, so `READ` on the collection is enough.
+
+- The filter form takes conditions of a field, an operator (`=`, `!=`, `>`, `>=`, `<`, `<=`, `in`, `not in`,
+  `contains`, `regex`, `text`) and a value, matching all or any of them, plus a sort field and order and a page size
+  (default `mpp.documentPageSize`). A value is read as JSON when it parses, so `5` is a number, `"5"` a string, `null`
+  matches a missing field and `#geo(1,2)` a custom value; anything else is plain text. `in` and `not in` take
+  comma-separated values or a JSON array. Enter in a value box runs the query.
+- The status line shows how many documents match, which rows are on screen and how long it took; **Previous** and
+  **Next** page through them. **JSON** switches the table to the documents' JSON. The form is remembered per
+  collection.
+- Each row has **Open** (the server's copy, read-only), **Edit** (into the project's mirror, as **Edit in Mirror**) and
+  **Delete** (after confirming).
+- **Delete Matching** and **Update Matching** (with a JSON object of the fields to set) act on every document the
+  conditions match, not only the page. Both refuse to run without a condition and confirm with the count first.
+- The **Pipeline** tab runs raw `AGGREGATE` steps (a JSON array) and shows the rows. It sends them as written, so
+  `READ` on the collection is enough here too.
+- **Explain**, in both tabs, runs the query with `"analyze": true` and shows the server's analysis under the table:
+  whether an index was used and which, how many documents were scanned, the locks taken and the server's suggestions.
+- **New Document** runs [New Document...](#creating-from-the-tree) for the collection. **Export** writes every document
+  the conditions match, in the chosen sort (by `_id` when none), to a `.ndjson` file, one document per line, or a
+  `.json` array, by the name you give it. **Import Documents...** (on the collection or its **Documents**) reads a JSON
+  array or NDJSON file, checks every line before sending anything (a bad line is named), confirms the count, then saves
+  in batches of 500: a document whose `_id` exists is replaced. If the server refuses a batch, the import stops and
+  says how many batches landed.
+- **Live** follows the conditions with `LISTEN`: when another client changes a matching document, the page is read
+  again and the status line says `updated live`. Switching to the Pipeline tab, or closing the panel, turns it off;
+  if the server ends the subscription the box unchecks with the reason.
+
 ## Seeing what happens
 
 - **Call** (above a procedure, or on a procedure in the tree) runs it with JSON arguments and prints the value, the logs
@@ -164,14 +281,19 @@ call).
   body, then shows the status and headers in the output and the body in a read-only editor. It uses the HTTP port the
   server reports, so the server needs `httpPort` set.
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
-- **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps)
-  and shows the rows. It runs as a script, so it needs script `RUN` on the project.
+- **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps,
+  sent as written) and shows the rows; it needs `READ` on the collection. **Explain Query** runs it with
+  `"analyze": true` and shows the server's analysis and the rows.
+- **Test** (above a trigger in the mirror) runs the server's trigger with `TEST_TRIGGER` for an event you pick and a
+  sample document, and shows its decision, the document it would save and its logs, without writing anything.
 - A live entrypoint (saved with `"live": true`, it answers with server-sent events) shows `live` in the tree. To a user
   who may manage the project's scripts (an admin, an owner or script `MANAGE`) it also shows how many streams are open
   on it, and offers **Close Live Streams** on it and **Close All Live Streams** on **Entrypoints**. Both ask first, end
   the streams with an `end` event and say how many were closed.
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
-  also see the scripts running now, with **Cancel Script**, and the dead trigger runs, with **Retry** and **Discard**.
+  also see the scripts running now, with **Cancel Script**, the dead trigger runs, with **Retry** and **Discard**, and,
+  when there are any, the cluster's stuck distributed transactions, with **Commit Transaction** and
+  **Abort Transaction**.
 
 ## Debugging
 

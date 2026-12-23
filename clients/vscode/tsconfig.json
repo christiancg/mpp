@@ -23,5 +23,6 @@
             "mpp-client/internal/*": ["../typescript/src/internal/*"]
         }
     },
-    "include": ["src", "test", "scripts", "*.config.ts", "*.config.mjs"]
+    "include": ["src", "test", "scripts", "*.config.ts", "*.config.mjs"],
+    "exclude": ["src/webview"]
 }

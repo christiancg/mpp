@@ -35,6 +35,9 @@ import java.util.function.Function;
 final class WireFixtureCases {
     static final String REDUCE_SUM = "export default (acc, doc) => acc + doc.total;";
     private static final Filter ACTIVE = field("status").eq("active");
+    private static final Document RAW_FILTER = Document.of("type", "FILTER", "operator",
+            Document.of("fieldOperatorType", "EQUALS", "field", "status", "value", "active"));
+    private static final Document RAW_SORT = Document.of("type", "SORT", "fieldName", "createdAt", "ascending", false);
 
     private WireFixtureCases() {
     }
@@ -98,6 +101,7 @@ final class WireFixtureCases {
                 r -> r.orders.query().reduce("export default (acc, doc) => acc;").toList());
         cases.put("aggregate.dirty_read", r -> r.orders.query().filter(ACTIVE).dirtyRead().toList());
         cases.put("aggregate.analyze", r -> r.orders.query().filter(ACTIVE).analyze());
+        cases.put("aggregate.raw_steps", r -> r.orders.query().raw(RAW_FILTER, RAW_SORT).analyze());
         cases.put("aggregate.filter_in", filtered(field("status").in("active", "new")));
         cases.put("aggregate.filter_not_in", filtered(field("status").notIn("closed")));
         cases.put("aggregate.filter_contains", filtered(field("name").contains("an")));

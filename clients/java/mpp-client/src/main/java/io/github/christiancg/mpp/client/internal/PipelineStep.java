@@ -1,5 +1,6 @@
 package io.github.christiancg.mpp.client.internal;
 
+import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.MapOperation;
 import java.util.List;
@@ -34,5 +35,8 @@ public sealed interface PipelineStep {
 
     record ReduceStep(String script, boolean hasInitialValue, Object initialValue,
             String resultField) implements PipelineStep {
+    }
+
+    record RawStep(Document step) implements PipelineStep {
     }
 }

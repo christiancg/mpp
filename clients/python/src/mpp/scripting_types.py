@@ -219,3 +219,5 @@ class TriggerTestResult:
     document: Document | None
     logs: tuple[str, ...]
     logs_truncated: bool
+    reason: str | None
+    stack: tuple[str, ...]

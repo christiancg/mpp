@@ -1,5 +1,6 @@
 import type { FieldAssignment, Filter, MapOperation, MidOperation, PipelineStep } from "../query/types.js";
 import { Literal } from "../query/types.js";
+import type { Document } from "../document.js";
 import { formatCustom } from "./custom-values.js";
 import { encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
 
@@ -110,7 +111,17 @@ export class PipelineEncoder {
                     ...(step.hasInitialValue ? { initialValue: this.value(step.initialValue, "initialValue") } : {}),
                     ...(step.resultField === undefined ? {} : { resultField: step.resultField }),
                 };
+            case "RAW":
+                return this.#rawStep(step.step);
         }
+    }
+
+    #rawStep(step: Document): JsonObject {
+        const encoded = this.value(step, "step");
+        if (typeof encoded !== "object" || encoded === null || Array.isArray(encoded)) {
+            throw new TypeError("a raw step must be a JSON object");
+        }
+        return encoded;
     }
 
     #mapOperation(operation: MapOperation): JsonObject {

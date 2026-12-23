@@ -116,8 +116,19 @@ export class FakeProject {
                     .map((row) => ({
                         ...row,
                         enabled: row.raw.enabled !== false,
+                        allProjects: row.raw.allProjects === true,
+                        projects: Array.isArray(row.raw.projects) ? row.raw.projects : [],
+                        description: typeof row.raw.description === "string" ? row.raw.description : undefined,
                         source: options.includeSource === true ? row.source : undefined,
                     }));
+            },
+            save: (definition: Record<string, unknown>) => {
+                this.calls.push(`SAVE_SHARED_MODULE ${String(definition.name)}`);
+                return Promise.resolve({ version: store.save(definition) });
+            },
+            delete: (name: string) => {
+                this.calls.push(`DELETE_SHARED_MODULE ${name}`);
+                return store.delete(name);
             },
         } as unknown as SharedModules;
     }

@@ -2,6 +2,7 @@ package io.github.christiancg.mpp.client.query;
 
 import io.github.christiancg.mpp.client.AnalyzeResult;
 import io.github.christiancg.mpp.client.Document;
+import io.github.christiancg.mpp.client.internal.Documents;
 import io.github.christiancg.mpp.client.internal.PipelineStep;
 import io.github.christiancg.mpp.client.internal.QueryTarget;
 import java.util.ArrayList;
@@ -11,6 +12,7 @@ import java.util.Optional;
 
 public final class Query<T> {
     private static final String COUNT_FIELD = "count";
+    private static final String TYPE_FIELD = "type";
 
     private final QueryTarget<T> target;
     private final List<PipelineStep> steps;
@@ -82,6 +84,14 @@ public final class Query<T> {
                 new PipelineStep.ReduceStep(Objects.requireNonNull(script, "script"), true, initialValue, resultField));
     }
 
+    public Query<T> raw(Document... steps) {
+        var query = this;
+        for (final var step : steps) {
+            query = query.then(new PipelineStep.RawStep(requireStep(step)));
+        }
+        return query;
+    }
+
     public Query<T> dirtyRead() {
         return new Query<>(target, steps, true);
     }
@@ -115,6 +125,17 @@ public final class Query<T> {
 
     public boolean isDirtyRead() {
         return dirtyRead;
+    }
+
+    private static Document requireStep(Document step) {
+        if (step == null) {
+            throw new IllegalArgumentException("a raw step must not be null");
+        }
+        final var type = Documents.node(step).get(TYPE_FIELD);
+        if (type == null || !type.isString()) {
+            throw new IllegalArgumentException("a raw step needs a string \"type\"");
+        }
+        return step;
     }
 
     private Query<T> then(PipelineStep step) {

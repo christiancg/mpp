@@ -29,6 +29,7 @@ from mpp.query.types import (
     MidOperation,
     NearestFilter,
     PipelineStep,
+    RawStep,
     ReduceStep,
     RegexFilter,
     ScriptFilter,
@@ -152,10 +153,8 @@ class PipelineEncoder:
                 }
             case CountStep():
                 return {"type": "COUNT"}
-            case DistinctStep(field=None):
-                return {"type": "DISTINCT"}
             case DistinctStep(field=field):
-                return {"type": "DISTINCT", "fieldName": field}
+                return self._distinct(field)
             case LimitStep(limit=limit):
                 return {"type": "LIMIT", "limit": limit}
             case SkipStep(skip=skip):
@@ -164,8 +163,17 @@ class PipelineEncoder:
                 return {"type": "SORT", "fieldName": field, "ascending": ascending}
             case ReduceStep():
                 return self._reduce(step)
+            case RawStep(step=raw):
+                return {key: self.value(item, key) for key, item in raw.items()}
             case _:
                 raise TypeError(f"not a pipeline step: {step!r}")
+
+    @staticmethod
+    def _distinct(field: str | None) -> JsonObject:
+        encoded: JsonObject = {"type": "DISTINCT"}
+        if field is not None:
+            encoded["fieldName"] = field
+        return encoded
 
     def _reduce(self, step: ReduceStep) -> JsonObject:
         encoded: JsonObject = {"type": "REDUCE", "script": step.script}

@@ -91,6 +91,15 @@ Folds the rows into one value with a SimpleJS script.
 @param seed optional initial value and the field that holds the result
 @returns the extended query
 
+## raw
+
+Adds steps written as the server reads them, such as a pipeline read from a JSON file. Each step is sent exactly as
+written and checked only by the server.
+
+@param steps JSON objects with a string `type`, one per step, in order
+@returns the extended query
+@throws TypeError when a step is not a JSON object or has no string `type`
+
 ## dirtyRead
 
 @returns the same pipeline, run without the collection's read lock

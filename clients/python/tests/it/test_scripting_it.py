@@ -95,7 +95,11 @@ async def test_triggers_fire_test_reject_and_list(shop: AsyncProject) -> None:
     )
     assert len(await orders.triggers().list()) == 2
     assert {"audit", "guard"} <= {trigger.name for trigger in await shop.list_triggers()}
-    assert (await orders.triggers().test("guard", TriggerEvent.CREATED, {"_id": "t1"})).decision
+    rejected = await orders.triggers().test("guard", TriggerEvent.CREATED, {"_id": "t1"})
+    assert rejected.decision == "reject"
+    assert "total missing" in (rejected.reason or "")
+    accepted = await orders.triggers().test("guard", TriggerEvent.CREATED, {"_id": "t2", "total": 1})
+    assert (accepted.decision, accepted.reason, accepted.stack) == ("accept", None, ())
     with pytest.raises(MppError, match="total missing") as refused:
         await orders.save({"_id": "o1"})
     assert refused.value.raw_code == "400-21"

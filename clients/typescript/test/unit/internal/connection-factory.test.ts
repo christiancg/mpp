@@ -50,6 +50,33 @@ describe("ConnectionFactory", () => {
         await expect(odd.open()).rejects.toThrow(/plain/);
     });
 
+    test("a refusal on every address of a host names each reason instead of an empty message", async () => {
+        const settings = resolveSettings({});
+        const refused = (address: string): NodeJS.ErrnoException =>
+            Object.assign(new Error(`connect ECONNREFUSED ${address}`), { code: "ECONNREFUSED" });
+        const both = new AggregateError([refused("::1:8989"), refused("127.0.0.1:8989")], "");
+        const factory = new ConnectionFactory(settings, new RequestEncoder(), () => Promise.reject(both));
+        await expect(factory.open()).rejects.toThrow(
+            /could not connect to [^:]+:\d+: connect ECONNREFUSED ::1:8989; connect ECONNREFUSED 127\.0\.0\.1:8989$/,
+        );
+        const same = new AggregateError([refused("x"), refused("x")], "");
+        await expect(
+            new ConnectionFactory(settings, new RequestEncoder(), () => Promise.reject(same)).open(),
+        ).rejects.toThrow(/: connect ECONNREFUSED x$/);
+        const bare = Object.assign(new Error(""), { code: "ETIMEDOUT" });
+        await expect(
+            new ConnectionFactory(settings, new RequestEncoder(), () => Promise.reject(bare)).open(),
+        ).rejects.toThrow(/: ETIMEDOUT$/);
+        await expect(
+            new ConnectionFactory(settings, new RequestEncoder(), () => Promise.reject(new Error(""))).open(),
+        ).rejects.toThrow(/: Error$/);
+        await expect(
+            new ConnectionFactory(settings, new RequestEncoder(), () =>
+                Promise.reject(new AggregateError([], "all failed")),
+            ).open(),
+        ).rejects.toThrow(/: all failed$/);
+    });
+
     test("openSocket gives up after connectTimeoutMs when the TLS handshake never completes", async () => {
         server = await FakeServer.start(() => undefined);
         const settings = resolveSettings({ hosts: server.hosts, connectTimeoutMs: 50, tls: { ca: "" } });

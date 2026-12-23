@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from enum import StrEnum
 
+from mpp.document import Document
 from mpp.values.custom_type import CustomType
 from mpp.values.geo_distance_comparator import GeoDistanceComparator
 from mpp.values.geo_point import GeoPoint
@@ -329,6 +330,11 @@ class ReduceStep:
     result_field: str | None
 
 
+@dataclass(frozen=True, slots=True)
+class RawStep:
+    step: Document
+
+
 PipelineStep: typing.TypeAlias = (
     FilterStep
     | MapStep
@@ -340,4 +346,5 @@ PipelineStep: typing.TypeAlias = (
     | SkipStep
     | SortStep
     | ReduceStep
+    | RawStep
 )

@@ -4,3 +4,5 @@ What `Triggers.test` answered.
 @param document the document the trigger would store
 @param logs the trigger's log lines
 @param logsTruncated whether log lines were dropped
+@param reason why the trigger refused the write, present only when `decision` is `reject`
+@param stack the script stack where it refused, innermost frame first; empty unless `decision` is `reject`

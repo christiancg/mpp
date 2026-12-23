@@ -14,6 +14,43 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension covers what a developer still had to leave it for: **New Document...** on a collection's
+  **Documents** and in the document browser, written into the mirror; an **Indexes** node per collection listing each
+  index and its kind, with **New Index...** (plain, compound, unique or text) and **Drop Index**, then the mirror's
+  `indexes.json` pulled; **Explain** in the document browser's filter and pipeline tabs and **Explain Query** on a query
+  file, showing the server's `analyze` result; **Import Documents...** from a JSON array or NDJSON file in batches of
+  500, every line checked first, and **Export Documents...** of a collection or the browser's filter; **Rename or
+  Move...** (F2) on a project file or folder; a **Live** checkbox in the document browser that re-reads the page when
+  another client changes a matching document; the server's version on each connection, with its state, protocol,
+  uptime, HTTP port and cluster in the tooltip and in **Show Server Info** (an info icon on the connection and a palette
+  command), which also prints the server's node-wide stats; and **Show Project Stats** on a project, with its
+  collections, documents, sizes, indexes, files and live streams.
+- Every client library has a `raw` pipeline step (`raw(...)` in TypeScript, Java and Python, `Raw(...)` in .NET) that
+  sends an `AGGREGATE` step exactly as written, for a pipeline read from JSON, and composes with the typed steps and
+  with `analyze`. A shared wire fixture, `aggregate.raw_steps`, keeps the four equal.
+- The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the
+  top of its context menu for collections, procedures, shared modules, resources (config, service or secret),
+  entrypoints, middlewares, static mounts, schedules and a collection's triggers, and **Files** and its folders have
+  **Upload Files...**, **New File...** and **New Folder...**. Definitions are written into the mirror of the
+  right-clicked project, which is pulled first when there is none; collections, uploads and folders go straight to
+  the server.
+- The VS Code extension guides the JSON of every definition file and of the permissions document: JSON Schemas give
+  completion of fields and allowed values, hover descriptions and errors before a push, in mirrors and in documents
+  opened from the server, and **Add ...**/**Remove ...** lenses edit fields with a fixed set of values (global
+  permissions, project, collection and script grants with pickers from the server, a trigger's `events`, a
+  middleware's `match.methods` and `match.targets`).
+- The VS Code extension links the `procedureName` of a trigger, schedule, entrypoint or middleware to its procedure:
+  Ctrl/Cmd+click or F12 opens the mirror's copy, or the server's when the mirror has none, and the **MPP Servers**
+  tree has **Go to Procedure** on those rows.
+- The VS Code extension browses documents: **Browse Documents** opens a panel per collection with a filter form (field,
+  operator, value; all or any; sort; page size), paging, the matching count, a JSON view, a raw pipeline tab, and
+  open, edit and delete on each row, plus **Delete Matching** and **Update Matching** over the filter. The form reads
+  with `AGGREGATE`, so it needs only `READ`.
+- The VS Code extension now covers the rest of the server's tooling operations: a **Users** node for admins with **New
+  User...**, **Delete User**, **Set Password...** and a permissions document saved through `CHANGE_PERMISSIONS`;
+  **Change My Password...**; **Set Owners...**, **Drop Project...**, **Drop Collection...** and **Reindex...**; the
+  cluster's stuck distributed transactions in the Activity view with commit and abort; a **Test** lens on triggers;
+  and, for admins, pushing, deleting and creating (**New Shared Module**) shared modules from the mirror.
 - Project quotas: fifteen per-project limits (collections, procedures, schedules, entrypoints, middlewares, static
   mounts, resources, concurrent scripts, live streams, document bytes, file bytes, file entries, services, service
   memory and service CPU), each defaulting to a configuration key. `CREATE_PROJECT` takes optional `quotas`, and the
@@ -225,6 +262,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- The VS Code extension's **Run as Query** and the document browser's pipeline tab send their steps with the client's
+  `raw` step instead of running them as a script, so they need only `READ` on the collection, no longer script `RUN` on
+  the project.
 - `triggersEnabled` now defaults to `true`, so after triggers and before-write hooks work out of the box, and
   `triggerTimeoutMs` defaults to 5 s instead of 1 s, as long as one `fetch`.
 - An entrypoint or middleware reply the server can't send is recorded in the run history as a failed run
@@ -268,6 +308,13 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The TypeScript client's "could not connect" error ended in an empty reason when a host name such as `localhost`
+  resolves to several addresses and every one refuses: Node reports that as an `AggregateError` with no message of
+  its own. It now names each address's reason, such as `connect ECONNREFUSED ::1:8989; connect ECONNREFUSED
+  127.0.0.1:8989`, which is what the VS Code extension shows when its server is down.
+- Every client library's trigger test result now carries the `reason` and `stack` a rejecting trigger sends with
+  `TEST_TRIGGER`; they were dropped, so a rejected test said only `reject`. The VS Code extension's **Test** lens
+  shows them, and offers only the events the trigger watches.
 - `HandshakeDeadlineTest` could hang the unit run on macOS. Its listener was bound to every address, so when another
   process held the same port on `127.0.0.1` the test's own connection went to that process and `accept()` never
   returned. The listener is now bound to loopback.

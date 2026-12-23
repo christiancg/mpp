@@ -20,19 +20,37 @@ export function uriArgument(argument: unknown): vscode.Uri | undefined {
     return argument instanceof vscode.Uri ? argument : vscode.window.activeTextEditor?.document.uri;
 }
 
-export async function pickProject(
-    connections: ConnectionStore,
-): Promise<{ connection: string; project: string } | undefined> {
-    const connection = await vscode.window.showQuickPick(
+export async function pickConnection(connections: ConnectionStore): Promise<string | undefined> {
+    return vscode.window.showQuickPick(
         connections.profiles().map((profile) => profile.name),
         { placeHolder: "Which connection?" },
     );
+}
+
+export async function pickProject(
+    connections: ConnectionStore,
+): Promise<{ connection: string; project: string } | undefined> {
+    const connection = await pickConnection(connections);
     if (connection === undefined) {
         return undefined;
     }
     const projects = await connections.use(connection, (client) => client.listProjects());
     const project = await vscode.window.showQuickPick(projects, { placeHolder: "Which project?" });
     return project === undefined ? undefined : { connection, project };
+}
+
+export async function pickCollection(
+    connections: ConnectionStore,
+): Promise<{ connection: string; project: string; collection: string } | undefined> {
+    const picked = await pickProject(connections);
+    if (picked === undefined) {
+        return undefined;
+    }
+    const collections = await connections.use(picked.connection, (client) =>
+        client.project(picked.project).listCollections(),
+    );
+    const collection = await vscode.window.showQuickPick(collections, { placeHolder: "Which collection?" });
+    return collection === undefined ? undefined : { ...picked, collection };
 }
 
 export async function targetOf(

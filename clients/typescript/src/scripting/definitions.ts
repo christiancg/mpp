@@ -181,4 +181,6 @@ export interface TriggerTestResult {
     readonly document: Document | undefined;
     readonly logs: readonly string[];
     readonly logsTruncated: boolean;
+    readonly reason: string | undefined;
+    readonly stack: readonly string[];
 }

@@ -48,6 +48,8 @@ export class Triggers {
             document: document(reply, "document"),
             logs: strings(reply.logs),
             logsTruncated: booleanOf(reply.logsTruncated, false),
+            reason: textOf(reply.reason),
+            stack: strings(reply.stack),
         };
     }
 }

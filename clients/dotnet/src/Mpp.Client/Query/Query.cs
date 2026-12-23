@@ -75,6 +75,12 @@ public sealed class Query<T> : IEquatable<Query<T>>
             DocumentValues.Encode(initialValue, "initialValue", Target.Context.TemporalZone),
             resultField is null ? null : Checks.Text(resultField, nameof(resultField))));
 
+    public Query<T> Raw(params Document[] steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        return steps.Aggregate(this, (query, step) => query.Then(new RawStep(Checks.RawStep(step, nameof(steps)))));
+    }
+
     public Query<T> DirtyRead() => new(Target, Steps, true);
 
     public async Task<List<T>> ToListAsync(CancellationToken ct = default)

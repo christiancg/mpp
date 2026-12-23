@@ -198,7 +198,7 @@ suite("live entrypoints", () => {
 
     test("a user without script MANAGE sees no counts and no close commands", async () => {
         const group = await entrypointsGroup(READER);
-        assert.equal(world.api.tree.getTreeItem(group).contextValue, "group");
+        assert.equal(world.api.tree.getTreeItem(group).contextValue, "group.entrypoints");
         const order = (await entrypointItems(READER)).get("orderLive");
         assert.ok(order);
         const item = world.api.tree.getTreeItem(order);

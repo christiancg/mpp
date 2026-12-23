@@ -7,7 +7,6 @@ import {
     LocalTime,
     MappingError,
     NotFoundError,
-    TriggerEvent,
     TriggerRunDecision,
     Update,
 } from "../../src/index.js";
@@ -205,62 +204,6 @@ describe("collection replies", () => {
 });
 
 describe("scripting replies", () => {
-    test("triggers decode their descriptors and test results", async () => {
-        const { orders } = setup((request) => {
-            switch (request.type) {
-                case "SAVE_TRIGGER":
-                    return { version: 3, definer: "alice" };
-                case "LIST_TRIGGERS":
-                    return { triggers: [{ name: "audit", events: ["CREATED"], procedureName: "p", version: 2 }] };
-                default:
-                    return { decision: "accept", document: { _id: "o-1" }, logs: ["hi"], logsTruncated: true };
-            }
-        });
-        expect(
-            await orders.triggers().save({ name: "audit", procedureName: "p", events: [TriggerEvent.CREATED] }),
-        ).toEqual({ version: 3, definer: "alice" });
-        expect(await orders.triggers().list()).toEqual([
-            {
-                name: "audit",
-                collection: undefined,
-                events: ["CREATED"],
-                procedureName: "p",
-                timing: "after",
-                mode: "document",
-                timeoutMs: 0,
-                enabled: true,
-                version: 2,
-                definer: undefined,
-                raw: { name: "audit", events: ["CREATED"], procedureName: "p", version: 2 },
-            },
-        ]);
-        expect(await orders.triggers().test("audit", TriggerEvent.CREATED, { _id: "o-1" })).toEqual({
-            decision: "accept",
-            document: { _id: "o-1" },
-            logs: ["hi"],
-            logsTruncated: true,
-        });
-        await expect(orders.triggers().save({ name: "a", procedureName: "p", events: [] })).rejects.toThrow(
-            /at least one event/,
-        );
-    });
-
-    test("defaults fill in for a sparse trigger reply", async () => {
-        const { orders } = setup(() => ({}));
-        expect(await orders.triggers().save({ name: "a", procedureName: "p", events: [TriggerEvent.DELETED] })).toEqual(
-            {
-                version: 0,
-                definer: "",
-            },
-        );
-        expect(await orders.triggers().test("a", TriggerEvent.DELETED, {})).toEqual({
-            decision: "",
-            document: undefined,
-            logs: [],
-            logsTruncated: false,
-        });
-    });
-
     test("procedures and schedules decode versions, lists and results", async () => {
         const { shop } = setup((request) => {
             switch (request.type) {

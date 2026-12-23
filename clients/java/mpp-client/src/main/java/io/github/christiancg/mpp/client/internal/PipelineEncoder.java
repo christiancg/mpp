@@ -86,6 +86,9 @@ public final class PipelineEncoder {
     }
 
     private ObjectNode step(PipelineStep step) {
+        if (step instanceof PipelineStep.RawStep raw) {
+            return Documents.node(raw.step()).deepCopy();
+        }
         final var node = NODES.objectNode();
         if (step instanceof PipelineStep.FilterStep filter) {
             node.put(TYPE, "FILTER").set(OPERATOR, filter(filter.filter()));

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from typing import Generic, Self, TypeVar
 
+from mpp.document import Document
 from mpp.query.types import (
     MISSING,
     DistinctStep,
@@ -15,6 +16,7 @@ from mpp.query.types import (
     Missing,
     Order,
     PipelineStep,
+    RawStep,
     ReduceStep,
     SkipStep,
     SortStep,
@@ -23,6 +25,14 @@ from mpp.query.types import (
 )
 
 TargetT = TypeVar("TargetT")
+
+
+def require_step(step: object) -> Document:
+    if not isinstance(step, dict):
+        raise ValueError(f"a raw step must be a dict, got {type(step).__name__}")
+    if not isinstance(step.get("type"), str):
+        raise ValueError('a raw step needs a string "type"')
+    return dict(step)
 
 
 def require_integer(name: str, value: object, minimum: int) -> int:
@@ -92,6 +102,12 @@ class QueryBuilder(Generic[TargetT]):
                 None if result_field is None else require_text(result_field, "result_field"),
             )
         )
+
+    def raw(self, *steps: Document) -> Self:
+        query: Self = self
+        for step in steps:
+            query = query._then(RawStep(require_step(step)))
+        return query
 
     def dirty_read(self) -> Self:
         return type(self)(self._target, self._steps, dirty=True)

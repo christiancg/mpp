@@ -2,9 +2,12 @@ import { readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, describe, expect, test } from "vitest";
 import { ItemStatus } from "../../src/core/classify.js";
+import { resourceTemplates } from "../../src/core/creation.js";
+import { ItemKind, pathOf, type MirrorItem } from "../../src/core/layout.js";
 import { removeLocal } from "../../src/core/local.js";
 import { pushPlan } from "../../src/core/plans.js";
 import { inspect, push } from "../../src/core/sync.js";
+import { templateFor } from "../../src/core/templates.js";
 import { MirrorHarness, serverIt } from "./support.js";
 
 const it = serverIt();
@@ -245,6 +248,47 @@ describe("a mirror of a real project", () => {
         expect(outcome).toMatchObject({ path: "procedures/getOrder.js", kind: "refused" });
         expect(outcome?.kind === "refused" ? outcome.code : undefined).toMatch(/^400-/);
         expect(mirror.state.items["procedures/getOrder.js"]).toBeDefined();
+    });
+});
+
+describe("what the server tree creates", () => {
+    test("the template of every kind the tree creates pushes cleanly and runs on the server", async () => {
+        const project = it.client.project("mirror_templates");
+        await project.create();
+        await project.files().write("/public/index.html", "<h1>new</h1>");
+        mirror = new MirrorHarness(it.client, "mirror_templates");
+        await mirror.pull();
+        const items: MirrorItem[] = [
+            { kind: ItemKind.PROCEDURE, name: "work" },
+            { kind: ItemKind.ENTRYPOINT, name: "hello" },
+            { kind: ItemKind.MIDDLEWARE, name: "audit" },
+            { kind: ItemKind.MOUNT, name: "site" },
+            { kind: ItemKind.SCHEDULE, name: "nightly" },
+            { kind: ItemKind.TRIGGER, name: "guard", collection: "orders" },
+        ];
+        for (const item of items) {
+            await mirror.write(pathOf(item), templateFor(item, "work"));
+        }
+        for (const [item, content] of [
+            ...resourceTemplates("flags", "config"),
+            ...resourceTemplates("pool", "service"),
+        ]) {
+            await mirror.write(pathOf(item), content);
+        }
+        const result = await mirror.push();
+        expect(result.outcomes.filter((outcome) => outcome.kind !== "pushed")).toEqual([]);
+        expect((await project.entrypoints().list()).map((entrypoint) => entrypoint.name)).toEqual(["hello"]);
+        expect((await project.middlewares().list()).map((middleware) => middleware.name)).toEqual(["audit"]);
+        expect((await project.mounts().list()).map((mount) => mount.name)).toEqual(["site"]);
+        expect((await project.schedules().list()).map((schedule) => schedule.name)).toEqual(["nightly"]);
+        expect((await project.collection("orders").triggers().list()).map((trigger) => trigger.name)).toEqual([
+            "guard",
+        ]);
+        const value = await project.runScript(
+            'import resources from "resources";\nreturn [resources.get("flags"), await resources.get("pool").ping()];',
+        );
+        expect(value.value).toEqual([{}, "pong"]);
+        expect((await project.procedures().call("work")).value).toMatchObject({ project: "mirror_templates" });
     });
 });
 

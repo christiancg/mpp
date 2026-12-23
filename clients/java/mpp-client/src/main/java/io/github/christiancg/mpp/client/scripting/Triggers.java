@@ -6,6 +6,7 @@ import io.github.christiancg.mpp.client.internal.Descriptors;
 import io.github.christiancg.mpp.client.internal.ResponseDecoder;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import java.util.List;
+import java.util.Optional;
 
 public final class Triggers {
     private final ClientContext context;
@@ -38,6 +39,8 @@ public final class Triggers {
         final var reply = context.channel().send(Operation.TEST_TRIGGER,
                 context.scripts().testTrigger(project, collection, name, event, document));
         return new TriggerTestResult(reply.path("decision").asString(""), ResponseDecoder.document(reply, "document"),
-                ResponseDecoder.strings(reply.get("logs")), reply.path("logsTruncated").asBoolean(false));
+                ResponseDecoder.strings(reply.get("logs")), reply.path("logsTruncated").asBoolean(false),
+                Optional.ofNullable(ResponseDecoder.textOrNull(reply.get("reason"))),
+                ResponseDecoder.strings(reply.get("stack")));
     }
 }

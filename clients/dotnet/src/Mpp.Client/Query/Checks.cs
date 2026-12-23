@@ -13,4 +13,12 @@ internal static class Checks
         ArgumentException.ThrowIfNullOrEmpty(value, name);
         return value;
     }
+
+    public static Document RawStep(Document? step, string name)
+    {
+        var checkedStep = NotNull(step, name);
+        return checkedStep.GetString("type") is not null
+            ? checkedStep
+            : throw new ArgumentException("a raw step needs a string \"type\"", name);
+    }
 }

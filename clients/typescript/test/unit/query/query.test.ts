@@ -80,6 +80,27 @@ describe("Query", () => {
         expect(await orders(channel).query().analyze()).toEqual({ results: [], analysis: {} });
     });
 
+    test("raw sends its steps as written, after the typed ones", async () => {
+        const channel = new RecordingChannel();
+        const sort = { type: "SORT", fieldName: "createdAt", ascending: false };
+        const where = {
+            type: "FILTER",
+            operator: { fieldOperatorType: "EQUALS", field: "at", value: GeoPoint.of(1, 2) },
+        };
+        await orders(channel).query().filter(field("status").eq("active")).raw(sort, where).limit(2).toArray();
+        expect(channel.last().aggregationSteps).toEqual([
+            { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "active" } },
+            sort,
+            { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "at", value: "#geo(1,2)" } },
+            { type: "LIMIT", limit: 2 },
+        ]);
+        const base = orders().query();
+        expect(base.raw().steps).toEqual([]);
+        expect(() => base.raw(null as never)).toThrow(/JSON object/);
+        expect(() => base.raw([] as never)).toThrow(/JSON object/);
+        expect(() => base.raw({ fieldName: "a" })).toThrow(/string "type"/);
+    });
+
     test("reduce with a null seed sends a null initialValue", async () => {
         const channel = new RecordingChannel();
         await orders(channel).query().reduce("s", null).toArray();

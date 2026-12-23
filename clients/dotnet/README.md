@@ -116,6 +116,17 @@ unless you set `TemporalZone`. The server stores numbers as doubles, so keep int
 
 Run it with `ToListAsync()`, `ToDocumentsAsync()`, `FirstOrDefaultAsync()`, `CountAsync()` or `AnalyzeAsync()`.
 
+`Raw(...)` appends steps the builder does not cover, one per document, after the typed ones:
+
+```csharp
+var latest = await orders.Query()
+    .Filter(Field("status").Eq("active"))
+    .Raw(Document.Of("type", "SORT", "fieldName", "createdAt", "ascending", false))
+    .ToListAsync();
+```
+
+A raw step is sent exactly as written and checked only by the server; the client only requires a string `type`.
+
 `Regex(pattern, flags)` and `Text(query, match, prefix)` search string fields, and any string element of an array field:
 
 ```csharp

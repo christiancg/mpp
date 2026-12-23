@@ -136,6 +136,14 @@ The server's date-time has no zone, so an `Instant` or a zoned date-time is refu
 
 Run it with `toList()`, `toDocuments()`, `first()`, `count()` or `analyze()`.
 
+```java
+orders.query().filter(field("status").eq("active"))
+        .raw(Document.of("type", "SORT", "fieldName", "createdAt", "ascending", false)).toList();
+```
+
+`raw(Document...)` appends one step per document, in order. A raw step is sent exactly as written and checked only by
+the server.
+
 ### Regex and text search
 
 ```java

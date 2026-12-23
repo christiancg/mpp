@@ -5,7 +5,7 @@ import { RUN_HISTORY_COLLECTION } from "../../src/core/catalogue.js";
 import { encodeDocument } from "../../src/core/codecs.js";
 import { contentVersion } from "../../src/core/gateway.js";
 import { removeLocal } from "../../src/core/local.js";
-import { QUERY_SCRIPT, queryArguments } from "../../src/core/query.js";
+import { queryFile } from "../../src/core/query.js";
 import { sha256 } from "../../src/core/state.js";
 import { eventually, MirrorHarness, serverIt } from "./support.js";
 
@@ -79,14 +79,19 @@ describe("documents in a mirror", () => {
     });
 
     test("a query file runs as an aggregate", async () => {
-        const args = queryArguments(
+        const file = queryFile(
             JSON.stringify({
                 collection: "orders",
                 pipeline: [{ type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "_id", value: "o2" } }],
             }),
         );
-        const result = await it.client.project(PROJECT).runScript(QUERY_SCRIPT, args);
-        expect(result.value).toEqual([{ _id: "o2", total: 99 }]);
+        const rows = await it.client
+            .project(PROJECT)
+            .collection(file.collection)
+            .query()
+            .raw(...file.steps)
+            .toDocuments();
+        expect(rows).toEqual([{ _id: "o2", total: 99 }]);
     });
 });
 

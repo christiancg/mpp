@@ -30,6 +30,8 @@ public sealed record SkipStep(int Skip) : PipelineStep;
 
 public sealed record SortStep(string Field, bool Ascending) : PipelineStep;
 
+public sealed record RawStep(Document Step) : PipelineStep;
+
 public sealed record ReduceStep(string Script, bool HasInitialValue, JsonNode? InitialValue, string? ResultField) : PipelineStep
 {
     public bool Equals(ReduceStep? other) =>

@@ -1,24 +1,45 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import type { BrowseForm } from "./core/browser-messages.js";
+import { DataTransfer, type DocumentsTarget } from "./vscode/data-transfer.js";
+import { FileCommands, type FileTarget } from "./vscode/file-commands.js";
+import { IndexCommands, type IndexTarget } from "./vscode/index-commands.js";
+import { AdminCommands, type ConnectionTarget, type UserTarget } from "./vscode/admin-commands.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
 import { MppDebugging } from "./vscode/debug-adapter.js";
+import { DocumentBrowser, type BrowserTarget } from "./vscode/document-browser.js";
+import { ADD_LIST_VALUE, LIST_LENS_SELECTOR, ListLenses, REMOVE_LIST_VALUE } from "./vscode/list-lenses.js";
 import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
-import { MirrorCommands } from "./vscode/mirror-commands.js";
+import { type CreationTarget, MirrorCommands } from "./vscode/mirror-commands.js";
+import { MirrorSchemas } from "./vscode/mirror-schemas.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
+import { PROCEDURE_LINK_SELECTOR, ProcedureLinks } from "./vscode/procedure-links.js";
+import { PermissionDocuments } from "./vscode/permission-documents.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
 import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js";
 import { RunCommands } from "./vscode/run-commands.js";
 import { MirrorScm } from "./vscode/scm.js";
 import { ServerTree, SHOW_HIDDEN_SOURCE, showHiddenSource, type TreeNode } from "./vscode/server-tree.js";
-import { pickProject } from "./vscode/targets.js";
+import { StatsCommands, type StatsConnection, type StatsProject } from "./vscode/stats-commands.js";
+import { pickCollection, pickProject } from "./vscode/targets.js";
 import { TestExplorer, type TestingApi } from "./vscode/test-explorer.js";
 
 type Handler = (...args: never[]) => Promise<void> | void;
+type ProjectNode = Extract<TreeNode, { type: "project" }>;
+type TransactionNode = Extract<ActivityNode, { type: "transaction" }>;
+
+function refreshing<A>(tree: ServerTree, action: (argument: A) => Promise<boolean>): (argument: A) => Promise<void> {
+    return async (argument) => {
+        if (await action(argument)) {
+            tree.refresh();
+        }
+    };
+}
 
 function scmRoot(argument: unknown): vscode.Uri | undefined {
     if (argument instanceof vscode.Uri) {
@@ -28,11 +49,49 @@ function scmRoot(argument: unknown): vscode.Uri | undefined {
     return root instanceof vscode.Uri ? root : undefined;
 }
 
+function statsCommands(connections: ConnectionStore, output: Output): Readonly<Record<string, Handler>> {
+    const stats = new StatsCommands(connections, output);
+    return {
+        "mpp.showServerInfo": (node: StatsConnection | undefined) => stats.showServerInfo(node),
+        "mpp.showProjectStats": (node: StatsProject | undefined) => stats.showProjectStats(node),
+    };
+}
+
+function dataCommands(
+    connections: ConnectionStore,
+    mirrors: Mirrors,
+    output: Output,
+    tree: ServerTree,
+): Readonly<Record<string, Handler>> {
+    const indexes = new IndexCommands(connections, mirrors, output);
+    const transfer = new DataTransfer(connections, output);
+    return {
+        "mpp.newIndex": refreshing(tree, async (node: IndexTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            return target !== undefined && indexes.newIndex(target);
+        }),
+        "mpp.dropIndex": refreshing(tree, (node: Extract<TreeNode, { type: "index" }>) => indexes.dropIndex(node)),
+        "mpp.importDocuments": refreshing(tree, async (node: DocumentsTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            return target !== undefined && transfer.importDocuments(target);
+        }),
+        "mpp.exportDocuments": async (node: DocumentsTarget | undefined, form?: BrowseForm) => {
+            const target = node ?? (await pickCollection(connections));
+            if (target !== undefined) {
+                await transfer.exportDocuments(target, form);
+            }
+        },
+    };
+}
+
 export interface MppApi {
     readonly mirrors: Mirrors;
     readonly connections: ConnectionStore;
     readonly tree: ServerTree;
     readonly testing: TestingApi;
+    readonly documents: DocumentBrowser;
+    readonly activity: ActivityView;
+    readonly schemas: MirrorSchemas;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -48,13 +107,23 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const scm = new MirrorScm(mirrors, output);
     const debugging = new MppDebugging(connections, mirrors, context.workspaceState);
     const testing = new TestExplorer(connections, mirrors, mirrorCommands);
+    const documents = new DocumentBrowser(connections, context.workspaceState, context.extensionUri);
+    const admin = new AdminCommands(connections, mirrors, output);
+    const files = new FileCommands(connections, mirrors, mirrorCommands, output);
+    const permissions = new PermissionDocuments(connections);
+    const procedureLinks = new ProcedureLinks(connections, mirrors);
+    const schemas = new MirrorSchemas(mirrors);
+    const lists = new ListLenses(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
-    context.subscriptions.push(testing);
+    const serversView = vscode.window.createTreeView("mppServers", { treeDataProvider: tree });
+    context.subscriptions.push(testing, documents, permissions, schemas, serversView);
     context.subscriptions.push(
         ...debugging.register(),
-        vscode.window.registerTreeDataProvider("mppServers", tree),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
+        vscode.languages.registerCodeLensProvider(LIST_LENS_SELECTOR, lists),
+        vscode.languages.registerDocumentLinkProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
+        vscode.languages.registerDefinitionProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
         vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
         feedback.onDidChangeServer(() => {
             tree.refresh();
@@ -129,17 +198,55 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
                 tree.refresh();
             }
         },
-        "mpp.newProcedure": () => mirrorCommands.newItem("procedure"),
-        "mpp.newEntrypoint": () => mirrorCommands.newItem("entrypoint"),
-        "mpp.newMiddleware": () => mirrorCommands.newItem("middleware"),
-        "mpp.newMount": () => mirrorCommands.newItem("mount"),
-        "mpp.newSchedule": () => mirrorCommands.newItem("schedule"),
-        "mpp.newTrigger": () => mirrorCommands.newItem("trigger"),
+        "mpp.newUser": refreshing(tree, (node: ConnectionTarget | undefined) => admin.newUser(node)),
+        "mpp.deleteUser": refreshing(tree, (node: UserTarget) => admin.deleteUser(node)),
+        "mpp.setUserPassword": async (node: UserTarget) => {
+            await admin.setPassword(node);
+        },
+        "mpp.changeMyPassword": async (node: ConnectionTarget | undefined) => {
+            await admin.changeMyPassword(node);
+        },
+        "mpp.editPermissions": (node: UserTarget) => admin.editPermissions(node),
+        "mpp.setOwners": refreshing(tree, (node: ProjectNode | undefined) => admin.setOwners(node)),
+        "mpp.dropProject": refreshing(tree, (node: ProjectNode | undefined) => admin.dropProject(node)),
+        "mpp.dropCollection": refreshing(tree, (node: BrowserTarget | undefined) => admin.dropCollection(node)),
+        "mpp.reindex": (node: BrowserTarget | undefined) => admin.reindex(node),
+        "mpp.newSharedModule": async (node: CreationTarget | undefined) => {
+            const mirror = await mirrorCommands.mirrorFor(node);
+            if (mirror !== undefined) {
+                await admin.newSharedModule(mirror);
+            }
+        },
+        "mpp.newCollection": refreshing(tree, (node: CreationTarget | undefined) => admin.newCollection(node)),
+        "mpp.newResource": refreshing(tree, (node: CreationTarget | undefined) => mirrorCommands.newResource(node)),
+        "mpp.uploadFiles": refreshing(tree, (node: FileTarget | undefined) => files.uploadFiles(node)),
+        "mpp.newFolder": refreshing(tree, (node: FileTarget | undefined) => files.newFolder(node)),
+        "mpp.newFile": (node: FileTarget | undefined) => files.newFile(node),
+        "mpp.moveFile": refreshing(tree, (node: unknown) => files.move(node ?? serversView.selection[0])),
+        "mpp.newDocument": (node: CreationTarget | undefined) => mirrorCommands.newDocument(node),
+        ...dataCommands(connections, mirrors, output, tree),
+        "mpp.explainQuery": (argument: unknown) => run.explainQuery(argument),
+        ...statsCommands(connections, output),
+        "mpp.commitTransaction": (node: TransactionNode) => activity.resolveTransaction(node, true),
+        "mpp.abortTransaction": (node: TransactionNode) => activity.resolveTransaction(node, false),
+        "mpp.testTrigger": (argument: unknown) => run.testTrigger(argument),
+        "mpp.newProcedure": (node: CreationTarget | undefined) => mirrorCommands.newItem("procedure", node),
+        "mpp.newEntrypoint": (node: CreationTarget | undefined) => mirrorCommands.newItem("entrypoint", node),
+        "mpp.newMiddleware": (node: CreationTarget | undefined) => mirrorCommands.newItem("middleware", node),
+        "mpp.newMount": (node: CreationTarget | undefined) => mirrorCommands.newItem("mount", node),
+        "mpp.newSchedule": (node: CreationTarget | undefined) => mirrorCommands.newItem("schedule", node),
+        "mpp.newTrigger": (node: CreationTarget | undefined) => mirrorCommands.newItem("trigger", node),
         "mpp.callProcedure": (argument: unknown) => run.callProcedure(argument),
         "mpp.sendRequest": (argument: unknown) => run.sendRequest(argument),
         "mpp.openMount": (argument: unknown) => run.openMount(argument),
         "mpp.runScript": (argument: unknown) => run.runScript(argument),
         "mpp.runQuery": (argument: unknown) => run.runQuery(argument),
+        "mpp.browseDocuments": async (node: BrowserTarget | undefined) => {
+            const target = node ?? (await pickCollection(connections));
+            if (target !== undefined) {
+                documents.open(target);
+            }
+        },
         "mpp.debugProcedure": (argument: unknown) => debugging.debugProcedure(argument),
         "mpp.attachDebugger": (node: Extract<TreeNode, { type: "project" }> | undefined) =>
             debugging.attachDebugger(node),
@@ -147,6 +254,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
             output.channel.show();
         },
         "mpp.editDocument": (node: Extract<TreeNode, { type: "item" }>) => mirrorCommands.editDocument(node),
+        "mpp.goToProcedure": (node: Extract<TreeNode, { type: "item" }>) => procedureLinks.openFrom(node),
+        [ADD_LIST_VALUE]: (uri: vscode.Uri, fieldId: string) => lists.addValue(uri, fieldId),
+        [REMOVE_LIST_VALUE]: (uri: vscode.Uri, fieldId: string, value: string) =>
+            lists.removeValue(uri, fieldId, value),
         "mpp.watchActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
             const target = node ?? (await pickProject(connections));
             if (target !== undefined) {
@@ -178,8 +289,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     }
 
     await discover();
+    await schemas.update();
     await testing.refresh();
-    return { mirrors, connections, tree, testing };
+    return { mirrors, connections, tree, testing, documents, activity, schemas };
 }
 
 export function deactivate(): void {
