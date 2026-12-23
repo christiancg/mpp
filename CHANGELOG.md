@@ -14,6 +14,9 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension links the `procedureName` of a trigger, schedule, entrypoint or middleware to its procedure:
+  Ctrl/Cmd+click or F12 opens the mirror's copy, or the server's when the mirror has none, and the **MPP Servers**
+  tree has **Go to Procedure** on those rows.
 - The VS Code extension browses documents: **Browse Documents** opens a panel per collection with a filter form (field,
   operator, value; all or any; sort; page size), paging, the matching count, a JSON view, a raw pipeline tab, and
   open, edit and delete on each row, plus **Delete Matching** and **Update Matching** over the filter. The form reads

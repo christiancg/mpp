@@ -12,6 +12,7 @@ import { MirrorCommands } from "./vscode/mirror-commands.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
+import { PROCEDURE_LINK_SELECTOR, ProcedureLinks } from "./vscode/procedure-links.js";
 import { PermissionDocuments } from "./vscode/permission-documents.js";
 import { RemoteDocuments } from "./vscode/remote-documents.js";
 import { setSecretValue, type SecretTarget } from "./vscode/resource-commands.js";
@@ -66,6 +67,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const documents = new DocumentBrowser(connections, context.workspaceState, context.extensionUri);
     const admin = new AdminCommands(connections, mirrors, output);
     const permissions = new PermissionDocuments(connections);
+    const procedureLinks = new ProcedureLinks(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
     context.subscriptions.push(testing, documents, permissions);
     context.subscriptions.push(
@@ -73,6 +75,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         vscode.window.registerTreeDataProvider("mppServers", tree),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
+        vscode.languages.registerDocumentLinkProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
+        vscode.languages.registerDefinitionProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
         vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
         feedback.onDidChangeServer(() => {
             tree.refresh();
@@ -188,6 +192,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
             output.channel.show();
         },
         "mpp.editDocument": (node: Extract<TreeNode, { type: "item" }>) => mirrorCommands.editDocument(node),
+        "mpp.goToProcedure": (node: Extract<TreeNode, { type: "item" }>) => procedureLinks.openFrom(node),
         "mpp.watchActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
             const target = node ?? (await pickProject(connections));
             if (target !== undefined) {

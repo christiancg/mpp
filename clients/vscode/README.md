@@ -47,6 +47,12 @@ mirror can be committed to git and its diffs stay readable. What the server owns
 Entrypoints and middlewares always name their procedure with `procedureName`. A file outside this layout, such as a
 `scratch/` folder of scripts, is never pushed.
 
+The `procedureName` of a trigger, schedule, entrypoint or middleware is a link: Ctrl+click it (Cmd+click on macOS) or
+press F12 to open the procedure. The mirror's copy opens when it has one, otherwise the server's, and a name that is in
+neither is not a link. A definition opened from the **MPP Servers** tree links the same way. In the tree, **Go to Procedure** (the function icon on the row)
+opens the procedure of the definition it is on. A procedure that imports another one (`procedures/<name>`) already
+jumps to it through the mirror's `jsconfig.json`.
+
 A mirror also gets a `jsconfig.json` (only when it has none) and the engine's type declarations in `.mpp/types/`, kept
 in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`,
 `args`, `script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`,

@@ -212,6 +212,12 @@
                 "category": "MPP"
             },
             {
+                "command": "mpp.goToProcedure",
+                "title": "Go to Procedure",
+                "category": "MPP",
+                "icon": "$(symbol-function)"
+            },
+            {
                 "command": "mpp.runQuery",
                 "title": "Run as Query",
                 "category": "MPP"
@@ -382,6 +388,16 @@
                 {
                     "command": "mpp.editDocument",
                     "when": "view == mppServers && viewItem == item.document"
+                },
+                {
+                    "command": "mpp.goToProcedure",
+                    "when": "view == mppServers && viewItem =~ /^item\\.(trigger|schedule|entrypoint|middleware)(\\.live)?$/",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "mpp.goToProcedure",
+                    "when": "view == mppServers && viewItem =~ /^item\\.(trigger|schedule|entrypoint|middleware)(\\.live)?$/",
+                    "group": "navigation@1"
                 },
                 {
                     "command": "mpp.browseDocuments",
@@ -556,6 +572,10 @@
                 },
                 {
                     "command": "mpp.editDocument",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.goToProcedure",
                     "when": "false"
                 },
                 {
