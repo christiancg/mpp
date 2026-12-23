@@ -102,6 +102,14 @@ export class ServerProcess {
         this.#process.kill("SIGKILL");
     }
 
+    suspend(): void {
+        this.#process.kill("SIGSTOP");
+    }
+
+    resume(): void {
+        this.#process.kill("SIGCONT");
+    }
+
     async stop(): Promise<void> {
         if (!this.#exited) {
             const exited = new Promise((resolveExit) => this.#process.once("exit", resolveExit));

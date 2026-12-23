@@ -47,6 +47,7 @@ export interface MppApi {
     readonly tree: ServerTree;
     readonly testing: TestingApi;
     readonly documents: DocumentBrowser;
+    readonly activity: ActivityView;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -219,7 +220,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
 
     await discover();
     await testing.refresh();
-    return { mirrors, connections, tree, testing, documents };
+    return { mirrors, connections, tree, testing, documents, activity };
 }
 
 export function deactivate(): void {
