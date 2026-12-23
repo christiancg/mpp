@@ -82,6 +82,22 @@ is: add the two options to it, or delete it and reload the window.
 TypeScript reports a top-level `return` as an error, although that is how a procedure returns its value. The extension
 includes a TypeScript server plugin that removes that error in mirrors and checks the returned expression.
 
+### Creating from the tree
+
+Every group in the **MPP Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click
+menu: **New Collection...**, **New Procedure...**, **New Shared Module...**, **New Resource...**, **New Entrypoint...**,
+**New Middleware...**, **New Static Mount...** and **New Schedule...**, and **New Trigger...** on a collection's
+**Triggers**. A definition is written as a template into the mirror of the project you right-clicked, even when
+another mirror is open, and opened: saving it pushes it. A project with no mirror offers **Pull Project into
+Folder...** first. **New Resource...** asks for the kind: a config or a service is written to the mirror (a service
+as its `.json` and its `.js`), and a secret goes to **Set Secret Value...**. A name already in the mirror opens that
+file instead. A collection is created on the server straight away.
+
+**Files** and every folder under it have **Upload Files...** (the upload icon), **New File...** and **New Folder...**.
+Uploads and folders go to the server directly, and the uploaded files are then pulled into the mirror if there is one;
+uploading over a name already in the folder asks whether to replace it. **New File...** creates an empty file under the
+mirror's `files/`, which is pushed when it is written.
+
 ### Push, pull and conflicts
 
 - **Push on save** (`mpp.pushOnSave`, on by default) pushes the saved item only. **MPP: Push** pushes every local change.
@@ -145,6 +161,8 @@ call).
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
   shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and its pending
   calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never opens.
+- **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see
+  [Creating from the tree](#creating-from-the-tree)).
 - **Set Secret Value...** (on a secret, or on **Resources** to create one) asks for the value in a password box and
   saves it straight to the server. A secret's value is never written to the mirror, the state file or the output.
 - **MPP: Pull** writes `resources/<name>.json` for every resource and `resources/<name>.js` for every service. Both

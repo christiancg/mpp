@@ -148,33 +148,69 @@
             },
             {
                 "command": "mpp.newProcedure",
-                "title": "New Procedure",
-                "category": "MPP"
+                "title": "New Procedure...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newEntrypoint",
-                "title": "New Entrypoint",
-                "category": "MPP"
+                "title": "New Entrypoint...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newMiddleware",
-                "title": "New Middleware",
-                "category": "MPP"
+                "title": "New Middleware...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newMount",
-                "title": "New Static Mount",
-                "category": "MPP"
+                "title": "New Static Mount...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newSchedule",
-                "title": "New Schedule",
-                "category": "MPP"
+                "title": "New Schedule...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.newTrigger",
-                "title": "New Trigger",
-                "category": "MPP"
+                "title": "New Trigger...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newFolder",
+                "title": "New Folder...",
+                "category": "MPP",
+                "icon": "$(new-folder)"
+            },
+            {
+                "command": "mpp.uploadFiles",
+                "title": "Upload Files...",
+                "category": "MPP",
+                "icon": "$(cloud-upload)"
+            },
+            {
+                "command": "mpp.newFile",
+                "title": "New File...",
+                "category": "MPP",
+                "icon": "$(new-file)"
+            },
+            {
+                "command": "mpp.newResource",
+                "title": "New Resource...",
+                "category": "MPP",
+                "icon": "$(add)"
+            },
+            {
+                "command": "mpp.newCollection",
+                "title": "New Collection...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.callProcedure",
@@ -319,8 +355,9 @@
             },
             {
                 "command": "mpp.newSharedModule",
-                "title": "New Shared Module",
-                "category": "MPP"
+                "title": "New Shared Module...",
+                "category": "MPP",
+                "icon": "$(add)"
             },
             {
                 "command": "mpp.commitTransaction",
@@ -357,6 +394,116 @@
                 }
             ],
             "view/item/context": [
+                {
+                    "command": "mpp.newCollection",
+                    "when": "view == mppServers && viewItem == group.collections",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newCollection",
+                    "when": "view == mppServers && viewItem == group.collections",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newProcedure",
+                    "when": "view == mppServers && viewItem == group.procedures",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newProcedure",
+                    "when": "view == mppServers && viewItem == group.procedures",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newSharedModule",
+                    "when": "view == mppServers && viewItem == group.shared",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newSharedModule",
+                    "when": "view == mppServers && viewItem == group.shared",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newResource",
+                    "when": "view == mppServers && viewItem == group.resources",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newResource",
+                    "when": "view == mppServers && viewItem == group.resources",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newEntrypoint",
+                    "when": "view == mppServers && viewItem =~ /^group\\.entrypoints(\\.live)?$/",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newEntrypoint",
+                    "when": "view == mppServers && viewItem =~ /^group\\.entrypoints(\\.live)?$/",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newMiddleware",
+                    "when": "view == mppServers && viewItem == group.middlewares",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newMiddleware",
+                    "when": "view == mppServers && viewItem == group.middlewares",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newMount",
+                    "when": "view == mppServers && viewItem == group.mounts",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newMount",
+                    "when": "view == mppServers && viewItem == group.mounts",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newSchedule",
+                    "when": "view == mppServers && viewItem == group.schedules",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newSchedule",
+                    "when": "view == mppServers && viewItem == group.schedules",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.newTrigger",
+                    "when": "view == mppServers && viewItem == triggers",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newTrigger",
+                    "when": "view == mppServers && viewItem == triggers",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.uploadFiles",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "inline@0"
+                },
+                {
+                    "command": "mpp.newFile",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@1"
+                },
+                {
+                    "command": "mpp.uploadFiles",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@2"
+                },
+                {
+                    "command": "mpp.newFolder",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "group": "create@3"
+                },
                 {
                     "command": "mpp.pullProject",
                     "when": "view == mppServers && viewItem == project",

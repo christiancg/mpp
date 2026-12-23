@@ -3,22 +3,35 @@ import { join } from "node:path";
 import * as vscode from "vscode";
 import { ClientGateway } from "../core/catalogue.js";
 import { encodeDocument } from "../core/codecs.js";
+import { ResourceFileKind } from "../core/codecs.js";
+import { resourceTemplates, type CreatableResourceKind } from "../core/creation.js";
 import { FILES_FOLDER, isName, ItemKind, itemOf, pathOf, type MirrorItem } from "../core/layout.js";
 import { writeLocal } from "../core/local.js";
 import { contentVersion } from "../core/gateway.js";
 import { deletionsOf } from "../core/indexes.js";
+import { isResourceName } from "../core/resources.js";
 import { templateFor } from "../core/templates.js";
 import { ConnectionStore } from "./connection-store.js";
 import type { Feedback } from "./feedback.js";
 import type { Mirror, Mirrors } from "./mirrors.js";
 import type { Output } from "./output.js";
+import { setSecretValue } from "./resource-commands.js";
 import type { TreeNode } from "./server-tree.js";
 import { uriArgument } from "./targets.js";
 
 const DEBOUNCE_MS = 500;
 const DELETE = "Delete on Server";
+const PULL_FIRST = "Pull Project into Folder...";
+const NO_MIRROR = "pull a project into a folder first (MPP: Pull Project into Folder...)";
+const RESOURCE_KINDS = [ResourceFileKind.CONFIG, ResourceFileKind.SERVICE, ResourceFileKind.SECRET];
 
 type NewKind = "procedure" | "entrypoint" | "middleware" | "mount" | "schedule" | "trigger";
+
+export interface CreationTarget {
+    readonly connection: string;
+    readonly project: string;
+    readonly collection?: string;
+}
 
 export class MirrorCommands implements vscode.Disposable {
     readonly #connections: ConnectionStore;
@@ -147,10 +160,61 @@ export class MirrorCommands implements vscode.Disposable {
         this.#output.info(`deleted ${pathOf(node.item)} on ${node.project}@${node.connection}`);
     }
 
-    async newItem(kind: NewKind): Promise<void> {
-        const mirror = await this.#mirrors.pick();
+    async mirrorFor(target: CreationTarget | undefined): Promise<Mirror | undefined> {
+        if (target === undefined) {
+            const picked = await this.#mirrors.pick();
+            if (picked === undefined) {
+                throw new Error(NO_MIRROR);
+            }
+            return picked;
+        }
+        const existing = this.#mirrors.of(target.connection, target.project);
+        if (existing !== undefined) {
+            return existing;
+        }
+        const choice = await vscode.window.showWarningMessage(
+            `${target.project} has no mirror. Pull it into a folder first, then create it there?`,
+            { modal: true },
+            PULL_FIRST,
+        );
+        if (choice !== PULL_FIRST) {
+            return undefined;
+        }
+        await this.pullProject(target);
+        return this.#mirrors.of(target.connection, target.project);
+    }
+
+    async newResource(node?: CreationTarget): Promise<boolean> {
+        const kind = await vscode.window.showQuickPick(RESOURCE_KINDS, { placeHolder: "Which kind of resource?" });
+        if (kind === undefined) {
+            return false;
+        }
+        if (kind === ResourceFileKind.SECRET) {
+            const target = node ?? (await this.mirrorFor(undefined))?.state;
+            return target !== undefined && setSecretValue(this.#connections, this.#output, toResourcesGroup(target));
+        }
+        const mirror = await this.mirrorFor(node);
+        const name =
+            mirror === undefined
+                ? undefined
+                : await vscode.window.showInputBox({
+                      prompt: `Name of the new ${kind}`,
+                      validateInput: (value) =>
+                          isResourceName(value) ? undefined : "3 to 64 letters, digits, _ and -",
+                  });
+        if (mirror === undefined || name === undefined) {
+            return false;
+        }
+        const files = resourceTemplates(name, kind as CreatableResourceKind);
+        await this.#refuseExisting(mirror, { kind: ItemKind.RESOURCE, name });
+        await this.#writeNew(mirror, files);
+        return false;
+    }
+
+    async newItem(kind: NewKind, node?: CreationTarget): Promise<void> {
+        const mirror = await this.mirrorFor(node);
         if (mirror === undefined) {
-            throw new Error("pull a project into a folder first (MPP: Pull Project into Folder...)");
+            return;
         }
         const name = await vscode.window.showInputBox({
             prompt: `Name of the new ${kind}`,
@@ -160,29 +224,41 @@ export class MirrorCommands implements vscode.Disposable {
             return;
         }
         const collection =
-            kind === ItemKind.TRIGGER ? await vscode.window.showInputBox({ prompt: "Collection" }) : undefined;
+            kind === ItemKind.TRIGGER
+                ? (node?.collection ?? (await vscode.window.showInputBox({ prompt: "Collection" })))
+                : undefined;
         if (kind === ItemKind.TRIGGER && (collection === undefined || !isName(collection))) {
             return;
         }
         const item: MirrorItem = collection === undefined ? { kind, name } : { kind, name, collection };
+        await this.#refuseExisting(mirror, item);
+        const procedureName =
+            kind === ItemKind.PROCEDURE || kind === ItemKind.MOUNT ? name : await this.#procedureFor(mirror, name);
+        await this.#writeNew(mirror, [[item, templateFor(item, procedureName)]]);
+    }
+
+    async #refuseExisting(mirror: Mirror, item: MirrorItem): Promise<void> {
         const uri = this.#mirrors.uriOf(mirror, pathOf(item));
         if (existsSync(uri.fsPath)) {
             await vscode.window.showTextDocument(uri);
             throw new Error(`${pathOf(item)} already exists, so it was opened instead`);
         }
-        const procedureName =
-            kind === ItemKind.PROCEDURE || kind === ItemKind.MOUNT ? name : await this.#procedureFor(mirror, name);
-        await writeLocal(mirror.root, pathOf(item), Buffer.from(templateFor(item, procedureName)));
-        await vscode.window.showTextDocument(uri);
+    }
+
+    async #writeNew(mirror: Mirror, files: readonly (readonly [MirrorItem, string])[]): Promise<void> {
+        const [first] = files;
+        if (first === undefined) {
+            return;
+        }
+        for (const [item, content] of files) {
+            await writeLocal(mirror.root, pathOf(item), Buffer.from(content));
+        }
+        const opened = files[files.length - 1] ?? first;
+        await vscode.window.showTextDocument(this.#mirrors.uriOf(mirror, pathOf(opened[0])));
     }
 
     async editDocument(node: Extract<TreeNode, { type: "item" }>): Promise<void> {
-        const mirror = this.#mirrors
-            .all()
-            .find(
-                (candidate) =>
-                    candidate.state.connection === node.connection && candidate.state.project === node.project,
-            );
+        const mirror = this.#mirrors.of(node.connection, node.project);
         if (mirror === undefined) {
             throw new Error(`pull ${node.project} into a folder first, then edit its documents there`);
         }
@@ -286,4 +362,11 @@ export class MirrorCommands implements vscode.Disposable {
         });
         return chosen?.[0]?.fsPath;
     }
+}
+
+function toResourcesGroup(target: {
+    readonly connection: string;
+    readonly project: string;
+}): Extract<TreeNode, { type: "group" }> {
+    return { type: "group", connection: target.connection, project: target.project, group: "resources" };
 }

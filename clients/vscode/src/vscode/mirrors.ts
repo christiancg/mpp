@@ -97,6 +97,10 @@ export class Mirrors implements vscode.Disposable {
         return vscode.Uri.file(join(mirror.root, ...path.split("/")));
     }
 
+    of(connection: string, project: string): Mirror | undefined {
+        return this.all().find((mirror) => mirror.state.connection === connection && mirror.state.project === project);
+    }
+
     async pick(uri?: vscode.Uri): Promise<Mirror | undefined> {
         const target = uri ?? vscode.window.activeTextEditor?.document.uri;
         const owning = target === undefined ? undefined : this.mirrorOf(target);

@@ -1,6 +1,7 @@
 import * as vscode from "vscode";
 import type { RunRow } from "./core/activity.js";
 import { ActivityView, type ActivityNode } from "./vscode/activity-view.js";
+import { FileCommands, type FileTarget } from "./vscode/file-commands.js";
 import { AdminCommands, type ConnectionTarget, type UserTarget } from "./vscode/admin-commands.js";
 import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
@@ -9,7 +10,7 @@ import { DocumentBrowser, type BrowserTarget } from "./vscode/document-browser.j
 import { ADD_LIST_VALUE, LIST_LENS_SELECTOR, ListLenses, REMOVE_LIST_VALUE } from "./vscode/list-lenses.js";
 import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
-import { MirrorCommands } from "./vscode/mirror-commands.js";
+import { type CreationTarget, MirrorCommands } from "./vscode/mirror-commands.js";
 import { MirrorSchemas } from "./vscode/mirror-schemas.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
@@ -69,6 +70,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const testing = new TestExplorer(connections, mirrors, mirrorCommands);
     const documents = new DocumentBrowser(connections, context.workspaceState, context.extensionUri);
     const admin = new AdminCommands(connections, mirrors, output);
+    const files = new FileCommands(connections, mirrors, mirrorCommands, output);
     const permissions = new PermissionDocuments(connections);
     const procedureLinks = new ProcedureLinks(connections, mirrors);
     const schemas = new MirrorSchemas(mirrors);
@@ -170,16 +172,26 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.dropProject": refreshing(tree, (node: ProjectNode | undefined) => admin.dropProject(node)),
         "mpp.dropCollection": refreshing(tree, (node: BrowserTarget | undefined) => admin.dropCollection(node)),
         "mpp.reindex": (node: BrowserTarget | undefined) => admin.reindex(node),
-        "mpp.newSharedModule": () => admin.newSharedModule(),
+        "mpp.newSharedModule": async (node: CreationTarget | undefined) => {
+            const mirror = await mirrorCommands.mirrorFor(node);
+            if (mirror !== undefined) {
+                await admin.newSharedModule(mirror);
+            }
+        },
+        "mpp.newCollection": refreshing(tree, (node: CreationTarget | undefined) => admin.newCollection(node)),
+        "mpp.newResource": refreshing(tree, (node: CreationTarget | undefined) => mirrorCommands.newResource(node)),
+        "mpp.uploadFiles": refreshing(tree, (node: FileTarget | undefined) => files.uploadFiles(node)),
+        "mpp.newFolder": refreshing(tree, (node: FileTarget | undefined) => files.newFolder(node)),
+        "mpp.newFile": (node: FileTarget | undefined) => files.newFile(node),
         "mpp.commitTransaction": (node: TransactionNode) => activity.resolveTransaction(node, true),
         "mpp.abortTransaction": (node: TransactionNode) => activity.resolveTransaction(node, false),
         "mpp.testTrigger": (argument: unknown) => run.testTrigger(argument),
-        "mpp.newProcedure": () => mirrorCommands.newItem("procedure"),
-        "mpp.newEntrypoint": () => mirrorCommands.newItem("entrypoint"),
-        "mpp.newMiddleware": () => mirrorCommands.newItem("middleware"),
-        "mpp.newMount": () => mirrorCommands.newItem("mount"),
-        "mpp.newSchedule": () => mirrorCommands.newItem("schedule"),
-        "mpp.newTrigger": () => mirrorCommands.newItem("trigger"),
+        "mpp.newProcedure": (node: CreationTarget | undefined) => mirrorCommands.newItem("procedure", node),
+        "mpp.newEntrypoint": (node: CreationTarget | undefined) => mirrorCommands.newItem("entrypoint", node),
+        "mpp.newMiddleware": (node: CreationTarget | undefined) => mirrorCommands.newItem("middleware", node),
+        "mpp.newMount": (node: CreationTarget | undefined) => mirrorCommands.newItem("mount", node),
+        "mpp.newSchedule": (node: CreationTarget | undefined) => mirrorCommands.newItem("schedule", node),
+        "mpp.newTrigger": (node: CreationTarget | undefined) => mirrorCommands.newItem("trigger", node),
         "mpp.callProcedure": (argument: unknown) => run.callProcedure(argument),
         "mpp.sendRequest": (argument: unknown) => run.sendRequest(argument),
         "mpp.openMount": (argument: unknown) => run.openMount(argument),

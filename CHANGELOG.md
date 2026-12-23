@@ -14,6 +14,12 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the
+  top of its context menu for collections, procedures, shared modules, resources (config, service or secret),
+  entrypoints, middlewares, static mounts, schedules and a collection's triggers, and **Files** and its folders have
+  **Upload Files...**, **New File...** and **New Folder...**. Definitions are written into the mirror of the
+  right-clicked project, which is pulled first when there is none; collections, uploads and folders go straight to
+  the server.
 - The VS Code extension guides the JSON of every definition file and of the permissions document: JSON Schemas give
   completion of fields and allowed values, hover descriptions and errors before a push, in mirrors and in documents
   opened from the server, and **Add ...**/**Remove ...** lenses edit fields with a fixed set of values (global

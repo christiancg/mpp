@@ -1,9 +1,10 @@
 import type { MppClient } from "mpp-client";
 import * as vscode from "vscode";
+import { collectionNameProblem } from "../core/creation.js";
 import { indexesIn } from "../core/indexes.js";
 import { isName, ItemKind, pathOf } from "../core/layout.js";
 import type { ConnectionStore } from "./connection-store.js";
-import type { Mirrors } from "./mirrors.js";
+import type { Mirror, Mirrors } from "./mirrors.js";
 import type { Output } from "./output.js";
 import { permissionUri } from "./permission-documents.js";
 import type { TreeNode } from "./server-tree.js";
@@ -197,7 +198,7 @@ export class AdminCommands {
             return false;
         }
         await this.#use(target.connection, (client) => client.project(target.project).drop());
-        const mirror = this.#mirrorOf(target);
+        const mirror = this.#mirrors.of(target.connection, target.project);
         const left = mirror === undefined ? "" : ` Its mirror at ${mirror.root} is left on disk.`;
         this.#output.info(`dropped the project ${target.project} on ${target.connection}`);
         void vscode.window.showInformationMessage(`Dropped ${target.project}.${left}`);
@@ -220,7 +221,7 @@ export class AdminCommands {
             client.project(target.project).collection(target.collection).drop(),
         );
         this.#output.info(`dropped the collection ${target.collection} of ${target.project}@${target.connection}`);
-        const mirror = this.#mirrorOf(target);
+        const mirror = this.#mirrors.of(target.connection, target.project);
         if (mirror !== undefined) {
             await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(mirror.root));
         }
@@ -259,11 +260,25 @@ export class AdminCommands {
         );
     }
 
-    async newSharedModule(): Promise<void> {
-        const mirror = await this.#mirrors.pick();
-        if (mirror === undefined) {
-            throw new Error("pull a project into a folder first (MPP: Pull Project into Folder...)");
+    async newCollection(node: ProjectTarget | undefined): Promise<boolean> {
+        const target = node ?? (await pickProject(this.#connections));
+        if (target === undefined) {
+            return false;
         }
+        const taken = await this.#use(target.connection, (client) => client.project(target.project).listCollections());
+        const name = await vscode.window.showInputBox({
+            prompt: `Name of the new collection in ${target.project}`,
+            validateInput: (value) => collectionNameProblem(value, taken),
+        });
+        if (name === undefined) {
+            return false;
+        }
+        await this.#use(target.connection, (client) => client.project(target.project).collection(name).create());
+        this.#output.info(`created the collection ${name} on ${target.project}@${target.connection}`);
+        return true;
+    }
+
+    async newSharedModule(mirror: Mirror): Promise<void> {
         const { connection, project } = mirror.state;
         const taken = new Set(
             (await this.#use(connection, (client) => client.sharedModules.list())).map((module) => module.name),
@@ -288,12 +303,6 @@ export class AdminCommands {
         const path = pathOf({ kind: ItemKind.SHARED_MODULE, name });
         await this.#mirrors.pull(mirror, new Set([path]));
         await vscode.window.showTextDocument(this.#mirrors.uriOf(mirror, path));
-    }
-
-    #mirrorOf(target: ProjectTarget): { readonly root: string } | undefined {
-        return this.#mirrors
-            .all()
-            .find((mirror) => mirror.state.connection === target.connection && mirror.state.project === target.project);
     }
 
     #use<V>(connection: string, action: (client: MppClient) => Promise<V>): Promise<V> {

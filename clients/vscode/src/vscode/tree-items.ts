@@ -118,10 +118,7 @@ function itemTreeItem(node: Extract<TreeNode, { type: "item" }>): vscode.TreeIte
 }
 
 function groupContext(node: Extract<TreeNode, { type: "group" }>): string {
-    if (node.group === "resources") {
-        return "group.resources";
-    }
-    return node.liveStreams === undefined ? "group" : "group.entrypoints.live";
+    return node.liveStreams === undefined ? `group.${node.group}` : "group.entrypoints.live";
 }
 
 function quotaTreeItem(node: Extract<TreeNode, { type: "quota" }>): vscode.TreeItem {
@@ -170,7 +167,10 @@ export function treeItemOf(node: TreeNode): vscode.TreeItem {
                 iconPath: new vscode.ThemeIcon(node.collection === RUN_HISTORY_COLLECTION ? "history" : "table"),
             });
         case "triggers":
-            return Object.assign(new vscode.TreeItem("Triggers", collapsed), { iconPath: new vscode.ThemeIcon("zap") });
+            return Object.assign(new vscode.TreeItem("Triggers", collapsed), {
+                contextValue: "triggers",
+                iconPath: new vscode.ThemeIcon("zap"),
+            });
         case "documents":
             return Object.assign(new vscode.TreeItem("Documents", collapsed), {
                 contextValue: "documents",
