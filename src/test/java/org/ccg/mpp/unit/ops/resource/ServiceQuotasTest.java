@@ -79,7 +79,7 @@ public class ServiceQuotasTest extends ServiceInstancesFixture {
                 + "return total; }");
         answer("spinPool", "spin");
         setQuotas(Map.of("serviceInstructionsPerSecond", 1L));
-        assertTrue(serviceCpu.totalsByProject().get(PROJECT).instructions() > 0L);
+        await(() -> serviceCpu.totalsByProject().get(PROJECT).instructions() > 0L, "the answered turn's charge");
 
         final var throttled = call("spinPool", "spin");
         await(() -> serviceCpu.totalsByProject().get(PROJECT).throttledTurns() > 0L, "a throttled turn");
