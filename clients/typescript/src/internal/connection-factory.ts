@@ -48,6 +48,17 @@ export const openSocket: SocketOpener = (address, settings) =>
         });
     });
 
+function reasonOf(error: unknown): string {
+    if (error instanceof AggregateError && error.errors.length > 0) {
+        return [...new Set(error.errors.map(reasonOf))].join("; ");
+    }
+    if (!(error instanceof Error)) {
+        return String(error);
+    }
+    const code = (error as NodeJS.ErrnoException).code;
+    return error.message !== "" ? error.message : (code ?? error.name);
+}
+
 export class ConnectionFactory {
     readonly settings: ResolvedSettings;
     readonly #encoder: RequestEncoder;
@@ -75,10 +86,12 @@ export class ConnectionFactory {
             try {
                 socket = await this.#opener(address, this.settings);
             } catch (error) {
-                const message = error instanceof Error ? error.message : String(error);
-                last = new ConnectionLostError(`could not connect to ${address.host}:${address.port}: ${message}`, {
-                    cause: error,
-                });
+                last = new ConnectionLostError(
+                    `could not connect to ${address.host}:${address.port}: ${reasonOf(error)}`,
+                    {
+                        cause: error,
+                    },
+                );
                 continue;
             }
             return this.#authenticated(new WireConnection(socket, this.settings.maxReplyBytes));

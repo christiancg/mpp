@@ -308,6 +308,10 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The TypeScript client's "could not connect" error ended in an empty reason when a host name such as `localhost`
+  resolves to several addresses and every one refuses: Node reports that as an `AggregateError` with no message of
+  its own. It now names each address's reason, such as `connect ECONNREFUSED ::1:8989; connect ECONNREFUSED
+  127.0.0.1:8989`, which is what the VS Code extension shows when its server is down.
 - Every client library's trigger test result now carries the `reason` and `stack` a rejecting trigger sends with
   `TEST_TRIGGER`; they were dropped, so a rejected test said only `reject`. The VS Code extension's **Test** lens
   shows them, and offers only the events the trigger watches.
