@@ -9,7 +9,7 @@ import {
 } from "mpp-client";
 import { prettyJson } from "./codecs.js";
 
-const KEYS = ["admin", "global", "projects", "collections", "scripts"] as const;
+export const PERMISSION_KEYS = ["admin", "global", "projects", "collections", "scripts"] as const;
 const GLOBALS: readonly string[] = Object.values(GlobalPermission);
 const DATA: readonly string[] = Object.values(DataPermission);
 const SCRIPT: readonly string[] = Object.values(ScriptPermission);
@@ -108,9 +108,11 @@ export function permissionsOf(text: string): Permissions {
     if (!isObject(parsed)) {
         throw new PermissionsError("the document is a JSON object");
     }
-    const unknown = Object.keys(parsed).filter((key) => !(KEYS as readonly string[]).includes(key));
+    const unknown = Object.keys(parsed).filter((key) => !(PERMISSION_KEYS as readonly string[]).includes(key));
     if (unknown.length > 0) {
-        throw new PermissionsError(`unknown ${unknown.map((key) => `"${key}"`).join(", ")}; use ${KEYS.join(", ")}`);
+        throw new PermissionsError(
+            `unknown ${unknown.map((key) => `"${key}"`).join(", ")}; use ${PERMISSION_KEYS.join(", ")}`,
+        );
     }
     const admin = parsed.admin ?? false;
     if (typeof admin !== "boolean") {

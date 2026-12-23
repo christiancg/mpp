@@ -1,5 +1,7 @@
 import { build, type BuildOptions } from "esbuild";
-import { copyFile, readdir } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -11,6 +13,7 @@ const shared: BuildOptions = {
     format: "cjs",
     target: "node22",
     external: ["vscode"],
+    alias: { "jsonc-parser": "jsonc-parser/lib/esm/main.js" },
     sourcemap: true,
     tsconfig: join(ROOT, "tsconfig.json"),
     logLevel: "warning",
@@ -46,6 +49,28 @@ await build({
     sourcemap: withTests,
     logLevel: "warning",
 });
+
+interface SchemaModule {
+    readonly allSchemas: () => [string, unknown][];
+}
+
+async function writeSchemas(): Promise<void> {
+    const scratch = await mkdtemp(join(tmpdir(), "mpp-schemas-"));
+    const bundle = join(scratch, "json-schemas.cjs");
+    try {
+        await build({ ...shared, entryPoints: [join(ROOT, "src", "core", "json-schemas.ts")], outfile: bundle });
+        const { allSchemas } = createRequire(import.meta.url)(bundle) as SchemaModule;
+        const folder = join(ROOT, "dist", "schemas");
+        await mkdir(folder, { recursive: true });
+        for (const [file, schema] of allSchemas()) {
+            await writeFile(join(folder, file), `${JSON.stringify(schema, undefined, 4)}\n`);
+        }
+    } finally {
+        await rm(scratch, { recursive: true, force: true });
+    }
+}
+
+await writeSchemas();
 
 if (withTests) {
     const suites = join(ROOT, "test", "vscode");

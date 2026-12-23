@@ -14,6 +14,11 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
+- The VS Code extension guides the JSON of every definition file and of the permissions document: JSON Schemas give
+  completion of fields and allowed values, hover descriptions and errors before a push, in mirrors and in documents
+  opened from the server, and **Add ...**/**Remove ...** lenses edit fields with a fixed set of values (global
+  permissions, project, collection and script grants with pickers from the server, a trigger's `events`, a
+  middleware's `match.methods` and `match.targets`).
 - The VS Code extension links the `procedureName` of a trigger, schedule, entrypoint or middleware to its procedure:
   Ctrl/Cmd+click or F12 opens the mirror's copy, or the server's when the mirror has none, and the **MPP Servers**
   tree has **Go to Procedure** on those rows.

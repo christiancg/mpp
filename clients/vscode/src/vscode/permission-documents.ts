@@ -12,7 +12,7 @@ export function permissionUri(connection: string, username: string): vscode.Uri 
     });
 }
 
-function targetOf(uri: vscode.Uri): { connection: string; username: string } {
+export function permissionTargetOf(uri: vscode.Uri): { connection: string; username: string } {
     const [, connection, file, extra] = uri.path.split("/");
     if (connection === undefined || file?.endsWith(".json") !== true || extra !== undefined) {
         throw vscode.FileSystemError.FileNotFound(uri);
@@ -33,7 +33,7 @@ export class PermissionDocuments implements vscode.FileSystemProvider, vscode.Di
     }
 
     async readFile(uri: vscode.Uri): Promise<Uint8Array> {
-        const { connection, username } = targetOf(uri);
+        const { connection, username } = permissionTargetOf(uri);
         const users = await this.#connections.use(connection, (client) => client.admin().users().list());
         const user = users.find((candidate) => candidate.username === username);
         if (user === undefined) {
@@ -43,7 +43,7 @@ export class PermissionDocuments implements vscode.FileSystemProvider, vscode.Di
     }
 
     async writeFile(uri: vscode.Uri, content: Uint8Array): Promise<void> {
-        const { connection, username } = targetOf(uri);
+        const { connection, username } = permissionTargetOf(uri);
         const permissions = permissionsOf(textOf(uri.path, content));
         await this.#connections.use(connection, (client) =>
             client.admin().users().changePermissions(username, permissions),
@@ -53,7 +53,7 @@ export class PermissionDocuments implements vscode.FileSystemProvider, vscode.Di
     }
 
     stat(uri: vscode.Uri): vscode.FileStat {
-        targetOf(uri);
+        permissionTargetOf(uri);
         const time = this.#saved.get(uri.toString()) ?? 0;
         return { type: vscode.FileType.File, ctime: 0, mtime: time, size: 0 };
     }

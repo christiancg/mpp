@@ -218,6 +218,16 @@
                 "icon": "$(symbol-function)"
             },
             {
+                "command": "mpp.addListValue",
+                "title": "Add Value",
+                "category": "MPP"
+            },
+            {
+                "command": "mpp.removeListValue",
+                "title": "Remove Value",
+                "category": "MPP"
+            },
+            {
                 "command": "mpp.runQuery",
                 "title": "Run as Query",
                 "category": "MPP"
@@ -579,6 +589,14 @@
                     "when": "false"
                 },
                 {
+                    "command": "mpp.addListValue",
+                    "when": "false"
+                },
+                {
+                    "command": "mpp.removeListValue",
+                    "when": "false"
+                },
+                {
                     "command": "mpp.closeLiveStreams",
                     "when": "false"
                 },
@@ -870,6 +888,44 @@
                     }
                 ]
             }
+        ],
+        "jsonValidation": [
+            {
+                "fileMatch": "mpp-remote:/*/*/entrypoints/*.json",
+                "url": "./dist/schemas/entrypoint.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/middlewares/*.json",
+                "url": "./dist/schemas/middleware.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/mounts/*.json",
+                "url": "./dist/schemas/mount.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/schedules/*.json",
+                "url": "./dist/schemas/schedule.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/resources/*.json",
+                "url": "./dist/schemas/resource.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/triggers/*.json",
+                "url": "./dist/schemas/trigger.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/indexes.json",
+                "url": "./dist/schemas/indexes.schema.json"
+            },
+            {
+                "fileMatch": "mpp-remote:/*/*/collections/*/schema.json",
+                "url": "https://json-schema.org/draft/2020-12/schema"
+            },
+            {
+                "fileMatch": "mpp-user:/*/*.json",
+                "url": "./dist/schemas/permissions.schema.json"
+            }
         ]
     },
     "scripts": {
@@ -885,6 +941,7 @@
         "verify": "npm run format:check && npm run lint && npm run typecheck && npm test && npm run build"
     },
     "dependencies": {
+        "jsonc-parser": "3.3.1",
         "mpp-typescript-plugin": "file:typescript-plugin"
     },
     "devDependencies": {

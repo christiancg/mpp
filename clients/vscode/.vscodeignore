@@ -1,6 +1,7 @@
 **
 !dist/extension.cjs
 !dist/document-browser.js
+!dist/schemas/**
 !media/**
 !node_modules/mpp-typescript-plugin/**
 !README.md

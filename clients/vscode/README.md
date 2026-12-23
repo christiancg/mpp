@@ -53,6 +53,17 @@ neither is not a link. A definition opened from the **MPP Servers** tree links t
 opens the procedure of the definition it is on. A procedure that imports another one (`procedures/<name>`) already
 jumps to it through the mirror's `jsconfig.json`.
 
+Every definition file is checked against a JSON Schema as you type, in the mirror and when opened from the server:
+Ctrl+Space completes field names and the values a field allows (a trigger's `events`, an entrypoint's `method`, a
+middleware's `phase` and `match`, ...), hovering a field describes it, and an unknown field, a wrong type, a missing
+required field or a value the server refuses is underlined before you push. This covers entrypoints, middlewares,
+static mounts, schedules, triggers, resources and `indexes.json`; a collection's `schema.json` is checked against the
+JSON Schema meta-schema. The extension associates the schemas with each mirror's folder in the user-level
+`json.schemas` setting, so JSON files of other projects are left alone. The entries of a mirror whose folder was deleted go the next time the extension starts.
+Fields that take values from a fixed list also get lenses: **Add event** above a trigger's `events` picks one of the
+events not yet there, **Add method** and **Add target** do the same for a middleware's `match`, and **Remove ...** on
+each entry takes it out. The edit stays unsaved, so saving pushes it as usual.
+
 A mirror also gets a `jsconfig.json` (only when it has none) and the engine's type declarations in `.mpp/types/`, kept
 in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`,
 `args`, `script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`,
@@ -181,7 +192,11 @@ An admin sees a **Users** node under each connection, listing every user with `a
 - **Edit Permissions** (clicking a user) opens their permissions as one JSON document, the shape `CHANGE_PERMISSIONS`
   takes: `admin`, `global` (`CREATE_PROJECT`, `DROP_PROJECT`), `projects` and `scripts` keyed by project, and
   `collections` keyed `project|collection`. Saving it replaces all of the user's permissions; an unknown key or value
-  is refused with the allowed ones listed, and so is demoting the last admin.
+  is refused with the allowed ones listed, and so is demoting the last admin. The document completes and checks those
+  keys and values as you type, and lenses edit it: **Add global permission** picks one the user lacks, **Add project
+  grant** and **Add script grant** pick a project from the server that has none yet and then the level, **Add collection
+  grant** picks a project, then one of its collections, then the level, and **Remove ...** on each entry takes it out.
+  Nothing changes on the server until you save.
 - **Set Password...** and **Delete User** (on a user) ask for the password twice, or confirm first.
 - **Set Owners...** (on a project) picks the project's owners from the users, the current ones preselected.
 - **Change My Password...** (on a connection) asks for the current password and the new one twice, and replaces the

@@ -1,8 +1,10 @@
-import { MppClient, MppError, TriggerEvent, TriggerTiming } from "mpp-client";
+import { applyEdits } from "jsonc-parser";
+import { GlobalPermission, MppClient, MppError, TriggerEvent, TriggerTiming } from "mpp-client";
 import { beforeAll, describe, expect, test } from "vitest";
 import { ClientGateway } from "../../src/core/catalogue.js";
 import { bytesOf } from "../../src/core/codecs.js";
 import { indexesIn } from "../../src/core/indexes.js";
+import { addEdit, type Grant, listsIn } from "../../src/core/json-lists.js";
 import { ItemKind } from "../../src/core/layout.js";
 import { isAdmin, permissionsOf, permissionsText } from "../../src/core/permissions.js";
 import { ADMIN, serverIt } from "./support.js";
@@ -78,6 +80,33 @@ describe("users", () => {
             projects: {},
             collections: {},
             scripts: {},
+        });
+        await it.client.admin().users().delete(USER);
+    });
+
+    test("a permissions document built only through the + lenses' edits is applied as written", async () => {
+        await it.client.admin().users().create(USER, FIRST);
+        const add = (text: string, id: string, entry: string | Grant): string => {
+            const location = listsIn("permissions", text).find((candidate) => candidate.field.id === id);
+            if (location === undefined) {
+                throw new Error(`${id} is not in the document`);
+            }
+            return applyEdits(text, addEdit(text, location, entry));
+        };
+        let text = permissionsText(await userInfo(USER));
+        for (const permission of Object.values(GlobalPermission)) {
+            text = add(text, "permissions.global", permission);
+        }
+        text = add(text, "permissions.projects", { key: OTHER, level: "READ_WRITE" });
+        text = add(text, "permissions.collections", { key: `${PROJECT}|orders`, level: "READ" });
+        text = add(text, "permissions.scripts", { key: PROJECT, level: "MANAGE" });
+        await it.client.admin().users().changePermissions(USER, permissionsOf(text));
+        expect(JSON.parse(permissionsText(await userInfo(USER)))).toEqual({
+            admin: false,
+            global: Object.values(GlobalPermission).sort(),
+            projects: { [OTHER]: "READ_WRITE" },
+            collections: { [`${PROJECT}|orders`]: "READ" },
+            scripts: { [PROJECT]: "MANAGE" },
         });
         await it.client.admin().users().delete(USER);
     });

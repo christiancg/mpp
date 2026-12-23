@@ -6,9 +6,11 @@ import { LENS_SELECTOR, MirrorLenses } from "./vscode/code-lenses.js";
 import { ConnectionStore } from "./vscode/connection-store.js";
 import { MppDebugging } from "./vscode/debug-adapter.js";
 import { DocumentBrowser, type BrowserTarget } from "./vscode/document-browser.js";
+import { ADD_LIST_VALUE, LIST_LENS_SELECTOR, ListLenses, REMOVE_LIST_VALUE } from "./vscode/list-lenses.js";
 import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands.js";
 import { Feedback } from "./vscode/feedback.js";
 import { MirrorCommands } from "./vscode/mirror-commands.js";
+import { MirrorSchemas } from "./vscode/mirror-schemas.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
@@ -49,6 +51,7 @@ export interface MppApi {
     readonly testing: TestingApi;
     readonly documents: DocumentBrowser;
     readonly activity: ActivityView;
+    readonly schemas: MirrorSchemas;
 }
 
 export async function activate(context: vscode.ExtensionContext): Promise<MppApi> {
@@ -68,13 +71,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const admin = new AdminCommands(connections, mirrors, output);
     const permissions = new PermissionDocuments(connections);
     const procedureLinks = new ProcedureLinks(connections, mirrors);
+    const schemas = new MirrorSchemas(mirrors);
+    const lists = new ListLenses(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
-    context.subscriptions.push(testing, documents, permissions);
+    context.subscriptions.push(testing, documents, permissions, schemas);
     context.subscriptions.push(
         ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppServers", tree),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
         vscode.languages.registerCodeLensProvider(LENS_SELECTOR, new MirrorLenses(mirrors)),
+        vscode.languages.registerCodeLensProvider(LIST_LENS_SELECTOR, lists),
         vscode.languages.registerDocumentLinkProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
         vscode.languages.registerDefinitionProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
         vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
@@ -193,6 +199,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         },
         "mpp.editDocument": (node: Extract<TreeNode, { type: "item" }>) => mirrorCommands.editDocument(node),
         "mpp.goToProcedure": (node: Extract<TreeNode, { type: "item" }>) => procedureLinks.openFrom(node),
+        [ADD_LIST_VALUE]: (uri: vscode.Uri, fieldId: string) => lists.addValue(uri, fieldId),
+        [REMOVE_LIST_VALUE]: (uri: vscode.Uri, fieldId: string, value: string) =>
+            lists.removeValue(uri, fieldId, value),
         "mpp.watchActivity": async (node: Extract<TreeNode, { type: "project" }> | undefined) => {
             const target = node ?? (await pickProject(connections));
             if (target !== undefined) {
@@ -224,8 +233,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     }
 
     await discover();
+    await schemas.update();
     await testing.refresh();
-    return { mirrors, connections, tree, testing, documents, activity };
+    return { mirrors, connections, tree, testing, documents, activity, schemas };
 }
 
 export function deactivate(): void {

@@ -14,9 +14,9 @@ export class CodecError extends Error {
     }
 }
 
-type FieldType = "string" | "number" | "boolean" | "object" | "stringArray" | "json";
+export type FieldType = "string" | "number" | "boolean" | "object" | "stringArray" | "json";
 
-interface FieldSpec {
+export interface FieldSpec {
     readonly key: string;
     readonly type: FieldType;
     readonly required?: boolean;
@@ -84,6 +84,10 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
     ],
 };
 
+export function definitionFields(kind: DefinitionKind): readonly FieldSpec[] {
+    return SPECS[kind];
+}
+
 export const ResourceFileKind = { CONFIG: "config", SECRET: "secret", SERVICE: "service" } as const;
 export type ResourceFileKind = (typeof ResourceFileKind)[keyof typeof ResourceFileKind];
 
@@ -98,6 +102,10 @@ const RESOURCE_SPECS: Readonly<Record<ResourceFileKind, readonly FieldSpec[]>> =
     secret: [NAME_FIELD, KIND, DESCRIPTION, ENABLED],
     service: [NAME_FIELD, KIND, DESCRIPTION, ENABLED, { key: "options", type: "object" }],
 };
+
+export function resourceFields(kind: ResourceFileKind): readonly FieldSpec[] {
+    return RESOURCE_SPECS[kind];
+}
 
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
