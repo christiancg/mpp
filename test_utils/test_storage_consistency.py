@@ -1344,9 +1344,17 @@ def test_writers_racing_for_one_unique_value_admit_exactly_one(conn: Conn):
         "unique": True}), "OK")
     answers: list[list[dict]] = [[{} for _ in range(UNIQUE_WRITERS)] for _ in range(UNIQUE_ROUNDS)]
     gate = threading.Barrier(UNIQUE_WRITERS)
+    connections: list[Conn] = []
+    signed_in = []
+    for _ in range(UNIQUE_WRITERS):
+        connection = Conn()
+        connections.append(connection)
+        signed_in.append(connection.authenticate().get("status"))
+    check(f"all {UNIQUE_WRITERS} writers signed in before racing", signed_in == ["OK"] * UNIQUE_WRITERS,
+          str(signed_in))
 
     def write(writer: int):
-        with admin_conn() as own:
+        with connections[writer] as own:
             for round_index in range(UNIQUE_ROUNDS):
                 gate.wait(timeout=60)
                 email = f"user{round_index}@example.com"

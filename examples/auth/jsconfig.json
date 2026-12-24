@@ -12,6 +12,9 @@
             ],
             "shared/*": [
                 "./shared/*.js"
+            ],
+            "args": [
+                "./.mpp/types/mpp-args.d.ts"
             ]
         }
     },

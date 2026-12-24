@@ -1,11 +1,17 @@
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type ts from "typescript";
-import { TYPES_FOLDER } from "./js-project.js";
+import { ARGS_DECLARATION, ARGS_TYPES_FOLDER, TYPES_FOLDER } from "./js-project.js";
+import { isName } from "./layout.js";
+import { argsDeclaration } from "./procedure-args.js";
 
 type TypeScript = typeof ts;
 
 const TOP_LEVEL_RETURN = 1108;
 const SCRIPT_SUFFIX = ".js";
+const ARGS_MODULE = "args";
+const PROCEDURES_FOLDER = "procedures";
+
+type ResolveModuleNameLiterals = NonNullable<ts.LanguageServiceHost["resolveModuleNameLiterals"]>;
 
 interface RegionDiagnostics {
     readonly diagnostics: ts.Diagnostic[];
@@ -50,13 +56,92 @@ export function checkReturnedExpressions(typescript: TypeScript, program: ts.Pro
     }
 }
 
+function withSlashes(path: string): string {
+    return path.replaceAll("\\", "/");
+}
+
+export interface ArgsFiles {
+    exists(path: string): boolean;
+    write(path: string, content: string): void;
+}
+
+function ownDeclaration(mirror: string, relative: string): string | undefined {
+    const procedures = `${PROCEDURES_FOLDER}/`;
+    const name = relative.slice(procedures.length, relative.length - SCRIPT_SUFFIX.length);
+    return relative.startsWith(procedures) && relative.endsWith(SCRIPT_SUFFIX) && isName(name)
+        ? `${mirror}${ARGS_TYPES_FOLDER}/${name}.d.ts`
+        : undefined;
+}
+
+function created(files: ArgsFiles, path: string): boolean {
+    try {
+        files.write(path, argsDeclaration([]));
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+export function argsDeclarationFor(root: string, containingFile: string, files: ArgsFiles): string | undefined {
+    const mirror = `${withSlashes(root)}/`;
+    const file = withSlashes(containingFile);
+    const generic = `${mirror}${ARGS_DECLARATION}`;
+    if (!file.startsWith(mirror) || !files.exists(generic)) {
+        return undefined;
+    }
+    const own = ownDeclaration(mirror, file.slice(mirror.length));
+    return own !== undefined && (files.exists(own) || created(files, own)) ? own : generic;
+}
+
+export function resolvingArgs(
+    typescript: TypeScript,
+    root: string,
+    files: ArgsFiles,
+    resolve: ResolveModuleNameLiterals,
+): ResolveModuleNameLiterals {
+    return (literals, containingFile, ...rest) => {
+        const resolved = resolve(literals, containingFile, ...rest);
+        const declaration = argsDeclarationFor(root, containingFile, files);
+        if (declaration === undefined) {
+            return resolved;
+        }
+        return literals.map((literal, index) =>
+            literal.text === ARGS_MODULE
+                ? {
+                      resolvedModule: {
+                          resolvedFileName: declaration,
+                          extension: typescript.Extension.Dts,
+                          isExternalLibraryImport: false,
+                      },
+                  }
+                : (resolved[index] ?? { resolvedModule: undefined }),
+        );
+    };
+}
+
+export function argsFilesOn(host: Pick<ts.System, "fileExists" | "createDirectory" | "writeFile">): ArgsFiles {
+    return {
+        exists: (path) => host.fileExists(path),
+        write: (path, content) => {
+            host.createDirectory(dirname(path));
+            host.writeFile(path, content);
+        },
+    };
+}
+
 export function init({ typescript }: { typescript: TypeScript }): ts.server.PluginModule {
     return { create: (info) => decorate(typescript, info) };
 }
 
 function decorate(typescript: TypeScript, info: ts.server.PluginCreateInfo): RegionLanguageService {
     const service: RegionLanguageService = info.languageService;
-    const types = join(info.project.getCurrentDirectory(), TYPES_FOLDER);
+    const root = info.project.getCurrentDirectory();
+    const types = join(root, TYPES_FOLDER);
+    const host = info.languageServiceHost;
+    const resolve = host.resolveModuleNameLiterals?.bind(host);
+    if (resolve !== undefined) {
+        host.resolveModuleNameLiterals = resolvingArgs(typescript, root, argsFilesOn(info.serverHost), resolve);
+    }
     const prepared = (fileName: string): boolean => {
         if (!fileName.endsWith(SCRIPT_SUFFIX) || !info.serverHost.directoryExists(types)) {
             return false;

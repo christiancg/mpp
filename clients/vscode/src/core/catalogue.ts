@@ -110,7 +110,7 @@ export class ClientGateway implements ProjectGateway {
             this.#listDefinitions(entries, ItemKind.MOUNT, this.#remote.mounts().list()),
         );
         await guard([ItemKind.SCHEDULE], () =>
-            this.#listDefinitions(entries, ItemKind.SCHEDULE, this.#remote.schedules().list()),
+            this.#listDefinitions(entries, ItemKind.SCHEDULE, this.#remote.schedules().list(true)),
         );
         await guard([ItemKind.TRIGGER], () =>
             this.#listDefinitions(entries, ItemKind.TRIGGER, this.#remote.listTriggers()),
@@ -144,7 +144,7 @@ export class ClientGateway implements ProjectGateway {
                 await this.#listDefinitions(entries, item.kind, this.#remote.mounts().list());
                 break;
             case ItemKind.SCHEDULE:
-                await this.#listDefinitions(entries, item.kind, this.#remote.schedules().list());
+                await this.#listDefinitions(entries, item.kind, this.#remote.schedules().list(true));
                 break;
             case ItemKind.TRIGGER:
                 await this.#listDefinitions(

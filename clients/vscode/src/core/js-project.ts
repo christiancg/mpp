@@ -4,6 +4,8 @@ import { STATE_FOLDER } from "./layout.js";
 
 export const JS_CONFIG_FILE = "jsconfig.json";
 export const TYPES_FOLDER = `${STATE_FOLDER}/types`;
+export const ARGS_TYPES_FOLDER = `${TYPES_FOLDER}/args`;
+export const ARGS_DECLARATION = `${TYPES_FOLDER}/mpp-args.d.ts`;
 
 const JS_CONFIG = {
     compilerOptions: {
@@ -13,7 +15,11 @@ const JS_CONFIG = {
         checkJs: true,
         strict: false,
         types: [],
-        paths: { "procedures/*": ["./procedures/*.js"], "shared/*": ["./shared/*.js"] },
+        paths: {
+            "procedures/*": ["./procedures/*.js"],
+            "shared/*": ["./shared/*.js"],
+            args: [`./${ARGS_DECLARATION}`],
+        },
     },
     typeAcquisition: { enable: false },
     include: ["procedures/*.js", "shared/*.js", "resources/*.js", "tests/**/*.js", `${TYPES_FOLDER}/*.d.ts`],

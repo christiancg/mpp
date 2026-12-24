@@ -1,10 +1,11 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
-import { init } from "../../src/core/typescript-plugin.js";
+import { ARGS_TYPES_FOLDER, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
+import { writeArgsTypes } from "../../src/core/procedure-args.js";
+import { argsDeclarationFor, init, type ArgsFiles } from "../../src/core/typescript-plugin.js";
 import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 
 const EXAMPLE = join(import.meta.dirname, "..", "..", "..", "..", "examples", "auth");
@@ -39,9 +40,10 @@ function diagnostic(code: number): ts.Diagnostic {
     };
 }
 
-function decorate(service: object): RegionService {
+function decorate(service: object, languageServiceHost: object = {}): RegionService {
     const info = {
         languageService: service,
+        languageServiceHost,
         project: { getCurrentDirectory: () => root },
         serverHost: ts.sys,
     } as unknown as ts.server.PluginCreateInfo;
@@ -143,10 +145,88 @@ describe("type checking of a mirror", () => {
     test("accepts the example application, whose configuration is the generated one", async () => {
         cpSync(EXAMPLE, root, { recursive: true });
         await prepareJsProject(root, DECLARATIONS_FOLDER);
+        await writeArgsTypes(root);
+        expect(readdirSync(join(root, ARGS_TYPES_FOLDER)).length).toBeGreaterThan(0);
         expect(typeErrors(root)).toEqual([]);
         const example = readFileSync(join(root, JS_CONFIG_FILE), "utf8");
         rmSync(join(root, JS_CONFIG_FILE));
         await prepareJsProject(root, DECLARATIONS_FOLDER);
         expect(example).toBe(readFileSync(join(root, JS_CONFIG_FILE), "utf8"));
+    });
+});
+
+describe("args resolution", () => {
+    const own = "/m/.mpp/types/args/main.d.ts";
+    const generic = "/m/.mpp/types/mpp-args.d.ts";
+
+    function files(...existing: string[]): ArgsFiles & { readonly written: Map<string, string> } {
+        const written = new Map<string, string>();
+        return {
+            written,
+            exists: (path) => existing.includes(path) || written.has(path),
+            write: (path, content) => {
+                written.set(path, content);
+            },
+        };
+    }
+
+    test("a procedure gets its own declaration, anything else in the mirror the generic one", () => {
+        expect(argsDeclarationFor("/m", "/m/procedures/main.js", files(own, generic))).toBe(own);
+        expect(argsDeclarationFor("/m", "/m/shared/main.js", files(own, generic))).toBe(generic);
+        expect(argsDeclarationFor("/m", "/m/procedures/deep/main.js", files(generic))).toBe(generic);
+        expect(argsDeclarationFor("/m", "/m/procedures/main.ts", files(generic))).toBe(generic);
+        expect(argsDeclarationFor("/m", "/m/procedures/bad name.js", files(generic))).toBe(generic);
+    });
+
+    test("a procedure opened before its declaration was generated gets an every-shape one written for it", () => {
+        const found = files(generic);
+        expect(argsDeclarationFor("/m", "/m/procedures/main.js", found)).toBe(own);
+        expect(found.written.get(own)).toContain("declare const args: mpp.AnyArgs;");
+        const readOnly = {
+            exists: (path: string) => path === generic,
+            write: () => {
+                throw new Error("EROFS");
+            },
+        };
+        expect(argsDeclarationFor("/m", "/m/procedures/main.js", readOnly)).toBe(generic);
+    });
+
+    test("outside a prepared mirror, resolution is left alone", () => {
+        expect(argsDeclarationFor("/m", "/other/procedures/main.js", files(own, generic))).toBeUndefined();
+        expect(argsDeclarationFor("/m", "/m/procedures/main.js", files(own))).toBeUndefined();
+    });
+
+    test("Windows paths compare with forward slashes", () => {
+        expect(argsDeclarationFor("C:\\m", "C:\\m\\procedures\\main.js", files("C:/m/.mpp/types/mpp-args.d.ts"))).toBe(
+            "C:/m/.mpp/types/args/main.d.ts",
+        );
+    });
+
+    test("the server host resolves args to the procedure's declaration and keeps every other import", () => {
+        mkdirSync(join(root, TYPES_FOLDER), { recursive: true });
+        writeFileSync(join(root, TYPES_FOLDER, "mpp-args.d.ts"), "");
+        const elsewhere = { resolvedModule: { resolvedFileName: "/x/db.d.ts", extension: ts.Extension.Dts } };
+        const host = {
+            resolveModuleNameLiterals: (literals: readonly ts.StringLiteralLike[]) => literals.map(() => elsewhere),
+        } as unknown as ts.LanguageServiceHost;
+        decorate(reporting, host);
+        const literals = ["db", "args"].map((text) => ts.factory.createStringLiteral(text));
+        const resolve = (file: string) =>
+            host.resolveModuleNameLiterals?.(literals, file, undefined, {}, undefined as never, undefined);
+        const declaration = join(root, ARGS_TYPES_FOLDER, "main.d.ts");
+        const resolved = resolve(join(root, "procedures", "main.js"));
+        expect(resolved?.[0]).toBe(elsewhere);
+        expect(resolved?.[1]?.resolvedModule?.resolvedFileName).toBe(declaration.replaceAll("\\", "/"));
+        expect(readFileSync(declaration, "utf8")).toContain("mpp.AnyArgs");
+        expect(resolve(join(root, "shared", "main.js"))?.[1]?.resolvedModule?.resolvedFileName).toBe(
+            join(root, TYPES_FOLDER, "mpp-args.d.ts").replaceAll("\\", "/"),
+        );
+        expect(resolve(join(tmpdir(), "elsewhere.js"))).toEqual([elsewhere, elsewhere]);
+    });
+
+    test("a host without module resolution is left as it is", () => {
+        const host = {};
+        decorate(reporting, host);
+        expect(host).toEqual({});
     });
 });
