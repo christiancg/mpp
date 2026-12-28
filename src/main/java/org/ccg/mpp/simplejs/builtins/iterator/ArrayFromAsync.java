@@ -81,7 +81,7 @@ public final class ArrayFromAsync {
             final var value = source.valueOf(result);
             mapThenStore(ops, loop, source, target, mapper, mapThis, index, value, out,
                     () -> fromIterator(ops, loop, source, target, mapper, mapThis, index, out));
-        }, reason -> closeAndReject(source, out, reason));
+        }, out::reject);
     }
 
     public static void fromArrayLike(InterpreterOps ops, EventLoop loop, JsValue receiver, JsValue items,
@@ -161,10 +161,11 @@ public final class ArrayFromAsync {
     }
 
     public static void closeAndReject(AsyncDriver source, JsPromise out, JsValue reason) {
-        if (source != null) {
-            source.close();
+        if (source == null) {
+            out.reject(reason);
+            return;
         }
-        out.reject(reason);
+        source.closeAwaiting().subscribe(_ -> out.reject(reason), _ -> out.reject(reason));
     }
 
     public static void finishFromAsync(InterpreterOps ops, JsValue target, long length, JsPromise out) {

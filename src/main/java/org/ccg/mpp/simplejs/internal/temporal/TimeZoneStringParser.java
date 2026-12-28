@@ -8,9 +8,13 @@ import static org.ccg.mpp.simplejs.internal.temporal.TemporalParser.readDigits;
 import static org.ccg.mpp.simplejs.internal.temporal.TemporalParser.readFractionDigits;
 import static org.ccg.mpp.simplejs.internal.temporal.TemporalParser.requireEnd;
 
+import java.util.regex.Pattern;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 
 public final class TimeZoneStringParser {
+    private static final Pattern IANA_NAME = Pattern
+            .compile("[A-Za-z._][A-Za-z0-9._+-]*(?:/[A-Za-z._][A-Za-z0-9._+-]*)*");
+
     public static String parseTimeZoneIdentifier(String input) {
         final var cursor = new TemporalCursor(input);
         if (!cursor.atEnd() && isSign(cursor.peek())) {
@@ -18,16 +22,9 @@ public final class TimeZoneStringParser {
             requireEnd(cursor);
             return offset;
         }
-        final var start = cursor.getPos();
-        if (!cursor.atEnd() && Character.isLetter(cursor.peek())) {
-            while (!cursor.atEnd() && isTimeZoneNameChar(cursor.peek())) {
-                cursor.advance();
-            }
-        }
-        if (cursor.getPos() == start) {
+        if (!IANA_NAME.matcher(input).matches()) {
             throw new RangeErrorException("Invalid time zone identifier: " + input);
         }
-        requireEnd(cursor);
         if (TemporalCalendarIdentifier.asciiEqualsIgnoreCase(input, "utc")) {
             return "UTC";
         }
@@ -123,10 +120,6 @@ public final class TimeZoneStringParser {
             throw new RangeErrorException("UTC offset second must be in the range 0..59, got " + second);
         }
         return cursor.getSource().substring(start, cursor.getPos());
-    }
-
-    static boolean isTimeZoneNameChar(char c) {
-        return Character.isLetterOrDigit(c) || c == '/' || c == '_' || c == '-' || c == '+' || c == '.';
     }
 
     private TimeZoneStringParser() {

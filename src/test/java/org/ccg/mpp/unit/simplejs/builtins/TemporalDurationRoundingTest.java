@@ -261,4 +261,13 @@ public class TemporalDurationRoundingTest {
                 () -> Interpreter.run("new Temporal.Duration(0, 0, 0, 0, 1).round({smallestUnit: 'hours', "
                         + "roundingIncrement: 7, relativeTo: {year: 2020, month: 1, day: 1}})"));
     }
+
+    @Test
+    public void test_to_string_with_nanosecond_precision_does_not_balance() {
+        assertEquals("PT1H120M0.000000000S",
+                str("Temporal.Duration.from('PT1H120M').toString({ fractionalSecondDigits: 9 })"));
+        assertEquals("PT1H120M0.000000000S",
+                str("Temporal.Duration.from('PT1H120M').toString({ smallestUnit: 'nanoseconds' })"));
+        assertEquals("PT3H0.00S", str("Temporal.Duration.from('PT1H120M').toString({ fractionalSecondDigits: 2 })"));
+    }
 }

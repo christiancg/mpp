@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.builtins.NewTargetSupport.requireNewTarget;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils;
 import org.ccg.mpp.simplejs.internal.interpreter.Iteration;
@@ -38,21 +39,22 @@ public final class MapBuiltins {
         });
         if (!weak) {
             constructor.setProperty("groupBy",
-                    new JsNativeFunction("groupBy", (_, args) -> groupBy(args, iterableToList, invoker)));
+                    new JsNativeFunction("groupBy", (_, args) -> groupBy(args, iterableToList, invoker, ops)));
         }
         return constructor;
     }
 
-    private static JsValue groupBy(List<JsValue> args, IterableToList iterableToList, Invoker invoker) {
+    private static JsValue groupBy(List<JsValue> args, IterableToList iterableToList, Invoker invoker,
+            InterpreterOps ops) {
         final var source = args.isEmpty() ? JsUndefined.getInstance() : args.getFirst();
         final var callback = args.size() > 1 ? args.get(1) : JsUndefined.getInstance();
         if (!InterpreterUtils.isCallable(callback)) {
             throw new TypeErrorException("Map.groupBy callbackfn is not a function");
         }
         final var map = new JsMap(false);
-        final var items = iterableToList.drain(source);
-        for (var i = 0; i < items.size(); i++) {
-            final var key = invoker.call(callback, JsUndefined.getInstance(), List.of(items.get(i), new JsNumber(i)));
+        final var index = new int[1];
+        final Consumer<JsValue> group = item -> {
+            final var key = invoker.call(callback, JsUndefined.getInstance(), List.of(item, new JsNumber(index[0]++)));
             final JsArray bucket;
             if (map.get(key) instanceof JsArray existing) {
                 bucket = existing;
@@ -60,7 +62,12 @@ public final class MapBuiltins {
                 bucket = new JsArray();
                 map.set(key, bucket);
             }
-            bucket.push(items.get(i));
+            bucket.push(item);
+        };
+        if (source instanceof JsArray) {
+            iterableToList.drain(source).forEach(group);
+        } else {
+            new Iteration(ops, source).forEach(group);
         }
         return map;
     }

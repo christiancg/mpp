@@ -101,4 +101,91 @@ public class IteratorHelperBuiltinsTest {
                 """;
         assertEquals("RangeError:yes:01", str(source));
     }
+
+    private static final String[] HELPERS = {"map(x => x)", "filter(() => true)", "take(5)", "drop(0)",
+            "flatMap(x => [x])", "chunks(1)", "windows(1)"};
+
+    @Test
+    public void aThrowingStepCompletesTheHelper() {
+        for (final var helper : HELPERS) {
+            assertEquals("boom:true:true:1:0", str("""
+                    let nexts = 0, returns = 0;
+                    const source = { __proto__: Iterator.prototype, next() { nexts++; throw new Error('boom'); },
+                        return() { returns++; return {}; } };
+                    const helper = source.%s;
+                    let thrown;
+                    try { helper.next(); } catch (e) { thrown = e.message; }
+                    [thrown, helper.next().done, helper.return().done, nexts, returns].join(':')
+                    """.formatted(helper)), helper);
+        }
+    }
+
+    @Test
+    public void returnBeforeTheFirstStepCompletesTheHelperBeforeClosingTheSource() {
+        for (final var helper : HELPERS) {
+            assertEquals("true:true:true:1", str("""
+                    let returns = 0, inner = [];
+                    const source = { __proto__: Iterator.prototype, next() { throw new Error('stepped'); },
+                        return() { returns++; inner = [helper.next().done, helper.return().done]; return {}; } };
+                    const helper = source.%s;
+                    const outer = helper.return().done;
+                    [...inner, outer, returns].join(':')
+                    """.formatted(helper)), helper);
+        }
+    }
+
+    @Test
+    public void reentrantCallsOfARunningHelperAreRefused() {
+        assertEquals("TypeError:TypeError", str("""
+                const names = [];
+                const attempt = action => { try { action(); } catch (e) { names.push(e.name); } };
+                const source = { __proto__: Iterator.prototype, next() { attempt(() => helper.next());
+                    return { value: 1, done: false }; }, return() { attempt(() => helper.return()); return {}; } };
+                const helper = source.map(x => x);
+                helper.next();
+                helper.return();
+                names.join(':')
+                """));
+    }
+
+    @Test
+    public void aFailedCloseStillCompletesTheHelper() {
+        assertEquals("close:true:1", str("""
+                let returns = 0, thrown;
+                const source = { __proto__: Iterator.prototype, next() { return { value: 1, done: false }; },
+                    return() { returns++; throw new Error('close'); } };
+                const helper = source.map(x => x);
+                helper.next();
+                try { helper.return(); } catch (e) { thrown = e.message; }
+                [thrown, helper.return().done, returns].join(':')
+                """));
+    }
+
+    @Test
+    public void dropDoesNotReadTheValuesItSkips() {
+        assertEquals("3", str("""
+                let n = 0; const read = [];
+                const source = { __proto__: Iterator.prototype, next() { const id = ++n;
+                    return { done: false, get value() { read.push(id); return id; } }; } };
+                source.drop(2).next();
+                read.join()
+                """));
+    }
+
+    @Test
+    public void flatMapClosesOnlyTheOuterIteratorWhenTheInnerStepThrows() {
+        final var script = """
+                let outer = 0, inner = 0, thrown;
+                const source = { __proto__: Iterator.prototype, next() { return { value: 1, done: false }; },
+                    return() { outer++; return {}; } };
+                const nested = { [Symbol.iterator]() { return this; }, %s };
+                const helper = source.flatMap(() => nested);
+                try { helper.next(); helper.return(); } catch (e) { thrown = e.message; }
+                [thrown, outer, inner].join(':')
+                """;
+        assertEquals("step:1:0",
+                str(script.formatted("next() { throw new Error('step'); }, return() { inner++; return {}; }")));
+        assertEquals("close:1:1", str(script.formatted(
+                "next() { return { value: 1, done: false }; }, return() { inner++; throw new Error('close'); }")));
+    }
 }

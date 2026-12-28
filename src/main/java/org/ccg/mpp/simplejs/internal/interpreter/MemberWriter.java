@@ -215,12 +215,8 @@ final class MemberWriter {
                 if (isNonWritableMetadata(callable, key)) {
                     yield false;
                 }
-                if ("prototype".equals(key)) {
-                    if (callable instanceof JsFunction fn) {
-                        fn.setPrototype(value);
-                    } else if (callable instanceof JsNativeFunction nf && InterpreterUtils.isObjectLike(value)) {
-                        nf.setPrototype(value);
-                    }
+                if ("prototype".equals(key) && callable instanceof JsFunction fn) {
+                    fn.setPrototype(value);
                     yield true;
                 }
                 if (!callable.hasProperty(key)) {
@@ -310,6 +306,10 @@ final class MemberWriter {
     }
 
     static boolean isNonWritableMetadata(JsCallableProperties callable, String key) {
+        if ("prototype".equals(key)) {
+            return callable instanceof JsNativeFunction constructor && constructor.isConstructor()
+                    && constructor.getPrototype() != null;
+        }
         return ("name".equals(key) || "length".equals(key)) && !callable.hasProperty(key)
                 && !callable.isMetadataDeleted(key);
     }

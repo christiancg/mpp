@@ -61,13 +61,21 @@ public final class AsyncDriver {
     }
 
     public void close() {
+        callReturn();
+    }
+
+    public JsPromise closeAwaiting() {
+        final var out = new JsPromise(loop);
+        guarded(out, () -> toPromise(loop, callReturn()).subscribe(out::resolve, out::reject));
+        return out;
+    }
+
+    private JsValue callReturn() {
         if (done) {
-            return;
+            return JsUndefined.getInstance();
         }
         done = true;
         final var returnFn = ops.getMember(iterator, new JsString("return"));
-        if (isCallable(returnFn)) {
-            ops.call(returnFn, iterator, List.of());
-        }
+        return isCallable(returnFn) ? ops.call(returnFn, iterator, List.of()) : JsUndefined.getInstance();
     }
 }

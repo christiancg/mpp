@@ -240,13 +240,6 @@ public final class IteratorBuiltins {
         return iterator;
     }
 
-    public static JsValue stepOf(JsValue value, HelperState state, JsObject objectProto) {
-        if (value == null) {
-            state.closed = true;
-        }
-        return step(value, objectProto);
-    }
-
     public static JsObject step(JsValue value, JsObject objectProto) {
         final var result = new JsObject();
         result.setProto(objectProto);
@@ -303,44 +296,50 @@ public final class IteratorBuiltins {
     public static final class HelperState {
         private final Supplier<JsValue> nextValue;
         private final Runnable onClose;
-        private boolean closed;
+        private boolean started;
         private boolean running;
+        private boolean completed;
 
         public HelperState(Supplier<JsValue> nextValue, Runnable onClose) {
             this.nextValue = nextValue;
             this.onClose = onClose;
         }
 
-        public JsValue run(Supplier<JsValue> body) {
-            enter();
+        public JsValue next() {
+            requireIdle();
+            if (completed) {
+                return null;
+            }
+            started = true;
+            running = true;
+            completed = true;
             try {
-                return body.get();
+                final var value = nextValue.get();
+                completed = value == null;
+                return value;
             } finally {
                 running = false;
             }
         }
 
-        public void enter() {
+        public void close() {
+            requireIdle();
+            if (completed) {
+                return;
+            }
+            completed = true;
+            running = started;
+            try {
+                onClose.run();
+            } finally {
+                running = false;
+            }
+        }
+
+        private void requireIdle() {
             if (running) {
                 throw new TypeErrorException("Iterator Helper is already running");
             }
-            running = true;
-        }
-
-        public boolean isClosed() {
-            return closed;
-        }
-
-        public void setClosed(boolean closed) {
-            this.closed = closed;
-        }
-
-        public Supplier<JsValue> getNextValue() {
-            return nextValue;
-        }
-
-        public Runnable getOnClose() {
-            return onClose;
         }
     }
 
@@ -357,6 +356,15 @@ public final class IteratorBuiltins {
         }
 
         public JsValue next() {
+            final var step = advance();
+            return step == null ? null : ops.getMember(step, new JsString("value"));
+        }
+
+        public boolean skip() {
+            return advance() != null;
+        }
+
+        private JsValue advance() {
             if (done) {
                 return null;
             }
@@ -369,7 +377,7 @@ public final class IteratorBuiltins {
                 done = true;
                 return null;
             }
-            return ops.getMember(step, new JsString("value"));
+            return step;
         }
 
         public void close() {

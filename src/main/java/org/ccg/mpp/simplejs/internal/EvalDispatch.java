@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
@@ -139,18 +140,19 @@ final class EvalDispatch {
                 interpreter.getEvaluators().binding().evalVariableDeclaration((VariableDeclaration) statement, env);
             case IF_STATEMENT -> interpreter.getEvaluators().statements().evalIf((IfStatement) statement, env);
             case WHILE_STATEMENT ->
-                interpreter.getEvaluators().statements().evalWhile((WhileStatement) statement, env, null);
+                interpreter.getEvaluators().statements().evalWhile((WhileStatement) statement, env, Set.of());
             case DO_WHILE_STATEMENT ->
-                interpreter.getEvaluators().statements().evalDoWhile((DoWhileStatement) statement, env, null);
-            case FOR_STATEMENT -> interpreter.getEvaluators().statements().evalFor((ForStatement) statement, env, null);
+                interpreter.getEvaluators().statements().evalDoWhile((DoWhileStatement) statement, env, Set.of());
+            case FOR_STATEMENT ->
+                interpreter.getEvaluators().statements().evalFor((ForStatement) statement, env, Set.of());
             case FOR_IN_STATEMENT ->
-                interpreter.getEvaluators().statements().evalForIn((ForInStatement) statement, env, null);
+                interpreter.getEvaluators().statements().evalForIn((ForInStatement) statement, env, Set.of());
             case FOR_OF_STATEMENT ->
-                interpreter.getEvaluators().statements().evalForOf((ForOfStatement) statement, env, null);
+                interpreter.getEvaluators().statements().evalForOf((ForOfStatement) statement, env, Set.of());
             case LABELED_STATEMENT ->
                 interpreter.getEvaluators().statements().evalLabeled((LabeledStatement) statement, env);
             case SWITCH_STATEMENT ->
-                interpreter.getEvaluators().statements().evalSwitch((SwitchStatement) statement, env, null);
+                interpreter.getEvaluators().statements().evalSwitch((SwitchStatement) statement, env, Set.of());
             case BREAK_STATEMENT -> Completion.breakOut(labelName(((BreakStatement) statement).getLabel()));
             case CONTINUE_STATEMENT -> Completion.continueOut(labelName(((ContinueStatement) statement).getLabel()));
             case RETURN_STATEMENT ->

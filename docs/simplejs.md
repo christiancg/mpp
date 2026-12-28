@@ -137,6 +137,9 @@ procedure or trigger code.
 - A function written inside a template substitution (`${...}`) has no source text and no line number in a stack trace.
 - `\p{...}` property escapes come from the JDK's Unicode data and don't match every code point the Unicode tables say
   they should.
+- `\A`, `\z` and `\Z` work in a regular expression with the `u` or `v` flag, ahead of ES2026, where they are syntax
+  errors. They match the start of the input, its end, and its end or just before a final line terminator, whatever the
+  `m` flag says. Without `u` or `v` they still match the plain letter.
 - `Intl` formats with the JDK's CLDR data rather than ICU, so a few outputs differ from browsers; see [`Intl`](#intl).
 - `Temporal` doesn't support fixed offsets beyond ±18:00.
 

@@ -94,7 +94,7 @@ public final class StringSlicing {
         if (count <= 0) {
             return "";
         }
-        return value.substring(start, Math.min(start + count, length));
+        return value.substring(start, start + Math.min(count, length - start));
     }
 
     public static String substring(String value, List<JsValue> args, InterpreterOps ops) {

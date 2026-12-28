@@ -386,4 +386,90 @@ public class AsyncIterationProgramTest {
                 out
                 """));
     }
+
+    @Test
+    public void test_for_await_continues_to_an_outer_label() {
+        assertEquals("1,2,done", joined("""
+                let out = [];
+                (async () => {
+                    a: b: for await (const value of [1, 2]) { out.push(value); continue a; }
+                    out.push('done');
+                })();
+                out
+                """));
+        assertEquals("1,2,done", joined("""
+                let out = [];
+                async function* source() { yield 1; yield 2; }
+                (async () => {
+                    a: b: for await (const value of source()) { out.push(value); continue a; }
+                    out.push('done');
+                })();
+                out
+                """));
+    }
+
+    private static String fromAsyncClosingWith(String returned) {
+        return joined("""
+                let out = [];
+                const iterator = {
+                    next() { return Promise.resolve({ value: 1, done: false }); },
+                    return() { return Promise.resolve().then(() => { out.push('closed'); %s }); },
+                    [Symbol.asyncIterator]() { return this; }
+                };
+                Array.fromAsync(iterator, () => { throw new RangeError('mapper'); }).catch(e => out.push(e.message));
+                out
+                """.formatted(returned));
+    }
+
+    @Test
+    public void test_from_async_rejects_after_the_iterator_has_closed() {
+        assertEquals("closed,mapper", fromAsyncClosingWith("return {};"));
+        assertEquals("closed,mapper", fromAsyncClosingWith("throw new Error('close');"));
+    }
+
+    @Test
+    public void test_from_async_keeps_the_mapper_error_when_return_throws_or_is_missing() {
+        assertEquals("mapper,mapper", joined("""
+                let out = [];
+                const iterator = (extra) => ({
+                    next() { return { value: 1, done: false }; }, [Symbol.asyncIterator]() { return this; }, ...extra
+                });
+                const mapper = () => { throw new Error('mapper'); };
+                Array.fromAsync(iterator({ return() { throw new Error('close'); } }), mapper)
+                    .catch(e => out.push(e.message));
+                Array.fromAsync(iterator({}), mapper).catch(e => out.push(e.message));
+                out
+                """));
+    }
+
+    @Test
+    public void test_from_async_does_not_close_an_iterator_whose_next_failed() {
+        assertEquals("next", joined("""
+                let out = [];
+                Array.fromAsync({
+                    next() { return Promise.reject(new Error('next')); },
+                    return() { out.push('closed'); return {}; },
+                    [Symbol.asyncIterator]() { return this; }
+                }).catch(e => out.push(e.message));
+                out
+                """));
+    }
+
+    @Test
+    public void test_a_rejected_element_closes_the_sync_iterator_and_keeps_its_error() {
+        for (final var consume : new String[]{"Array.fromAsync(source)", "AsyncIterator.from(source).toArray()"}) {
+            for (final var returned : new String[]{"return {};", "throw new Error('close');"}) {
+                assertEquals("closed,element", joined("""
+                        let out = [];
+                        const source = {
+                            next() { return { value: Promise.reject(new Error('element')), done: false }; },
+                            return() { out.push('closed'); %s },
+                            [Symbol.iterator]() { return this; }
+                        };
+                        %s.catch(e => out.push(e.message));
+                        out
+                        """.formatted(returned, consume)), consume + returned);
+            }
+        }
+    }
 }

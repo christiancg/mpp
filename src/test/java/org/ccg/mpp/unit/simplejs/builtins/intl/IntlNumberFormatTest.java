@@ -125,7 +125,9 @@ public class IntlNumberFormatTest {
                  new Intl.NumberFormat('en').format('0b101'), new Intl.NumberFormat('en').format('nope'),
                  new Intl.NumberFormat('en').format('1e100000'), new Intl.NumberFormat('en').format('1e-100000'),
                  new Intl.NumberFormat('en').format('-Infinity')].join('|')""");
-        assertEval("65536", "new Intl.NumberFormat('en', { useGrouping: false }).format('9'.repeat(65536)).length");
+        assertEval("65536",
+                "new Intl.NumberFormat('en', { useGrouping: false }).format(BigInt('9'.repeat(65536))).length");
+        assertEval("300", "new Intl.NumberFormat('en', { useGrouping: false }).format('9'.repeat(300)).length");
         error(RangeErrorException.class, "new Intl.NumberFormat('en').format('9'.repeat(65539))");
         assertEval("NaN|0", "[new Intl.NumberFormat('en').format('0xzz'), new Intl.NumberFormat('en').format('  ')]"
                 + ".join('|')");
@@ -225,5 +227,17 @@ public class IntlNumberFormatTest {
         assertEval("1,2,3|1.5,2.5", """
                 [[1, 2, 3].toLocaleString('en'), new Float64Array([1.5, 2.5]).toLocaleString('en')].join('|')""");
         assertEval("1,5,2,5", "[1.5, 2.5].toLocaleString('de')");
+    }
+
+    @Test
+    public void test_strings_are_limited_to_the_double_range_and_big_ints_are_not() {
+        assertEval("∞|-∞|∞|0|-0", """
+                const format = new Intl.NumberFormat('en');
+                [format.format('1e400'), format.format('-1' + '0'.repeat(309)), format.format('0x1' + '0'.repeat(300)),
+                 format.format('1e-400'), format.format('-1e-400')].join('|')""");
+        assertEval("400|123,456,789,012,345,678,901.5", """
+                const format = new Intl.NumberFormat('en');
+                [format.format(10n ** 399n).replaceAll(',', '').length, format.format('123456789012345678901.5')]
+                    .join('|')""");
     }
 }

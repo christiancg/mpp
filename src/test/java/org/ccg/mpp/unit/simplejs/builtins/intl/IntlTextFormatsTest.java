@@ -119,4 +119,17 @@ public class IntlTextFormatsTest {
         error(RangeErrorException.class, "new Intl.Collator('en', { collation: 'a' })");
         error(RangeErrorException.class, "new Intl.Collator('en', { usage: 'sideways' })");
     }
+
+    @Test
+    public void test_plural_rules_accept_big_ints_and_exact_strings() {
+        assertEval("one|other|one|other|other|other", """
+                const rules = new Intl.PluralRules('en');
+                const up = new Intl.PluralRules('en', { maximumFractionDigits: 0, roundingMode: 'ceil' });
+                [rules.select(1n), rules.select(2n), rules.select('1'), up.select('1.0000000000000001'),
+                 rules.select('1e400'), rules.select('x')].join('|')""");
+        assertEval("other", "new Intl.PluralRules('en').selectRange(1n, '2')");
+        error(RangeErrorException.class, "new Intl.PluralRules('en').selectRange(1n, 'x')");
+        error(TypeErrorException.class, "new Intl.PluralRules('en').selectRange(1n)");
+        error(TypeErrorException.class, "new Intl.PluralRules('en').select(Symbol())");
+    }
 }

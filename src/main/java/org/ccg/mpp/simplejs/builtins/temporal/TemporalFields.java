@@ -81,12 +81,15 @@ public final class TemporalFields {
     }
 
     public static int toIntegerField(JsValue value, String name, InterpreterOps ops) {
+        return (int) toIntegralField(value, name, ops);
+    }
+
+    public static double toIntegralField(JsValue value, String name, InterpreterOps ops) {
         final var number = JsCoercion.toNumber(value, ops);
         if (Double.isNaN(number) || Double.isInfinite(number)) {
             throw new RangeErrorException(name + " must be a finite integer, got " + number);
         }
-        final var truncated = number < 0 ? Math.ceil(number) : Math.floor(number);
-        return (int) truncated;
+        return number < 0 ? Math.ceil(number) : Math.floor(number);
     }
 
     public static Double readDurationField(JsValue obj, String name, InterpreterOps ops) {

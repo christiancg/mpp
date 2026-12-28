@@ -201,4 +201,38 @@ public class InterpreterForLoopTest {
         assertEquals(42, num(patch + "[...[1, 2, 3]][0]"));
         assertEquals(42, num(patch + "const [a] = [1, 2, 3]; a"));
     }
+
+    private static String visitsOfLabelSet(String loop, String target) {
+        return str("let visits = 0; let i = 0; a: b: c: "
+                + loop.formatted("i++; visits++; continue " + target + "; visits = -100;") + " '' + visits");
+    }
+
+    @Test
+    public void test_continue_reaches_every_label_of_a_set() {
+        for (final var loop : new String[]{"for (; i < 3;) { %s }", "while (i < 3) { %s }", "do { %s } while (i < 3);",
+                "for (const k in { x: 0, y: 0, z: 0 }) { %s }", "for (const v of [0, 0, 0]) { %s }"}) {
+            for (final var target : new String[]{"a", "b", "c"}) {
+                assertEquals("3", visitsOfLabelSet(loop, target), loop + " " + target);
+            }
+        }
+    }
+
+    @Test
+    public void test_nested_label_sets_stay_apart() {
+        assertEquals(6, num("""
+                let count = 0;
+                a: b: for (let i = 0; i < 3; i++) {
+                  c: d: for (let j = 0; j < 3; j++) {
+                    count++;
+                    if (j === 1) continue a;
+                    continue c;
+                  }
+                }
+                count
+                """));
+        assertEquals(1, num("let n = 0; a: b: for (;;) { for (;;) { n++; break a; } } n"));
+        assertEquals(1, num("let n = 0; a: b: { n++; break a; } n"));
+        assertEquals(1, num("let n = 0; a: b: switch (1) { case 1: n++; break a; default: n = 9; } n"));
+        assertEquals(2, num("let n = 0; for (let i = 0; i < 2; i++) { a: b: { n++; continue; } } n"));
+    }
 }

@@ -10,6 +10,11 @@ import org.ccg.mpp.simplejs.internal.regex.RegexMatcher;
 import org.junit.jupiter.api.Test;
 
 public class RegexTranslatorVFlagTest {
+    private static final String KELVIN = Character.toString(0x212A);
+    private static final String LONG_S = Character.toString(0x017F);
+    private static final String DOTTED_I = Character.toString(0x0130);
+    private static final String DOTLESS_I = Character.toString(0x0131);
+
     private static boolean find(String source, String probe) {
         return findFlags(source, "v", probe);
     }
@@ -111,5 +116,52 @@ public class RegexTranslatorVFlagTest {
         assertTrue(findFlags("\\P{ASCII_Hex_Digit}", "u", "g"));
         assertTrue(find("[\\p{ASCII_Hex_Digit}]", "A"));
         assertFalse(find("[\\p{ASCII_Hex_Digit}]", "G"));
+    }
+
+    @Test
+    public void test_ignore_case_folds_before_set_operations() {
+        assertFalse(findFlags("[\\p{Any}--\\q{\\u212A}]", "iv", "k"));
+        assertTrue(findFlags("[\\p{ASCII}&&\\q{\\u212A}]", "iv", "k"));
+        assertFalse(findFlags("^[\\q{sk}--\\q{\\u017F\\u212A}]$", "iv", "sk"));
+        assertTrue(findFlags("^[\\q{SK}&&\\q{\\u017F\\u212A}]$", "iv", "sk"));
+        assertTrue(findFlags("^[\\q{sk}--\\q{\\u017F\\u212A}]$", "v", "sk"));
+        assertTrue(findFlags("[\\p{gc=Lu}&&a]", "iv", "a"));
+        assertFalse(findFlags("[[a-z]--[A-Z]]", "iv", "q"));
+        assertTrue(findFlags("[[a-z]--[A-Z]]", "v", "q"));
+        assertFalse(findFlags("[^\\q{a}]", "iv", "A"));
+    }
+
+    @Test
+    public void test_a_complemented_property_folds_first_only_with_the_v_flag() {
+        for (final var folded : new String[]{LONG_S, KELVIN, "S", "k"}) {
+            assertFalse(findFlags("\\P{ASCII}", "iv", folded));
+            assertFalse(findFlags("[\\P{ASCII}]", "iv", folded));
+        }
+        assertTrue(findFlags("\\P{ASCII}", "iv", "É"));
+        assertTrue(findFlags("\\P{ASCII}", "iu", "S"));
+        assertTrue(findFlags("\\P{ASCII}", "v", KELVIN));
+    }
+
+    @Test
+    public void test_the_turkish_i_letters_have_no_simple_case_folding() {
+        for (final var flags : new String[]{"i", "iu", "iv"}) {
+            assertFalse(findFlags(DOTLESS_I, flags, "I"));
+            assertFalse(findFlags(DOTLESS_I, flags, "i"));
+            assertFalse(findFlags("i", flags, DOTTED_I));
+            assertTrue(findFlags(DOTTED_I, flags, DOTTED_I));
+            assertTrue(findFlags("I", flags, "i"));
+        }
+    }
+
+    @Test
+    public void test_buffer_boundaries_are_assertions_only_in_unicode_mode() {
+        for (final var letter : new String[]{"A", "z", "Z"}) {
+            assertTrue(findFlags("\\" + letter, "", letter));
+            for (final var flags : new String[]{"u", "v"}) {
+                assertTrue(findFlags("\\" + letter, flags, ""));
+                assertThrows(SyntaxErrorException.class, () -> RegexTranslator.compile("\\" + letter + "+", flags));
+                assertThrows(SyntaxErrorException.class, () -> RegexTranslator.compile("[\\" + letter + "]", flags));
+            }
+        }
     }
 }

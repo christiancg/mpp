@@ -93,8 +93,8 @@ public final class DataViewBuiltins {
     public static JsValue dataViewMethod(JsDataView view, String name, InterpreterOps ops) {
         return switch (name) {
             case "buffer" -> view.getBuffer();
-            case "byteLength" -> new JsNumber(view.byteLength());
-            case "byteOffset" -> new JsNumber(view.byteOffset());
+            case "byteLength" -> new JsNumber(view.visibleByteLength());
+            case "byteOffset" -> new JsNumber(view.visibleByteOffset());
             default -> dataViewAccessor(view, name, ops);
         };
     }

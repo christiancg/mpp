@@ -58,7 +58,7 @@ public final class IteratorHelpers {
         return lazyIterator(() -> {
             while (remaining[0] > 0) {
                 remaining[0]--;
-                if (source.next() == null) {
+                if (!source.skip()) {
                     return null;
                 }
             }
@@ -72,7 +72,7 @@ public final class IteratorHelpers {
         return lazyIterator(() -> {
             while (true) {
                 if (inner[0] != null) {
-                    final var innerValue = inner[0].next();
+                    final var innerValue = innerNextOrClose(source, inner[0]);
                     if (innerValue != null) {
                         return innerValue;
                     }
@@ -87,10 +87,32 @@ public final class IteratorHelpers {
             }
         }, () -> {
             if (inner[0] != null) {
-                inner[0].close();
+                closeInnerOrCloseSource(source, inner[0]);
             }
             source.close();
         }, objectProto);
+    }
+
+    private static JsValue innerNextOrClose(Driver source, Driver inner) {
+        try {
+            return inner.next();
+        } catch (ScriptAbortException abort) {
+            throw abort;
+        } catch (RuntimeException error) {
+            source.closeAfterThrow();
+            throw error;
+        }
+    }
+
+    private static void closeInnerOrCloseSource(Driver source, Driver inner) {
+        try {
+            inner.close();
+        } catch (ScriptAbortException abort) {
+            throw abort;
+        } catch (RuntimeException error) {
+            source.closeAfterThrow();
+            throw error;
+        }
     }
 
     public static JsValue reduce(InterpreterOps ops, Driver source, JsValue fn, List<JsValue> args) {

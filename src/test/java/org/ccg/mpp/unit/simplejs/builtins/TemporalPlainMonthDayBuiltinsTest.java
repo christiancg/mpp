@@ -243,4 +243,19 @@ public class TemporalPlainMonthDayBuiltinsTest {
                 + "var d = Reflect.construct(Temporal.PlainMonthDay, [11, 30], Sub); "
                 + "Object.getPrototypeOf(d) === Sub.prototype"));
     }
+
+    @Test
+    public void test_a_year_past_the_int_range_still_decides_the_leap_day() {
+        assertEquals("02-29", str("Temporal.PlainMonthDay.from({ year: 1000000000000004, month: 2, day: 29 },"
+                + " { overflow: 'reject' }).toString()"));
+        assertEquals("02-28",
+                str("Temporal.PlainMonthDay.from({ year: 1000000000000001, month: 2, day: 29 }).toString()"));
+        assertEquals("02-28", str("Temporal.PlainMonthDay.from({ year: 1900, month: 2, day: 29 }).toString()"));
+        assertEquals("02-29", str("Temporal.PlainMonthDay.from({ year: -4, month: 2, day: 29 }).toString()"));
+        assertEquals("02-28", str("new Temporal.PlainMonthDay(2, 29).with({ year: 1000000000000001 }).toString()"));
+        assertEquals("02-29",
+                str("new Temporal.PlainMonthDay(2, 28).with({ year: 1000000000000004, day: 29 }).toString()"));
+        assertThrows(RangeErrorException.class,
+                () -> Interpreter.run("Temporal.PlainMonthDay.from({ year: Infinity, month: 2, day: 1 })"));
+    }
 }

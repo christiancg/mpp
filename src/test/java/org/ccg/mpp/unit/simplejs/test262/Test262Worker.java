@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.simplejs.test262;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -35,17 +36,24 @@ public final class Test262Worker {
     }
 
     public static void main() throws IOException {
-        final var eJson = new EJson();
+        final var results = System.out;
+        System.setOut(System.err);
         try (var stdin = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8))) {
-            String line;
-            while ((line = stdin.readLine()) != null) {
-                if (line.isBlank()) {
-                    continue;
-                }
-                final var job = eJson.fromJson(line, JsonObject.class);
-                System.out.println(eJson.toJson(runJob(job)));
-                System.out.flush();
+            answerJobs(stdin, results);
+        } finally {
+            System.setOut(results);
+        }
+    }
+
+    private static void answerJobs(BufferedReader jobs, PrintStream results) throws IOException {
+        final var eJson = new EJson();
+        String line;
+        while ((line = jobs.readLine()) != null) {
+            if (line.isBlank()) {
+                continue;
             }
+            results.println(eJson.toJson(runJob(eJson.fromJson(line, JsonObject.class))));
+            results.flush();
         }
     }
 
