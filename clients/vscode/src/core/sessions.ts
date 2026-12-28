@@ -29,6 +29,10 @@ export class Sessions<C extends Closeable> {
         return connecting;
     }
 
+    isOpen(name: string): boolean {
+        return this.#clients.has(name);
+    }
+
     async use<V>(name: string, action: (client: C) => Promise<V>): Promise<V> {
         const client = await this.clientFor(name);
         try {

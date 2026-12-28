@@ -1,11 +1,12 @@
 import * as vscode from "vscode";
 import { ItemKind, itemOf } from "../core/layout.js";
 import { writeArgsTypes } from "../core/procedure-args.js";
+import { writeResourceTypes } from "../core/resource-types.js";
 import type { Mirror, Mirrors } from "./mirrors.js";
 import type { Output } from "./output.js";
 
-export const ARGS_SOURCES_GLOB =
-    "**/{procedures/*.js,entrypoints/*.json,middlewares/*.json,schedules/*.json,collections/*/triggers/*.json}";
+export const SCRIPT_TYPES_SOURCES_GLOB =
+    "**/{procedures/*.js,entrypoints/*.json,middlewares/*.json,schedules/*.json,collections/*/triggers/*.json,resources/*.json,resources/*.js}";
 const DEBOUNCE_MS = 300;
 const TYPED_BY: ReadonlySet<ItemKind> = new Set([
     ItemKind.PROCEDURE,
@@ -13,9 +14,11 @@ const TYPED_BY: ReadonlySet<ItemKind> = new Set([
     ItemKind.MIDDLEWARE,
     ItemKind.SCHEDULE,
     ItemKind.TRIGGER,
+    ItemKind.RESOURCE,
+    ItemKind.SERVICE_SOURCE,
 ]);
 
-export class ArgsTypes implements vscode.Disposable {
+export class ScriptTypes implements vscode.Disposable {
     readonly #mirrors: Mirrors;
     readonly #output: Output;
     readonly #pending = new Map<string, NodeJS.Timeout>();
@@ -24,7 +27,7 @@ export class ArgsTypes implements vscode.Disposable {
     constructor(mirrors: Mirrors, output: Output) {
         this.#mirrors = mirrors;
         this.#output = output;
-        const watcher = vscode.workspace.createFileSystemWatcher(ARGS_SOURCES_GLOB);
+        const watcher = vscode.workspace.createFileSystemWatcher(SCRIPT_TYPES_SOURCES_GLOB);
         const changed = (uri: vscode.Uri): void => {
             this.#changed(uri);
         };
@@ -67,8 +70,8 @@ export class ArgsTypes implements vscode.Disposable {
         clearTimeout(this.#pending.get(mirror.root));
         const timer = setTimeout(() => {
             this.#pending.delete(mirror.root);
-            writeArgsTypes(mirror.root).catch((failure: unknown) => {
-                this.#output.fail("Typing procedure args", failure);
+            Promise.all([writeArgsTypes(mirror.root), writeResourceTypes(mirror.root)]).catch((failure: unknown) => {
+                this.#output.fail("Typing scripts", failure);
             });
         }, DEBOUNCE_MS);
         this.#pending.set(mirror.root, timer);

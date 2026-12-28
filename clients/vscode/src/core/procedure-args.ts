@@ -1,7 +1,7 @@
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { ARGS_TYPES_FOLDER } from "./js-project.js";
-import { isName } from "./layout.js";
+import { namesIn, readDefinition, writeIfChanged } from "./mirror-files.js";
 import { procedureNameOf } from "./procedure-references.js";
 
 export type ArgsBinding =
@@ -112,30 +112,4 @@ async function bindingsIn(root: string): Promise<Map<string, ArgsBinding[]>> {
         }
     }
     return found;
-}
-
-async function namesIn(folder: string, suffix: string): Promise<string[]> {
-    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
-    return entries
-        .filter((entry) => (suffix === "" ? entry.isDirectory() : entry.isFile() && entry.name.endsWith(suffix)))
-        .map((entry) => entry.name.slice(0, entry.name.length - suffix.length))
-        .filter(isName)
-        .sort();
-}
-
-async function readDefinition(path: string): Promise<Readonly<Record<string, unknown>> | undefined> {
-    try {
-        const parsed: unknown = JSON.parse(await readFile(path, "utf8"));
-        return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed)
-            ? (parsed as Record<string, unknown>)
-            : undefined;
-    } catch {
-        return undefined;
-    }
-}
-
-async function writeIfChanged(path: string, content: string): Promise<void> {
-    if ((await readFile(path, "utf8").catch(() => undefined)) !== content) {
-        await writeFile(path, content);
-    }
 }

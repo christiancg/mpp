@@ -5,6 +5,8 @@ import java.util.TreeSet;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import org.ccg.mpp.ejson.elements.JsonBaseElement;
+import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.host.ResourceAccess;
@@ -89,7 +91,9 @@ public final class ResourcesModule {
             case ResourceValue.Config config -> frozen(EJsonInterop.fromEjson(config.value(), wiring.intrinsics()));
             case ResourceValue.Secret secret -> {
                 wiring.redaction().record(name, secret.value());
-                yield frozen(EJsonInterop.fromEjson(secret.value(), wiring.intrinsics()));
+                final var text = textOf(secret.value());
+                wiring.redaction().record(name, text);
+                yield new JsString(text);
             }
             case ResourceValue.Service service -> {
                 if (service.endpoint() == null) {
@@ -98,6 +102,10 @@ public final class ResourcesModule {
                 yield ResourceServiceStub.create(name, service.endpoint(), wiring);
             }
         };
+    }
+
+    private static String textOf(JsonBaseElement secret) {
+        return secret instanceof JsonString string ? string.getValue() : JsonBuiltins.EJSON.toJson(secret, null);
     }
 
     private static JsValue names(Wiring wiring) {

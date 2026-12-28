@@ -198,6 +198,22 @@ describe("Sessions", () => {
         expect(await sessions.clientFor("a")).toBe(client);
     });
 
+    test("a name is open from its first connect until it is dropped, without connecting to ask", async () => {
+        let connects = 0;
+        const sessions = new Sessions(() => {
+            connects += 1;
+            return Promise.resolve(new FakeClient());
+        });
+        expect(sessions.isOpen("a")).toBe(false);
+        expect(connects).toBe(0);
+        await sessions.clientFor("a");
+        expect(sessions.isOpen("a")).toBe(true);
+        expect(sessions.isOpen("b")).toBe(false);
+        await sessions.drop("a");
+        expect(sessions.isOpen("a")).toBe(false);
+        expect(connects).toBe(1);
+    });
+
     test("a failed connect is forgotten", async () => {
         let attempts = 0;
         const sessions = new Sessions(() => {

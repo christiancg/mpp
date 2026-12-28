@@ -15,6 +15,9 @@
             ],
             "args": [
                 "./.mpp/types/mpp-args.d.ts"
+            ],
+            "resources": [
+                "./.mpp/types/mpp-resources.d.ts"
             ]
         }
     },

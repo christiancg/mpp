@@ -15,7 +15,8 @@ import { closeLiveStreams, type LiveStreamsTarget } from "./vscode/live-commands
 import { Feedback } from "./vscode/feedback.js";
 import { type CreationTarget, MirrorCommands } from "./vscode/mirror-commands.js";
 import { MirrorSchemas } from "./vscode/mirror-schemas.js";
-import { ArgsTypes } from "./vscode/args-types.js";
+import { ResourceChecks } from "./vscode/resource-checks.js";
+import { ScriptTypes } from "./vscode/script-types.js";
 import { Mirrors } from "./vscode/mirrors.js";
 import { guarded, Output } from "./vscode/output.js";
 import { newProject, type NewProjectTarget, type QuotaTarget, resetQuota, setQuota } from "./vscode/quota-commands.js";
@@ -114,11 +115,10 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
     const permissions = new PermissionDocuments(connections);
     const procedureLinks = new ProcedureLinks(connections, mirrors);
     const schemas = new MirrorSchemas(mirrors);
-    const argsTypes = new ArgsTypes(mirrors, output);
     const lists = new ListLenses(connections, mirrors);
     context.subscriptions.push(output, connections, remote, mirrors, feedback, tree, activity, mirrorCommands, scm);
     const serversView = vscode.window.createTreeView("mppServers", { treeDataProvider: tree });
-    context.subscriptions.push(testing, documents, permissions, schemas, argsTypes, serversView);
+    context.subscriptions.push(testing, documents, permissions, schemas, new ScriptTypes(mirrors, output), serversView);
     context.subscriptions.push(
         ...debugging.register(),
         vscode.window.registerTreeDataProvider("mppActivity", activity),
@@ -126,6 +126,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         vscode.languages.registerCodeLensProvider(LIST_LENS_SELECTOR, lists),
         vscode.languages.registerDocumentLinkProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
         vscode.languages.registerDefinitionProvider(PROCEDURE_LINK_SELECTOR, procedureLinks),
+        ...ResourceChecks.register(connections, mirrors),
         vscode.workspace.onDidChangeWorkspaceFolders(() => void discover()),
         feedback.onDidChangeServer(() => {
             tree.refresh();

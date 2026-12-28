@@ -1,11 +1,11 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
 import { JS_CONFIG_FILE } from "../../../src/core/js-project.js";
 import {
     argsFilesOn,
     checkReturnedExpressions,
-    resolvingArgs,
+    resolvingModules,
     withoutTopLevelReturn,
 } from "../../../src/core/typescript-plugin.js";
 
@@ -21,7 +21,7 @@ export function typeErrors(root: string): string[] {
     const { config } = ts.readConfigFile(configPath, (path) => ts.sys.readFile(path)) as { config: object };
     const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root, {}, configPath);
     const host = ts.createCompilerHost(parsed.options);
-    host.resolveModuleNameLiterals = resolvingArgs(ts, root, argsFilesOn(ts.sys), (literals, containingFile) =>
+    host.resolveModuleNameLiterals = resolvingModules(ts, root, argsFilesOn(ts.sys), (literals, containingFile) =>
         literals.map((literal) => ts.resolveModuleName(literal.text, containingFile, parsed.options, host)),
     );
     const program = ts.createProgram(parsed.fileNames, parsed.options, host);
@@ -32,4 +32,32 @@ export function typeErrors(root: string): string[] {
         const where = diagnostic.file === undefined ? "" : `${diagnostic.file.fileName.slice(root.length)}: `;
         return `${where}${ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n")}`;
     });
+}
+
+export function completionsIn(root: string, relativeFile: string, marker: string): string[] {
+    const file = join(root, relativeFile);
+    const { config } = ts.readConfigFile(join(root, JS_CONFIG_FILE), (path) => ts.sys.readFile(path)) as {
+        config: object;
+    };
+    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
+    const host: ts.LanguageServiceHost = {
+        getCompilationSettings: () => parsed.options,
+        getScriptFileNames: () => parsed.fileNames,
+        getScriptVersion: () => "1",
+        getScriptSnapshot: (path) => {
+            const text = ts.sys.readFile(path);
+            return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
+        },
+        getCurrentDirectory: () => root,
+        getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
+        fileExists: (path) => ts.sys.fileExists(path),
+        readFile: (path) => ts.sys.readFile(path),
+    };
+    host.resolveModuleNameLiterals = resolvingModules(ts, root, argsFilesOn(ts.sys), (literals, containingFile) =>
+        literals.map((literal) => ts.resolveModuleName(literal.text, containingFile, parsed.options, ts.sys)),
+    );
+    const service = ts.createLanguageService(host);
+    const text = readFileSync(file, "utf8");
+    const found = service.getCompletionsAtPosition(file, text.indexOf(marker) + marker.length, {});
+    return (found?.entries ?? []).map((entry) => entry.name).sort();
 }

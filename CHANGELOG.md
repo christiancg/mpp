@@ -18,6 +18,12 @@ Protocol version 2, storage format version 2: both moved.
   `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
   schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
   `args.`. Saving a definition file updates the hints of its procedure.
+- The VS Code extension types `resources.get` and `resources.instantiate` from the mirror's `resources/` files: the
+  names of the enabled resources complete, a config answers its value's read-only shape, a secret a string and a
+  service a stub of its exported functions, each returning a promise. They answered `any`. A name the mirror lacks is
+  typed `string` (`any` in `tests/` and `shared/`). While the mirror's connection is open, a name the mirror lacks is
+  checked against the server: one that exists gets a hint with a **Pull** quick fix, and a missing or disabled one a
+  warning that the call will throw.
 - The VS Code extension covers what a developer still had to leave it for: **New Document...** on a collection's
   **Documents** and in the document browser, written into the mirror; an **Indexes** node per collection listing each
   index and its kind, with **New Index...** (plain, compound, unique or text) and **Drop Index**, then the mirror's
@@ -266,6 +272,10 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- `resources.get` answers every secret as a string: its value when it was saved as one, and the value's JSON text
+  otherwise, so a script reads an object secret with `JSON.parse`. Each string inside the value and the text itself
+  are masked, so a field logged after `JSON.parse` is still `[secret:<name>]`, and a number or boolean secret is now
+  masked too.
 - The VS Code extension's **Run as Query** and the document browser's pipeline tab send their steps with the client's
   `raw` step instead of running them as a script, so they need only `READ` on the collection, no longer script `RUN` on
   the project.

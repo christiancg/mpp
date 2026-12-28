@@ -1,12 +1,10 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { JS_CONFIG_FILE, prepareJsProject } from "../../src/core/js-project.js";
+import { prepareJsProject } from "../../src/core/js-project.js";
 import { writeArgsTypes } from "../../src/core/procedure-args.js";
-import { argsFilesOn, resolvingArgs } from "../../src/core/typescript-plugin.js";
-import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
+import { completionsIn, DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 
 let root: string;
 
@@ -30,31 +28,7 @@ async function procedure(name: string, lines: string[]): Promise<void> {
 }
 
 function completionsAfter(name: string, marker: string): string[] {
-    const file = join(root, "procedures", `${name}.js`);
-    const { config } = ts.readConfigFile(join(root, JS_CONFIG_FILE), (path) => ts.sys.readFile(path)) as {
-        config: object;
-    };
-    const parsed = ts.parseJsonConfigFileContent(config, ts.sys, root);
-    const host: ts.LanguageServiceHost = {
-        getCompilationSettings: () => parsed.options,
-        getScriptFileNames: () => parsed.fileNames,
-        getScriptVersion: () => "1",
-        getScriptSnapshot: (path) => {
-            const text = ts.sys.readFile(path);
-            return text === undefined ? undefined : ts.ScriptSnapshot.fromString(text);
-        },
-        getCurrentDirectory: () => root,
-        getDefaultLibFileName: (options) => ts.getDefaultLibFilePath(options),
-        fileExists: (path) => ts.sys.fileExists(path),
-        readFile: (path) => ts.sys.readFile(path),
-    };
-    host.resolveModuleNameLiterals = resolvingArgs(ts, root, argsFilesOn(ts.sys), (literals, containingFile) =>
-        literals.map((literal) => ts.resolveModuleName(literal.text, containingFile, parsed.options, ts.sys)),
-    );
-    const service = ts.createLanguageService(host);
-    const text = readFileSync(file, "utf8");
-    const found = service.getCompletionsAtPosition(file, text.indexOf(marker) + marker.length, {});
-    return (found?.entries ?? []).map((entry) => entry.name).sort();
+    return completionsIn(root, `procedures/${name}.js`, marker);
 }
 
 const WRONG_NUMBER = "Type 'string' is not assignable to type 'number'.";

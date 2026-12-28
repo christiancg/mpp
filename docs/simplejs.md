@@ -307,7 +307,7 @@ return { rows, beta: flags.beta };
 
 | Call | Answers |
 |---|---|
-| `resources.get(name)` | a config's value, a secret's value or a service's stub |
+| `resources.get(name)` | a config's value, a secret's value as a string, or a service's stub |
 | `resources.has(name)` | whether the project has an enabled resource of that name, without unsealing or starting anything |
 | `resources.names()` | the names of the project's enabled resources, sorted |
 | `resources.instantiate(name)` | a service's module evaluated inside the run, for [tests](#testing-code-that-uses-resources); `RUN_SCRIPT` only |
@@ -330,7 +330,8 @@ hide them from the people allowed to run code in the project.
 #### Configs and secrets
 
 `get` answers a config's value frozen: a string, number or boolean as it is, an object or array frozen at every level,
-so a script can't change what the next `get` sees. A secret answers its unsealed value the same way, usually a string:
+so a script can't change what the next `get` sees. A secret always answers a string: its value when it was saved as
+one, and the value's JSON text otherwise, so `{"user":"app","password":"..."}` is read with `JSON.parse`:
 
 ```js
 import resources from "resources";
@@ -341,6 +342,7 @@ const res = await fetch("https://api.stripe.com/v1/charges", {
     headers: { authorization: `Bearer ${key}` },
     body: new URLSearchParams({ amount: "1000", currency: "usd" }),
 });
+const { user, password } = JSON.parse(resources.get("dbLogin"));
 ```
 
 - A secret is sealed with AES-256-GCM under the server's resource key (`resourceKeyPath`) before it is written, so the
@@ -529,8 +531,9 @@ finished socket read or `fetch` its event loop handles, with the promise callbac
 
 #### Secrets and redaction
 
-Every string a run got from a secret, and each string inside an object secret, is replaced by `[secret:<name>]`
-wherever the run's text leaves it:
+Every string a run got from a secret is replaced by `[secret:<name>]` wherever the run's text leaves it. For a secret
+saved as another JSON value, that is both the text `get` answered and each string inside the value, so a field read
+back with `JSON.parse` is masked too:
 
 - the console lines it returns, writes to the server log (triggers, schedules, services) or sends to a debugger;
 - the error message and stack of a failed run, and so the reply, its run history row and the server log line;
@@ -555,7 +558,8 @@ resources:
 - `mock.resource(name, value)` makes `resources.get(name)` answer `value` for the rest of the run, in the test file and
   in every procedure and shared module it imports, whether or not the project has that resource; `has` and `names`
   include it. A plain object with at least one function becomes a frozen service stub whose functions return promises,
-  so the code under test awaits it as it would a real service. Any other value is answered as it is. It returns a
+  so the code under test awaits it as it would a real service. Any other value is answered as it is, so mock a secret
+  with a string, as `get` answers it. It returns a
   handle with `restore()`; `t.mock.resource` restores itself when its test ends, and the newest double wins until it
   is restored. Outside a `RUN_SCRIPT` it throws like `mock.fetch`.
 - `resources.instantiate(name)` evaluates a service's module inside the run and answers its exports, `start` and `stop`

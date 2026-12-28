@@ -1,14 +1,23 @@
 import { dirname, join } from "node:path";
 import type ts from "typescript";
-import { ARGS_DECLARATION, ARGS_TYPES_FOLDER, TYPES_FOLDER } from "./js-project.js";
+import {
+    ARGS_DECLARATION,
+    ARGS_TYPES_FOLDER,
+    RESOURCES_DECLARATION,
+    RESOURCES_TYPES_FOLDER,
+    TYPES_FOLDER,
+} from "./js-project.js";
 import { isName } from "./layout.js";
 import { argsDeclaration } from "./procedure-args.js";
+import { LENIENT_DECLARATION, STRICT_DECLARATION } from "./resource-types.js";
 
 type TypeScript = typeof ts;
 
 const TOP_LEVEL_RETURN = 1108;
 const SCRIPT_SUFFIX = ".js";
 const ARGS_MODULE = "args";
+const RESOURCES_MODULE = "resources";
+const LENIENT_FOLDERS = ["tests/", "shared/"];
 const PROCEDURES_FOLDER = "procedures";
 
 type ResolveModuleNameLiterals = NonNullable<ts.LanguageServiceHost["resolveModuleNameLiterals"]>;
@@ -93,7 +102,20 @@ export function argsDeclarationFor(root: string, containingFile: string, files: 
     return own !== undefined && (files.exists(own) || created(files, own)) ? own : generic;
 }
 
-export function resolvingArgs(
+export function resourcesDeclarationFor(root: string, containingFile: string, files: ArgsFiles): string | undefined {
+    const mirror = `${withSlashes(root)}/`;
+    const file = withSlashes(containingFile);
+    const generic = `${mirror}${RESOURCES_DECLARATION}`;
+    if (!file.startsWith(mirror) || !files.exists(generic)) {
+        return undefined;
+    }
+    const relative = file.slice(mirror.length);
+    const lenient = LENIENT_FOLDERS.some((folder) => relative.startsWith(folder));
+    const own = `${mirror}${RESOURCES_TYPES_FOLDER}/${lenient ? LENIENT_DECLARATION : STRICT_DECLARATION}`;
+    return files.exists(own) ? own : generic;
+}
+
+export function resolvingModules(
     typescript: TypeScript,
     root: string,
     files: ArgsFiles,
@@ -101,21 +123,22 @@ export function resolvingArgs(
 ): ResolveModuleNameLiterals {
     return (literals, containingFile, ...rest) => {
         const resolved = resolve(literals, containingFile, ...rest);
-        const declaration = argsDeclarationFor(root, containingFile, files);
-        if (declaration === undefined) {
-            return resolved;
-        }
-        return literals.map((literal, index) =>
-            literal.text === ARGS_MODULE
-                ? {
+        const declarations = new Map([
+            [ARGS_MODULE, argsDeclarationFor(root, containingFile, files)],
+            [RESOURCES_MODULE, resourcesDeclarationFor(root, containingFile, files)],
+        ]);
+        return literals.map((literal, index) => {
+            const declaration = declarations.get(literal.text);
+            return declaration === undefined
+                ? (resolved[index] ?? { resolvedModule: undefined })
+                : {
                       resolvedModule: {
                           resolvedFileName: declaration,
                           extension: typescript.Extension.Dts,
                           isExternalLibraryImport: false,
                       },
-                  }
-                : (resolved[index] ?? { resolvedModule: undefined }),
-        );
+                  };
+        });
     };
 }
 
@@ -140,7 +163,7 @@ function decorate(typescript: TypeScript, info: ts.server.PluginCreateInfo): Reg
     const host = info.languageServiceHost;
     const resolve = host.resolveModuleNameLiterals?.bind(host);
     if (resolve !== undefined) {
-        host.resolveModuleNameLiterals = resolvingArgs(typescript, root, argsFilesOn(info.serverHost), resolve);
+        host.resolveModuleNameLiterals = resolvingModules(typescript, root, argsFilesOn(info.serverHost), resolve);
     }
     const prepared = (fileName: string): boolean => {
         if (!fileName.endsWith(SCRIPT_SUFFIX) || !info.serverHost.directoryExists(types)) {

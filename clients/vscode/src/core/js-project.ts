@@ -6,6 +6,8 @@ export const JS_CONFIG_FILE = "jsconfig.json";
 export const TYPES_FOLDER = `${STATE_FOLDER}/types`;
 export const ARGS_TYPES_FOLDER = `${TYPES_FOLDER}/args`;
 export const ARGS_DECLARATION = `${TYPES_FOLDER}/mpp-args.d.ts`;
+export const RESOURCES_TYPES_FOLDER = `${TYPES_FOLDER}/resources`;
+export const RESOURCES_DECLARATION = `${TYPES_FOLDER}/mpp-resources.d.ts`;
 
 const JS_CONFIG = {
     compilerOptions: {
@@ -19,6 +21,7 @@ const JS_CONFIG = {
             "procedures/*": ["./procedures/*.js"],
             "shared/*": ["./shared/*.js"],
             args: [`./${ARGS_DECLARATION}`],
+            resources: [`./${RESOURCES_DECLARATION}`],
         },
     },
     typeAcquisition: { enable: false },
