@@ -46,6 +46,9 @@ export class ResourceChecks implements vscode.Disposable, vscode.CodeActionProvi
                 this.#server.clear();
                 this.#recheckAll();
             }),
+            connections.onDidOpen((connection) => {
+                this.#recheckConnection(connection);
+            }),
         ];
         this.#recheckAll();
     }
@@ -146,6 +149,14 @@ export class ResourceChecks implements vscode.Disposable, vscode.CodeActionProvi
         if (mirror !== undefined) {
             this.#server.delete(mirror.root);
         }
+    }
+
+    #recheckConnection(connection: string): void {
+        vscode.workspace.textDocuments
+            .filter((document) => this.#mirrors.mirrorOf(document.uri)?.state.connection === connection)
+            .forEach((document) => {
+                this.#schedule(document);
+            });
     }
 
     #recheckAll(): void {

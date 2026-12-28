@@ -19,7 +19,14 @@ const PASSWORD_KEY = "mpp.password.";
 
 export class ConnectionStore implements vscode.Disposable {
     readonly #secrets: vscode.SecretStorage;
-    readonly #sessions = new Sessions<MppClient>((name) => this.#connect(name));
+    readonly #opened = new vscode.EventEmitter<string>();
+    readonly onDidOpen = this.#opened.event;
+    readonly #sessions = new Sessions<MppClient>(
+        (name) => this.#connect(name),
+        (name) => {
+            this.#opened.fire(name);
+        },
+    );
     readonly #changed = new vscode.EventEmitter<void>();
     readonly onDidChange = this.#changed.event;
     readonly #configurationListener: vscode.Disposable;
@@ -145,6 +152,7 @@ export class ConnectionStore implements vscode.Disposable {
     dispose(): void {
         this.#configurationListener.dispose();
         this.#changed.dispose();
+        this.#opened.dispose();
         void this.#sessions.closeAll();
     }
 
