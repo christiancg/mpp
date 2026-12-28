@@ -17,6 +17,33 @@ export function isPlatformModule(module: string): boolean {
         !module.startsWith(SHARED_MODULE_PREFIX)
     );
 }
+export const REMOTE_DOCUMENT_PREFIX = "mpp-remote:";
+
+export interface RemoteProcedure {
+    readonly connection: string;
+    readonly project: string;
+    readonly procedure: string;
+}
+
+export function remoteProcedureOf(path: string): RemoteProcedure | undefined {
+    if (!path.startsWith(REMOTE_DOCUMENT_PREFIX)) {
+        return undefined;
+    }
+    try {
+        const [, connection, project, ...rest] = path.slice(REMOTE_DOCUMENT_PREFIX.length).split("/");
+        const item = itemOf(rest.join("/"));
+        return connection === undefined || project === undefined || item?.kind !== ItemKind.PROCEDURE
+            ? undefined
+            : {
+                  connection: decodeURIComponent(connection),
+                  project: decodeURIComponent(project),
+                  procedure: item.name,
+              };
+    } catch {
+        return undefined;
+    }
+}
+
 export const STALE_BREAKPOINT_MESSAGE = "the local file differs from the server's version; push it first";
 
 function onDisk(path: string): string {

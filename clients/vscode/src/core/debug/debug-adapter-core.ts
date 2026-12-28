@@ -32,13 +32,15 @@ import {
 } from "./debug-events.js";
 import { LAUNCH_OUTCOMES, type LaunchOutcomes } from "./launch-outcomes.js";
 import { RunHandles } from "./run-handles.js";
-import { isPlatformModule, SourceMap, STALE_BREAKPOINT_MESSAGE } from "./source-map.js";
+import { isPlatformModule, remoteProcedureOf, SourceMap, STALE_BREAKPOINT_MESSAGE } from "./source-map.js";
 import { ThreadIds } from "./thread-ids.js";
 
 type Handler = (args: never) => unknown;
 
 export const LAUNCH_DRAIN_MS = 250;
 export const NOT_RUN_MESSAGE = "the debug session ended before the test file ran";
+export const OTHER_SESSION_MESSAGE =
+    "this server document belongs to another connection or project than the debug session";
 export const UNPLACEABLE_MESSAGE =
     "only the procedures (procedures/<name>.js) and test files (tests/...) of an MPP mirror can have breakpoints";
 
@@ -167,6 +169,17 @@ export class MppDebugAdapterCore {
             ...(breakpoint.hitCondition === undefined ? {} : { hitCondition: breakpoint.hitCondition }),
             ...(breakpoint.logMessage === undefined ? {} : { logMessage: breakpoint.logMessage }),
         }));
+        const remote = path === undefined ? undefined : remoteProcedureOf(path);
+        if (remote !== undefined) {
+            if (
+                remote.connection !== this.#configuration?.connection ||
+                remote.project !== this.#configuration.project
+            ) {
+                return unplaced(OTHER_SESSION_MESSAGE);
+            }
+            const placed = await this.#gateway.setBreakpoints(remote.procedure, sent);
+            return { breakpoints: placed.breakpoints.map((breakpoint) => this.#placed(args, breakpoint, false)) };
+        }
         if (path !== undefined && procedure === undefined && this.#sources.isScriptPath(path)) {
             const source = await readFile(path, "utf8").catch(() => undefined);
             if (source === undefined) {
