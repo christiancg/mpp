@@ -103,6 +103,30 @@ The plugin resolves `import args from "args"` in `procedures/<name>.js` to `.mpp
 extension rewrites whenever a procedure or a definition file changes, so saving an entrypoint updates the hints of its
 procedure. The shapes are also named types: `/** @type {args.TriggerArgs} */`.
 
+`resources.get` completes the names of the mirror's enabled resources and types what each one answers, read from
+`resources/<name>.json` and a service's `resources/<name>.js`:
+
+| The resource is   | `resources.get(name)` is                                                                           |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| a config          | its `value`'s shape, read-only at every level                                                      |
+| a secret          | `string`, as the server answers every secret                                                       |
+| a service         | its exported functions but `start` and `stop`, each returning a promise (`instantiate` keeps both) |
+| not in the mirror | `string`, since that is usually a secret set from another client; in `tests/` and `shared/`, `any` |
+
+A name missing from the mirror is not a type error. Instead, while a connection to the mirror's server is open, the
+extension checks each `resources.get("name")` and `resources.instantiate("name")` in a procedure or a service
+against `LIST_RESOURCES`, names only, never values:
+
+- on the server but not in the mirror: a hint, with a **Pull** quick fix that brings it in and types it;
+- missing, disabled, or not a service for `instantiate`: a warning, since the call throws when the script runs.
+
+It follows `import resources from "resources"`, `import * as r` and `import { get as read }`, and asks the server
+again after a save or a pull. With no open connection it never asks for a password: the checks wait until the next
+command connects. The plugin resolves
+`import resources from "resources"` to `.mpp/types/resources/strict.d.ts`, or `lenient.d.ts` in `tests/` (a
+`t.mock.resource` double can answer any value) and `shared/` (a shared module reads the resources of whichever project
+imports it), and the extension rewrites both whenever a resource's file changes.
+
 ### Creating from the tree
 
 Every group in the **MPP Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click

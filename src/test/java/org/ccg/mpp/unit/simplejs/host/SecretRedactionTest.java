@@ -120,15 +120,33 @@ public class SecretRedactionTest {
                 import resources from 'resources';
                 console.log('key=' + resources.get('stripeKey'));
                 const login = resources.get('dbLogin');
-                console.log(JSON.stringify(login));
+                console.log(login);
+                const parsed = JSON.parse(login);
+                console.log('password=' + parsed.password);
+                console.log(JSON.stringify(parsed));
+                console.log(JSON.stringify([parsed.user, parsed.password, parsed.pins]));
                 return 1;
                 """, hostLines);
 
         assertFalse(result.isError(), result::getErrorMessage);
-        final var expected = List.of("key=" + KEY_MASK,
-                "{\"user\":\"abc\",\"password\":\"[secret:dbLogin]\",\"pins\":[\"[secret:dbLogin]\"]}");
+        final var expected = List.of("key=" + KEY_MASK, "[secret:dbLogin]", "password=[secret:dbLogin]",
+                "[secret:dbLogin]", "[\"abc\",\"[secret:dbLogin]\",[\"[secret:dbLogin]\"]]");
         assertEquals(expected, result.getLogs());
         assertEquals(expected, hostLines);
+    }
+
+    @Test
+    public void test_a_number_secret_is_masked_once_it_is_read_as_text() {
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "secret", "98761234"));
+        final var result = run("""
+                import resources from 'resources';
+                const pin = resources.get('pin');
+                console.log('pin=' + pin + ' as number ' + Number(pin));
+                return 1;
+                """, new ArrayList<>());
+
+        assertFalse(result.isError(), result::getErrorMessage);
+        assertEquals(List.of("pin=[secret:pin] as number [secret:pin]"), result.getLogs());
     }
 
     @Test

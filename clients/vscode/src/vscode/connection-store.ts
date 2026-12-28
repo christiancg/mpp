@@ -64,6 +64,10 @@ export class ConnectionStore implements vscode.Disposable {
         return found;
     }
 
+    isOpen(name: string): boolean {
+        return this.#sessions.isOpen(name);
+    }
+
     async use<V>(name: string, action: (client: MppClient) => Promise<V>): Promise<V> {
         try {
             return await this.#sessions.use(name, action);

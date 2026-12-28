@@ -28,6 +28,7 @@ describe("js project shared modules", () => {
             "procedures/*": ["./procedures/*.js"],
             "shared/*": ["./shared/*.js"],
             args: ["./.mpp/types/mpp-args.d.ts"],
+            resources: ["./.mpp/types/mpp-resources.d.ts"],
         });
         expect(config.include).toContain("shared/*.js");
         expect(config.include).toContain("resources/*.js");

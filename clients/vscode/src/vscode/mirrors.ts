@@ -7,6 +7,7 @@ import type { ProjectGateway } from "../core/gateway.js";
 import { withIndexDrops } from "../core/indexes.js";
 import { prepareJsProject } from "../core/js-project.js";
 import { writeArgsTypes } from "../core/procedure-args.js";
+import { writeResourceTypes } from "../core/resource-types.js";
 import { ItemKind, normalizePath } from "../core/layout.js";
 import {
     changesSharedModules,
@@ -131,6 +132,7 @@ export class Mirrors implements vscode.Disposable {
         await writeState(root, state);
         await prepareJsProject(root, this.#declarationsFolder);
         await writeArgsTypes(root);
+        await writeResourceTypes(root);
         const mirror = { root, state };
         this.#mirrors.set(root, mirror);
         await vscode.commands.executeCommand("setContext", "mpp.hasMirror", true);
@@ -262,6 +264,7 @@ export class Mirrors implements vscode.Disposable {
             found.set(root, { root, state });
             await prepareJsProject(root, this.#declarationsFolder);
             await writeArgsTypes(root);
+            await writeResourceTypes(root);
         } catch (failure) {
             problems.push(failure instanceof Error ? failure.message : String(failure));
         }

@@ -226,6 +226,22 @@ async function checkResources(api: MppApi, client: MppClient): Promise<void> {
     });
 }
 
+const GENERATED_TYPES = [
+    "args",
+    "mpp-args.d.ts",
+    "mpp-buffer.d.ts",
+    "mpp-crypto.d.ts",
+    "mpp-events-util.d.ts",
+    "mpp-fs.d.ts",
+    "mpp-modules.d.ts",
+    "mpp-resources.d.ts",
+    "mpp-stream.d.ts",
+    "mpp-test.d.ts",
+    "mpp-url.d.ts",
+    "mpp-values.d.ts",
+    "resources",
+];
+
 suite("MPP extension", () => {
     let server: ServerProcess;
     let client: MppClient;
@@ -286,19 +302,7 @@ suite("MPP extension", () => {
         await api.connections.rememberPassword(CONNECTION, PASSWORD);
         await api.mirrors.create(root, CONNECTION, PROJECT);
         const types = await vscode.workspace.fs.readDirectory(vscode.Uri.file(join(root, ".mpp", "types")));
-        assert.deepEqual(types.map(([name]) => name).sort(), [
-            "args",
-            "mpp-args.d.ts",
-            "mpp-buffer.d.ts",
-            "mpp-crypto.d.ts",
-            "mpp-events-util.d.ts",
-            "mpp-fs.d.ts",
-            "mpp-modules.d.ts",
-            "mpp-stream.d.ts",
-            "mpp-test.d.ts",
-            "mpp-url.d.ts",
-            "mpp-values.d.ts",
-        ]);
+        assert.deepEqual(types.map(([name]) => name).sort(), GENERATED_TYPES);
         await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(root));
         const procedure = vscode.Uri.file(join(root, "procedures", "hello.js"));
         const pulled = await vscode.workspace.fs.readFile(procedure);

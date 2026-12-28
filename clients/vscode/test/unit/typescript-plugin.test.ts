@@ -3,9 +3,16 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import ts from "typescript";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
-import { ARGS_TYPES_FOLDER, JS_CONFIG_FILE, prepareJsProject, TYPES_FOLDER } from "../../src/core/js-project.js";
+import {
+    ARGS_TYPES_FOLDER,
+    JS_CONFIG_FILE,
+    prepareJsProject,
+    RESOURCES_TYPES_FOLDER,
+    TYPES_FOLDER,
+} from "../../src/core/js-project.js";
 import { writeArgsTypes } from "../../src/core/procedure-args.js";
-import { argsDeclarationFor, init, type ArgsFiles } from "../../src/core/typescript-plugin.js";
+import { writeResourceTypes } from "../../src/core/resource-types.js";
+import { argsDeclarationFor, init, resourcesDeclarationFor, type ArgsFiles } from "../../src/core/typescript-plugin.js";
 import { DECLARATIONS_FOLDER, typeErrors, writeProcedure } from "./support/js-check.js";
 
 const EXAMPLE = join(import.meta.dirname, "..", "..", "..", "..", "examples", "auth");
@@ -146,7 +153,9 @@ describe("type checking of a mirror", () => {
         cpSync(EXAMPLE, root, { recursive: true });
         await prepareJsProject(root, DECLARATIONS_FOLDER);
         await writeArgsTypes(root);
+        await writeResourceTypes(root);
         expect(readdirSync(join(root, ARGS_TYPES_FOLDER)).length).toBeGreaterThan(0);
+        expect(readdirSync(join(root, RESOURCES_TYPES_FOLDER)).sort()).toEqual(["lenient.d.ts", "strict.d.ts"]);
         expect(typeErrors(root)).toEqual([]);
         const example = readFileSync(join(root, JS_CONFIG_FILE), "utf8");
         rmSync(join(root, JS_CONFIG_FILE));
@@ -196,6 +205,23 @@ describe("args resolution", () => {
         expect(argsDeclarationFor("/m", "/m/procedures/main.js", files(own))).toBeUndefined();
     });
 
+    test("resources are strict in the mirror, lenient in tests and shared modules, generic until generated", () => {
+        const strict = "/m/.mpp/types/resources/strict.d.ts";
+        const lenient = "/m/.mpp/types/resources/lenient.d.ts";
+        const generic = "/m/.mpp/types/mpp-resources.d.ts";
+        const all = files(strict, lenient, generic);
+        expect(resourcesDeclarationFor("/m", "/m/procedures/main.js", all)).toBe(strict);
+        expect(resourcesDeclarationFor("/m", "/m/resources/pgPool.js", all)).toBe(strict);
+        expect(resourcesDeclarationFor("/m", "/m/tests/deep/main.test.js", all)).toBe(lenient);
+        expect(resourcesDeclarationFor("/m", "/m/shared/util.js", all)).toBe(lenient);
+        expect(resourcesDeclarationFor("/m", "/m/procedures/main.js", files(generic))).toBe(generic);
+        expect(resourcesDeclarationFor("/m", "/m/procedures/main.js", files(strict))).toBeUndefined();
+        expect(resourcesDeclarationFor("/m", "/other/procedures/main.js", all)).toBeUndefined();
+        expect(
+            resourcesDeclarationFor("C:\\m", "C:\\m\\tests\\a.test.js", files("C:/m/.mpp/types/mpp-resources.d.ts")),
+        ).toBe("C:/m/.mpp/types/mpp-resources.d.ts");
+    });
+
     test("Windows paths compare with forward slashes", () => {
         expect(argsDeclarationFor("C:\\m", "C:\\m\\procedures\\main.js", files("C:/m/.mpp/types/mpp-args.d.ts"))).toBe(
             "C:/m/.mpp/types/args/main.d.ts",
@@ -222,6 +248,36 @@ describe("args resolution", () => {
             join(root, TYPES_FOLDER, "mpp-args.d.ts").replaceAll("\\", "/"),
         );
         expect(resolve(join(tmpdir(), "elsewhere.js"))).toEqual([elsewhere, elsewhere]);
+    });
+
+    test("the server host resolves resources to the strict or the lenient declaration", () => {
+        mkdirSync(join(root, RESOURCES_TYPES_FOLDER), { recursive: true });
+        writeFileSync(join(root, TYPES_FOLDER, "mpp-resources.d.ts"), "");
+        writeFileSync(join(root, RESOURCES_TYPES_FOLDER, "strict.d.ts"), "");
+        writeFileSync(join(root, RESOURCES_TYPES_FOLDER, "lenient.d.ts"), "");
+        const elsewhere = { resolvedModule: { resolvedFileName: "/x/db.d.ts", extension: ts.Extension.Dts } };
+        const host = {
+            resolveModuleNameLiterals: (literals: readonly ts.StringLiteralLike[]) => literals.map(() => elsewhere),
+        } as unknown as ts.LanguageServiceHost;
+        decorate(reporting, host);
+        const literals = ["db", "resources"].map((text) => ts.factory.createStringLiteral(text));
+        const resolvedIn = (...path: string[]) =>
+            host.resolveModuleNameLiterals?.(
+                literals,
+                join(root, ...path),
+                undefined,
+                {},
+                undefined as never,
+                undefined,
+            );
+        const declared = (name: string) => join(root, RESOURCES_TYPES_FOLDER, name).replaceAll("\\", "/");
+        expect(resolvedIn("procedures", "main.js")?.[0]).toBe(elsewhere);
+        expect(resolvedIn("procedures", "main.js")?.[1]?.resolvedModule?.resolvedFileName).toBe(
+            declared("strict.d.ts"),
+        );
+        expect(resolvedIn("tests", "main.test.js")?.[1]?.resolvedModule?.resolvedFileName).toBe(
+            declared("lenient.d.ts"),
+        );
     });
 
     test("a host without module resolution is left as it is", () => {

@@ -117,12 +117,23 @@ public class ResourcesModuleTest {
     }
 
     @Test
-    public void test_a_secret_is_its_unsealed_string_or_a_frozen_object() {
-        assertEquals("sk_live_12345|admin|hunter22|true", text("""
-                import { get } from 'resources';
-                const login = get('dbLogin');
-                return [get('stripeKey'), login.user, login.password, Object.isFrozen(login)].join('|');
-                """));
+    public void test_a_secret_is_always_a_string_and_a_non_string_value_is_its_json_text() {
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "pin", "secret", "4321"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "enabledFlag", "secret", "true"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "hosts", "secret", "[\"a\",2]"));
+        assertInstanceOf(SaveResourceResponse.class, save(PROJECT, "quoted", "secret", "\"say \\\"hi\\\"\""));
+        assertEquals("sk_live_12345|{\"user\":\"admin\",\"password\":\"hunter22\"}|4321|true|[\"a\",2]|say \"hi\"",
+                text("""
+                        import { get } from 'resources';
+                        return ['stripeKey', 'dbLogin', 'pin', 'enabledFlag', 'hosts', 'quoted'].map(get).join('|');
+                        """));
+        assertEquals("string,string,string,string,string,string|admin|hunter22",
+                text("""
+                        import { get } from 'resources';
+                        const types = ['stripeKey', 'dbLogin', 'pin', 'enabledFlag', 'hosts', 'quoted'].map((n) => typeof get(n));
+                        const login = JSON.parse(get('dbLogin'));
+                        return [types.join(','), login.user, login.password].join('|');
+                        """));
     }
 
     @Test

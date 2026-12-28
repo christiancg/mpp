@@ -1263,7 +1263,7 @@ Stores a resource, or replaces it and raises its `version`.
 |---|---|---|
 | `name` | all | 3-64 letters, digits, `_` and `-`, compared exactly; unique in the project after case folding (`409-11`) |
 | `kind` | all | `config`, `secret` or `service`. A resource never changes kind: saving another kind under an existing name is `400-58`, so delete it first |
-| `value` | `config`, `secret` | Any JSON value, at most `resourceMaxValueBytes` once serialized. A config needs one. A secret needs one when it is created and may leave it out (or send `null`) on an update, which keeps the sealed value |
+| `value` | `config`, `secret` | Any JSON value, at most `resourceMaxValueBytes` once serialized. A config needs one. A secret needs one when it is created and may leave it out (or send `null`) on an update, which keeps the sealed value. Scripts read a secret as a string: a value saved as another JSON type is read as its JSON text |
 | `source` | `service` | The module, parsed when it is saved like a procedure's. Its exported functions but `start` and `stop` are what scripts may call |
 | `options` | `service` | `idleTimeoutMs`, `callTimeoutMs` (at most `serviceMaxCallTimeoutMs`) and `maxPendingCalls` (at most `serviceMaxPendingCalls`), whole numbers of at least `1`. A missing one takes `serviceIdleTimeoutMs`, `serviceCallTimeoutMs` or `serviceMaxPendingCalls` |
 | `description` | all | Free text. A save replaces it, so leaving it out clears it |

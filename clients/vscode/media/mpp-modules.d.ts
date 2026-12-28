@@ -208,6 +208,16 @@ declare namespace mpp {
         depth: number;
     }
     type AnyArgs = HttpArgs & MiddlewareArgs & TriggerArgs & Record<string, any>;
+    type Frozen<T> = T extends (...args: any[]) => unknown
+        ? T
+        : T extends object
+          ? { readonly [K in keyof T]: Frozen<T[K]> }
+          : T;
+    type ServiceStub<M> = {
+        readonly [
+            K in keyof M as K extends "start" | "stop" ? never : M[K] extends (...args: any[]) => unknown ? K : never
+        ]: M[K] extends (...args: infer A) => infer R ? (...args: A) => Promise<Awaited<R>> : never;
+    };
     interface IngressChanges {
         headers?: Record<string, string | null>;
         query?: Record<string, string | string[] | null>;
@@ -299,16 +309,6 @@ declare module "live" {
         function stream(queries: LiveQuery | Record<string, LiveQuery>, options?: StreamOptions): void;
     }
     export = live;
-}
-
-declare module "resources" {
-    namespace resources {
-        function get(name: string): any;
-        function has(name: string): boolean;
-        function names(): string[];
-        function instantiate(name: string): any;
-    }
-    export = resources;
 }
 
 declare module "net" {

@@ -26,12 +26,12 @@ READER_SOURCE = (
     "const key = resources.get('" + SECRET + "');\n"
     "const login = resources.get('" + OBJECT_SECRET + "');\n"
     "export const reading = () => ({ beta: flags.beta, limit: flags.limits.daily,\n"
-    "    keyMatches: key === '" + SECRET_VALUE + "', keyLength: key.length, user: login.user,\n"
-    "    frozen: Object.isFrozen(flags) && Object.isFrozen(flags.limits) && Object.isFrozen(login) });\n"
+    "    keyMatches: key === '" + SECRET_VALUE + "', keyLength: key.length, loginIsText: typeof login === 'string',\n"
+    "    user: JSON.parse(login).user, frozen: Object.isFrozen(flags) && Object.isFrozen(flags.limits) });\n"
 )
 
 EXPECTED_READING = {"beta": True, "limit": 25, "keyMatches": True, "keyLength": len(SECRET_VALUE),
-                    "user": "app", "frozen": True}
+                    "loginIsText": True, "user": "app", "frozen": True}
 
 
 def save_resource(conn, project: str, name: str, kind: str, value=None, **extra) -> dict:
@@ -174,7 +174,9 @@ def test_a_logged_secret_is_masked(conn, await_history, project: str):
         "res_leaky", "import resources from 'resources';\n"
                      "const key = resources.get('" + SECRET + "');\n"
                      "console.log('charging with ' + key);\n"
-                     "console.log(JSON.stringify(resources.get('" + OBJECT_SECRET + "')));\n"
+                     "const login = resources.get('" + OBJECT_SECRET + "');\n"
+                     "console.log(login);\n"
+                     "console.log('password ' + JSON.parse(login).password);\n"
                      "throw new Error('declined for ' + key);", project=project), "OK")
     called = conn.call("res_leaky", project=project)
     check_status("the call fails", called, "ERROR")
@@ -182,13 +184,16 @@ def test_a_logged_secret_is_masked(conn, await_history, project: str):
     check("the reply never carries the secret", SECRET_VALUE not in reply and OBJECT_SECRET_PASSWORD not in reply,
           reply)
     check("the console line is masked", (called.get("logs") or [])[:1] == ["charging with " + MASK], f"got {called}")
-    check("an object secret's leaves are masked", f"[secret:{OBJECT_SECRET}]" in str(called.get("logs")),
-          f"got {called}")
+    object_mask = f"[secret:{OBJECT_SECRET}]"
+    check("an object secret's text and its parsed fields are masked",
+          (called.get("logs") or [])[1:3] == [object_mask, "password " + object_mask], f"got {called}")
     check("the error message is masked", MASK in (called.get("message") or ""), f"got {called}")
     rows = await_history(conn, runId=called.get("runId"))
     row = json.dumps(rows[0] if rows else {})
     check("the history row has the masked error", MASK in row and SECRET_VALUE not in row, row)
     check("the history row has the masked console line", "charging with " + MASK in row, row)
+    check("the history row has the masked parsed field",
+          "password " + object_mask in row and OBJECT_SECRET_PASSWORD not in row, row)
 
 
 def test_kind_change_delete_and_cap(conn, project: str, scratch_project: str):
