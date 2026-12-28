@@ -136,4 +136,15 @@ suite("resources.get is typed by the mirror's resources", () => {
         const typed = await open("checks_typed", 'return resources.get("lateFlags").');
         await offeredOnce(typed, 'return resources.get("lateFlags").', ["late"], [], "the pulled config's fields");
     });
+
+    test("opening the connection again checks an open file without an edit", async () => {
+        const uri = await open("checks_on_open", 'return resources.get("missingUntilOpen");');
+        const isFlagged = (): boolean =>
+            vscode.languages.getDiagnostics(uri).some((diagnostic) => codeOf(diagnostic) === "resource-will-throw");
+        await until(() => Promise.resolve(isFlagged()), Boolean, "the missing name flagged while connected");
+        await world.api.connections.reset(world.options.connection);
+        await until(() => Promise.resolve(!isFlagged()), Boolean, "no server check once the connection is closed");
+        await world.api.connections.serverInfo(world.options.connection);
+        await until(() => Promise.resolve(isFlagged()), Boolean, "the missing name flagged again once it reopens");
+    });
 });

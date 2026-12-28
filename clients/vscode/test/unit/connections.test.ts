@@ -214,6 +214,32 @@ describe("Sessions", () => {
         expect(connects).toBe(1);
     });
 
+    test("a connect that succeeds is reported once, a failed or dropped one never", async () => {
+        const opened: string[] = [];
+        let release: (client: FakeClient) => void = () => undefined;
+        const sessions = new Sessions(
+            (name) =>
+                name === "down"
+                    ? Promise.reject(new Error("down"))
+                    : name === "slow"
+                      ? new Promise<FakeClient>((resolve) => {
+                            release = resolve;
+                        })
+                      : Promise.resolve(new FakeClient()),
+            (name) => opened.push(name),
+        );
+        await sessions.clientFor("a");
+        await sessions.clientFor("a");
+        await sessions.use("a", () => Promise.resolve(1));
+        await expect(sessions.clientFor("down")).rejects.toThrow("down");
+        const slow = sessions.clientFor("slow");
+        const dropped = sessions.drop("slow");
+        release(new FakeClient());
+        await slow;
+        await dropped;
+        expect(opened).toEqual(["a"]);
+    });
+
     test("a failed connect is forgotten", async () => {
         let attempts = 0;
         const sessions = new Sessions(() => {

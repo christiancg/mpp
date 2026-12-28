@@ -5,13 +5,16 @@ export interface Closeable {
 }
 
 export type Connector<C extends Closeable> = (name: string) => Promise<C>;
+export type OpenListener = (name: string) => void;
 
 export class Sessions<C extends Closeable> {
     readonly #connect: Connector<C>;
+    readonly #opened: OpenListener;
     readonly #clients = new Map<string, Promise<C>>();
 
-    constructor(connect: Connector<C>) {
+    constructor(connect: Connector<C>, opened: OpenListener = () => undefined) {
         this.#connect = connect;
+        this.#opened = opened;
     }
 
     clientFor(name: string): Promise<C> {
@@ -21,11 +24,18 @@ export class Sessions<C extends Closeable> {
         }
         const connecting = this.#connect(name);
         this.#clients.set(name, connecting);
-        connecting.catch(() => {
-            if (this.#clients.get(name) === connecting) {
-                this.#clients.delete(name);
-            }
-        });
+        connecting.then(
+            () => {
+                if (this.#clients.get(name) === connecting) {
+                    this.#opened(name);
+                }
+            },
+            () => {
+                if (this.#clients.get(name) === connecting) {
+                    this.#clients.delete(name);
+                }
+            },
+        );
         return connecting;
     }
 
