@@ -6,8 +6,20 @@ server's custom value types. It needs Node.js 22.12 or newer and has no runtime 
 
 ## Installation
 
+The client is not on npm yet. The npm package called `mpp-client` belongs to an unrelated project, so don't install that
+one. Build a package file from a clone of the repository:
+
 ```bash
-npm install mpp-client
+cd clients/typescript
+npm ci
+npm run build
+npm pack
+```
+
+Then install that file in your own project by its path:
+
+```bash
+npm install /path/to/mpp/clients/typescript/mpp-client-0.0.0-dev.tgz
 ```
 
 The package is ESM with its type declarations included. CommonJS code can load it with `require`.

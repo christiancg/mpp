@@ -328,6 +328,11 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- The protocol reference said `SAVE_SCHEMA` and `DELETE_SCHEMA` need admin or ownership. They need `READ_WRITE` on the
+  collection, like the other changes to it, and the reference now says so.
+- The quickstart and the Docker commands in the operations and files guides mount `/app/certs`. Without it, recreating the
+  container lost the key that seals the projects' secrets. The install steps build the server and the clients from the
+  repository, since nothing is published yet and the npm package called `mpp-client` belongs to another project.
 - The VS Code extension pulled a schedule without its `args`: it listed schedules without `includeArgs`, so the mirror's
   `schedules/<name>.json` had none, and saving that file pushed the schedule back with its `args` removed. Pull now
   asks for them.

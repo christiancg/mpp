@@ -6,8 +6,18 @@ needs .NET 10 or newer and has no NuGet dependencies.
 
 ## Installation
 
+The client is not on NuGet yet. Pack it from a clone of the repository:
+
 ```bash
-dotnet add package Mpp.Client
+cd clients/dotnet
+dotnet pack src/Mpp.Client -c Release -o ~/mpp-packages
+```
+
+Then add it to your project from that folder:
+
+```bash
+dotnet nuget add source ~/mpp-packages --name mpp-local
+dotnet add package Mpp.Client --version 0.0.0-dev
 ```
 
 ## Quick start

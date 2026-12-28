@@ -66,7 +66,7 @@ variable can't write into a read-only mount):
 
 ```bash
 docker build -t mpp .
-docker run -p 8989:8989 -p 8990:8990 -v ./db:/app/db -v ./files:/app/files -v ./mpp.cfg:/app/mpp.cfg:ro mpp
+docker run -p 8989:8989 -p 8990:8990 -v ./db:/app/db -v ./files:/app/files -v ./certs:/app/certs -v ./mpp.cfg:/app/mpp.cfg:ro mpp
 ```
 
 Port `8990` is the [HTTP entrypoint](protocol.md#http-entrypoints) listener. Leave out `-p 8990:8990` if you don't use

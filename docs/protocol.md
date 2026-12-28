@@ -836,7 +836,7 @@ pages.
 
 ### `SAVE_SCHEMA`
 Sets the collection's JSON Schema (draft 2020-12), replacing any previous one. Every later `SAVE` and `BULK_SAVE`
-document must comply (see [Schema validation](#schema-validation)). Needs admin or ownership.
+document must comply (see [Schema validation](#schema-validation)). Needs `READ_WRITE` on the collection.
 ```json
 {
   "type": "SAVE_SCHEMA",
@@ -865,7 +865,7 @@ document must comply (see [Schema validation](#schema-validation)). Needs admin 
 - `400-31`: a regular expression longer than `schemaMaxPatternLength` (default `4096`).
 
 ### `DELETE_SCHEMA`
-Removes the collection's schema. Answers `OK` whether or not there was one. Needs admin or ownership.
+Removes the collection's schema. Answers `OK` whether or not there was one. Needs `READ_WRITE` on the collection.
 ```json
 {"type":"DELETE_SCHEMA","projectName":"my_project","collectionName":"my_coll"}
 ```
@@ -2765,8 +2765,8 @@ deny reads on a single collection.
 | Needs | Operations |
 |---|---|
 | `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `LIST_RESOURCES`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
-| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
-| Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
+| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `SAVE_SCHEMA`, `DELETE_SCHEMA`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
+| Admin or ownership | `DROP_PROJECT`, `SET_PROJECT_QUOTAS` |
 | Admin only | `SAVE_SHARED_MODULE`, `DELETE_SHARED_MODULE`, and the other operations marked admin only |
 | Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS`, `LIST_SHARED_MODULES` (all filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password, the `DEBUG_*` operations on a session their connection attached (each also re-checks `MANAGE`) |
 
