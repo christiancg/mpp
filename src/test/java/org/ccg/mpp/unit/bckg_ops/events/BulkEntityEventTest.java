@@ -73,7 +73,7 @@ public class BulkEntityEventTest {
     @Test
     public void test_equals_null_returns_false() {
         BulkEntityEvent event = new BulkEntityEvent("db", "coll", List.of(), List.of());
-        assertNotEquals(null, event);
+        assertNotNull(event);
     }
 
     @Test

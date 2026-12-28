@@ -209,7 +209,7 @@ describe("resource listings", () => {
             perMinute: 60,
         };
         const { resources } = setup(() => ({ resources: [future] }));
-        const [limiter, ...others]: ResourceInfo[] = await resources.list();
+        const [limiter, ...others] = await resources.list();
         expect(others).toEqual([]);
         expect(limiter).toEqual({
             name: "limiter",

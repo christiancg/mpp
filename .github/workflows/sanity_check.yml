@@ -169,7 +169,7 @@ jobs:
         run: mvn -B --no-transfer-progress -f clients/java/pom.xml verify
       - name: Test the client against Spring Boot's Jackson
         run: >-
-          mvn -B --no-transfer-progress -f clients/java/pom.xml -Djackson.version=3.1.7 -Djacoco.skip=true
+          mvn -B --no-transfer-progress -f clients/java/pom.xml -Djackson.version=3.1.9 -Djacoco.skip=true
           -pl mpp-client,mpp-spring-data,mpp-spring-boot-starter -am test
       - name: Build the Javadoc and sources jars
         run: mvn -B --no-transfer-progress -f clients/java/pom.xml -P javadoc -DskipTests -Djacoco.skip=true package
@@ -179,9 +179,10 @@ jobs:
         run: mvn -B --no-transfer-progress -f clients/java/consumers/maven/pom.xml compile
       - name: Compile the Spring Boot consumer
         run: mvn -B --no-transfer-progress -f clients/java/consumers/spring-boot/pom.xml compile
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.8.2'
+          cache-disabled: true
+          gradle-version: '9.9.4'
       - name: Build the Gradle consumer
         run: gradle -p clients/java/consumers/gradle build --no-daemon
 
@@ -209,7 +210,7 @@ jobs:
       - name: Check the ESM, CommonJS and TypeScript consumers against the packed tarball
         run: npm run consumers
       - name: Check type resolution of the packed tarball
-        run: npx --yes @arethetypeswrong/cli@0.18.5 --pack --profile esm-only
+        run: npx --yes @arethetypeswrong/cli@0.18.6 --pack --profile esm-only
 
   vscode-extension:
     name: VS Code extension (Node ${{ matrix.node }})
@@ -217,7 +218,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ['22', '24']
+        node: ['22', '24', '26']
     defaults:
       run:
         working-directory: clients/vscode
@@ -235,7 +236,7 @@ jobs:
       - name: Package the .vsix
         run: npm run package
       - name: Upload the .vsix
-        if: ${{ matrix.node == '24' }}
+        if: ${{ matrix.node == '26' }}
         uses: actions/upload-artifact@v7
         with:
           name: mpp-vscode-vsix
@@ -254,7 +255,7 @@ jobs:
         working-directory: clients/python
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python }}
           cache: pip
@@ -549,17 +550,17 @@ jobs:
       - uses: actions/setup-node@v7
         if: ${{ matrix.node }}
         with:
-          node-version: '24'
+          node-version: '26'
       - uses: actions/setup-dotnet@v6
         if: ${{ matrix.dotnet }}
         with:
           dotnet-version: |
             10.0.x
             11.0.x
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         if: ${{ matrix.python }}
         with:
-          python-version: '3.13'
+          python-version: '3.15'
       - name: Download jar
         uses: actions/download-artifact@v8
         with:

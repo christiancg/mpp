@@ -208,7 +208,6 @@ abstract class ParserContext extends GrammarPredicates {
         }
     }
 
-    @SuppressWarnings("PMD.UnusedAssignment")
     protected <T> T inBreakableBoundary(Supplier<T> production) {
         final var enclosingLabels = new HashMap<>(labels);
         final var enclosingIterations = iterationDepth;
@@ -272,7 +271,6 @@ abstract class ParserContext extends GrammarPredicates {
         }
     }
 
-    @SuppressWarnings("PMD.UnusedAssignment")
     protected <T> T withAwaitReserved(boolean reserved, Supplier<T> production) {
         final var wasAwaitReserved = awaitReserved;
         awaitReserved = reserved;

@@ -1,7 +1,7 @@
 import { chmodSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, test } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NOT_RUN_MESSAGE, UNPLACEABLE_MESSAGE } from "../../../src/core/debug/debug-adapter-core.js";
 import { LaunchOutcomes } from "../../../src/core/debug/launch-outcomes.js";
 import { writeLocal } from "../../../src/core/local.js";
@@ -26,7 +26,9 @@ async function launched(extra: Record<string, unknown> = {}): Promise<void> {
     await harness.body("initialize", { linesStartAt1: true });
     await harness.body("launch", launch(extra));
     await harness.body("configurationDone");
-    await new Promise((resolve) => setTimeout(resolve, 10));
+    await vi.waitFor(() => {
+        expect(harness.events("terminated")).not.toHaveLength(0);
+    });
 }
 
 beforeEach(async () => {

@@ -179,7 +179,7 @@ public class FieldIndexEntryTest {
     @Test
     public void test_equals_null_returns_false() {
         FieldIndexEntry<String> entry = new FieldIndexEntry<>("db", "coll", "val", Set.of("id1"));
-        assertNotEquals(null, entry);
+        assertNotNull(entry);
     }
 
     @Test

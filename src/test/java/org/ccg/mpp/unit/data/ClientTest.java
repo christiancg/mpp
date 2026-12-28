@@ -36,7 +36,7 @@ public class ClientTest {
     @Test
     public void test_equals_null_returns_false() {
         Client client = new Client("127.0.0.1");
-        assertNotEquals(null, client);
+        assertNotNull(client);
     }
 
     @Test

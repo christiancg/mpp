@@ -17,8 +17,6 @@ public final class Configuration {
     private Configuration() {
     }
 
-    // The flag is read by getInstance, which PMD's per-method dataflow cannot see.
-    @SuppressWarnings("PMD.UnusedAssignment")
     private void load() {
         loading = true;
         resolved.forgetAll();

@@ -20,7 +20,6 @@ src/main/java/org/ccg/mpp/cluster/membership/MembershipService.java 2
 src/main/java/org/ccg/mpp/cluster/msg/ReplicationPayload.java 1
 src/main/java/org/ccg/mpp/cluster/msg/TxReplicationPayload.java 1
 src/main/java/org/ccg/mpp/concurrency/ResourceLocking.java 7
-src/main/java/org/ccg/mpp/config/Configuration.java 1
 src/main/java/org/ccg/mpp/config/Rule.java 1
 src/main/java/org/ccg/mpp/conn/ClientTracker.java 1
 src/main/java/org/ccg/mpp/conn/MessageProcessor.java 1

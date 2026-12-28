@@ -35,11 +35,8 @@ public class CryptoCiphersTest {
     @Test
     public void test_a_script_ciphertext_decrypts_with_the_jdk_and_the_other_way_round()
             throws GeneralSecurityException {
-        final var key = new byte[32];
+        final var key = countingAes256Key();
         final var iv = new byte[12];
-        for (var i = 0; i < key.length; i++) {
-            key[i] = (byte) i;
-        }
         final var scriptCiphertext = str("const key = new Uint8Array(32).map((_, i) => i);"
                 + " crypto.encrypt('aes-256-gcm', key, 'secret ☕', { iv: new Uint8Array(12), additionalData: 'header',"
                 + " encoding: 'base64' })");
@@ -125,5 +122,13 @@ public class CryptoCiphersTest {
                 str("crypto.encrypt('aes-128-gcm', new Uint8Array(16), 'x', { iv: new DataView(new ArrayBuffer(12)) })"
                         + ".length === 17 && crypto.encrypt('aes-128-gcm', new Uint8Array(16), 'x', { iv: new ArrayBuffer(12),"
                         + " encoding: 'base64url' }).length > 0 ? 'ok' : 'bad'"));
+    }
+
+    private static byte[] countingAes256Key() {
+        final var bytes = new byte[32];
+        for (var i = 0; i < bytes.length; i++) {
+            bytes[i] = (byte) i;
+        }
+        return bytes;
     }
 }

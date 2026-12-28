@@ -1,6 +1,7 @@
 package org.ccg.mpp.unit.utils;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
@@ -85,7 +86,7 @@ public class JsonUtilsCustomOrderTest {
         final var time = new JsonTime("#time(10:00)");
 
         final var forward = JsonUtils.compareSortKeysAscending(geo, time);
-        assertTrue(forward != 0, "two custom types are never the same value");
+        assertNotEquals(0, forward, "two custom types are never the same value");
         assertEquals(forward, JsonUtils.compareSortKeysAscending(geo, time));
         assertEquals(-Integer.signum(forward), Integer.signum(JsonUtils.compareSortKeysAscending(time, geo)));
     }

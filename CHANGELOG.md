@@ -319,6 +319,9 @@ Protocol version 2, storage format version 2: both moved.
   `DebugSession.variables` and `AsyncDebugSession.variables` take `kind` instead of `filter`. A call that passes them
   by position is unaffected. Its private packages are now `mpp.internal`, `mpp.aio` and `mpp.blocking` (they were
   `mpp._internal`, `mpp._async` and `mpp._sync`); nothing exported from `mpp` moved.
+- The Docker image is based on Alpine 3.25 (it was 3.24).
+- The Java client is built and tested against Jackson 3.3, Spring Framework 7.1, Spring Data 2026.1 and Spring Boot 4.2
+  (they were 3.2, 7.0, 2026.0 and 4.1).
 
 ### Fixed
 

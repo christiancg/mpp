@@ -33,7 +33,7 @@ from tests.support.fake_server import FakeServer, Session
 from tests.support.protocol_fixtures import responses
 from tests.support.recording_channel import RecordingChannel, error, ok, recording_context
 
-FRAMES = {fixture.name: fixture.body["frame"] for fixture in responses()}
+FRAMES: dict[str, JsonObject] = {fixture.name: fixture.body["frame"] for fixture in responses()}
 SESSION_ID = "9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11"
 RUN_ID = "3c9e2a41-58b7-4f0d-9a62-1e7d4b8c0f35"
 REPLIES = {

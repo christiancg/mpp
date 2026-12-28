@@ -21,7 +21,7 @@ public class JsonNullTest {
     public void test_equals_returns_false_for_null() {
         JsonNull jsonNull = JsonNull.INSTANCE;
 
-        assertNotEquals(null, jsonNull);
+        assertNotNull(jsonNull);
     }
 
     @Test

@@ -1,8 +1,5 @@
 <?xml version="1.0"?>
-<ruleset name="mpp"
-         xmlns="http://pmd.sourceforge.net/ruleset/2.0.0"
-         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="http://pmd.sourceforge.net/ruleset/2.0.0 https://pmd.sourceforge.io/ruleset_2_0_0.xsd">
+<ruleset name="mpp">
 
     <description>
         Curated PMD ruleset for MPP. Focuses on real bug patterns
@@ -95,7 +92,13 @@
     <rule ref="category/java/bestpractices.xml/UseCollectionIsEmpty"/>
 
     <rule ref="category/java/design.xml/MutableStaticState"/>
-    <rule ref="category/java/design.xml/ImmutableField"/>
+    <rule ref="category/java/design.xml/ImmutableField">
+        <properties>
+            <property name="violationSuppressXPath">
+                <value>ancestor::FieldDeclaration/ModifierList/Annotation[@SimpleName='SuppressWarnings']//StringLiteral[@ConstValue='FieldMayBeFinal']</value>
+            </property>
+        </properties>
+    </rule>
     <rule ref="category/java/design.xml/SingularField"/>
     <rule ref="category/java/design.xml/UselessOverridingMethod"/>
     <rule ref="category/java/design.xml/SimplifiedTernary"/>
