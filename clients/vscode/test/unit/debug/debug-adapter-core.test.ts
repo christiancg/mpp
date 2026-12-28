@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { CAPABILITIES } from "../../../src/core/debug/debug-events.js";
+import { OTHER_SESSION_MESSAGE } from "../../../src/core/debug/debug-adapter-core.js";
 import { STALE_BREAKPOINT_MESSAGE } from "../../../src/core/debug/source-map.js";
 import { writeLocal } from "../../../src/core/local.js";
 import { sha256 } from "../../../src/core/state.js";
@@ -173,6 +174,24 @@ describe("breakpoints and settings", () => {
             breakpoints: [{ line: 1 }],
         });
         expect(breakpoints).toMatchObject([{ id: 1, verified: false, message: STALE_BREAKPOINT_MESSAGE }]);
+    });
+
+    test("a breakpoint in the server's copy of a procedure of the session's project is placed and verified", async () => {
+        await attached();
+        const { breakpoints } = await harness.body<{ breakpoints: unknown[] }>("setBreakpoints", {
+            source: { path: "mpp-remote:/local/shop/procedures/quote.js" },
+            breakpoints: [{ line: 1 }],
+        });
+        expect(breakpoints).toMatchObject([{ verified: true, line: 1 }]);
+    });
+
+    test("a breakpoint in a server document of another project stays unverified", async () => {
+        await attached();
+        const { breakpoints } = await harness.body<{ breakpoints: unknown[] }>("setBreakpoints", {
+            source: { path: "mpp-remote:/local/other/procedures/quote.js" },
+            breakpoints: [{ line: 1 }],
+        });
+        expect(breakpoints).toMatchObject([{ verified: false, message: OTHER_SESSION_MESSAGE }]);
     });
 
     test("a file that is not a mirror procedure gets unverified breakpoints without a request", async () => {
