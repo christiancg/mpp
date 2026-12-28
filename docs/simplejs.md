@@ -46,7 +46,7 @@ document.
 `crypto.sign(algorithm, privateKey, data[, encoding])`, `crypto.verify(algorithm, publicKey, data, signature[,
 encoding])`, `crypto.encrypt(algorithm, key, data, options)`, `crypto.decrypt(algorithm, key, data, options)` and
 `crypto.timingSafeEqual(a, b)`. For `hash`, `hmac` and `pbkdf2` the algorithm is `sha-1`, `sha-256`, `sha-512` or `md5`; keys, passwords,
-salts and data are strings (UTF-8) or a `Uint8Array`; the answer is hex (the default), `base64`, `base64url` (no
+salts and data are strings (UTF-8), a `Buffer` or other typed array, a `DataView` or an `ArrayBuffer`; the answer is hex (the default), `base64`, `base64url` (no
 padding) or a `Buffer` with `"buffer"`. `pbkdf2` takes 1 to 10,000,000 iterations and a key of 1 to 1024 bytes, and
 every iteration counts against the run's instruction budget and deadline. They exist so a script can compute the
 logins of wire protocols it speaks through [`net`](#the-net-module) (SCRAM, MySQL's password scramble). Unlike
@@ -82,12 +82,12 @@ const jwt = input + "." + crypto.sign("RS256", privateKeyPem, input, "base64url"
 ```
 
 `encrypt` and `decrypt` are AES-GCM, authenticated encryption: `aes-128-gcm`, `aes-192-gcm` or `aes-256-gcm`, with a
-key of exactly 16, 24 or 32 bytes (a `Uint8Array`, or a string taken as UTF-8). The options are `iv` (a non-empty
+key of exactly 16, 24 or 32 bytes (binary, or a string taken as UTF-8). The options are `iv` (a non-empty
 `Uint8Array`, `ArrayBuffer` or `DataView`; 12 random bytes from `crypto.getRandomValues`, never reused with the same
 key), `additionalData` (authenticated but not encrypted), `tagLength` (96, 104, 112, 120 or 128 bits, 128 by default)
 and `encoding`. `encrypt` answers the ciphertext followed by the tag, the layout WebCrypto and most services use, as a
-`Buffer`, or as hex, `base64` or `base64url` when `encoding` says so. `decrypt` takes that ciphertext as a `Buffer`,
-or as a string in the `encoding` given, and answers the plaintext as a `Buffer`. A wrong key, iv or additional data,
+`Buffer`, or as hex, `base64` or `base64url` when `encoding` says so. `decrypt` takes that ciphertext in any of those
+binary forms, or as a string in the `encoding` given, and answers the plaintext as a `Buffer`. A wrong key, iv or additional data,
 or a changed ciphertext, throws `crypto.decrypt: authentication failed`; nothing is ever returned unauthenticated.
 
 ```js

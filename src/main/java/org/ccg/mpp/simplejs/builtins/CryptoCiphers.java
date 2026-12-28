@@ -16,11 +16,8 @@ import org.ccg.mpp.simplejs.exceptions.JsThrowException;
 import org.ccg.mpp.simplejs.exceptions.RangeErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
-import org.ccg.mpp.simplejs.values.JsArrayBuffer;
-import org.ccg.mpp.simplejs.values.JsDataView;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
-import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -97,7 +94,7 @@ final class CryptoCiphers {
         if (!(value instanceof JsObject options)) {
             throw new TypeErrorException("crypto." + function + ": the options must be an object with an iv");
         }
-        final var iv = bytes(ops.getMember(options, new JsString("iv")));
+        final var iv = CryptoBuiltins.binaryOf(ops.getMember(options, new JsString("iv")));
         if (iv == null || iv.length == 0) {
             throw new TypeErrorException(
                     "crypto." + function + ": iv must be a non-empty Uint8Array, ArrayBuffer or DataView");
@@ -115,23 +112,8 @@ final class CryptoCiphers {
         return new Options(iv, aad, tagLength, ops.getMember(options, new JsString("encoding")));
     }
 
-    private static byte[] bytes(JsValue value) {
-        return switch (value) {
-            case JsTypedArray typed -> CryptoBuiltins.bytesOf(typed, null);
-            case JsDataView view -> copy(view.getBuffer().getBytes(), view.byteOffset(), view.byteLength());
-            case JsArrayBuffer buffer -> buffer.getBytes().clone();
-            default -> null;
-        };
-    }
-
-    private static byte[] copy(byte[] source, int offset, int length) {
-        final var out = new byte[length];
-        System.arraycopy(source, offset, out, 0, length);
-        return out;
-    }
-
     private static byte[] ciphertext(JsValue data, JsValue encoding, InterpreterOps ops) {
-        final var binary = bytes(data);
+        final var binary = CryptoBuiltins.binaryOf(data);
         if (binary != null) {
             return binary;
         }

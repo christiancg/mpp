@@ -395,6 +395,10 @@ Protocol version 2, storage format version 2: both moved.
   `i` or `I` under `iu`; `Temporal.Duration` keeps an unbalanced duration at nanosecond precision; `Temporal` refuses a
   time zone name with a part starting with a digit and accepts a `PlainMonthDay` year past 2^31; `Intl.PluralRules`
   takes a `BigInt`; and `Intl.NumberFormat` formats a numeric string beyond the number range as infinity or zero.
+- `crypto.hash`, `hmac`, `pbkdf2`, `sign`, `verify` and `encrypt` read the bytes of a `DataView` or an `ArrayBuffer`
+  given as data, key, password, salt, additional data or signature. They used the text `[object DataView]` or
+  `[object ArrayBuffer]` instead, so `encrypt` sealed that text and lost the data, and an `hmac` key passed that way
+  was a constant anyone could guess. Re-create what was computed from such an input.
 
 ## [0.1.0] - 2026-11-17
 

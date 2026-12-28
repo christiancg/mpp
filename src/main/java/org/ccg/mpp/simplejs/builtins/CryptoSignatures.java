@@ -27,7 +27,6 @@ import org.ccg.mpp.simplejs.internal.JsCoercion;
 import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsString;
-import org.ccg.mpp.simplejs.values.JsTypedArray;
 import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
@@ -183,8 +182,9 @@ final class CryptoSignatures {
     }
 
     private static byte[] signatureBytes(JsValue signature, JsValue requested, InterpreterOps ops) {
-        if (signature instanceof JsTypedArray typed) {
-            return CryptoBuiltins.bytesOf(typed, ops);
+        final var binary = CryptoBuiltins.binaryOf(signature);
+        if (binary != null) {
+            return binary;
         }
         final var text = JsCoercion.toStr(signature, ops);
         final var encoding = requested instanceof JsUndefined ? "hex" : JsCoercion.toStr(requested, ops);
