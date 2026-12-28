@@ -32,7 +32,7 @@ public class UsageProfileCleanupEventTest {
     @Test
     public void test_equals_null_returns_false() {
         final var e = new UsageProfileCleanupEvent();
-        assertNotEquals(null, e);
+        assertNotNull(e);
     }
 
     @Test

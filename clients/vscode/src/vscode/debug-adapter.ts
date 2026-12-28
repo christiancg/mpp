@@ -1,6 +1,6 @@
 import * as vscode from "vscode";
 import { ClientDebugGateway } from "../core/debug/client-debug-gateway.js";
-import type { DapMessage, DapRequest } from "../core/debug/dap-protocol.js";
+import type { DapRequest } from "../core/debug/dap-protocol.js";
 import { MppDebugAdapterCore } from "../core/debug/debug-adapter-core.js";
 import {
     argumentsOf,
@@ -31,7 +31,7 @@ class MppDebugAdapter implements vscode.DebugAdapter {
         this.#gateway = new ClientDebugGateway((connection, requestTimeoutMs) =>
             connections.open(connection, requestTimeoutMs),
         );
-        this.#core = new MppDebugAdapterCore(this.#gateway, (message: DapMessage) => {
+        this.#core = new MppDebugAdapterCore(this.#gateway, (message) => {
             this.#sent.fire(message);
         });
     }

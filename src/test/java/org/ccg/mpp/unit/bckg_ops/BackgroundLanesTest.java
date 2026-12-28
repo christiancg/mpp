@@ -2,7 +2,7 @@ package org.ccg.mpp.unit.bckg_ops;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -126,7 +126,7 @@ public class BackgroundLanesTest {
         Thread.sleep(Globals.BACKGROUND_STEAL_AFTER_MS + 20);
 
         assertNull(stealForLaneZero(lanes, new ArrayList<>()));
-        assertNotEquals(null, poll(lanes, 0));
+        assertNotNull(poll(lanes, 0));
     }
 
     private static class Recorded extends CollectionScopedEvent {

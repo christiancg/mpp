@@ -17,7 +17,7 @@ public class FaultInjector {
     private volatile boolean enabled = Configuration.getInstance().isFaultInjectionEnabled();
     @SuppressWarnings("FieldMayBeFinal")
     private volatile long pauseLimitMs = Globals.FAULT_PAUSE_LIMIT_MS;
-    @SuppressWarnings("FieldMayBeFinal")
+    @SuppressWarnings({"FieldMayBeFinal", "PMD.DoNotTerminateVM"})
     private volatile IntConsumer halt = Runtime.getRuntime()::halt;
 
     public static <E extends Enum<E>> E parse(Class<E> type, String name) {

@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.data;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -97,7 +98,7 @@ public class SharedModuleDefinitionTest {
     public void test_equality_covers_the_scope() {
         assertNotEquals(listed("shop"), listed("billing"));
         assertNotEquals(listed("shop"), everywhere());
-        assertNotEquals(null, listed("shop"));
+        assertNotNull(listed("shop"));
         final var module = listed("shop");
         assertEquals(module, module);
     }

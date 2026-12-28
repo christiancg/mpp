@@ -25,7 +25,7 @@ public class EventTest {
     @Test
     public void test_equals_null_returns_false() {
         TestEvent event = new TestEvent(EventType.CREATED);
-        assertNotEquals(null, event);
+        assertNotNull(event);
     }
 
     @Test

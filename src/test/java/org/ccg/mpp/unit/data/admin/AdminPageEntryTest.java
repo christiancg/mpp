@@ -72,7 +72,7 @@ public class AdminPageEntryTest {
     @Test
     public void test_equals_null_returns_false() {
         AdminPageEntry entry = new AdminPageEntry("db", "coll", 0L);
-        assertNotEquals(null, entry);
+        assertNotNull(entry);
     }
 
     @Test

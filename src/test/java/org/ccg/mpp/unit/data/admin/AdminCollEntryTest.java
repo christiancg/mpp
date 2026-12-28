@@ -106,7 +106,7 @@ public class AdminCollEntryTest {
     @Test
     public void test_equals_null_returns_false() {
         AdminCollEntry entry = new AdminCollEntry("db", "coll");
-        assertNotEquals(null, entry);
+        assertNotNull(entry);
     }
 
     @Test

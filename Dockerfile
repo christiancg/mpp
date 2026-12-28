@@ -1,5 +1,5 @@
 ARG BUILDPLATFORM
-FROM --platform=$BUILDPLATFORM maven:3.10.0-eclipse-temurin-27-alpine AS build
+FROM --platform=$BUILDPLATFORM maven:3.10.3-eclipse-temurin-27-alpine AS build
 
 ARG REVISION=1.0-SNAPSHOT
 
@@ -20,7 +20,7 @@ RUN jlink \
         --compress=zip-9 \
         --output /jre
 
-FROM alpine:3.24
+FROM alpine:3.25
 
 ARG PORT=8989
 ENV PORT=${PORT}

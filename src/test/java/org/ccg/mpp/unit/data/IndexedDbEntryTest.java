@@ -157,7 +157,7 @@ public class IndexedDbEntryTest {
     public void test_equals_null_returns_false() {
         IndexedDbEntry entry = new IndexedDbEntry();
         entry.set_id("id1");
-        assertNotEquals(null, entry);
+        assertNotNull(entry);
     }
 
     @Test

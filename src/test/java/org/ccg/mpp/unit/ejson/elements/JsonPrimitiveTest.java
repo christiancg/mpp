@@ -45,7 +45,7 @@ public class JsonPrimitiveTest {
 
         assertEquals(primitive1, primitive2);
         assertNotEquals(primitive1, primitive3);
-        assertNotEquals(null, primitive1);
+        assertNotNull(primitive1);
         assertEquals(primitive1, primitive1);
     }
 

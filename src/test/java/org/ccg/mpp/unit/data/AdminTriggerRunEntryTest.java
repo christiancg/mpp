@@ -4,6 +4,7 @@ import static org.ccg.mpp.test.EqualityChecks.assertDiffers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -121,7 +122,7 @@ public class AdminTriggerRunEntryTest {
         assertNotEquals(base, entry("run", 0L, EventType.UPDATED, List.of("a"), List.of()));
         assertNotEquals(base, entry("run", 0L, EventType.CREATED, List.of("b"), List.of()));
         assertDiffers(base, "not an entry");
-        assertNotEquals(null, base);
+        assertNotNull(base);
     }
 
     @Test

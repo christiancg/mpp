@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.cluster;
 import static org.ccg.mpp.test.EqualityChecks.assertDiffers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.ccg.mpp.cluster.NodeInfo;
@@ -85,7 +86,7 @@ public class NodeInfoTest {
         b.setAdminSyncing(false);
         assertEquals(a, b);
         b.setHeartbeat(6L);
-        assertNotEquals(null, a);
+        assertNotNull(a);
         assertDiffers(a, "node-1");
         assertTrue(a.toString().contains("node-1"));
     }

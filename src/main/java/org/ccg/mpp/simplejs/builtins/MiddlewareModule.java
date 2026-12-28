@@ -109,13 +109,16 @@ public final class MiddlewareModule {
     private static void requireHeaderValues(JsonObject headers, String what, boolean nullRemoves, boolean allowArrays) {
         for (final var entry : headers.entrySet()) {
             final var value = entry.getValue();
-            if (value.isJsonString() || nullRemoves && value.isJsonNull()
-                    || allowArrays && isStringArray(value) && !value.asJsonArray().isEmpty()) {
-                continue;
+            if (!isHeaderValue(value, nullRemoves, allowArrays)) {
+                throw new TypeErrorException(what + ": the value of '" + entry.getKey() + "' must be "
+                        + expectedHeaderValue(nullRemoves, allowArrays));
             }
-            throw new TypeErrorException(what + ": the value of '" + entry.getKey() + "' must be "
-                    + expectedHeaderValue(nullRemoves, allowArrays));
         }
+    }
+
+    private static boolean isHeaderValue(JsonBaseElement value, boolean nullRemoves, boolean allowArrays) {
+        return value.isJsonString() || nullRemoves && value.isJsonNull()
+                || allowArrays && isStringArray(value) && !value.asJsonArray().isEmpty();
     }
 
     private static String expectedHeaderValue(boolean nullRemoves, boolean allowArrays) {
@@ -130,11 +133,10 @@ public final class MiddlewareModule {
     private static void requireQueryValues(JsonObject query) {
         for (final var entry : query.entrySet()) {
             final var value = entry.getValue();
-            if (value.isJsonNull() || value.isJsonString() || isStringArray(value)) {
-                continue;
+            if (!value.isJsonNull() && !value.isJsonString() && !isStringArray(value)) {
+                throw new TypeErrorException("next() query: the value of '" + entry.getKey()
+                        + "' must be a string, an array of strings or null");
             }
-            throw new TypeErrorException("next() query: the value of '" + entry.getKey()
-                    + "' must be a string, an array of strings or null");
         }
     }
 

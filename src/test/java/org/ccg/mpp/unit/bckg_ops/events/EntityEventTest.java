@@ -64,7 +64,7 @@ public class EntityEventTest {
     public void test_equals_null_returns_false() {
         DbEntry dbEntry = DbEntry.fromJsonObject("db", "coll", new JsonObject());
         EntityEvent event = new EntityEvent(EventType.CREATED, "db", "coll", dbEntry);
-        assertNotEquals(null, event);
+        assertNotNull(event);
     }
 
     @Test

@@ -113,7 +113,7 @@ public class ServerMain {
     private static final Logger logger = Logger.logFor(ServerMain.class);
     private static final int BIND_FAILURE_STATUS = 1;
     private static final int STARTUP_FAILURE_STATUS = 1;
-    @SuppressWarnings("FieldMayBeFinal")
+    @SuppressWarnings({"FieldMayBeFinal", "PMD.DoNotTerminateVM"})
     private static volatile IntConsumer exit = System::exit;
 
     private static int getPort(String[] args) {

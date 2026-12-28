@@ -3,6 +3,7 @@ package org.ccg.mpp.unit.data.admin;
 import static org.ccg.mpp.test.EqualityChecks.assertDiffers;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
@@ -65,7 +66,7 @@ public class AdminTransactionEntryTest {
         final var b = new AdminTransactionEntry("txn-3", "c", 2, AdminTransactionEntry.OP_TYPE_SAVE, "db", "coll",
                 payload("x"));
         assertNotEquals(a, b);
-        assertNotEquals(null, a);
+        assertNotNull(a);
         assertDiffers(a, "not-an-entry");
     }
 

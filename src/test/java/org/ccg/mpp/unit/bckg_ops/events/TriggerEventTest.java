@@ -86,7 +86,7 @@ public class TriggerEventTest {
     public void test_not_equal_to_another_event_type_or_a_plain_object() {
         assertDiffers(event(), new EntityEvent(EventType.CREATED, "db", "coll", entry("a")));
         assertDiffers(event(), "not an event");
-        assertNotEquals(null, event());
+        assertNotNull(event());
     }
 
     @Test
