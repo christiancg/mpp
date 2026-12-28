@@ -77,8 +77,8 @@ public final class CryptoBuiltins {
     }
 
     private static JsValue timingSafeEqual(JsValue first, JsValue second) {
-        final var a = binary(first);
-        final var b = binary(second);
+        final var a = binaryOf(first);
+        final var b = binaryOf(second);
         if (a == null || b == null) {
             throw new TypeErrorException(
                     "crypto.timingSafeEqual expects two Buffers, TypedArrays, DataViews or ArrayBuffers");
@@ -89,9 +89,10 @@ public final class CryptoBuiltins {
         return JsBoolean.of(MessageDigest.isEqual(a, b));
     }
 
-    private static byte[] binary(JsValue value) {
+    static byte[] binaryOf(JsValue value) {
         return switch (value) {
-            case JsTypedArray typed -> bytesOf(typed, null);
+            case JsTypedArray typed -> Arrays.copyOfRange(typed.getBuffer().getBytes(), typed.byteOffset(),
+                    typed.byteOffset() + typed.byteLength());
             case JsDataView view -> Arrays.copyOfRange(view.getBuffer().getBytes(), view.byteOffset(),
                     view.byteOffset() + view.byteLength());
             case JsArrayBuffer buffer -> buffer.getBytes().clone();
@@ -139,12 +140,8 @@ public final class CryptoBuiltins {
     }
 
     static byte[] bytesOf(JsValue data, InterpreterOps ops) {
-        if (data instanceof JsTypedArray typed) {
-            final var bytes = new byte[typed.byteLength()];
-            System.arraycopy(typed.getBuffer().getBytes(), typed.byteOffset(), bytes, 0, bytes.length);
-            return bytes;
-        }
-        return JsCoercion.toStr(data, ops).getBytes(StandardCharsets.UTF_8);
+        final var binary = binaryOf(data);
+        return binary == null ? JsCoercion.toStr(data, ops).getBytes(StandardCharsets.UTF_8) : binary;
     }
 
     private static String toHex(byte[] bytes) {

@@ -63,7 +63,22 @@ SIGN = 'import args from "args";\nreturn crypto.sign(args.alg, args.key, args.da
 VERIFY = 'import args from "args";\nreturn crypto.verify(args.alg, args.key, args.data, args.signature, args.encoding);'
 
 
+def test_binary_inputs(conn: bu.Conn, project: str):
+    section("crypto reads the bytes of a DataView and an ArrayBuffer")
+    check_result("hash, hmac keys and encrypt treat every binary kind alike",
+                 run(conn, project,
+                     "const typed = Uint8Array.from({ length: 16 }, (_, i) => i);\n"
+                     "const iv = new Uint8Array(12);\n"
+                     "const kinds = [typed, typed.buffer, new DataView(typed.buffer)];\n"
+                     "const distinct = f => new Set(kinds.map(f)).size;\n"
+                     "return [distinct(k => crypto.hash('sha256', k)), distinct(k => crypto.hmac('sha256', k, 'x')),\n"
+                     "  distinct(k => crypto.encrypt('aes-128-gcm', typed, k, { iv, encoding: 'hex' })),\n"
+                     "  crypto.decrypt('aes-128-gcm', typed, crypto.encrypt('aes-128-gcm', typed, kinds[2], { iv }), { iv })"
+                     ".toString('hex')];"), [1, 1, 1, bytes(range(16)).hex()])
+
+
 def test_crypto_signatures(conn: bu.Conn, project: str, work_dir: str):
+    test_binary_inputs(conn, project)
     section("crypto.sign / crypto.verify interoperate with openssl")
     material = keys(work_dir)
     files, data = material["files"], material["data"]
