@@ -15,7 +15,7 @@ public final class MountRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "static mount");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -26,6 +26,8 @@ public final class MountRequestValidator {
 
     static ValidationResult validateDelete(DeleteStaticMountRequest request) {
         final var projectResult = NameValidations.validateProjectName(request.getProjectName(), true);
-        return projectResult.isValid() ? NameValidations.validateProcedureName(request.getName()) : projectResult;
+        return projectResult.isValid()
+                ? NameValidations.validateDefinitionName(request.getName(), "static mount")
+                : projectResult;
     }
 }

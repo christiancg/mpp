@@ -30,10 +30,12 @@ What you get is the modern language:
 - the standard library, `structuredClone`, `queueMicrotask`, timers, `console`, `crypto`, the whole `Temporal` API and
   [`Intl`](#intl)
 
-`console` has Node's whole surface: `log`, `info`, `warn`, `error`, `debug`, `trace`, `dir`, `dirxml` and `table` write a
+`console` has every method of Node's: `log`, `info`, `warn`, `error`, `debug`, `trace`, `dir`, `dirxml` and `table` write a
 line each (`table` prints its values, not a grid), `assert(condition, ...data)` writes `Assertion failed` when the condition
 is falsy, `count`/`countReset`, `time`/`timeLog`/`timeEnd` (milliseconds, three decimals) and `group`/`groupCollapsed`/
 `groupEnd` (two spaces of indentation per level) keep their state for the run, and `clear` and `timeStamp` do nothing.
+Unlike Node, an object prints as `[object Object]` and an array as its elements joined with commas: log
+`JSON.stringify(value)`, or `inspect(value)` from [`util`](#events-util-url-querystring-and-crypto).
 
 `Date`, `Temporal.Now`, `Intl`, `toLocaleString` and `localeCompare` use `scriptTimeZone` and `scriptLocale` (UTC and
 en-US by default), not the machine's, so every node answers the same. Numbers turn into text exactly as they are written to a
@@ -1548,7 +1550,7 @@ stream({
   lines: {collection: "order_lines", steps: [{type: "FILTER", operator: byOrder}]}
 }, {
   headers: {"access-control-allow-origin": "*"},
-  while: {collection: "orders", steps: [{type: "FILTER", operator: {fieldOperatorType: "NOT_EQUALS", field: "status", value: "delivered"}}]}
+  while: {collection: "sessions", steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.query.token ?? ""}}]}
 });
 ```
 
@@ -1566,8 +1568,9 @@ events.addEventListener("end", () => events.close());
   refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefused`.
 - `options.headers` adds response headers, with the rules of an envelope's `headers`; `content-type` and
   `cache-control` belong to the stream. `options.while` is a query that keeps the stream open while it finds something.
-  A change that empties it can still deliver the emptied results of the other queries just before the `end` events,
-  since each query is recomputed on its own.
+  Each query is recomputed on its own, so the results of the change that empties it may arrive just before the `end`
+  events or not at all. Guard with something outside the streamed data, such as the caller's session, and close the
+  stream from the client when the data itself says it is over.
 - The call is the decision, like `next()` in a middleware: the script's return value is ignored after it, and a second
   call throws a `TypeError`. A run that never calls it answers like any entrypoint. A query that isn't an object with a
   string `collection` and an array of `steps`, an unknown key, a name other than 1-64 letters, digits, `_` or `-`, and

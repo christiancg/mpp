@@ -70,8 +70,9 @@ come in.
 
 A new node contacts its seeds, gets the member list from them, and from then on gossips with the others every
 `gossipIntervalMs` (1 second). Every gossip carries a heartbeat counter. A node whose heartbeat doesn't move for
-`suspectTimeoutMs` (5 seconds) becomes suspect, and after `deadTimeoutMs` (15 seconds) it is dead and its collections
-go to the other nodes. As soon as its heartbeat moves again it is alive and gets them back.
+`suspectTimeoutMs` (5 seconds) becomes suspect, and its collections go to the other nodes. After `deadTimeoutMs` (15
+seconds) it is dead: the others stop gossiping about it and roll back the transactions its clients had open on them. As
+soon as its heartbeat moves again it is alive and gets its collections back.
 
 Dead nodes are still probed every `deadProbeIntervalMs`, so the two halves of a healed partition find each other again.
 A node nobody has heard from for `deadEvictionMs` (24 hours) is dropped from the member list. Until then it still
@@ -380,7 +381,7 @@ transaction.
 
 ## Failure and partition behaviour
 
-When a node dies, the others mark it dead after `deadTimeoutMs` and hand its collections, its schedules and maybe the
+When a node dies, the others mark it suspect after `suspectTimeoutMs` and hand its collections, its schedules and maybe the
 admin coordinator role to the survivors. No data moves, every survivor already has it. Until then, writes to its
 collections answer `503-4` and reads come from the local copy.
 
@@ -390,7 +391,7 @@ both sides back together.
 
 A node that shuts down first stops accepting writes from its peers (forwarded requests answer `503-13`), and leaves the
 cluster last, once it has drained. There is no leave message, so the others notice it the same way as a crash, after
-`deadTimeoutMs`.
+`suspectTimeoutMs`.
 
 ## What the cluster guarantees
 
@@ -466,14 +467,14 @@ anti-entropy, some collections move to it, and it isn't picked for scripts until
 
 ### Removing a node
 
-Drain its client traffic at the load balancer, then stop it. The others take over its collections after `deadTimeoutMs`,
+Drain its client traffic at the load balancer, then stop it. The others take over its collections after `suspectTimeoutMs`,
 and writes to them answer `503-4` until then. The node still counts toward the size of the cluster until it is evicted
 after `deadEvictionMs` (24 hours), so for that day the majority doesn't shrink. Lower `clusterExpectedSize` on the
 remaining nodes.
 
 ### When a node dies
 
-Nothing to do right away: the others take over its collections after `deadTimeoutMs`. Restart it when you can and it
+Nothing to do right away: the others take over its collections after `suspectTimeoutMs`. Restart it when you can and it
 catches up through anti-entropy. If it was down for longer than `tombstoneRetentionMs`, don't bring its old data back,
 or deleted documents come back with it: start it with an empty data folder instead, as a replacement.
 

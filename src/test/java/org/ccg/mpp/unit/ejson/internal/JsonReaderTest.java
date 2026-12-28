@@ -81,7 +81,7 @@ public class JsonReaderTest {
         MalformedJsonException exception = assertThrows(MalformedJsonException.class,
                 () -> reader.fromJson(json, TestPerson.class));
 
-        assertEquals("Empty JSON array", exception.getMessage());
+        assertEquals("Unexpected end of JSON", exception.getMessage());
     }
 
     @Test

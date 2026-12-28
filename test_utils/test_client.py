@@ -639,7 +639,7 @@ def test_hygiene(cwd: str, plain_dump: bytes):
 def test_tls(cwd: str, work_dir: str, log_path: str):
     section("TLS")
     write_config(work_dir, SOURCE_PORT, tlsEnabled=True, tlsKeystorePath="certs/mpp.p12",
-                 tlsKeystorePassword="changeit")
+                 tlsKeystorePassword="changeit", entrypointPort=1)
     proc = bu.start_server(work_dir, log_path, port=SOURCE_PORT)
     try:
         trusted = bu.wait_until(lambda: client(cwd, "--tls", "--insecure", "--exec", '{"type":"LIST_PROJECTS"}')
@@ -647,6 +647,14 @@ def test_tls(cwd: str, work_dir: str, log_path: str):
         check("--tls --insecure exits 0", bool(trusted))
         health = client(cwd, "--health", "--tls", "--insecure", password=None)
         check("--health --tls --insecure exits 0", health.returncode == 0, health.stderr.decode())
+        for mode in (("--health",), ("--exec", '{"type":"LIST_PROJECTS"}')):
+            plaintext = client(cwd, *mode)
+            check(f"{mode[0]} without --tls exits 3 and says to add it",
+                  plaintext.returncode == 3 and "add --tls" in plaintext.stderr.decode() and not plaintext.stdout,
+                  f"exit {plaintext.returncode} {plaintext.stderr.decode()}")
+        check("a key the server doesn't know is named at startup",
+              "keys the server doesn't know, and ignores them: entrypointPort." in bu.read_log(log_path),
+              "no log line")
         insecure = client(cwd, "--tls", "--insecure", "--exec", '{"type":"LIST_PROJECTS"}')
         check("--insecure warns on stderr", insecure.stderr.decode().startswith("WARNING: --insecure is active"),
               insecure.stderr.decode())

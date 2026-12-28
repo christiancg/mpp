@@ -5,10 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.io.PrintStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -16,6 +19,7 @@ import java.util.Map;
 import org.ccg.mpp.client.ClientException;
 import org.ccg.mpp.client.ClientOptions;
 import org.ccg.mpp.client.Connection;
+import org.ccg.mpp.client.Health;
 import org.ccg.mpp.client.Requests;
 import org.ccg.mpp.unit.client.support.FakeLineServer;
 import org.junit.jupiter.api.AfterEach;
@@ -292,6 +296,18 @@ public class ConnectionTest {
 
             assertTrue(Connection.isOk(connection.sendLine("{\"type\":\"LIST_COLLECTIONS\"}")),
                     "the next exchange reads the next line, not the rest of the overlong one");
+        }
+    }
+
+    @Test
+    public void test_a_tls_server_is_named_when_the_client_speaks_plaintext() throws IOException {
+        server.reply("SERVER_INFO", "\u0015\u0003\u0003\u0000\u0002\u0002P");
+        try (var connection = server.connect()) {
+            final var error = assertThrows(ClientException.class, () -> Health.check(connection,
+                    new PrintStream(new ByteArrayOutputStream(), false, StandardCharsets.UTF_8)));
+            assertEquals(ClientException.UNREACHABLE, error.exitCode());
+            assertTrue(error.getMessage().contains("add --tls"), error.getMessage());
+            assertTrue(connection.isBroken());
         }
     }
 }

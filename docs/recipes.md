@@ -277,22 +277,29 @@ if (session === null || order === null || order.userId !== session.userId) {
   return {status: 404, body: {error: "no such order"}};
 }
 const thisOrder = {fieldOperatorType: "EQUALS", field: "_id", value: order._id};
+const thisSession = {fieldOperatorType: "EQUALS", field: "_id", value: session._id};
 stream({collection: "orders", steps: [{type: "FILTER", operator: thisOrder}]}, {
-  while: {collection: "orders", steps: [{type: "FILTER", operator: {conjunctionType: "AND", operators: [
-    thisOrder, {fieldOperatorType: "NOT_EQUALS", field: "status", value: "delivered"}]}}]}
+  while: {collection: "sessions", steps: [{type: "FILTER", operator: thisSession}]}
 });
 ```
 
 ```js
 const events = new EventSource(`/shop/orders/${id}/live?token=${token}`);
-events.onmessage = (e) => showStatus(JSON.parse(e.data)[0].status);
+events.onmessage = (e) => {
+  const [order] = JSON.parse(e.data);
+  showStatus(order.status);
+  if (order.status === "delivered") {
+    events.close();
+  }
+};
 events.addEventListener("end", () => events.close());
 ```
 
 - `EventSource` can't send headers, so pass the session in the query or a cookie; a middleware that checks
   `authorization` won't see one.
-- The stream sends the order at once and again on every change. Once it's delivered the `while` query finds nothing,
-  the stream sends `end`, and the page stops reconnecting.
+- The stream sends the order at once and again when it changes. The page closes it once the order is delivered.
+- The `while` query ends the stream when the session is deleted, so signing out stops the updates. Don't use it to end
+  the stream on `delivered`: each query runs on its own, so the stream can end before it sends that last status.
 - Behind a reverse proxy, turn off response buffering for the path (the server already sends `X-Accel-Buffering: no`
   for nginx) and raise the proxy's read timeout above `liveHeartbeatMs`.
 - Limits, reconnects and what ends a stream are in [protocol.md](protocol.md#live-entrypoints).

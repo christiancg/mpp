@@ -1,6 +1,7 @@
 package org.ccg.mpp.support;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -38,7 +39,7 @@ public class LegacyJsonReader {
 
     private ParseTokenResult internalParse(List<JsonBaseElement> tokens, boolean isRoot, int remainingDepth) {
         if (tokens.isEmpty()) {
-            throw new MalformedJsonException("Empty JSON array");
+            throw new MalformedJsonException("Unexpected end of JSON");
         }
         final var firstToken = tokens.getFirst();
         if (isRoot && (!firstToken.equals(JsonSyntaxToken.LEFT_BRACE)
@@ -66,13 +67,13 @@ public class LegacyJsonReader {
     private ParseTokenResult parseObject(List<JsonBaseElement> tokens, int remainingDepth) {
         int tokensToSkip = 1;
         final var obj = new JsonObject();
-        var firstToken = tokens.getFirst();
+        var firstToken = firstOf(tokens);
         if (firstToken.equals(JsonSyntaxToken.RIGHT_BRACE)) {
             tokensToSkip++;
             return new ParseTokenResult(obj, tokensToSkip);
         }
         for (;;) {
-            firstToken = tokens.getFirst();
+            firstToken = firstOf(tokens);
             String propertyName;
             if (firstToken.isJsonString()) {
                 propertyName = ((JsonString) firstToken).getValue();
@@ -81,7 +82,7 @@ public class LegacyJsonReader {
             } else {
                 throw new MalformedJsonException("Expected string key, got " + firstToken.getJsonType());
             }
-            firstToken = tokens.getFirst();
+            firstToken = firstOf(tokens);
             if (!firstToken.equals(JsonSyntaxToken.COLON)) {
                 throw new MalformedJsonException(
                         "Expected colon after key in object, got: " + firstToken.getJsonType());
@@ -92,7 +93,7 @@ public class LegacyJsonReader {
             tokensToSkip += parsedValue.tokensToSkip();
             obj.add(propertyName, parsedValue.element());
             tokens = skipTokens(tokens, parsedValue);
-            firstToken = tokens.getFirst();
+            firstToken = firstOf(tokens);
             if (firstToken.equals(JsonSyntaxToken.RIGHT_BRACE)) {
                 tokensToSkip++;
                 return new ParseTokenResult(obj, tokensToSkip);
@@ -108,7 +109,7 @@ public class LegacyJsonReader {
     private ParseTokenResult parseArray(List<JsonBaseElement> tokens, int remainingDepth) {
         int tokensToSkip = 1;
         final var arr = new JsonArray();
-        var firstToken = tokens.getFirst();
+        var firstToken = firstOf(tokens);
         if (firstToken.equals(JsonSyntaxToken.RIGHT_BRACKET)) {
             tokensToSkip++;
             return new ParseTokenResult(arr, tokensToSkip);
@@ -118,7 +119,7 @@ public class LegacyJsonReader {
             arr.add(parsed.element());
             tokensToSkip += parsed.tokensToSkip();
             tokens = skipTokens(tokens, parsed);
-            firstToken = tokens.getFirst();
+            firstToken = firstOf(tokens);
             if (firstToken.equals(JsonSyntaxToken.RIGHT_BRACKET)) {
                 tokensToSkip++;
                 return new ParseTokenResult(arr, tokensToSkip);
@@ -129,6 +130,13 @@ public class LegacyJsonReader {
                 tokens = skipOneToken(tokens);
             }
         }
+    }
+
+    private static JsonBaseElement firstOf(List<JsonBaseElement> tokens) {
+        if (tokens.isEmpty()) {
+            throw new NoSuchElementException("Unexpected end of JSON");
+        }
+        return tokens.getFirst();
     }
 
     private List<JsonBaseElement> skipOneToken(List<JsonBaseElement> tokens) {

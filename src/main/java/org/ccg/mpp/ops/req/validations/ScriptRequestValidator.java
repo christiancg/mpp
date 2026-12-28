@@ -71,7 +71,7 @@ public final class ScriptRequestValidator {
         if (!namesResult.isValid()) {
             return namesResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "trigger");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -83,7 +83,7 @@ public final class ScriptRequestValidator {
         if (!namesResult.isValid()) {
             return namesResult;
         }
-        return NameValidations.validateProcedureName(request.getName());
+        return NameValidations.validateDefinitionName(request.getName(), "trigger");
     }
 
     static ValidationResult validateTestTrigger(TestTriggerRequest request) {
@@ -91,7 +91,7 @@ public final class ScriptRequestValidator {
         if (!namesResult.isValid()) {
             return namesResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "trigger");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -118,7 +118,7 @@ public final class ScriptRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "schedule");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -130,7 +130,7 @@ public final class ScriptRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        return NameValidations.validateProcedureName(request.getName());
+        return NameValidations.validateDefinitionName(request.getName(), "schedule");
     }
 
     static ValidationResult validateSaveEntrypoint(SaveEntrypointRequest request) {
@@ -138,7 +138,7 @@ public final class ScriptRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "entrypoint");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -147,7 +147,7 @@ public final class ScriptRequestValidator {
     }
 
     static ValidationResult validateDeleteEntrypoint(DeleteEntrypointRequest request) {
-        return validateProjectAndName(request.getProjectName(), request.getName());
+        return validateProjectAndName(request.getProjectName(), request.getName(), "entrypoint");
     }
 
     static ValidationResult validateSaveMiddleware(SaveMiddlewareRequest request) {
@@ -155,7 +155,7 @@ public final class ScriptRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "middleware");
         if (!nameResult.isValid()) {
             return nameResult;
         }
@@ -168,15 +168,15 @@ public final class ScriptRequestValidator {
     }
 
     static ValidationResult validateDeleteMiddleware(DeleteMiddlewareRequest request) {
-        return validateProjectAndName(request.getProjectName(), request.getName());
+        return validateProjectAndName(request.getProjectName(), request.getName(), "middleware");
     }
 
-    private static ValidationResult validateProjectAndName(String projectName, String name) {
+    private static ValidationResult validateProjectAndName(String projectName, String name, String noun) {
         final var projectResult = NameValidations.validateProjectName(projectName, true);
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        return NameValidations.validateProcedureName(name);
+        return NameValidations.validateDefinitionName(name, noun);
     }
 
     private static ValidationResult validateBoundProcedure(ErrorCode invalid, OperationType type, String procedureName,

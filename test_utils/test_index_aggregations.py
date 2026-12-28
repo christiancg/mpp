@@ -1090,6 +1090,17 @@ def setup_agreement(c):
         save_doc(c, coll, {"_id": "d2", "when": "#datetime(2024-02-02T11:00:00)"})
 
 
+def probe_analyze_never_suggests_an_index_that_exists(c):
+    section("analyze says when it didn't use an existing index")
+    steps = [bu.filter_step("tags", "CONTAINS", 5)]
+    reply = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": AGREE_CONTAINS_NUM,
+                    "aggregationSteps": steps, "analyze": True})
+    suggestions = (reply.get("analyzeResult") or {}).get("suggestions") or []
+    check("a CONTAINS over an indexed array names the index it didn't use",
+          suggestions == ["No index was used for this query. It didn't use the existing index on: tags."],
+          detail=f"got {suggestions}")
+
+
 def probe_contains_agrees_with_scan_per_type(c):
     agree(c, "CONTAINS over a number-indexed field", AGREE_CONTAINS_NUM,
           [{"type": "FILTER", "operator": {"fieldOperatorType": "CONTAINS", "field": "tags", "value": 5}}],
@@ -1530,6 +1541,7 @@ def agreement_suite(c):
     probe_regex_and_text_agree_with_scan(c)
     probe_text_index_agrees_with_scan(c)
     probe_contains_agrees_with_scan_per_type(c)
+    probe_analyze_never_suggests_an_index_that_exists(c)
     probe_not_in_agrees_with_scan(c)
     probe_join_agrees_with_scan_for_non_scalar_keys(c)
     probe_sort_agrees_with_scan(c)

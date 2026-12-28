@@ -8,6 +8,8 @@ import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.ccg.mpp.fs.io.TextFiles;
 import org.ccg.mpp.log.Logger;
 
@@ -29,10 +31,24 @@ public final class ConfigReader {
                     logger.warning("The following configs are missing and will be using defaults: "
                             + String.join(",", missingConfigs));
                 }
+                warnAboutUnknownKeys(fromFile.keySet());
                 defaultConfigs.putAll(fromFile);
             }
         }
         return defaultConfigs;
+    }
+
+    public static List<String> unknownKeys(Set<String> keys) {
+        final var known = ConfigKey.all().stream().map(ConfigKey::key).collect(Collectors.toSet());
+        return keys.stream().filter(key -> !known.contains(key)).sorted().toList();
+    }
+
+    private static void warnAboutUnknownKeys(Set<String> keys) {
+        final var unknown = unknownKeys(keys);
+        if (!unknown.isEmpty()) {
+            logger.warning(Globals.FILE_CONFIG_NAME + " has keys the server doesn't know, and ignores them: "
+                    + String.join(",", unknown) + ". Check their spelling, which is case-sensitive");
+        }
     }
 
     private static Map<String, String> loadFromFile() {

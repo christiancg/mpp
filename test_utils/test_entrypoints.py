@@ -151,6 +151,8 @@ def test_query_method_carries_a_body(conn: Conn):
 
 def test_plain_returns(conn: Conn):
     section("A plain return value is the body")
+    refused = conn.expose("x", "GET", "/one-letter", "return 1;").get("message") or ""
+    check("a one-letter name is refused as an entrypoint name", "entrypoint name must be 3-64" in refused, refused)
     check_status("expose an object", conn.expose("plainObject", "GET", "/plain/object", "return {a: 1};"), "OK")
     check_status("expose a string", conn.expose("plainText", "GET", "/plain/text", "return 'hi';"), "OK")
     check_status("expose a null", conn.expose("plainNull", "GET", "/plain/null", "return null;"), "OK")
@@ -345,6 +347,10 @@ def test_framing_refusals():
         check("chunked is 411", read_until_closed(sock).startswith(b"HTTP/1.1 411"), "")
     reply = request("POST", f"{BASE}/orders", body=b"{bad", headers={"Content-Type": "application/json"})
     check("malformed JSON is 400", reply.status == 400, f"got {reply.status}")
+    for truncated in (b'{"lines":', b'{"lines": [1'):
+        reply = request("POST", f"{BASE}/orders", body=truncated, headers={"Content-Type": "application/json"})
+        check(f"{truncated.decode()} says the JSON ends too early",
+              reply.status == 400 and "Unexpected end of JSON" in reply.text(), f"got {reply.status} {reply.body!r}")
 
 
 def test_refused_admission_never_reads_the_body(conn: Conn):

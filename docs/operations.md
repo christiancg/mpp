@@ -479,8 +479,8 @@ How a cluster behaves is in [clustering.md](clustering.md).
 | `clusterHandshakeTimeoutMs` | `5000` | Time a new peer connection has to introduce itself |
 | `clusterMaxClockSkewMs` | `3600000` | A version further than this in the future is refused. Keep it above the real clock skew |
 | `gossipIntervalMs` | `1000` | Heartbeat interval |
-| `suspectTimeoutMs` | `5000` | Silence before a node is SUSPECT |
-| `deadTimeoutMs` | `15000` | Silence before a node is DEAD, more than `suspectTimeoutMs` |
+| `suspectTimeoutMs` | `5000` | Silence before a node is SUSPECT and the others take over its collections |
+| `deadTimeoutMs` | `15000` | Silence before a node is DEAD and the transactions its clients had open on other nodes are rolled back, more than `suspectTimeoutMs` |
 | `deadEvictionMs` | `86400000` | Time a DEAD node still counts for the quorum before it is dropped. Longer than any outage you expect to come back from |
 | `deadProbeIntervalMs` | `10000` | How often a SUSPECT or DEAD node is probed, so two sides of a healed partition find each other |
 | `replicationAckTimeoutMs` | `5000` | Longest wait for the replication quorum |
@@ -765,7 +765,8 @@ The histogram buckets go from 0.5 ms to 10 s.
 - Anywhere else, run `java -jar mpp.jar --health --host <host> --port <port>` (add `--tls`, and `--insecure` for a
   self-signed certificate). It needs no password and exits `0` only when the server is `READY`.
 - A load balancer can send [`SERVER_INFO`](protocol.md#server_info) without logging in. `SYNCING` is a cluster node
-  still catching up and `SHUTTING_DOWN` answers everything with `503-13`. Only route to `READY`.
+  still catching up on admin metadata, which it can't finish without a majority of the cluster,
+  and `SHUTTING_DOWN` answers everything with `503-13`. Only route to `READY`.
 
 ### Suggested alerts
 
@@ -823,6 +824,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | Line starts with | Action |
 |---|---|
 | `The following configs are missing and will be using defaults:` | Nothing, those keys take the defaults in the [table](#configuration) |
+| `mpp.cfg has keys the server doesn't know, and ignores them:` | Correct the spelling of the keys it names, or delete them. Until then the setting you meant has its default |
 | `SECURITY WARNING:` / `DURABILITY WARNING:` | See [Security hardening](#security-hardening) |
 | `These collections stopped with field-index work outstanding` | `REINDEX` each collection it names ([A stale or suspect index](#a-stale-or-suspect-index)) |
 | `These field indexes were left half-built or half-dropped` | `REINDEX` or `DROP_INDEX` each field it names. Until then queries on it scan |
@@ -922,7 +924,7 @@ A backup is only as good as its last restore. Restore into a scratch server on a
 
 ```sh
 mkdir -p /tmp/drill && cd /tmp/drill
-printf 'port=9899\ndefaultAdminPassword=%s\n' "$DRILL_PASSWORD" > mpp.cfg
+printf 'port=9899\nhttpPort=0\ndefaultAdminPassword=%s\n' "$DRILL_PASSWORD" > mpp.cfg
 java -XX:+UseG1GC -jar /opt/mpp/mpp.jar &
 until java -jar /opt/mpp/mpp.jar --health --port 9899 > /dev/null 2>&1; do sleep 1; done
 MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --restore --port 9899 < /backups/mpp-2026-11-12.ldump.gz
@@ -1085,5 +1087,5 @@ A cluster node runs like a single server, plus what [clustering.md](clustering.m
   resource key file (`resourceKeyPath`), copied before the node's first start;
 - `clusterExpectedSize` is the steady node count;
 - `--dump` against a node reads what that node has applied;
-- move a node's traffic away before removing it, since its peers wait `deadTimeoutMs` before taking over its
+- move a node's traffic away before removing it, since its peers wait `suspectTimeoutMs` before taking over its
   collections.

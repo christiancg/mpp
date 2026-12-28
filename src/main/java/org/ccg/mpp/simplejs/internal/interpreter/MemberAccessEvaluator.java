@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.*;
 import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.simplejs.builtins.Proto;
+import org.ccg.mpp.simplejs.builtins.SymbolBuiltins;
 import org.ccg.mpp.simplejs.exceptions.ReferenceErrorException;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.exceptions.UnsupportedNodeException;
@@ -18,7 +19,11 @@ import org.ccg.mpp.simplejs.nodes.MemberExpression;
 import org.ccg.mpp.simplejs.nodes.PrivateIdentifier;
 import org.ccg.mpp.simplejs.nodes.SuperExpression;
 import org.ccg.mpp.simplejs.values.JsArray;
+import org.ccg.mpp.simplejs.values.JsBigInt;
+import org.ccg.mpp.simplejs.values.JsBoolean;
 import org.ccg.mpp.simplejs.values.JsClass;
+import org.ccg.mpp.simplejs.values.JsNull;
+import org.ccg.mpp.simplejs.values.JsNumber;
 import org.ccg.mpp.simplejs.values.JsObject;
 import org.ccg.mpp.simplejs.values.JsProxy;
 import org.ccg.mpp.simplejs.values.JsString;
@@ -80,16 +85,32 @@ public record MemberAccessEvaluator(Interpreter interp) {
 
     public JsValue referenceKey(JsValue target, JsValue rawKey) {
         if (!(target instanceof JsProxy)) {
-            requireObjectCoercible(target);
+            requireReadable(target, rawKey);
         }
         return JsCoercion.toPropertyKey(rawKey, interp.getOps());
     }
 
-    public void requireObjectCoercible(JsValue target) {
+    public void requireReadable(JsValue target, JsValue rawKey) {
         if (isNullish(target)) {
             throw new TypeErrorException(
-                    "Cannot read properties of " + JsCoercion.describe(target) + " (reading a computed property)");
+                    "Cannot read properties of " + JsCoercion.describe(target) + keyDetail("reading", rawKey));
         }
+    }
+
+    public void requireWritable(JsValue target, JsValue rawKey) {
+        if (isNullish(target)) {
+            throw new TypeErrorException(
+                    "Cannot set properties of " + JsCoercion.describe(target) + keyDetail("setting", rawKey));
+        }
+    }
+
+    private static String keyDetail(String action, JsValue rawKey) {
+        return switch (rawKey) {
+            case JsSymbol symbol -> " (" + action + " '" + SymbolBuiltins.describe(symbol) + "')";
+            case JsString _, JsNumber _, JsBoolean _, JsBigInt _, JsNull _, JsUndefined _ ->
+                " (" + action + " '" + JsCoercion.describe(rawKey) + "')";
+            default -> "";
+        };
     }
 
     public boolean setPrimitiveMember(JsValue target, String key, JsValue value, JsValue receiver) {
