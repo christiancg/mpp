@@ -269,6 +269,9 @@ Protocol version 2, storage format version 2: both moved.
   which can't), user accounts with unique emails, scrypt passwords, sessions, sign-in throttling, password reset and
   sign in with Google, CORS and money as integer cents. [`examples/auth`](examples/auth) is that account system as a
   mirror folder to deploy with `--push`, covered by the new `examples` integration suite.
+- Regular expressions with the `u` or `v` flag accept `\A`, `\z` and `\Z`: the start of the input, its end, and its end
+  or just before a final line terminator, whatever the `m` flag says. They were syntax errors; without `u` or `v` they
+  still match the plain letter.
 
 ### Changed
 
@@ -379,6 +382,19 @@ Protocol version 2, storage format version 2: both moved.
   row named the blanked copy it replaced, unreadable (`500-8`) and skipped by scans, across restarts. A `pk.idx` heal
   or compaction that applied the logged write first then rewrote the file from the rows it had read before that
   write; it now reads them after.
+- SimpleJS passes the December 2026 test262 corpus. `continue` reaches every label of `a: b: for (...)`, not only the
+  innermost; assigning the `prototype` of a built-in constructor throws a `TypeError` instead of replacing it for the
+  rest of the run; `substr` with a very large length no longer fails; `Object.groupBy` and `Map.groupBy` call their
+  callback while iterating and close the iterator when it throws, instead of draining it first; an iterator helper
+  completes when its source throws and closes the source at most once; `Array.fromAsync` waits for the iterator's
+  `return()`, always rejects with the original error, and no longer closes an iterator whose own `next()` failed;
+  a sync iterable read asynchronously is closed when one of its promises rejects;
+  `matchAll` refuses a `Symbol.matchAll` that is not callable; a `DataView` over a detached or shrunk buffer answers 0
+  for `byteLength` and `byteOffset`; a `u`/`v` match starting inside a surrogate pair starts at its beginning; the `iv`
+  flags fold case before a set difference, intersection or `\P{...}`; `\u0130` and `\u0131` no longer match an ASCII
+  `i` or `I` under `iu`; `Temporal.Duration` keeps an unbalanced duration at nanosecond precision; `Temporal` refuses a
+  time zone name with a part starting with a digit and accepts a `PlainMonthDay` year past 2^31; `Intl.PluralRules`
+  takes a `BigInt`; and `Intl.NumberFormat` formats a numeric string beyond the number range as infinity or zero.
 
 ## [0.1.0] - 2026-11-17
 

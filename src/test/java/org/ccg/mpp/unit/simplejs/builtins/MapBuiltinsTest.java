@@ -172,4 +172,22 @@ public class MapBuiltinsTest {
         Assertions.assertThrows(TypeErrorException.class,
                 () -> Interpreter.run("Map.prototype.getOrInsert.call(new WeakMap(), {}, 1)"));
     }
+
+    @Test
+    public void groupByStepsLazilyAndClosesTheIteratorWhenTheCallbackThrows() {
+        final var script = """
+                let steps = 0, closed = 0, thrown;
+                const endless = { [Symbol.iterator]() { return this; }, next() { return { value: ++steps, done: false }; },
+                    return() { closed++; return {}; } };
+                try { Map.groupBy(endless, %s); } catch (e) { thrown = e.message; }
+                [thrown, steps, closed].join(':')
+                """;
+        assertEquals("stop:3:1",
+                str(script.formatted("value => { if (value === 3) throw new Error('stop'); return 'k'; }")));
+        assertEquals("1,3|2:0,1,2", str("""
+                const indexes = [];
+                const grouped = Map.groupBy(new Set([1, 2, 3]), (n, i) => { indexes.push(i); return n % 2; });
+                [...grouped.values()].join('|') + ':' + indexes.join()
+                """));
+    }
 }

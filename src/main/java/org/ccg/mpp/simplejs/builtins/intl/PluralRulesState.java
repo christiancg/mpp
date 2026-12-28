@@ -47,11 +47,10 @@ final class PluralRulesState {
                 new String[]{type, notation, compactDisplay}, rounding);
     }
 
-    String select(double value) {
-        if (!Double.isFinite(value)) {
+    String select(IntlNumber number) {
+        if (number.nan() || number.infinite()) {
             return "other";
         }
-        final var number = IntlNumber.ofDouble(value);
         var magnitude = number.magnitude();
         var exponent = 0;
         if (!"standard".equals(notation) && magnitude.signum() != 0) {
@@ -67,8 +66,8 @@ final class PluralRulesState {
         return rules.select(PluralRuleSet.Operands.of(rounded.digits(), "compact".equals(notation) ? exponent : 0));
     }
 
-    String selectRange(double start, double end) {
-        if (Double.isNaN(start) || Double.isNaN(end)) {
+    String selectRange(IntlNumber start, IntlNumber end) {
+        if (start.nan() || end.nan()) {
             throw new RangeErrorException("Invalid number range: a value is NaN");
         }
         final var first = select(start);

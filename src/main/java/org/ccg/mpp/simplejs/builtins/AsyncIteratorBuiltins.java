@@ -118,6 +118,7 @@ public final class AsyncIteratorBuiltins {
     }
 
     public static JsValue syncToAsync(InterpreterOps ops, EventLoop loop, JsValue syncIterator) {
+        final var closing = new AsyncDriver(ops, loop, syncIterator);
         final var wrapper = asyncIterator(() -> {
             final var out = new JsPromise(loop);
             final var nextFn = ops.getMember(syncIterator, new JsString("next"));
@@ -132,21 +133,28 @@ public final class AsyncIteratorBuiltins {
                     out.resolve(step(JsUndefined.getInstance(), true));
                 } else {
                     toPromise(loop, ops.getMember(result, new JsString("value")))
-                            .subscribe(value -> out.resolve(step(value, false)), out::reject);
+                            .subscribe(value -> out.resolve(step(value, false)), reason -> {
+                                closeAfterRejection(closing);
+                                out.reject(reason);
+                            });
                 }
             });
             return out;
         });
         wrapper.set("return", new JsNativeFunction("return", (_, _) -> {
-            final var returnFn = ops.getMember(syncIterator, new JsString("return"));
-            if (isCallable(returnFn)) {
-                ops.call(returnFn, syncIterator, List.of());
-            }
+            closing.close();
             final var out = new JsPromise(loop);
             out.resolve(step(JsUndefined.getInstance(), true));
             return out;
         }));
         return wrapper;
+    }
+
+    private static void closeAfterRejection(AsyncDriver closing) {
+        try {
+            closing.close();
+        } catch (SimpleJsRuntimeException ignored) {
+        }
     }
 
     private static JsValue asyncDispose(InterpreterOps ops, EventLoop loop, JsValue receiver) {

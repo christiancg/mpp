@@ -5,6 +5,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.matches
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.toErrorValue;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Supplier;
 import org.ccg.mpp.simplejs.builtins.ErrorBuiltins;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
@@ -128,18 +129,19 @@ public final class StatementEvaluator {
     }
 
     public Completion evalLabeled(LabeledStatement statement, Environment env) {
-        final var label = statement.getLabel().getName();
-        final var body = statement.getBody();
+        final var labels = statement.getLabelSet();
+        final var body = statement.getTarget();
         final var completion = switch (body.getType()) {
-            case WHILE_STATEMENT -> loops.evalWhile((WhileStatement) body, env, label);
-            case DO_WHILE_STATEMENT -> loops.evalDoWhile((DoWhileStatement) body, env, label);
-            case FOR_STATEMENT -> loops.evalFor((ForStatement) body, env, label);
-            case FOR_IN_STATEMENT -> forIn.evalForIn((ForInStatement) body, env, label);
-            case FOR_OF_STATEMENT -> loops.evalForOf((ForOfStatement) body, env, label);
-            case SWITCH_STATEMENT -> evalSwitch((SwitchStatement) body, env, label);
+            case WHILE_STATEMENT -> loops.evalWhile((WhileStatement) body, env, labels);
+            case DO_WHILE_STATEMENT -> loops.evalDoWhile((DoWhileStatement) body, env, labels);
+            case FOR_STATEMENT -> loops.evalFor((ForStatement) body, env, labels);
+            case FOR_IN_STATEMENT -> forIn.evalForIn((ForInStatement) body, env, labels);
+            case FOR_OF_STATEMENT -> loops.evalForOf((ForOfStatement) body, env, labels);
+            case SWITCH_STATEMENT -> evalSwitch((SwitchStatement) body, env, labels);
             default -> interp.evalStatement(body, env);
         };
-        if (completion.kind() == Completion.Kind.BREAK && label.equals(completion.label())) {
+        if (completion.kind() == Completion.Kind.BREAK && completion.label() != null
+                && labels.contains(completion.label())) {
             return Completion.empty();
         }
         return completion;
@@ -189,7 +191,7 @@ public final class StatementEvaluator {
         return result;
     }
 
-    public Completion evalSwitch(SwitchStatement statement, Environment env, String label) {
+    public Completion evalSwitch(SwitchStatement statement, Environment env, Set<String> labels) {
         final var discriminant = interp.eval(statement.getDiscriminant(), env);
         final var switchEnv = env.child();
         for (final var switchCase : statement.getCases()) {
@@ -214,14 +216,14 @@ public final class StatementEvaluator {
             return Completion.empty();
         }
         final var begin = start;
-        return runDisposing(switchEnv, () -> execSwitchCases(cases, begin, switchEnv, label));
+        return runDisposing(switchEnv, () -> execSwitchCases(cases, begin, switchEnv, labels));
     }
 
-    private Completion execSwitchCases(List<SwitchCase> cases, int start, Environment switchEnv, String label) {
+    private Completion execSwitchCases(List<SwitchCase> cases, int start, Environment switchEnv, Set<String> labels) {
         for (var i = start; i < cases.size(); i++) {
             for (final var consequent : cases.get(i).getConsequent()) {
                 final var completion = interp.evalStatement(consequent, switchEnv);
-                if (completion.kind() == Completion.Kind.BREAK && matchesLabel(completion.label(), label)) {
+                if (completion.kind() == Completion.Kind.BREAK && matchesLabel(completion.label(), labels)) {
                     return Completion.empty();
                 }
                 if (!completion.isNormal()) {
@@ -231,24 +233,24 @@ public final class StatementEvaluator {
         }
         return Completion.empty();
     }
-    public Completion evalWhile(WhileStatement statement, Environment env, String label) {
-        return loops.evalWhile(statement, env, label);
+    public Completion evalWhile(WhileStatement statement, Environment env, Set<String> labels) {
+        return loops.evalWhile(statement, env, labels);
     }
 
-    public Completion evalDoWhile(DoWhileStatement statement, Environment env, String label) {
-        return loops.evalDoWhile(statement, env, label);
+    public Completion evalDoWhile(DoWhileStatement statement, Environment env, Set<String> labels) {
+        return loops.evalDoWhile(statement, env, labels);
     }
 
-    public Completion evalFor(ForStatement statement, Environment env, String label) {
-        return loops.evalFor(statement, env, label);
+    public Completion evalFor(ForStatement statement, Environment env, Set<String> labels) {
+        return loops.evalFor(statement, env, labels);
     }
 
-    public Completion evalForOf(ForOfStatement statement, Environment env, String label) {
-        return loops.evalForOf(statement, env, label);
+    public Completion evalForOf(ForOfStatement statement, Environment env, Set<String> labels) {
+        return loops.evalForOf(statement, env, labels);
     }
 
-    public Completion evalForIn(ForInStatement statement, Environment env, String label) {
-        return forIn.evalForIn(statement, env, label);
+    public Completion evalForIn(ForInStatement statement, Environment env, Set<String> labels) {
+        return forIn.evalForIn(statement, env, labels);
     }
 
     LoopEvaluator getLoops() {

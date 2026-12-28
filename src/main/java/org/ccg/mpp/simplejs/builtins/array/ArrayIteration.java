@@ -265,11 +265,14 @@ public final class ArrayIteration {
 
     public static JsValue indexIterator(ArrayLike target, String kind) {
         final var exhausted = new boolean[1];
-        return JsIterators.lazy(index -> {
+        final var nextIndex = new int[1];
+        return JsIterators.lazy(_ -> {
+            final var index = nextIndex[0];
             if (exhausted[0] || index >= target.length()) {
                 exhausted[0] = true;
                 return null;
             }
+            nextIndex[0] = index + 1;
             return switch (kind) {
                 case "keys" -> new JsNumber(index);
                 case "entries" -> new JsArray(new ArrayList<>(List.of(new JsNumber(index), target.get(index))));

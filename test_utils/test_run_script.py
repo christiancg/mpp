@@ -498,6 +498,59 @@ def test_regexp_test_answers_like_exec(conn: Conn):
           f"test={test_instructions} exec={exec_instructions} result={via_test.get('result')!r}")
 
 
+def test_engine_conformance_fixes(conn: Conn):
+    section("Engine conformance: the gaps the 2026-12 test262 corpus exposed")
+    check_result("continue reaches every label of a label set",
+                 conn.run("let n = 0;\n"
+                          "a: b: for (let i = 0; i < 3; i++) { n++; continue a; }\n"
+                          "c: d: for await (const x of [1, 2]) { n++; continue c; }\n"
+                          "return n;"), 5)
+    check_result("the prototype of a built-in constructor is read-only",
+                 conn.run("const before = Error.prototype; let name = 'none';\n"
+                          "try { Error.prototype = {}; } catch (e) { name = e.name; }\n"
+                          "return [name, Error.prototype === before];"), ["TypeError", True])
+    check_result("substr takes an infinite length", conn.run("return 'abc'.substr(1, Infinity);"), "bc")
+    grouped = ("let steps = 0, closed = 0;\n"
+               "const endless = { [Symbol.iterator]() { return this; }, next() { return { value: ++steps, done: false }; },\n"
+               "  return() { closed++; return {}; } };\n"
+               "try { %s.groupBy(endless, v => { if (v === 3) throw new Error('stop'); return 'k'; }); }\n"
+               "catch (e) { return [e.message, steps, closed]; }")
+    for owner in ("Object", "Map"):
+        check_result(f"{owner}.groupBy stops an endless iterator when its callback throws",
+                     conn.run(grouped % owner), ["stop", 3, 1])
+    check_result("an iterator helper completes when its source throws, and closes once",
+                 conn.run("let nexts = 0, returns = 0;\n"
+                          "const source = { __proto__: Iterator.prototype, next() { nexts++; throw new Error('x'); },\n"
+                          "  return() { returns++; return {}; } };\n"
+                          "const helper = source.map(v => v);\n"
+                          "try { helper.next(); } catch (e) { }\n"
+                          "return [helper.next().done, helper.return().done, nexts, returns];"), [True, True, 1, 0])
+    check_result("Array.fromAsync waits for return() and keeps the mapper's error",
+                 conn.run("const log = [];\n"
+                          "const source = { [Symbol.asyncIterator]() { return this; },\n"
+                          "  async next() { return { value: 1, done: false }; },\n"
+                          "  async return() { await null; log.push('closed'); throw new Error('close'); } };\n"
+                          "try { await Array.fromAsync(source, () => { throw new Error('mapper'); }); }\n"
+                          "catch (e) { log.push(e.message); }\n"
+                          "return log;"), ["closed", "mapper"])
+    check_result("a DataView over a detached buffer measures zero",
+                 conn.run("const b = new ArrayBuffer(8); const v = new DataView(b, 2, 4); b.transfer();\n"
+                          "return [v.byteLength, v.byteOffset];"), [0, 0])
+    check_result("buffer boundary escapes ignore the m flag and need u or v",
+                 conn.run("return [/\\Ab/um.test('a\\nb'), /a\\z/um.test('a\\nb'), /b\\Z/v.test('a\\nb\\n'), "
+                          "/^\\A$/.test('A')];"), [False, False, True, True])
+    check_result("the v flag folds case before it subtracts or complements",
+                 conn.run("return [/[[a-z]--[A-Z]]/iv.test('q'), /\\P{ASCII}/iv.test('\\u212A'), "
+                          "/\\u0131/iu.test('I')];"), [False, False, False])
+    check_result("Temporal keeps an unbalanced duration and refuses a malformed time zone name",
+                 conn.run("const text = Temporal.Duration.from('PT1H120M').toString({ fractionalSecondDigits: 9 });\n"
+                          "try { Temporal.PlainDate.from('2023-11-30[Bad/IANA/00]'); return 'accepted'; }\n"
+                          "catch (e) { return [text, e.name]; }"), ["PT1H120M0.000000000S", "RangeError"])
+    check_result("Intl.PluralRules takes a BigInt and Intl.NumberFormat bounds a numeric string",
+                 conn.run("return [new Intl.PluralRules('en').select(1n), "
+                          "new Intl.NumberFormat('en').format('1e400')];"), ["one", "\u221e"])
+
+
 def test_native_recursion_is_an_error_not_a_hang(conn: Conn):
     section("Native recursion over script data is bounded")
     nest = "let a = [];\nfor (let i = 0; i < 20000; i++) { a = [a]; }\n"
@@ -2368,6 +2421,7 @@ def main():
             test_native_work_hardened_after_the_third_audit(conn)
             test_run_metrics(conn)
             test_regexp_test_answers_like_exec(conn)
+            test_engine_conformance_fixes(conn)
             test_history_kinds(conn)
             test_a_script_cannot_mutate_the_run_history(conn)
             test_fetch_unavailable(conn)

@@ -41,7 +41,7 @@ public final class GlobalScope {
         global.declareNonWritableBuiltin("Infinity", new JsNumber(Double.POSITIVE_INFINITY));
         global.declareNonWritableBuiltin("undefined", JsUndefined.getInstance());
         ErrorBuiltins.install(global, intrinsics, ops, iterableToList);
-        constructor(global, "Object", () -> ObjectBuiltins.create(iterableToList, ops, invoker, intrinsics),
+        constructor(global, "Object", () -> ObjectBuiltins.create(ops, invoker, intrinsics),
                 intrinsics.proto(Proto.OBJECT));
         final var functionCtor = functionConstructor();
         eagerFunctionConstructor(global, functionCtor, intrinsics.proto(Proto.FUNCTION));

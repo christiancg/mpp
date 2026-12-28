@@ -11,6 +11,7 @@ import static org.ccg.mpp.simplejs.builtins.temporal.TemporalFields.requireDateI
 import static org.ccg.mpp.simplejs.builtins.temporal.TemporalFields.requireValidCalendarField;
 import static org.ccg.mpp.simplejs.builtins.temporal.TemporalFields.requiredYearField;
 import static org.ccg.mpp.simplejs.builtins.temporal.TemporalFields.toIntegerField;
+import static org.ccg.mpp.simplejs.builtins.temporal.TemporalFields.toIntegralField;
 import static org.ccg.mpp.simplejs.builtins.temporal.TemporalOptions.readCalendarNameOption;
 import static org.ccg.mpp.simplejs.builtins.temporal.TemporalOptions.readOverflowOption;
 import static org.ccg.mpp.simplejs.internal.temporal.TemporalAccessors.installGetter;
@@ -40,6 +41,7 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class TemporalPlainMonthDayBuiltins {
+    private static final int COMMON_YEAR = 1971;
     public static final List<String> NAMES = List.of("with", "equals", "toPlainDate", "toString", "toJSON",
             "toLocaleString", "getISOFields", "valueOf");
 
@@ -173,7 +175,7 @@ public final class TemporalPlainMonthDayBuiltins {
         final var yearValue = ops.getMember(obj, new JsString("year"));
         final var year = yearValue instanceof JsUndefined
                 ? JsTemporalPlainMonthDay.DEFAULT_REFERENCE_ISO_YEAR
-                : toIntegerField(yearValue, "year", ops);
+                : referenceYearLike(yearValue, ops);
         if (day == null) {
             throw new TypeErrorException("day is required");
         }
@@ -181,6 +183,12 @@ public final class TemporalPlainMonthDayBuiltins {
         final var resolvedMonth = resolveMonthValue(month, monthCode);
         final var regulated = IsoCalendar.regulateCalendarDate(year, resolvedMonth, day, overflow);
         return new JsTemporalPlainMonthDay(new Iso8601Fields(1972, regulated.month(), regulated.day()));
+    }
+
+    private static int referenceYearLike(JsValue yearValue, InterpreterOps ops) {
+        final var year = toIntegralField(yearValue, "year", ops);
+        final var leap = year % 4 == 0 && year % 100 != 0 || year % 400 == 0;
+        return leap ? JsTemporalPlainMonthDay.DEFAULT_REFERENCE_ISO_YEAR : COMMON_YEAR;
     }
 
     private static int requirePositiveIntegerField(JsValue value, String name, InterpreterOps ops) {
@@ -214,7 +222,7 @@ public final class TemporalPlainMonthDayBuiltins {
                 : (Integer) requirePositiveIntegerField(monthValue, "month", ops);
         final var monthCode = monthCodeSyntaxChecked(ops.getMember(fieldsLike, new JsString("monthCode")), ops);
         final var yearValue = ops.getMember(fieldsLike, new JsString("year"));
-        final var year = yearValue instanceof JsUndefined ? null : (Integer) toIntegerField(yearValue, "year", ops);
+        final var year = yearValue instanceof JsUndefined ? null : (Integer) referenceYearLike(yearValue, ops);
         if (day == null && month == null && monthCode == null && year == null) {
             throw new TypeErrorException("with() argument must contain at least one of year, month, monthCode, day");
         }

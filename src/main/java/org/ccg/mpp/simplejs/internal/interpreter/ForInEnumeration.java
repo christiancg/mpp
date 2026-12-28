@@ -3,6 +3,7 @@ package org.ccg.mpp.simplejs.internal.interpreter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.internal.Completion;
 import org.ccg.mpp.simplejs.internal.Environment;
@@ -31,7 +32,7 @@ final class ForInEnumeration {
         this.statementEvaluator = statementEvaluator;
     }
 
-    Completion evalForIn(ForInStatement statement, Environment env, String label) {
+    Completion evalForIn(ForInStatement statement, Environment env, Set<String> labels) {
         final var target = statementEvaluator.getLoops().evalIterationSource(statement.getLeft(), statement.getRight(),
                 env);
         final var targetOwnKeys = target instanceof JsObject object ? object.keys() : null;
@@ -44,7 +45,7 @@ final class ForInEnumeration {
             final var iterationEnv = env.child();
             interp.getEvaluators().binding().bindForTarget(statement.getLeft(), new JsString(key), iterationEnv);
             final var completion = statementEvaluator.getLoops().evalIterationBody(statement.getBody(), iterationEnv);
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 return completion;
             }

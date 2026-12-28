@@ -37,7 +37,7 @@ abstract class SetClassParser extends CharacterClassParser {
                     throw invalid("cannot mix set operators in a character class");
                 }
                 operator = thisOp;
-                operands.add(current);
+                operands.add(folded(current));
                 current = new ClassOperand();
                 setPos(getPos() + 2);
                 continue;
@@ -48,7 +48,7 @@ abstract class SetClassParser extends CharacterClassParser {
         if (!operator.isEmpty() && current.isEmpty()) {
             throw invalid("invalid set operation");
         }
-        operands.add(current);
+        operands.add(folded(current));
         return finish(negated, combine(operator, operands));
     }
 
@@ -56,15 +56,24 @@ abstract class SetClassParser extends CharacterClassParser {
         if (negated && !combined.getStrings().isEmpty()) {
             throw invalid("a negated class may not contain strings");
         }
-        final var widened = new ClassOperand();
-        widened.setPoints(foldedSet(combined.getPoints()));
-        widened.getStrings().addAll(combined.getStrings());
         if (!negated) {
-            return widened;
+            return combined;
         }
         final var flipped = new ClassOperand();
-        flipped.setPoints(widened.getPoints().negate());
+        flipped.setPoints(combined.getPoints().negate());
         return flipped;
+    }
+
+    private ClassOperand folded(ClassOperand operand) {
+        if (!isIgnoreCase()) {
+            return operand;
+        }
+        final var folded = new ClassOperand();
+        folded.setPoints(foldedSet(operand.getPoints()));
+        for (final var text : operand.getStrings()) {
+            folded.getStrings().add(CaseFold.canonical(text));
+        }
+        return folded;
     }
 
     protected void appendSetMember(ClassOperand target) {

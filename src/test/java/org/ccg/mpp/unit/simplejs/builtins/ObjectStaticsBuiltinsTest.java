@@ -317,4 +317,24 @@ public class ObjectStaticsBuiltinsTest {
                 caught instanceof RangeError
                 """));
     }
+
+    @Test
+    public void groupByStepsLazilyAndClosesTheIteratorWhenTheCallbackThrows() {
+        final var script = """
+                let steps = 0, closed = 0, thrown;
+                const endless = { [Symbol.iterator]() { return this; }, next() { return { value: ++steps, done: false }; },
+                    return() { closed++; return {}; } };
+                try { Object.groupBy(endless, %s); } catch (e) { thrown = e.message; }
+                [thrown, steps, closed].join(':')
+                """;
+        assertEquals("stop:3:1",
+                JsEval.str(script.formatted("value => { if (value === 3) throw new Error('stop'); return 'k'; }")));
+        assertEquals("key:1:1", JsEval.str(script.formatted("() => ({ toString() { throw new Error('key'); } })")));
+        assertEquals("odd,even:1,3:0,1,2", JsEval.str("""
+                const indexes = [];
+                const grouped = Object.groupBy(new Set([1, 2, 3]),
+                    (n, i) => { indexes.push(i); return n % 2 ? 'odd' : 'even'; });
+                [Object.keys(grouped).join(), grouped.odd.join(), indexes.join()].join(':')
+                """));
+    }
 }

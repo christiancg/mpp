@@ -11,10 +11,10 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.ownValu
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.ObjIntConsumer;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.builtins.Invoker;
-import org.ccg.mpp.simplejs.builtins.IterableToList;
 import org.ccg.mpp.simplejs.builtins.Proto;
 import org.ccg.mpp.simplejs.exceptions.TypeErrorException;
 import org.ccg.mpp.simplejs.internal.JsCoercion;
@@ -35,8 +35,7 @@ import org.ccg.mpp.simplejs.values.JsUndefined;
 import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class ObjectEnumeration {
-    public static JsValue groupBy(List<JsValue> args, IterableToList iterableToList, Invoker invoker,
-            InterpreterOps ops) {
+    public static JsValue groupBy(List<JsValue> args, Invoker invoker, InterpreterOps ops) {
         final var source = first(args);
         if (InterpreterUtils.isNullish(source)) {
             throw new TypeErrorException("Object.groupBy requires that the first argument not be null or undefined");
@@ -47,12 +46,18 @@ public final class ObjectEnumeration {
         }
         final var result = new JsObject();
         result.setProto(null);
-        final var items = source instanceof JsArray array ? array.getElements() : iterableToList.drain(source);
-        for (var i = 0; i < items.size(); i++) {
-            final var rawKey = invoker.call(callback, JsUndefined.getInstance(),
-                    List.of(items.get(i), new JsNumber(i)));
-            final var propertyKey = toPropertyKey(rawKey, ops);
-            groupByBucket(result, propertyKey, ops).push(items.get(i));
+        final ObjIntConsumer<JsValue> group = (item, index) -> {
+            final var rawKey = invoker.call(callback, JsUndefined.getInstance(), List.of(item, new JsNumber(index)));
+            groupByBucket(result, toPropertyKey(rawKey, ops), ops).push(item);
+        };
+        if (source instanceof JsArray array) {
+            final var items = array.getElements();
+            for (var i = 0; i < items.size(); i++) {
+                group.accept(items.get(i), i);
+            }
+        } else {
+            final var index = new int[1];
+            new Iteration(ops, source).forEach(item -> group.accept(item, index[0]++));
         }
         return result;
     }

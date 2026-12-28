@@ -24,12 +24,23 @@ record IntlNumber(BigDecimal magnitude, boolean negative, boolean nan, boolean i
         if (primitive instanceof JsBigInt bigInt) {
             number = ofBigInteger(bigInt.getValue());
         } else if (primitive instanceof JsString text) {
-            number = parse(text.getValue());
+            number = parse(text.getValue()).withinDoubleRange();
         } else {
             return ofDouble(JsCoercion.toNumber(primitive, ops));
         }
         BigIntLimits.chargeGroupedText(number.magnitude().unscaledValue(), ops);
         return number;
+    }
+
+    private IntlNumber withinDoubleRange() {
+        if (nan || infinite) {
+            return this;
+        }
+        final var rounded = magnitude.doubleValue();
+        if (Double.isInfinite(rounded)) {
+            return new IntlNumber(BigDecimal.ZERO, negative, false, true);
+        }
+        return rounded == 0 ? new IntlNumber(BigDecimal.ZERO, negative, false, false) : this;
     }
 
     static IntlNumber ofDouble(double value) {

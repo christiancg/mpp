@@ -32,8 +32,7 @@ public final class ObjectBuiltins {
     private ObjectBuiltins() {
     }
 
-    public static JsNativeFunction create(IterableToList iterableToList, InterpreterOps ops, Invoker invoker,
-            Intrinsics intrinsics) {
+    public static JsNativeFunction create(InterpreterOps ops, Invoker invoker, Intrinsics intrinsics) {
         final var object = new JsNativeFunction("Object", (thisArg, args) -> coerceToObject(thisArg, args, intrinsics));
         object.setProperty("keys", new JsNativeFunction("keys", (_, args) -> keys(boxed(args, intrinsics), ops)));
         object.setProperty("values", new JsNativeFunction("values", (_, args) -> values(boxed(args, intrinsics), ops)));
@@ -89,8 +88,7 @@ public final class ObjectBuiltins {
         object.setProperty("fromEntries",
                 new JsNativeFunction("fromEntries", (_, args) -> fromEntries(args, ops, intrinsics)));
         object.setProperty("hasOwn", new JsNativeFunction("hasOwn", (_, args) -> hasOwn(args, ops)));
-        object.setProperty("groupBy",
-                new JsNativeFunction("groupBy", (_, args) -> groupBy(args, iterableToList, invoker, ops)));
+        object.setProperty("groupBy", new JsNativeFunction("groupBy", (_, args) -> groupBy(args, invoker, ops)));
         object.setProperty("is", new JsNativeFunction("is", (_, args) -> is(args)));
         object.setProperty("getOwnPropertySymbols", new JsNativeFunction("getOwnPropertySymbols",
                 (_, args) -> getOwnPropertySymbols(boxed(args, intrinsics), ops)));

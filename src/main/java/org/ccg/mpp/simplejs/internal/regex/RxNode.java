@@ -17,7 +17,15 @@ sealed interface RxNode {
 
     record Assertion(Kind kind) implements RxNode {
         enum Kind {
-            INPUT_START, INPUT_END, LINE_START, LINE_END
+            INPUT_START, INPUT_END, INPUT_END_OR_FINAL_TERMINATOR, LINE_START, LINE_END;
+
+            static Kind ofBufferBoundary(char escaped) {
+                return switch (escaped) {
+                    case 'A' -> INPUT_START;
+                    case 'z' -> INPUT_END;
+                    default -> INPUT_END_OR_FINAL_TERMINATOR;
+                };
+            }
         }
     }
 

@@ -196,6 +196,9 @@ public final class DurationRounding {
 
     public static DurationFields roundFractionalTail(DurationFields fields, Unit unit, RoundingMode mode,
             long roundingIncrement) {
+        if (unit == Unit.NANOSECOND && roundingIncrement == 1) {
+            return fields;
+        }
         final var tail = new DurationFields(0, 0, 0, fields.days(), fields.hours(), fields.minutes(), fields.seconds(),
                 fields.milliseconds(), fields.microseconds(), fields.nanoseconds());
         final var rounded = DurationMath.roundDuration(tail, unit, roundingIncrement, mode, tailLargestUnit(fields));

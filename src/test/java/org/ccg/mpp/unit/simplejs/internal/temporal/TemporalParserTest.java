@@ -407,4 +407,18 @@ public class TemporalParserTest {
         assertThrows(RangeErrorException.class,
                 () -> TemporalParser.parseDate("2023-11-30[!u-ca=iso8601][!u-ca=iso8601]"));
     }
+
+    @Test
+    public void test_time_zone_name_components_must_not_start_with_a_digit() {
+        for (final var valid : new String[]{"Etc/GMT+1", "America/Port-au-Prince", "America/Argentina/Buenos_Aires",
+                "_x/.y", "UTC"}) {
+            assertEquals(valid, TimeZoneStringParser.parseTimeZoneIdentifier(valid));
+        }
+        for (final var invalid : new String[]{"Bad/IANA/00", "0", "-x/y", "A/", "/A", "A//B", "A/-B", "Étc/GMT", "A/٠",
+                ""}) {
+            assertThrows(RangeErrorException.class, () -> TimeZoneStringParser.parseTimeZoneIdentifier(invalid),
+                    invalid);
+        }
+        assertThrows(RangeErrorException.class, () -> TemporalParser.parseDate("2023-11-30[Bad/IANA/00]"));
+    }
 }

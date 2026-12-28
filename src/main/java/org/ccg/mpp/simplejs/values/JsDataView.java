@@ -38,6 +38,14 @@ public final class JsDataView extends JsValue {
         return byteOffset;
     }
 
+    public int visibleByteOffset() {
+        return isOutOfBounds() ? 0 : byteOffset;
+    }
+
+    public int visibleByteLength() {
+        return isOutOfBounds() ? 0 : byteLength();
+    }
+
     public boolean isOutOfBounds() {
         if (buffer.isDetached()) {
             return true;

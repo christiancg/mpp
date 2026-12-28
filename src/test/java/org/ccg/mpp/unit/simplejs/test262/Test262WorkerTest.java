@@ -1,6 +1,7 @@
 package org.ccg.mpp.unit.simplejs.test262;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
@@ -179,5 +180,34 @@ public class Test262WorkerTest {
                 job("fail-assertion.js", List.of(), List.of(), ""), job("pass-simple.js", List.of(), List.of(), "")));
         assertEquals(3, results.size());
         assertEquals(List.of("PASS", "FAIL", "PASS"), results.stream().map(this::status).toList());
+    }
+
+    @Test
+    public void test_output_printed_during_a_job_stays_out_of_the_results() throws IOException {
+        final var request = eJson.toJson(job("pass-simple.js", List.of(), List.of(), "")) + "\n";
+        final var captured = new ByteArrayOutputStream();
+        final var results = new PrintStream(captured, true, StandardCharsets.UTF_8);
+        final var noisyInput = new ByteArrayInputStream(request.getBytes(StandardCharsets.UTF_8)) {
+            @Override
+            public synchronized int read(byte[] target, int offset, int length) {
+                System.out.println("noise");
+                return super.read(target, offset, length);
+            }
+        };
+        final var originalIn = System.in;
+        final var originalOut = System.out;
+        try {
+            System.setIn(noisyInput);
+            System.setOut(results);
+            Test262Worker.main();
+            final var restored = System.out;
+            assertSame(results, restored);
+        } finally {
+            System.setIn(originalIn);
+            System.setOut(originalOut);
+        }
+        final var lines = captured.toString(StandardCharsets.UTF_8).lines().toList();
+        assertEquals(1, lines.size());
+        assertEquals("PASS", status(eJson.fromJson(lines.getFirst(), JsonObject.class)));
     }
 }

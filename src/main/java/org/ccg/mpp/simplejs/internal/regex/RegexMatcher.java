@@ -54,7 +54,7 @@ public final class RegexMatcher {
     }
 
     private int search(int fromIndex, boolean sticky) {
-        var start = Math.max(fromIndex, 0);
+        var start = alignedStart(Math.max(fromIndex, 0));
         while (start <= input.length()) {
             budget.steps(resetSteps);
             resetCaptures();
@@ -68,6 +68,12 @@ public final class RegexMatcher {
                     && Character.isLowSurrogate(input.charAt(start + 1)) ? 2 : 1;
         }
         return -1;
+    }
+
+    private int alignedStart(int index) {
+        final var splitsPair = unicode && index > 0 && index < input.length()
+                && Character.isSurrogatePair(input.charAt(index - 1), input.charAt(index));
+        return splitsPair ? index - 1 : index;
     }
 
     private void resetCaptures() {
@@ -391,9 +397,16 @@ public final class RegexMatcher {
         return switch (kind) {
             case INPUT_START -> pos == 0;
             case INPUT_END -> pos == input.length();
+            case INPUT_END_OR_FINAL_TERMINATOR -> isBeforeFinalTerminator(pos);
             case LINE_START -> pos == 0 || isLineTerminator(input.charAt(pos - 1));
             case LINE_END -> pos == input.length() || isLineTerminator(input.charAt(pos));
         };
+    }
+
+    private boolean isBeforeFinalTerminator(int pos) {
+        final var remaining = input.length() - pos;
+        return remaining == 0 || remaining == 1 && isLineTerminator(input.charAt(pos))
+                || remaining == 2 && input.charAt(pos) == '\r' && input.charAt(pos + 1) == '\n';
     }
 
     private static boolean isLineTerminator(char c) {

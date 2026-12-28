@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 final class CaseFold {
     private static final int[][] EXTRA_UNICODE_ONLY_PAIRS = {{0x0390, 0x1FD3}, {0x03B0, 0x1FE3}, {0xFB05, 0xFB06}};
+
+    private static final Set<Integer> WITHOUT_SIMPLE_FOLDING = Set.of(0x0130, 0x0131);
 
     private static final Map<Integer, int[]> UNICODE_CLOSURE = buildClosure(true);
     private static final Map<Integer, int[]> RESTRICTED_CLOSURE = buildClosure(false);
@@ -35,6 +38,11 @@ final class CaseFold {
         final var closure = unicode ? UNICODE_CLOSURE : RESTRICTED_CLOSURE;
         final var found = closure.get(cp);
         return found == null ? new int[]{cp} : found;
+    }
+
+    static String canonical(String text) {
+        return text.codePoints().map(cp -> equivalents(cp, true)[0])
+                .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
     }
 
     static int[] participants(boolean unicode) {
@@ -75,7 +83,7 @@ final class CaseFold {
         if (a == b) {
             return;
         }
-        if (!unicode && (a >= 128) != (b >= 128)) {
+        if (unicode ? WITHOUT_SIMPLE_FOLDING.contains(a) : (a >= 128) != (b >= 128)) {
             return;
         }
         final var rootA = find(parent, a);

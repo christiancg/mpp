@@ -327,4 +327,42 @@ public class ArrayBuiltinsTest {
         assertThrows(TypeErrorException.class, () -> Interpreter
                 .run("const a = []; Object.defineProperty(a, 'length', {writable: false}); a.unshift()"));
     }
+
+    @Test
+    public void test_sort_of_at_most_one_element_touches_no_index() {
+        for (final var length : new int[]{0, 1}) {
+            assertEquals("length",
+                    str("""
+                            const log = [];
+                            const target = new Proxy({ length: %d, 0: 'x' }, {
+                                get(o, k) { log.push('' + String(k)); return o[k]; }, has(o, k) { log.push('has'); return k in o; },
+                                set() { log.push('set'); return true; }, deleteProperty() { log.push('delete'); return true; } });
+                            Array.prototype.sort.call(target);
+                            log.join()
+                            """
+                            .formatted(length)));
+        }
+        assertThrows(TypeErrorException.class, () -> Interpreter.run("[1].sort(5)"));
+    }
+
+    @Test
+    public void test_an_array_iterator_reads_its_index_before_the_length() {
+        assertEquals("0,0,1,true", str("""
+                let iterator, nested;
+                const source = { get length() {
+                    if (nested === undefined) { nested = null; nested = iterator.next().value; }
+                    return 2;
+                } };
+                iterator = Array.prototype.keys.call(source);
+                const outer = iterator.next().value;
+                [nested, outer, iterator.next().value, iterator.next().done].join()
+                """));
+        assertEquals("b,a", str("""
+                let iterator, nested;
+                const source = { length: 2, get 0() { nested = iterator.next().value; return 'a'; }, 1: 'b' };
+                iterator = Array.prototype.values.call(source);
+                const outer = iterator.next().value;
+                [nested, outer].join()
+                """));
+    }
 }

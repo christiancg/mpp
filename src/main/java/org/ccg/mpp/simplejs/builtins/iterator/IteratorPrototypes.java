@@ -1,7 +1,6 @@
 package org.ccg.mpp.simplejs.builtins.iterator;
 
 import static org.ccg.mpp.simplejs.builtins.IteratorBuiltins.step;
-import static org.ccg.mpp.simplejs.builtins.IteratorBuiltins.stepOf;
 import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.isCallable;
 import static org.ccg.mpp.simplejs.values.JsObject.PropertyFlags.HIDDEN;
 import static org.ccg.mpp.simplejs.values.JsObject.PropertyFlags.TAG;
@@ -87,22 +86,13 @@ public final class IteratorPrototypes {
         final var proto = new JsObject();
         proto.setProto(iteratorProto);
         proto.deferSetup(target -> {
-            final var next = new JsNativeFunction("next", (thisArg, _) -> {
-                final var state = requireHelper(thisArg);
-                return state
-                        .run(() -> stepOf(state.isClosed() ? null : state.getNextValue().get(), state, objectProto));
-            });
+            final var next = new JsNativeFunction("next",
+                    (thisArg, _) -> step(requireHelper(thisArg).next(), objectProto));
             next.setLength(0);
             Intrinsics.defineHidden(target, "next", next);
             final var close = new JsNativeFunction("return", (thisArg, _) -> {
-                final var state = requireHelper(thisArg);
-                return state.run(() -> {
-                    if (!state.isClosed()) {
-                        state.setClosed(true);
-                        state.getOnClose().run();
-                    }
-                    return step(null, objectProto);
-                });
+                requireHelper(thisArg).close();
+                return step(null, objectProto);
             });
             close.setLength(0);
             Intrinsics.defineHidden(target, "return", close);

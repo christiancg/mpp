@@ -91,7 +91,7 @@ public class RegexTranslatorEscapeTest {
         rejects("(?=.){2,3}", "u");
         rejects("]", "u");
         rejects("{1}", "u");
-        rejects("\\A", "u");
+        rejects("\\G", "u");
         rejects("(?<a>\\a)", "u");
     }
 

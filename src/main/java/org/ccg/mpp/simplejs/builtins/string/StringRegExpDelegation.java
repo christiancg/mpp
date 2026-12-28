@@ -35,8 +35,11 @@ public final class StringRegExpDelegation {
             return null;
         }
         final var method = ops.getMember(pattern, JsSymbol.MATCH_ALL);
-        if (!(method instanceof JsFunction) && !(method instanceof JsNativeFunction)) {
+        if (InterpreterUtils.isNullish(method)) {
             return null;
+        }
+        if (!InterpreterUtils.isCallable(method)) {
+            throw new TypeErrorException("Symbol.matchAll is not a function");
         }
         final var callArgs = new ArrayList<JsValue>();
         callArgs.add(new JsString(value));

@@ -105,8 +105,16 @@ abstract class CharacterClassParser extends EscapeReader {
         if (UnicodeProperty.StringProperties.has(body)) {
             throw invalid("property of strings '" + body + "' requires the v flag and may not be negated");
         }
-        final var raw = UnicodeProperty.rawSet(UnicodeProperty.translate(body));
+        final var points = propertySet(body, kind == 'P');
         setPos(close + 1);
-        return new ClassAtom(0, kind == 'P' ? raw.negate() : raw);
+        return new ClassAtom(0, points);
+    }
+
+    protected CodePointSet propertySet(String body, boolean negated) {
+        final var raw = UnicodeProperty.rawSet(UnicodeProperty.translate(body));
+        if (!negated) {
+            return raw;
+        }
+        return isUnicodeSets() ? foldedSet(raw).negate() : raw.negate();
     }
 }

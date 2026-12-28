@@ -54,4 +54,36 @@ public class FunctionMetadataPropertyTest {
         assertFalse(bool("delete Array.name; try { Array.name = 'reassigned'; } catch (e) {} "
                 + "Object.prototype.hasOwnProperty.call(Array, 'name')"));
     }
+
+    @Test
+    public void test_a_builtin_constructor_prototype_cannot_be_reassigned() {
+        for (final var name : new String[]{"Error", "Function", "Object", "RegExp", "String", "Array", "Iterator",
+                "Map"}) {
+            for (final var value : new String[]{"function () {}", "{}", "5", "undefined"}) {
+                assertEquals("TypeError:true",
+                        str("const before = " + name + ".prototype; let outcome = 'none'; try { " + name
+                                + ".prototype = " + value + "; } catch (e) { outcome = e.name; } outcome + ':' + ("
+                                + name + ".prototype === before)"),
+                        name + " " + value);
+            }
+        }
+        assertEquals("Cannot assign to read only property 'prototype' of object",
+                str("let message; try { Error.prototype = {}; } catch (e) { message = e.message; } message"));
+    }
+
+    @Test
+    public void test_a_function_without_a_prototype_gets_an_ordinary_property() {
+        assertEquals("true,true,1", str("""
+                const bound = (function () {}).bind();
+                bound.prototype = { a: 1 };
+                const descriptor = Object.getOwnPropertyDescriptor(bound, 'prototype');
+                [descriptor.writable, descriptor.enumerable, bound.prototype.a].join(',')
+                """));
+        assertEquals("5", str("const method = [].map; method.prototype = 5; String(method.prototype)"));
+    }
+
+    @Test
+    public void test_a_script_function_prototype_stays_assignable() {
+        assertTrue(bool("function F() {} const proto = { a: 1 }; F.prototype = proto; new F().a === 1"));
+    }
 }

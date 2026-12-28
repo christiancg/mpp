@@ -352,4 +352,29 @@ public class StringBuiltinsTest {
                 () -> Interpreter.run("''.replaceAll.call('x', { [Symbol.replace]: 'nope' }, 'y')"));
         assertThrows(TypeErrorException.class, () -> Interpreter.run("''.search.call('x', { [Symbol.search]: 42 })"));
     }
+
+    @Test
+    public void substrBoundsHugeAndNegativeArguments() {
+        assertEquals("|b||bc|bc|abc||c", str("""
+                [ 'a'.substr(1, Infinity), 'abc'.substr(1, 1.9), 'abc'.substr(1, -Infinity), 'abc'.substr(1, 2 ** 31),
+                  'abc'.substr(-2, Infinity), 'abc'.substr(-Infinity, Infinity), 'abc'.substr(Infinity, Infinity),
+                  'abc'.substr(-1) ].join('|')
+                """));
+        assertEquals("", str("'abc'.substr(NaN, NaN)"));
+    }
+
+    @Test
+    public void matchAllRejectsNonCallableMethodsAndReadsThemOnce() {
+        assertEquals("TypeError,TypeError,TypeError,TypeError", str("""
+                [true, 5, '', Symbol()].map(method => {
+                    const pattern = { [Symbol.matchAll]: method, toString() { return 'a'; } };
+                    try { 'a'.matchAll(pattern); return 'none'; } catch (e) { return e.name; }
+                }).join(',')
+                """));
+        assertEquals("1:1", str("""
+                let reads = 0;
+                const pattern = { get [Symbol.matchAll]() { reads++; return null; }, toString() { return 'a'; } };
+                [...'ba'.matchAll(pattern)][0].index + ':' + reads
+                """));
+    }
 }

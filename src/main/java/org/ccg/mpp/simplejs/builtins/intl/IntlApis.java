@@ -129,14 +129,13 @@ public final class IntlApis {
     private IntlClass<PluralRulesState> pluralRules() {
         return withSupportedLocales(new IntlClass<>("PluralRules", 0, true, PluralRulesState.class, objectProto(), ops,
                 args -> PluralRulesState.create(arg(args, 0), arg(args, 1), ops))
-                .method("select", 1,
-                        (state, args) -> new JsString(state.select(JsCoercion.toNumber(arg(args, 0), ops))))
+                .method("select", 1, (state, args) -> new JsString(state.select(IntlNumber.of(arg(args, 0), ops))))
                 .method("selectRange", 2, (state, args) -> {
                     if (arg(args, 0) instanceof JsUndefined || arg(args, 1) instanceof JsUndefined) {
                         throw new TypeErrorException("start and end must both be defined");
                     }
-                    return new JsString(state.selectRange(JsCoercion.toNumber(arg(args, 0), ops),
-                            JsCoercion.toNumber(arg(args, 1), ops)));
+                    return new JsString(
+                            state.selectRange(IntlNumber.of(arg(args, 0), ops), IntlNumber.of(arg(args, 1), ops)));
                 }).method("resolvedOptions", 0, (state, _) -> plain(state.resolvedOptions())));
     }
 

@@ -127,8 +127,8 @@ final class RegexProductions extends SetClassParser {
 
     private boolean isAssertion() {
         final var c = peek();
-        return c == '^' || c == '$' || (c == '\\' && has(1)
-                && (getSource().charAt(getPos() + 1) == 'b' || getSource().charAt(getPos() + 1) == 'B'));
+        return c == '^' || c == '$'
+                || c == '\\' && has(1) && (isUnicode() ? "bBAzZ" : "bB").indexOf(getSource().charAt(getPos() + 1)) >= 0;
     }
 
     private RxNode parseAssertion() {
@@ -143,9 +143,11 @@ final class RegexProductions extends SetClassParser {
             return new RxNode.Assertion(
                     isMultiline() ? RxNode.Assertion.Kind.LINE_END : RxNode.Assertion.Kind.INPUT_END);
         }
-        final var negated = getSource().charAt(getPos() + 1) == 'B';
+        final var escaped = getSource().charAt(getPos() + 1);
         setPos(getPos() + 2);
-        return new RxNode.WordBoundary(foldedSet(WORD_CHARS), negated);
+        return escaped == 'b' || escaped == 'B'
+                ? new RxNode.WordBoundary(foldedSet(WORD_CHARS), escaped == 'B')
+                : new RxNode.Assertion(RxNode.Assertion.Kind.ofBufferBoundary(escaped));
     }
 
     private Parsed parseAtom() {
@@ -451,8 +453,6 @@ final class RegexProductions extends SetClassParser {
             }
             return alternationOfStrings(UnicodeProperty.StringProperties.get(body), CodePointSet.EMPTY);
         }
-        final var raw = UnicodeProperty.rawSet(UnicodeProperty.translate(body));
-        final var afterNegation = negated ? raw.negate() : raw;
-        return new RxNode.CharClass(foldedSet(afterNegation));
+        return new RxNode.CharClass(foldedSet(propertySet(body, negated)));
     }
 }

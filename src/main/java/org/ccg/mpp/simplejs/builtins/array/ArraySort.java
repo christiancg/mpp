@@ -29,6 +29,9 @@ public final class ArraySort {
     public static JsValue sort(ArrayLike target, List<JsValue> args, Invoker invoker, InterpreterOps ops) {
         final var comparator = comparator(args);
         final var length = target.length();
+        if (length < 2) {
+            return target.value();
+        }
         final var items = sortIndexedProperties(target, length, false, ops);
         final var sorted = sorted(items, sortCompare(comparator, invoker, ops), ops);
         for (var i = 0; i < sorted.size(); i++) {

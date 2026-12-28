@@ -6,6 +6,7 @@ import static org.ccg.mpp.simplejs.internal.interpreter.InterpreterUtils.collect
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.ccg.mpp.simplejs.exceptions.ScriptAbortException;
 import org.ccg.mpp.simplejs.exceptions.SimpleJsRuntimeException;
 import org.ccg.mpp.simplejs.exceptions.SyntaxErrorException;
@@ -44,11 +45,11 @@ final class LoopEvaluator {
         return interp.evalStatement(body, iterationEnv);
     }
 
-    Completion evalWhile(WhileStatement statement, Environment env, String label) {
+    Completion evalWhile(WhileStatement statement, Environment env, Set<String> labels) {
         while (JsCoercion.toBoolean(interp.eval(statement.getTest(), env))) {
             interp.tick();
             final var completion = interp.evalStatement(statement.getBody(), env);
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 return completion;
             }
@@ -59,11 +60,11 @@ final class LoopEvaluator {
         return Completion.empty();
     }
 
-    Completion evalDoWhile(DoWhileStatement statement, Environment env, String label) {
+    Completion evalDoWhile(DoWhileStatement statement, Environment env, Set<String> labels) {
         do {
             interp.tick();
             final var completion = interp.evalStatement(statement.getBody(), env);
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 return completion;
             }
@@ -74,16 +75,16 @@ final class LoopEvaluator {
         return Completion.empty();
     }
 
-    Completion evalFor(ForStatement statement, Environment env, String label) {
+    Completion evalFor(ForStatement statement, Environment env, Set<String> labels) {
         final var loopEnv = env.child();
         if (statement.getInit() instanceof VariableDeclaration declaration
                 && USING_KINDS.contains(declaration.getKind())) {
-            return statementEvaluator.runDisposing(loopEnv, () -> runFor(statement, env, loopEnv, label));
+            return statementEvaluator.runDisposing(loopEnv, () -> runFor(statement, env, loopEnv, labels));
         }
-        return runFor(statement, env, loopEnv, label);
+        return runFor(statement, env, loopEnv, labels);
     }
 
-    Completion runFor(ForStatement statement, Environment env, Environment loopEnv, String label) {
+    Completion runFor(ForStatement statement, Environment env, Environment loopEnv, Set<String> labels) {
         final var init = statement.getInit();
         final var perIterationNames = new ArrayList<String>();
         var perIterationKind = "let";
@@ -105,7 +106,7 @@ final class LoopEvaluator {
         while (statement.getTest() == null || JsCoercion.toBoolean(interp.eval(statement.getTest(), current))) {
             interp.tick();
             final var completion = interp.evalStatement(statement.getBody(), current);
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 return completion;
             }
@@ -131,9 +132,9 @@ final class LoopEvaluator {
         return next;
     }
 
-    Completion evalForOf(ForOfStatement statement, Environment env, String label) {
+    Completion evalForOf(ForOfStatement statement, Environment env, Set<String> labels) {
         if (statement.isAwait()) {
-            return evalForAwaitOf(statement, env, label);
+            return evalForAwaitOf(statement, env, labels);
         }
         final var iteration = new Iteration(interp,
                 evalIterationSource(statement.getLeft(), statement.getRight(), env));
@@ -141,7 +142,7 @@ final class LoopEvaluator {
         while (value != null) {
             interp.tick();
             final var completion = runForOfIteration(statement, env, iteration, value);
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 iteration.close();
                 return completion;
@@ -200,19 +201,19 @@ final class LoopEvaluator {
         }
     }
 
-    Completion evalForAwaitOf(ForOfStatement statement, Environment env, String label) {
+    Completion evalForAwaitOf(ForOfStatement statement, Environment env, Set<String> labels) {
         final var coroutine = env.resolveCoroutine();
         if (coroutine == null || !coroutine.isAsync()) {
             throw new SyntaxErrorException("for await is only valid inside an async function");
         }
         final var source = interp.eval(statement.getRight(), env);
         if (source instanceof JsAsyncGenerator generator) {
-            return iterateAsyncGenerator(statement, env, label, coroutine, generator);
+            return iterateAsyncGenerator(statement, env, labels, coroutine, generator);
         }
-        return iterateAsyncIterator(statement, env, label, coroutine, AsyncIteration.open(interp, source));
+        return iterateAsyncIterator(statement, env, labels, coroutine, AsyncIteration.open(interp, source));
     }
 
-    Completion iterateAsyncIterator(ForOfStatement statement, Environment env, String label, Coroutine coroutine,
+    Completion iterateAsyncIterator(ForOfStatement statement, Environment env, Set<String> labels, Coroutine coroutine,
             AsyncIteration iteration) {
         while (true) {
             interp.tick();
@@ -222,7 +223,7 @@ final class LoopEvaluator {
             }
             final var completion = runAsyncIteration(statement, env, step.value(),
                     () -> iteration.closeAfterThrow(coroutine), () -> iteration.close(coroutine));
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE || action == LoopAction.BREAK_LOOP) {
                 iteration.close(coroutine);
                 if (action == LoopAction.PROPAGATE) {
@@ -234,7 +235,7 @@ final class LoopEvaluator {
         return Completion.empty();
     }
 
-    Completion iterateAsyncGenerator(ForOfStatement statement, Environment env, String label, Coroutine coroutine,
+    Completion iterateAsyncGenerator(ForOfStatement statement, Environment env, Set<String> labels, Coroutine coroutine,
             JsAsyncGenerator generator) {
         while (true) {
             interp.tick();
@@ -245,7 +246,7 @@ final class LoopEvaluator {
             }
             final var completion = runAsyncIteration(statement, env, members.getMember(step, "value"),
                     () -> closeGeneratorAfterThrow(coroutine, generator), () -> closeGenerator(coroutine, generator));
-            final var action = LoopAction.of(completion, label);
+            final var action = LoopAction.of(completion, labels);
             if (action == LoopAction.PROPAGATE) {
                 closeGenerator(coroutine, generator);
                 return completion;

@@ -3,7 +3,7 @@
 # is measured (pass or fail); one that is deliberately not measured belongs in
 # config/test262-exclusions.txt instead. Anything missing from both is reported as an unknown
 # feature, so a corpus bump surfaces newly-added areas.
-# corpus: 3655e7464de3d52643ecddd4b5f9f4f3e7f62398
+# corpus: 3bdf15a6e251c469fea90cc613486b84272785a7
 AggregateError
 Array.fromAsync
 Array.prototype.at
@@ -162,6 +162,7 @@ optional-chaining
 promise-try
 promise-with-resolvers
 proxy-missing-checks
+regexp-buffer-boundaries
 regexp-dotall
 regexp-duplicate-named-groups
 regexp-lookbehind

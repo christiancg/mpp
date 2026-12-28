@@ -196,13 +196,13 @@ public class TypedArrayAccessBuiltinsTest {
     }
 
     @Test
-    public void test_data_view_geometry_rejects_an_out_of_bounds_view() {
+    public void test_data_view_geometry_follows_its_buffer() {
         final var base = "const b = new ArrayBuffer(4, { maxByteLength: 5 }); const v = new DataView(b, 1); ";
         assertEquals("1", str(base + "String(v.byteOffset)"));
         assertEquals("1", str(base + "b.resize(1); String(v.byteOffset)"));
-        assertEquals("TypeError", caught(base + "b.resize(0); v.byteOffset"));
-        assertEquals("TypeError",
-                caught("const b = new ArrayBuffer(4); const v = new DataView(b); b.transfer(0); v.byteOffset"));
+        assertEquals("0", str(base + "b.resize(0); String(v.byteOffset)"));
+        assertEquals("0",
+                str("const b = new ArrayBuffer(4); const v = new DataView(b); b.transfer(0); String(v.byteOffset)"));
     }
 
     @Test
@@ -293,5 +293,33 @@ public class TypedArrayAccessBuiltinsTest {
                 Object.setPrototypeOf(a, b);
                 ("foo" in a) && !("bar" in a)
                 """));
+    }
+
+    @Test
+    public void test_data_view_accessors_answer_zero_when_out_of_bounds() {
+        final var detached = "const b = new ArrayBuffer(8); const v = new DataView(b, 2, 4); b.transfer(); ";
+        final var shrunk = "const b = new ArrayBuffer(8, { maxByteLength: 8 }); const v = new DataView(b, 2, 4);"
+                + " b.resize(3); ";
+        for (final var setup : new String[]{detached, shrunk}) {
+            assertEquals("0:0", str(setup + "v.byteLength + ':' + v.byteOffset"));
+            assertEquals("TypeError,TypeError", str(setup + """
+                    [() => v.getInt8(0), () => v.setInt8(0, 1)].map(f => {
+                        try { f(); return 'none'; } catch (e) { return e.name; } }).join()
+                    """));
+        }
+        assertEquals("4:2", str("const v = new DataView(new ArrayBuffer(8), 2, 4); v.byteLength + ':' + v.byteOffset"));
+        assertEquals("0:0:4:2", str("""
+                const b = new ArrayBuffer(8, { maxByteLength: 8 }); const v = new DataView(b, 2, 4);
+                b.resize(3); const gone = v.byteLength + ':' + v.byteOffset;
+                b.resize(8); gone + ':' + v.byteLength + ':' + v.byteOffset
+                """));
+    }
+
+    @Test
+    public void test_native_readers_still_refuse_a_detached_data_view() {
+        assertEquals("TypeError", caught("const b = new ArrayBuffer(8); const v = new DataView(b); b.transfer();"
+                + " crypto.encrypt('aes-128-gcm', new Uint8Array(16), 'x', { iv: v })"));
+        assertEquals("TypeError", caught("const b = new ArrayBuffer(8); const v = new DataView(b); b.transfer();"
+                + " new TextDecoder().decode(v)"));
     }
 }

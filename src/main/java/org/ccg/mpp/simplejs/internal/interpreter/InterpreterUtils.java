@@ -177,8 +177,8 @@ public final class InterpreterUtils {
         return label == null ? null : label.getName();
     }
 
-    public static boolean matchesLabel(String completionLabel, String loopLabel) {
-        return completionLabel == null || completionLabel.equals(loopLabel);
+    public static boolean matchesLabel(String completionLabel, Set<String> loopLabels) {
+        return completionLabel == null || loopLabels.contains(completionLabel);
     }
 
     public static JsValue orUndefined(JsValue value) {
