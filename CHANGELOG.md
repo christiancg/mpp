@@ -328,6 +328,30 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Fixed
 
+- A script that read or wrote a property of `null` or `undefined` failed with `(reading a computed property)` whatever
+  the property was. The error now names it, as in Node: `Cannot read properties of null (reading 'total')` and `Cannot
+  set properties of undefined (setting 'total')`.
+- The jar's client against a TLS server without `--tls` printed the raw bytes of the TLS alert, and `--health` gave no
+  error at all. Every mode now says to add `--tls` and exits with `3`.
+- A key of `mpp.cfg` the server doesn't know, such as a misspelled one, was ignored in silence. A startup warning names
+  it.
+- A name the server refuses is now called by what it names (trigger, schedule, entrypoint, middleware, static mount or
+  shared module), not always `procedure name`, and JSON that ends too early says `Unexpected end of JSON` instead of
+  `Empty JSON array`.
+- `analyze` no longer suggests creating an index that exists: it says the query didn't use it.
+- The live order status recipe could end its stream before sending `delivered`. The page now closes the stream itself,
+  and `while` watches the session. The references say what a `while` query is for.
+- The clustering and operations guides, and `default.cfg`, said a dead node's collections move after `deadTimeoutMs`.
+  They move after `suspectTimeoutMs`. The guide's restore drill also sets `httpPort=0`, without which its scratch server
+  couldn't start next to a running one.
+- The protocol reference names every `db` method, and says that range operators don't match plain strings, what
+  `CONTAINS` does with an array, and that dropping a missing index answers `OK`. The scripting reference says how
+  `console` prints objects.
+- The protocol reference said `SAVE_SCHEMA` and `DELETE_SCHEMA` need admin or ownership. They need `READ_WRITE` on the
+  collection, like the other changes to it, and the reference now says so.
+- The quickstart and the Docker commands in the operations and files guides mount `/app/certs`. Without it, recreating the
+  container lost the key that seals the projects' secrets. The install steps build the server and the clients from the
+  repository, since nothing is published yet and the npm package called `mpp-client` belongs to another project.
 - The VS Code extension pulled a schedule without its `args`: it listed schedules without `includeArgs`, so the mirror's
   `schedules/<name>.json` had none, and saving that file pushed the schedule back with its `args` removed. Pull now
   asks for them.

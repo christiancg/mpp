@@ -6,8 +6,10 @@ both synchronous and with asyncio. It needs Python 3.11 or newer and has no runt
 
 ## Installation
 
+The client is not on PyPI yet. Install it from a clone of the repository, in your application's virtual environment:
+
 ```bash
-pip install mpp-client
+pip install /path/to/mpp/clients/python
 ```
 
 The package ships its type information, so mypy and pyright can check your code against it.

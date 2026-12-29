@@ -6,6 +6,8 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import org.ccg.mpp.analyze.AnalyzeContext;
 import org.ccg.mpp.analyze.AnalyzeResult;
+import org.ccg.mpp.cache.Cache;
+import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 import org.ccg.mpp.ops.req.agg.BaseOperator;
@@ -22,6 +24,8 @@ import org.ccg.mpp.ops.req.agg.step.SortAggregationStep;
 
 // The timing fields are left at zero here; MessageProcessor fills them in around the processing call.
 public final class AnalyzeHelper {
+    private static final Cache cache = IocContainer.get(Cache.class);
+
     private AnalyzeHelper() {
     }
 
@@ -47,13 +51,7 @@ public final class AnalyzeHelper {
             return suggestions;
         }
         if (!indexUsed) {
-            final var candidateFields = collectCandidateFields(steps);
-            if (candidateFields.isEmpty()) {
-                suggestions.add("No index was used for this query.");
-            } else {
-                suggestions.add("No index was used for this query. Consider creating an index on: "
-                        + String.join(", ", candidateFields) + ".");
-            }
+            suggestions.add(noIndexSuggestion(request, steps));
         }
         for (var i = 0; i < steps.size(); i++) {
             if (steps.get(i) instanceof FilterAggregationStep filterStep
@@ -80,6 +78,26 @@ public final class AnalyzeHelper {
         return suggestions;
     }
 
+    private static String noIndexSuggestion(AggregateRequest request, List<BaseAggregationStep> steps) {
+        final var missing = new LinkedHashSet<String>();
+        final var existing = new LinkedHashSet<String>();
+        for (final var step : steps) {
+            final var collection = step instanceof JoinAggregationStep join
+                    ? join.getJoinCollection()
+                    : request.getCollectionName();
+            for (final var field : candidateFields(step)) {
+                (cache.isIndexMissing(request.getProjectName(), collection, field) ? missing : existing).add(field);
+            }
+        }
+        final var unused = existing.isEmpty()
+                ? ""
+                : " It didn't use the existing index on: " + String.join(", ", existing) + ".";
+        final var advice = missing.isEmpty()
+                ? ""
+                : " Consider creating an index on: " + String.join(", ", missing) + ".";
+        return "No index was used for this query." + unused + advice;
+    }
+
     private static boolean containsScriptOperator(BaseOperator operator) {
         if (operator instanceof ScriptOperator) {
             return true;
@@ -95,17 +113,15 @@ public final class AnalyzeHelper {
         return false;
     }
 
-    private static Collection<String> collectCandidateFields(List<BaseAggregationStep> steps) {
+    private static Collection<String> candidateFields(BaseAggregationStep step) {
         final var fields = new LinkedHashSet<String>();
-        for (var step : steps) {
-            switch (step) {
-                case FilterAggregationStep f -> collectFilterFields(f.getOperator(), fields);
-                case SortAggregationStep s -> addIfPresent(fields, s.getFieldName());
-                case GroupByAggregationStep g -> addIfPresent(fields, g.getFieldName());
-                case JoinAggregationStep j -> addIfPresent(fields, j.getRemoteField());
-                case DistinctAggregationStep d -> addIfPresent(fields, d.getFieldName());
-                default -> {
-                }
+        switch (step) {
+            case FilterAggregationStep f -> collectFilterFields(f.getOperator(), fields);
+            case SortAggregationStep s -> addIfPresent(fields, s.getFieldName());
+            case GroupByAggregationStep g -> addIfPresent(fields, g.getFieldName());
+            case JoinAggregationStep j -> addIfPresent(fields, j.getRemoteField());
+            case DistinctAggregationStep d -> addIfPresent(fields, d.getFieldName());
+            default -> {
             }
         }
         return fields;

@@ -29,7 +29,7 @@ into a project's tree while the server is stopped is picked up at the next start
 [Recovery](#recovery)).
 
 ```bash
-docker run -p 8989:8989 -p 8990:8990 -v mpp-data:/app/db -v mpp-files:/app/files -e MPP_ADMIN_PASSWORD=... mpp
+docker run -p 8989:8989 -p 8990:8990 -v mpp-data:/app/db -v mpp-files:/app/files -v mpp-certs:/app/certs -e MPP_ADMIN_PASSWORD=... mpp
 ```
 
 ## Paths and names

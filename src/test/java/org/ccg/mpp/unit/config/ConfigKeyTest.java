@@ -10,8 +10,11 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.ccg.mpp.config.ConfigKey;
+import org.ccg.mpp.config.ConfigReader;
 import org.junit.jupiter.api.Test;
 
 public class ConfigKeyTest {
@@ -92,5 +95,11 @@ public class ConfigKeyTest {
         assertNotNull(ConfigKey.MAX_CONNECTIONS.validate("2147483648"));
         assertNull(ConfigKey.MAX_CONNECTIONS.validate("2147483647"));
         assertNull(ConfigKey.TRANSACTION_MAX_AGE_MS.validate("2147483648"), "a LONG key is not int-bounded");
+    }
+
+    @Test
+    public void test_misspelled_keys_are_reported_as_unknown() {
+        assertEquals(List.of("Port", "entrypointPort"),
+                ConfigReader.unknownKeys(Set.of("port", "entrypointPort", "httpPort", "Port")));
     }
 }

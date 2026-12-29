@@ -17,7 +17,8 @@ public final class SharedModuleRequestValidator {
     static ValidationResult validate(OperationRequest request) {
         return switch (request) {
             case SaveSharedModuleRequest save -> validateSave(save);
-            case DeleteSharedModuleRequest delete -> NameValidations.validateProcedureName(delete.getName());
+            case DeleteSharedModuleRequest delete ->
+                NameValidations.validateDefinitionName(delete.getName(), "shared module");
             case ListSharedModulesRequest list -> list.getProjectName() == null
                     ? ValidationResult.ok()
                     : NameValidations.validateProjectNameOnly(list.getProjectName());
@@ -26,7 +27,7 @@ public final class SharedModuleRequestValidator {
     }
 
     private static ValidationResult validateSave(SaveSharedModuleRequest request) {
-        final var nameResult = NameValidations.validateProcedureName(request.getName());
+        final var nameResult = NameValidations.validateDefinitionName(request.getName(), "shared module");
         if (!nameResult.isValid()) {
             return nameResult;
         }

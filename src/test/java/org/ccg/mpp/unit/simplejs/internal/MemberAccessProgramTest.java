@@ -242,4 +242,27 @@ public class MemberAccessProgramTest {
     public void test_prefix_increment_on_an_object() {
         assertEquals(5, num("let o = { valueOf() { return 4; } }; ++o"));
     }
+
+    private static String errorOf(String source) {
+        return assertThrows(TypeErrorException.class, () -> Interpreter.run(source)).getMessage();
+    }
+
+    @Test
+    public void test_a_null_property_error_names_the_property() {
+        assertEquals("Cannot read properties of null (reading 'total')", errorOf("let o = null; o.total"));
+        assertEquals("Cannot read properties of undefined (reading '0')", errorOf("let o; o[0]"));
+        assertEquals("Cannot read properties of null (reading 'Symbol(tag)')", errorOf("null[Symbol('tag')]"));
+        assertEquals("Cannot read properties of null (reading 'total')", errorOf("let o = null; o.total += 1"));
+        assertEquals("Cannot read properties of null (reading 'total')", errorOf("let o = null; o.total++"));
+        assertEquals("Cannot read properties of null (reading 'run')", errorOf("let o = null; o.run()"));
+        assertEquals("Cannot set properties of null (setting 'total')", errorOf("let o = null; o.total = 1"));
+    }
+
+    @Test
+    public void test_a_null_property_error_never_coerces_an_object_key() {
+        assertEquals("Cannot read properties of null",
+                errorOf("null[{ toString() { throw new RangeError('coerced'); } }]"));
+        assertEquals("Cannot set properties of null",
+                errorOf("null[{ toString() { throw new RangeError('coerced'); } }] = 1"));
+    }
 }

@@ -25,6 +25,7 @@ public final class Connection implements Closeable {
     public static final String MESSAGE = "message";
     public static final String ERROR_CODE = "errorCode";
     public static final int HELD_REPLY_BYTES = 64 * 1024;
+    private static final char TLS_ALERT = '\u0015';
     private static final EJson eJson = IocContainer.get(EJson.class);
 
     private final Socket socket;
@@ -173,6 +174,12 @@ public final class Connection implements Closeable {
         }
         if (raw == null) {
             throw closedByServer();
+        }
+        if (!raw.isEmpty() && raw.charAt(0) == TLS_ALERT) {
+            broken = true;
+            throw new ClientException(
+                    "the server answered with TLS: add --tls (and --insecure for a self-signed" + " certificate)",
+                    ClientException.UNREACHABLE);
         }
         return raw;
     }

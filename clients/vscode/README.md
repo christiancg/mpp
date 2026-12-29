@@ -209,7 +209,7 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
   opens the mirrored file when it matches the server's copy.
 - An admin pushes them like any other item: a save keeps the module's description, enabled flag and the projects it is
   shared with, a new file is shared with the mirror's project only, and deleting one is listed by **MPP: Push** with the
-  other deletions. **New Shared Module** asks for the name and whether only this project or every project may import
+  other deletions. **New Shared Module...** asks for the name and whether only this project or every project may import
   it, saves it on the server and opens it. For anyone else a local change under `shared/` is reported as refused:
   shared modules are saved by an admin.
 

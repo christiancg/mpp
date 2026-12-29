@@ -13,11 +13,14 @@ import org.ccg.mpp.ops.req.DeleteEntrypointRequest;
 import org.ccg.mpp.ops.req.DeleteMiddlewareRequest;
 import org.ccg.mpp.ops.req.DeleteProcedureRequest;
 import org.ccg.mpp.ops.req.DeleteScheduleRequest;
+import org.ccg.mpp.ops.req.DeleteSharedModuleRequest;
+import org.ccg.mpp.ops.req.DeleteStaticMountRequest;
 import org.ccg.mpp.ops.req.DeleteTriggerRequest;
 import org.ccg.mpp.ops.req.InlineProcedure;
 import org.ccg.mpp.ops.req.ListEntrypointsRequest;
 import org.ccg.mpp.ops.req.ListMiddlewaresRequest;
 import org.ccg.mpp.ops.req.ListTriggersRequest;
+import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveEntrypointRequest;
 import org.ccg.mpp.ops.req.SaveMiddlewareRequest;
@@ -298,5 +301,21 @@ public class ScriptRequestValidationTest {
         assertFalse(RequestValidator.validate(new DeleteEntrypointRequest(null, "getOrder")).isValid());
         assertTrue(RequestValidator.validate(new ListEntrypointsRequest("myProject")).isValid());
         assertFalse(RequestValidator.validate(new ListEntrypointsRequest("bad name")).isValid());
+    }
+
+    private static String nameError(OperationRequest request) {
+        final var message = RequestValidator.validate(request).getErrorMessage();
+        return message.substring(0, message.indexOf(" name"));
+    }
+
+    @Test
+    public void test_a_refused_name_is_called_by_what_it_names() {
+        assertEquals("trigger", nameError(new DeleteTriggerRequest("myProject", "myColl", "x")));
+        assertEquals("schedule", nameError(new DeleteScheduleRequest("myProject", "x")));
+        assertEquals("entrypoint", nameError(new DeleteEntrypointRequest("myProject", "x")));
+        assertEquals("middleware", nameError(new DeleteMiddlewareRequest("myProject", "x")));
+        assertEquals("static mount", nameError(new DeleteStaticMountRequest("myProject", "x")));
+        assertEquals("shared module", nameError(new DeleteSharedModuleRequest("x")));
+        assertEquals("procedure", nameError(new DeleteProcedureRequest("myProject", "x")));
     }
 }

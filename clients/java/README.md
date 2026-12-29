@@ -6,7 +6,13 @@ runtime dependency is Jackson 3, which can live next to an application's Jackson
 
 ## Installation
 
-Import the BOM and add the client.
+The client is not on Maven Central yet. Build it from a clone of the repository into your local Maven repository:
+
+```bash
+mvn -f clients/java/pom.xml install -DskipTests
+```
+
+Then import the BOM and add the client.
 
 Maven:
 
@@ -16,7 +22,7 @@ Maven:
         <dependency>
             <groupId>io.github.christiancg</groupId>
             <artifactId>mpp-client-bom</artifactId>
-            <version>0.1.0</version>
+            <version>0.1.0-SNAPSHOT</version>
             <type>pom</type>
             <scope>import</scope>
         </dependency>
@@ -34,8 +40,13 @@ Maven:
 Gradle (Kotlin DSL):
 
 ```kotlin
+repositories {
+    mavenLocal()
+    mavenCentral()
+}
+
 dependencies {
-    implementation(platform("io.github.christiancg:mpp-client-bom:0.1.0"))
+    implementation(platform("io.github.christiancg:mpp-client-bom:0.1.0-SNAPSHOT"))
     implementation("io.github.christiancg:mpp-client")
 }
 ```

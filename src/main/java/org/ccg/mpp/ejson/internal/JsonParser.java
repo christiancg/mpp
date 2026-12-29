@@ -24,6 +24,7 @@ public final class JsonParser {
         END, LEFT_BRACE, RIGHT_BRACE, LEFT_BRACKET, RIGHT_BRACKET, COMMA, COLON, STRING, VALUE
     }
 
+    private static final String UNEXPECTED_END = "Unexpected end of JSON";
     private static final String TRUE_LITERAL = "true";
     private static final String FALSE_LITERAL = "false";
     private static final String NULL_LITERAL = "null";
@@ -89,7 +90,7 @@ public final class JsonParser {
     private JsonBaseElement parseRoot(int maxDepth) {
         final var first = next();
         if (first == Token.END) {
-            throw new MalformedJsonException("Empty JSON array");
+            throw new MalformedJsonException(UNEXPECTED_END);
         }
         if (first != Token.LEFT_BRACE && first != Token.LEFT_BRACKET) {
             throw fail("Json must start with either a left bracket or a left brace");
@@ -103,7 +104,7 @@ public final class JsonParser {
 
     private JsonBaseElement parseValue(Token token, int remainingDepth) {
         return switch (token) {
-            case END -> throw fail("Empty JSON array");
+            case END -> throw fail(UNEXPECTED_END);
             case LEFT_BRACKET -> parseArray(nestedDepth(remainingDepth));
             case LEFT_BRACE -> parseObject(nestedDepth(remainingDepth));
             case STRING -> new JsonString(text());
@@ -237,7 +238,7 @@ public final class JsonParser {
     private Token nextPresent() {
         final var token = next();
         if (token == Token.END) {
-            throw new NoSuchElementException();
+            throw new NoSuchElementException(UNEXPECTED_END);
         }
         return token;
     }

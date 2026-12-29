@@ -142,7 +142,10 @@ public class JsonParserScanTest {
 
     @Test
     public void structuralErrorsKeepTheirMessages() {
-        assertEquals("Empty JSON array", assertThrows(MalformedJsonException.class, () -> parse("")).getMessage());
+        assertEquals("Unexpected end of JSON",
+                assertThrows(MalformedJsonException.class, () -> parse("")).getMessage());
+        assertEquals("Unexpected end of JSON",
+                assertThrows(MalformedJsonException.class, () -> parse("{\"lines\":")).getMessage());
         assertEquals("Json must start with either a left bracket or a left brace",
                 assertThrows(MalformedJsonException.class, () -> parse("12")).getMessage());
         assertEquals("Expected a value, got SYNTAX",
@@ -157,7 +160,8 @@ public class JsonParserScanTest {
                 assertThrows(MalformedJsonException.class, () -> parse("[1 2]")).getMessage());
         assertEquals("Unexpected content after the root value",
                 assertThrows(MalformedJsonException.class, () -> parse("{} {}")).getMessage());
-        assertThrows(NoSuchElementException.class, () -> parse("{\"a\":1"));
+        assertEquals("Unexpected end of JSON",
+                assertThrows(NoSuchElementException.class, () -> parse("{\"a\":1")).getMessage());
     }
 
     @Test

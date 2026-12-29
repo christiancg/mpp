@@ -1,7 +1,10 @@
 # MPP client libraries
 
 The official clients, one folder per language. Each one supports every operation a client needs, has a fluent query
-builder and is published to its language's registry.
+builder.
+
+None of them is published yet. The table shows where each one will be; until then, each guide says how to build it from
+this repository. The npm package called `mpp-client` belongs to an unrelated project: don't install that one.
 
 | Client | Folder | Registry |
 |---|---|---|

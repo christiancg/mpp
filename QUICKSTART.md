@@ -7,24 +7,14 @@ MPP is experimental. Try it and build things with it, but don't put data in it t
 
 ## 1. Start the server
 
-Pick one of the three ways below. All of them listen on port `8989`, and on `8990` for
-[HTTP entrypoints](docs/protocol.md#http-entrypoints) and their [middlewares](docs/protocol.md#middlewares).
+There are no published releases yet, so you build the server from source, in one of the two ways below. Both listen on
+port `8989`, and on `8990` for [HTTP entrypoints](docs/protocol.md#http-entrypoints) and their [middlewares](docs/protocol.md#middlewares).
 
 The server won't start without a password for its admin user, which is called `admin`, so each option sets one. Use at
 least 8 characters and avoid common passwords and the username, because the server refuses those too (see
 [Bootstrap](docs/operations.md#bootstrap)).
 
-### With the published Docker image
-
-```bash
-docker run -d --name mpp -p 8989:8989 -p 8990:8990 \
-  -e MPP_ADMIN_PASSWORD=<choose-a-strong-password> \
-  -v mpp-data:/app/db \
-  -v mpp-files:/app/files \
-  ghcr.io/christiancg/mpp:latest
-```
-
-### With Docker, built from source
+### With Docker
 
 You only need Git and Docker. The image builds the jar itself.
 
@@ -36,24 +26,31 @@ docker run -d --name mpp -p 8989:8989 -p 8990:8990 \
   -e MPP_ADMIN_PASSWORD=<choose-a-strong-password> \
   -v mpp-data:/app/db \
   -v mpp-files:/app/files \
+  -v mpp-certs:/app/certs \
   mpp
 ```
 
+Keep all three volumes. `mpp-certs` holds the key that seals the projects' [secrets](docs/simplejs.md#configs-and-secrets):
+a container recreated without it can't read them, and refuses to start if a project has one.
+
 ### With the jar
 
-You need Java 27 or newer. Download `mpp-<version>.jar` from the
-[latest release](https://github.com/christiancg/mpp/releases/latest), rename it to `mpp.jar`, and put the
-password in an `mpp.cfg` next to it:
+You need Git, Maven and JDK 27 or newer. Build the jar, copy it to a folder of its own and put the password in an
+`mpp.cfg` next to it:
 
 ```bash
+git clone https://github.com/christiancg/mpp.git
+cd mpp
+mvn clean package -DskipTests
+mkdir ~/mpp-server
+cp target/mpp.jar ~/mpp-server/
+cd ~/mpp-server
 echo "defaultAdminPassword=<choose-a-strong-password>" > mpp.cfg
 java -XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -Djdk.nio.maxCachedBufferSize=262144 -jar mpp.jar
 ```
 
-To build the jar yourself, run `mvn clean package -DskipTests` in a clone (you need Maven and JDK 27). The jar ends
-up in `target/mpp.jar`.
-
-The data goes into `./db` and the logs into `./logs`, both relative to the folder you started it from.
+The data goes into `./db`, the projects' files into `./files`, the logs into `./logs` and the key of the projects'
+secrets into `./certs`, all relative to the folder you started it from.
 
 ### Check that it is up
 
@@ -111,7 +108,10 @@ single-page apps and serving a project at its own host name.
 There are client libraries for Java, TypeScript/JavaScript, Python and .NET. Each one manages a pool of connections and
 gives you a query builder, transactions and live queries. Here is the same example in two of them.
 
-Python 3.11 or newer, `pip install mpp-client`:
+None of them is in a package registry yet, so install them from the clone. The npm package called `mpp-client` belongs
+to an unrelated project: don't install that one.
+
+Python 3.11 or newer, `pip install /path/to/mpp/clients/python`:
 
 ```python
 import os
@@ -127,7 +127,8 @@ with MppClient.connect(settings) as client:
     print(adults)
 ```
 
-TypeScript or JavaScript on Node.js 22.12 or newer, `npm install mpp-client`:
+TypeScript or JavaScript on Node.js 22.12 or newer. Run `npm ci && npm run build && npm pack` in `clients/typescript`,
+then `npm install /path/to/mpp/clients/typescript/mpp-client-0.0.0-dev.tgz` in your project:
 
 ```ts
 import { field, MppClient, Order } from "mpp-client";
@@ -146,9 +147,9 @@ Each library has its own guide, with installation, settings, typed collections, 
 | Language | Package | Guide |
 |---|---|---|
 | Java 17+ (and Spring Boot) | `io.github.christiancg:mpp-client` | [clients/java](clients/java/README.md) |
-| TypeScript / JavaScript | `mpp-client` on npm | [clients/typescript](clients/typescript/README.md) |
-| Python 3.11+ | `mpp-client` on PyPI | [clients/python](clients/python/README.md) |
-| .NET 10+ | `Mpp.Client` on NuGet | [clients/dotnet](clients/dotnet/README.md) |
+| TypeScript / JavaScript | `mpp-client`, built from the clone | [clients/typescript](clients/typescript/README.md) |
+| Python 3.11+ | `mpp-client`, built from the clone | [clients/python](clients/python/README.md) |
+| .NET 10+ | `Mpp.Client`, built from the clone | [clients/dotnet](clients/dotnet/README.md) |
 
 No library for your language? Any TCP client works: send one JSON request per line and read one JSON reply per line.
 Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
@@ -171,8 +172,8 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 
 ```bash
 docker stop mpp && docker rm mpp
-docker volume rm mpp-data mpp-files
+docker volume rm mpp-data mpp-files mpp-certs
 ```
 
 The second line deletes your data. With the jar, stop the server with `Ctrl+C` (it shuts down cleanly) and delete the
-`db` and `logs` folders to start over.
+`db`, `files`, `logs` and `certs` folders to start over.

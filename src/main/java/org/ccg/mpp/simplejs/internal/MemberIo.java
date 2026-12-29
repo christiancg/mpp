@@ -21,7 +21,7 @@ final class MemberIo {
         if (target instanceof JsProxy proxy) {
             return interpreter.getProxies().get(proxy, JsCoercion.toPropertyKey(keyValue, interpreter.getOps()));
         }
-        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        interpreter.getEvaluators().memberAccess().requireReadable(target, keyValue);
         final var key = JsCoercion.toPropertyKey(keyValue, interpreter.getOps());
         if (key instanceof JsSymbol symbol) {
             return interpreter.getEvaluators().members().getSymbolMember(target, symbol);
@@ -49,7 +49,7 @@ final class MemberIo {
         if (target instanceof JsProxy proxy) {
             return interpreter.getProxies().set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.getOps()), value);
         }
-        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        interpreter.getEvaluators().memberAccess().requireWritable(target, rawKey);
         final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.getOps());
         if (keyValue instanceof JsSymbol symbol) {
             if (target instanceof JsObject object) {
@@ -89,7 +89,7 @@ final class MemberIo {
             return interpreter.getProxies().set(proxy, JsCoercion.toPropertyKey(rawKey, interpreter.getOps()), value,
                     receiver);
         }
-        interpreter.getEvaluators().memberAccess().requireObjectCoercible(target);
+        interpreter.getEvaluators().memberAccess().requireWritable(target, rawKey);
         final var keyValue = JsCoercion.toPropertyKey(rawKey, interpreter.getOps());
         if (keyValue instanceof JsSymbol) {
             return setMemberByKey(target, keyValue, value);

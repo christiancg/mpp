@@ -565,6 +565,11 @@ How values compare:
 
 - Strings compare case-insensitively, except `_id`, which compares exactly, `CONTAINS` on a string, which is a
   case-sensitive substring test, and `REGEX`, which is case-sensitive unless its `i` flag is set.
+- `GREATER_THAN`, `GREATER_THAN_EQUALS`, `SMALLER_THAN` and `SMALLER_THAN_EQUALS` order numbers and custom values
+  only. Against a plain string, `_id` included, they match nothing and give no error, so store a date as `#datetime` or
+  a number to select a range of it.
+- `CONTAINS` on an array takes a scalar: an object or array operand matches nothing. It reads every document, since an
+  index on the field holds no array elements.
 - Custom values compare by meaning (`#datetime(2024-01-01T10:00)` equals `#datetime(2024-01-01T10:00:00)`), numbers by
   value, and objects and arrays as whole values, element by element. Inside an object or array a string compares
   exactly, and so does a string element for `CONTAINS` on an array.
@@ -756,9 +761,8 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
 | `indexUsed`, `indexesUsed` | Whether an index was used, and on which fields |
 | `documentsScanned` | Documents read while running the pipeline |
 | `locksAcquired` | Collection locks (`db\|coll`) and field-index locks (`db\|coll\|field`); no collection lock for a dirty read |
-| `suggestions` | Advice: create an index when none was used, or move a `FILTER` to the front |
-
-A pipeline with script operators also reports `scriptInvocations` and `scriptMillis`.
+| `suggestions` | Advice: create an index when none was used and the field has none, or move a `FILTER` to the front |
+| `scriptInvocations`, `scriptMillis` | Calls to script operators and the time they took, `0` for a pipeline without any |
 
 ### `CREATE_INDEX`
 ```json
@@ -805,7 +809,8 @@ In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guara
 {"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
 {"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
 ```
-With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index.
+With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index. Dropping an
+index that doesn't exist answers `OK`.
 
 ### `REINDEX`
 Rebuilds field indexes from the documents, for when an index went stale. Without `fieldNames` it rebuilds every index
@@ -836,7 +841,7 @@ pages.
 
 ### `SAVE_SCHEMA`
 Sets the collection's JSON Schema (draft 2020-12), replacing any previous one. Every later `SAVE` and `BULK_SAVE`
-document must comply (see [Schema validation](#schema-validation)). Needs admin or ownership.
+document must comply (see [Schema validation](#schema-validation)). Needs `READ_WRITE` on the collection.
 ```json
 {
   "type": "SAVE_SCHEMA",
@@ -865,7 +870,7 @@ document must comply (see [Schema validation](#schema-validation)). Needs admin 
 - `400-31`: a regular expression longer than `schemaMaxPatternLength` (default `4096`).
 
 ### `DELETE_SCHEMA`
-Removes the collection's schema. Answers `OK` whether or not there was one. Needs admin or ownership.
+Removes the collection's schema. Answers `OK` whether or not there was one. Needs `READ_WRITE` on the collection.
 ```json
 {"type":"DELETE_SCHEMA","projectName":"my_project","collectionName":"my_coll"}
 ```
@@ -1047,9 +1052,10 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
   with [`CANCEL_SCRIPT`](#cancel_script-admin-only).
 - Every operation the script sends is authorized again against the caller's own permissions, and the schema still
   applies to its writes. A script can't leave its project.
-- The `db` module can `findById`, `aggregate`, `cursor`, `save`, `insert`, `bulkSave`, `bulkInsert`, `delete`,
-  `listCollections`, `listProjects` and run a `transaction`. Nothing else is reachable: no DDL, no user management. A failed operation
-  throws a catchable `Error`.
+- The `db` module can `findById`, `aggregate`, `cursor`, `save`, `insert`, `bulkSave`, `bulkInsert`, `update`,
+  `updateById`, `updateWhere`, `delete`, `deleteWhere`, `listCollections`, `listProjects` and run a `transaction` (see
+  [the `db` module](simplejs.md#the-db-module)). Nothing else is reachable: no DDL, no user management. A failed
+  operation throws a catchable `Error`.
 - A script can import any stored procedure of its project with `import ... from "procedures/<name>"`.
 - `fetch` reaches public hosts only, unless the operator lists others in `scriptFetchAllowlist`.
 - Finished runs are recorded in the project's `script_runs` collection, which you can query with `AGGREGATE` (see
@@ -1398,7 +1404,7 @@ Lists the trigger runs still recorded across the cluster: pending ones, and dead
 {"type":"LIST_TRIGGER_RUNS","status":"OK","message":"Ok","runs":[
   {"runId":"8f0e...","node":"10.0.0.4:8990","status":"DEAD","project":"shop","collection":"orders",
    "trigger":"auditOrders","procedure":"audit","event":"UPDATED","attempts":3,
-   "lastError":"TypeError: Cannot read properties of null","ageMs":91234,"nextAttemptAt":0}]}
+   "lastError":"TypeError: Cannot read properties of null (reading 'total')","ageMs":91234,"nextAttemptAt":0}]}
 ```
 The request's `status` (optional) narrows it to `PENDING` or `DEAD`, and any other value is `400-1`. A `PENDING` run is
 normally gone quickly. A `DEAD` one waits for an operator.
@@ -2505,8 +2511,9 @@ data: [{"_id":"o-17","status":"shipped"}]
 - **Headers.** `stream(query, {headers})` adds response headers, with the rules of an envelope's `headers`.
   `Content-Type` and `Cache-Control` belong to the stream.
 - **Ending.** `stream(query, {while: query})` keeps the stream open while the `while` query finds something: when it
-  comes back empty the stream ends. Each query is recomputed on its own, so the change that empties it can still
-  deliver the other queries' emptied results just before the `end` events. A stream also ends when a collection it
+  comes back empty the stream ends. Each query is recomputed on its own, so the results of the change that empties it
+  may arrive just before the `end` events or not at all. Use it for a condition outside the streamed data, such as a
+  session, and let the client close the stream when the data itself says it is over. A stream also ends when a collection it
   reads or its project is dropped, when the definer can no longer read it, and on
   [`CLOSE_LIVE_STREAMS`](#close_live_streams). Before closing it sends one `end` event per query,
   `{"name": "...", "reason": "..."}`, so a client can call `close()` instead of reconnecting.
@@ -2573,7 +2580,8 @@ are slowed down, never locked out:
 }
 ```
 Every permission field is optional. `collectionPermissions` keys are `project|collection`, and `scriptPermissions`
-values are `NONE`, `RUN` or `MANAGE`. See [Permission model](#permission-model).
+values are `NONE`, `RUN` or `MANAGE`. See [Permission model](#permission-model). The password needs at least 8
+characters; only the first admin's `defaultAdminPassword` is also checked against common passwords.
 
 ### `DELETE_USER` (admin only)
 ```json
@@ -2752,7 +2760,7 @@ owners of a project. No match answers `404-5`.
 |---|---|
 | `admin` flag | Everything |
 | Project ownership | Everything in that project, including dropping it |
-| `globalPermissions` | `CREATE_PROJECT`, the right to create projects |
+| `globalPermissions` | `CREATE_PROJECT`, the right to create projects. `DROP_PROJECT` is accepted too, and the first admin has it, but it grants nothing: dropping needs admin or ownership |
 | `projectPermissions` | `READ` or `READ_WRITE` on every collection of a project |
 | `collectionPermissions` | `READ` or `READ_WRITE` on one `project\|collection` |
 | `scriptPermissions` | Per project: `NONE`, `RUN` or `MANAGE` |
@@ -2765,8 +2773,8 @@ deny reads on a single collection.
 | Needs | Operations |
 |---|---|
 | `READ` | `FIND_BY_ID`, `AGGREGATE`, `LIST_COLLECTIONS`, `GET_SCHEMA`, `LISTEN`, `LIST_PROCEDURES`, `LIST_TRIGGERS`, `LIST_SCHEDULES`, `LIST_ENTRYPOINTS`, `LIST_MIDDLEWARES`, `LIST_STATIC_MOUNTS`, `LIST_RESOURCES`, `START_SNAPSHOT`, `READ_FILE`, `STAT_FILE`, `LIST_FILES` (the file reads take the project grant only) |
-| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
-| Admin or ownership | `DROP_PROJECT`, `SAVE_SCHEMA`, `DELETE_SCHEMA` |
+| `READ_WRITE` | `SAVE`, `BULK_SAVE`, `DELETE`, `CREATE_COLLECTION`, `DROP_COLLECTION`, `CREATE_INDEX`, `DROP_INDEX`, `REINDEX`, `SAVE_SCHEMA`, `DELETE_SCHEMA`, `WRITE_FILE`, `DELETE_FILE`, `MOVE_FILE`, `MAKE_DIRECTORY` (the file writes take the project grant only) |
+| Admin or ownership | `DROP_PROJECT`, `SET_PROJECT_QUOTAS` |
 | Admin only | `SAVE_SHARED_MODULE`, `DELETE_SHARED_MODULE`, and the other operations marked admin only |
 | Any authenticated user | `LIST_PROJECTS`, `GET_PROJECT_STATS`, `LIST_SHARED_MODULES` (all filtered to what the user can see), `START_TRANSACTION`, `COMMIT_TRANSACTION`, `ROLLBACK_TRANSACTION`, `SET_PASSWORD` for their own password, the `DEBUG_*` operations on a session their connection attached (each also re-checks `MANAGE`) |
 

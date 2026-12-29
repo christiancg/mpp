@@ -331,6 +331,10 @@ def test_stack_traces(conn: Conn):
     frames = thrown.get("stack") or []
     check("the innermost frame comes first", bool(frames) and frames[0].startswith("inner ("),
           f"stack={frames!r}")
+    check_failed_script("a null property error names the property", conn.run("const order = null; return order.total;"),
+                        "400-9", "Cannot read properties of null (reading 'total')")
+    check_failed_script("and so does a write to one", conn.run("const order = null; order.total = 1;"),
+                        "400-9", "Cannot set properties of null (setting 'total')")
     check("frames carry a line and column", bool(frames) and re.search(r":\d+:\d+\)$", frames[0]) is not None,
           f"stack={frames!r}")
 
