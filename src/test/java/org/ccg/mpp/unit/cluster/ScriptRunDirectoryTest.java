@@ -91,14 +91,14 @@ public class ScriptRunDirectoryTest {
 
     private static ClusterMessage listAck(RunningScript... runs) {
         final var reply = new ClusterMessage();
-        reply.setType(ClusterMessageType.LIST_SCRIPTS_ACK);
+        reply.setType(ClusterMessageType.LIST_SCRIPT_RUNS_ACK);
         reply.setRunningScripts(List.of(runs));
         return reply;
     }
 
     private static ClusterMessage cancelAck(boolean cancelled) {
         final var reply = new ClusterMessage();
-        reply.setType(ClusterMessageType.CANCEL_SCRIPT_ACK);
+        reply.setType(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK);
         reply.setCancelledRun(cancelled);
         return reply;
     }

@@ -32,7 +32,7 @@ bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=bu.PASSWORD
 
 class Conn(bu.Conn):
     def save_entrypoint(self, name, method, path, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_ENTRYPOINT", "projectName": project, "name": name, "method": method, "path": path}
+        payload = {"type": "SAVE_ENTRYPOINT", "project": project, "name": name, "method": method, "path": path}
         payload.update(extra)
         return self.send(payload)
 
@@ -40,10 +40,10 @@ class Conn(bu.Conn):
         return self.save_entrypoint(name, method, path, procedure={"name": name, "script": script}, **extra)
 
     def delete_entrypoint(self, name, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_ENTRYPOINT", "projectName": project, "name": name})
+        return self.send({"type": "DELETE_ENTRYPOINT", "project": project, "name": name})
 
     def list_entrypoints(self, project=PROJECT) -> dict:
-        return self.send({"type": "LIST_ENTRYPOINTS", "projectName": project})
+        return self.send({"type": "LIST_ENTRYPOINTS", "project": project})
 
     def entrypoint(self, name) -> dict:
         listed = self.list_entrypoints().get("entrypoints") or []
@@ -82,9 +82,9 @@ def write_config(work_dir: str, **overrides):
 
 def setup_data(conn: Conn):
     section("Setup")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("create the collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL}), "OK")
 
 
 def test_get_with_path_params_query_and_headers(conn: Conn):
@@ -115,7 +115,7 @@ def test_post_json_body_saves_document_and_returns_201_with_location(conn: Conn)
     check("with the Location header", reply.headers.get("location") == f"/{PROJECT}/orders/o1", f"got {reply.headers}")
     check("and the saved document as JSON", reply.json().get("qty") == 2
           and reply.headers.get("content-type") == "application/json", f"got {reply.body!r}")
-    found = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL, "_id": "o1"})
+    found = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "o1"})
     check("the document is in the collection", found.get("object", {}).get("qty") == 2, f"got {found}")
 
 
@@ -130,7 +130,7 @@ def test_an_entrypoint_stores_an_uploaded_body_as_a_file(conn: Conn):
     reply = request("POST", f"{BASE}/uploads/note.txt", body={"text": "h\u00e9llo from HTTP"})
     check("it answers with the stored file", reply.status == 200 and reply.json() == {
         "stored": "/uploads/note.txt", "size": 16, "text": "h\u00e9llo from HTTP"}, f"got {reply.status} {reply.body!r}")
-    stored = conn.send({"type": "READ_FILE", "projectName": PROJECT, "path": "/uploads/note.txt", "encoding": "utf8"})
+    stored = conn.send({"type": "READ_FILE", "project": PROJECT, "path": "/uploads/note.txt", "encoding": "utf8"})
     check("a client reads the same file", stored.get("content") == "h\u00e9llo from HTTP", f"got {stored}")
 
 
@@ -191,7 +191,7 @@ def test_failures_are_500(conn: Conn, log_path: str):
 
 def run_row(conn: Conn, run_id: str):
     def found():
-        row = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "script_runs",
+        row = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "script_runs",
                          "_id": run_id}).get("object")
         return row or None
 
@@ -199,7 +199,7 @@ def run_row(conn: Conn, run_id: str):
 
 
 def entrypoint_rows(conn: Conn, name: str) -> list:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                           "aggregationSteps": [{"type": "FILTER", "operator": {
                               "fieldOperatorType": "EQUALS", "field": "name", "value": name}}]})
     return response.get("results") or []
@@ -243,7 +243,7 @@ def test_routing(conn: Conn):
     check_status("expose latest", conn.expose("latest", "GET", "/items/latest", "return 'latest';"), "OK")
     check_status("expose a delete", conn.expose("removeItem", "DELETE", "/items/{id}", "return null;"), "OK")
     check_status("store an item whose id is latest", conn.send({
-        "type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"_id": "latest"}}), "OK")
+        "type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": "latest"}}), "OK")
     check("the literal route wins even for a stored id equal to it",
           request("GET", f"{BASE}/items/latest").text() == "latest", "")
     check("other values reach the parameter route", request("GET", f"{BASE}/items/i9").text() == "item i9", "")
@@ -260,17 +260,17 @@ def test_routing(conn: Conn):
 def test_inline_procedure_and_references(conn: Conn):
     section("An inline procedure is an ordinary procedure")
     check_status("expose with an inline procedure", conn.expose("shared", "GET", "/shared", "return 41 + 1;"), "OK")
-    listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT}).get("procedures") or []
+    listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT}).get("procedures") or []
     check("it is listed as a procedure", any(entry.get("name") == "shared" for entry in listed), f"got {listed}")
-    called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "shared"})
+    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "shared"})
     check("CALL_PROCEDURE runs it", called.get("result") == 42, f"got {called}")
     check_status("a second entrypoint reuses it by name",
                  conn.save_entrypoint("sharedToo", "GET", "/shared/too", procedureName="shared"), "OK")
     check_code("deleting the procedure is refused while an entrypoint uses it",
-               conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "shared"}), "ERROR", "400-46")
+               conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "shared"}), "ERROR", "400-46")
     check_status("deleting the entrypoints", conn.delete_entrypoint("shared"), "OK")
     check_status("deleting the other entrypoint", conn.delete_entrypoint("sharedToo"), "OK")
-    check("the procedure stays", conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT,
+    check("the procedure stays", conn.send({"type": "CALL_PROCEDURE", "project": PROJECT,
                                             "procedureName": "shared"}).get("result") == 42, "")
     check("the route is gone", request("GET", f"{BASE}/shared").status == 404, "")
     entry = conn.entrypoint("echo")
@@ -281,14 +281,14 @@ def test_inline_procedure_version(conn: Conn):
     section("An inline procedure's own ifVersion guards the saved procedure")
 
     def call():
-        return conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "versioned"}).get("result")
+        return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "versioned"}).get("result")
 
     def expose(script, **procedure):
         return conn.save_entrypoint("versioned", "GET", "/versioned", ifVersion=0,
                                     procedure={"name": "versioned", "script": script, **procedure})
 
     check_status("an unrelated procedure with the name exists", conn.send(
-        {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "versioned", "script": "return 'old';"}), "OK")
+        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versioned", "script": "return 'old';"}), "OK")
     refused = expose("return 'new';", ifVersion=0)
     check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
     check("the message names the procedure and its version",
@@ -431,7 +431,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
     request("GET", f"{BASE}/plain/text")
 
     def rows():
-        response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+        response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                               "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
         return [row for row in (response.get("results") or []) if row.get("kind") == "ENTRYPOINT"]
 

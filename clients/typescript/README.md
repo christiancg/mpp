@@ -261,18 +261,18 @@ Bytes travel base64-encoded and strings as UTF-8. `upload` streams a file of any
 hidden sibling and moves it over the target at the end. `read` fetches a large file window by window and starts again
 when the file changes underneath it, failing with `FileChangedError` after three restarts.
 
-`uploadDirectory` uploads a local folder, empty subfolders included, one file at a time through `upload`.
-With `deleteExtra` it then deletes whatever the remote folder holds that the local one doesn't:
+`uploadDirectory` uploads a local directory, empty subdirectories included, one file at a time through `upload`.
+With `deleteExtra` it then deletes whatever the remote directory holds that the local one doesn't:
 
 ```ts
 const { uploaded, deleted } = await files.uploadDirectory("./dist", "/public", { deleteExtra: true });
 ```
 
-A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```ts
 const mounts = client.project("shop").mounts();
-await mounts.save({ name: "site", pathPrefix: "/", folder: "/public", fallbackFile: "index.html" });
+await mounts.save({ name: "site", pathPrefix: "/", directory: "/public", fallbackFile: "index.html" });
 const [site] = await mounts.list();
 console.log(site?.url);
 ```

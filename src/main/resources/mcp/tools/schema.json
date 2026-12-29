@@ -7,10 +7,10 @@
       "reference": "mpp://protocol/save_schema",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "schema"],
+        "type": "object", "required": ["project", "collection", "schema"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "schema": {"type": "object", "description": "A JSON Schema object"}
         }
       }
@@ -21,8 +21,8 @@
       "reference": "mpp://protocol/delete_schema",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+        "type": "object", "required": ["project", "collection"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}}
       }
     },
     {
@@ -31,8 +31,8 @@
       "reference": "mpp://protocol/get_schema",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+        "type": "object", "required": ["project", "collection"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}}
       }
     }
   ]

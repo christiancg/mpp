@@ -16,7 +16,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class RequestParserFailOnUpdateTest {
-    private static final String PREFIX = "{\"type\":\"SAVE\",\"projectName\":\"shop\",\"collectionName\":\"orders\"";
+    private static final String PREFIX = "{\"type\":\"SAVE\",\"project\":\"shop\",\"collection\":\"orders\"";
 
     @BeforeAll
     public static void setUp() throws Exception {
@@ -81,6 +81,6 @@ public class RequestParserFailOnUpdateTest {
     @Test
     public void test_a_field_of_the_wrong_type_is_an_invalid_command_on_any_request() {
         assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(
-                "{\"type\":\"SAVE_PROCEDURE\",\"projectName\":\"shop\",\"name\":\"total\",\"ifVersion\":\"x\"}"));
+                "{\"type\":\"SAVE_PROCEDURE\",\"project\":\"shop\",\"name\":\"total\",\"ifVersion\":\"x\"}"));
     }
 }

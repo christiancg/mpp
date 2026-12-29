@@ -46,8 +46,8 @@ public final class DeleteOperationHelper {
         final var pkRows = cache.pkRowsForWriter(projectName, collName, List.of(id));
         final var idxEntry = pkRows.row(id);
         if (idxEntry == null) {
-            return new OperationResponse(OperationType.DELETE, "Entry with id " + id + " not found",
-                    ErrorCode.ENTRY_NOT_FOUND);
+            return new OperationResponse(OperationType.DELETE, "Document with id " + id + " not found",
+                    ErrorCode.DOCUMENT_NOT_FOUND);
         }
         final var entryToBeDeleted = onPage(cache.getById(projectName, collName, idxEntry), idxEntry.getPage());
         final var deletedRef = EntityRef.of(entryToBeDeleted,
@@ -65,7 +65,7 @@ public final class DeleteOperationHelper {
                 CollectionIncarnation.current(projectName, collName), pendingGeneration));
         sink.markDirty(projectName, collName);
         CollectionAccessHelper.recordCollectionAccess(projectName, collName);
-        return new DeleteResponse("Entry with id " + id + " deleted successfully");
+        return new DeleteResponse("Document with id " + id + " deleted successfully");
     }
 
     public static List<String> executeBulkDelete(String projectName, String collName, List<String> ids, DirtySink sink,

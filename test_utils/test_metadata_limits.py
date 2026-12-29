@@ -27,23 +27,23 @@ def write_config(work_dir: str):
 
 
 def create_project(conn: Conn, name: str) -> dict:
-    return conn.send({"type": "CREATE_PROJECT", "projectName": name})
+    return conn.send({"type": "CREATE_PROJECT", "project": name})
 
 
 def create_collection(conn: Conn, project: str, coll: str) -> dict:
-    return conn.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+    return conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
 
 
 def create_index(conn: Conn, project: str, coll: str, field: str) -> dict:
-    return conn.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldName": field})
+    return conn.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
 
 
 def save(conn: Conn, project: str, coll: str, obj: dict) -> dict:
-    return conn.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": obj})
+    return conn.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
 
 
 def aggregate(conn: Conn, project: str, coll: str, steps: list) -> dict:
-    return conn.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll, "aggregationSteps": steps})
+    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": steps})
 
 
 def test_contains_is_linear(conn: Conn):
@@ -119,15 +119,15 @@ def test_a_collection_outgrowing_maxmemory_is_logged():
         check_status("outgrow collection created", create_collection(conn, OUTGROW_PROJECT, OUTGROW_COLL), "OK")
         for start in range(0, OUTGROW_DOCS, OUTGROW_BATCH):
             objects = [{"_id": f"d{i:06d}", "n": i} for i in range(start, start + OUTGROW_BATCH)]
-            if not check_status(f"bulk {start}", conn.send({"type": "BULK_SAVE", "projectName": OUTGROW_PROJECT,
-                                                             "collectionName": OUTGROW_COLL, "objects": objects},
+            if not check_status(f"bulk {start}", conn.send({"type": "BULK_SAVE", "project": OUTGROW_PROJECT,
+                                                             "collection": OUTGROW_COLL, "objects": objects},
                                                             timeout=120), "OK"):
                 return
-        found = conn.send({"type": "FIND_BY_ID", "projectName": OUTGROW_PROJECT, "collectionName": OUTGROW_COLL,
+        found = conn.send({"type": "FIND_BY_ID", "project": OUTGROW_PROJECT, "collection": OUTGROW_COLL,
                            "_id": "d012345"})
         check("a keyed read still answers from pk.idx", found.get("status") == "OK"
               and (found.get("object") or {}).get("n") == 12345, f"resp={found}")
-        absent = conn.send({"type": "FIND_BY_ID", "projectName": OUTGROW_PROJECT, "collectionName": OUTGROW_COLL,
+        absent = conn.send({"type": "FIND_BY_ID", "project": OUTGROW_PROJECT, "collection": OUTGROW_COLL,
                             "_id": "missing"})
         check_code("an absent id is still not found", absent, "NOT_FOUND", "404-2")
         check("the runtime warning names the collection", wait_for_log(log_path, RUNTIME_OUTGROW_LOG),

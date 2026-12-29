@@ -8,4 +8,4 @@ Optional: whether to replace what is already at the target, `false` by default.
 
 ## createParents
 
-Optional: whether to create the target's missing parent folders, `true` by default.
+Optional: whether to create the target's missing parent directories, `true` by default.

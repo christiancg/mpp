@@ -161,7 +161,7 @@ public class AdminCacheTest {
     @Test
     public void test_retrieve_existing_pk_index_entry() throws NoSuchFieldException, IllegalAccessException {
         AdminCache cache = new AdminCache();
-        PkIndexEntry expectedEntry = new PkIndexEntry("projectName", "collName", "value", 1L, 100L, 0);
+        PkIndexEntry expectedEntry = new PkIndexEntry("project", "collName", "value", 1L, 100L, 0);
 
         final var typeCollPk = new ReflectionUtils.TypeToken<Map<String, PkIndexEntry>>() {
         };

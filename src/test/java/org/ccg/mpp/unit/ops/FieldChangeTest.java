@@ -215,7 +215,7 @@ public class FieldChangeTest {
     }
 
     @Test
-    public void test_a_text_result_past_max_entry_size_stops_early() {
+    public void test_a_text_result_past_max_document_size_stops_early() {
         final var stored = "{'_id':'p','t':'" + "x".repeat(1 << 20) + "'}";
         final var operands = String.join(",", Collections.nCopies(64, "'t'"));
 

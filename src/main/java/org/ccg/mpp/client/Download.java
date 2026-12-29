@@ -25,7 +25,7 @@ public final class Download {
         final var remote = remoteRoot();
         final var local = localRoot();
         final var entries = RemoteFiles.list(connection, transfer.project(), remote)
-                .orElseThrow(() -> failure("there is no folder " + remote + " in project " + transfer.project()));
+                .orElseThrow(() -> failure("there is no directory " + remote + " in project " + transfer.project()));
         final var files = new ArrayList<RemoteFiles.Entry>();
         for (final var entry : entries) {
             if (entry.folder()) {
@@ -88,7 +88,7 @@ public final class Download {
         try {
             LocalTrees.createFolders(folder);
         } catch (IOException e) {
-            throw failure("cannot create the folder '" + folder + "': " + e.getMessage());
+            throw failure("cannot create the directory '" + folder + "': " + e.getMessage());
         }
     }
 

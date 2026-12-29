@@ -98,8 +98,8 @@ public class FileRequestValidatorTest {
     }
 
     private static OperationRequest parsed(String options) {
-        return RequestParser.parseRequest("{\"type\":\"WRITE_FILE\",\"projectName\":\"shop\",\"path\":\"/a\","
-                + "\"content\":\"x\"" + options + "}");
+        return RequestParser.parseRequest(
+                "{\"type\":\"WRITE_FILE\",\"project\":\"shop\",\"path\":\"/a\"," + "\"content\":\"x\"" + options + "}");
     }
 
     @Test
@@ -118,10 +118,10 @@ public class FileRequestValidatorTest {
         assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"mode\":\"TRUNCATE\"")));
         assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"mode\":[]")));
         final var read = RequestParser
-                .parseRequest("{\"type\":\"READ_FILE\",\"projectName\":\"shop\",\"path\":\"/a\",\"encoding\":\"hex\"}");
+                .parseRequest("{\"type\":\"READ_FILE\",\"project\":\"shop\",\"path\":\"/a\",\"encoding\":\"hex\"}");
         assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(read));
-        final var utf8Read = assertInstanceOf(ReadFileRequest.class, RequestParser.parseRequest(
-                "{\"type\":\"READ_FILE\",\"projectName\":\"shop\",\"path\":\"/a\",\"encoding\":\"utf8\"}"));
+        final var utf8Read = assertInstanceOf(ReadFileRequest.class, RequestParser
+                .parseRequest("{\"type\":\"READ_FILE\",\"project\":\"shop\",\"path\":\"/a\",\"encoding\":\"utf8\"}"));
         assertEquals(FileEncoding.UTF8, utf8Read.getEncoding());
     }
 

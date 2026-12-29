@@ -135,15 +135,15 @@ public class EnforcingProjectAccessUpdateWhereTest {
         final var processor = IocContainer.get(OperationProcessor.class);
         seed("ureq1", "required");
         assertEquals(OperationStatus.OK,
-                processor.processMessage(RequestParser.parseRequest("{\"type\":\"SAVE_SCHEMA\",\"projectName\":\""
-                        + TestGlobals.PROJECT + "\",\"collectionName\":\"" + TestGlobals.COLL
+                processor.processMessage(RequestParser.parseRequest("{\"type\":\"SAVE_SCHEMA\",\"project\":\""
+                        + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
                         + "\",\"schema\":{\"type\":\"object\",\"required\":[\"tag\",\"kept\"]}}")).getStatus());
         try {
             assertEquals(1L,
                     admin.updateWhere(TestGlobals.PROJECT, TestGlobals.COLL, tagIs("required"), stateTo("validated")));
         } finally {
-            processor.processMessage(RequestParser.parseRequest("{\"type\":\"DELETE_SCHEMA\",\"projectName\":\""
-                    + TestGlobals.PROJECT + "\",\"collectionName\":\"" + TestGlobals.COLL + "\"}"));
+            processor.processMessage(RequestParser.parseRequest("{\"type\":\"DELETE_SCHEMA\",\"project\":\""
+                    + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL + "\"}"));
         }
         assertEquals("validated", field("ureq1", "state"));
     }

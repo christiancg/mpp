@@ -76,8 +76,8 @@ public class PushIndexesTest {
 
         assertEquals(List.of("LIST_PROJECTS", "CREATE_COLLECTION", "CREATE_INDEX", "CLOSE_CONNECTION"), server.types());
         final var request = createIndexRequests().getFirst();
-        assertEquals("shop", Connection.stringOf(request, "projectName"));
-        assertEquals("orders", Connection.stringOf(request, "collectionName"));
+        assertEquals("shop", Connection.stringOf(request, "project"));
+        assertEquals("orders", Connection.stringOf(request, "collection"));
         assertEquals(List.of("customerId", "status"), DumpScope.stringsOf(request, "fieldNames"));
         assertTrue(err().contains("pushed " + INDEXES), err());
     }
@@ -170,7 +170,7 @@ public class PushIndexesTest {
         assertEquals(List.of("LIST_PROJECTS", "CREATE_COLLECTION", "CREATE_COLLECTION", "SAVE_SCHEMA", "CREATE_INDEX",
                 "CREATE_INDEX", "SAVE_TRIGGER", "CLOSE_CONNECTION"), server.types());
         assertEquals(List.of("customers", "orders"),
-                createIndexRequests().stream().map(request -> Connection.stringOf(request, "collectionName")).toList());
+                createIndexRequests().stream().map(request -> Connection.stringOf(request, "collection")).toList());
     }
 
     @Test

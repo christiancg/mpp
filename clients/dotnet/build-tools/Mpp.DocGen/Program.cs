@@ -13,7 +13,7 @@ internal static class Program
     {
         if (args.Length is < 3 or > 4)
         {
-            Console.Error.WriteLine("usage: Mpp.DocGen <assembly.dll> <apidocs folder> <output.xml> [--skeleton]");
+            Console.Error.WriteLine("usage: Mpp.DocGen <assembly.dll> <apidocs directory> <output.xml> [--skeleton]");
             return 2;
         }
         var problems = Generate(args[0], args[1], args[2], args is [_, _, _, "--skeleton"]);

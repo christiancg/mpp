@@ -104,7 +104,7 @@ describe("debug sessions", () => {
         expect(session.isActive).toBe(true);
         expect(server?.sessions).toHaveLength(2);
         expect(lastSession().requests).toEqual([
-            { type: "DEBUG_ATTACH", projectName: "shop", kinds: ["CALL_PROCEDURE"], pauseOnThrow: true },
+            { type: "DEBUG_ATTACH", project: "shop", kinds: ["CALL_PROCEDURE"], pauseOnThrow: true },
         ]);
         expect(await session.configure({ kinds: ["TRIGGER"] })).toEqual(["local"]);
         expect(session.nodes).toEqual(["local"]);
@@ -343,11 +343,11 @@ describe("debug session lifecycle", () => {
                     DEBUG_EVALUATE: ["ERROR", "400-55"],
                 };
                 const refusal = codes[request.type as string];
-                if (request.type === "DEBUG_ATTACH" && request.projectName === "locked") {
+                if (request.type === "DEBUG_ATTACH" && request.project === "locked") {
                     session.send(error(request, "FORBIDDEN", "403-7"));
                     return true;
                 }
-                if (request.type === "DEBUG_ATTACH" && request.projectName === "busy") {
+                if (request.type === "DEBUG_ATTACH" && request.project === "busy") {
                     session.send(error(request, "ERROR", "503-23"));
                     return true;
                 }

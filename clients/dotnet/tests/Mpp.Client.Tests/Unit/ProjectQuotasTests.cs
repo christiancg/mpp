@@ -35,7 +35,7 @@ public sealed class ProjectQuotasTests
     public async Task CreatingWithNoQuotasSendsAPlainCreate()
     {
         await _recorder.Shop.CreateAsync(new Dictionary<ProjectQuota, long>());
-        Assert.Equal("""{"type":"CREATE_PROJECT","projectName":"shop"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"CREATE_PROJECT","project":"shop"}""", _recorder.Channel.Last.ToJsonString());
         Assert.Equal(Operation.CreateProject, _recorder.Channel.Operations[^1]);
     }
 
@@ -50,7 +50,7 @@ public sealed class ProjectQuotasTests
             [ProjectQuota.DataBytes] = null,
         });
         Assert.Equal(
-            """{"type":"SET_PROJECT_QUOTAS","projectName":"shop","quotas":{"services":8,"dataBytes":null}}""",
+            """{"type":"SET_PROJECT_QUOTAS","project":"shop","quotas":{"services":8,"dataBytes":null}}""",
             _recorder.Channel.Last.ToJsonString());
         Assert.Equal(Operation.SetProjectQuotas, _recorder.Channel.Operations[^1]);
         Assert.Equal(new QuotaLimit(8, false, true), limits[ProjectQuota.Services]);

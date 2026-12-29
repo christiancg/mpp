@@ -101,14 +101,14 @@ public class DumpResourcesTest {
         assertTrue(types.lastIndexOf("SAVE_PROCEDURE") < types.indexOf("SAVE_RESOURCE"), types.toString());
         assertTrue(types.lastIndexOf("SAVE_RESOURCE") < types.indexOf("SAVE_SCHEDULE"), types.toString());
         assertEquals(List.of(
-                "{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"featureFlags\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"featureFlags\","
                         + "\"kind\":\"config\",\"description\":\"flags\",\"enabled\":true,"
                         + "\"value\":{\"beta\":true,\"where\":\"#geo(1.5,2.5)\"}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
                         + "\"description\":\"Postgres pool\",\"enabled\":true,"
                         + "\"source\":\"export async function query(sql) { return sql; }\","
                         + "\"options\":{\"callTimeoutMs\":5000}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"cache\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"cache\",\"kind\":\"service\","
                         + "\"enabled\":false,\"source\":\"export function get() {}\"}"),
                 savedResources());
     }

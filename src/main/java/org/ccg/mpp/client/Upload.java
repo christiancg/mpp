@@ -51,11 +51,11 @@ public final class Upload {
         try {
             final var local = Path.of(transfer.source());
             if (!LocalTrees.isFolder(local)) {
-                throw failure("--upload needs a local folder, and '" + transfer.source() + "' is not one");
+                throw failure("--upload needs a local directory, and '" + transfer.source() + "' is not one");
             }
             return local;
         } catch (InvalidPathException e) {
-            throw failure("--upload needs a local folder, and '" + transfer.source() + "' is not a path");
+            throw failure("--upload needs a local directory, and '" + transfer.source() + "' is not a path");
         }
     }
 
@@ -71,7 +71,7 @@ public final class Upload {
         try {
             return LocalTrees.walk(local);
         } catch (IOException | RuntimeException e) {
-            throw failure("cannot read the folder '" + local + "': " + e.getMessage());
+            throw failure("cannot read the directory '" + local + "': " + e.getMessage());
         }
     }
 

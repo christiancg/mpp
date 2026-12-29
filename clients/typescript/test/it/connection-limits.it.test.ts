@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { ServerClosedConnectionError } from "../../src/index.js";
 import { serverIt } from "./server-it.js";
 
-const it = serverIt({ maxRequestSize: "128Kb", maxEntrySize: "64Kb" });
+const it = serverIt({ maxRequestSize: "128Kb", maxDocumentSize: "64Kb" });
 
 describe("connection limits", () => {
     test("an oversized request closes its connection and the pool recovers", async () => {

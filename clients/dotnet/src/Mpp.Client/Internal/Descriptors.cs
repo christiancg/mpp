@@ -20,7 +20,7 @@ internal static class Descriptors
 
     public static TriggerInfo Trigger(Document row) => new(
         Text(row, "name"),
-        row.GetString("collectionName"),
+        row.GetString("collection"),
         List(row, "events"),
         Text(row, "procedureName"),
         row.GetString("timing") ?? "after",
@@ -74,7 +74,7 @@ internal static class Descriptors
     public static StaticMountInfo StaticMount(Document row) => new(
         Text(row, "name"),
         Text(row, "pathPrefix"),
-        Text(row, "folder"),
+        Text(row, "directory"),
         row.GetString("indexFile"),
         row.GetString("fallbackFile"),
         Text(row, "cacheControl"),

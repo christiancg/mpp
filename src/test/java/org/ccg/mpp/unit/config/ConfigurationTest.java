@@ -134,7 +134,7 @@ public class ConfigurationTest {
             assertEquals("logs", config.getLogPath());
             assertEquals(7, config.getMaxLogFiles());
             assertEquals(2L * 1024L * 1024L, config.getMaxPageSize());
-            assertEquals(1024L * 1024L, config.getMaxEntrySize());
+            assertEquals(1024L * 1024L, config.getMaxDocumentSize());
             assertEquals(5000L, config.getTransactionLockTimeoutMs());
             assertFalse(config.isScriptsEnabled());
             assertFalse(config.isScriptTextImportEnabled());

@@ -15,7 +15,7 @@ public class ResponseBudget {
             OperationType.AGGREGATE, OperationType.LIST_PROJECTS, OperationType.LIST_COLLECTIONS,
             OperationType.GET_SCHEMA, OperationType.LIST_USERS, OperationType.GET_PROJECT_STATS,
             OperationType.LIST_TRANSACTIONS, OperationType.LIST_PROCEDURES, OperationType.LIST_TRIGGERS,
-            OperationType.LIST_SCHEDULES, OperationType.LIST_SCRIPTS, OperationType.LIST_TRIGGER_RUNS,
+            OperationType.LIST_SCHEDULES, OperationType.LIST_SCRIPT_RUNS, OperationType.LIST_TRIGGER_RUNS,
             OperationType.READ_SNAPSHOT, OperationType.READ_FILE, OperationType.STAT_FILE, OperationType.LIST_FILES);
     private final AtomicLong unsent = new AtomicLong();
     private final LongSupplier configuredLimit;

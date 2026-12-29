@@ -41,7 +41,7 @@ public final class Descriptors {
     }
 
     public static TriggerInfo trigger(Document row) {
-        return new TriggerInfo(text(row, NAME), row.getString("collectionName"), strings(row, "events"),
+        return new TriggerInfo(text(row, NAME), row.getString("collection"), strings(row, "events"),
                 text(row, "procedureName"), row.getString("timing").orElse("after"),
                 row.getString("mode").orElse("document"), whole(row, "timeoutMs"), flag(row, "enabled", true),
                 whole(row, "version"), row.getString("definer"), row);
@@ -68,7 +68,7 @@ public final class Descriptors {
     }
 
     public static StaticMountInfo staticMount(Document row) {
-        return new StaticMountInfo(text(row, NAME), text(row, "pathPrefix"), text(row, "folder"),
+        return new StaticMountInfo(text(row, NAME), text(row, "pathPrefix"), text(row, "directory"),
                 row.getString("indexFile"), row.getString("fallbackFile"), text(row, "cacheControl"),
                 flag(row, "serveHidden", false), flag(row, "enabled", true), text(row, "url"), whole(row, "version"),
                 row.getString("definer"), row.getString("description"), instant(row, "createdAt"),

@@ -127,7 +127,7 @@ public final class ProjectFileReplica {
                 tree.ensureFolders();
                 final var physical = tree.resolve(path);
                 if (!Files.isDirectory(physical, LinkOption.NOFOLLOW_LINKS) && !OwnerOnly.createDirectory(physical)) {
-                    throw new IOException("Could not create the folder " + physical);
+                    throw new IOException("Could not create the directory " + physical);
                 }
             }
             ManifestLog.commit(tree, manifest, List.of(ManifestLog.directory(path, version)));

@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 
 public class SaveOverflowGuardTest {
     private static final long MAX_PAGE_SIZE = 4096L;
-    private static final long MAX_ENTRY_SIZE = 1024L;
+    private static final long MAX_DOCUMENT_SIZE = 1024L;
     private static final int DOCUMENTS = 20;
     private static final int SEEDED = 10;
     private static final int SEED_PAYLOAD = 250;
@@ -59,13 +59,13 @@ public class SaveOverflowGuardTest {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "maxPageSize", MAX_PAGE_SIZE);
-        TestUtils.setPrivateField(configuration, "maxEntrySize", MAX_ENTRY_SIZE);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", MAX_DOCUMENT_SIZE);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "maxPageSize", 2_097_152L);
-        TestUtils.setPrivateField(configuration, "maxEntrySize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -269,7 +269,7 @@ public class SaveOverflowGuardTest {
     }
 
     private void seedRelocationPages() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxEntrySize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
         for (var i = 0; i < RELOCATION_DOCUMENTS; i++) {
             save("r" + i, SMALL);
         }

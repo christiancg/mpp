@@ -33,7 +33,7 @@ def _relative(root: str, folder: str, name: str) -> str:
 def local_tree(local: str | os.PathLike[str]) -> LocalTree:
     root = str(Path(local))
     if not os.path.isdir(root):
-        raise NotADirectoryError(f"{root} is not a folder")
+        raise NotADirectoryError(f"{root} is not a directory")
     folders: list[str] = []
     files: list[str] = []
     for folder, dirnames, filenames in os.walk(root, onerror=_raise, followlinks=False):

@@ -330,15 +330,15 @@ public class OperationProcessorTransactionTest {
     @Test
     public void test_buffered_save_too_large_returns_400_2() throws Exception {
         final var config = org.ccg.mpp.config.Configuration.getInstance();
-        final var original = config.getMaxEntrySize();
-        TestUtils.setPrivateField(config, "maxEntrySize", 5L);
+        final var original = config.getMaxDocumentSize();
+        TestUtils.setPrivateField(config, "maxDocumentSize", 5L);
         final var clientId = newClient();
         try {
             processor.processMessage(new StartTransactionRequest(), clientId);
             final var response = processor.processMessage(saveRequest("txn-big-1", "name", "way-too-large"), clientId);
             assertEquals("400-2", response.getErrorCode());
         } finally {
-            TestUtils.setPrivateField(config, "maxEntrySize", original);
+            TestUtils.setPrivateField(config, "maxDocumentSize", original);
             processor.processMessage(new RollbackTransactionRequest(), clientId);
         }
     }
@@ -346,8 +346,8 @@ public class OperationProcessorTransactionTest {
     @Test
     public void test_buffered_bulk_save_too_large_returns_400_2() throws Exception {
         final var config = org.ccg.mpp.config.Configuration.getInstance();
-        final var original = config.getMaxEntrySize();
-        TestUtils.setPrivateField(config, "maxEntrySize", 5L);
+        final var original = config.getMaxDocumentSize();
+        TestUtils.setPrivateField(config, "maxDocumentSize", 5L);
         final var clientId = newClient();
         try {
             processor.processMessage(new StartTransactionRequest(), clientId);
@@ -361,7 +361,7 @@ public class OperationProcessorTransactionTest {
             final var response = processor.processMessage(bulk, clientId);
             assertEquals("400-2", response.getErrorCode());
         } finally {
-            TestUtils.setPrivateField(config, "maxEntrySize", original);
+            TestUtils.setPrivateField(config, "maxDocumentSize", original);
             processor.processMessage(new RollbackTransactionRequest(), clientId);
         }
     }

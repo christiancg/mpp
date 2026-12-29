@@ -106,7 +106,7 @@ public class ScriptRunHistoryBatchTest {
     @Test
     public void test_an_oversized_row_drops_only_itself() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptRunHistoryIncludeLogs", true);
-        final var huge = List.of("x".repeat((int) configuration.getMaxEntrySize() + 1));
+        final var huge = List.of("x".repeat((int) configuration.getMaxDocumentSize() + 1));
 
         ScriptRunHistory.writeAll(List.of(new ScriptRunHistoryEvent(row("small-1", TestGlobals.PROJECT, null)),
                 new ScriptRunHistoryEvent(row("huge", TestGlobals.PROJECT, huge)),

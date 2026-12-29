@@ -19,7 +19,7 @@ const world = new DebugWorld({
     collections: ["orders"],
 });
 const PROCEDURE = PROCEDURE_NAMES.greet;
-const PULL_FIRST = "Pull Project into Folder...";
+const PULL_FIRST = "Pull Project into Directory...";
 
 type Group = "procedures" | "shared" | "resources" | "entrypoints" | "middlewares" | "mounts" | "schedules" | "files";
 
@@ -27,8 +27,8 @@ function group(name: Group, project = TARGET): object {
     return { type: "group", connection: world.options.connection, project, group: name };
 }
 
-function folder(path: string): object {
-    return { type: "folder", connection: world.options.connection, project: TARGET, path };
+function directory(path: string): object {
+    return { type: "directory", connection: world.options.connection, project: TARGET, path };
 }
 
 function inMirror(project: string, path: string): string {
@@ -193,28 +193,28 @@ suite("Creating resources, collections, shared modules and files from the server
         assert.ok(activePath().startsWith(world.rootOf(TARGET)), activePath());
     });
 
-    test("New Folder, then Upload Files into it, with Skip and Replace for a name already there", async () => {
-        await run("mpp.newFolder", group("files"), ["docs"]);
+    test("New Directory, then Upload Files into it, with Skip and Replace for a name already there", async () => {
+        await run("mpp.newDirectory", group("files"), ["docs"]);
         const local = mkdtempSync(join(tmpdir(), "mpp-upload-"));
         const file = join(local, "Guide.txt");
         writeFileSync(file, "first");
         await withPicked([vscode.Uri.file(file)], async () => {
-            const fresh = await run("mpp.uploadFiles", folder("/docs"), []);
+            const fresh = await run("mpp.uploadFiles", directory("/docs"), []);
             assert.deepEqual(fresh.warnings, []);
             assert.equal(await serverText("/docs/Guide.txt"), "first");
             assert.equal(readFileSync(inMirror(TARGET, "files/docs/Guide.txt"), "utf8"), "first");
             writeFileSync(file, "second");
-            const skipped = await run("mpp.uploadFiles", folder("/docs"), ["Skip"]);
+            const skipped = await run("mpp.uploadFiles", directory("/docs"), ["Skip"]);
             assert.match(skipped.warnings[0] ?? "", /\/docs\/Guide\.txt/);
             assert.equal(await serverText("/docs/Guide.txt"), "first");
-            await run("mpp.uploadFiles", folder("/docs"), ["Replace"]);
+            await run("mpp.uploadFiles", directory("/docs"), ["Replace"]);
             assert.equal(await serverText("/docs/Guide.txt"), "second");
         });
         rmSync(local, { recursive: true, force: true });
     });
 
     test("New File lands in the mirror and is pushed to the server", async () => {
-        const seen = await run("mpp.newFile", folder("/docs"), ["note.txt"]);
+        const seen = await run("mpp.newFile", directory("/docs"), ["note.txt"]);
         assert.equal(firstInput(seen).validateInput?.("a/b"), 'printable ASCII without / \\ : * ? " < > | % #');
         assert.equal(activePath(), inMirror(TARGET, "files/docs/note.txt"));
         await until(

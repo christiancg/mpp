@@ -7,10 +7,10 @@
       "reference": "mpp://protocol/create_index",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
+        "type": "object", "required": ["project", "collection"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "fieldName": {"type": "string"},
           "fieldNames": {"type": "array", "items": {"type": "string"}},
           "unique": {"type": "boolean"},
@@ -24,8 +24,8 @@
       "reference": "mpp://protocol/drop_index",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "fieldName"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}, "fieldName": {"type": "string"}, "text": {"type": "boolean"}}
+        "type": "object", "required": ["project", "collection", "fieldName"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}, "fieldName": {"type": "string"}, "text": {"type": "boolean"}}
       }
     },
     {
@@ -34,10 +34,10 @@
       "reference": "mpp://protocol/reindex",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
+        "type": "object", "required": ["project", "collection"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "fieldNames": {"type": "array", "items": {"type": "string"}},
           "primaryKey": {"type": "boolean"}
         }

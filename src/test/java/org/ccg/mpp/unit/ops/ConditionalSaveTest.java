@@ -49,7 +49,7 @@ public class ConditionalSaveTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxEntrySize", ConfigKey.MAX_ENTRY_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -77,19 +77,19 @@ public class ConditionalSaveTest {
     }
 
     private OperationResponse saveWhere(String condition, String patch) {
-        return send("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"condition\":" + condition + ",\"object\":" + patch + "}");
     }
 
     private JsonObject find(String id) {
-        final var response = send("{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}");
+        final var response = send("{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}");
         return assertInstanceOf(FindByIdResponse.class, response).getObject();
     }
 
     private Set<String> ids(String steps) {
-        final var response = send("{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":" + steps + "}");
+        final var response = send("{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":" + steps + "}");
         final var ids = new TreeSet<String>();
         if (response instanceof AggregateResponse aggregate) {
             aggregate.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));
@@ -213,7 +213,7 @@ public class ConditionalSaveTest {
     public void test_a_schema_violation_by_one_merged_document_refuses_all_as_a_save() {
         seed();
         assertEquals(OperationStatus.OK,
-                send("{\"type\":\"SAVE_SCHEMA\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+                send("{\"type\":\"SAVE_SCHEMA\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                         + TestGlobals.COLL + "\",\"schema\":{\"type\":\"object\",\"properties\":"
                         + "{\"status\":{\"type\":\"string\"}}}}").getStatus());
 
@@ -227,7 +227,7 @@ public class ConditionalSaveTest {
 
     private void requireGroupAndN() {
         assertEquals(OperationStatus.OK,
-                send("{\"type\":\"SAVE_SCHEMA\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+                send("{\"type\":\"SAVE_SCHEMA\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                         + TestGlobals.COLL + "\",\"schema\":{\"type\":\"object\",\"required\":[\"group\",\"n\"],"
                         + "\"properties\":{\"status\":{\"type\":\"string\"}}}}").getStatus());
     }
@@ -248,10 +248,10 @@ public class ConditionalSaveTest {
         seed();
         requireGroupAndN();
         final var conditional = RequestParser
-                .parseRequest("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+                .parseRequest("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                         + TestGlobals.COLL + "\",\"condition\":" + equalsGroup("a") + ",\"object\":{\"status\":5}}");
-        final var plain = RequestParser.parseRequest("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"status\":\"done\"}}");
+        final var plain = RequestParser.parseRequest("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"status\":\"done\"}}");
 
         assertNull(SchemaValidationHelper.check(conditional));
         final var plainRefusal = SchemaValidationHelper.check(plain);
@@ -263,15 +263,15 @@ public class ConditionalSaveTest {
     }
 
     @Test
-    public void test_a_merged_document_over_max_entry_size_refuses_all() throws Exception {
+    public void test_a_merged_document_over_max_document_size_refuses_all() throws Exception {
         seed();
-        TestUtils.setPrivateField(configuration, "maxEntrySize", "1Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
 
         final var response = saveWhere(equalsGroup("a"), "{\"status\":\"" + "x".repeat(2048) + "\"}");
 
         assertEquals(OperationStatus.ERROR, response.getStatus());
         assertEquals(OperationType.SAVE, response.getType());
-        TestUtils.setPrivateField(configuration, "maxEntrySize", ConfigKey.MAX_ENTRY_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
         assertUntouched("d0");
     }
 
@@ -288,8 +288,8 @@ public class ConditionalSaveTest {
 
     @Test
     public void test_a_condition_on_an_unregistered_collection_answers_404_11() {
-        final var response = send("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"neverCreated\",\"condition\":" + equalsGroup("a")
+        final var response = send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"neverCreated\",\"condition\":" + equalsGroup("a")
                 + ",\"object\":{\"status\":\"x\"}}");
 
         assertEquals("404-11", response.getErrorCode());

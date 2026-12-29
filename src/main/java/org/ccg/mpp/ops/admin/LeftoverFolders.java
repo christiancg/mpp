@@ -46,11 +46,11 @@ public final class LeftoverFolders {
 
     private static void logOutcome(String what, boolean moved) {
         if (moved) {
-            logger.warning("Moved aside the leftover folder of " + what
+            logger.warning("Moved aside the leftover directory of " + what
                     + ": it holds data but is not registered, so it belongs to a dropped incarnation and is never"
                     + " adopted by a new one.");
         } else {
-            logger.error("Could not move aside the leftover folder of " + what
+            logger.error("Could not move aside the leftover directory of " + what
                     + ": it holds data but is not registered, so it is not adopted and the create is refused.");
         }
     }

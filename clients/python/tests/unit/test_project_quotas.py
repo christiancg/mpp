@@ -61,9 +61,9 @@ async def test_a_project_is_created_without_quotas_unless_some_are_given() -> No
     channel = RecordingChannel()
     shop = AsyncProject(recording_context(channel), "shop")
     await shop.create()
-    assert channel.last() == {"type": "CREATE_PROJECT", "projectName": "shop"}
+    assert channel.last() == {"type": "CREATE_PROJECT", "project": "shop"}
     await shop.create({})
-    assert channel.last() == {"type": "CREATE_PROJECT", "projectName": "shop"}
+    assert channel.last() == {"type": "CREATE_PROJECT", "project": "shop"}
     await shop.create({ProjectQuota.STATIC_MOUNTS: 0})
     assert channel.last()["quotas"] == {"staticMounts": 0}
 
@@ -122,8 +122,8 @@ def test_the_sync_project_creates_with_quotas_and_sets_them(runtime: SyncRuntime
     channel = RecordingChannel()
     shop = Project(runtime, recording_context(channel), "shop")
     shop.create({ProjectQuota.CONCURRENT_SCRIPTS: 2})
-    assert channel.last() == {"type": "CREATE_PROJECT", "projectName": "shop", "quotas": {"concurrentScripts": 2}}
+    assert channel.last() == {"type": "CREATE_PROJECT", "project": "shop", "quotas": {"concurrentScripts": 2}}
     channel.replies = lambda request: FRAMES["ok.set_project_quotas"]
     effective = shop.set_quotas({ProjectQuota.SERVICES: 8})
     assert effective[ProjectQuota.SERVICES].limit == 8
-    assert channel.last() == {"type": "SET_PROJECT_QUOTAS", "projectName": "shop", "quotas": {"services": 8}}
+    assert channel.last() == {"type": "SET_PROJECT_QUOTAS", "project": "shop", "quotas": {"services": 8}}

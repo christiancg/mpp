@@ -47,7 +47,7 @@ describe("file writes", () => {
         expect(await files.write("/a.bin", BYTES)).toEqual({ path: "/a.bin", version: "7", size: 3 });
         expect(channel.last()).toEqual({
             type: "WRITE_FILE",
-            projectName: "shop",
+            project: "shop",
             path: "/a.bin",
             content: base64(BYTES),
             encoding: "base64",
@@ -80,7 +80,7 @@ describe("file reads", () => {
         expect(bytes).toEqual({ path: "/a.bin", version: "3", size: 256, offset: 4, content: BYTES, eof: false });
         expect(channel.last()).toEqual({
             type: "READ_FILE",
-            projectName: "shop",
+            project: "shop",
             path: "/a.bin",
             offset: 4,
             length: 256,
@@ -136,7 +136,7 @@ describe("file metadata", () => {
         const row = { path: "/d", kind: "DIRECTORY", size: 0, version: "4", modifiedAt: 1763700000000 };
         const { channel, files } = setup(() => row);
         expect(await files.stat("/d")).toEqual({ ...row, kind: FileKind.DIRECTORY });
-        expect(channel.last()).toEqual({ type: "STAT_FILE", projectName: "shop", path: "/d" });
+        expect(channel.last()).toEqual({ type: "STAT_FILE", project: "shop", path: "/d" });
         const { files: sparse } = setup(() => ({}));
         expect(await sparse.stat("/x")).toEqual({ path: "", kind: "FILE", size: 0, version: "", modifiedAt: 0 });
     });
@@ -157,9 +157,9 @@ describe("file metadata", () => {
             ["/b", "DIRECTORY"],
         ]);
         expect(channel.requests).toEqual([
-            { type: "LIST_FILES", projectName: "shop", path: "/", recursive: false, limit: 1000 },
-            { type: "LIST_FILES", projectName: "shop", path: "/", recursive: false, limit: 1000, after: "/a" },
-            { type: "LIST_FILES", projectName: "shop", path: "/", recursive: false, limit: 1000, after: "/b" },
+            { type: "LIST_FILES", project: "shop", path: "/", recursive: false, limit: 1000 },
+            { type: "LIST_FILES", project: "shop", path: "/", recursive: false, limit: 1000, after: "/a" },
+            { type: "LIST_FILES", project: "shop", path: "/", recursive: false, limit: 1000, after: "/b" },
         ]);
         await collect(files.list("/docs", { recursive: true, pageSize: 2, after: "/docs/a" }));
         expect(channel.last()).toMatchObject({ path: "/docs", recursive: true, limit: 2, after: "/docs/a" });
@@ -176,7 +176,7 @@ describe("file metadata", () => {
                     : {},
         );
         expect(await files.delete("/a")).toBe(3);
-        expect(channel.last()).toEqual({ type: "DELETE_FILE", projectName: "shop", path: "/a", recursive: false });
+        expect(channel.last()).toEqual({ type: "DELETE_FILE", project: "shop", path: "/a", recursive: false });
         expect(await files.move("/a", "/b", { overwrite: true, createParents: false })).toEqual({
             path: "/b",
             version: "2",
@@ -184,14 +184,14 @@ describe("file metadata", () => {
         });
         expect(channel.last()).toEqual({
             type: "MOVE_FILE",
-            projectName: "shop",
+            project: "shop",
             from: "/a",
             to: "/b",
             overwrite: true,
             createParents: false,
         });
         expect(await files.makeDirectory("/d")).toEqual({ path: "/d", version: "1", created: 2 });
-        expect(channel.last()).toEqual({ type: "MAKE_DIRECTORY", projectName: "shop", path: "/d", recursive: true });
+        expect(channel.last()).toEqual({ type: "MAKE_DIRECTORY", project: "shop", path: "/d", recursive: true });
         const { files: sparse } = setup(() => ({}));
         expect(await sparse.delete("/a", { recursive: true })).toBe(0);
         expect(await sparse.move("/a", "/b")).toEqual({ path: "", version: "", moved: 0 });

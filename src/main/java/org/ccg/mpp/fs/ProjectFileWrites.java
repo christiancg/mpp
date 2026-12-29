@@ -155,7 +155,7 @@ public final class ProjectFileWrites {
                 return List.of();
             }
             if (existing.isDirectory() && !recursive && manifest.hasChildren(path)) {
-                throw new ProjectFileException(Reason.NOT_EMPTY, path + " is a folder that is not empty");
+                throw new ProjectFileException(Reason.NOT_EMPTY, path + " is a directory that is not empty");
             }
             final var removed = new ArrayList<>(manifest.subtree(path).descendingKeySet());
             if (!path.isRoot()) {
@@ -273,7 +273,7 @@ public final class ProjectFileWrites {
         for (final var folder : folders) {
             final var physical = tree.resolve(folder);
             if (!Files.isDirectory(physical, LinkOption.NOFOLLOW_LINKS) && !OwnerOnly.createDirectory(physical)) {
-                throw new IOException("Could not create the folder " + physical);
+                throw new IOException("Could not create the directory " + physical);
             }
         }
     }

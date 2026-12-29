@@ -103,32 +103,32 @@ public class ProcedureAndTriggerRequestTest {
 
     @Test
     public void test_requests_parse_from_the_wire() {
-        final var save = (SaveProcedureRequest) RequestParser.parseRequest(
-                "{\"type\":\"SAVE_PROCEDURE\",\"projectName\":\"db\",\"name\":\"p\",\"script\":\"return 1;\","
+        final var save = (SaveProcedureRequest) RequestParser
+                .parseRequest("{\"type\":\"SAVE_PROCEDURE\",\"project\":\"db\",\"name\":\"p\",\"script\":\"return 1;\","
                         + "\"ifVersion\":3,\"enabled\":false}");
         assertEquals("p", save.getName());
         assertEquals(3L, save.getIfVersion());
         assertFalse(save.isEnabled());
 
         final var call = (CallProcedureRequest) RequestParser.parseRequest(
-                "{\"type\":\"CALL_PROCEDURE\",\"projectName\":\"db\",\"procedureName\":\"p\",\"args\":{\"n\":1}}");
+                "{\"type\":\"CALL_PROCEDURE\",\"project\":\"db\",\"procedureName\":\"p\",\"args\":{\"n\":1}}");
         assertEquals("p", call.getProcedureName());
         assertEquals(1d, call.getArgs().get("n").asJsonNumber().getValue().doubleValue());
 
-        final var trigger = (SaveTriggerRequest) RequestParser.parseRequest(
-                "{\"type\":\"SAVE_TRIGGER\",\"projectName\":\"db\",\"collectionName\":\"coll\",\"name\":\"t\","
+        final var trigger = (SaveTriggerRequest) RequestParser
+                .parseRequest("{\"type\":\"SAVE_TRIGGER\",\"project\":\"db\",\"collection\":\"coll\",\"name\":\"t\","
                         + "\"events\":[\"CREATED\"],\"procedureName\":\"p\",\"allowCascade\":true}");
         assertEquals(List.of("CREATED"), trigger.getEvents());
         assertTrue(trigger.isAllowCascade());
 
         assertInstanceOf(DeleteProcedureRequest.class,
-                RequestParser.parseRequest("{\"type\":\"DELETE_PROCEDURE\",\"projectName\":\"db\",\"name\":\"p\"}"));
+                RequestParser.parseRequest("{\"type\":\"DELETE_PROCEDURE\",\"project\":\"db\",\"name\":\"p\"}"));
         assertInstanceOf(ListProceduresRequest.class,
-                RequestParser.parseRequest("{\"type\":\"LIST_PROCEDURES\",\"projectName\":\"db\"}"));
-        assertInstanceOf(DeleteTriggerRequest.class, RequestParser.parseRequest(
-                "{\"type\":\"DELETE_TRIGGER\",\"projectName\":\"db\",\"collectionName\":\"c\",\"name\":\"t\"}"));
+                RequestParser.parseRequest("{\"type\":\"LIST_PROCEDURES\",\"project\":\"db\"}"));
+        assertInstanceOf(DeleteTriggerRequest.class, RequestParser
+                .parseRequest("{\"type\":\"DELETE_TRIGGER\",\"project\":\"db\",\"collection\":\"c\",\"name\":\"t\"}"));
         assertInstanceOf(ListTriggersRequest.class,
-                RequestParser.parseRequest("{\"type\":\"LIST_TRIGGERS\",\"projectName\":\"db\"}"));
+                RequestParser.parseRequest("{\"type\":\"LIST_TRIGGERS\",\"project\":\"db\"}"));
     }
 
     @Test

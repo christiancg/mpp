@@ -88,14 +88,14 @@ public class RequestValidatorScriptOperatorTest {
     @Test
     public void test_rejects_oversize_source() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var previous = configuration.getAggregationScriptMaxSourceBytes();
+        final var previous = configuration.getScriptOperatorMaxSourceBytes();
         try {
-            TestUtils.setPrivateField(configuration, "aggregationScriptMaxSourceBytes", 8L);
+            TestUtils.setPrivateField(configuration, "scriptOperatorMaxSourceBytes", 8L);
             final var result = RequestValidator.validate(aggregate(scriptFilter(SOURCE)));
             assertFalse(result.isValid());
             assertEquals(ErrorCode.SCRIPT_TOO_LARGE, result.getErrorCode());
         } finally {
-            TestUtils.setPrivateField(configuration, "aggregationScriptMaxSourceBytes", previous);
+            TestUtils.setPrivateField(configuration, "scriptOperatorMaxSourceBytes", previous);
         }
     }
 

@@ -116,7 +116,7 @@ def statuses(report: dict) -> dict:
 
 
 def run(conn: bu.Conn, project: str, script: str, args=None) -> dict:
-    payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+    payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
     if args is not None:
         payload["args"] = args
     return conn.send(payload)
@@ -150,7 +150,7 @@ def test_report_over_the_wire(conn: bu.Conn, project: str):
 def test_doubles(conn: bu.Conn, project: str):
     section("Tests: fetch and net doubles answer without reaching the network")
     check_status("save a procedure that calls fetch",
-                 conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_rates",
+                 conn.send({"type": "SAVE_PROCEDURE", "project": project, "name": "testing_rates",
                             "script": RATES_PROCEDURE}), "OK")
     response = run(conn, project, RATES_TEST)
     check("a test answers the procedure's fetch with mock.fetch while fetch is disabled",
@@ -168,27 +168,27 @@ def test_doubles(conn: bu.Conn, project: str):
 def test_resource_doubles(conn: bu.Conn, project: str):
     section("Tests: mock.resource doubles resources and resources.instantiate runs a service in the test")
     check_status("save a procedure that reads a config and calls a service",
-                 conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_price",
+                 conn.send({"type": "SAVE_PROCEDURE", "project": project, "name": "testing_price",
                             "script": PRICE_PROCEDURE}), "OK")
     response = run(conn, project, PRICE_TEST)
     check("mock.resource answers a config and a service stub that neither exists",
           statuses(response.get("result") or {}) == {"doubles a config and a service": "passed"}, repr(response))
     check_status("save a service that talks over net", conn.send({
-        "type": "SAVE_RESOURCE", "projectName": project, "name": "testingEcho", "kind": "service",
+        "type": "SAVE_RESOURCE", "project": project, "name": "testingEcho", "kind": "service",
         "source": ECHO_SERVICE}), "OK")
     response = run(conn, project, INSTANTIATE_TEST)
     check("resources.instantiate runs the service's code with the test's net double",
           statuses(response.get("result") or {}) == {"runs the service's own code against a net double": "passed"},
           repr(response))
-    called = conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_instantiate",
+    called = conn.send({"type": "SAVE_PROCEDURE", "project": project, "name": "testing_instantiate",
                         "script": "import resources from 'resources';\n"
                                   "try { resources.instantiate('testingEcho'); return 'ran'; }"
                                   " catch (e) { return e.name + ': ' + e.message; }"})
     check_status("save a procedure that instantiates", called, "OK")
-    called = conn.send({"type": "CALL_PROCEDURE", "projectName": project, "procedureName": "testing_instantiate"})
+    called = conn.send({"type": "CALL_PROCEDURE", "project": project, "procedureName": "testing_instantiate"})
     check("resources.instantiate is refused outside a test run",
           called.get("result") == "TypeError: resources.instantiate is available only in tests", repr(called))
-    conn.send({"type": "DELETE_RESOURCE", "projectName": project, "name": "testingEcho"})
+    conn.send({"type": "DELETE_RESOURCE", "project": project, "name": "testingEcho"})
 
 
 def test_selection_and_scope(conn: bu.Conn, project: str):
@@ -197,9 +197,9 @@ def test_selection_and_scope(conn: bu.Conn, project: str):
     check("args.testNamePatterns runs only the matching test",
           statuses(response.get("result") or {}) == {"a > one": "passed"}, repr(response))
     check_status("save a procedure that registers a test",
-                 conn.send({"type": "SAVE_PROCEDURE", "projectName": project, "name": "testing_inside",
+                 conn.send({"type": "SAVE_PROCEDURE", "project": project, "name": "testing_inside",
                             "script": PROCEDURE_CALLING_TEST}), "OK")
-    called = conn.send({"type": "CALL_PROCEDURE", "projectName": project, "procedureName": "testing_inside"})
+    called = conn.send({"type": "CALL_PROCEDURE", "project": project, "procedureName": "testing_inside"})
     check("CALL_PROCEDURE refuses test()",
           called.get("status") == "ERROR" and "tests run only from RUN_SCRIPT" in (called.get("message") or ""),
           repr(called))

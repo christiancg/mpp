@@ -22,11 +22,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class RestoreTest {
-    private static final String CREATE_SHOP = "{\"type\":\"CREATE_PROJECT\",\"projectName\":\"shop\"}";
-    private static final String CREATE_ORDERS = "{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"shop\","
-            + "\"collectionName\":\"orders\"}";
-    private static final String SAVE_ORDERS = "{\"type\":\"BULK_SAVE\",\"projectName\":\"shop\","
-            + "\"collectionName\":\"orders\",\"objects\":[{\"_id\":\"o1\"}]}";
+    private static final String CREATE_SHOP = "{\"type\":\"CREATE_PROJECT\",\"project\":\"shop\"}";
+    private static final String CREATE_ORDERS = "{\"type\":\"CREATE_COLLECTION\",\"project\":\"shop\","
+            + "\"collection\":\"orders\"}";
+    private static final String SAVE_ORDERS = "{\"type\":\"BULK_SAVE\",\"project\":\"shop\","
+            + "\"collection\":\"orders\",\"objects\":[{\"_id\":\"o1\"}]}";
     private FakeLineServer server;
     private final ByteArrayOutputStream errors = new ByteArrayOutputStream();
 

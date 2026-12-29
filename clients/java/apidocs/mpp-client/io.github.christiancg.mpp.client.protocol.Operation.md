@@ -273,11 +273,11 @@ Scope project.
 
 Scope project.
 
-## LIST_SCRIPTS
+## LIST_SCRIPT_RUNS
 
 Scope none; admin only.
 
-## CANCEL_SCRIPT
+## CANCEL_SCRIPT_RUN
 
 Scope none; admin only.
 

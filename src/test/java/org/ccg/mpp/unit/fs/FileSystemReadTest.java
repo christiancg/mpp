@@ -153,7 +153,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
         assertTrue(new File(nestedFolder, pagesCollName + "-0" + Globals.DB_FILE_EXTENSION).exists());
         final var flatFolder = new File(
                 TestGlobals.PATH + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + pagesCollName);
-        assertFalse(flatFolder.exists(), "no flat admin/<db>_<coll> folder should exist");
+        assertFalse(flatFolder.exists(), "no flat admin/<db>_<coll> directory should exist");
         assertEquals(1L, fileSystem.streamPages(Globals.ADMIN_PAGES_PROJECT_NAME, pagesCollName)
                 .flatMap(m -> m.keySet().stream()).filter("1"::equals).count());
     }

@@ -3,6 +3,7 @@ import random
 import shutil
 import tempfile
 import threading
+from typing import Optional
 
 import base_utils as bu
 from base_utils import Conn, check, check_code, check_status, section
@@ -30,8 +31,8 @@ CASE_VARIANTS = 800
 
 
 def send(c: Conn, request: dict) -> dict:
-    request.setdefault("projectName", HELD_PROJECT)
-    request.setdefault("collectionName", HELD_COLL)
+    request.setdefault("project", HELD_PROJECT)
+    request.setdefault("collection", HELD_COLL)
     return c.send(request, timeout=300)
 
 
@@ -40,7 +41,7 @@ def aggregate(c: Conn, steps: list) -> dict:
 
 
 def load(c: Conn) -> list:
-    check_status("create the held-rows project", c.send({"type": "CREATE_PROJECT", "projectName": HELD_PROJECT}), "OK")
+    check_status("create the held-rows project", c.send({"type": "CREATE_PROJECT", "project": HELD_PROJECT}), "OK")
     check_status("create the held-rows collection", send(c, {"type": "CREATE_COLLECTION"}), "OK")
     refused = []
     for start in range(0, HELD_DOCS, BULK):
@@ -111,7 +112,7 @@ def test_group_by_over_budget_is_refused_not_oom():
                   reader.reads > 0 and not reader.failures, detail=str(reader.failures[:5]))
             check_status("the server stays healthy afterwards", c.send({"type": "LIST_PROJECTS"}), "OK")
             check("the server never ran out of heap", "OutOfMemoryError" not in bu.read_log(log_path))
-            c.send({"type": "DROP_PROJECT", "projectName": HELD_PROJECT}, timeout=120)
+            c.send({"type": "DROP_PROJECT", "project": HELD_PROJECT}, timeout=120)
     finally:
         if reader is not None:
             reader.stop.set()
@@ -129,7 +130,7 @@ def skewed_doc(i: int) -> dict:
 def load_in_batches(c: Conn, coll: str, docs: list, batch: int) -> list:
     refused = []
     for start in range(0, len(docs), batch):
-        r = send(c, {"type": "BULK_SAVE", "collectionName": coll, "objects": docs[start:start + batch]})
+        r = send(c, {"type": "BULK_SAVE", "collection": coll, "objects": docs[start:start + batch]})
         if r.get("status") != "OK":
             refused.append(r.get("errorCode") or r.get("message"))
     return refused
@@ -147,33 +148,33 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
         with Conn(port=HELD_PORT) as c:
             c.authenticate(bu.USERNAME, bu.PASSWORD)
             check_status("create the held-rows project", c.send({"type": "CREATE_PROJECT",
-                                                                 "projectName": HELD_PROJECT}),
+                                                                 "project": HELD_PROJECT}),
                          "OK")
             for coll in (SKEW_COLL, FAN_LEFT, FAN_REMOTE, CASE_REMOTE):
-                check_status(f"create {coll}", send(c, {"type": "CREATE_COLLECTION", "collectionName": coll}), "OK")
+                check_status(f"create {coll}", send(c, {"type": "CREATE_COLLECTION", "collection": coll}), "OK")
             refused = load_in_batches(c, SKEW_COLL, [skewed_doc(i) for i in range(1, SKEW_DOCS + 1)], 40)
             check(f"every BULK_SAVE of the {SKEW_DOCS} skewed documents succeeds", not refused, detail=str(refused[:3]))
             check_code("an unbounded SORT over heavy rows between light sampled ones is refused with 400-36",
-                       send(c, {"type": "AGGREGATE", "collectionName": SKEW_COLL,
+                       send(c, {"type": "AGGREGATE", "collection": SKEW_COLL,
                                 "aggregationSteps": [{"type": "SORT", "fieldName": "x", "ascending": True}]}),
                        "ERROR", "400-36")
-            check_status("the left side loads", send(c, {"type": "BULK_SAVE", "collectionName": FAN_LEFT, "objects": [
+            check_status("the left side loads", send(c, {"type": "BULK_SAVE", "collection": FAN_LEFT, "objects": [
                 {"_id": "l0", "n": 0}, {"_id": "l1", "n": 1}]}), "OK")
             refused = load_in_batches(c, FAN_REMOTE, [{"_id": f"r{i:05d}", "k": 1, "pad": "q" * FAN_PAD}
                                                       for i in range(FAN_DOCS)], 100)
             check(f"every BULK_SAVE of the {FAN_DOCS} remote documents succeeds", not refused, detail=str(refused[:3]))
             check_status("index the remote key",
-                         send(c, {"type": "CREATE_INDEX", "collectionName": FAN_REMOTE, "fieldName": "k"}), "OK")
+                         send(c, {"type": "CREATE_INDEX", "collection": FAN_REMOTE, "fieldName": "k"}), "OK")
             check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
             check_code("an indexed JOIN whose fan-in no emitted row reaches is refused with 400-36",
-                       send(c, {"type": "AGGREGATE", "collectionName": FAN_LEFT, "aggregationSteps": [
+                       send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": [
                            {"type": "JOIN", "joinCollection": FAN_REMOTE, "localField": "n", "remoteField": "k",
                             "asField": "m"},
                            {"type": "LIMIT", "limit": 1}]}), "ERROR", "400-36")
             check_case_variants_are_not_charged(c)
             check_status("the server stays healthy afterwards", c.send({"type": "LIST_PROJECTS"}), "OK")
             check("the server never ran out of heap", "OutOfMemoryError" not in bu.read_log(log_path))
-            c.send({"type": "DROP_PROJECT", "projectName": HELD_PROJECT}, timeout=120)
+            c.send({"type": "DROP_PROJECT", "project": HELD_PROJECT}, timeout=120)
     finally:
         bu.stop_server(proc, port=HELD_PORT, wait_for_port=False)
         if bu.failure_count():
@@ -182,7 +183,7 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
 
 
 def check_case_variants_are_not_charged(c: Conn):
-    check_status("a left row names the exact key", send(c, {"type": "SAVE", "collectionName": FAN_LEFT,
+    check_status("a left row names the exact key", send(c, {"type": "SAVE", "collection": FAN_LEFT,
                                                             "object": {"_id": "case", "s": "g1"}}), "OK")
     docs = [{"_id": "exact", "s": "g1"}] + [{"_id": f"v{i:05d}", "s": "G1", "pad": "q" * FAN_PAD}
                                             for i in range(CASE_VARIANTS)]
@@ -191,12 +192,12 @@ def check_case_variants_are_not_charged(c: Conn):
           detail=str(refused[:3]))
     steps = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "case"}},
              {"type": "JOIN", "joinCollection": CASE_REMOTE, "localField": "s", "remoteField": "s", "asField": "m"}]
-    scanned = send(c, {"type": "AGGREGATE", "collectionName": FAN_LEFT, "aggregationSteps": steps})
+    scanned = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": steps})
     check_status("the scanned JOIN keeps only the exact key", scanned, "OK")
     check_status("index the case-variant key",
-                 send(c, {"type": "CREATE_INDEX", "collectionName": CASE_REMOTE, "fieldName": "s"}), "OK")
+                 send(c, {"type": "CREATE_INDEX", "collection": CASE_REMOTE, "fieldName": "s"}), "OK")
     check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
-    indexed = send(c, {"type": "AGGREGATE", "collectionName": FAN_LEFT, "aggregationSteps": steps})
+    indexed = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": steps})
     check_status("the indexed JOIN never charges the case variants the index hands back", indexed, "OK")
     check("the indexed JOIN joins what the scan joins", joined(indexed) == joined(scanned) == ["exact"],
           detail=f"{joined(indexed)} vs {joined(scanned)}")
@@ -229,7 +230,7 @@ BOUNDED_PAD = 200_000
 
 def concurrent_group_bys(port: int) -> list:
     start = threading.Barrier(2)
-    answers = [None, None]
+    answers: list[Optional[dict]] = [None, None]
 
     def run(slot: int):
         with Conn(port=port) as c:
@@ -257,7 +258,7 @@ def test_concurrent_aggregations_share_one_budget():
         proc = bu.start_server(work_dir, log_path, xmx=HELD_XMX, port=HELD_PORT)
         with Conn(port=HELD_PORT) as c:
             c.authenticate(bu.USERNAME, bu.PASSWORD)
-            check_status("create the pool project", c.send({"type": "CREATE_PROJECT", "projectName": HELD_PROJECT}),
+            check_status("create the pool project", c.send({"type": "CREATE_PROJECT", "project": HELD_PROJECT}),
                          "OK")
             check_status("create the pool collection", send(c, {"type": "CREATE_COLLECTION"}), "OK")
             refused = load_in_batches(c, HELD_COLL, [
@@ -278,21 +279,21 @@ def test_concurrent_aggregations_share_one_budget():
             check_status("the refused GROUP_BY answers once it runs alone",
                          aggregate(c, [{"type": "GROUP_BY", "fieldName": "cat"}]), "OK")
             check_status("create the bounded-sort collection", send(c, {"type": "CREATE_COLLECTION",
-                                                                         "collectionName": BOUNDED_COLL}), "OK")
+                                                                         "collection": BOUNDED_COLL}), "OK")
             refused = load_in_batches(c, BOUNDED_COLL, [
                 {"_id": f"b{i:04d}", "n": i, "pad": "p" * BOUNDED_PAD} for i in range(BOUNDED_DOCS)], 20)
             check(f"every BULK_SAVE of {BOUNDED_DOCS} large documents succeeds", not refused,
                   detail=str(refused[:5]))
-            bounded = send(c, {"type": "AGGREGATE", "collectionName": BOUNDED_COLL, "aggregationSteps": [
+            bounded = send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "aggregationSteps": [
                 {"type": "SORT", "fieldName": "n", "ascending": True}, {"type": "LIMIT", "limit": BOUNDED_DOCS}]})
             check(f"[SORT, LIMIT {BOUNDED_DOCS}] over 200 KB documents is refused by a budget, not held",
                   bounded.get("errorCode") in ("400-36", "503-20"), detail=str(bounded.get("errorCode")))
             check_status("[SORT, LIMIT 10] over the same documents answers",
-                         send(c, {"type": "AGGREGATE", "collectionName": BOUNDED_COLL, "aggregationSteps": [
+                         send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "aggregationSteps": [
                              {"type": "SORT", "fieldName": "n", "ascending": True},
                              {"type": "LIMIT", "limit": 10}]}), "OK")
             check("the server never ran out of heap", "OutOfMemoryError" not in bu.read_log(log_path))
-            c.send({"type": "DROP_PROJECT", "projectName": HELD_PROJECT}, timeout=120)
+            c.send({"type": "DROP_PROJECT", "project": HELD_PROJECT}, timeout=120)
     finally:
         bu.stop_server(proc, port=HELD_PORT, wait_for_port=False)
         if bu.failure_count():

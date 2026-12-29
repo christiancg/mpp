@@ -48,9 +48,9 @@ async def test_closing_live_streams_returns_the_count_closed() -> None:
     channel = _replying("ok.close_live_streams")
     entrypoints = AsyncProject(recording_context(channel), "shop").entrypoints()
     assert await entrypoints.close_live_streams("orderLive") == 12
-    assert channel.last() == {"type": "CLOSE_LIVE_STREAMS", "projectName": "shop", "entrypointName": "orderLive"}
+    assert channel.last() == {"type": "CLOSE_LIVE_STREAMS", "project": "shop", "entrypointName": "orderLive"}
     assert await entrypoints.close_live_streams() == 12
-    assert channel.last() == {"type": "CLOSE_LIVE_STREAMS", "projectName": "shop"}
+    assert channel.last() == {"type": "CLOSE_LIVE_STREAMS", "project": "shop"}
 
 
 async def test_closing_live_streams_without_a_count_is_zero() -> None:

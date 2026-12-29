@@ -132,14 +132,14 @@ public class AdminOperationHelperTest {
                 + Globals.ADMIN_PAGES_FOLDER + File.separator + pagesCollName);
         assertTrue(nestedDir.isDirectory(), "page metadata must live under admin/pages/<db>_<coll>");
         assertTrue(new File(nestedDir, pagesCollName + "-0" + Globals.DB_FILE_EXTENSION).exists(),
-                "page metadata data file must exist inside the nested folder");
+                "page metadata data file must exist inside the nested directory");
 
         final var flatPagesDir = new File(filePath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
                 + "pages_" + TestGlobals.PROJECT + "_" + TestGlobals.COLL);
-        assertFalse(flatPagesDir.exists(), "legacy flat admin/pages_<db>_<coll> folder must not be created");
+        assertFalse(flatPagesDir.exists(), "legacy flat admin/pages_<db>_<coll> directory must not be created");
         final var flatDir = new File(
                 filePath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + pagesCollName);
-        assertFalse(flatDir.exists(), "no flat admin/<db>_<coll> folder should be created");
+        assertFalse(flatDir.exists(), "no flat admin/<db>_<coll> directory should be created");
     }
 
     @Test

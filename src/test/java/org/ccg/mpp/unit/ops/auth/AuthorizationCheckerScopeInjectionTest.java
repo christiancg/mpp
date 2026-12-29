@@ -38,31 +38,30 @@ public class AuthorizationCheckerScopeInjectionTest {
     @ParameterizedTest
     @ValueSource(strings = {"LIST_PROCEDURES", "LIST_SCHEDULES", "LIST_COLLECTIONS"})
     public void test_a_project_wide_list_ignores_an_injected_collection_name(String type) {
-        final var injected = "{\"type\":\"" + type + "\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\""
-                + GRANTED + "\",\"includeSource\":true}";
+        final var injected = "{\"type\":\"" + type + "\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + GRANTED
+                + "\",\"includeSource\":true}";
         assertFalse(allowed(injected, collectionOnlyReader()));
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"LIST_PROCEDURES", "LIST_SCHEDULES", "LIST_COLLECTIONS"})
     public void test_a_project_wide_list_is_allowed_with_a_project_grant(String type) {
-        final var request = "{\"type\":\"" + type + "\",\"projectName\":\"" + PROJECT + "\"}";
+        final var request = "{\"type\":\"" + type + "\",\"project\":\"" + PROJECT + "\"}";
         assertTrue(allowed(request, user(Map.of(PROJECT, PermissionLevel.READ), Map.of())));
     }
 
     @Test
     public void test_list_triggers_still_honours_its_optional_collection() {
-        final var request = "{\"type\":\"LIST_TRIGGERS\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\""
-                + GRANTED + "\"}";
+        final var request = "{\"type\":\"LIST_TRIGGERS\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + GRANTED
+                + "\"}";
         assertTrue(allowed(request, collectionOnlyReader()));
-        assertFalse(
-                allowed("{\"type\":\"LIST_TRIGGERS\",\"projectName\":\"" + PROJECT + "\"}", collectionOnlyReader()));
+        assertFalse(allowed("{\"type\":\"LIST_TRIGGERS\",\"project\":\"" + PROJECT + "\"}", collectionOnlyReader()));
     }
 
     @Test
     public void test_a_collection_scoped_read_still_uses_the_collection_grant() {
-        final var request = "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\""
-                + GRANTED + "\",\"_id\":\"a\"}";
+        final var request = "{\"type\":\"FIND_BY_ID\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + GRANTED
+                + "\",\"_id\":\"a\"}";
         assertTrue(allowed(request, collectionOnlyReader()));
     }
 

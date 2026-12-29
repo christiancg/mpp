@@ -13,7 +13,7 @@ import org.ccg.mpp.ops.resp.ListCollectionsResponse;
 import org.ccg.mpp.ops.resp.ListProceduresResponse;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
 import org.ccg.mpp.ops.resp.ListSchedulesResponse;
-import org.ccg.mpp.ops.resp.ListScriptsResponse;
+import org.ccg.mpp.ops.resp.ListScriptRunsResponse;
 import org.ccg.mpp.ops.resp.ListTransactionsResponse;
 import org.ccg.mpp.ops.resp.ListTriggerRunsResponse;
 import org.ccg.mpp.ops.resp.ListTriggersResponse;
@@ -44,7 +44,7 @@ public class ListingResponseEstimateTest {
     public void everyRefusableListingEstimatesItsPayload() {
         final List<Function<List<JsonObject>, OperationResponse>> objectLists = List.of(
                 rows -> new ListProceduresResponse("ok", rows), rows -> new ListSchedulesResponse("ok", rows),
-                rows -> new ListScriptsResponse("ok", rows), rows -> new ListTransactionsResponse("ok", rows),
+                rows -> new ListScriptRunsResponse("ok", rows), rows -> new ListTransactionsResponse("ok", rows),
                 rows -> new ListTriggerRunsResponse("ok", rows), rows -> new ListTriggersResponse("ok", rows),
                 rows -> new ListUsersResponse("ok", rows));
         for (final var listing : objectLists) {

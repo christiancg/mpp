@@ -99,8 +99,8 @@ async def test_update_sends_the_filter_and_changes_and_reads_the_updated_count()
     assert await orders.update(field("status").eq("pending"), Update().set("status", "expired")) == 3
     assert channel.requests[-1] == {
         "type": "SAVE",
-        "projectName": "shop",
-        "collectionName": "orders",
+        "project": "shop",
+        "collection": "orders",
         "condition": {"fieldOperatorType": "EQUALS", "field": "status", "value": "pending"},
         "set": [{"fieldName": "status", "value": "expired"}],
     }
@@ -113,7 +113,7 @@ async def test_update_by_id_sends_the_id_and_raises_on_a_missing_document() -> N
     orders = _shop(channel).collection("orders")
     await orders.update_by_id("o-1", Update().unset("status"))
     assert channel.requests == [
-        {"type": "SAVE", "projectName": "shop", "collectionName": "orders", "_id": "o-1", "unset": ["status"]}
+        {"type": "SAVE", "project": "shop", "collection": "orders", "_id": "o-1", "unset": ["status"]}
     ]
     channel.replies = lambda request: error(request, "NOT_FOUND", "404-2")
     with pytest.raises(NotFoundError) as missing:
@@ -360,7 +360,7 @@ async def test_static_mount_replies() -> None:
     saved = await mounts.save(StaticMountDefinition("site", "/", "/public"))
     assert saved.version == 1
     listed = (await mounts.list())[0]
-    assert (listed.name, listed.path_prefix, listed.folder, listed.url) == ("site", "/", "/public", "/shop")
+    assert (listed.name, listed.path_prefix, listed.directory, listed.url) == ("site", "/", "/public", "/shop")
     assert (listed.index_file, listed.fallback_file, listed.cache_control) == ("index.html", None, "no-cache")
     assert (listed.serve_hidden, listed.enabled, listed.version, listed.definer) == (False, True, 1, "admin")
     assert (listed.created_at, listed.updated_at) == (1795553577765, 1795553577765)
@@ -372,7 +372,7 @@ async def test_static_mount_replies_carry_every_field() -> None:
     row = {
         "name": "docs",
         "pathPrefix": "/docs",
-        "folder": "/site/docs",
+        "directory": "/site/docs",
         "indexFile": None,
         "fallbackFile": "404.html",
         "cacheControl": "max-age=60",
@@ -393,10 +393,10 @@ async def test_static_mount_replies_carry_every_field() -> None:
     assert (await mounts.save(StaticMountDefinition("docs", "/docs", "/site/docs"))).version == 0
     assert channel.last() == {
         "type": "SAVE_STATIC_MOUNT",
-        "projectName": "shop",
+        "project": "shop",
         "name": "docs",
         "pathPrefix": "/docs",
-        "folder": "/site/docs",
+        "directory": "/site/docs",
     }
     listed, bare = await mounts.list()
     assert (listed.index_file, listed.fallback_file, listed.cache_control, listed.serve_hidden) == (
@@ -408,7 +408,7 @@ async def test_static_mount_replies_carry_every_field() -> None:
     assert (listed.enabled, listed.version, listed.created_at, listed.updated_at) == (False, 4, 10, 20)
     assert (listed.definer, listed.description, listed.updated_by) == ("alice", "manual", "bob")
     assert (listed.disabled_reason, listed.url, listed.raw) == ("definer lost READ", "/shop/docs", row)
-    assert (bare.path_prefix, bare.folder, bare.url, bare.cache_control) == ("", "", "", "")
+    assert (bare.path_prefix, bare.directory, bare.url, bare.cache_control) == ("", "", "", "")
     assert (bare.serve_hidden, bare.enabled, bare.version, bare.definer) == (False, True, 0, None)
 
 
@@ -466,7 +466,7 @@ async def test_middleware_definitions_are_validated() -> None:
 
 async def test_admin_replies() -> None:
     channel = _replying(
-        "ok.list_users", "ok.list_transactions", "ok.list_scripts", "ok.cancel_script", "ok.list_trigger_runs"
+        "ok.list_users", "ok.list_transactions", "ok.list_script_runs", "ok.cancel_script_run", "ok.list_trigger_runs"
     )
     by_type: dict[str, JsonObject] = {"RESOLVE_TRIGGER_RUN": FRAMES["ok.resolve_trigger_run"]}
     replies = channel.replies

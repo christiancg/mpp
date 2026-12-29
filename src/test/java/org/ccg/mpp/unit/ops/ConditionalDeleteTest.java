@@ -69,13 +69,13 @@ public class ConditionalDeleteTest {
     }
 
     private OperationResponse deleteWhere(String condition) {
-        return send("{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return send("{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"condition\":" + condition + "}");
     }
 
     private Set<String> ids(String steps) {
-        final var response = send("{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":" + steps + "}");
+        final var response = send("{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":" + steps + "}");
         final var ids = new TreeSet<String>();
         if (response instanceof AggregateResponse aggregate) {
             aggregate.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));
@@ -195,8 +195,8 @@ public class ConditionalDeleteTest {
 
     @Test
     public void test_a_condition_on_an_unregistered_collection_answers_404_11() {
-        final var response = send("{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"neverCreated\",\"condition\":" + equalsGroup("a") + "}");
+        final var response = send("{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"neverCreated\",\"condition\":" + equalsGroup("a") + "}");
 
         assertEquals("404-11", response.getErrorCode());
     }

@@ -30,7 +30,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-public class AggregationScriptIntegrationTest {
+public class ScriptOperatorIntegrationTest {
     private static final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
 
     @BeforeAll
@@ -148,9 +148,9 @@ public class AggregationScriptIntegrationTest {
     @Test
     public void test_budget_spans_the_whole_pipeline_not_each_document() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var previous = configuration.getAggregationScriptInstructionBudget();
+        final var previous = configuration.getScriptOperatorInstructionBudget();
         try {
-            TestUtils.setPrivateField(configuration, "aggregationScriptInstructionBudget", 3000L);
+            TestUtils.setPrivateField(configuration, "scriptOperatorInstructionBudget", 3000L);
             final var source = "export default (doc) => { let n = 0; for (let i = 0; i < 1000; i++) { n += i; }"
                     + " return true; };";
             // One document fits inside the budget; the same script over all five does not - which is the
@@ -162,23 +162,23 @@ public class AggregationScriptIntegrationTest {
                     .processMessage(aggregate(new FilterAggregationStep(new ScriptOperator(source))));
             assertEquals("400-11", response.getErrorCode(), response.getMessage());
         } finally {
-            TestUtils.setPrivateField(configuration, "aggregationScriptInstructionBudget", previous);
+            TestUtils.setPrivateField(configuration, "scriptOperatorInstructionBudget", previous);
         }
     }
 
     @Test
     public void test_timeout_returns_408() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var previous = configuration.getAggregationScriptTimeoutMs();
+        final var previous = configuration.getScriptOperatorTimeoutMs();
         try {
-            TestUtils.setPrivateField(configuration, "aggregationScriptTimeoutMs", 20L);
+            TestUtils.setPrivateField(configuration, "scriptOperatorTimeoutMs", 20L);
             final var filter = new FilterAggregationStep(new ScriptOperator(
                     "export default (doc) => { let n = 0; for (let i = 0; i < 3000000; i++) { n += i; }"
                             + " return true; };"));
             final var response = processor.processMessage(aggregate(filter));
             assertEquals("408-1", response.getErrorCode(), response.getMessage());
         } finally {
-            TestUtils.setPrivateField(configuration, "aggregationScriptTimeoutMs", previous);
+            TestUtils.setPrivateField(configuration, "scriptOperatorTimeoutMs", previous);
         }
     }
 

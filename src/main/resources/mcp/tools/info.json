@@ -15,7 +15,7 @@
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
         "type": "object",
-        "properties": {"projectName": {"type": "string"}}
+        "properties": {"project": {"type": "string"}}
       }
     }
   ]

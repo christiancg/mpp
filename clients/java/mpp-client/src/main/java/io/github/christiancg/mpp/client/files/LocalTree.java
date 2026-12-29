@@ -22,7 +22,8 @@ record LocalTree(SortedSet<String> folders, SortedMap<String, Path> files) {
 
     static LocalTree of(Path local) throws IOException {
         if (!Files.isDirectory(local)) {
-            throw new IllegalArgumentException("an upload of a folder needs an existing local folder, not " + local);
+            throw new IllegalArgumentException(
+                    "an upload of a directory needs an existing local directory, not " + local);
         }
         final var root = local.toRealPath();
         final var folders = new TreeSet<String>();

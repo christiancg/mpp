@@ -112,7 +112,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     private static boolean isNotFound(OperationResponse response) {
-        return ErrorCode.ENTRY_NOT_FOUND.getCode().equals(response.getErrorCode());
+        return ErrorCode.DOCUMENT_NOT_FOUND.getCode().equals(response.getErrorCode());
     }
 
     @Override
@@ -161,8 +161,8 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     private String aggregateMessage(String db, String coll, JsonArray pipeline) {
         final var message = new JsonObject();
         message.add("type", new JsonString("AGGREGATE"));
-        message.add("projectName", new JsonString(db));
-        message.add("collectionName", new JsonString(coll));
+        message.add("project", new JsonString(db));
+        message.add("collection", new JsonString(coll));
         message.add("aggregationSteps", pipeline);
         return eJson.toJson(message);
     }
@@ -226,8 +226,8 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     public long deleteWhere(String db, String coll, JsonObject condition) {
         final var message = new JsonObject();
         message.add("type", new JsonString("DELETE"));
-        message.add("projectName", new JsonString(db));
-        message.add("collectionName", new JsonString(coll));
+        message.add("project", new JsonString(db));
+        message.add("collection", new JsonString(coll));
         message.add("condition", condition);
         final var response = dispatchMessage(message);
         if (response instanceof DeleteManyResponse deleteManyResponse) {
@@ -264,8 +264,8 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     private static JsonObject saveMessage(String db, String coll) {
         final var message = new JsonObject();
         message.add("type", new JsonString("SAVE"));
-        message.add("projectName", new JsonString(db));
-        message.add("collectionName", new JsonString(coll));
+        message.add("project", new JsonString(db));
+        message.add("collection", new JsonString(coll));
         return message;
     }
 

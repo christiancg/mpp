@@ -79,14 +79,14 @@ public class TransactionLimitsTest {
     }
 
     private static String save(String id, String payload) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"p\":\"" + payload + "\"}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"p\":\"" + payload + "\"}}";
     }
 
-    private static final String BULK_SAVE_TWO = "{\"type\":\"BULK_SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-            + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"objects\":[{\"_id\":\"b1\"},{\"_id\":\"b2\"}]}";
-    private static final String DELETE_OK1 = "{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT
-            + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"ok1\"}";
+    private static final String BULK_SAVE_TWO = "{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[{\"_id\":\"b1\"},{\"_id\":\"b2\"}]}";
+    private static final String DELETE_OK1 = "{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"ok1\"}";
 
     private static boolean collectionIsWritable() throws InterruptedException {
         final var locks = IocContainer.get(ResourceLocking.class);
@@ -102,8 +102,8 @@ public class TransactionLimitsTest {
     }
 
     private OperationResponse findById(String id) {
-        return processor.processMessage(RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\",\"projectName\":\""
-                + TestGlobals.PROJECT + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
+        return processor.processMessage(RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
     }
 
     @Test
@@ -118,8 +118,8 @@ public class TransactionLimitsTest {
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus());
         assertEquals(OperationStatus.OK, findById("ok1").getStatus());
         assertEquals(OperationStatus.OK, findById("ok2").getStatus());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("over").getErrorCode());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("b1").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("over").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("b1").getErrorCode());
     }
 
     @Test
@@ -143,12 +143,12 @@ public class TransactionLimitsTest {
         assertEquals(OperationStatus.OK, send(save("small", "x")).getStatus());
         assertEquals(ErrorCode.TRANSACTION_TOO_LARGE.getCode(), send(save("big", "y".repeat(2000))).getErrorCode());
         assertEquals(OperationStatus.OK, TransactionOperationHelper.abort(clientId).getStatus());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("small").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("small").getErrorCode());
     }
 
     @Test
     public void deleteWithTriggerPayloadCountsDocumentBytes() throws Exception {
-        final var fat = "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        final var fat = "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"object\":{\"_id\":\"ok1\",\"p\":\"" + "y".repeat(2000) + "\"}}";
         assertEquals(OperationStatus.OK, processor.processMessage(RequestParser.parseRequest(fat)).getStatus());
         TestUtils.setPrivateField(configuration, "transactionMaxBytes", "1Kb");
@@ -185,7 +185,7 @@ public class TransactionLimitsTest {
                     TransactionOperationHelper.commit(clientId).getErrorCode());
         }
         assertTrue(collectionIsWritable());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("overflowed").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("overflowed").getErrorCode());
     }
 
     @Test
@@ -196,7 +196,7 @@ public class TransactionLimitsTest {
         final var response = TransactionOperationHelper.commit(clientId);
 
         assertEquals(ErrorCode.NO_PERMISSIONS.getCode(), response.getErrorCode());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("revoked").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("revoked").getErrorCode());
         assertTrue(collectionIsWritable());
     }
 
@@ -206,7 +206,7 @@ public class TransactionLimitsTest {
         AdminOperationHelper.deleteUserEntry(WRITER);
 
         assertEquals(ErrorCode.NO_PERMISSIONS.getCode(), TransactionOperationHelper.commit(clientId).getErrorCode());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), findById("orphan").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), findById("orphan").getErrorCode());
     }
 
     @Test

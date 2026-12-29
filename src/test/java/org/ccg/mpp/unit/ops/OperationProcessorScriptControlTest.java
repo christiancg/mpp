@@ -23,8 +23,8 @@ import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.auth.AuthorizationChecker;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
-import org.ccg.mpp.ops.req.ListScriptsRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
+import org.ccg.mpp.ops.req.ListScriptRunsRequest;
 import org.ccg.mpp.ops.req.validations.RequestValidator;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -52,8 +52,8 @@ public class OperationProcessorScriptControlTest {
         return new AdminUserEntry("owner", "hash", false, new HashSet<>(), permissions, new HashMap<>());
     }
 
-    private static CancelScriptRequest cancel(String runId) {
-        final var request = new CancelScriptRequest();
+    private static CancelScriptRunRequest cancel(String runId) {
+        final var request = new CancelScriptRunRequest();
         request.setRunId(runId);
         return request;
     }
@@ -76,26 +76,26 @@ public class OperationProcessorScriptControlTest {
     }
 
     @Test
-    public void test_list_scripts_requires_admin() {
-        final var request = new ListScriptsRequest();
+    public void test_list_script_runs_requires_admin() {
+        final var request = new ListScriptRunsRequest();
         assertTrue(AuthorizationChecker.check(request, admin()).isAllowed());
         assertFalse(AuthorizationChecker.check(request, projectOwner()).isAllowed());
     }
 
     @Test
-    public void test_cancel_script_requires_admin() {
+    public void test_cancel_script_run_requires_admin() {
         final var request = cancel(UUID.randomUUID().toString());
         assertTrue(AuthorizationChecker.check(request, admin()).isAllowed());
         assertFalse(AuthorizationChecker.check(request, projectOwner()).isAllowed());
     }
 
     @Test
-    public void test_list_scripts_carries_no_payload_to_validate() {
-        assertTrue(RequestValidator.validate(new ListScriptsRequest()).isValid());
+    public void test_list_script_runs_carries_no_payload_to_validate() {
+        assertTrue(RequestValidator.validate(new ListScriptRunsRequest()).isValid());
     }
 
     @Test
-    public void test_cancel_script_rejects_blank_and_non_uuid_run_id() {
+    public void test_cancel_script_run_rejects_blank_and_non_uuid_run_id() {
         assertFalse(RequestValidator.validate(cancel(null)).isValid());
         assertFalse(RequestValidator.validate(cancel("   ")).isValid());
         assertFalse(RequestValidator.validate(cancel("not-a-uuid")).isValid());
@@ -105,9 +105,9 @@ public class OperationProcessorScriptControlTest {
     // Both operations run on the node that accepted them and fan out themselves, so the router must
     // never claim them - the treatment LIST_TRANSACTIONS gets.
     @Test
-    public void test_list_scripts_is_not_routed() throws Exception {
+    public void test_list_script_runs_is_not_routed() throws Exception {
         routableMembership();
-        assertNull(router.forward(new ListScriptsRequest(), "{}", false, "admin", null));
+        assertNull(router.forward(new ListScriptRunsRequest(), "{}", false, "admin", null));
         assertNull(router.forward(cancel(UUID.randomUUID().toString()), "{}", false, "admin", null));
     }
 

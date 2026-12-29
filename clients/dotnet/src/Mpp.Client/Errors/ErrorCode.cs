@@ -9,7 +9,7 @@ namespace Mpp.Client.Errors;
 public sealed class ErrorCode
 {
     public static readonly ErrorCode ValidationError = new("400-1", "VALIDATION_ERROR", Status.Error, false, null);
-    public static readonly ErrorCode EntryTooLarge = new("400-2", "ENTRY_TOO_LARGE", Status.Error, false, "Entry size exceeds maximum allowed size");
+    public static readonly ErrorCode DocumentTooLarge = new("400-2", "DOCUMENT_TOO_LARGE", Status.Error, false, "Document size exceeds maximum allowed size");
     public static readonly ErrorCode DuplicateId = new("400-3", "DUPLICATE_ID", Status.Error, false, "Duplicate _id in bulk save request");
     public static readonly ErrorCode CannotDeleteLastAdmin = new("400-4", "CANNOT_DELETE_LAST_ADMIN", Status.Error, false, "Cannot delete the last admin user");
     public static readonly ErrorCode CannotDemoteLastAdmin = new("400-5", "CANNOT_DEMOTE_LAST_ADMIN", Status.Error, false, "Cannot demote the last admin user");
@@ -35,7 +35,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyListens = new("400-25", "TOO_MANY_LISTENS", Status.Error, false, "Too many listen registrations");
     public static readonly ErrorCode TransactionTooLarge = new("400-26", "TRANSACTION_TOO_LARGE", Status.Error, false, "The transaction would exceed its size limit");
     public static readonly ErrorCode FilterOperandLimit = new("400-27", "FILTER_OPERAND_LIMIT", Status.Error, false, "The filter has more operands than allowed");
-    public static readonly ErrorCode MapResultTooLarge = new("400-28", "MAP_RESULT_TOO_LARGE", Status.Error, false, "A MAP result exceeds the maximum entry size");
+    public static readonly ErrorCode MapResultTooLarge = new("400-28", "MAP_RESULT_TOO_LARGE", Status.Error, false, "A MAP result exceeds the maximum document size");
     public static readonly ErrorCode ScheduleTimeoutTooLarge = new("400-29", "SCHEDULE_TIMEOUT_TOO_LARGE", Status.Error, false, "The schedule timeout exceeds the allowed maximum");
     public static readonly ErrorCode ScriptArrayTooLarge = new("400-30", "SCRIPT_ARRAY_TOO_LARGE", Status.Error, false, "A script array exceeds the maximum length");
     public static readonly ErrorCode SchemaPatternTooLong = new("400-31", "SCHEMA_PATTERN_TOO_LONG", Status.Error, false, "A schema regular expression exceeds the maximum length");
@@ -84,7 +84,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode DebuggingDisabled = new("403-7", "DEBUGGING_DISABLED", Status.Forbidden, false, "Script debugging is disabled on this server");
     public static readonly ErrorCode QuotaAboveDefault = new("403-8", "QUOTA_ABOVE_DEFAULT", Status.Forbidden, false, "Only an admin may set a project quota above the server default");
     public static readonly ErrorCode UserNotFound = new("404-1", "USER_NOT_FOUND", Status.NotFound, false, "User not found");
-    public static readonly ErrorCode EntryNotFound = new("404-2", "ENTRY_NOT_FOUND", Status.NotFound, false, "Entry not found");
+    public static readonly ErrorCode DocumentNotFound = new("404-2", "DOCUMENT_NOT_FOUND", Status.NotFound, false, "Document not found");
     public static readonly ErrorCode NoResults = new("404-3", "NO_RESULTS", Status.NotFound, false, "No results");
     public static readonly ErrorCode ProjectNotFound = new("404-4", "PROJECT_NOT_FOUND", Status.NotFound, false, "Project not found");
     public static readonly ErrorCode NoUsersFound = new("404-5", "NO_USERS_FOUND", Status.NotFound, false, "No users found");
@@ -95,7 +95,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode CollectionNotFound = new("404-11", "COLLECTION_NOT_FOUND", Status.NotFound, false, "Collection not found");
     public static readonly ErrorCode SchemaNotFound = new("404-12", "SCHEMA_NOT_FOUND", Status.NotFound, false, "The collection has no schema");
     public static readonly ErrorCode SnapshotNotFound = new("404-13", "SNAPSHOT_NOT_FOUND", Status.NotFound, false, "The snapshot does not exist: it was released or expired, or it belongs to another connection");
-    public static readonly ErrorCode FileNotFound = new("404-14", "FILE_NOT_FOUND", Status.NotFound, false, "No such file or folder");
+    public static readonly ErrorCode FileNotFound = new("404-14", "FILE_NOT_FOUND", Status.NotFound, false, "No such file or directory");
     public static readonly ErrorCode DebugSessionNotFound = new("404-15", "DEBUG_SESSION_NOT_FOUND", Status.NotFound, false, "No debug session with this id on this connection");
     public static readonly ErrorCode ResourceNotFound = new("404-16", "RESOURCE_NOT_FOUND", Status.NotFound, false, "Resource not found");
     public static readonly ErrorCode ScriptTimeout = new("408-1", "SCRIPT_TIMEOUT", Status.Error, false, "Script exceeded its time budget");
@@ -123,9 +123,9 @@ public sealed class ErrorCode
     public static readonly ErrorCode SnapshotAborted = new("409-17", "SNAPSHOT_ABORTED", Status.Error, false, "The snapshot was aborted and holds nothing any more; open a new one");
     public static readonly ErrorCode DocumentAlreadyExists = new("409-18", "DOCUMENT_ALREADY_EXISTS", Status.Error, false, "A document with this _id already exists");
     public static readonly ErrorCode EntrypointRouteConflict = new("409-19", "ENTRYPOINT_ROUTE_CONFLICT", Status.Error, false, "Another entrypoint of the project already serves this method and path");
-    public static readonly ErrorCode FileExists = new("409-20", "FILE_EXISTS", Status.Error, false, "The file or folder already exists");
-    public static readonly ErrorCode FileKindMismatch = new("409-21", "FILE_KIND_MISMATCH", Status.Error, false, "A folder is where a file is expected, or a file where a folder is");
-    public static readonly ErrorCode DirectoryNotEmpty = new("409-22", "DIRECTORY_NOT_EMPTY", Status.Error, false, "The folder is not empty");
+    public static readonly ErrorCode FileExists = new("409-20", "FILE_EXISTS", Status.Error, false, "The file or directory already exists");
+    public static readonly ErrorCode FileKindMismatch = new("409-21", "FILE_KIND_MISMATCH", Status.Error, false, "A directory is where a file is expected, or a file where a directory is");
+    public static readonly ErrorCode DirectoryNotEmpty = new("409-22", "DIRECTORY_NOT_EMPTY", Status.Error, false, "The directory is not empty");
     public static readonly ErrorCode FileVersionConflict = new("409-23", "FILE_VERSION_CONFLICT", Status.Error, false, "The file was changed by someone else");
     public static readonly ErrorCode StaticMountPrefixTaken = new("409-24", "STATIC_MOUNT_PREFIX_TAKEN", Status.Error, false, "Another static mount of the project already serves this path prefix");
     public static readonly ErrorCode DebugRunNotPaused = new("409-25", "DEBUG_RUN_NOT_PAUSED", Status.Error, false, "The run is not paused in this debug session");
@@ -143,11 +143,11 @@ public sealed class ErrorCode
     public static readonly ErrorCode ErrorDeletingUser = new("500-3", "ERROR_DELETING_USER", Status.Error, false, "Error deleting user");
     public static readonly ErrorCode ErrorChangingPassword = new("500-4", "ERROR_CHANGING_PASSWORD", Status.Error, false, "Error changing password");
     public static readonly ErrorCode ErrorChangingPermissions = new("500-5", "ERROR_CHANGING_PERMISSIONS", Status.Error, false, "Error changing permissions");
-    public static readonly ErrorCode ErrorBulkSaving = new("500-6", "ERROR_BULK_SAVING", Status.Error, false, "Error while saving entries");
-    public static readonly ErrorCode ErrorSaving = new("500-7", "ERROR_SAVING", Status.Error, false, "Error while saving entry");
-    public static readonly ErrorCode ErrorRetrieving = new("500-8", "ERROR_RETRIEVING", Status.Error, false, "Error while retrieving entry");
+    public static readonly ErrorCode ErrorBulkSaving = new("500-6", "ERROR_BULK_SAVING", Status.Error, false, "Error while saving documents");
+    public static readonly ErrorCode ErrorSaving = new("500-7", "ERROR_SAVING", Status.Error, false, "Error while saving document");
+    public static readonly ErrorCode ErrorRetrieving = new("500-8", "ERROR_RETRIEVING", Status.Error, false, "Error while retrieving document");
     public static readonly ErrorCode ErrorAggregating = new("500-9", "ERROR_AGGREGATING", Status.Error, false, "Error while processing aggregation");
-    public static readonly ErrorCode ErrorDeleting = new("500-10", "ERROR_DELETING", Status.Error, false, "Error while deleting entry");
+    public static readonly ErrorCode ErrorDeleting = new("500-10", "ERROR_DELETING", Status.Error, false, "Error while deleting document");
     public static readonly ErrorCode ErrorCreatingProject = new("500-11", "ERROR_CREATING_PROJECT", Status.Error, false, "Error while creating project");
     public static readonly ErrorCode ErrorUpdatingProjectOwners = new("500-12", "ERROR_UPDATING_PROJECT_OWNERS", Status.Error, false, "Error updating project owners");
     public static readonly ErrorCode ErrorDroppingProject = new("500-13", "ERROR_DROPPING_PROJECT", Status.Error, false, "Error while dropping project");

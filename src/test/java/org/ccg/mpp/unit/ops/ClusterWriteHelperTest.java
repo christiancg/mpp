@@ -59,13 +59,13 @@ public class ClusterWriteHelperTest {
 
     @Test
     public void test_after_save_passes_through_error_responses() {
-        final var error = new OperationResponse(OperationType.SAVE, ErrorCode.ENTRY_NOT_FOUND);
+        final var error = new OperationResponse(OperationType.SAVE, ErrorCode.DOCUMENT_NOT_FOUND);
         assertSame(error, ClusterWriteHelper.afterSave(TestGlobals.PROJECT, TestGlobals.COLL, error));
     }
 
     @Test
     public void test_after_delete_passes_through_error_responses() {
-        final var error = new OperationResponse(OperationType.DELETE, ErrorCode.ENTRY_NOT_FOUND);
+        final var error = new OperationResponse(OperationType.DELETE, ErrorCode.DOCUMENT_NOT_FOUND);
         assertSame(error, ClusterWriteHelper.afterDelete(TestGlobals.PROJECT, TestGlobals.COLL, "x", null, error));
     }
 

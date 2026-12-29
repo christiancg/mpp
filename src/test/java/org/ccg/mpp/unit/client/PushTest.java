@@ -91,7 +91,7 @@ public class PushTest {
         write("schedules/nightly.json", "{\"procedureName\":\"a\",\"cron\":\"0 0 * * *\"}");
         write("entrypoints/get-a.json", "{\"method\":\"GET\",\"path\":\"/a\",\"procedureName\":\"a\"}");
         write("middlewares/auth.json", "{\"name\":\"auth\",\"phase\":\"before\",\"procedureName\":\"a\"}");
-        write("mounts/site.json", "{\"pathPrefix\":\"/\",\"folder\":\"/site\"}");
+        write("mounts/site.json", "{\"pathPrefix\":\"/\",\"directory\":\"/site\"}");
         write("files/site/index.html", "<h1>hi</h1>");
         write("data/customers/c-1.json", "{\"where\":\"#geo(1.5,2.5)\"}");
         write("tests/a.test.js", "it(\"x\", () => {});");
@@ -108,13 +108,13 @@ public class PushTest {
                 "LIST_PROCEDURES", "SAVE_PROCEDURE", "SAVE_PROCEDURE", "SAVE_SCHEMA", "SAVE_TRIGGER", "SAVE_SCHEDULE",
                 "SAVE_ENTRYPOINT", "SAVE_MIDDLEWARE", "SAVE_STATIC_MOUNT", "WRITE_FILE", "MOVE_FILE", "SAVE",
                 "CLOSE_CONNECTION"), server.types());
-        assertEquals(List.of("customers", "orders"), sentNames("CREATE_COLLECTION", "collectionName"));
+        assertEquals(List.of("customers", "orders"), sentNames("CREATE_COLLECTION", "collection"));
         assertEquals(List.of("b", "a"), sentNames("SAVE_PROCEDURE", "name"));
         assertEquals("export const b = 1;", Connection.stringOf(sent("SAVE_PROCEDURE").getFirst(), "script"));
         final var trigger = sent("SAVE_TRIGGER").getFirst();
         assertEquals("audit", Connection.stringOf(trigger, "name"));
-        assertEquals("orders", Connection.stringOf(trigger, "collectionName"));
-        assertEquals("shop", Connection.stringOf(trigger, "projectName"));
+        assertEquals("orders", Connection.stringOf(trigger, "collection"));
+        assertEquals("shop", Connection.stringOf(trigger, "project"));
         assertEquals(List.of("nightly"), sentNames("SAVE_SCHEDULE", "name"));
         assertEquals(List.of("get-a"), sentNames("SAVE_ENTRYPOINT", "name"));
         assertEquals("object",
@@ -191,7 +191,7 @@ public class PushTest {
         assertTrue(types.indexOf("SAVE_SHARED_MODULE") < types.indexOf("SAVE_PROCEDURE"), types.toString());
         assertEquals(List.of("everywhere", "wire", "pg"), sentNames("SAVE_SHARED_MODULE", "name"));
         final var modules = sent("SAVE_SHARED_MODULE");
-        assertFalse(modules.getFirst().has("projectName"));
+        assertFalse(modules.getFirst().has("project"));
         assertTrue(modules.getFirst().get("allProjects").asJsonBoolean().getValue());
         assertFalse(modules.getFirst().has("projects"));
         assertEquals(List.of("shop"), DumpScope.stringsOf(modules.get(1), "projects"));
@@ -230,9 +230,9 @@ public class PushTest {
     public void test_a_definition_with_fields_the_extension_does_not_know_is_refused_before_anything_is_sent()
             throws IOException {
         write("collections/orders/triggers/audit.json",
-                "{\"procedureName\":\"a\",\"events\":[\"CREATED\"],\"collectionName\":\"x\",\"colour\":1}");
+                "{\"procedureName\":\"a\",\"events\":[\"CREATED\"],\"collection\":\"x\",\"colour\":1}");
         final var failure = assertThrows(ClientException.class, () -> push(false));
-        assertEquals("nothing was pushed: collections/orders/triggers/audit.json: unknown field(s) \"collectionName\","
+        assertEquals("nothing was pushed: collections/orders/triggers/audit.json: unknown field(s) \"collection\","
                 + " \"colour\"", failure.getMessage());
         assertEquals(List.of("CLOSE_CONNECTION"), server.types());
     }

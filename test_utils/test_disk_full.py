@@ -175,7 +175,7 @@ def reads_fail(run: Run, fence_held: bool) -> list:
     found = []
     with connect() as conn:
         for coll in run.schema.collections:
-            answer = conn.send({"type": "AGGREGATE", "projectName": run.schema.project, "collectionName": coll,
+            answer = conn.send({"type": "AGGREGATE", "project": run.schema.project, "collection": coll,
                                 "aggregationSteps": [{"type": "COUNT"}]})
             if fence_held and answer.get("errorCode") == COLLECTION_FENCED:
                 run.note(f"{coll}: COUNT answered {COLLECTION_FENCED}, held by a commit the full disk cannot apply")
@@ -194,7 +194,7 @@ def logs_full(run: Run):
     run.offset = len(run.container.output())
     run.container.fill_to(LOGS, LOGS_BALLAST, 0)
     listener = connect()
-    registered = listener.send({"type": "LISTEN", "projectName": project, "collectionName": coll,
+    registered = listener.send({"type": "LISTEN", "project": project, "collection": coll,
                                 "aggregationSteps": [bu.filter_step("_id", "EQUALS", "d5-listened")]})
     found = [] if registered.get("status") == "OK" else [
         Divergence("D5", run.seed, f"LISTEN answered {registered.get('errorCode')}")]
@@ -205,9 +205,9 @@ def logs_full(run: Run):
         while time.time() < deadline:
             k += 1
             for label, request in (
-                    ("SAVE", {"type": "SAVE", "projectName": project, "collectionName": coll,
+                    ("SAVE", {"type": "SAVE", "project": project, "collection": coll,
                               "object": d5_document(rng, f"d5-{k}")}),
-                    ("FIND_BY_ID", {"type": "FIND_BY_ID", "projectName": project, "collectionName": coll,
+                    ("FIND_BY_ID", {"type": "FIND_BY_ID", "project": project, "collection": coll,
                                     "_id": f"d5-{k}"}),
                     ("GET_PROJECT_STATS", {"type": "GET_PROJECT_STATS"})):
                 answer = conn.send(request, timeout=15.0)
@@ -218,7 +218,7 @@ def logs_full(run: Run):
             time.sleep(0.5)
             for sock in idle:
                 sock.close()
-        conn.send({"type": "SAVE", "projectName": project, "collectionName": coll,
+        conn.send({"type": "SAVE", "project": project, "collection": coll,
                    "object": d5_document(rng, "d5-listened")})
     if not pushed(listener, 5.0):
         found.append(Divergence("D5", run.seed, "no LISTEN push arrived within 5 s of a matching write"))
@@ -226,8 +226,8 @@ def logs_full(run: Run):
     refused = run.since().count("could not write log entry")
     run.note(f"{refused} log entries could not be written while {LOGS} was full")
     if refused == 0:
-        bu.warn("D5 wrote no log entry while the log folder was full, so the window exercised nothing")
-    run.report(f"D5 the server keeps serving for {LOGS_FULL_S:.0f} s with its log folder full", found)
+        bu.warn("D5 wrote no log entry while the log directory was full, so the window exercised nothing")
+    run.report(f"D5 the server keeps serving for {LOGS_FULL_S:.0f} s with its log directory full", found)
     run.container.free(LOGS_BALLAST)
     run.check_stranded()
 
@@ -256,13 +256,13 @@ def listen_while_full(run: Run):
 
 
 def listen_count(run: Run, coll: str) -> dict:
-    return {"type": "LISTEN", "projectName": run.schema.project, "collectionName": coll,
+    return {"type": "LISTEN", "project": run.schema.project, "collection": coll,
             "aggregationSteps": LISTEN_STEPS}
 
 
 def counted(run: Run, coll: str):
     with connect() as conn:
-        answer = conn.send({"type": "AGGREGATE", "projectName": run.schema.project, "collectionName": coll,
+        answer = conn.send({"type": "AGGREGATE", "project": run.schema.project, "collection": coll,
                             "aggregationSteps": LISTEN_STEPS})
         bu.wait_until(lambda: oracles.background_idle(conn), timeout_s=oracles.IDLE_DEADLINE_S, interval_s=0.25)
     return answer.get("results")
@@ -322,20 +322,20 @@ def files_full(run: Run):
     found = []
     refused_paths = []
     with connect() as conn:
-        conn.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
-        seeded = conn.send({"type": "WRITE_FILE", "projectName": project, "path": "/d8/seed.txt", "content": "seed",
+        conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
+        seeded = conn.send({"type": "WRITE_FILE", "project": project, "path": "/d8/seed.txt", "content": "seed",
                             "encoding": "utf8"})
         if seeded.get("status") != "OK":
             found.append(Divergence("D8", run.seed, f"the first file write answered {seeded.get('errorCode')}"))
         run.container.fill_to(FILES, FILES_BALLAST, 0)
         for k in range(20):
-            saved = conn.send({"type": "SAVE", "projectName": project, "collectionName": coll,
+            saved = conn.send({"type": "SAVE", "project": project, "collection": coll,
                                "object": d5_document(rng, f"d8-{k}")}, timeout=15.0)
             if saved.get("status") != "OK":
                 found.append(Divergence("D8", run.seed, f"SAVE #{k} answered {saved.get('errorCode')} while only the"
                                                         f" files volume was full"))
             path = f"/d8/big-{k}.bin"
-            written = conn.send({"type": "WRITE_FILE", "projectName": project, "path": path,
+            written = conn.send({"type": "WRITE_FILE", "project": project, "path": path,
                                  "content": "x" * 65536, "encoding": "utf8"}, timeout=15.0)
             if written.get("status") == "OK":
                 continue
@@ -344,11 +344,11 @@ def files_full(run: Run):
                  f"{sorted({code for _, code in refused_paths})}")
         if not refused_paths:
             bu.warn("D8 no file write was refused, so the full files volume exercised nothing")
-        read = conn.send({"type": "READ_FILE", "projectName": project, "path": "/d8/seed.txt", "encoding": "utf8"})
+        read = conn.send({"type": "READ_FILE", "project": project, "path": "/d8/seed.txt", "encoding": "utf8"})
         if read.get("content") != "seed":
             found.append(Divergence("D8", run.seed, f"the seed file read back {read} while the volume was full"))
         run.container.free(FILES_BALLAST)
-        again = conn.send({"type": "WRITE_FILE", "projectName": project, "path": "/d8/after.txt", "content": "after",
+        again = conn.send({"type": "WRITE_FILE", "project": project, "path": "/d8/after.txt", "content": "after",
                            "encoding": "utf8"})
         if again.get("status") != "OK":
             found.append(Divergence("O7", run.seed, f"a file write answered {again.get('errorCode')} once space was"
@@ -411,7 +411,7 @@ def main():
     parser.add_argument("--seed", type=int, default=1)
     parser.add_argument("--keep", action="store_true", help="leave the last container running")
     parser.add_argument("--report", help="write the divergences as JSON to this path")
-    parser.add_argument("--evidence", default="", help="keep each failing scenario's data folders and logs here")
+    parser.add_argument("--evidence", default="", help="keep each failing scenario's data directories and logs here")
     args = parser.parse_args()
     bu.banner("Disk-full harness", "127.0.0.1", PORT)
     summaries = []

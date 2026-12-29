@@ -1,6 +1,6 @@
 # FileStat
 
-One file or folder.
+One file or directory.
 
 ## path
 
@@ -12,7 +12,7 @@ Its path.
 
 ## size
 
-Its size in bytes; 0 for a folder.
+Its size in bytes; 0 for a directory.
 
 ## version
 

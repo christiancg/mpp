@@ -73,7 +73,7 @@ public class AggregationStepValidator {
         if (source == null || source.isBlank()) {
             return ValidationResult.fail(what + " requires a non-blank script");
         }
-        final var maxBytes = configuration.getAggregationScriptMaxSourceBytes();
+        final var maxBytes = configuration.getScriptOperatorMaxSourceBytes();
         if (source.getBytes(StandardCharsets.UTF_8).length > maxBytes) {
             return ValidationResult.fail(ErrorCode.SCRIPT_TOO_LARGE, ErrorCode.SCRIPT_TOO_LARGE.getDefaultMessage());
         }

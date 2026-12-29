@@ -23,7 +23,7 @@ public final class ConfigFixture {
         map.put("logPath", "logs");
         map.put("maxLogFiles", "7");
         map.put("maxPageSize", "2Mb");
-        map.put("maxEntrySize", "1Mb");
+        map.put("maxDocumentSize", "1Mb");
         map.put("defaultAdminUsername", "admin");
         map.put("defaultAdminPassword", TestGlobals.ADMIN_PASSWORD);
         map.put("maxMemory", "512Mb");
@@ -64,9 +64,9 @@ public final class ConfigFixture {
         map.put("scriptMaxResultBytes", "16Mb");
         map.put("scriptCursorBatchSize", "500");
         map.put("scriptCursorMaxBatchSize", "5000");
-        map.put("aggregationScriptInstructionBudget", "1000000");
-        map.put("aggregationScriptTimeoutMs", "2000");
-        map.put("aggregationScriptMaxSourceBytes", "16Kb");
+        map.put("scriptOperatorInstructionBudget", "1000000");
+        map.put("scriptOperatorTimeoutMs", "2000");
+        map.put("scriptOperatorMaxSourceBytes", "16Kb");
         map.put("maxConcurrentScripts", "16");
         map.put("scriptQueueWaitMs", "250");
         map.put("procedureCacheSize", "128");

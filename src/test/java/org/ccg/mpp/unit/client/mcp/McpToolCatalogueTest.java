@@ -39,7 +39,7 @@ public class McpToolCatalogueTest {
 
     private static boolean isDestructive(String operation) {
         return operation.startsWith("DROP_") || operation.startsWith("DELETE") || operation.startsWith("RESOLVE_")
-                || "CANCEL_SCRIPT".equals(operation) || "CLOSE_LIVE_STREAMS".equals(operation)
+                || "CANCEL_SCRIPT_RUN".equals(operation) || "CLOSE_LIVE_STREAMS".equals(operation)
                 || "REINDEX".equals(operation);
     }
 

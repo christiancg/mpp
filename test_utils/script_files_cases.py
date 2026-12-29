@@ -21,13 +21,13 @@ def settings() -> dict:
 
 
 def run(conn: bu.Conn, project: str, script: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": script}, timeout=120)
+    return conn.send({"type": "RUN_SCRIPT", "project": project, "script": script}, timeout=120)
 
 
 def read_whole(conn: bu.Conn, project: str, path: str) -> bytes:
     parts, offset = [], 0
     while True:
-        window = conn.send({"type": "READ_FILE", "projectName": project, "path": path, "offset": offset})
+        window = conn.send({"type": "READ_FILE", "project": project, "path": path, "offset": offset})
         data = base64.b64decode(window.get("content") or "")
         parts.append(data)
         offset += len(data)
@@ -73,7 +73,7 @@ def test_fs_errors(conn: bu.Conn, project: str, quota_project: str):
         const attempt = (name, call) => { try { call(); out[name] = "no error"; } catch (e) { out[name] = e.code; } };
         attempt("missing", () => fs.readFileSync("/err/missing"));
         attempt("exclusive", () => fs.writeFileSync("/err/file", "y", { flag: "wx" }));
-        attempt("folder read", () => fs.readFileSync("/err"));
+        attempt("directory read", () => fs.readFileSync("/err"));
         attempt("under a file", () => fs.mkdirSync("/err/file/sub"));
         attempt("not empty", () => fs.rmdirSync("/err/full"));
         attempt("bad name", () => fs.writeFileSync("/err/a*b", "x"));
@@ -82,7 +82,7 @@ def test_fs_errors(conn: bu.Conn, project: str, quota_project: str):
         db.transaction(() => attempt("in a transaction", () => fs.writeFileSync("/err/tx", "x")));
         try { fs.readFileSync("/err/missing"); } catch (e) { out.message = e.message; out.errno = e.errno; }
         return out;
-    """ % OVERSIZED_WRITE_BYTES), {"missing": "ENOENT", "exclusive": "EEXIST", "folder read": "EISDIR",
+    """ % OVERSIZED_WRITE_BYTES), {"missing": "ENOENT", "exclusive": "EEXIST", "directory read": "EISDIR",
                                    "under a file": "ENOTDIR", "not empty": "ENOTEMPTY", "bad name": "EINVAL",
                                    "case collision": "EEXIST", "too big": "EFBIG", "in a transaction": "EPERM",
                                    "message": "ENOENT: no such file or directory, open '/err/missing'", "errno": -2})
@@ -111,7 +111,7 @@ def test_fs_large_write(conn: bu.Conn, project: str):
     for i in range(0, LARGE_WRITE_BYTES, 4096):
         expected[i] = (i // 4096) % 251
     check_field("STAT_FILE reports the whole size", conn.send(
-        {"type": "STAT_FILE", "projectName": project, "path": "/large/blob.bin"}), "size", LARGE_WRITE_BYTES)
+        {"type": "STAT_FILE", "project": project, "path": "/large/blob.bin"}), "size", LARGE_WRITE_BYTES)
     back = read_whole(conn, project, "/large/blob.bin")
     check("READ_FILE window by window returns exactly the script's bytes",
           hashlib.sha256(back).hexdigest() == hashlib.sha256(bytes(expected)).hexdigest(), f"got {len(back)} bytes")
@@ -140,9 +140,9 @@ def test_fs_read_only_user(conn: bu.Conn, project: str):
 
 def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
     section("Buffer and path")
-    check_status("seed two files", conn.send({"type": "WRITE_FILE", "projectName": project, "path": "/bp/one.bin",
+    check_status("seed two files", conn.send({"type": "WRITE_FILE", "project": project, "path": "/bp/one.bin",
                                               "content": base64.b64encode(b"\x01\x02").decode()}), "OK")
-    conn.send({"type": "WRITE_FILE", "projectName": project, "path": "/bp/two.bin",
+    conn.send({"type": "WRITE_FILE", "project": project, "path": "/bp/two.bin",
                "content": base64.b64encode(b"\xfe\xff").decode()})
     check_result("concat two reads, render hex, write to a joined path", run(conn, project, """
         import fs from "fs";
@@ -153,7 +153,7 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
         return [target, joined.readUInt16BE(2)];
     """), ["/bp/joined.txt", 65279])
     check("the hex lands as a file a client reads", read_whole(conn, project, "/bp/joined.txt") == b"0102feff", "")
-    check_status("seed an empty file", conn.send({"type": "WRITE_FILE", "projectName": project,
+    check_status("seed an empty file", conn.send({"type": "WRITE_FILE", "project": project,
                                                   "path": "/bp/empty.bin", "content": ""}), "OK")
     check_result("concat keeps every byte around empty parts", run(conn, project, """
         import fs from "fs";
@@ -164,20 +164,20 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
         return joined.toString("hex");
     """), "0102feff")
     check_status("a procedure for the before trigger", conn.send({
-        "type": "SAVE_PROCEDURE", "projectName": project, "name": "fs_encode_trigger",
+        "type": "SAVE_PROCEDURE", "project": project, "name": "fs_encode_trigger",
         "script": "export default function (document) {"
                   " return { ...document, encoded: Buffer.from(document.text).toString('base64') }; }"}), "OK")
     check_status("a before trigger that uses Buffer", conn.send({
-        "type": "SAVE_TRIGGER", "projectName": project, "collectionName": collection, "name": "fs_encode",
+        "type": "SAVE_TRIGGER", "project": project, "collection": collection, "name": "fs_encode",
         "events": ["CREATED", "UPDATED"], "procedureName": "fs_encode_trigger", "timing": "before"}), "OK")
     check_status("save through the before trigger", conn.send({
-        "type": "SAVE", "projectName": project, "collectionName": collection,
+        "type": "SAVE", "project": project, "collection": collection,
         "object": {"_id": "buf1", "text": "hi there"}}), "OK")
-    check_field("the before trigger encoded it", conn.send({"type": "FIND_BY_ID", "projectName": project,
-                                                  "collectionName": collection, "_id": "buf1"}),
+    check_field("the before trigger encoded it", conn.send({"type": "FIND_BY_ID", "project": project,
+                                                  "collection": collection, "_id": "buf1"}),
                 "object.encoded", "aGkgdGhlcmU=")
-    check_status("drop the before trigger", conn.send({"type": "DELETE_TRIGGER", "projectName": project,
-                                             "collectionName": collection, "name": "fs_encode"}), "OK")
+    check_status("drop the before trigger", conn.send({"type": "DELETE_TRIGGER", "project": project,
+                                             "collection": collection, "name": "fs_encode"}), "OK")
 
 
 def run_all(conn: bu.Conn, project: str, quota_project: str, collection: str):

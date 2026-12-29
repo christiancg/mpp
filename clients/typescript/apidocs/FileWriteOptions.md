@@ -8,7 +8,7 @@ Optional: how to treat an existing file, `REPLACE` by default.
 
 ## createParents
 
-Optional: whether to create missing parent folders, `true` by default.
+Optional: whether to create missing parent directories, `true` by default.
 
 ## ifVersion
 

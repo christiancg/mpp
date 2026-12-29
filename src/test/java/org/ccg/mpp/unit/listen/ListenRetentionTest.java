@@ -93,7 +93,7 @@ public class ListenRetentionTest {
     }
 
     private static String listenLineOf(int bytes) {
-        final var head = "{\"type\":\"LISTEN\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        final var head = "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"aggregationSteps\":[]";
         return head + " ".repeat(bytes - head.length() - 1) + "}";
     }

@@ -6,7 +6,7 @@ import org.ccg.mpp.data.NameMemo;
 import org.ccg.mpp.ex.InvalidPathSegmentException;
 
 // Every builder funnels through projectFolder, making this the only place the reserved logical db
-// name ADMIN_PAGES_PROJECT_NAME is translated to the physical admin/pages subfolder.
+// name ADMIN_PAGES_PROJECT_NAME is translated to the physical admin/pages subdirectory.
 final class FilePaths {
     static final int MAX_REMEMBERED_PREFIXES = 8192;
     private final NameMemo<String> prefixes = new NameMemo<>(MAX_REMEMBERED_PREFIXES);

@@ -22,7 +22,7 @@ public final class SavePatch {
 
     public static OperationResponse unmatched(SaveRequest request) {
         return request.getCondition() == null
-                ? new OperationResponse(OperationType.SAVE, ErrorCode.ENTRY_NOT_FOUND)
+                ? new OperationResponse(OperationType.SAVE, ErrorCode.DOCUMENT_NOT_FOUND)
                 : new SaveWhereResponse(0);
     }
 

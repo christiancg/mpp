@@ -22,7 +22,7 @@ class ParseTraceTest(unittest.TestCase):
         self.assertEqual(2, trace.counts[("fdatasync", ".wal")])
         self.assertEqual(1, trace.counts[("fdatasync", ".dat")])
         self.assertEqual(1, trace.counts[("pwrite64", ".dat")])
-        self.assertNotIn(("fsync", "folder server.log"), trace.counts)
+        self.assertNotIn(("fsync", "directory server.log"), trace.counts)
 
     def test_sync_durations_include_resumed_calls(self):
         trace = parse_trace(TRACE)

@@ -1,4 +1,4 @@
-The static mounts of one project, each serving a folder of the project's files as they are over the HTTP listener, at
+The static mounts of one project, each serving a directory of the project's files as they are over the HTTP listener, at
 `/{project}{pathPrefix}`. Saving and deleting one needs script MANAGE on the project, listing them READ. Obtained from
 `Project.mounts()`.
 

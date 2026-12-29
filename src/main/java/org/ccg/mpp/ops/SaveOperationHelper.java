@@ -86,7 +86,7 @@ public final class SaveOperationHelper {
         final var entry = DbEntry.fromJsonObject(projectName, collName, saveRequest.getObject());
         entry.setVersion(stampFor(version));
         final var encodedLine = entry.encodeLine();
-        final var sizeError = EntrySizeGuard.check(entry, OperationType.SAVE);
+        final var sizeError = DocumentSizeGuard.check(entry, OperationType.SAVE);
         if (sizeError != null) {
             return sizeError;
         }
@@ -197,7 +197,7 @@ public final class SaveOperationHelper {
         final var linesById = new HashMap<String, byte[]>();
         for (var entry : entries) {
             final var encodedLine = entry.encodeLine();
-            final var sizeError = EntrySizeGuard.check(entry, OperationType.BULK_SAVE);
+            final var sizeError = DocumentSizeGuard.check(entry, OperationType.BULK_SAVE);
             if (sizeError != null) {
                 return sizeError;
             }
@@ -305,7 +305,7 @@ public final class SaveOperationHelper {
         if (populateCache) {
             CollectionAccessHelper.recordCollectionAccess(projectName, collName);
         }
-        return new BulkSaveResponse("Successfully saved entries", idsOf(insertedDbEntries), idsOf(updatedDbEntries));
+        return new BulkSaveResponse("Successfully saved documents", idsOf(insertedDbEntries), idsOf(updatedDbEntries));
     }
 
     private static List<PkIndexEntry> rowsOf(List<IndexedDbEntry> entries) {
@@ -366,7 +366,7 @@ public final class SaveOperationHelper {
             return failure;
         }
         return new PartialBulkSaveException(
-                new BulkSaveResponse("Partially saved entries", idsOf(inserted), idsOf(updated)), failure);
+                new BulkSaveResponse("Partially saved documents", idsOf(inserted), idsOf(updated)), failure);
     }
 
     private static List<DbEntry> toDbEntries(List<IndexedDbEntry> entries) {

@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 public class RequestParserScriptTest {
     @Test
     public void test_parse_run_script_request() {
-        String msg = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"db\","
+        String msg = "{\"type\":\"RUN_SCRIPT\",\"project\":\"db\","
                 + "\"script\":\"const s = \\\"hi\\\";\\nreturn s;\",\"args\":{\"a\":1}}";
         final var result = (org.ccg.mpp.ops.req.RunScriptRequest) RequestParser.parseRequest(msg);
         assertEquals(OperationType.RUN_SCRIPT, result.getType());
@@ -20,7 +20,7 @@ public class RequestParserScriptTest {
 
     @Test
     public void test_parse_run_script_request_without_args() {
-        String msg = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"db\",\"script\":\"return 1;\"}";
+        String msg = "{\"type\":\"RUN_SCRIPT\",\"project\":\"db\",\"script\":\"return 1;\"}";
         final var result = (org.ccg.mpp.ops.req.RunScriptRequest) RequestParser.parseRequest(msg);
         assertEquals("return 1;", result.getScript());
         assertTrue(result.getArgs().entrySet().isEmpty());

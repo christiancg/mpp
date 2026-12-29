@@ -13,7 +13,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ejson.internal.JsonElementWriter;
 import org.ccg.mpp.ejson.internal.Utf8CountingJsonOut;
-import org.ccg.mpp.ops.EntrySizeGuard;
+import org.ccg.mpp.ops.DocumentSizeGuard;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -69,7 +69,7 @@ public class Utf8CountingJsonOutTest {
         for (var round = 0; round < 3000; round++) {
             final var element = randomElement(random, 3);
 
-            assertEquals(EntrySizeGuard.utf8Length(eJson.toJson(element)), JsonElementWriter.utf8Length(element),
+            assertEquals(DocumentSizeGuard.utf8Length(eJson.toJson(element)), JsonElementWriter.utf8Length(element),
                     "round " + round);
         }
     }

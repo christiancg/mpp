@@ -219,10 +219,10 @@ public class ProjectFilesDirectoryUploadTest {
             throws IOException {
         write("real/r.txt", "real");
         Files.writeString(outside.resolve("target.txt"), "linked");
-        Files.createDirectories(outside.resolve("folder"));
-        Files.writeString(outside.resolve("folder/hidden.txt"), "never");
+        Files.createDirectories(outside.resolve("directory"));
+        Files.writeString(outside.resolve("directory/hidden.txt"), "never");
         Files.createSymbolicLink(local.resolve("file-link.txt"), outside.resolve("target.txt"));
-        Files.createSymbolicLink(local.resolve("folder-link"), outside.resolve("folder"));
+        Files.createSymbolicLink(local.resolve("directory-link"), outside.resolve("directory"));
         Files.createSymbolicLink(local.resolve("real/loop"), local);
         Files.createSymbolicLink(local.resolve("broken"), outside.resolve("none"));
         final var result = files.uploadDirectory(local, "/site");
@@ -248,7 +248,7 @@ public class ProjectFilesDirectoryUploadTest {
         final var locked = local.resolve("locked");
         Files.setPosixFilePermissions(locked, Set.of());
         try {
-            assumeFalse(Files.isReadable(locked), "running with permissions that read any folder");
+            assumeFalse(Files.isReadable(locked), "running with permissions that read any directory");
             assertThrows(AccessDeniedException.class, () -> files.uploadDirectory(local, "/site"));
             assertTrue(channel.requests().isEmpty());
         } finally {

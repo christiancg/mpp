@@ -261,7 +261,7 @@ public final class ProjectStatsHelper {
         projectObj.addProperty("collectionCount", (long) collNames.size());
         projectObj.addProperty("indexCount", projectIndexes);
         projectObj.addProperty("pageCount", projectPages);
-        projectObj.addProperty("entryCount", dbEntries);
+        projectObj.addProperty("documentCount", dbEntries);
         projectObj.addProperty("sizeBytes", projectSizeBytes);
         projectObj.add("collections", collArray);
         if (view.includesFiles(projectName)) {
@@ -301,7 +301,7 @@ public final class ProjectStatsHelper {
         collObj.add("uniqueIndexes", arrayOf(cache.getUniqueIndexes(projectName, collName)));
         collObj.add("textIndexes", arrayOf(textIndexes.stream().map(TextIndexName::fieldOf).toList()));
         collObj.addProperty("pageCount", pageCount);
-        collObj.addProperty("entryCount", entryCount);
+        collObj.addProperty("documentCount", entryCount);
         collObj.addProperty("sizeBytes", sizeBytes);
         return new CollectionStats(collObj, indexes.size(), pageCount, entryCount, sizeBytes);
     }
@@ -315,7 +315,7 @@ public final class ProjectStatsHelper {
         json.addProperty("collectionCount", totals.collections);
         json.addProperty("indexCount", totals.indexes);
         json.addProperty("pageCount", totals.pages);
-        json.addProperty("entryCount", totals.entries);
+        json.addProperty("documentCount", totals.entries);
         json.addProperty("sizeBytes", totals.sizeBytes);
         return json;
     }

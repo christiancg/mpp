@@ -4,12 +4,12 @@ import org.ccg.mpp.data.admin.TriggerRunStatus;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
 import org.ccg.mpp.ops.req.ListTriggerRunsRequest;
 import org.ccg.mpp.ops.req.ResolveTransactionRequest;
 import org.ccg.mpp.ops.req.ResolveTriggerRunRequest;
-import org.ccg.mpp.ops.resp.CancelScriptResponse;
-import org.ccg.mpp.ops.resp.ListScriptsResponse;
+import org.ccg.mpp.ops.resp.CancelScriptRunResponse;
+import org.ccg.mpp.ops.resp.ListScriptRunsResponse;
 import org.ccg.mpp.ops.resp.ListTransactionsResponse;
 import org.ccg.mpp.ops.resp.ListTriggerRunsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
@@ -34,14 +34,14 @@ public final class RunDirectoryHelper {
         return tx2pcCoordinator.forceResolve(request.getDtxId(), commit);
     }
 
-    public static OperationResponse processListScripts() {
-        return OperationResponse.respondOrError(OperationType.LIST_SCRIPTS, ErrorCode.SCRIPT_FAILED,
-                () -> new ListScriptsResponse("Ok", scriptRunDirectory.listClusterWide()));
+    public static OperationResponse processListScriptRuns() {
+        return OperationResponse.respondOrError(OperationType.LIST_SCRIPT_RUNS, ErrorCode.SCRIPT_FAILED,
+                () -> new ListScriptRunsResponse("Ok", scriptRunDirectory.listClusterWide()));
     }
 
-    public static OperationResponse processCancelScript(CancelScriptRequest request) {
-        return OperationResponse.respondOrError(OperationType.CANCEL_SCRIPT, ErrorCode.SCRIPT_FAILED,
-                () -> new CancelScriptResponse("Ok", scriptRunDirectory.cancelClusterWide(request.getRunId())));
+    public static OperationResponse processCancelScriptRun(CancelScriptRunRequest request) {
+        return OperationResponse.respondOrError(OperationType.CANCEL_SCRIPT_RUN, ErrorCode.SCRIPT_FAILED,
+                () -> new CancelScriptRunResponse("Ok", scriptRunDirectory.cancelClusterWide(request.getRunId())));
     }
 
     public static OperationResponse processListTriggerRuns(ListTriggerRunsRequest request) {

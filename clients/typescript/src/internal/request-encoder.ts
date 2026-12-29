@@ -8,8 +8,8 @@ import { encodeDocument, encodeValue, type EncodeOptions, type Json, type JsonOb
 export function request(type: string, project?: string, collection?: string): JsonObject {
     return {
         type,
-        ...(project === undefined ? {} : { projectName: project }),
-        ...(collection === undefined ? {} : { collectionName: collection }),
+        ...(project === undefined ? {} : { project: project }),
+        ...(collection === undefined ? {} : { collection: collection }),
     };
 }
 

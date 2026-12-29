@@ -2,11 +2,11 @@ A static mount as listed.
 
 @param name its name
 @param pathPrefix the path, under the project, it serves, normalised: `/` or a path without a trailing `/`
-@param folder the project folder it serves
-@param indexFile the file served for a folder, empty when folders have no index file
-@param fallbackFile the file, relative to the folder, served for a path that names nothing
+@param directory the project directory it serves
+@param indexFile the file served for a directory, empty when directories have no index file
+@param fallbackFile the file, relative to the directory, served for a path that names nothing
 @param cacheControl the `Cache-Control` header of every file it serves
-@param serveHidden whether it serves files and folders whose name starts with `.`
+@param serveHidden whether it serves files and directories whose name starts with `.`
 @param enabled whether it serves
 @param url where it is served on the HTTP listener, `/{project}{pathPrefix}`
 @param version its version

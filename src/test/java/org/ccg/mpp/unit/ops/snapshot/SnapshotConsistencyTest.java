@@ -55,8 +55,8 @@ public class SnapshotConsistencyTest {
         assertEquals(OperationStatus.OK, onTransactionThread(writer, "{\"type\":\"START_TRANSACTION\"}").getStatus());
         for (final var coll : List.of(SnapshotTestSupport.COLL, SnapshotTestSupport.OTHER)) {
             final var saved = onTransactionThread(writer,
-                    "{\"type\":\"SAVE\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\",\"collectionName\":\""
-                            + coll + "\",\"object\":{\"_id\":\"tx\"," + "\"v\":\"committed\"}}");
+                    "{\"type\":\"SAVE\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\",\"collection\":\"" + coll
+                            + "\",\"object\":{\"_id\":\"tx\"," + "\"v\":\"committed\"}}");
             assertEquals(OperationStatus.OK, saved.getStatus(), saved.getMessage());
         }
         return writer;
@@ -64,8 +64,7 @@ public class SnapshotConsistencyTest {
 
     private CompletableFuture<OperationResponse> startInBackground() {
         return CompletableFuture.supplyAsync(
-                () -> support
-                        .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}"),
+                () -> support.send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}"),
                 command -> Thread.ofVirtual().start(command));
     }
 
@@ -104,7 +103,7 @@ public class SnapshotConsistencyTest {
         final var writer = openTransactionWritingBothCollections();
         try {
             final var refused = support
-                    .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}");
+                    .send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}");
 
             assertEquals(ErrorCode.TRANSACTION_LOCK_TIMEOUT.getCode(), refused.getErrorCode(), refused.getMessage());
             assertEquals(0, support.registry.openCount());
@@ -135,7 +134,7 @@ public class SnapshotConsistencyTest {
             final var started = System.nanoTime();
 
             final var refusedStart = support
-                    .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}");
+                    .send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}");
             final var refusedRead = support.read(support.client, snapshotId, SnapshotTestSupport.OTHER, null, 5);
 
             final var elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started);

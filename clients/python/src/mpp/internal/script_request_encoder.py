@@ -227,12 +227,12 @@ class ScriptRequestEncoder:
         return request("LIST_MIDDLEWARES", project)
 
     @staticmethod
-    def list_scripts() -> JsonObject:
-        return request("LIST_SCRIPTS")
+    def list_script_runs() -> JsonObject:
+        return request("LIST_SCRIPT_RUNS")
 
     @staticmethod
-    def cancel_script(run_id: str) -> JsonObject:
-        return {**request("CANCEL_SCRIPT"), "runId": run_id}
+    def cancel_script_run(run_id: str) -> JsonObject:
+        return {**request("CANCEL_SCRIPT_RUN"), "runId": run_id}
 
     @staticmethod
     def close_live_streams(project: str | None, entrypoint: str | None) -> JsonObject:

@@ -116,7 +116,7 @@ public class ResourceDecodingTest {
         assertFalse(recorder.channel.last().get("includeValues").asBoolean());
         recorder.shop.resources().list();
         assertFalse(recorder.channel.last().has("includeValues"));
-        assertEquals("shop", recorder.channel.last().get("projectName").asString());
+        assertEquals("shop", recorder.channel.last().get("project").asString());
     }
 
     @Test

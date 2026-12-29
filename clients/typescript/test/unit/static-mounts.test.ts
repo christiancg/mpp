@@ -18,18 +18,18 @@ function fixtureFrame(name: string): JsonObject {
 describe("static mounts", () => {
     test("a save answers the version of the fixture reply", async () => {
         const { mounts } = setup(() => fixtureFrame("ok.save_static_mount"));
-        expect(await mounts.save({ name: "site", pathPrefix: "/", folder: "/public" })).toEqual({ version: 1 });
+        expect(await mounts.save({ name: "site", pathPrefix: "/", directory: "/public" })).toEqual({ version: 1 });
     });
 
     test("a save sends only the fields given and answers version 0 when the reply has none", async () => {
         const { mounts, channel } = setup();
-        expect(await mounts.save({ name: "site", pathPrefix: "/docs", folder: "/public" })).toEqual({ version: 0 });
+        expect(await mounts.save({ name: "site", pathPrefix: "/docs", directory: "/public" })).toEqual({ version: 0 });
         expect(channel.last()).toEqual({
             type: "SAVE_STATIC_MOUNT",
-            projectName: "shop",
+            project: "shop",
             name: "site",
             pathPrefix: "/docs",
-            folder: "/public",
+            directory: "/public",
         });
     });
 
@@ -40,7 +40,7 @@ describe("static mounts", () => {
         expect(site).toEqual({
             name: "site",
             pathPrefix: "/",
-            folder: "/public",
+            directory: "/public",
             url: "/shop",
             indexFile: "index.html",
             fallbackFile: undefined,
@@ -62,7 +62,7 @@ describe("static mounts", () => {
         const full = {
             name: "docs",
             pathPrefix: "/docs",
-            folder: "/site/docs",
+            directory: "/site/docs",
             indexFile: null,
             fallbackFile: "404.html",
             cacheControl: "max-age=60",
@@ -94,7 +94,7 @@ describe("static mounts", () => {
         expect(empty).toEqual({
             name: "bare",
             pathPrefix: "",
-            folder: "",
+            directory: "",
             url: "",
             indexFile: undefined,
             fallbackFile: undefined,
@@ -116,7 +116,7 @@ describe("static mounts", () => {
     test("a delete names the mount and an empty list answers nothing", async () => {
         const { mounts, channel } = setup();
         await mounts.delete("site");
-        expect(channel.last()).toEqual({ type: "DELETE_STATIC_MOUNT", projectName: "shop", name: "site" });
+        expect(channel.last()).toEqual({ type: "DELETE_STATIC_MOUNT", project: "shop", name: "site" });
         expect(await mounts.list()).toEqual([]);
         expect(channel.operations).toEqual(["DELETE_STATIC_MOUNT", "LIST_STATIC_MOUNTS"]);
     });

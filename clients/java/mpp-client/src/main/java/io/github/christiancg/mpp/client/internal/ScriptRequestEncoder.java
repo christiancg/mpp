@@ -186,12 +186,12 @@ public final class ScriptRequestEncoder {
         return RequestEncoder.of(Operation.LIST_MIDDLEWARES, project);
     }
 
-    public ObjectNode listScripts() {
-        return RequestEncoder.of(Operation.LIST_SCRIPTS);
+    public ObjectNode listScriptRuns() {
+        return RequestEncoder.of(Operation.LIST_SCRIPT_RUNS);
     }
 
-    public ObjectNode cancelScript(String runId) {
-        return RequestEncoder.of(Operation.CANCEL_SCRIPT).put(RUN_ID, runId);
+    public ObjectNode cancelScriptRun(String runId) {
+        return RequestEncoder.of(Operation.CANCEL_SCRIPT_RUN).put(RUN_ID, runId);
     }
 
     public ObjectNode listTriggerRuns() {

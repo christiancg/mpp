@@ -76,7 +76,7 @@ class DirectoryUploadResult:
 class StaticMountDefinition:
     name: str
     path_prefix: str
-    folder: str
+    directory: str
     index_file: str | None = None
     fallback_file: str | None = None
     cache_control: str | None = None
@@ -90,7 +90,7 @@ class StaticMountDefinition:
 class StaticMountInfo:
     name: str
     path_prefix: str
-    folder: str
+    directory: str
     index_file: str | None
     fallback_file: str | None
     cache_control: str

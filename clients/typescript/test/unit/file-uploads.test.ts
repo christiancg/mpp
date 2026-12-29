@@ -118,7 +118,7 @@ describe("chunked uploads", () => {
         expect(sent.equals(Buffer.from(data))).toBe(true);
         expect(channel.last()).toEqual({
             type: "MOVE_FILE",
-            projectName: "shop",
+            project: "shop",
             from: staging,
             to: "/docs/report.pdf",
             overwrite: true,
@@ -142,6 +142,6 @@ describe("chunked uploads", () => {
         await expect(files.upload("/docs/report.pdf", stream)).rejects.toBeInstanceOf(ConflictError);
         const staging = channel.requests[0]?.path;
         expect(channel.requests.map((request) => request.type)).toEqual(["WRITE_FILE", "WRITE_FILE", "DELETE_FILE"]);
-        expect(channel.last()).toEqual({ type: "DELETE_FILE", projectName: "shop", path: staging, recursive: false });
+        expect(channel.last()).toEqual({ type: "DELETE_FILE", project: "shop", path: staging, recursive: false });
     });
 });

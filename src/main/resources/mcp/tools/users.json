@@ -66,8 +66,8 @@
       "reference": "mpp://protocol/set_project_owners-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "owners"],
-        "properties": {"projectName": {"type": "string"}, "owners": {"type": "array", "items": {"type": "string"}}}
+        "type": "object", "required": ["project", "owners"],
+        "properties": {"project": {"type": "string"}, "owners": {"type": "array", "items": {"type": "string"}}}
       }
     },
     {

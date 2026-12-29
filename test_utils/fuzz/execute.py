@@ -9,7 +9,7 @@ from .values import to_json_text
 
 MAX_MEMORY = "1mb"
 MAX_PAGE_SIZE = "8kb"
-MAX_ENTRY_SIZE = "4kb"
+MAX_DOCUMENT_SIZE = "4kb"
 
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = bu.PASSWORD
@@ -57,7 +57,7 @@ class Executor:
 
     def start(self) -> None:
         bu.write_config(self.work_dir, self.port, maxMemory=MAX_MEMORY, maxPageSize=MAX_PAGE_SIZE,
-                        maxEntrySize=MAX_ENTRY_SIZE, syncWrites=True)
+                        maxDocumentSize=MAX_DOCUMENT_SIZE, syncWrites=True)
         self.proc = bu.start_server(self.work_dir, self.log_path, port=self.port,
                                     jar=os.environ.get("FUZZ_JAR"))
 
@@ -93,7 +93,7 @@ class Executor:
     def wipe(self) -> None:
         response = self.request({"type": "LIST_PROJECTS"})
         for name in (response.get("projects") or []):
-            self.request({"type": "DROP_PROJECT", "projectName": name})
+            self.request({"type": "DROP_PROJECT", "project": name})
 
     def settle_indexes(self, outcome: Outcome, fields: list) -> Outcome:
         for project, coll in outcome.live():
@@ -141,9 +141,9 @@ class Executor:
     def _payload(op) -> dict:
         base = {"type": op_kinds.SAVE if op.kind == op_kinds.UPDATE else op.kind}
         if op.project is not None:
-            base["projectName"] = op.project
+            base["project"] = op.project
         if op.coll is not None:
-            base["collectionName"] = op.coll
+            base["collection"] = op.coll
         if op.kind == op_kinds.SAVE:
             base["object"] = op.docs[0]
         elif op.kind == op_kinds.BULK_SAVE:

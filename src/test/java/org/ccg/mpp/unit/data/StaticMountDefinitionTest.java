@@ -42,7 +42,7 @@ public class StaticMountDefinitionTest {
         final var json = new JsonObject();
         json.add("name", new JsonString("bare"));
         json.add("pathPrefix", new JsonString("/docs"));
-        json.add("folder", new JsonString("/docs"));
+        json.add("directory", new JsonString("/docs"));
         final var bare = StaticMountDefinition.fromJsonObject(json);
         assertEquals(StaticMountDefinition.DEFAULT_INDEX_FILE, bare.getServing().indexFile());
         assertEquals(StaticMountDefinition.DEFAULT_CACHE_CONTROL, bare.getServing().cacheControl());

@@ -83,12 +83,12 @@ public class MessageProcessorBacklogTest {
     }
 
     private static String save(String id) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
     }
 
     private static String findById(String id) {
-        return "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}";
     }
 

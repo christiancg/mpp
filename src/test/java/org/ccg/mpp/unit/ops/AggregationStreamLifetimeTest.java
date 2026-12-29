@@ -48,7 +48,7 @@ public class AggregationStreamLifetimeTest {
         TestUtils.createTestJoinCollection();
         processor = new OperationProcessor();
         assertNull(IocContainer.get(Cache.class).getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL),
-                "the collection must have no page metadata, or the scan never takes the folder-scan fallback"
+                "the collection must have no page metadata, or the scan never takes the directory-scan fallback"
                         + " that holds an open directory handle");
     }
 

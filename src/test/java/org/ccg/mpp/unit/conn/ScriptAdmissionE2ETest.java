@@ -112,8 +112,7 @@ public class ScriptAdmissionE2ETest {
     }
 
     private static String runScript(String script) {
-        return "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"script\":\"" + script
-                + "\"}";
+        return "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT + "\",\"script\":\"" + script + "\"}";
     }
 
     private static List<String> burst(String request) throws Exception {
@@ -202,7 +201,7 @@ public class ScriptAdmissionE2ETest {
         assertTrue(admission.tryAcquire());
         try (var client = new Client()) {
             client.authenticate();
-            final var response = client.send("{\"type\":\"CALL_PROCEDURE\",\"projectName\":\"" + TestGlobals.PROJECT
+            final var response = client.send("{\"type\":\"CALL_PROCEDURE\",\"project\":\"" + TestGlobals.PROJECT
                     + "\",\"procedureName\":\"e2eslow\"}");
             assertTrue(response.contains("\"type\":\"CALL_PROCEDURE\""), response);
             assertTrue(response.contains("\"errorCode\":\"" + ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode() + "\""),

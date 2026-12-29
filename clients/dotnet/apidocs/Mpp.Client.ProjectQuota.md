@@ -34,7 +34,7 @@ One per-project quota. On the wire each is named in camelCase (`Collections` is 
 `fileBytes`: how many bytes the project's files may take; past it, a write fails with code `413-3`.
 
 ## FileEntries
-`fileEntries`: how many files and folders the project may hold; past it, a write fails with code `413-3`.
+`fileEntries`: how many files and directories the project may hold; past it, a write fails with code `413-3`.
 
 ## Services
 `services`: how many service instances the project may run on a node; past it, starting one fails with code `503-25`.

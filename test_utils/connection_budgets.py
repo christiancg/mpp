@@ -31,7 +31,7 @@ def test_a_drip_reader_is_closed_and_frees_the_response_budget(log_path: str, ag
 
 
 def transactional_save(conn: Conn, project: str, coll: str, doc_id: str) -> dict:
-    return conn.send({"type": "SAVE", "projectName": project, "collectionName": coll,
+    return conn.send({"type": "SAVE", "project": project, "collection": coll,
                       "object": {"_id": doc_id, "blob": "t" * TRANSACTION_DOC_CHARS}})
 
 
@@ -48,7 +48,7 @@ def test_buffered_transactions_share_one_budget(project: str, coll: str):
     other = f"{coll}_second"
     with Conn.authenticated() as admin:
         check_status("CREATE_COLLECTION for the second holder",
-                     admin.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": other}), "OK")
+                     admin.send({"type": "CREATE_COLLECTION", "project": project, "collection": other}), "OK")
     first = holder_with_buffered_documents(project, coll, "pool-first")
     second = Conn.authenticated()
     try:
@@ -61,7 +61,7 @@ def test_buffered_transactions_share_one_budget(project: str, coll: str):
                      transactional_save(second, project, other, "pool-second"), "OK")
         check_status("The second holder commits", second.send({"type": "COMMIT_TRANSACTION"}), "OK")
         check_status("The retried document is durable", second.send(
-            {"type": "FIND_BY_ID", "projectName": project, "collectionName": other, "_id": "pool-second"}), "OK")
+            {"type": "FIND_BY_ID", "project": project, "collection": other, "_id": "pool-second"}), "OK")
     finally:
         first.close()
         second.close()

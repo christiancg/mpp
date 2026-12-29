@@ -61,9 +61,10 @@ Two kinds of package don't work:
 
 ## Users and sign-in
 
-[`examples/auth`](../examples/auth) is a mirror folder (the [VS Code extension's](../clients/vscode/README.md#the-mirror)
-layout) with sign-up, sign-in with email and password, sessions, a middleware that guards `/api`, sign-in throttling,
-password reset by email, sign in with Google and a schedule that deletes expired rows. It has no third-party code.
+[`examples/auth`](../examples/auth) is a mirror directory (the [VS Code
+extension's](../clients/vscode/README.md#the-mirror) layout) with sign-up, sign-in with email and password, sessions, a
+middleware that guards `/api`, sign-in throttling, password reset by email, sign in with Google and a schedule that
+deletes expired rows. It has no third-party code.
 
 | Route | Does |
 |---|---|
@@ -79,21 +80,21 @@ password reset by email, sign in with Google and a schedule that deletes expired
 ### Deploying the example
 
 Set your values in `resources/google.json` (client id, redirect URI, where to land after sign-in) and
-`resources/mail.json` (your mail provider's send endpoint, sender and reset page), then push the folder and set the two
-secrets, which never go in the mirror:
+`resources/mail.json` (your mail provider's send endpoint, sender and reset page), then push the directory and set the
+two secrets, which never go in the mirror:
 
 ```bash
 java -jar mpp.jar --push examples/auth --project shop
 java -jar mpp.jar \
-  --exec '{"type":"SAVE_RESOURCE","projectName":"shop","name":"googleClientSecret","kind":"secret","value":"..."}' \
-  --exec '{"type":"SAVE_RESOURCE","projectName":"shop","name":"mailApiKey","kind":"secret","value":"..."}'
+  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"googleClientSecret","kind":"secret","value":"..."}' \
+  --exec '{"type":"SAVE_RESOURCE","project":"shop","name":"mailApiKey","kind":"secret","value":"..."}'
 ```
 
-From VS Code instead, create the empty project, choose **Pull Project into Folder...** on it with the example's
-folder, run **MPP: Push**, and set the two secrets with **Set Secret Value...**.
+From VS Code instead, create the empty project, choose **Pull Project into Directory...** on it with the example's
+directory, run **MPP: Push**, and set the two secrets with **Set Secret Value...**.
 
-The routes are then served at `/shop/auth/...` on the HTTP port. `--push` creates a collection only from a folder that
-holds a `schema.json` or an `indexes.json`, so every collection of the example has one. The scripts call
+The routes are then served at `/shop/auth/...` on the HTTP port. `--push` creates a collection only from a directory
+that holds a `schema.json` or an `indexes.json`, so every collection of the example has one. The scripts call
 `oauth2.googleapis.com`, `www.googleapis.com` and your mail provider: list those in `scriptFetchAllowlist`.
 
 ### Unique emails

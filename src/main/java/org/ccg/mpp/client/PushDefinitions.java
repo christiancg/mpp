@@ -28,7 +28,7 @@ public final class PushDefinitions {
             DESCRIPTION, ENABLED, "live");
     private static final Set<String> MIDDLEWARE_FIELDS = Set.of(NAME, "phase", "order", "match", PROCEDURE_NAME,
             TIMEOUT, DESCRIPTION, ENABLED);
-    private static final Set<String> MOUNT_FIELDS = Set.of(NAME, "pathPrefix", "folder", "indexFile", "fallbackFile",
+    private static final Set<String> MOUNT_FIELDS = Set.of(NAME, "pathPrefix", "directory", "indexFile", "fallbackFile",
             "cacheControl", "serveHidden", DESCRIPTION, ENABLED);
     private static final Set<String> SCHEDULE_FIELDS = Set.of(NAME, PROCEDURE_NAME, "cron", "intervalMs", "args",
             TIMEOUT, DESCRIPTION, ENABLED);

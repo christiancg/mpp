@@ -24,9 +24,9 @@ bu.configure(host=HOST, port=PORT)
 CASES = "cases"
 ALL = "all"
 
-SERVER_SETTINGS = {"maxPageSize": "8kb", "maxEntrySize": "4kb", "walCheckpointBytes": "4kb",
+SERVER_SETTINGS = {"maxPageSize": "8kb", "maxDocumentSize": "4kb", "walCheckpointBytes": "4kb",
                    "walIdleCheckpointMs": 200, "maxMemory": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
-CASE_SETTINGS = {"maxMemory": "256mb", "maxPageSize": "4kb", "maxEntrySize": "1kb", "scriptsEnabled": True,
+CASE_SETTINGS = {"maxMemory": "256mb", "maxPageSize": "4kb", "maxDocumentSize": "1kb", "scriptsEnabled": True,
                  "faultInjectionEnabled": True, "syncWrites": True, "walCheckpointBytes": "16kb",
                  "walIdleCheckpointMs": 0, "triggersEnabled": True}
 CASES_PROJECT = write_intent_kills.PROJECT
@@ -143,7 +143,7 @@ def run_cases() -> None:
     case_config(work_dir, shadow_roots)
     proc = bu.start_server(work_dir, log_path, port=PORT)
     with connect() as conn:
-        check_status(f"create {CASES_PROJECT}", conn.send({"type": "CREATE_PROJECT", "projectName": CASES_PROJECT}),
+        check_status(f"create {CASES_PROJECT}", conn.send({"type": "CREATE_PROJECT", "project": CASES_PROJECT}),
                      "OK")
     bu.stop_server(proc, port=PORT)
     proc = None
@@ -218,7 +218,7 @@ def main() -> None:
     parser.add_argument("--start", type=int, default=None, help="first seed when --seeds is a number")
     parser.add_argument("--mode", default=ALL, choices=[ALL, CASES, *SEEDED_MODES])
     parser.add_argument("--budget", type=float, default=DEFAULT_BUDGET_S, help="wall-clock seconds for seeded runs")
-    parser.add_argument("--replay", type=int, default=None, help="run one seed, keeping its folders on failure")
+    parser.add_argument("--replay", type=int, default=None, help="run one seed, keeping its directories on failure")
     parser.add_argument("--report", default=None, help="write every run's divergences as JSON")
     parser.add_argument("--rebuild", default=AUTO, choices=[AUTO, *shadow.MODES],
                         help="how db/ is rebuilt from the shadow; auto picks strict or torn by seed")

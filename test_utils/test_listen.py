@@ -32,15 +32,15 @@ bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=ADMIN_PASSW
 
 
 def save_doc(conn: Conn, doc: dict) -> dict:
-    return conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": doc})
+    return conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": doc})
 
 
 def delete_doc(conn: Conn, id_: str) -> dict:
-    return conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": id_})
+    return conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": id_})
 
 
 def listen(conn: Conn, steps: list, coll: str = COLL) -> dict:
-    return conn.send({"type": "LISTEN", "projectName": PROJECT, "collectionName": coll, "aggregationSteps": steps})
+    return conn.send({"type": "LISTEN", "project": PROJECT, "collection": coll, "aggregationSteps": steps})
 
 
 def stop_listen(conn: Conn, listen_id: str | None) -> dict:
@@ -50,8 +50,8 @@ def stop_listen(conn: Conn, listen_id: str | None) -> dict:
 def aggregate(conn: Conn, steps: list) -> dict:
     return conn.send({
         "type": "AGGREGATE",
-        "projectName": PROJECT,
-        "collectionName": COLL,
+        "project": PROJECT,
+        "collection": COLL,
         "aggregationSteps": steps,
     })
 
@@ -73,22 +73,22 @@ def vector_nearest_steps(query: str, k: int, exact: bool = False, field: str = "
 
 
 def setup(admin: Conn):
-    admin.send({"type": "CREATE_PROJECT", "projectName": PROJECT})
-    admin.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL})
+    admin.send({"type": "CREATE_PROJECT", "project": PROJECT})
+    admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL})
 
 
 def teardown(admin: Conn):
-    admin.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+    admin.send({"type": "DROP_PROJECT", "project": PROJECT})
 
 
 def test_validation(admin: Conn):
     section("Validation: LISTEN and STOP_LISTEN")
 
-    r = admin.send({"type": "LISTEN", "projectName": PROJECT, "collectionName": COLL})
+    r = admin.send({"type": "LISTEN", "project": PROJECT, "collection": COLL})
     check_code("LISTEN without aggregationSteps → VALIDATION_ERROR", r, "ERROR", "400-1")
 
-    r = admin.send({"type": "LISTEN", "collectionName": COLL, "aggregationSteps": []})
-    check_code("LISTEN without projectName → VALIDATION_ERROR", r, "ERROR", "400-1")
+    r = admin.send({"type": "LISTEN", "collection": COLL, "aggregationSteps": []})
+    check_code("LISTEN without project → VALIDATION_ERROR", r, "ERROR", "400-1")
 
     r = admin.send({"type": "STOP_LISTEN"})
     check_code("STOP_LISTEN without listenId → VALIDATION_ERROR", r, "ERROR", "400-1")
@@ -231,7 +231,7 @@ def test_push_on_delete_by_condition(writer: Conn, listener: Conn):
     check_status("LISTEN registered for the conditional delete", r, "OK")
     listen_id = r.get("listenId")
 
-    deleted = writer.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL,
+    deleted = writer.send({"type": "DELETE", "project": PROJECT, "collection": COLL,
                            "condition": steps[0]["operator"]})
     check_field("the conditional delete removed all three", deleted, "deletedCount", 3)
 
@@ -257,7 +257,7 @@ def test_push_on_save_by_condition(writer: Conn, listener: Conn):
     check_status("LISTEN registered for the conditional save", r, "OK")
     listen_id = r.get("listenId")
 
-    updated = writer.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+    updated = writer.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                            "condition": steps[0]["operator"], "object": {"kind": "processed"}})
     check_field("the conditional save moved all three out of the result", updated, "updatedCount", 3)
 
@@ -622,8 +622,8 @@ def test_multiple_listeners(writer: Conn, listener: Conn):
 
         r_b = l2.send({
             "type": "LISTEN",
-            "projectName": PROJECT,
-            "collectionName": COLL,
+            "project": PROJECT,
+            "collection": COLL,
             "aggregationSteps": steps_b,
         })
         check_status("LISTEN B registered", r_b, "OK")
@@ -886,30 +886,30 @@ def test_a_revoked_reader_is_told_its_listen_ended(writer: Conn):
 def test_dropping_the_collection_ends_the_listen(writer: Conn, listener: Conn):
     section("LISTEN: dropping the listened collection ends the listen with one terminal frame")
     coll = "listen_dropped_coll"
-    writer.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+    writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
     r = listen(listener, [], coll)
     check_status("LISTEN registered on the collection about to be dropped", r, "OK")
     listen_id = r.get("listenId")
     try:
         check_status("DROP_COLLECTION", writer.send(
-            {"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+            {"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
         check_listen_ended("the listener is told its listen ended", listener.recv(timeout=5.0), listen_id)
         check_code("the ended listen is no longer registered", stop_listen(listener, listen_id), "NOT_FOUND",
                    "404-7")
 
-        writer.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll})
-        writer.send({"type": "SAVE", "projectName": PROJECT, "collectionName": coll, "object": {"_id": "after"}})
+        writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
+        writer.send({"type": "SAVE", "project": PROJECT, "collection": coll, "object": {"_id": "after"}})
         pushed = listener.recv(timeout=2.0)
         check("a re-created collection does not revive the ended listen", pushed is None,
               f"unexpected push: {pushed!r}")
     finally:
-        writer.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+        writer.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
 
 
 def test_dropping_a_joined_collection_ends_the_listen(writer: Conn, listener: Conn):
     section("LISTEN: dropping a JOIN target ends the listen on the primary collection")
     joined = "listen_joined_coll"
-    writer.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": joined})
+    writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": joined})
     steps = [{"type": "JOIN", "joinCollection": joined, "localField": "ref", "remoteField": "_id",
               "asField": "joined"}]
     r = listen(listener, steps)
@@ -917,23 +917,23 @@ def test_dropping_a_joined_collection_ends_the_listen(writer: Conn, listener: Co
     listen_id = r.get("listenId")
     try:
         check_status("DROP_COLLECTION of the joined collection", writer.send(
-            {"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": joined}), "OK")
+            {"type": "DROP_COLLECTION", "project": PROJECT, "collection": joined}), "OK")
         check_listen_ended("the JOIN listener is told its listen ended", listener.recv(timeout=5.0), listen_id)
         pushed = listener.recv(timeout=2.0)
         check("exactly one terminal frame arrives", pushed is None, f"unexpected push: {pushed!r}")
     finally:
-        writer.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": joined})
+        writer.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": joined})
 
 
 def test_a_push_and_a_reply_on_one_connection_arrive_in_either_order(listener: Conn):
     section("LISTEN: a listen's end and the reply that caused it share one connection in either order")
     coll = "listen_same_conn_drop"
-    listener.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+    listener.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll})
     r = listen(listener, [], coll)
     check_status("LISTEN registered on the collection the same connection drops", r, "OK")
     listen_id = r.get("listenId")
     try:
-        bu.send_without_reading(listener, {"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+        bu.send_without_reading(listener, {"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
         frames = [listener.recv(timeout=5.0), listener.recv(timeout=5.0)]
         received: list[dict] = [f for f in frames if f is not None]
         replies = [f for f in received if f.get("type") == "DROP_COLLECTION"]
@@ -946,7 +946,7 @@ def test_a_push_and_a_reply_on_one_connection_arrive_in_either_order(listener: C
         pushed = listener.recv(timeout=2.0)
         check("nothing else follows", pushed is None, f"unexpected frame: {pushed!r}")
     finally:
-        listener.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+        listener.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
 
 
 def test_listener_survives_a_concurrent_bulk_save(writer_conn: Conn, listener_conn: Conn):
@@ -959,7 +959,7 @@ def test_listener_survives_a_concurrent_bulk_save(writer_conn: Conn, listener_co
 
     expected = 40
     objects = [{"_id": f"bulk_{i:03d}", "kind": "bulk"} for i in range(expected)]
-    writer_conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+    writer_conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
                       "objects": objects})
 
     seen = [-1]
@@ -1106,11 +1106,11 @@ def pushed_frames(conn: Conn, buffered: bytearray, timeout: float) -> list:
 
 def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Conn, listener: Conn):
     section("LISTEN: an index-sorted top 5 re-run under concurrent writers ends on the final state")
-    writer.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": SORTED_COLL})
-    writer.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": SORTED_COLL,
+    writer.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": SORTED_COLL})
+    writer.send({"type": "BULK_SAVE", "project": PROJECT, "collection": SORTED_COLL,
                  "objects": [{"_id": f"s{i:04d}", "kind": "sorted", "score": i} for i in range(SORTED_SEED)]})
-    check_status("score indexed", writer.send({"type": "CREATE_INDEX", "projectName": PROJECT,
-                                               "collectionName": SORTED_COLL, "fieldName": "score"}), "OK")
+    check_status("score indexed", writer.send({"type": "CREATE_INDEX", "project": PROJECT,
+                                               "collection": SORTED_COLL, "fieldName": "score"}), "OK")
     started = listen(listener, SORTED_STEPS, coll=SORTED_COLL)
     check_status("sorted LISTEN registered", started, "OK")
     listen_id = started.get("listenId")
@@ -1121,7 +1121,7 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
         with Conn() as conn:
             conn.authenticate()
             for _ in range(SORTED_WRITES_PER_WRITER):
-                conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": SORTED_COLL,
+                conn.send({"type": "SAVE", "project": PROJECT, "collection": SORTED_COLL,
                            "object": {"_id": f"s{rng.randrange(SORTED_SEED + 50):04d}", "kind": "sorted",
                                       "score": rng.randrange(10_000)}})
 
@@ -1144,14 +1144,14 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
             quiet_since = time.time()
     for thread in writers:
         thread.join(60)
-    final = writer.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": SORTED_COLL,
+    final = writer.send({"type": "AGGREGATE", "project": PROJECT, "collection": SORTED_COLL,
                          "aggregationSteps": SORTED_STEPS})
     check(f"the listener was notified while the writers ran ({pushes} pushes)", pushes > 0)
     check("the last pushed top 5 equals the final state",
           sorted_signature(last[0]) == sorted_signature(final.get("results")),
           f"last={sorted_signature(last[0])} final={sorted_signature(final.get('results'))}")
     stop_listen(listener, listen_id)
-    writer.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": SORTED_COLL})
+    writer.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": SORTED_COLL})
 
 
 def main():

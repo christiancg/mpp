@@ -258,7 +258,7 @@ def increment(field: str, by: float) -> dict:
 
 def change_fields(conn, project: str, coll: str, target: str | dict, entries: list | None = None,
                   unset: list | None = None) -> dict:
-    request: dict = {"type": "SAVE", "projectName": project, "collectionName": coll,
+    request: dict = {"type": "SAVE", "project": project, "collection": coll,
                      "_id" if isinstance(target, str) else "condition": target}
     if entries is not None:
         request["set"] = entries

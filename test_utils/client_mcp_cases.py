@@ -21,7 +21,7 @@ REPLY_TIMEOUT_S = 60
 UNEXPOSED = {"AUTHENTICATE", "CLOSE_CONNECTION", "LISTEN", "STOP_LISTEN", "DEBUG_ATTACH", "DEBUG_CONFIGURE",
              "DEBUG_SET_BREAKPOINTS", "DEBUG_CONTROL", "DEBUG_STACK_TRACE", "DEBUG_SCOPES", "DEBUG_VARIABLES",
              "DEBUG_EVALUATE", "DEBUG_SOURCE", "DEBUG_DETACH"}
-LOCAL_TOOLS = {"upload_folder", "download_folder", "upload_file", "download_file", "session_info", "http_request"}
+LOCAL_TOOLS = {"upload_directory", "download_directory", "upload_file", "download_file", "session_info", "http_request"}
 OPERATIONS = os.path.join(bu.REPO_ROOT, "clients", "protocol", "operations.json")
 LIST_TODOS = 'import db from "db";\nreturn db.aggregate(db.name, "todos", []);'
 MCP_SECRET_VALUE = "sk_test_mcp_7f3a9c"
@@ -182,7 +182,7 @@ def test_handshake_and_catalogue(cwd: str, port: int):
               read["result"]["contents"][0]["text"].startswith("### `SAVE_ENTRYPOINT`"))
         missing = mcp.request("resources/read", {"uri": "mpp://protocol/nope"})
         check("an unknown resource is -32002", missing.get("error", {}).get("code") == -32002)
-        empty = mcp.call("find_by_id", {"projectName": "nope_project", "collectionName": "nope", "_id": "x"})
+        empty = mcp.call("find_by_id", {"project": "nope_project", "collection": "nope", "_id": "x"})
         check("a refused read is an error result", is_error(empty))
     finally:
         code = mcp.close()
@@ -197,52 +197,52 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
     files = write_site(site_root)
     mcp = McpProcess(cwd, port, local_root=cwd)
     try:
-        check_tool_ok("create_project", mcp.call("create_project", {"projectName": PROJECT}))
-        check_tool_ok("create_collection", mcp.call("create_collection", {"projectName": PROJECT,
-                                                                          "collectionName": "todos"}))
+        check_tool_ok("create_project", mcp.call("create_project", {"project": PROJECT}))
+        check_tool_ok("create_collection", mcp.call("create_collection", {"project": PROJECT,
+                                                                          "collection": "todos"}))
         check_tool_ok("save_schema", mcp.call("save_schema", {
-            "projectName": PROJECT, "collectionName": "todos",
+            "project": PROJECT, "collection": "todos",
             "schema": {"type": "object", "required": ["title"], "properties": {"title": {"type": "string"}}}}))
-        check_tool_ok("create_index", mcp.call("create_index", {"projectName": PROJECT, "collectionName": "todos",
+        check_tool_ok("create_index", mcp.call("create_index", {"project": PROJECT, "collection": "todos",
                                                                 "fieldNames": ["title", "done"]}))
         check_tool_ok("bulk_save", mcp.call("bulk_save", {
-            "projectName": PROJECT, "collectionName": "todos",
+            "project": PROJECT, "collection": "todos",
             "objects": [{"_id": "t1", "title": "write", "done": False}, {"_id": "t2", "title": "ship", "done": True}]}))
         check_tool_refused("bulk_save with failOnUpdate refuses an existing id",
-                           mcp.call("bulk_save", {"projectName": PROJECT, "collectionName": "todos",
+                           mcp.call("bulk_save", {"project": PROJECT, "collection": "todos",
                                                   "failOnUpdate": True,
                                                   "objects": [{"_id": "t1", "title": "x"}]}), "409-18")
-        rows = wire(mcp.call("aggregate", {"projectName": PROJECT, "collectionName": "todos", "aggregationSteps": [
+        rows = wire(mcp.call("aggregate", {"project": PROJECT, "collection": "todos", "aggregationSteps": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "done", "value": True}}]}))
         check("aggregate finds the done todo", [r["_id"] for r in rows.get("results", [])] == ["t2"], detail=str(rows))
         check_tool_refused("the schema refuses a todo without a title",
-                           mcp.call("save", {"projectName": PROJECT, "collectionName": "todos",
+                           mcp.call("save", {"project": PROJECT, "collection": "todos",
                                              "object": {"_id": "t3"}}), "400-")
-        changed = wire(mcp.call("save", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1",
+        changed = wire(mcp.call("save", {"project": PROJECT, "collection": "todos", "_id": "t1",
                                          "set": [{"fieldName": "seen", "operator": {"type": "SUM",
                                                                                     "operands": ["seen", 1]}}]}))
         check("save changes one field of a document", changed.get("updatedCount") == 1, detail=str(changed))
         check_tool_refused("a sum over text is refused",
-                           mcp.call("save", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1",
+                           mcp.call("save", {"project": PROJECT, "collection": "todos", "_id": "t1",
                                              "set": [{"fieldName": "title", "operator": {
                                                  "type": "SUM", "operands": ["title", 1]}}]}), "400-60")
-        found = wire(mcp.call("find_by_id", {"projectName": PROJECT, "collectionName": "todos", "_id": "t1"}))
+        found = wire(mcp.call("find_by_id", {"project": PROJECT, "collection": "todos", "_id": "t1"}))
         check("and the document keeps its other fields",
               found.get("object") == {"_id": "t1", "title": "write", "done": False, "seen": 1}, detail=str(found))
-        check_tool_ok("save_procedure", mcp.call("save_procedure", {"projectName": PROJECT, "name": "listTodos",
+        check_tool_ok("save_procedure", mcp.call("save_procedure", {"project": PROJECT, "name": "listTodos",
                                                                     "script": LIST_TODOS}))
         check_tool_ok("save_shared_module", mcp.call("save_shared_module", {
             "name": "mcp_helpers", "script": "export const shout = (s) => s.toUpperCase();",
             "projects": [PROJECT]}))
-        shared = wire(mcp.call("list_shared_modules", {"projectName": PROJECT, "includeSource": True}))
+        shared = wire(mcp.call("list_shared_modules", {"project": PROJECT, "includeSource": True}))
         check("list_shared_modules returns what save_shared_module stored",
               [m.get("name") for m in shared.get("sharedModules", [])] == ["mcp_helpers"]
               and "shout" in shared["sharedModules"][0].get("source", ""), detail=str(shared))
-        ran = wire(mcp.call("run_script", {"projectName": PROJECT,
+        ran = wire(mcp.call("run_script", {"project": PROJECT,
                                            "script": "import { shout } from 'shared/mcp_helpers'; return shout('hi');"}))
         check("a script imports the shared module", ran.get("result") == "HI", detail=str(ran))
         check_tool_ok("save_entrypoint", mcp.call("save_entrypoint", {
-            "projectName": PROJECT, "name": "listTodos", "method": "GET", "path": "/todos",
+            "project": PROJECT, "name": "listTodos", "method": "GET", "path": "/todos",
             "procedureName": "listTodos"}))
         status, body = http_get(http_port, f"/{PROJECT}/todos")
         listed = json.loads(body) if status == 200 else []
@@ -250,33 +250,33 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
               detail=f"{status} {body[:200]!r}")
         check_http_request_tool(mcp, http_port)
         check_tool_ok("save_entrypoint with live", mcp.call("save_entrypoint", {
-            "projectName": PROJECT, "name": "todosLive", "method": "GET", "path": "/todos/live",
+            "project": PROJECT, "name": "todosLive", "method": "GET", "path": "/todos/live",
             "procedureName": "listTodos", "live": True}))
-        closed = wire(mcp.call("close_live_streams", {"projectName": PROJECT, "entrypointName": "todosLive"}))
+        closed = wire(mcp.call("close_live_streams", {"project": PROJECT, "entrypointName": "todosLive"}))
         check("close_live_streams answers the count closed", closed.get("closed") == 0, detail=str(closed))
-        check_tool_ok("write_file", mcp.call("write_file", {"projectName": PROJECT, "path": "/notes/readme.txt",
+        check_tool_ok("write_file", mcp.call("write_file", {"project": PROJECT, "path": "/notes/readme.txt",
                                                             "content": "hello", "encoding": "utf8"}))
-        check_tool_ok("upload_folder", mcp.call("upload_folder", {"localPath": "mcp_site", "projectName": PROJECT,
+        check_tool_ok("upload_directory", mcp.call("upload_directory", {"localPath": "mcp_site", "project": PROJECT,
                                                                   "remotePath": "/public"}))
         check_tool_ok("save_static_mount", mcp.call("save_static_mount", {
-            "projectName": PROJECT, "name": "site", "pathPrefix": "/", "folder": "/public"}))
+            "project": PROJECT, "name": "site", "pathPrefix": "/", "directory": "/public"}))
         status, body = http_get(http_port, f"/{PROJECT}/")
         check("the mount serves index.html", status == 200 and body == files["index.html"], detail=f"{status}")
         status, body = http_get(http_port, f"/{PROJECT}/img/dot.bin")
         check("the mount serves a nested binary asset byte for byte", status == 200 and body == files["img/dot.bin"],
               detail=f"{status}")
         copy = os.path.join(cwd, "mcp_copy")
-        check_tool_ok("download_folder", mcp.call("download_folder", {"remotePath": "/public", "projectName": PROJECT,
+        check_tool_ok("download_directory", mcp.call("download_directory", {"remotePath": "/public", "project": PROJECT,
                                                                       "localPath": "mcp_copy"}))
         for relative, content in files.items():
             with open(os.path.join(copy, *relative.split("/")), "rb") as fp:
                 check(f"downloaded {relative} matches", fp.read() == content)
-        check_tool_ok("download_file", mcp.call("download_file", {"projectName": PROJECT,
+        check_tool_ok("download_file", mcp.call("download_file", {"project": PROJECT,
                                                                   "remotePath": "/notes/readme.txt",
                                                                   "localPath": "mcp_readme.txt"}))
         with open(os.path.join(cwd, "mcp_readme.txt"), "rb") as fp:
             check("download_file writes the file", fp.read() == b"hello")
-        outside = mcp.call("upload_folder", {"localPath": "../", "projectName": PROJECT, "remotePath": "/x"})
+        outside = mcp.call("upload_directory", {"localPath": "../", "project": PROJECT, "remotePath": "/x"})
         check("a path above the local root is refused", is_error(outside) and "local root" in text(outside))
         if not bu.WINDOWS:
             secret = tempfile.mkdtemp(prefix="mcp-secret-")
@@ -285,19 +285,19 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
             leaky = os.path.join(cwd, "mcp_leaky")
             os.makedirs(leaky, exist_ok=True)
             os.symlink(os.path.join(secret, "key.txt"), os.path.join(leaky, "key.txt"))
-            refused = mcp.call("upload_folder", {"localPath": "mcp_leaky", "projectName": PROJECT,
+            refused = mcp.call("upload_directory", {"localPath": "mcp_leaky", "project": PROJECT,
                                                  "remotePath": "/leak"})
             check("a symlinked file pointing outside the root is refused", is_error(refused))
-            stat = wire(mcp.call("stat_file", {"projectName": PROJECT, "path": "/leak"}))
+            stat = wire(mcp.call("stat_file", {"project": PROJECT, "path": "/leak"}))
             check("nothing was uploaded from it", stat.get("status") != "OK", detail=str(stat))
             shutil.rmtree(secret, ignore_errors=True)
-        missing = mcp.call("find_by_id", {"projectName": PROJECT, "collectionName": "todos", "_id": "nope"})
+        missing = mcp.call("find_by_id", {"project": PROJECT, "collection": "todos", "_id": "nope"})
         check("a missing id is an empty result, not an error", not is_error(missing))
         check_tool_ok("start_transaction", mcp.call("start_transaction"))
         check_tool_ok("save inside the transaction", mcp.call("save", {
-            "projectName": PROJECT, "collectionName": "todos", "object": {"_id": "t9", "title": "tx"}}))
+            "project": PROJECT, "collection": "todos", "object": {"_id": "t9", "title": "tx"}}))
         check_tool_refused("save_procedure inside a transaction is 409-6",
-                           mcp.call("save_procedure", {"projectName": PROJECT, "name": "inTransaction",
+                           mcp.call("save_procedure", {"project": PROJECT, "name": "inTransaction",
                                                       "script": "return 1;"}),
                            "409-6")
         session = json.loads(text(mcp.call("session_info")))
@@ -305,7 +305,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check_tool_ok("commit_transaction", mcp.call("commit_transaction"))
         with Conn.authenticated(port=port) as conn:
             check_status("the committed document is visible", conn.send({
-                "type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "todos", "_id": "t9"}), "OK")
+                "type": "FIND_BY_ID", "project": PROJECT, "collection": "todos", "_id": "t9"}), "OK")
     finally:
         mcp.close()
 
@@ -336,28 +336,28 @@ def test_permissions_are_the_servers(cwd: str, port: int):
                            reader.call("save_shared_module", {"name": "mcp_sneaky", "script": "export const x = 1;",
                                                               "allProjects": True}), "403-")
         check("a non-admin still sees the data tools", {"aggregate", "save", "save_entrypoint"} <= names)
-        rows = wire(reader.call("aggregate", {"projectName": PROJECT, "collectionName": "todos",
+        rows = wire(reader.call("aggregate", {"project": PROJECT, "collection": "todos",
                                               "aggregationSteps": [{"type": "COUNT"}]}))
         check("READ lets the reader aggregate", rows.get("status") == "OK", detail=str(rows))
         check_tool_refused("READ refuses bulk_save", reader.call("bulk_save", {
-            "projectName": PROJECT, "collectionName": "todos", "objects": [{"_id": "r1", "title": "no"}]}), "403-")
+            "project": PROJECT, "collection": "todos", "objects": [{"_id": "r1", "title": "no"}]}), "403-")
         check_tool_refused("no script grant refuses save_procedure", reader.call("save_procedure", {
-            "projectName": PROJECT, "name": "sneaky", "script": "return 1;"}), "403-")
+            "project": PROJECT, "name": "sneaky", "script": "return 1;"}), "403-")
         check_tool_refused("no global grant refuses create_project",
-                           reader.call("create_project", {"projectName": "mcp_forbidden"}), "403-")
+                           reader.call("create_project", {"project": "mcp_forbidden"}), "403-")
         check_tool_refused("a non-owner cannot drop the project",
-                           reader.call("drop_project", {"projectName": PROJECT}), "403-")
+                           reader.call("drop_project", {"project": PROJECT}), "403-")
         check_tool_refused("a hidden admin tool called by name is refused by the server",
                            reader.call("create_user", {"username": "mcp_sneaky", "password": "Sneaky-pass-1"}),
                            "403-")
         check_tool_refused("the reader cannot upload into the project", reader.call("write_file", {
-            "projectName": PROJECT, "path": "/x.txt", "content": "x", "encoding": "utf8"}), "403-")
+            "project": PROJECT, "path": "/x.txt", "content": "x", "encoding": "utf8"}), "403-")
     finally:
         reader.close()
     with Conn.authenticated(port=port) as conn:
         check_status("nothing the reader tried was written", conn.send({
-            "type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "todos", "_id": "r1"}), "NOT_FOUND")
-        procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT}).get("procedures") or []
+            "type": "FIND_BY_ID", "project": PROJECT, "collection": "todos", "_id": "r1"}), "NOT_FOUND")
+        procedures = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT}).get("procedures") or []
         check("no procedure was saved by the reader", all(p.get("name") != "sneaky" for p in procedures))
         projects = conn.send({"type": "LIST_PROJECTS"}).get("projects") or []
         check("the forbidden project does not exist and the app still does",
@@ -368,9 +368,9 @@ def test_permissions_are_the_servers(cwd: str, port: int):
     runner = McpProcess(cwd, port, user=RUNNER, password=USER_PASSWORD, local_root=cwd)
     try:
         check_tool_ok("script RUN allows call_procedure", runner.call("call_procedure", {
-            "projectName": PROJECT, "procedureName": "listTodos"}))
+            "project": PROJECT, "procedureName": "listTodos"}))
         check_tool_refused("script RUN refuses save_entrypoint", runner.call("save_entrypoint", {
-            "projectName": PROJECT, "name": "runnerRoute", "method": "GET", "path": "/runner",
+            "project": PROJECT, "name": "runnerRoute", "method": "GET", "path": "/runner",
             "procedureName": "listTodos"}),
                            "403-")
     finally:
@@ -378,7 +378,7 @@ def test_permissions_are_the_servers(cwd: str, port: int):
 
 
 def _listed_resources(mcp: McpProcess, include_values: bool) -> dict:
-    reply = wire(mcp.call("list_resources", {"projectName": PROJECT, "includeValues": include_values}))
+    reply = wire(mcp.call("list_resources", {"project": PROJECT, "includeValues": include_values}))
     return {resource.get("name"): resource for resource in reply.get("resources") or []}
 
 
@@ -387,14 +387,14 @@ def test_resources(cwd: str, port: int):
     mcp = McpProcess(cwd, port)
     try:
         check_tool_ok("save_resource saves a config", mcp.call("save_resource", {
-            "projectName": PROJECT, "name": "mcpFlags", "kind": "config", "value": {"beta": True},
+            "project": PROJECT, "name": "mcpFlags", "kind": "config", "value": {"beta": True},
             "description": "flags"}))
         check_tool_ok("save_resource saves a secret", mcp.call("save_resource", {
-            "projectName": PROJECT, "name": "mcpKey", "kind": "secret", "value": MCP_SECRET_VALUE}))
+            "project": PROJECT, "name": "mcpKey", "kind": "secret", "value": MCP_SECRET_VALUE}))
         check_tool_ok("save_resource saves a service", mcp.call("save_resource", {
-            "projectName": PROJECT, "name": "mcpCounter", "kind": "service", "source": COUNTER_SOURCE,
+            "project": PROJECT, "name": "mcpCounter", "kind": "service", "source": COUNTER_SOURCE,
             "options": {"callTimeoutMs": 5000}}))
-        reply = mcp.call("list_resources", {"projectName": PROJECT, "includeValues": True})
+        reply = mcp.call("list_resources", {"project": PROJECT, "includeValues": True})
         listed = {resource.get("name"): resource for resource in wire(reply).get("resources") or []}
         check("list_resources returns the config's value", listed.get("mcpFlags", {}).get("value") == {"beta": True},
               detail=str(listed.get("mcpFlags")))
@@ -403,16 +403,16 @@ def test_resources(cwd: str, port: int):
               detail=str(listed.get("mcpKey")))
         check("list_resources returns the service's exports", listed.get("mcpCounter", {}).get("exports") == ["next"],
               detail=str(listed.get("mcpCounter")))
-        ran = wire(mcp.call("run_script", {"projectName": PROJECT, "script": USE_RESOURCES}))
+        ran = wire(mcp.call("run_script", {"project": PROJECT, "script": USE_RESOURCES}))
         check("a script reads the config and the secret and calls the service",
               ran.get("result") == [True, True, 1, 2], detail=str(ran))
         check_tool_refused("save_resource refuses a kind change", mcp.call("save_resource", {
-            "projectName": PROJECT, "name": "mcpFlags", "kind": "secret", "value": "x"}), "400-58")
+            "project": PROJECT, "name": "mcpFlags", "kind": "secret", "value": "x"}), "400-58")
         check_tool_ok("delete_resource deletes the service", mcp.call("delete_resource", {
-            "projectName": PROJECT, "name": "mcpCounter"}))
+            "project": PROJECT, "name": "mcpCounter"}))
         check("the service is gone", "mcpCounter" not in _listed_resources(mcp, False))
         check_tool_refused("delete_resource of an unknown name is 404-16", mcp.call("delete_resource", {
-            "projectName": PROJECT, "name": "mcpCounter"}), "404-16")
+            "project": PROJECT, "name": "mcpCounter"}), "404-16")
     finally:
         mcp.close()
     runner = McpProcess(cwd, port, user=RUNNER, password=USER_PASSWORD)
@@ -420,9 +420,9 @@ def test_resources(cwd: str, port: int):
         check("script RUN lists resources without values", set(_listed_resources(runner, False)) >= {
             "mcpFlags", "mcpKey"})
         check_tool_refused("includeValues without script MANAGE is 403-6", runner.call("list_resources", {
-            "projectName": PROJECT, "includeValues": True}), "403-6")
+            "project": PROJECT, "includeValues": True}), "403-6")
         check_tool_refused("script RUN refuses save_resource", runner.call("save_resource", {
-            "projectName": PROJECT, "name": "mcpSneaky", "kind": "config", "value": 1}), "403-")
+            "project": PROJECT, "name": "mcpSneaky", "kind": "config", "value": 1}), "403-")
     finally:
         runner.close()
 
@@ -442,7 +442,7 @@ def test_login_refused(cwd: str, port: int):
 def drop_what_the_cases_made(port: int):
     with Conn.authenticated(port=port) as conn:
         conn.send({"type": "DELETE_SHARED_MODULE", "name": "mcp_helpers"})
-        conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+        conn.send({"type": "DROP_PROJECT", "project": PROJECT})
         for user in (READER, RUNNER):
             conn.send({"type": "DELETE_USER", "username": user})
 

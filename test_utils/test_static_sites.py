@@ -54,38 +54,38 @@ BIG = os.urandom(BIG_SIZE)
 
 class Conn(bu.Conn):
     def write(self, path, data: bytes, project=PROJECT) -> dict:
-        return self.send({"type": "WRITE_FILE", "projectName": project, "path": path,
+        return self.send({"type": "WRITE_FILE", "project": project, "path": path,
                           "content": base64.b64encode(data).decode()})
 
-    def save_mount(self, name, prefix, folder, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_STATIC_MOUNT", "projectName": project, "name": name, "pathPrefix": prefix,
-                   "folder": folder}
+    def save_mount(self, name, prefix, directory, project=PROJECT, **extra) -> dict:
+        payload = {"type": "SAVE_STATIC_MOUNT", "project": project, "name": name, "pathPrefix": prefix,
+                   "directory": directory}
         payload.update(extra)
         return self.send(payload)
 
     def delete_mount(self, name, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_STATIC_MOUNT", "projectName": project, "name": name})
+        return self.send({"type": "DELETE_STATIC_MOUNT", "project": project, "name": name})
 
     def list_mounts(self, project=PROJECT) -> dict:
-        return self.send({"type": "LIST_STATIC_MOUNTS", "projectName": project})
+        return self.send({"type": "LIST_STATIC_MOUNTS", "project": project})
 
     def mount(self, name, project=PROJECT) -> dict:
         listed = self.list_mounts(project).get("mounts") or []
         return next((entry for entry in listed if entry.get("name") == name), {})
 
     def expose(self, name, method, path, script) -> dict:
-        return self.send({"type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": name, "method": method,
+        return self.send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": name, "method": method,
                           "path": path, "procedure": {"name": name, "script": script}})
 
     def save_middleware(self, name, phase, script, match) -> dict:
-        return self.send({"type": "SAVE_MIDDLEWARE", "projectName": PROJECT, "name": name, "phase": phase,
+        return self.send({"type": "SAVE_MIDDLEWARE", "project": PROJECT, "name": name, "phase": phase,
                           "procedure": {"name": f"{name}Mw", "script": script}, "match": match})
 
     def delete_middleware(self, name) -> dict:
-        return self.send({"type": "DELETE_MIDDLEWARE", "projectName": PROJECT, "name": name})
+        return self.send({"type": "DELETE_MIDDLEWARE", "project": PROJECT, "name": name})
 
     def version_of(self, path, project=PROJECT) -> str:
-        return str(self.send({"type": "STAT_FILE", "projectName": project, "path": path}).get("version"))
+        return str(self.send({"type": "STAT_FILE", "project": project, "path": path}).get("version"))
 
 
 def admin_conn() -> Conn:
@@ -135,7 +135,7 @@ def header_of(head: str, name: str):
 def setup_data(conn: Conn):
     section("Setup: two projects and a small single-page app")
     for project in (PROJECT, TEAM):
-        check_status(f"create {project}", conn.send({"type": "CREATE_PROJECT", "projectName": project}), "OK")
+        check_status(f"create {project}", conn.send({"type": "CREATE_PROJECT", "project": project}), "OK")
     files = {"/site/index.html": INDEX, "/site/app.js": APP_JS, "/site/app.js.br": APP_JS_BR,
              "/site/logo.png": LOGO, "/site/empty.txt": b"", "/site/big.bin": BIG, "/site/.secret": SECRET,
              "/site/guide/index.html": GUIDE, "/site/assets/style.css": b"body{}", "/docs/readme.txt": README,
@@ -154,7 +154,7 @@ def test_mount_operations(conn: Conn):
         "docs", "/docs/", "/docs", cacheControl="public, max-age=60"), "OK")
     check_status("a raw mount without an index file", conn.save_mount("raw", "/raw", "/site", indexFile=""), "OK")
     site = conn.mount("site")
-    expected = {"name": "site", "pathPrefix": "/", "folder": "/site", "indexFile": "index.html",
+    expected = {"name": "site", "pathPrefix": "/", "directory": "/site", "indexFile": "index.html",
                 "fallbackFile": "index.html", "cacheControl": "no-cache", "serveHidden": False, "enabled": True,
                 "definer": ADMIN_USERNAME, "version": 1, "url": BASE}
     check("the listing carries every field and the url", all(site.get(k) == v for k, v in expected.items()),
@@ -168,10 +168,10 @@ def test_mount_operations(conn: Conn):
     check_code("so is /docs written another way", conn.save_mount("other", "/docs/", "/site"), "ERROR", "409-24")
     for label, extra in (("a prefix without a slash", {"prefix": "docs"}),
                          ("a parameter in the prefix", {"prefix": "/{id}"}),
-                         ("a folder above the root", {"folder": "/../x"}),
+                         ("a directory above the root", {"directory": "/../x"}),
                          ("an empty cacheControl", {"cacheControl": ""}),
-                         ("an index file that names the folder", {"indexFile": "/"})):
-        fields = {"prefix": "/bad", "folder": "/site"}
+                         ("an index file that names the directory", {"indexFile": "/"})):
+        fields = {"prefix": "/bad", "directory": "/site"}
         fields.update(extra)
         check_code(f"{label} is 400-53", conn.save_mount("bad", **fields), "ERROR", "400-53")
     check_status("saving it again bumps the version", conn.save_mount(
@@ -205,22 +205,22 @@ def test_serving_the_site(conn: Conn):
     check("a hidden file is 404 even with a fallback", reply.status == 404 and SECRET not in reply.body,
           f"got {reply.status} {reply.body!r}")
     for label, path in (("an encoded slash inside a segment", f"{BASE}/guide%2Findex.html"),
-                        ("an encoded climb out of the folder", f"{BASE}/%2E%2E/outside.txt"),
+                        ("an encoded climb out of the directory", f"{BASE}/%2E%2E/outside.txt"),
                         ("an encoded climb inside one segment", f"{BASE}/guide/..%2F..%2Foutside.txt")):
         reply = request("GET", path)
         check(f"{label} is 404", reply.status == 404, f"got {reply.status} {reply.body!r}")
 
 
 def test_folders():
-    section("A folder redirects to its slash, then serves its index")
+    section("A directory redirects to its slash, then serves its index")
     reply = request("GET", f"{BASE}/guide?from=nav")
-    check("a folder without a slash is 308, keeping the query", reply.status == 308
+    check("a directory without a slash is 308, keeping the query", reply.status == 308
           and reply.headers.get("location") == f"{BASE}/guide/?from=nav", f"got {reply.status} {reply.headers}")
     reply = request("GET", f"{BASE}/guide/")
-    check("with the slash it serves the folder's index", reply.status == 200 and reply.body == GUIDE,
+    check("with the slash it serves the directory's index", reply.status == 200 and reply.body == GUIDE,
           f"got {reply.status} {reply.body!r}")
     reply = request("GET", f"{BASE}/raw/guide/")
-    check("a mount without an index file never lists a folder", reply.status == 404, f"got {reply.status}")
+    check("a mount without an index file never lists a directory", reply.status == 404, f"got {reply.status}")
     reply = request("GET", f"{BASE}/raw/app.js")
     check("but serves its files", reply.status == 200 and reply.body == APP_JS, f"got {reply.status}")
 
@@ -228,7 +228,7 @@ def test_folders():
 def test_longest_prefix_wins():
     section("The longest matching prefix serves the path")
     reply = request("GET", f"{BASE}/docs/readme.txt")
-    check("/docs serves from its own folder", reply.status == 200 and reply.body == README,
+    check("/docs serves from its own directory", reply.status == 200 and reply.body == README,
           f"got {reply.status} {reply.body!r}")
     check("with its own Cache-Control", reply.headers.get("cache-control") == "public, max-age=60",
           f"got {reply.headers}")
@@ -381,7 +381,7 @@ def test_binary_entrypoint_bodies(conn: Conn):
           and reply.headers.get("content-type") == "image/png", f"got {reply.status} {reply.headers}")
     check("the script saw a Buffer", reply.headers.get("x-was-bytes") == "true", f"got {reply.headers}")
     check("and sent the image back byte for byte", sha(reply.body) == sha(LOGO), f"{len(reply.body)} bytes")
-    stored = conn.send({"type": "READ_FILE", "projectName": PROJECT, "path": "/uploads/logo.png"})
+    stored = conn.send({"type": "READ_FILE", "project": PROJECT, "path": "/uploads/logo.png"})
     check("the stored file is the image", sha(base64.b64decode(stored.get("content") or "")) == sha(LOGO),
           f"got {stored.get('status')}")
     reply = request("GET", f"{BASE}/api/download/logo.png")

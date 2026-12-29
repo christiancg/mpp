@@ -90,7 +90,7 @@ public final class TestCommand {
         try {
             return LocalTrees.walk(folder).files();
         } catch (IOException | RuntimeException e) {
-            throw new ClientException("cannot read the folder '" + folder + "': " + e.getMessage(),
+            throw new ClientException("cannot read the directory '" + folder + "': " + e.getMessage(),
                     ClientException.FAILED, e);
         }
     }

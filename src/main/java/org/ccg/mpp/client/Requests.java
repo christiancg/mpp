@@ -11,8 +11,8 @@ import org.ccg.mpp.ejson.elements.JsonString;
 
 public final class Requests {
     public static final String TYPE = "type";
-    public static final String PROJECT = "projectName";
-    public static final String COLLECTION = "collectionName";
+    public static final String PROJECT = "project";
+    public static final String COLLECTION = "collection";
     public static final String NAME = "name";
     public static final String PROCEDURE_NAME = "procedureName";
     private static final String KIND = "kind";
@@ -22,7 +22,7 @@ public final class Requests {
     public static final String CRON = "cron";
     public static final String INTERVAL_MS = "intervalMs";
     public static final String SNAPSHOT_ID = "snapshotId";
-    public static final String COLLECTION_NAMES = "collectionNames";
+    public static final String COLLECTION_NAMES = "collections";
     private static final String AFTER_ID = "afterId";
     private static final String LIMIT = "limit";
 
@@ -237,8 +237,8 @@ public final class Requests {
 
     public static JsonObject saveStaticMountFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_STATIC_MOUNT", project);
-        copy(listed, request, NAME, "pathPrefix", "folder", INDEX_FILE, "fallbackFile", "cacheControl", "serveHidden",
-                DESCRIPTION, ENABLED);
+        copy(listed, request, NAME, "pathPrefix", "directory", INDEX_FILE, "fallbackFile", "cacheControl",
+                "serveHidden", DESCRIPTION, ENABLED);
         if (listed.has(INDEX_FILE) && listed.get(INDEX_FILE).isJsonNull()) {
             request.add(INDEX_FILE, new JsonString(""));
         }

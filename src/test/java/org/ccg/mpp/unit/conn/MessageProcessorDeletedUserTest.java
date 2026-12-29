@@ -56,7 +56,7 @@ public class MessageProcessorDeletedUserTest {
                 send("{\"type\":\"AUTHENTICATE\",\"username\":\"" + USERNAME + "\",\"password\":\"" + PASSWORD + "\"}")
                         .contains("\"OK\""));
         assertTrue(send("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-        assertTrue(send("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        assertTrue(send("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}").contains("\"OK\""));
         AdminOperationHelper.deleteUserEntry(USERNAME);
     }

@@ -127,7 +127,7 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
     assert session.is_active
     assert _open_sessions(core) == 1
     attach = fake.requests_of_type("DEBUG_ATTACH")[0]
-    assert attach == {"type": "DEBUG_ATTACH", "projectName": "shop", "kinds": ["CALL_PROCEDURE"], "pauseOnThrow": True}
+    assert attach == {"type": "DEBUG_ATTACH", "project": "shop", "kinds": ["CALL_PROCEDURE"], "pauseOnThrow": True}
     debug_session = fake.sessions[-1]
     assert attach in debug_session.requests
     for name in ("stopped", "stopped_exception", "continued", "output", "ended", "released"):

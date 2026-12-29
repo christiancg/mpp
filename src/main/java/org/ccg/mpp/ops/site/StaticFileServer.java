@@ -117,7 +117,7 @@ public final class StaticFileServer {
             }
         }
         try {
-            final var folder = ProjectFilePath.parse(serving.folder());
+            final var folder = ProjectFilePath.parse(serving.directory());
             final var target = ProjectFilePath.parse(folder + SEPARATOR + String.join(SEPARATOR, remainder));
             final var folderSegments = folder.segments();
             final var inside = target.segments().size() >= folderSegments.size()
@@ -142,7 +142,7 @@ public final class StaticFileServer {
         }
         final ProjectFilePath fallback;
         try {
-            fallback = childFile(ProjectFilePath.parse(serving.folder()), serving.fallbackFile());
+            fallback = childFile(ProjectFilePath.parse(serving.directory()), serving.fallbackFile());
         } catch (InvalidFilePathException unreachable) {
             return null;
         }

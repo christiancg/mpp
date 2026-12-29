@@ -223,7 +223,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         "mpp.newCollection": refreshing(tree, (node: CreationTarget | undefined) => admin.newCollection(node)),
         "mpp.newResource": refreshing(tree, (node: CreationTarget | undefined) => mirrorCommands.newResource(node)),
         "mpp.uploadFiles": refreshing(tree, (node: FileTarget | undefined) => files.uploadFiles(node)),
-        "mpp.newFolder": refreshing(tree, (node: FileTarget | undefined) => files.newFolder(node)),
+        "mpp.newDirectory": refreshing(tree, (node: FileTarget | undefined) => files.newDirectory(node)),
         "mpp.newFile": (node: FileTarget | undefined) => files.newFile(node),
         "mpp.moveFile": refreshing(tree, (node: unknown) => files.move(node ?? serversView.selection[0])),
         "mpp.newDocument": (node: CreationTarget | undefined) => mirrorCommands.newDocument(node),
@@ -271,7 +271,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
         [SHOW_HIDDEN_SOURCE]: (node: Extract<TreeNode, { type: "item" }>) => {
             showHiddenSource(node);
         },
-        "mpp.cancelScript": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
+        "mpp.cancelScriptRun": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
         "mpp.retryTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
         "mpp.discardTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, false),
     };

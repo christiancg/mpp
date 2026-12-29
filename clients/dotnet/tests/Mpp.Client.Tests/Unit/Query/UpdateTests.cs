@@ -131,7 +131,7 @@ public sealed class UpdateTests
     {
         _recorder.Channel.Replies = request => RecordingChannel.Error(request, "NOT_FOUND", "404-2");
         var missing = await Assert.ThrowsAsync<NotFoundException>(() => SetOf(Update.Empty.Increment("a", 1)));
-        Assert.True(missing.HasCode(ErrorCode.EntryNotFound));
+        Assert.True(missing.HasCode(ErrorCode.DocumentNotFound));
         _recorder.Channel.Replies = request => RecordingChannel.Error(request, "ERROR", "400-60");
         var refused = await Assert.ThrowsAsync<MppException>(() => SetOf(Update.Empty.Increment("a", 1)));
         Assert.True(refused.HasCode(ErrorCode.UpdateNotApplicable));

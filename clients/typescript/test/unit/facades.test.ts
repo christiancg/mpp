@@ -44,8 +44,8 @@ describe("collection replies", () => {
         expect(await orders.insert({ _id: "o-3", status: "new" })).toEqual({ id: "o-3", inserted: true });
         expect(channel.requests[0]).toEqual({
             type: "SAVE",
-            projectName: "shop",
-            collectionName: "orders",
+            project: "shop",
+            collection: "orders",
             failOnUpdate: true,
             object: { _id: "o-3", status: "new" },
         });
@@ -69,8 +69,8 @@ describe("collection replies", () => {
         expect(await orders.updateWhere(field("status").eq("pending"), { status: "expired" })).toBe(2);
         expect(channel.requests[0]).toEqual({
             type: "SAVE",
-            projectName: "shop",
-            collectionName: "orders",
+            project: "shop",
+            collection: "orders",
             condition: { fieldOperatorType: "EQUALS", field: "status", value: "pending" },
             object: { status: "expired" },
         });
@@ -86,8 +86,8 @@ describe("collection replies", () => {
         ).toBe(2);
         expect(channel.requests[0]).toEqual({
             type: "SAVE",
-            projectName: "shop",
-            collectionName: "orders",
+            project: "shop",
+            collection: "orders",
             condition: { fieldOperatorType: "EQUALS", field: "status", value: "pending" },
             set: [
                 { fieldName: "opensAt", value: "#time(09:30)" },
@@ -103,8 +103,8 @@ describe("collection replies", () => {
         await orders.updateById("o-1", Update.unset("note"));
         expect(channel.requests[0]).toEqual({
             type: "SAVE",
-            projectName: "shop",
-            collectionName: "orders",
+            project: "shop",
+            collection: "orders",
             _id: "o-1",
             unset: ["note"],
         });
@@ -215,7 +215,7 @@ describe("scripting replies", () => {
                 case "RUN_SCRIPT":
                     return { result: { at: "#time(09:30)" }, logs: ["l"], runId: "r1" };
                 case "LIST_TRIGGERS":
-                    return { triggers: [{ name: "t", collectionName: "orders" }] };
+                    return { triggers: [{ name: "t", collection: "orders" }] };
                 case "LIST_COLLECTIONS":
                     return { collections: ["orders"] };
                 case "GET_PROJECT_STATS":
@@ -311,7 +311,7 @@ describe("entrypoint replies", () => {
             },
         ]);
         await shop.entrypoints().delete("ping");
-        expect(channel.requests.at(-1)).toEqual({ type: "DELETE_ENTRYPOINT", projectName: "shop", name: "ping" });
+        expect(channel.requests.at(-1)).toEqual({ type: "DELETE_ENTRYPOINT", project: "shop", name: "ping" });
     });
 
     test("an empty save reply gives version 0", async () => {
@@ -389,9 +389,9 @@ describe("admin replies", () => {
             switch (request.type) {
                 case "LIST_TRANSACTIONS":
                     return { transactions: [{ dtxId: "d", participants: ["n1"], ageMs: 4 }] };
-                case "LIST_SCRIPTS":
-                    return { scripts: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, node: "n1" }] };
-                case "CANCEL_SCRIPT":
+                case "LIST_SCRIPT_RUNS":
+                    return { runs: [{ runId: "r", kind: "RUN_SCRIPT", ageMs: 2, node: "n1" }] };
+                case "CANCEL_SCRIPT_RUN":
                     return { cancelled: true };
                 case "CLOSE_LIVE_STREAMS":
                     return { closed: 12 };

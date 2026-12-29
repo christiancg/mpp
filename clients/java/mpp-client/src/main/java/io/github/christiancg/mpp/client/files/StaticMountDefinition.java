@@ -7,7 +7,7 @@ import java.util.OptionalLong;
 public final class StaticMountDefinition {
     private final String name;
     private final String pathPrefix;
-    private final String folder;
+    private final String directory;
     private final String indexFile;
     private final String fallbackFile;
     private final String cacheControl;
@@ -19,7 +19,7 @@ public final class StaticMountDefinition {
     private StaticMountDefinition(Builder builder) {
         name = builder.name;
         pathPrefix = builder.pathPrefix;
-        folder = builder.folder;
+        directory = builder.directory;
         indexFile = builder.indexFile;
         fallbackFile = builder.fallbackFile;
         cacheControl = builder.cacheControl;
@@ -29,8 +29,8 @@ public final class StaticMountDefinition {
         ifVersion = builder.ifVersion;
     }
 
-    public static Builder builder(String name, String pathPrefix, String folder) {
-        return new Builder(name, pathPrefix, folder);
+    public static Builder builder(String name, String pathPrefix, String directory) {
+        return new Builder(name, pathPrefix, directory);
     }
 
     public String name() {
@@ -41,8 +41,8 @@ public final class StaticMountDefinition {
         return pathPrefix;
     }
 
-    public String folder() {
-        return folder;
+    public String directory() {
+        return directory;
     }
 
     public Optional<String> indexFile() {
@@ -76,7 +76,7 @@ public final class StaticMountDefinition {
     public static final class Builder {
         private final String name;
         private final String pathPrefix;
-        private final String folder;
+        private final String directory;
         private String indexFile;
         private String fallbackFile;
         private String cacheControl;
@@ -85,10 +85,10 @@ public final class StaticMountDefinition {
         private Boolean enabled;
         private Long ifVersion;
 
-        private Builder(String name, String pathPrefix, String folder) {
+        private Builder(String name, String pathPrefix, String directory) {
             this.name = Objects.requireNonNull(name, "name");
             this.pathPrefix = Objects.requireNonNull(pathPrefix, "pathPrefix");
-            this.folder = Objects.requireNonNull(folder, "folder");
+            this.directory = Objects.requireNonNull(directory, "directory");
         }
 
         public Builder indexFile(String indexFile) {

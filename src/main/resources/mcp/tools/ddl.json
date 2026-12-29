@@ -14,9 +14,9 @@
       "reference": "mpp://protocol/create_project",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
+        "type": "object", "required": ["project"],
         "properties": {
-          "projectName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"},
+          "project": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"},
           "quotas": {"type": "object", "description": "Quota overrides by name (collections, dataBytes, services, ...); a non-admin may not go above the server default", "additionalProperties": {"type": "integer", "minimum": 0}}
         }
       }
@@ -27,9 +27,9 @@
       "reference": "mpp://protocol/set_project_quotas",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "quotas"],
+        "type": "object", "required": ["project", "quotas"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "quotas": {"type": "object", "description": "Quota name to a whole number, or null for the server default", "additionalProperties": {"type": ["integer", "null"], "minimum": 0}}
         }
       }
@@ -40,8 +40,8 @@
       "reference": "mpp://protocol/drop_project",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}}
       }
     },
     {
@@ -50,8 +50,8 @@
       "reference": "mpp://protocol/list_collections",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}}
       }
     },
     {
@@ -60,10 +60,10 @@
       "reference": "mpp://protocol/create_collection",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
+        "type": "object", "required": ["project", "collection"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"}
+          "project": {"type": "string"},
+          "collection": {"type": "string", "description": "3-64 chars of letters, digits, _ and -"}
         }
       }
     },
@@ -73,8 +73,8 @@
       "reference": "mpp://protocol/drop_collection",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+        "type": "object", "required": ["project", "collection"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}}
       }
     }
   ]

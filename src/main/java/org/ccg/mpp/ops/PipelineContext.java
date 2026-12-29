@@ -40,7 +40,7 @@ public final class PipelineContext implements ReadObserver, AutoCloseable {
     private final Map<String, List<PkIndexEntry>> pinnedPk = new HashMap<>();
     private final Map<String, Integer> pointScannedFetches = new HashMap<>();
     private int transientPins;
-    private final long scriptDeadline = System.currentTimeMillis() + configuration.getAggregationScriptTimeoutMs();
+    private final long scriptDeadline = System.currentTimeMillis() + configuration.getScriptOperatorTimeoutMs();
     private final boolean scriptsAllowed;
     private final boolean sharesBudget;
     private long reservedShared;

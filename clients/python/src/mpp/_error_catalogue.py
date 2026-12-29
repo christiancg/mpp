@@ -3,7 +3,7 @@ from enum import StrEnum
 
 class ErrorCode(StrEnum):
     VALIDATION_ERROR = '400-1'
-    ENTRY_TOO_LARGE = '400-2'
+    DOCUMENT_TOO_LARGE = '400-2'
     DUPLICATE_ID = '400-3'
     CANNOT_DELETE_LAST_ADMIN = '400-4'
     CANNOT_DEMOTE_LAST_ADMIN = '400-5'
@@ -78,7 +78,7 @@ class ErrorCode(StrEnum):
     DEBUGGING_DISABLED = '403-7'
     QUOTA_ABOVE_DEFAULT = '403-8'
     USER_NOT_FOUND = '404-1'
-    ENTRY_NOT_FOUND = '404-2'
+    DOCUMENT_NOT_FOUND = '404-2'
     NO_RESULTS = '404-3'
     PROJECT_NOT_FOUND = '404-4'
     NO_USERS_FOUND = '404-5'
@@ -210,7 +210,7 @@ class ErrorCode(StrEnum):
 
 ERROR_CODES = (
     ('VALIDATION_ERROR', '400-1', 'ERROR', False, None),
-    ('ENTRY_TOO_LARGE', '400-2', 'ERROR', False, 'Entry size exceeds maximum allowed size'),
+    ('DOCUMENT_TOO_LARGE', '400-2', 'ERROR', False, 'Document size exceeds maximum allowed size'),
     ('DUPLICATE_ID', '400-3', 'ERROR', False, 'Duplicate _id in bulk save request'),
     ('CANNOT_DELETE_LAST_ADMIN', '400-4', 'ERROR', False, 'Cannot delete the last admin user'),
     ('CANNOT_DEMOTE_LAST_ADMIN', '400-5', 'ERROR', False, 'Cannot demote the last admin user'),
@@ -236,7 +236,7 @@ ERROR_CODES = (
     ('TOO_MANY_LISTENS', '400-25', 'ERROR', False, 'Too many listen registrations'),
     ('TRANSACTION_TOO_LARGE', '400-26', 'ERROR', False, 'The transaction would exceed its size limit'),
     ('FILTER_OPERAND_LIMIT', '400-27', 'ERROR', False, 'The filter has more operands than allowed'),
-    ('MAP_RESULT_TOO_LARGE', '400-28', 'ERROR', False, 'A MAP result exceeds the maximum entry size'),
+    ('MAP_RESULT_TOO_LARGE', '400-28', 'ERROR', False, 'A MAP result exceeds the maximum document size'),
     ('SCHEDULE_TIMEOUT_TOO_LARGE', '400-29', 'ERROR', False, 'The schedule timeout exceeds the allowed maximum'),
     ('SCRIPT_ARRAY_TOO_LARGE', '400-30', 'ERROR', False, 'A script array exceeds the maximum length'),
     ('SCHEMA_PATTERN_TOO_LONG', '400-31', 'ERROR', False, 'A schema regular expression exceeds the maximum length'),
@@ -285,7 +285,7 @@ ERROR_CODES = (
     ('DEBUGGING_DISABLED', '403-7', 'FORBIDDEN', False, 'Script debugging is disabled on this server'),
     ('QUOTA_ABOVE_DEFAULT', '403-8', 'FORBIDDEN', False, 'Only an admin may set a project quota above the server default'),
     ('USER_NOT_FOUND', '404-1', 'NOT_FOUND', False, 'User not found'),
-    ('ENTRY_NOT_FOUND', '404-2', 'NOT_FOUND', False, 'Entry not found'),
+    ('DOCUMENT_NOT_FOUND', '404-2', 'NOT_FOUND', False, 'Document not found'),
     ('NO_RESULTS', '404-3', 'NOT_FOUND', False, 'No results'),
     ('PROJECT_NOT_FOUND', '404-4', 'NOT_FOUND', False, 'Project not found'),
     ('NO_USERS_FOUND', '404-5', 'NOT_FOUND', False, 'No users found'),
@@ -296,7 +296,7 @@ ERROR_CODES = (
     ('COLLECTION_NOT_FOUND', '404-11', 'NOT_FOUND', False, 'Collection not found'),
     ('SCHEMA_NOT_FOUND', '404-12', 'NOT_FOUND', False, 'The collection has no schema'),
     ('SNAPSHOT_NOT_FOUND', '404-13', 'NOT_FOUND', False, 'The snapshot does not exist: it was released or expired, or it belongs to another connection'),
-    ('FILE_NOT_FOUND', '404-14', 'NOT_FOUND', False, 'No such file or folder'),
+    ('FILE_NOT_FOUND', '404-14', 'NOT_FOUND', False, 'No such file or directory'),
     ('DEBUG_SESSION_NOT_FOUND', '404-15', 'NOT_FOUND', False, 'No debug session with this id on this connection'),
     ('RESOURCE_NOT_FOUND', '404-16', 'NOT_FOUND', False, 'Resource not found'),
     ('SCRIPT_TIMEOUT', '408-1', 'ERROR', False, 'Script exceeded its time budget'),
@@ -324,9 +324,9 @@ ERROR_CODES = (
     ('SNAPSHOT_ABORTED', '409-17', 'ERROR', False, 'The snapshot was aborted and holds nothing any more; open a new one'),
     ('DOCUMENT_ALREADY_EXISTS', '409-18', 'ERROR', False, 'A document with this _id already exists'),
     ('ENTRYPOINT_ROUTE_CONFLICT', '409-19', 'ERROR', False, 'Another entrypoint of the project already serves this method and path'),
-    ('FILE_EXISTS', '409-20', 'ERROR', False, 'The file or folder already exists'),
-    ('FILE_KIND_MISMATCH', '409-21', 'ERROR', False, 'A folder is where a file is expected, or a file where a folder is'),
-    ('DIRECTORY_NOT_EMPTY', '409-22', 'ERROR', False, 'The folder is not empty'),
+    ('FILE_EXISTS', '409-20', 'ERROR', False, 'The file or directory already exists'),
+    ('FILE_KIND_MISMATCH', '409-21', 'ERROR', False, 'A directory is where a file is expected, or a file where a directory is'),
+    ('DIRECTORY_NOT_EMPTY', '409-22', 'ERROR', False, 'The directory is not empty'),
     ('FILE_VERSION_CONFLICT', '409-23', 'ERROR', False, 'The file was changed by someone else'),
     ('STATIC_MOUNT_PREFIX_TAKEN', '409-24', 'ERROR', False, 'Another static mount of the project already serves this path prefix'),
     ('DEBUG_RUN_NOT_PAUSED', '409-25', 'ERROR', False, 'The run is not paused in this debug session'),
@@ -344,11 +344,11 @@ ERROR_CODES = (
     ('ERROR_DELETING_USER', '500-3', 'ERROR', False, 'Error deleting user'),
     ('ERROR_CHANGING_PASSWORD', '500-4', 'ERROR', False, 'Error changing password'),
     ('ERROR_CHANGING_PERMISSIONS', '500-5', 'ERROR', False, 'Error changing permissions'),
-    ('ERROR_BULK_SAVING', '500-6', 'ERROR', False, 'Error while saving entries'),
-    ('ERROR_SAVING', '500-7', 'ERROR', False, 'Error while saving entry'),
-    ('ERROR_RETRIEVING', '500-8', 'ERROR', False, 'Error while retrieving entry'),
+    ('ERROR_BULK_SAVING', '500-6', 'ERROR', False, 'Error while saving documents'),
+    ('ERROR_SAVING', '500-7', 'ERROR', False, 'Error while saving document'),
+    ('ERROR_RETRIEVING', '500-8', 'ERROR', False, 'Error while retrieving document'),
     ('ERROR_AGGREGATING', '500-9', 'ERROR', False, 'Error while processing aggregation'),
-    ('ERROR_DELETING', '500-10', 'ERROR', False, 'Error while deleting entry'),
+    ('ERROR_DELETING', '500-10', 'ERROR', False, 'Error while deleting document'),
     ('ERROR_CREATING_PROJECT', '500-11', 'ERROR', False, 'Error while creating project'),
     ('ERROR_UPDATING_PROJECT_OWNERS', '500-12', 'ERROR', False, 'Error updating project owners'),
     ('ERROR_DROPPING_PROJECT', '500-13', 'ERROR', False, 'Error while dropping project'),

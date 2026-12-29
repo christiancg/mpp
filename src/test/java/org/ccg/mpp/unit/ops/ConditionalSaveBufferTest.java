@@ -78,19 +78,19 @@ public class ConditionalSaveBufferTest {
     }
 
     private static String save(String id, int n) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
     }
 
     private static String saveWhereNBelow(int bound, String status) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"condition\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\","
-                + "\"value\":" + bound + "},\"object\":{\"status\":\"" + status + "\"}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"condition\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\"," + "\"value\":" + bound
+                + "},\"object\":{\"status\":\"" + status + "\"}}";
     }
 
     private static String deleteFirstSeeded() {
-        return "{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"_id\":\"c0\"}";
+        return "{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"_id\":\"c0\"}";
     }
 
     private OperationResponse inTransaction(String json) {
@@ -99,16 +99,16 @@ public class ConditionalSaveBufferTest {
 
     private String committedStatus(String id) {
         final var response = processor.processMessage(
-                RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"projectName\":\"" + TestGlobals.PROJECT
-                        + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
+                RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"project\":\"" + TestGlobals.PROJECT
+                        + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
         final var document = assertInstanceOf(FindByIdResponse.class, response, response.getMessage()).getObject();
         return document.has("status") ? document.get("status").asJsonString().getValue() : null;
     }
 
     private int committedN(String id) {
         final var response = processor.processMessage(
-                RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"projectName\":\"" + TestGlobals.PROJECT
-                        + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
+                RequestParser.parseRequest("{\"type\":\"FIND_BY_ID\"," + "\"project\":\"" + TestGlobals.PROJECT
+                        + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}"));
         return assertInstanceOf(FindByIdResponse.class, response).getObject().get("n").asJsonNumber().getValue()
                 .intValue();
     }
@@ -176,10 +176,11 @@ public class ConditionalSaveBufferTest {
     @Test
     public void test_a_patch_without_the_required_fields_is_buffered_once_merged() {
         assertEquals(OperationStatus.OK,
-                processor.processMessage(RequestParser.parseRequest("{\"type\":\"SAVE_SCHEMA\",\"projectName\":\""
-                        + TestGlobals.PROJECT + "\",\"collectionName\":\"" + TestGlobals.COLL
-                        + "\",\"schema\":{\"type\":\"object\",\"required\":[\"n\"],"
-                        + "\"properties\":{\"status\":{\"type\":\"string\"}}}}")).getStatus());
+                processor.processMessage(RequestParser.parseRequest(
+                        "{\"type\":\"SAVE_SCHEMA\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                                + TestGlobals.COLL + "\",\"schema\":{\"type\":\"object\",\"required\":[\"n\"],"
+                                + "\"properties\":{\"status\":{\"type\":\"string\"}}}}"))
+                        .getStatus());
 
         assertEquals(2L, updatedCount(inTransaction(saveWhereNBelow(2, "done"))));
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus());

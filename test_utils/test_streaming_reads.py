@@ -39,10 +39,10 @@ def print_memory_snapshot(label: str, c) -> dict:
         return {}
     mem = r.get("stats", {}).get("memory", {})
     totals = r.get("stats", {}).get("totals", {})
-    cache_mb = mem.get("userCacheBytes", 0) / (1024 * 1024)
-    max_cache_mb = mem.get("maxMemoryBytes", 0) / (1024 * 1024)
+    cache_mb = float(mem.get("userCacheBytes", 0)) / (1024 * 1024)
+    max_cache_mb = float(mem.get("maxMemoryBytes", 0)) / (1024 * 1024)
     print(f"  [stats] {label}: cache={cache_mb:.2f}MB (cap {max_cache_mb:.0f}MB)  "
-          f"entries={totals.get('entryCount', 0)} pages={totals.get('pageCount', 0)} "
+          f"entries={totals.get('documentCount', 0)} pages={totals.get('pageCount', 0)} "
           f"sizeBytes={totals.get('sizeBytes', 0)}")
     return r.get("stats", {})
 
@@ -68,7 +68,7 @@ def assert_cache_respects_cap(label: str, snapshot: dict):
 
 
 def agg(c, coll, steps) -> dict:
-    return c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll,
+    return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
                        "aggregationSteps": steps})
 
 
@@ -85,9 +85,9 @@ def email_for(v: int) -> str:
 
 
 def setup_fixtures(c: Conn):
-    c.send({"type": "CREATE_PROJECT", "projectName": PROJECT})
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL})
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": JOIN_COLL})
+    c.send({"type": "CREATE_PROJECT", "project": PROJECT})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": JOIN_COLL})
 
     batch = []
     for v in range(NUM_DOCS):
@@ -100,26 +100,26 @@ def setup_fixtures(c: Conn):
         }
         batch.append(doc)
         if len(batch) >= BULK_BATCH_SIZE:
-            r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": batch})
+            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch})
             if r.get("status") != "OK":
                 check_status("BULK_SAVE during fixture load", r, "OK")
                 return
             batch = []
     if batch:
-        c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": batch})
+        c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch})
 
-    c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": JOIN_COLL, "objects": [
+    c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": JOIN_COLL, "objects": [
         {"_id": "active", "status": "active", "label": "Active users"},
         {"_id": "inactive", "status": "inactive", "label": "Inactive users"},
     ]})
 
-    c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": COLL, "fieldName": "status"})
-    c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": COLL, "fieldName": "email"})
+    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "status"})
+    c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "email"})
     time.sleep(3)
 
 
 def teardown_fixtures(c):
-    c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": PROJECT})
 
 
 def test_indexed_filter_correctness(c):
@@ -261,12 +261,11 @@ SKIP_PAGE = 500
 
 
 def best_time(c, steps, rounds=5):
-    best = None
+    best = float("inf")
     for _ in range(rounds):
         started = time.perf_counter()
         agg(c, COLL, steps)
-        elapsed = time.perf_counter() - started
-        best = elapsed if best is None else min(best, elapsed)
+        best = min(best, time.perf_counter() - started)
     return best
 
 
@@ -292,7 +291,7 @@ TIGHT_WRITES = 400
 
 
 def dirty_find(c: Conn, id_: str) -> dict:
-    return c.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL, "_id": id_, "dirtyRead": True})
+    return c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": id_, "dirtyRead": True})
 
 
 def test_dirty_find_by_id_under_tight_memory():
@@ -306,11 +305,11 @@ def test_dirty_find_by_id_under_tight_memory():
         proc = bu.start_server(work_dir, log_path, port=TIGHT_PORT)
         with Conn(port=TIGHT_PORT) as c:
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
-            c.send({"type": "CREATE_PROJECT", "projectName": PROJECT})
-            c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL})
+            c.send({"type": "CREATE_PROJECT", "project": PROJECT})
+            c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL})
             for start in range(0, TIGHT_DOCS, 1_000):
-                check_status(f"bulk {start}", c.send({"type": "BULK_SAVE", "projectName": PROJECT,
-                                                      "collectionName": COLL,
+                check_status(f"bulk {start}", c.send({"type": "BULK_SAVE", "project": PROJECT,
+                                                      "collection": COLL,
                                                       "objects": [{"_id": f"t{i:05d}", "v": i}
                                                                   for i in range(start, start + 1_000)]},
                                                      timeout=120), "OK")
@@ -323,9 +322,9 @@ def test_dirty_find_by_id_under_tight_memory():
                 i = 0
                 while not stop.is_set() and i < TIGHT_WRITES:
                     j = (i * 7 + 3) % TIGHT_DOCS
-                    w.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+                    w.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                             "object": {"_id": f"t{j:05d}", "v": j}})
-                    w.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+                    w.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                             "object": {"_id": f"new{i:05d}", "v": -i}})
                     written.append(i)
                     i += 1
@@ -344,9 +343,8 @@ def test_dirty_find_by_id_under_tight_memory():
                     wrong.append((f"absent{i}", absent.get("status"), absent.get("errorCode")))
             stop.set()
             thread.join(60)
-            last = written[-1] if written else None
-            if last is not None:
-                fresh = dirty_find(c, f"new{last:05d}")
+            if written:
+                fresh = dirty_find(c, f"new{written[-1]:05d}")
                 check("a write acknowledged before the read is visible to it",
                       fresh.get("status") == "OK", f"resp={fresh}")
             mem = stats(c).get("stats", {}).get("memory", {})

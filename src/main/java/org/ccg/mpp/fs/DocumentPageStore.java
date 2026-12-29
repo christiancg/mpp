@@ -84,7 +84,7 @@ final class DocumentPageStore {
                 entry.setPage(page);
                 result.put(entry.get_id(), entry);
             } catch (Exception e) {
-                logger.warning("Skipping malformed entry in " + collectionFile.getName() + ": " + e.getMessage());
+                logger.warning("Skipping malformed document in " + collectionFile.getName() + ": " + e.getMessage());
             }
         });
         return result;

@@ -29,7 +29,7 @@ import org.ccg.mpp.ops.resp.AggregateAnalyzeResponse;
 import org.ccg.mpp.ops.resp.AggregateResponse;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
 import org.ccg.mpp.ops.resp.CallProcedureResponse;
-import org.ccg.mpp.ops.resp.CancelScriptResponse;
+import org.ccg.mpp.ops.resp.CancelScriptRunResponse;
 import org.ccg.mpp.ops.resp.CloseConnectionResponse;
 import org.ccg.mpp.ops.resp.CloseLiveStreamsResponse;
 import org.ccg.mpp.ops.resp.DeleteFileResponse;
@@ -47,7 +47,7 @@ import org.ccg.mpp.ops.resp.ListProceduresResponse;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
 import org.ccg.mpp.ops.resp.ListResourcesResponse;
 import org.ccg.mpp.ops.resp.ListSchedulesResponse;
-import org.ccg.mpp.ops.resp.ListScriptsResponse;
+import org.ccg.mpp.ops.resp.ListScriptRunsResponse;
 import org.ccg.mpp.ops.resp.ListSharedModulesResponse;
 import org.ccg.mpp.ops.resp.ListStaticMountsResponse;
 import org.ccg.mpp.ops.resp.ListTransactionsResponse;
@@ -131,7 +131,7 @@ public class ResponseBytesTest {
                 new BulkSaveResponse("ok", List.of("a", "界"), List.of("c")),
                 new CallProcedureResponse("ok", doc, logs, false, "run-1"),
                 new CallProcedureResponse("failed", ErrorCode.ERROR_RETRIEVING, logs, true, "run-2", List.of("at x")),
-                new CancelScriptResponse("ok", true), new CloseLiveStreamsResponse("ok", 3L),
+                new CancelScriptRunResponse("ok", true), new CloseLiveStreamsResponse("ok", 3L),
                 new CloseConnectionResponse(), new DeleteResponse("ok"), new DeleteManyResponse(42L),
                 new SaveWhereResponse(42L), new FindByIdResponse("ok", doc), new FindByIdResponse("ok", null),
                 new GetProjectStatsResponse("ok", doc), new GetSchemaResponse("ok", doc),
@@ -143,7 +143,7 @@ public class ResponseBytesTest {
                 new ListStaticMountsResponse("ok", rows), new SaveStaticMountResponse("ok", 5L),
                 new ListSharedModulesResponse("ok", rows), new SaveSharedModuleResponse("ok", 5L),
                 new ListResourcesResponse("ok", rows), new SaveResourceResponse("ok", 6L),
-                new ListScriptsResponse("ok", rows), new ListTransactionsResponse("ok", rows),
+                new ListScriptRunsResponse("ok", rows), new ListTransactionsResponse("ok", rows),
                 new ListTriggerRunsResponse("ok", rows), new ListTriggersResponse("ok", rows),
                 new ListUsersResponse("ok", rows), new ListenEndedResponse("listen-1", "collection dropped"),
                 new ListenResponse("listen-1", rows, "hash", true), new ListenResponse("listen-2", rows, "h", false),

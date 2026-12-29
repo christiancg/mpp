@@ -51,12 +51,12 @@ public class ForwardedTxSliceLostTest extends ClusterConnectionHandlerTestBase {
     }
 
     private static String save(String id) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
     }
 
     private static String findFirst() {
-        return "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"_id\":\"first\"}";
     }
 

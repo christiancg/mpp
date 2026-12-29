@@ -75,19 +75,19 @@ public class ConditionalDeleteBufferTest {
     }
 
     private static String save(String id, int n) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + n + "}}";
     }
 
     private static String deleteWhereNBelow(int bound) {
-        return "{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"condition\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\","
-                + "\"value\":" + bound + "}}";
+        return "{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"condition\":{\"fieldOperatorType\":\"SMALLER_THAN\",\"field\":\"n\"," + "\"value\":" + bound
+                + "}}";
     }
 
     private static String deleteFirstSeeded() {
-        return "{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"_id\":\"c0\"}";
+        return "{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"_id\":\"c0\"}";
     }
 
     private OperationResponse inTransaction(String json) {
@@ -96,8 +96,8 @@ public class ConditionalDeleteBufferTest {
 
     private Set<String> committedIds() {
         final var response = processor.processMessage(
-                RequestParser.parseRequest("{\"type\":\"AGGREGATE\"," + "\"projectName\":\"" + TestGlobals.PROJECT
-                        + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}"));
+                RequestParser.parseRequest("{\"type\":\"AGGREGATE\"," + "\"project\":\"" + TestGlobals.PROJECT
+                        + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}"));
         final var ids = new TreeSet<String>();
         if (response instanceof AggregateResponse aggregate) {
             aggregate.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));

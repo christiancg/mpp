@@ -46,18 +46,18 @@ def _refused(label: str, work_dir: str, port: int, expected: list):
     check(f"{label}: a FATAL line says why", "FATAL" in log and "will not start" in log
           and all(text in fatal for text in expected), fatal)
     check(f"{label}: no port was opened", not bu.port_open(port=port))
-    check(f"{label}: every file of the folder is left as it was", _folder_digest(work_dir) == before)
+    check(f"{label}: every file of the directory is left as it was", _folder_digest(work_dir) == before)
 
 
 def test_a_fresh_folder_is_stamped(work_dir: str, port: int) -> bytes:
-    section("A fresh folder is stamped with the storage format")
+    section("A fresh directory is stamped with the storage format")
     proc = bu.start_server(work_dir, os.path.join(work_dir, "server.out"), port=port)
     try:
         with Conn.authenticated(port=port) as c:
-            check_status("create the project", c.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
-            check_status("create the collection", c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                          "collectionName": COLL}), "OK")
-            check_status("save a document", c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+            check_status("create the project", c.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
+            check_status("create the collection", c.send({"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                          "collection": COLL}), "OK")
+            check_status("save a document", c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                                                     "object": DOC}), "OK")
             info = c.send({"type": "SERVER_INFO"}).get("server") or {}
     finally:
@@ -79,7 +79,7 @@ def test_a_fresh_folder_is_stamped(work_dir: str, port: int) -> bytes:
 
 
 def test_a_newer_format_refuses_to_start(work_dir: str, port: int, original: dict):
-    section("A folder stamped by a newer storage format refuses to start")
+    section("A directory stamped by a newer storage format refuses to start")
     newer = {"formatVersion": original["formatVersion"] + 1, "writtenBy": "9.9.9"}
     _write_stamp(work_dir, json.dumps(newer).encode())
     _refused("newer format", work_dir, port, ["storage format", "9.9.9", "format.json"])
@@ -92,23 +92,23 @@ def test_an_invalid_format_version_refuses_to_start(work_dir: str, port: int):
 
 
 def test_a_malformed_stamp_refuses_to_start(work_dir: str, port: int):
-    section("A malformed stamp refuses to start instead of being read as a fresh folder")
+    section("A malformed stamp refuses to start instead of being read as a fresh directory")
     _write_stamp(work_dir, b"not json")
     _refused("malformed stamp", work_dir, port, ["format.json", "not a valid storage format stamp"])
 
 
 def test_an_older_format_refuses_to_start(work_dir: str, port: int, original: dict):
-    section("A folder stamped by an older storage format refuses to start")
+    section("A directory stamped by an older storage format refuses to start")
     older = {"formatVersion": original["formatVersion"] - 1, "writtenBy": "0.1.0"}
     _write_stamp(work_dir, json.dumps(older).encode())
     _refused("older format", work_dir, port, ["storage format 1", "0.1.0", "--dump"])
 
 
 def test_an_unstamped_folder_refuses_to_start(work_dir: str, port: int):
-    section("A folder holding data but no stamp is read as format 1 and refuses to start")
+    section("A directory holding data but no stamp is read as format 1 and refuses to start")
     os.remove(_stamp_path(work_dir))
-    _refused("unstamped folder", work_dir, port, ["storage format 1", "format.json"])
-    check("unstamped folder: no stamp was written", not os.path.exists(_stamp_path(work_dir)))
+    _refused("unstamped directory", work_dir, port, ["storage format 1", "format.json"])
+    check("unstamped directory: no stamp was written", not os.path.exists(_stamp_path(work_dir)))
 
 
 def test_the_original_stamp_starts_and_serves_the_data(work_dir: str, port: int, original: bytes):
@@ -117,7 +117,7 @@ def test_the_original_stamp_starts_and_serves_the_data(work_dir: str, port: int,
     proc = bu.start_server(work_dir, os.path.join(work_dir, "server.out"), port=port)
     try:
         with Conn.authenticated(port=port) as c:
-            found = c.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL, "_id": DOC["_id"]})
+            found = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": DOC["_id"]})
     finally:
         bu.stop_server(proc, port=port)
     check("the document written before the refusals is there", (found.get("object") or {}).get("body") == DOC["body"],

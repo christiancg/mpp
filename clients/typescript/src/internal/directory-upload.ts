@@ -16,7 +16,7 @@ export interface LocalTree {
     readonly files: readonly string[];
 }
 
-type LocalKind = "folder" | "file" | undefined;
+type LocalKind = "directory" | "file" | undefined;
 
 function byPath(left: string, right: string): number {
     if (left < right) {
@@ -27,7 +27,7 @@ function byPath(left: string, right: string): number {
 
 async function kindOf(absolute: string, entry: Dirent): Promise<LocalKind> {
     if (entry.isDirectory()) {
-        return "folder";
+        return "directory";
     }
     if (entry.isFile()) {
         return "file";
@@ -47,7 +47,7 @@ export async function walk(local: string): Promise<LocalTree> {
         for (const entry of await readdir(join(local, folder), { withFileTypes: true })) {
             const relative = folder === "" ? entry.name : `${folder}/${entry.name}`;
             const kind = await kindOf(join(local, relative), entry);
-            if (kind === "folder") {
+            if (kind === "directory") {
                 folders.push(relative);
                 pending.push(relative);
             } else if (kind === "file") {
@@ -117,7 +117,7 @@ async function deleteExtras(sink: DirectorySink, root: string, tree: LocalTree):
 async function requireFolder(local: string): Promise<void> {
     const found = await stat(local).catch(() => undefined);
     if (found?.isDirectory() !== true) {
-        throw new TypeError(`not a folder: ${local}`);
+        throw new TypeError(`not a directory: ${local}`);
     }
 }
 

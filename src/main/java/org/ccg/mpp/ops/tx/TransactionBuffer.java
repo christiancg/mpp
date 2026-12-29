@@ -23,7 +23,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.BulkBeforeTriggers;
 import org.ccg.mpp.ops.CollectionReadinessGuard;
-import org.ccg.mpp.ops.EntrySizeGuard;
+import org.ccg.mpp.ops.DocumentSizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.InsertOnlyGuard;
 import org.ccg.mpp.ops.OperationType;
@@ -87,7 +87,7 @@ public final class TransactionBuffer {
             }
             final var effective = outcome.document();
             final var entry = DbEntry.fromJsonObject(projectName, collName, effective);
-            final var sizeError = EntrySizeGuard.check(entry, OperationType.SAVE);
+            final var sizeError = DocumentSizeGuard.check(entry, OperationType.SAVE);
             if (sizeError != null) {
                 return sizeError;
             }
@@ -151,7 +151,7 @@ public final class TransactionBuffer {
                     }
                     final var effective = outcome.document();
                     final var entry = DbEntry.fromJsonObject(projectName, collName, effective);
-                    final var sizeError = EntrySizeGuard.check(entry, OperationType.BULK_SAVE);
+                    final var sizeError = DocumentSizeGuard.check(entry, OperationType.BULK_SAVE);
                     if (sizeError != null) {
                         return sizeError;
                     }
@@ -179,7 +179,7 @@ public final class TransactionBuffer {
             final var nextVersion = versions.iterator();
             overlayUpdates.forEach((id, document) -> transaction.recordSave(collId, id, document, nextVersion.next()));
             transaction.recordInserts(seq, inserted);
-            return new BulkSaveResponse("Successfully saved entries", inserted, updated);
+            return new BulkSaveResponse("Successfully saved documents", inserted, updated);
         });
     }
 
@@ -197,8 +197,8 @@ public final class TransactionBuffer {
             final var collId = Cache.getCollectionIdentifier(projectName, collName);
             final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
             if (!TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id)) {
-                return new OperationResponse(OperationType.DELETE, "Entry with id " + id + " not found",
-                        ErrorCode.ENTRY_NOT_FOUND);
+                return new OperationResponse(OperationType.DELETE, "Document with id " + id + " not found",
+                        ErrorCode.DOCUMENT_NOT_FOUND);
             }
             final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collId, projectName,
                     collName, id);
@@ -212,7 +212,7 @@ public final class TransactionBuffer {
                 return sizeRefusal;
             }
             bufferPreparedDelete(transaction, projectName, collName, collId, id, payload, bytes);
-            return new DeleteResponse("Entry with id " + id + " deleted successfully");
+            return new DeleteResponse("Document with id " + id + " deleted successfully");
         });
     }
 

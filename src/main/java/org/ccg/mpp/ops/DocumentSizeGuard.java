@@ -4,25 +4,25 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.ops.resp.OperationResponse;
 
-// maxEntrySize is enforced on every write path, transactional or not - one error for one condition.
-public final class EntrySizeGuard {
+// maxDocumentSize is enforced on every write path, transactional or not - one error for one condition.
+public final class DocumentSizeGuard {
     private static final Configuration configuration = Configuration.getInstance();
     private static final long MAX_UTF8_BYTES_PER_CHAR = 3L;
 
-    private EntrySizeGuard() {
+    private DocumentSizeGuard() {
     }
 
     public static OperationResponse check(DbEntry entry, OperationType type) {
         return checkSize(entry.byteSize(), type);
     }
 
-    public static boolean exceedsMaxEntrySize(CharSequence text) {
-        final long maxEntrySize = configuration.getMaxEntrySize();
-        return (long) text.length() * MAX_UTF8_BYTES_PER_CHAR > maxEntrySize && utf8Length(text) > maxEntrySize;
+    public static boolean exceedsMaxDocumentSize(CharSequence text) {
+        final long maxDocumentSize = configuration.getMaxDocumentSize();
+        return (long) text.length() * MAX_UTF8_BYTES_PER_CHAR > maxDocumentSize && utf8Length(text) > maxDocumentSize;
     }
 
-    public static boolean exceedsMaxEntrySize(long byteCount) {
-        return byteCount > configuration.getMaxEntrySize();
+    public static boolean exceedsMaxDocumentSize(long byteCount) {
+        return byteCount > configuration.getMaxDocumentSize();
     }
 
     public static long utf8Length(CharSequence text) {
@@ -45,12 +45,12 @@ public final class EntrySizeGuard {
     }
 
     private static OperationResponse checkSize(int size, OperationType type) {
-        final var maxEntrySize = configuration.getMaxEntrySize();
-        if (size <= maxEntrySize) {
+        final var maxDocumentSize = configuration.getMaxDocumentSize();
+        if (size <= maxDocumentSize) {
             return null;
         }
         return new OperationResponse(type,
-                "Entry size of " + size + " bytes exceeds the maximum allowed size of " + maxEntrySize + " bytes",
-                ErrorCode.ENTRY_TOO_LARGE);
+                "Document size of " + size + " bytes exceeds the maximum allowed size of " + maxDocumentSize + " bytes",
+                ErrorCode.DOCUMENT_TOO_LARGE);
     }
 }

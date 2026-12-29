@@ -1,3 +1,3 @@
 # FileMoved
 
-A moved file or folder: the target path, its version and the number of entries moved.
+A moved file or directory: the target path, its version and the number of entries moved.

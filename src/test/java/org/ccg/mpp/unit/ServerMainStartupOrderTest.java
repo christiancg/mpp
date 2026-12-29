@@ -29,9 +29,9 @@ public class ServerMainStartupOrderTest {
         final var probe = positionOf(body, "DeviceSyncGuard.fallBackWhenUnsyncable(fs);");
 
         assertTrue(positionOf(body, "fs.createBaseDbPath();") < probe,
-                "the probe syncs the db folder, so it must exist");
+                "the probe syncs the db directory, so it must exist");
         assertTrue(probe < positionOf(body, "fs.createAdminProject();"),
-                "a platform that cannot sync a folder must have fallen back before the first write");
+                "a platform that cannot sync a directory must have fallen back before the first write");
         assertTrue(probe < positionOf(body, "backgroundTaskManager.startBackgroundWorkers();"));
     }
 
@@ -53,7 +53,7 @@ public class ServerMainStartupOrderTest {
 
         assertTrue(positionOf(body, "StorageFormatGuard.refuseIncompatibleFolder(fs);") < files);
         assertTrue(files < positionOf(body, "installDurableShadowIfConfigured();"),
-                "the shadow records the files folder's baseline, so the folder must exist first");
+                "the shadow records the files directory's baseline, so the directory must exist first");
     }
 
     @Test
@@ -65,7 +65,7 @@ public class ServerMainStartupOrderTest {
         assertTrue(positionOf(prepare, "projectFiles.useConfiguredRoot();") < check,
                 "the check reads the stamp under the configured root");
         assertTrue(check < positionOf(prepare, "projectFiles.createRoot();"),
-                "a refused files folder must be left exactly as it was");
+                "a refused files directory must be left exactly as it was");
         assertTrue(positionOf(prepare, "projectFiles.createRoot();") < positionOf(prepare,
                 "StorageFormatGuard.stampFilesIfUnstamped(projectFiles);"));
     }
@@ -75,11 +75,11 @@ public class ServerMainStartupOrderTest {
         final var body = mainBody();
         final var check = positionOf(body, "StorageFormatGuard.refuseIncompatibleFolder(fs);");
 
-        assertTrue(positionOf(body, "fs.createBaseDbPath();") < check, "the check reads the stamp in the db folder");
+        assertTrue(positionOf(body, "fs.createBaseDbPath();") < check, "the check reads the stamp in the db directory");
         assertTrue(check < positionOf(body, "clearSnapshotsOfAPreviousProcess();"),
-                "a refused folder must keep its snapshot images, so the check precedes the clean-up that deletes them");
+                "a refused directory must keep its snapshot images, so the check precedes the clean-up that deletes them");
         assertTrue(check < positionOf(body, "DeviceSyncGuard.fallBackWhenUnsyncable(fs);"),
-                "the sync probe writes into the folder, and a refused folder must be left as it was");
+                "the sync probe writes into the directory, and a refused directory must be left as it was");
     }
 
     @Test
@@ -91,7 +91,7 @@ public class ServerMainStartupOrderTest {
         assertTrue(positionOf(body, "installDurableShadowIfConfigured();") < stamp,
                 "the shadow must record the stamp's force, or a strict rebuild drops the stamp");
         assertTrue(stamp < positionOf(body, "fs.createAdminProject();"),
-                "an admin project without a stamp must only ever mean a folder written before the stamp existed");
+                "an admin project without a stamp must only ever mean a directory written before the stamp existed");
     }
 
     @Test
@@ -109,7 +109,7 @@ public class ServerMainStartupOrderTest {
         final var recovery = positionOf(body, "fs.recoverWriteIntents();");
 
         assertTrue(positionOf(body, "fs.createAdminProject();") < recovery,
-                "recovery walks the folders the admin project creates");
+                "recovery walks the directories the admin project creates");
         assertTrue(recovery < positionOf(body, "cache.loadAdminData();"),
                 "admin collections are journaled too, and loading them first would cache their stale pk index");
         assertTrue(recovery < positionOf(body, "seedHybridClock();"),
@@ -121,7 +121,7 @@ public class ServerMainStartupOrderTest {
         final var body = mainBody();
         final var redo = positionOf(body, "fs.redoWriteAheadLogs()");
 
-        assertTrue(positionOf(body, "fs.createAdminProject();") < redo, "redo walks the folders it creates");
+        assertTrue(positionOf(body, "fs.createAdminProject();") < redo, "redo walks the directories it creates");
         assertTrue(redo < positionOf(body, "fs.recoverWriteIntents();"),
                 "a vacuum intent re-derives rows from a page the log may still have to finish");
         assertTrue(redo < positionOf(body, "cache.loadAdminData();"),
@@ -168,7 +168,8 @@ public class ServerMainStartupOrderTest {
         final var body = mainBody();
         final var warning = positionOf(body, "StartupWarnings.retainAndReportUncleanStops();");
 
-        assertTrue(positionOf(body, "fs.createAdminProject();") < warning, "the report walks the folders it creates");
+        assertTrue(positionOf(body, "fs.createAdminProject();") < warning,
+                "the report walks the directories it creates");
         assertTrue(warning < positionOf(body, "fs.redoWriteAheadLogs()"),
                 "a checkpoint during startup persists a marker for replayed ids, which is not an unclean stop");
         assertTrue(warning < positionOf(body, "PageOccupancyReconciler.reconcileAll();"),
@@ -235,7 +236,7 @@ public class ServerMainStartupOrderTest {
         assertTrue(positionOf(body, "LogWriter.createLogPathAndRemoveOldFiles();") < check,
                 "the FATAL line must reach the log file");
         assertTrue(check < positionOf(body, "fs.createBaseDbPath();"),
-                "a refused start must not create the data folder");
+                "a refused start must not create the data directory");
     }
 
     @Test

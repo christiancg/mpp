@@ -132,8 +132,8 @@ final class WireFixtureAdminCases {
         cases.put("scripting.delete_schedule", r -> r.shop.schedules().delete("nightly"));
         cases.put("scripting.list_schedules", r -> r.shop.schedules().list(true));
         cases.put("scripting.list_schedules_default", r -> r.shop.schedules().list());
-        cases.put("scripting.list_scripts", r -> r.admin.scripts().list());
-        cases.put("scripting.cancel_script", r -> r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
+        cases.put("scripting.list_script_runs", r -> r.admin.scripts().list());
+        cases.put("scripting.cancel_script_run", r -> r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
         cases.put("scripting.list_trigger_runs", r -> r.admin.triggerRuns().list());
         cases.put("scripting.list_trigger_runs_dead", r -> r.admin.triggerRuns().list(TriggerRunStatus.DEAD));
         cases.put("scripting.resolve_trigger_run_replay",

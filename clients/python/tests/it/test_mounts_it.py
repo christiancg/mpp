@@ -31,7 +31,7 @@ async def test_static_mounts_are_saved_listed_refused_and_deleted(site: AsyncPro
     listed = {mount.name: mount for mount in await mounts.list()}
     assert sorted(listed) == ["downloads", "site"]
     root = listed["site"]
-    assert (root.path_prefix, root.folder, root.url, root.version) == ("/", "/public", "/mounts_it", 1)
+    assert (root.path_prefix, root.directory, root.url, root.version) == ("/", "/public", "/mounts_it", 1)
     assert (root.index_file, root.fallback_file, root.cache_control) == ("index.html", "index.html", "no-cache")
     assert (root.serve_hidden, root.enabled, root.definer) == (False, True, "admin")
     assert root.created_at > 0

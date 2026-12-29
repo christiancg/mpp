@@ -25,13 +25,13 @@ MAX_SOURCE_BYTES = 512
 
 class Conn(bu.Conn):
     def aggregate(self, steps, project=PROJECT, coll=COLL, **extra) -> dict:
-        payload = {"type": "AGGREGATE", "projectName": project, "collectionName": coll,
+        payload = {"type": "AGGREGATE", "project": project, "collection": coll,
                    "aggregationSteps": steps}
         payload.update(extra)
         return self.send(payload)
 
     def run_script(self, script, project=PROJECT, **extra) -> dict:
-        payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+        payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
         payload.update(extra)
         return self.send(payload)
 
@@ -72,9 +72,9 @@ def write_config(work_dir: str, scripts_enabled: bool):
                     scriptTimeoutMs=5000, scriptMaxDepth=64, scriptMaxSourceBytes=8192,
                     scriptMaxLogLines=50, scriptMaxLogLineChars=500, scriptMaxMemoryBytes=4194304,
                     scriptMaxResultBytes=65536, scriptTextImportEnabled=False, scriptTimeZone="UTC",
-                    scriptLocale="en-US", aggregationScriptInstructionBudget=BUDGET,
-                    aggregationScriptTimeoutMs=TIMEOUT_MS, aggregationScriptMaxSourceBytes=MAX_SOURCE_BYTES,
-                    maxEntrySize="16Kb", aggregateMaxResultBytes="1Mb",
+                    scriptLocale="en-US", scriptOperatorInstructionBudget=BUDGET,
+                    scriptOperatorTimeoutMs=TIMEOUT_MS, scriptOperatorMaxSourceBytes=MAX_SOURCE_BYTES,
+                    maxDocumentSize="16Kb", aggregateMaxResultBytes="1Mb",
                     triggersEnabled=False, schedulesEnabled=False)
 
 
@@ -83,16 +83,16 @@ DOCUMENT_COUNT = 10
 
 def setup_data(conn: Conn):
     section("setup")
-    check_status("create project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("create project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("create collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL}), "OK")
     entries = [{"_id": f"o{i}", "price": i * 10, "qty": i, "sku": f"sku-{i % 3}"}
                for i in range(1, DOCUMENT_COUNT + 1)]
     check_status("bulk save orders",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": entries}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": entries}),
                  "OK")
     check_status("index price",
-                 conn.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL,
                             "fieldName": "price"}), "OK")
     check_status("create reader",
                  conn.send({"type": "CREATE_USER", "username": READER, "password": USER_PASSWORD,
@@ -124,9 +124,9 @@ def test_computed_field(conn: Conn):
 
 
 def test_script_map_values_are_budgeted(conn: Conn):
-    section("MAP: SCRIPT values count toward maxEntrySize and aggregateMaxResultBytes")
+    section("MAP: SCRIPT values count toward maxDocumentSize and aggregateMaxResultBytes")
     oversized = conn.aggregate([script_map("big", "export default (doc) => 'x'.repeat(20000);")])
-    check_code("a value over maxEntrySize is refused like CONCAT", oversized, "ERROR", "400-28")
+    check_code("a value over maxDocumentSize is refused like CONCAT", oversized, "ERROR", "400-28")
 
     sources = [script_map(f"f{n}", f"export default (doc) => '{n}'.repeat(15000);") for n in range(8)]
     over_budget = conn.aggregate(sources)
@@ -207,7 +207,7 @@ def test_reduce(conn: Conn):
     fold_ids = [reduce_step("export default (acc, doc) => acc + '|' + doc._id;", "", "folded")]
     check("the same fold run again answers in the same order",
           results(conn.aggregate(fold_ids))[0].get("folded") == expected_order, "the remembered order drifted")
-    save = {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL}
+    save = {"type": "SAVE", "project": PROJECT, "collection": COLL}
     check_status("insert a document that sorts first",
                  conn.send({**save, "object": {"_id": "o0", "price": 0, "qty": 0, "sku": "none"}}), "OK")
     check("the fold sees the insert in its place",
@@ -219,7 +219,7 @@ def test_reduce(conn: Conn):
           results(conn.aggregate(fold_ids))[0].get("folded") == "|o0" + expected_order,
           f"got {results(conn.aggregate(fold_ids))[0].get('folded')!r}")
     check_status("delete the inserted document",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "o0"}), "OK")
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "o0"}), "OK")
     check("the fold drops the deleted document",
           results(conn.aggregate(fold_ids))[0].get("folded") == expected_order,
           f"got {results(conn.aggregate(fold_ids))[0].get('folded')!r}")
@@ -274,7 +274,7 @@ def test_permissions(admin: Conn):
 
     with user_conn(READER) as reader:
         check_status("a plain aggregate works for a READ-only user", reader.aggregate(plain), "OK")
-        check_code("a READ-only user cannot run a pipeline script",
+        check_code("a READ-only user cannot run a script operator",
                    reader.aggregate(scripted), "FORBIDDEN", "403-1")
         check_code("nor a REDUCE step",
                    reader.aggregate([reduce_step("export default (acc, doc) => 1;")]),
@@ -287,7 +287,7 @@ def test_permissions(admin: Conn):
                  admin.send({"type": "CHANGE_PERMISSIONS", "username": READER,
                              "projectPermissions": {PROJECT: "READ"}, "scriptPermissions": {PROJECT: "RUN"}}), "OK")
     with user_conn(READER) as reader:
-        check_status("the granted user can now run a pipeline script", reader.aggregate(scripted), "OK")
+        check_status("the granted user can now run a script operator", reader.aggregate(scripted), "OK")
 
     check_status("revoke scriptPermissions",
                  admin.send({"type": "CHANGE_PERMISSIONS", "username": READER,
@@ -297,7 +297,7 @@ def test_permissions(admin: Conn):
         check_status("and the plain aggregate still works", reader.aggregate(plain), "OK")
 
     check_status("make a project owner",
-                 admin.send({"type": "SET_PROJECT_OWNERS", "projectName": PROJECT, "owners": [OWNER]}), "OK")
+                 admin.send({"type": "SET_PROJECT_OWNERS", "project": PROJECT, "owners": [OWNER]}), "OK")
     with user_conn(OWNER) as owner:
         check_status("a project owner needs no grant", owner.aggregate(scripted), "OK")
     check_status("an admin needs no grant", admin.aggregate(scripted), "OK")
@@ -330,7 +330,7 @@ def test_sandbox(conn: Conn):
 def test_closed_doors(conn: Conn):
     section("the closed doors: db, fetch, procedure imports, importText")
     check_status("a procedure exists to import",
-                 conn.send({"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "lib",
+                 conn.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "lib",
                             "script": "export const one = 1;"}), "OK")
 
     doors = [
@@ -340,7 +340,7 @@ def test_closed_doors(conn: Conn):
          "import { one } from 'procedures/lib'; return one;"),
     ]
     for label, pipeline_source, script_source in doors:
-        check_code(f"a pipeline script cannot import '{label}'",
+        check_code(f"a script operator cannot import '{label}'",
                    conn.aggregate([script_filter(pipeline_source)]), "ERROR", "400-9")
         check_status(f"but RUN_SCRIPT can import '{label}'", conn.run_script(script_source), "OK")
 
@@ -348,14 +348,14 @@ def test_closed_doors(conn: Conn):
         "reached",
         "export default (doc) => { let out = 'no'; try { fetch('http://127.0.0.1:1/'); } catch (e)"
         " { out = e.name; } return out; };")])
-    check("fetch is unreachable from a pipeline script",
+    check("fetch is unreachable from a script operator",
           all(row.get("reached") in ("no", "TypeError") for row in results(fetched)),
           f"got {results(fetched)[:1]}")
 
     imported = conn.aggregate([script_filter(
         "import s from 'script';"
         " export default (doc) => { s.importText('export default 1;'); return true; };")])
-    check_code("importText is refused inside a pipeline script", imported, "ERROR", "400-9")
+    check_code("importText is refused inside a script operator", imported, "ERROR", "400-9")
 
 
 def test_analyze(conn: Conn):
@@ -386,10 +386,10 @@ def test_listen_refuses_scripts(conn: Conn):
     section("LISTEN refuses a SCRIPT operator")
     scripted = [script_filter("export default (doc) => true;")]
     check_code("LISTEN with a script is refused",
-               conn.send({"type": "LISTEN", "projectName": PROJECT, "collectionName": COLL,
+               conn.send({"type": "LISTEN", "project": PROJECT, "collection": COLL,
                           "aggregationSteps": scripted}), "ERROR", "400-19")
     check_status("the same pipeline is accepted by AGGREGATE", conn.aggregate(scripted), "OK")
-    plain = conn.send({"type": "LISTEN", "projectName": PROJECT, "collectionName": COLL, "aggregationSteps": []})
+    plain = conn.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "aggregationSteps": []})
     check_status("a script-free LISTEN still registers", plain, "OK")
     if plain.get("listenId"):
         conn.send({"type": "STOP_LISTEN", "listenId": plain["listenId"]})

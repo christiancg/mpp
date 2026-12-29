@@ -39,9 +39,9 @@ public sealed class LiveEntrypointsTests
     {
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["closed"] = 12 });
         Assert.Equal(12, await _recorder.Shop.Entrypoints().CloseLiveStreamsAsync("feed"));
-        Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS","projectName":"shop","entrypointName":"feed"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS","project":"shop","entrypointName":"feed"}""", _recorder.Channel.Last.ToJsonString());
         Assert.Equal(12, await _recorder.Shop.Entrypoints().CloseLiveStreamsAsync());
-        Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS","projectName":"shop"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS","project":"shop"}""", _recorder.Channel.Last.ToJsonString());
         Assert.Equal(12, await _recorder.Admin.Scripts().CloseLiveStreamsAsync());
         Assert.Equal("""{"type":"CLOSE_LIVE_STREAMS"}""", _recorder.Channel.Last.ToJsonString());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);

@@ -167,7 +167,7 @@ public class CacheTest extends CacheFixtureSupport {
         fsField.set(cache, fsMock);
 
         when(fsMock.streamEntries(anyString(), anyString())).thenThrow(IOException.class);
-        assertThrows(IOException.class, () -> cache.streamCollection("projectName", "collName"));
+        assertThrows(IOException.class, () -> cache.streamCollection("project", "collName"));
     }
 
     @Test

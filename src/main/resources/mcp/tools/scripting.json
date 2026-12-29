@@ -7,9 +7,9 @@
       "reference": "mpp://protocol/run_script",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "script"],
+        "type": "object", "required": ["project", "script"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "script": {"type": "string", "description": "SimpleJS source; see mpp://simplejs/ad-hoc-scripts-and-procedures"},
           "args": {"type": "object", "description": "Handed to the script as the args module"}
         }
@@ -21,9 +21,9 @@
       "reference": "mpp://protocol/save_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "script"],
+        "type": "object", "required": ["project", "name", "script"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string"},
           "script": {"type": "string", "description": "SimpleJS source"},
           "description": {"type": "string"},
@@ -38,8 +38,8 @@
       "reference": "mpp://protocol/delete_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -48,8 +48,8 @@
       "reference": "mpp://protocol/list_procedures",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}, "includeSource": {"type": "boolean"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}, "includeSource": {"type": "boolean"}}
       }
     },
     {
@@ -58,8 +58,8 @@
       "reference": "mpp://protocol/call_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "procedureName"],
-        "properties": {"projectName": {"type": "string"}, "procedureName": {"type": "string"}, "args": {"type": "object"}}
+        "type": "object", "required": ["project", "procedureName"],
+        "properties": {"project": {"type": "string"}, "procedureName": {"type": "string"}, "args": {"type": "object"}}
       }
     },
     {
@@ -92,25 +92,25 @@
     },
     {
       "name": "list_shared_modules", "operation": "LIST_SHARED_MODULES", "title": "List shared modules",
-      "description": "Lists the shared modules available to the projects this user can see, or to one project with projectName; includeSource needs script MANAGE on that project.",
+      "description": "Lists the shared modules available to the projects this user can see, or to one project when project is given; includeSource needs script MANAGE on that project.",
       "reference": "mpp://protocol/list_shared_modules",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
         "type": "object",
-        "properties": {"projectName": {"type": "string"}, "includeSource": {"type": "boolean"}}
+        "properties": {"project": {"type": "string"}, "includeSource": {"type": "boolean"}}
       }
     },
     {
-      "name": "list_scripts", "operation": "LIST_SCRIPTS", "title": "List running scripts",
+      "name": "list_script_runs", "operation": "LIST_SCRIPT_RUNS", "title": "List running scripts",
       "description": "Lists the scripts running on the server. Admin only.",
-      "reference": "mpp://protocol/list_scripts-admin-only", "adminOnly": true,
+      "reference": "mpp://protocol/list_script_runs-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {"type": "object", "properties": {}}
     },
     {
-      "name": "cancel_script", "operation": "CANCEL_SCRIPT", "title": "Cancel a running script",
+      "name": "cancel_script_run", "operation": "CANCEL_SCRIPT_RUN", "title": "Cancel a running script",
       "description": "Stops a running script by its runId. Admin only.",
-      "reference": "mpp://protocol/cancel_script-admin-only", "adminOnly": true,
+      "reference": "mpp://protocol/cancel_script_run-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
         "type": "object", "required": ["runId"],
@@ -143,10 +143,10 @@
       "reference": "mpp://protocol/save_trigger",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "name", "events", "procedureName"],
+        "type": "object", "required": ["project", "collection", "name", "events", "procedureName"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "name": {"type": "string"},
           "events": {"type": "array", "items": {"type": "string", "enum": ["CREATED", "UPDATED", "DELETED"]}},
           "procedureName": {"type": "string"},
@@ -165,10 +165,10 @@
       "reference": "mpp://protocol/test_trigger",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "name", "event", "document"],
+        "type": "object", "required": ["project", "collection", "name", "event", "document"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "name": {"type": "string"},
           "event": {"type": "string", "enum": ["CREATED", "UPDATED", "DELETED"]},
           "document": {"type": "object"}
@@ -181,18 +181,18 @@
       "reference": "mpp://protocol/delete_trigger",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "name"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "collection", "name"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
       "name": "list_triggers", "operation": "LIST_TRIGGERS", "title": "List triggers",
-      "description": "Lists the triggers of one collection, or of the whole project when collectionName is left out. Needs READ.",
+      "description": "Lists the triggers of one collection, or of the whole project when collection is left out. Needs READ.",
       "reference": "mpp://protocol/list_triggers",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}, "collectionName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}, "collection": {"type": "string"}}
       }
     },
     {
@@ -201,9 +201,9 @@
       "reference": "mpp://protocol/save_schedule",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "procedureName"],
+        "type": "object", "required": ["project", "name", "procedureName"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string"},
           "procedureName": {"type": "string"},
           "cron": {"type": "string"},
@@ -222,8 +222,8 @@
       "reference": "mpp://protocol/delete_schedule",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -232,8 +232,8 @@
       "reference": "mpp://protocol/list_schedules",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}, "includeArgs": {"type": "boolean"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}, "includeArgs": {"type": "boolean"}}
       }
     }
   ]

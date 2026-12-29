@@ -3,11 +3,11 @@ package org.ccg.mpp.ops.resp;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
-public class CancelScriptResponse extends OperationResponse {
+public class CancelScriptRunResponse extends OperationResponse {
     private final boolean cancelled;
 
-    public CancelScriptResponse(String message, boolean cancelled) {
-        super(OperationType.CANCEL_SCRIPT, OperationStatus.OK, message);
+    public CancelScriptRunResponse(String message, boolean cancelled) {
+        super(OperationType.CANCEL_SCRIPT_RUN, OperationStatus.OK, message);
         this.cancelled = cancelled;
     }
 

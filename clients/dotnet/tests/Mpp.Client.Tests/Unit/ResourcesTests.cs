@@ -24,11 +24,11 @@ public sealed class ResourcesTests
         Assert.Equal(new ResourceSaved(1), saved);
         Assert.Equal(Operation.SaveResource, _recorder.Channel.Operations[^1]);
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","projectName":"shop","name":"flags","kind":"config","value":{"beta":true}}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"flags","kind":"config","value":{"beta":true}}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("limits", ResourceKind.Config) { Value = new List<object> { 1, "two" }, Enabled = false, IfVersion = 0 });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","projectName":"shop","name":"limits","kind":"config","value":[1,"two"],"enabled":false,"ifVersion":0}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"limits","kind":"config","value":[1,"two"],"enabled":false,"ifVersion":0}""",
             _recorder.Channel.Last.ToJsonString());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
         Assert.Equal(new ResourceSaved(0), await Resources.SaveAsync(new ResourceDefinition("n", ResourceKind.Config) { Value = 3 }));
@@ -41,11 +41,11 @@ public sealed class ResourcesTests
     {
         await Resources.SaveAsync(new ResourceDefinition("stripeKey", ResourceKind.Secret) { Value = "sk_live_1", Description = "Stripe" });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","projectName":"shop","name":"stripeKey","kind":"secret","value":"sk_live_1","description":"Stripe"}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","value":"sk_live_1","description":"Stripe"}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("stripeKey", ResourceKind.Secret) { Enabled = false });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","projectName":"shop","name":"stripeKey","kind":"secret","enabled":false}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","enabled":false}""",
             _recorder.Channel.Last.ToJsonString());
     }
 
@@ -54,7 +54,7 @@ public sealed class ResourcesTests
     {
         await Resources.SaveAsync(new ResourceDefinition("pg", ResourceKind.Service) { Source = "export function q() {}" });
         Assert.Equal(
-            """{"type":"SAVE_RESOURCE","projectName":"shop","name":"pg","kind":"service","source":"export function q() {}"}""",
+            """{"type":"SAVE_RESOURCE","project":"shop","name":"pg","kind":"service","source":"export function q() {}"}""",
             _recorder.Channel.Last.ToJsonString());
         await Resources.SaveAsync(new ResourceDefinition("pg", ResourceKind.Service)
         {
@@ -99,7 +99,7 @@ public sealed class ResourcesTests
     {
         await Resources.DeleteAsync("pg");
         Assert.Equal(Operation.DeleteResource, _recorder.Channel.Operations[^1]);
-        Assert.Equal("""{"type":"DELETE_RESOURCE","projectName":"shop","name":"pg"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"DELETE_RESOURCE","project":"shop","name":"pg"}""", _recorder.Channel.Last.ToJsonString());
     }
 
     [Fact]
@@ -107,13 +107,13 @@ public sealed class ResourcesTests
     {
         await Resources.ListAsync();
         Assert.Equal(Operation.ListResources, _recorder.Channel.Operations[^1]);
-        Assert.Equal("""{"type":"LIST_RESOURCES","projectName":"shop"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"LIST_RESOURCES","project":"shop"}""", _recorder.Channel.Last.ToJsonString());
         await Resources.ListAsync(["pg", "flags"]);
-        Assert.Equal("""{"type":"LIST_RESOURCES","projectName":"shop","names":["pg","flags"]}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"LIST_RESOURCES","project":"shop","names":["pg","flags"]}""", _recorder.Channel.Last.ToJsonString());
         await Resources.ListAsync(includeValues: true);
-        Assert.Equal("""{"type":"LIST_RESOURCES","projectName":"shop","includeValues":true}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"LIST_RESOURCES","project":"shop","includeValues":true}""", _recorder.Channel.Last.ToJsonString());
         await Resources.ListAsync([]);
-        Assert.Equal("""{"type":"LIST_RESOURCES","projectName":"shop","names":[]}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"LIST_RESOURCES","project":"shop","names":[]}""", _recorder.Channel.Last.ToJsonString());
     }
 
     [Fact]

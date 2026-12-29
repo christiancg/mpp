@@ -143,8 +143,8 @@ public final class RequestParser {
                 case ROLLBACK_TRANSACTION -> eJson.fromJson(root, RollbackTransactionRequest.class);
                 case RESOLVE_TRANSACTION -> eJson.fromJson(root, ResolveTransactionRequest.class);
                 case LIST_TRANSACTIONS -> eJson.fromJson(root, ListTransactionsRequest.class);
-                case LIST_SCRIPTS -> eJson.fromJson(root, ListScriptsRequest.class);
-                case CANCEL_SCRIPT -> eJson.fromJson(root, CancelScriptRequest.class);
+                case LIST_SCRIPT_RUNS -> eJson.fromJson(root, ListScriptRunsRequest.class);
+                case CANCEL_SCRIPT_RUN -> eJson.fromJson(root, CancelScriptRunRequest.class);
                 case CLOSE_LIVE_STREAMS -> eJson.fromJson(root, CloseLiveStreamsRequest.class);
                 case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE,
                         DEBUG_SCOPES, DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->

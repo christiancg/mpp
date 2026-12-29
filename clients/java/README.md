@@ -315,7 +315,7 @@ a project at its `dataBytes` quota answers `413-4`, and a service run past the p
 
 ## Files
 
-Each project has a tree of folders and files beside its collections. `Project.files()` reads and writes it.
+Each project has a tree of directories and files beside its collections. `Project.files()` reads and writes it.
 
 ```java
 ProjectFiles files = shop.files();
@@ -338,13 +338,13 @@ files.delete("/www", true);
 
 `write` and `writeText` send the content in one request. `upload` streams any size in 4 MB chunks to a hidden
 sibling and then moves it over the target, so readers see the old file or the whole new one. `uploadDirectory` creates
-every folder of a local tree, empty ones included, and uploads its files one at a time in path order the same way;
-with `deleteExtra` it then deletes the remote files and folders the local tree doesn't have. `read` pages through the
-file and starts over when it changes in between, and `download` writes it to an `OutputStream`. `list` fetches its
+every directory of a local tree, empty ones included, and uploads its files one at a time in path order the same way;
+with `deleteExtra` it then deletes the remote files and directories the local tree doesn't have. `read` pages through
+the file and starts over when it changes in between, and `download` writes it to an `OutputStream`. `list` fetches its
 pages as you iterate. A write can be made conditional with `WriteOptions.ifVersion`, using the version a write, `stat`
 or `list` answered.
 
-A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```java
 shop.mounts().save(StaticMountDefinition.builder("site", "/", "/public").fallbackFile("index.html").build());

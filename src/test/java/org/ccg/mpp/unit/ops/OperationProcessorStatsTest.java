@@ -106,7 +106,7 @@ public class OperationProcessorStatsTest {
         assertTrue(totals.get("userCount").asJsonNumber().getValue().longValue() >= 0L);
         assertTrue(totals.get("projectCount").asJsonNumber().getValue().longValue() >= 1L);
         assertTrue(totals.get("collectionCount").asJsonNumber().getValue().longValue() >= 1L);
-        assertTrue(totals.get("entryCount").asJsonNumber().getValue().longValue() >= 0L);
+        assertTrue(totals.get("documentCount").asJsonNumber().getValue().longValue() >= 0L);
 
         final var projects = stats.get("projects").asJsonArray().asList();
         assertFalse(projects.isEmpty(), "expected at least one user project in the stats payload");
@@ -121,7 +121,7 @@ public class OperationProcessorStatsTest {
             assertTrue(firstColl.has("indexCount"));
             assertTrue(firstColl.has("indexes"));
             assertTrue(firstColl.has("pageCount"));
-            assertTrue(firstColl.has("entryCount"));
+            assertTrue(firstColl.has("documentCount"));
             assertTrue(firstColl.has("sizeBytes"));
         }
     }

@@ -16,7 +16,7 @@ public class ListenRequestParserTest {
     @Test
     public void parseRequest_listen_withFilterStep_parsedCorrectly() {
         final var json = """
-                {"type":"LISTEN","projectName":"testProject","collectionName":"testColl",
+                {"type":"LISTEN","project":"testProject","collection":"testColl",
                  "aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS",
                  "field":"status","value":{"$string":"active"}}}]}""";
 
@@ -31,7 +31,7 @@ public class ListenRequestParserTest {
 
     @Test
     public void parseRequest_listen_emptySteps_parsedCorrectly() {
-        final var json = "{\"type\":\"LISTEN\",\"projectName\":\"db\",\"collectionName\":\"coll\",\"aggregationSteps\":[]}";
+        final var json = "{\"type\":\"LISTEN\",\"project\":\"db\",\"collection\":\"coll\",\"aggregationSteps\":[]}";
 
         final var result = RequestParser.parseRequest(json);
 
@@ -54,7 +54,7 @@ public class ListenRequestParserTest {
 
     @Test
     public void test_a_listen_without_steps_still_parses() {
-        final var json = "{\"type\":\"LISTEN\",\"projectName\":\"db\",\"collectionName\":\"coll\"}";
+        final var json = "{\"type\":\"LISTEN\",\"project\":\"db\",\"collection\":\"coll\"}";
 
         final var result = (ListenRequest) RequestParser.parseRequest(json);
 
@@ -65,7 +65,7 @@ public class ListenRequestParserTest {
     @Test
     public void test_listen_steps_bind_once() {
         final var json = """
-                {"type":"LISTEN","projectName":"db","collectionName":"coll",
+                {"type":"LISTEN","project":"db","collection":"coll",
                  "aggregationSteps":[{"type":"LIMIT","limit":3},{"type":"COUNT"}]}""";
 
         final var result = (ListenRequest) RequestParser.parseRequest(json);

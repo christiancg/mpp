@@ -11,8 +11,8 @@ import tools.jackson.databind.node.ObjectNode;
 
 public record RequestEncoder(PipelineEncoder pipeline) {
     static final JsonNodeFactory NODES = JsonNodeFactory.instance;
-    static final String PROJECT = "projectName";
-    static final String COLLECTION = "collectionName";
+    static final String PROJECT = "project";
+    static final String COLLECTION = "collection";
     static final String STEPS = "aggregationSteps";
     private static final String ID = "_id";
     private static final String QUOTAS = "quotas";

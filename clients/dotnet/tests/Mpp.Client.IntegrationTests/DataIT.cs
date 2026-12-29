@@ -127,7 +127,7 @@ public sealed class DataIT(DefaultServer fixture) : IClassFixture<DefaultServer>
         Assert.Equal(20, (await orders.FindByIdAsync("c-1"))!.GetDouble("views"));
         var missing = await Assert.ThrowsAsync<NotFoundException>(
             () => orders.UpdateByIdAsync("c-2", Query.Update.Empty.Increment("views", 1)));
-        Assert.True(missing.HasCode(ErrorCode.EntryNotFound));
+        Assert.True(missing.HasCode(ErrorCode.DocumentNotFound));
         Assert.Null(await orders.FindByIdAsync("c-2"));
     }
 

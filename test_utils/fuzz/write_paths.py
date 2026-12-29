@@ -28,8 +28,8 @@ def _corpus(rng, namespace) -> list:
 
 
 def _save(executor, coll: str, doc: dict) -> bool:
-    return accepted(executor.request({"type": "SAVE", "projectName": WRITE_PATH_PROJECT,
-                                      "collectionName": coll, "object": doc}))
+    return accepted(executor.request({"type": "SAVE", "project": WRITE_PATH_PROJECT,
+                                      "collection": coll, "object": doc}))
 
 
 def _write_single(executor, docs: list) -> list:
@@ -38,8 +38,8 @@ def _write_single(executor, docs: list) -> list:
 
 def _write_bulk(executor, docs: list) -> None:
     for start in range(0, len(docs), BULK_CHUNK):
-        executor.request({"type": "BULK_SAVE", "projectName": WRITE_PATH_PROJECT,
-                          "collectionName": BULK,
+        executor.request({"type": "BULK_SAVE", "project": WRITE_PATH_PROJECT,
+                          "collection": BULK,
                           "objects": docs[start:start + BULK_CHUNK]})
 
 
@@ -57,7 +57,7 @@ def _write_set(executor, docs: list) -> None:
         settable = [field for field in doc if field != "_id" and "." not in field]
         first = {field: value for field, value in doc.items() if field not in settable}
         _save(executor, SET, {**first, SCRAP_FIELD: 1})
-        executor.request({"type": "SAVE", "projectName": WRITE_PATH_PROJECT, "collectionName": SET, "_id": doc["_id"],
+        executor.request({"type": "SAVE", "project": WRITE_PATH_PROJECT, "collection": SET, "_id": doc["_id"],
                           "set": [{"fieldName": field, "value": doc[field]} for field in settable],
                           "unset": [SCRAP_FIELD]})
 
@@ -70,10 +70,10 @@ def _stored_ids(executor, coll: str) -> frozenset | None:
 
 
 def prepare(executor, rng, namespace) -> list:
-    executor.request({"type": "CREATE_PROJECT", "projectName": WRITE_PATH_PROJECT})
+    executor.request({"type": "CREATE_PROJECT", "project": WRITE_PATH_PROJECT})
     for coll in PATHS:
-        executor.request({"type": "CREATE_COLLECTION", "projectName": WRITE_PATH_PROJECT,
-                          "collectionName": coll})
+        executor.request({"type": "CREATE_COLLECTION", "project": WRITE_PATH_PROJECT,
+                          "collection": coll})
     admitted = _write_single(executor, _corpus(rng, namespace))
     _write_bulk(executor, admitted)
     _write_txn(executor, admitted)
@@ -81,8 +81,8 @@ def prepare(executor, rng, namespace) -> list:
     indexed = []
     for field in namespace.fields:
         created = [accepted(executor.request({"type": "CREATE_INDEX",
-                                              "projectName": WRITE_PATH_PROJECT,
-                                              "collectionName": coll,
+                                              "project": WRITE_PATH_PROJECT,
+                                              "collection": coll,
                                               "fieldName": field}))
                    for coll in PATHS]
         if all(created):

@@ -38,16 +38,16 @@ def connect():
 
 
 def setup(c: Conn):
-    c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
-    c.send({"type": "CREATE_PROJECT", "projectName": PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": PROJECT})
+    c.send({"type": "CREATE_PROJECT", "project": PROJECT})
     c.send({"type": "CREATE_COLLECTION",
-                "projectName": PROJECT, "collectionName": COLL})
+                "project": PROJECT, "collection": COLL})
     categories = ["alpha", "beta", "gamma", "delta", "epsilon"]
     ok = True
 
     def flush(b):
-        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT,
-                        "collectionName": COLL, "objects": b})
+        r = c.send({"type": "BULK_SAVE", "project": PROJECT,
+                        "collection": COLL, "objects": b})
         return r.get("status") == "OK"
 
     batch = []
@@ -67,9 +67,9 @@ def setup(c: Conn):
     return ok
 
 
-def cache_bytes(c):
+def cache_bytes(c) -> int:
     r = c.send({"type": "GET_PROJECT_STATS"})
-    return r.get("stats", {}).get("memory", {}).get("userCacheBytes", 0)
+    return int(r.get("stats", {}).get("memory", {}).get("userCacheBytes", 0))
 
 
 def evict_collection_cache(c):
@@ -78,7 +78,7 @@ def evict_collection_cache(c):
 
 def run_query(c, value):
     return c.send({
-        "type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL,
+        "type": "AGGREGATE", "project": PROJECT, "collection": COLL,
         "aggregationSteps": [
             {"type": "FILTER",
              "operator": {"fieldOperatorType": "EQUALS",
@@ -88,7 +88,7 @@ def run_query(c, value):
     })
 
 
-def time_query(c: Conn, value):
+def time_query(c: Conn, value) -> tuple[float, bool]:
     t0 = time.perf_counter()
     r = run_query(c, value)
     dt_ms = (time.perf_counter() - t0) * 1000.0
@@ -114,8 +114,9 @@ def kill_server():
         time.sleep(0.2)
 
 
-def timed_runs(c: Conn, values):
-    samples, all_ok = [], True
+def timed_runs(c: Conn, values) -> tuple[list[float], bool]:
+    samples: list[float] = []
+    all_ok = True
     for v in values:
         dt_ms, ok = time_query(c, v)
         samples.append(dt_ms)
@@ -180,7 +181,7 @@ def main():
         warm_median <= cold_ms * SPEED_TOLERANCE,
         detail=f"cold={cold_ms:.2f} ms  warm median={warm_median:.2f} ms  speedup={speedup:.1f}x")
 
-    c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": PROJECT})
     c.close()
 
     bu.summary()

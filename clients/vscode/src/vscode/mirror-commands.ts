@@ -21,8 +21,8 @@ import { uriArgument } from "./targets.js";
 
 const DEBOUNCE_MS = 500;
 const DELETE = "Delete on Server";
-const PULL_FIRST = "Pull Project into Folder...";
-const NO_MIRROR = "pull a project into a folder first (MPP: Pull Project into Folder...)";
+const PULL_FIRST = "Pull Project into Directory...";
+const NO_MIRROR = "pull a project into a directory first (MPP: Pull Project into Directory...)";
 const RESOURCE_KINDS = [ResourceFileKind.CONFIG, ResourceFileKind.SERVICE, ResourceFileKind.SECRET];
 
 type NewKind = "procedure" | "entrypoint" | "middleware" | "mount" | "schedule" | "trigger";
@@ -70,13 +70,13 @@ export class MirrorCommands implements vscode.Disposable {
         const suggested = workspace === undefined ? undefined : join(workspace, node.project);
         const picks = [
             ...(suggested === undefined ? [] : [{ label: `Into ${suggested}`, root: suggested }]),
-            { label: "Choose a folder...", root: undefined },
+            { label: "Choose a directory...", root: undefined },
         ];
         const choice = await vscode.window.showQuickPick(picks, { placeHolder: `Pull ${node.project} into` });
         if (choice === undefined) {
             return;
         }
-        const root = choice.root ?? (await MirrorCommands.#chooseFolder());
+        const root = choice.root ?? (await MirrorCommands.#chooseDirectory());
         if (root === undefined) {
             return;
         }
@@ -173,7 +173,7 @@ export class MirrorCommands implements vscode.Disposable {
             return existing;
         }
         const choice = await vscode.window.showWarningMessage(
-            `${target.project} has no mirror. Pull it into a folder first, then create it there?`,
+            `${target.project} has no mirror. Pull it into a directory first, then create it there?`,
             { modal: true },
             PULL_FIRST,
         );
@@ -294,7 +294,7 @@ export class MirrorCommands implements vscode.Disposable {
     async editDocument(node: Extract<TreeNode, { type: "item" }>): Promise<void> {
         const mirror = this.#mirrors.of(node.connection, node.project);
         if (mirror === undefined) {
-            throw new Error(`pull ${node.project} into a folder first, then edit its documents there`);
+            throw new Error(`pull ${node.project} into a directory first, then edit its documents there`);
         }
         const found = await this.#connections.use(node.connection, (client) =>
             client
@@ -388,7 +388,7 @@ export class MirrorCommands implements vscode.Disposable {
         });
     }
 
-    static async #chooseFolder(): Promise<string | undefined> {
+    static async #chooseDirectory(): Promise<string | undefined> {
         const chosen = await vscode.window.showOpenDialog({
             canSelectFolders: true,
             canSelectFiles: false,

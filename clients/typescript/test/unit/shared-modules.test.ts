@@ -86,7 +86,7 @@ describe("shared modules", () => {
         const sparse = { name: "bare" };
         const { modules, channel } = setup(() => ({ sharedModules: [full, sparse, "ignored"] }));
         const [decoded, empty, third] = await modules.list({ project: "shop", includeSource: true });
-        expect(channel.last()).toEqual({ type: "LIST_SHARED_MODULES", projectName: "shop", includeSource: true });
+        expect(channel.last()).toEqual({ type: "LIST_SHARED_MODULES", project: "shop", includeSource: true });
         expect(decoded).toEqual({ ...full, raw: full });
         expect(empty).toEqual({
             name: "bare",

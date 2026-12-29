@@ -2,19 +2,19 @@ Builds a `StaticMountDefinition`.
 
 ## indexFile(String)
 
-@param indexFile the file served for a folder; the server defaults to `index.html`, and an empty string turns index
+@param indexFile the file served for a directory; the server defaults to `index.html`, and an empty string turns index
 files off
 @return this builder
 
 ## noIndexFile()
 
-Turns index files off: a folder's path is answered 404.
+Turns index files off: a directory's path is answered 404.
 
 @return this builder
 
 ## fallbackFile(String)
 
-@param fallbackFile the file, relative to the folder, served for a path that names nothing, such as a single-page
+@param fallbackFile the file, relative to the directory, served for a path that names nothing, such as a single-page
 application's `index.html`
 @return this builder
 
@@ -25,7 +25,7 @@ application's `index.html`
 
 ## serveHidden(boolean)
 
-@param serveHidden `true` serves files and folders whose name starts with `.`; the server defaults to `false`
+@param serveHidden `true` serves files and directories whose name starts with `.`; the server defaults to `false`
 @return this builder
 
 ## description(String)

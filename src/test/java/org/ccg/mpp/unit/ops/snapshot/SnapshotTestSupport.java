@@ -79,24 +79,24 @@ final class SnapshotTestSupport {
     }
 
     void save(String id, Object value) {
-        ok("{\"type\":\"SAVE\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\"" + COLL + "\",\"object\":{\""
+        ok("{\"type\":\"SAVE\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + COLL + "\",\"object\":{\""
                 + Globals.PK_FIELD + "\":\"" + id + "\",\"v\":" + eJson.toJson(value) + "}}");
     }
 
     void delete(String coll, String id) {
-        ok("{\"type\":\"DELETE\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\"" + coll + "\",\"_id\":\""
-                + id + "\"}");
+        ok("{\"type\":\"DELETE\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + coll + "\",\"_id\":\"" + id
+                + "\"}");
     }
 
     String start() {
-        final var response = send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + PROJECT + "\"}");
+        final var response = send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + PROJECT + "\"}");
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         return ((StartSnapshotResponse) response).getSnapshotId();
     }
 
     OperationResponse read(UUID clientId, String snapshotId, String coll, String afterId, int limit) {
         return send(clientId,
-                "{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"" + PROJECT + "\",\"collectionName\":\"" + coll
+                "{\"type\":\"READ_SNAPSHOT\",\"project\":\"" + PROJECT + "\",\"collection\":\"" + coll
                         + "\",\"snapshotId\":\"" + snapshotId + "\""
                         + (afterId == null ? "" : ",\"afterId\":\"" + afterId + "\"") + ",\"limit\":" + limit + "}");
     }
@@ -126,7 +126,7 @@ final class SnapshotTestSupport {
     }
 
     OperationResponse release(UUID clientId, String snapshotId) {
-        return send(clientId, "{\"type\":\"RELEASE_SNAPSHOT\",\"projectName\":\"" + PROJECT + "\",\"snapshotId\":\""
+        return send(clientId, "{\"type\":\"RELEASE_SNAPSHOT\",\"project\":\"" + PROJECT + "\",\"snapshotId\":\""
                 + snapshotId + "\"}");
     }
 }

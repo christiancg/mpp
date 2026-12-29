@@ -7,9 +7,9 @@
       "reference": "mpp://protocol/save_entrypoint",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "method", "path"],
+        "type": "object", "required": ["project", "name", "method", "path"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string"},
           "method": {"type": "string", "description": "GET, POST, PUT, PATCH, DELETE, OPTIONS or QUERY"},
           "path": {"type": "string", "description": "A route template such as /orders/{id}; see mpp://protocol/route-templates"},
@@ -29,8 +29,8 @@
       "reference": "mpp://protocol/delete_entrypoint",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -39,8 +39,8 @@
       "reference": "mpp://protocol/list_entrypoints",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}}
       }
     },
     {
@@ -49,8 +49,8 @@
       "reference": "mpp://protocol/close_live_streams",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}, "entrypointName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}, "entrypointName": {"type": "string"}}
       }
     },
     {
@@ -59,9 +59,9 @@
       "reference": "mpp://protocol/save_middleware",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "phase"],
+        "type": "object", "required": ["project", "name", "phase"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string"},
           "phase": {"type": "string", "enum": ["INGRESS", "EGRESS"]},
           "order": {"type": "integer"},
@@ -81,8 +81,8 @@
       "reference": "mpp://protocol/delete_middleware",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -91,23 +91,23 @@
       "reference": "mpp://protocol/list_middlewares",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}}
       }
     },
     {
       "name": "save_static_mount", "operation": "SAVE_STATIC_MOUNT", "title": "Save a static mount",
-      "description": "Serves a folder of the project's files over HTTP under a path prefix, for static sites and assets. Mounts are public: anyone who can reach the HTTP port can read every file under the folder, so keep secrets and private data out of it. Needs script MANAGE (and file READ for this user).",
+      "description": "Serves a directory of the project's files over HTTP under a path prefix, for static sites and assets. Mounts are public: anyone who can reach the HTTP port can read every file under the directory, so keep secrets and private data out of it. Needs script MANAGE (and file READ for this user).",
       "reference": "mpp://protocol/save_static_mount",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "pathPrefix", "folder"],
+        "type": "object", "required": ["project", "name", "pathPrefix", "directory"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string"},
           "pathPrefix": {"type": "string", "description": "Literal URL prefix such as / or /assets"},
-          "folder": {"type": "string", "description": "A folder of the project's file tree, such as /public"},
-          "indexFile": {"type": "string", "description": "Served for a folder; index.html by default, empty turns it off"},
+          "directory": {"type": "string", "description": "A directory of the project's file tree, such as /public"},
+          "indexFile": {"type": "string", "description": "Served for a directory; index.html by default, empty turns it off"},
           "fallbackFile": {"type": "string", "description": "Served for a missing path, such as index.html for a single-page app"},
           "cacheControl": {"type": "string"},
           "serveHidden": {"type": "boolean"},
@@ -123,8 +123,8 @@
       "reference": "mpp://protocol/delete_static_mount",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -133,8 +133,8 @@
       "reference": "mpp://protocol/list_static_mounts",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
-        "properties": {"projectName": {"type": "string"}}
+        "type": "object", "required": ["project"],
+        "properties": {"project": {"type": "string"}}
       }
     }
   ]

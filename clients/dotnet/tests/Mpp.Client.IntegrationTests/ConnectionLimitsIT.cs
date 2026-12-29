@@ -79,7 +79,7 @@ public sealed class ConnectionLimitsIT(ConnectionLimitsIT.Server fixture) : ICla
         protected override IReadOnlyDictionary<string, string> Config => new Dictionary<string, string>
         {
             ["maxRequestSize"] = "128Kb",
-            ["maxEntrySize"] = "64Kb",
+            ["maxDocumentSize"] = "64Kb",
             ["authTimeoutMs"] = "1500",
             ["maxConnections"] = "4",
         };

@@ -51,8 +51,8 @@ public abstract class ClusterConnectionHandlerTestBase {
     }
 
     protected OperationResponse findById(String id) {
-        final var json = "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}";
+        final var json = "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}";
         return processor.processMessage(RequestParser.parseRequest(json));
     }
 }

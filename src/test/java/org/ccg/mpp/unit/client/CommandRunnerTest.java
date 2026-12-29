@@ -18,7 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class CommandRunnerTest {
-    private static final String CREATE_SHOP = "{\"type\":\"CREATE_PROJECT\",\"projectName\":\"shop\"}";
+    private static final String CREATE_SHOP = "{\"type\":\"CREATE_PROJECT\",\"project\":\"shop\"}";
     private FakeLineServer server;
     private final ByteArrayOutputStream captured = new ByteArrayOutputStream();
     private final PrintStream out = new PrintStream(captured, true, StandardCharsets.UTF_8);

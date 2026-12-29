@@ -96,7 +96,7 @@ def save_static_mount(project: str, mount: StaticMountDefinition) -> JsonObject:
         **request("SAVE_STATIC_MOUNT", project),
         "name": mount.name,
         "pathPrefix": mount.path_prefix,
-        "folder": mount.folder,
+        "directory": mount.directory,
         **_optional(
             indexFile=mount.index_file,
             fallbackFile=mount.fallback_file,

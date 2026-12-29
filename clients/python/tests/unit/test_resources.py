@@ -101,7 +101,7 @@ async def test_resource_replies_decode_from_the_fixtures() -> None:
     )
     assert service.instance == ServiceInstanceInfo("stopped", None, 0, None)
     await resources.delete("pgPool")
-    assert channel.last() == {"type": "DELETE_RESOURCE", "projectName": "shop", "name": "pgPool"}
+    assert channel.last() == {"type": "DELETE_RESOURCE", "project": "shop", "name": "pgPool"}
 
 
 async def test_resource_replies_carry_every_field() -> None:
@@ -111,7 +111,7 @@ async def test_resource_replies_carry_every_field() -> None:
     service, config, bare = await resources.list(["pgPool", "flags", "bare"], include_values=True)
     assert channel.last() == {
         "type": "LIST_RESOURCES",
-        "projectName": "shop",
+        "project": "shop",
         "names": ["pgPool", "flags", "bare"],
         "includeValues": True,
     }
@@ -145,7 +145,7 @@ async def test_a_save_sends_only_the_fields_it_was_given() -> None:
     assert (await resources.save(ResourceDefinition("key", ResourceKind.SECRET, description="rotated"))).version == 0
     assert channel.last() == {
         "type": "SAVE_RESOURCE",
-        "projectName": "shop",
+        "project": "shop",
         "name": "key",
         "kind": "secret",
         "description": "rotated",
@@ -153,7 +153,7 @@ async def test_a_save_sends_only_the_fields_it_was_given() -> None:
     await resources.save(ResourceDefinition("pg", ResourceKind.SERVICE, source=SOURCE, options=ServiceOptions()))
     assert channel.last() == {
         "type": "SAVE_RESOURCE",
-        "projectName": "shop",
+        "project": "shop",
         "name": "pg",
         "kind": "service",
         "source": SOURCE,
@@ -173,7 +173,7 @@ async def test_a_config_value_is_encoded_with_the_custom_types() -> None:
 async def test_a_list_without_values_sends_no_flag() -> None:
     channel = RecordingChannel()
     assert await _shop(channel).resources().list() == []
-    assert channel.last() == {"type": "LIST_RESOURCES", "projectName": "shop"}
+    assert channel.last() == {"type": "LIST_RESOURCES", "project": "shop"}
 
 
 async def test_deleting_a_missing_resource_raises_not_found() -> None:
@@ -213,7 +213,7 @@ async def test_the_async_client_reaches_resources_and_surfaces_a_full_node(fake:
             await shop.procedures().call("uses_pg")
         assert (await shop.procedures().call("uses_pg")).value == 1
     assert seen.count("CALL_PROCEDURE") == 2
-    assert fake.requests_of_type("LIST_RESOURCES") == [{"type": "LIST_RESOURCES", "projectName": "shop"}]
+    assert fake.requests_of_type("LIST_RESOURCES") == [{"type": "LIST_RESOURCES", "project": "shop"}]
 
 
 def test_the_sync_client_reaches_resources() -> None:
@@ -228,10 +228,10 @@ def test_the_sync_client_reaches_resources() -> None:
             assert [resource.kind for resource in resources.list(["pg"], include_values=True)] == ["service"]
             resources.delete("flags")
         assert fake.requests_of_type("LIST_RESOURCES") == [
-            {"type": "LIST_RESOURCES", "projectName": "shop", "names": ["pg"], "includeValues": True}
+            {"type": "LIST_RESOURCES", "project": "shop", "names": ["pg"], "includeValues": True}
         ]
         assert fake.requests_of_type("DELETE_RESOURCE") == [
-            {"type": "DELETE_RESOURCE", "projectName": "shop", "name": "flags"}
+            {"type": "DELETE_RESOURCE", "project": "shop", "name": "flags"}
         ]
     finally:
         portal.run(fake.close())

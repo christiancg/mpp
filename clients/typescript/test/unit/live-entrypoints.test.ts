@@ -24,11 +24,11 @@ describe("live entrypoints", () => {
         expect(await shop.entrypoints().closeLiveStreams("ping")).toBe(2);
         expect(channel.requests.at(-1)).toEqual({
             type: "CLOSE_LIVE_STREAMS",
-            projectName: "shop",
+            project: "shop",
             entrypointName: "ping",
         });
         expect(await shop.entrypoints().closeLiveStreams()).toBe(5);
-        expect(channel.requests.at(-1)).toEqual({ type: "CLOSE_LIVE_STREAMS", projectName: "shop" });
+        expect(channel.requests.at(-1)).toEqual({ type: "CLOSE_LIVE_STREAMS", project: "shop" });
     });
 
     test("a close reply without a count reads as 0", async () => {

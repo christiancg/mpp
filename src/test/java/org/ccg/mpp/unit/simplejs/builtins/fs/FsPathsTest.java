@@ -91,7 +91,7 @@ public class FsPathsTest {
 
     @Test
     public void test_writing_over_a_folder_is_eisdir() {
-        assertEquals("\"EISDIR\"", eval("fs.mkdirSync('/folder'); try { fs.writeFileSync('/folder', 'x'); }"
+        assertEquals("\"EISDIR\"", eval("fs.mkdirSync('/directory'); try { fs.writeFileSync('/directory', 'x'); }"
                 + " catch (e) { return e.code; }"));
     }
 }

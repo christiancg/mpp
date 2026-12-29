@@ -25,15 +25,15 @@ def _send_all(conn: Conn, label: str, requests: list):
 
 
 def _bulk(project: str, coll: str, objects: list) -> dict:
-    return {"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "objects": objects}
+    return {"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objects}
 
 
 def _seed(port: int):
     with Conn.authenticated(port=port) as c:
-        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "projectName": SNAP}), "OK")
+        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "project": SNAP}), "OK")
         for coll in (LEDGER, EVENTS):
-            check_status(f"create {SNAP}.{coll}", c.send({"type": "CREATE_COLLECTION", "projectName": SNAP,
-                                                         "collectionName": coll}), "OK")
+            check_status(f"create {SNAP}.{coll}", c.send({"type": "CREATE_COLLECTION", "project": SNAP,
+                                                         "collection": coll}), "OK")
         _send_all(c, "seed the churn documents first, so they sit before the fillers",
                   [_bulk(SNAP, LEDGER, [{"_id": f"churn-{i:04d}", "body": "c"} for i in range(start, start + 200)])
                    for start in range(0, CHURN, 200)])
@@ -49,11 +49,11 @@ def _seed(port: int):
 def _transaction_round(conn: Conn, k: int) -> bool:
     requests = [
         {"type": "START_TRANSACTION"},
-        {"type": "SAVE", "projectName": SNAP, "collectionName": LEDGER, "object": {"_id": "clock", "n": k}},
-        {"type": "SAVE", "projectName": SNAP, "collectionName": EVENTS, "object": {"_id": f"ins-{k:04d}"}},
-        {"type": "DELETE", "projectName": SNAP, "collectionName": EVENTS, "_id": f"del-{k:04d}"},
-        {"type": "DELETE", "projectName": SNAP, "collectionName": LEDGER, "_id": f"churn-{k:04d}"},
-        {"type": "SAVE", "projectName": SNAP, "collectionName": LEDGER,
+        {"type": "SAVE", "project": SNAP, "collection": LEDGER, "object": {"_id": "clock", "n": k}},
+        {"type": "SAVE", "project": SNAP, "collection": EVENTS, "object": {"_id": f"ins-{k:04d}"}},
+        {"type": "DELETE", "project": SNAP, "collection": EVENTS, "_id": f"del-{k:04d}"},
+        {"type": "DELETE", "project": SNAP, "collection": LEDGER, "_id": f"churn-{k:04d}"},
+        {"type": "SAVE", "project": SNAP, "collection": LEDGER,
          "object": {"_id": f"churn-{k + 300:04d}", "body": GROWN_BODY}},
         {"type": "COMMIT_TRANSACTION"},
     ]
@@ -86,7 +86,7 @@ class _Writer(threading.Thread):
 
 def _documents(port: int, coll: str) -> dict:
     with Conn.authenticated(port=port) as c:
-        reply = c.send({"type": "AGGREGATE", "projectName": SNAP, "collectionName": coll, "aggregationSteps": []})
+        reply = c.send({"type": "AGGREGATE", "project": SNAP, "collection": coll, "aggregationSteps": []})
     return {doc["_id"]: doc for doc in reply.get("results") or []}
 
 
@@ -143,29 +143,29 @@ def test_dump_is_a_point_in_time_cut_under_writes(cwd: str, client, source_port:
     _check_cut(target_port, writer.rounds)
     for port in (source_port, target_port):
         with Conn.authenticated(port=port) as c:
-            c.send({"type": "DROP_PROJECT", "projectName": SNAP})
+            c.send({"type": "DROP_PROJECT", "project": SNAP})
 
 
 def _start(conn: Conn, project: str) -> dict:
-    return conn.send({"type": "START_SNAPSHOT", "projectName": project})
+    return conn.send({"type": "START_SNAPSHOT", "project": project})
 
 
 def _read(conn: Conn, project: str, coll: str, snapshot_id: str, limit: int = 10) -> dict:
-    return conn.send({"type": "READ_SNAPSHOT", "projectName": project, "collectionName": coll,
+    return conn.send({"type": "READ_SNAPSHOT", "project": project, "collection": coll,
                       "snapshotId": snapshot_id, "limit": limit})
 
 
 def test_a_snapshot_past_its_budget_is_aborted_and_the_writes_stand(port: int):
     section("A snapshot past snapshotMaxBytes is aborted; the write that passed it stands")
     with Conn.authenticated(port=port) as c:
-        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "projectName": SNAP}), "OK")
-        check_status(f"create {SNAP}.{LEDGER}", c.send({"type": "CREATE_COLLECTION", "projectName": SNAP,
-                                                       "collectionName": LEDGER}), "OK")
+        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "project": SNAP}), "OK")
+        check_status(f"create {SNAP}.{LEDGER}", c.send({"type": "CREATE_COLLECTION", "project": SNAP,
+                                                       "collection": LEDGER}), "OK")
         check_status("seed", c.send(_bulk(SNAP, LEDGER, [{"_id": f"r{i:04d}", "body": FILLER_BODY}
                                                          for i in range(ABORT_ROWS)])), "OK")
         started = _start(c, SNAP)
         check_status("START_SNAPSHOT", started, "OK")
-        snapshot_id = started.get("snapshotId")
+        snapshot_id = str(started.get("snapshotId"))
         with Conn.authenticated(port=port) as writer:
             check_status("a bulk update larger than the budget is accepted",
                          writer.send(_bulk(SNAP, LEDGER, [{"_id": f"r{i:04d}", "body": "updated"}
@@ -174,17 +174,17 @@ def test_a_snapshot_past_its_budget_is_aborted_and_the_writes_stand(port: int):
         check_code("reading the snapshot answers 409-17", aborted, "ERROR", "409-17")
         check("the reason names snapshotMaxBytes", "snapshotMaxBytes" in (aborted.get("message") or ""),
               aborted.get("message") or "")
-        current = c.send({"type": "FIND_BY_ID", "projectName": SNAP, "collectionName": LEDGER, "_id": "r0000"})
+        current = c.send({"type": "FIND_BY_ID", "project": SNAP, "collection": LEDGER, "_id": "r0000"})
         check("the update is in place", (current.get("object") or {}).get("body") == "updated", json.dumps(current))
         check_status("RELEASE_SNAPSHOT of an aborted snapshot",
-                     c.send({"type": "RELEASE_SNAPSHOT", "projectName": SNAP, "snapshotId": snapshot_id}), "OK")
-        c.send({"type": "DROP_PROJECT", "projectName": SNAP})
+                     c.send({"type": "RELEASE_SNAPSHOT", "project": SNAP, "snapshotId": snapshot_id}), "OK")
+        c.send({"type": "DROP_PROJECT", "project": SNAP})
 
 
 def test_snapshots_are_released_on_disconnect_and_when_idle(port: int):
     section("A snapshot is released when its connection closes, and when it is left unread")
     with Conn.authenticated(port=port) as c:
-        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "projectName": SNAP}), "OK")
+        check_status(f"create {SNAP}", c.send({"type": "CREATE_PROJECT", "project": SNAP}), "OK")
     holder = Conn.authenticated(port=port)
     with Conn.authenticated(port=port) as other:
         check_status("the first START_SNAPSHOT", _start(holder, SNAP), "OK")
@@ -197,4 +197,4 @@ def test_snapshots_are_released_on_disconnect_and_when_idle(port: int):
         expired = bu.wait_until(lambda: _start(other, SNAP).get("status") == "OK", 15.0)
         check("an unread snapshot is released after snapshotIdleTimeoutMs", bool(expired))
     with Conn.authenticated(port=port) as c:
-        c.send({"type": "DROP_PROJECT", "projectName": SNAP})
+        c.send({"type": "DROP_PROJECT", "project": SNAP})

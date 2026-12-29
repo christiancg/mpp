@@ -5,9 +5,9 @@ over the wire with seven operations ([protocol.md](protocol.md#project-files)), 
 wrap them, chunked uploads included. Scripts reach them through the [`fs` module](#scripts). A project only ever
 reaches its own files, with the grants it already has.
 
-## Two folders, two volumes
+## Two directories, two volumes
 
-The files live in `filesPath` (default `files`), never inside the data folder (`filePath`). The server refuses to
+The files live in `filesPath` (default `files`), never inside the data directory (`filePath`). The server refuses to
 start when the two overlap, or when `filesPath` overlaps `logPath`. In Docker the image declares `/app/files` as its
 own volume beside `/app/db`, so uploaded files never take space or I/O from the documents, and filling the files volume
 leaves document writes working.
@@ -18,13 +18,13 @@ leaves document writes working.
     public/index.html
     uploads/avatars/u1.png
   .mpp/
-    format.json              the folder's format stamp
+    format.json              the directory's format stamp
     shop/
       manifest.log           the project's file index and commit log
       tmp/                   content being written, moved into the tree once committed
 ```
 
-The tree holds nothing but the project's files, so ordinary tools can inspect or back it up. A file or folder copied
+The tree holds nothing but the project's files, so ordinary tools can inspect or back it up. A file or directory copied
 into a project's tree while the server is stopped is picked up at the next start as a new version (see
 [Recovery](#recovery)).
 
@@ -37,7 +37,7 @@ docker run -p 8989:8989 -p 8990:8990 -v mpp-data:/app/db -v mpp-files:/app/files
 A path is `/`-separated, the leading `/` optional; `.` and `..` are resolved first and may not climb above the root.
 Names are printable ASCII without `\ : * ? " < > | % #`, may not start or end with a space or end with a dot, and
 can't be a Windows device name (`CON`, `PRN`, `AUX`, `NUL`, `COM1`-`COM9`, `LPT1`-`LPT9`). A name is at most 255
-characters, a path at most 1024 and 32 levels deep. Two names in one folder that differ only by letter case are
+characters, a path at most 1024 and 32 levels deep. Two names in one directory that differ only by letter case are
 refused, so a tree behaves the same on Linux, macOS and Windows. A name starting with a dot is allowed (`.well-known`).
 Symbolic links are never followed.
 
@@ -67,7 +67,7 @@ Procedures, ad-hoc scripts, triggers, schedules, entrypoints and middlewares rea
 a Node-shaped `fs` module (`readFileSync`, `writeFileSync`, `readdirSync`, `mkdirSync`, `rmSync`, `renameSync`,
 `copyFileSync`, their `fs.promises` and callback forms, and `Buffer`). A script's `/` is the project root and its
 requests are the ones above, sent as the user the script runs as, so the same grants, quotas, versions and replication
-apply. Before triggers and pipeline scripts have no `fs`. See [simplejs.md](simplejs.md#the-fs-module) for the
+apply. Before triggers and script operators have no `fs`. See [simplejs.md](simplejs.md#the-fs-module) for the
 surface, the error codes and how big reads and writes are split.
 
 ## Quotas
@@ -82,7 +82,7 @@ surface, the error codes and how big reads and writes are split.
 The two per-project keys are the defaults of the project's `fileBytes` and `fileEntries`
 [quotas](protocol.md#set_project_quotas), which a project can override.
 
-A project's file index is loaded into memory the first time its files are used, about 200 bytes per file or folder.
+A project's file index is loaded into memory the first time its files are used, about 200 bytes per file or directory.
 `GET_PROJECT_STATS` shows each project's `files.entries` and `files.bytes` to the callers who can read its files.
 
 ## Durability
@@ -105,8 +105,8 @@ The first time a project's files are used after a start, the server compares the
 - a committed `REPLACE` still in `tmp/` is moved into place;
 - a file longer than its committed size (an `APPEND` that never committed) is cut back;
 - a deleted or moved path that is still on disk is deleted or moved;
-- a logged folder that is missing is created again;
-- a file or folder on disk that the manifest doesn't know is adopted as a new version, and one the manifest knows but
+- a logged directory that is missing is created again;
+- a file or directory on disk that the manifest doesn't know is adopted as a new version, and one the manifest knows but
   that is gone is forgotten;
 - `tmp/` is emptied and the manifest rewritten compactly.
 
@@ -122,20 +122,20 @@ majority has it. Anti-entropy repairs nodes that missed changes. See [clustering
 
 ## Static sites
 
-A static mount serves a folder of the tree over HTTP, on the entrypoint listener (`httpPort`), so a project can host its
-own web front end beside its data. The operations are [`SAVE_STATIC_MOUNT`](protocol.md#save_static_mount),
+A static mount serves a directory of the tree over HTTP, on the entrypoint listener (`httpPort`), so a project can host
+its own web front end beside its data. The operations are [`SAVE_STATIC_MOUNT`](protocol.md#save_static_mount),
 [`DELETE_STATIC_MOUNT`](protocol.md#delete_static_mount) and [`LIST_STATIC_MOUNTS`](protocol.md#list_static_mounts),
 and the serving rules are in [protocol.md](protocol.md#static-mounts).
 
 ```json
-{"type":"SAVE_STATIC_MOUNT","projectName":"shop","name":"site","pathPrefix":"/","folder":"/public",
+{"type":"SAVE_STATIC_MOUNT","project":"shop","name":"site","pathPrefix":"/","directory":"/public",
  "fallbackFile":"index.html"}
 ```
 
 With that mount, `GET /shop/` serves `/public/index.html`, `GET /shop/app.js` serves `/public/app.js`, and a path that
 names no file, like `/shop/orders/42`, serves `index.html` too, so a single-page app's own router handles it. An
-entrypoint saved under the same path always wins, so `/shop/api/...` can be the app's back end. A folder that only
-signed-in users may read is guarded by a middleware whose `match.targets` lists `FILE`, with the folder as its
+entrypoint saved under the same path always wins, so `/shop/api/...` can be the app's back end. A directory that only
+signed-in users may read is guarded by a middleware whose `match.targets` lists `FILE`, with the directory as its
 `pathPrefix` (see [protocol.md](protocol.md#middlewares)).
 
 - **Caching.** The `ETag` is the file's version. With the default `cacheControl` `no-cache`, browsers ask again every
@@ -144,8 +144,9 @@ signed-in users may read is guarded by a middleware whose `match.targets` lists 
 - **Compression.** The server never compresses. Upload `app.js.br` or `app.js.gz` beside `app.js` and it sends them to
   the browsers that accept them.
 - **Deploying.** Write the new files, then switch: upload a release to `/releases/42`, then save the mount again with
-  `folder` `/releases/42`. Requests already streaming the old files finish, and the old folder can be deleted later. A
-  file replaced in place while a browser is downloading it cuts that download short rather than mixing two versions.
+  `directory` `/releases/42`. Requests already streaming the old files finish, and the old directory can be deleted
+  later. A file replaced in place while a browser is downloading it cuts that download short rather than mixing two
+  versions.
 - **Hosts.** `httpHostProjects` (see [operations.md](operations.md#http-entrypoints)) serves a project at the root of
   its own host name, `https://shop.example.com/` instead of `https://example.com/shop/`.
 - **Rights.** A mount serves as its definer, who needs `READ` on the project. A definer who loses it, or is deleted,
@@ -159,5 +160,5 @@ signed-in users may read is guarded by a middleware whose `match.targets` lists 
 A [`--dump`](operations.md#backups) of a whole project carries its files after its documents and definitions, and
 `--restore` writes them back, each file replaced in one step. `--no-files` leaves them out. Each file is read at one
 version, but the files are read one after another, so a dump taken while files change can hold some old and some new
-ones. To copy a folder without a dump, the jar has `--upload` and `--download` (see the
+ones. To copy a directory without a dump, the jar has `--upload` and `--download` (see the
 [README](../README.md#client-shell-exec-dumprestore-uploaddownload-mcp)), and the client libraries `uploadDirectory`.

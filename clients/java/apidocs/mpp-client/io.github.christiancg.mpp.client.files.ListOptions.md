@@ -1,6 +1,6 @@
 How `ProjectFiles.list` lists.
 
-@param recursive whether the listing covers the folder's whole subtree rather than its direct children
+@param recursive whether the listing covers the directory's whole subtree rather than its direct children
 @param pageSize how many entries one request asks for, at most `MAX_PAGE_SIZE`; empty for the server's default
 @param startAfter a path to start after, in path order
 

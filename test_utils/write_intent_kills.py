@@ -4,7 +4,7 @@ import random
 import threading
 import time
 from dataclasses import dataclass, field
-from typing import Callable, Union
+from typing import Any, Callable, Union
 
 import base_utils as bu
 from base_utils import check, check_status, section
@@ -37,8 +37,8 @@ class KillCase:
     coll: str
     point: str
     seed_docs: int
-    write: Callable[[object], None]
-    expected: Callable[["KillCase"], dict]
+    write: Callable[[Any], Any]
+    expected: Callable[["KillCase"], Union[dict, list]]
     indexed: bool = False
     repairs_index: bool = False
     intents_while_paused: Union[int, set] = 0
@@ -50,7 +50,7 @@ class KillCase:
 
 
 def save(conn, coll: str, document: dict) -> dict:
-    return conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": coll, "object": document})
+    return conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "object": document})
 
 
 def all_acknowledged(case: KillCase) -> dict:
@@ -102,11 +102,11 @@ def with_k1_retyped(case: KillCase) -> dict:
 
 
 def delete_k1(conn):
-    conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": conn.coll, "_id": "k1"})
+    conn.send({"type": "DELETE", "project": PROJECT, "collection": conn.coll, "_id": "k1"})
 
 
 def bulk_update(conn):
-    conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": conn.coll,
+    conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": conn.coll,
                "objects": [doc(i, "unacknowledged") for i in range(4)]})
 
 
@@ -130,7 +130,7 @@ def delete_until_paused(case: KillCase):
     def write(conn):
         for i in range(case.seed_docs):
             case.observed["attempted"] = case.observed.get("attempted", []) + [f"k{i}"]
-            response = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": conn.coll,
+            response = conn.send({"type": "DELETE", "project": PROJECT, "collection": conn.coll,
                                   "_id": f"k{i}"})
             if response.get("status") != "OK":
                 return
@@ -152,26 +152,30 @@ def checkpointed_by_the_writer_or_the_background(writer_paused: Callable, backgr
     return lambda case: [writer_paused(case), background_paused(case)]
 
 
+def assigned_below(_conn) -> None:
+    return None
+
+
 def cases() -> list:
-    vacuum = KillCase("intent_vacuum_renamed", "PAGE_VACUUM_RENAMED", PRE_WRITE_VACUUM_DOCS, None,
+    vacuum = KillCase("intent_vacuum_renamed", "PAGE_VACUUM_RENAMED", PRE_WRITE_VACUUM_DOCS, assigned_below,
                       last_acknowledged_k1, intents_while_paused=1, logged_while_paused=False)
     vacuum.write = churn_k1_until_paused(vacuum)
-    post_update_vacuum = KillCase("intent_post_update_vacuum_renamed", "PAGE_VACUUM_RENAMED", 4, None,
+    post_update_vacuum = KillCase("intent_post_update_vacuum_renamed", "PAGE_VACUUM_RENAMED", 4, assigned_below,
                                   last_attempted_k1, intents_while_paused=1)
     post_update_vacuum.write = churn_k1_until_paused(post_update_vacuum)
-    checkpoint = KillCase("wal_checkpoint_forced", "WAL_CHECKPOINT_FORCED", 4, None,
+    checkpoint = KillCase("wal_checkpoint_forced", "WAL_CHECKPOINT_FORCED", 4, assigned_below,
                           checkpointed_by_the_writer_or_the_background(last_attempted_k1, last_acknowledged_k1),
                           logged_while_paused=False)
     checkpoint.write = churn_k1_until_paused(checkpoint)
-    delete_vacuum = KillCase("intent_delete_vacuum_renamed", "PAGE_VACUUM_RENAMED", DELETE_VACUUM_DOCS, None,
+    delete_vacuum = KillCase("intent_delete_vacuum_renamed", "PAGE_VACUUM_RENAMED", DELETE_VACUUM_DOCS, assigned_below,
                              without_attempted_deletes, intents_while_paused=1, logged_while_paused=False)
     delete_vacuum.write = delete_until_paused(delete_vacuum)
     delete_checkpoint = KillCase("wal_delete_checkpoint_forced", "WAL_CHECKPOINT_FORCED", DELETE_CHECKPOINT_DOCS,
-                                 None, checkpointed_by_the_writer_or_the_background(
+                                 assigned_below, checkpointed_by_the_writer_or_the_background(
                                      without_attempted_deletes, without_attempted_deletes_but_the_last),
                                  intents_while_paused={0, 1}, logged_while_paused=False)
     delete_checkpoint.write = delete_until_paused(delete_checkpoint)
-    rewrite_begun = KillCase("wal_rewrite_begun", "WAL_REWRITE_BEGUN", 4, None, last_attempted_k1,
+    rewrite_begun = KillCase("wal_rewrite_begun", "WAL_REWRITE_BEGUN", 4, assigned_below, last_attempted_k1,
                              intents_while_paused=1)
     rewrite_begun.write = churn_k1_until_paused(rewrite_begun)
     return [
@@ -232,9 +236,9 @@ def index_ids_by_key(path: str) -> dict:
     return ids
 
 
-def indexed_types_of(work_dir: str, coll: str, field: str, doc_id: str) -> list:
+def indexed_types_of(work_dir: str, coll: str, field_name: str, doc_id: str) -> list:
     folder = collection_folder(work_dir, coll)
-    prefix = f"{coll}-{field}-"
+    prefix = f"{coll}-{field_name}-"
     types = sorted({name[len(prefix):].split(".")[0] for name in os.listdir(folder)
                     if name.startswith(prefix) and name.endswith((".idx", ".idxlog"))})
     return [kind for kind in types
@@ -249,11 +253,11 @@ def seed(conn, rounds: list):
     section("Seed the collections whose writes a kill will interrupt at each write-intent fault point")
     for case in (case for kill_round in rounds for case in kill_round):
         check_status(f"create {case.coll}",
-                     conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": case.coll}),
+                     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": case.coll}),
                      "OK")
         if case.indexed:
-            check_status(f"index v in {case.coll}", conn.send({"type": "CREATE_INDEX", "projectName": PROJECT,
-                                                               "collectionName": case.coll, "fieldName": "v"}), "OK")
+            check_status(f"index v in {case.coll}", conn.send({"type": "CREATE_INDEX", "project": PROJECT,
+                                                               "collection": case.coll, "fieldName": "v"}), "OK")
         for i in range(case.seed_docs):
             check_status(f"save k{i} into {case.coll}", save(conn, case.coll, doc(i, "acknowledged")), "OK")
         if case.triggered:
@@ -265,13 +269,13 @@ def audit_coll(coll: str) -> str:
 
 
 def install_audit_trigger(conn, coll: str):
-    check_status(f"create {audit_coll(coll)}", conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                          "collectionName": audit_coll(coll)}), "OK")
+    check_status(f"create {audit_coll(coll)}", conn.send({"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                          "collection": audit_coll(coll)}), "OK")
     check_status(f"install the audit procedure of {coll}",
-                 conn.send({"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": f"{coll}_auditor",
+                 conn.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": f"{coll}_auditor",
                             "script": AUDIT_SOURCE.format(audit=audit_coll(coll))}), "OK")
     check_status(f"install the after trigger on {coll}",
-                 conn.send({"type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": "audit",
+                 conn.send({"type": "SAVE_TRIGGER", "project": PROJECT, "collection": coll, "name": "audit",
                             "events": ["CREATED", "UPDATED"], "procedureName": f"{coll}_auditor"}), "OK")
 
 
@@ -287,7 +291,7 @@ def write_once(conn_factory, case: KillCase, writer: int, connected: threading.S
         conn.writer = writer
         connected.release()
         case.write(conn)
-    except Exception:
+    except (OSError, ValueError):
         pass
 
 
@@ -306,7 +310,7 @@ def queue_a_group_behind_a_held_lock(conn_factory, case: KillCase):
                      holder.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
 
 
-def plain_restart(work_dir: str) -> None:
+def plain_restart(_work_dir: str) -> None:
     return None
 
 
@@ -353,24 +357,24 @@ def run(work_dir: str, log_path: str, conn_factory, write_config: Callable[[], N
 def values_by_id(conn, coll: str, ids: list) -> dict:
     values = {}
     for doc_id in ids:
-        response = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": coll, "_id": doc_id})
+        response = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": coll, "_id": doc_id})
         if response.get("status") == "OK":
             values[doc_id] = (response.get("object") or {}).get("v")
     return values
 
 
 def scanned_ids(conn, coll: str) -> list:
-    return bu.ids_of(conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll,
+    return bu.ids_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
                                 "aggregationSteps": FULL_SCAN}))
 
 
 def pk_count(conn, coll: str):
-    return bu.count_of(conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll,
+    return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
                                   "aggregationSteps": [{"type": "COUNT"}]}))
 
 
 def indexed_count(conn, coll: str, value: str):
-    return bu.count_of(conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll,
+    return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
                                   "aggregationSteps": [bu.filter_step("v", "EQUALS", value), {"type": "COUNT"}]}))
 
 
@@ -386,7 +390,7 @@ def index_agrees(conn, coll: str, found: dict, allowed: dict) -> bool:
 def test_a_killed_group_recovers_whole_documents(conn, case: KillCase):
     section(f"{case.writers} writers grouped behind one force in {case.coll}, killed at {case.point}, leave every"
             f" document whole")
-    allowed = case.expected(case)
+    allowed = dict(case.expected(case))
     found = values_by_id(conn, case.coll, sorted(allowed))
     check("every document is its acknowledged version or its grouped one, never missing or torn",
           set(found) == set(allowed) and all(found[doc_id] in allowed[doc_id] for doc_id in allowed), f"found {found}")
@@ -401,7 +405,7 @@ def test_a_killed_group_recovers_whole_documents(conn, case: KillCase):
 
 
 def audited_docs(conn, coll: str) -> list:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": audit_coll(coll),
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit_coll(coll),
                           "aggregationSteps": FULL_SCAN})
     return sorted((row.get("doc") for row in response.get("results") or []), key=str)
 
@@ -480,7 +484,7 @@ def test_every_killed_write_recovers_to_what_its_log_committed(conn, work_dir: s
 def churn(conn) -> dict:
     section(f"{CHURN_SAVES} SAVEs churn {CHURN_DOCS} documents through append-and-blank updates")
     check_status("create the churn collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": CHURN_COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CHURN_COLL}), "OK")
     rng = random.Random(2026)
     latest = {}
     refused = []
@@ -544,9 +548,9 @@ def write_concurrently(conn_factory, generation: int) -> dict:
     if generation == 1:
         with conn_factory() as setup_conn:
             check_status("create the concurrent-writers collection", setup_conn.send(
-                {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": CONCURRENT_COLL}), "OK")
-            check_status("index v", setup_conn.send({"type": "CREATE_INDEX", "projectName": PROJECT,
-                                                      "collectionName": CONCURRENT_COLL, "fieldName": "v"}), "OK")
+                {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CONCURRENT_COLL}), "OK")
+            check_status("index v", setup_conn.send({"type": "CREATE_INDEX", "project": PROJECT,
+                                                      "collection": CONCURRENT_COLL, "fieldName": "v"}), "OK")
     acknowledged = {}
     guard = threading.Lock()
 
@@ -555,8 +559,8 @@ def write_concurrently(conn_factory, generation: int) -> dict:
             for n in range(CONCURRENT_SAVES):
                 doc_id = f"w{number}-{n % 10}"
                 if n % 7 == 6:
-                    response = writer_conn.send({"type": "DELETE", "projectName": PROJECT,
-                                                 "collectionName": CONCURRENT_COLL, "_id": doc_id})
+                    response = writer_conn.send({"type": "DELETE", "project": PROJECT,
+                                                 "collection": CONCURRENT_COLL, "_id": doc_id})
                     value = None
                 else:
                     value = f"g{generation}-w{number}-n{n}"
@@ -580,7 +584,8 @@ def test_every_concurrent_write_landed(conn, acknowledged: dict):
     found = values_by_id(conn, CONCURRENT_COLL, sorted(acknowledged))
     check("FIND_BY_ID answers exactly the acknowledged values", found == expected,
           f"missing or wrong: {sorted(set(expected.items()) ^ set(found.items()))[:6]}")
-    check("a full scan lists exactly the acknowledged documents", scanned_ids(conn, CONCURRENT_COLL) == sorted(expected))
+    check("a full scan lists exactly the acknowledged documents",
+          scanned_ids(conn, CONCURRENT_COLL) == sorted(expected))
     check("the index-only COUNT agrees", pk_count(conn, CONCURRENT_COLL) == len(expected))
     bu.wait_until(lambda: all(indexed_count(conn, CONCURRENT_COLL, value) == 1 for value in expected.values()),
                   timeout_s=30, interval_s=0.5)

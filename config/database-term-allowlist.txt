@@ -8,5 +8,5 @@ test_utils/bench/engines/mpp_engine.py 1
 test_utils/bench/engines/sql_engines.py 1
 test_utils/format_version_cases.py 1
 test_utils/metrics_cases.py 2
-test_utils/test_api_commands.py 5
+test_utils/test_api_commands.py 3
 test_utils/test_run_script.py 2

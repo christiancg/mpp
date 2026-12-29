@@ -97,7 +97,7 @@ export function procedure(row: Document): ProcedureInfo {
 export function trigger(row: Document): TriggerInfo {
     return {
         name: text(row, "name"),
-        collection: optionalText(row, "collectionName"),
+        collection: optionalText(row, "collection"),
         events: list(row, "events"),
         procedureName: text(row, "procedureName"),
         timing: optionalText(row, "timing") ?? "after",
@@ -163,7 +163,7 @@ export function staticMount(row: Document): StaticMountInfo {
     return {
         name: text(row, "name"),
         pathPrefix: text(row, "pathPrefix"),
-        folder: text(row, "folder"),
+        directory: text(row, "directory"),
         url: text(row, "url"),
         indexFile: optionalText(row, "indexFile"),
         fallbackFile: optionalText(row, "fallbackFile"),

@@ -94,11 +94,11 @@ every `LISTEN` registration. None of it can be handed to another connection.
 ## Request envelope
 
 A request is one JSON object with a `type` naming the operation (the full list is in
-[`operations.json`](../clients/protocol/operations.json)). Operations on a project carry `projectName`, operations on
-a collection carry `projectName` and `collectionName`, and each operation adds its own fields.
+[`operations.json`](../clients/protocol/operations.json)). Operations on a project carry `project`, operations on
+a collection carry `project` and `collection`, and each operation adds its own fields.
 
 ```json
-{"type":"FIND_BY_ID","projectName":"shop","collectionName":"orders","_id":"o-1"}
+{"type":"FIND_BY_ID","project":"shop","collection":"orders","_id":"o-1"}
 ```
 
 - Fields the operation doesn't know are ignored.
@@ -113,7 +113,7 @@ operation's own fields:
 
 ```json
 {"_id":"o-1","inserted":true,"type":"SAVE","status":"OK","message":"Successfully saved","errorCode":null}
-{"type":"FIND_BY_ID","status":"NOT_FOUND","message":"Entry not found","errorCode":"404-2"}
+{"type":"FIND_BY_ID","status":"NOT_FOUND","message":"Document not found","errorCode":"404-2"}
 ```
 
 | `status` | Meaning |
@@ -260,8 +260,8 @@ collections, or a script level other than `NONE`).
 
 ### `CREATE_PROJECT`
 ```json
-{"type":"CREATE_PROJECT","projectName":"my_project"}
-{"type":"CREATE_PROJECT","projectName":"my_project","quotas":{"services":4,"dataBytes":1073741824}}
+{"type":"CREATE_PROJECT","project":"my_project"}
+{"type":"CREATE_PROJECT","project":"my_project","quotas":{"services":4,"dataBytes":1073741824}}
 ```
 The creator becomes its first owner. Refused with `400-41` once the server holds `maxProjects` projects. `quotas` is
 optional and takes the same names and rules as [`SET_PROJECT_QUOTAS`](#set_project_quotas); a quota it leaves out
@@ -269,11 +269,11 @@ follows the server default.
 
 ### `SET_PROJECT_QUOTAS`
 ```json
-{"type":"SET_PROJECT_QUOTAS","projectName":"my_project","quotas":{"services":8,"dataBytes":null}}
+{"type":"SET_PROJECT_QUOTAS","project":"my_project","quotas":{"services":8,"dataBytes":null}}
 ```
 ```json
 {"type":"SET_PROJECT_QUOTAS","status":"OK","message":"Project quotas updated successfully","errorCode":null,
-  "projectName":"my_project","quotas":{"collections":{"limit":1000,"unlimited":false,"overridden":false},
+  "project":"my_project","quotas":{"collections":{"limit":1000,"unlimited":false,"overridden":false},
   "services":{"limit":8,"unlimited":false,"overridden":true},"dataBytes":{"limit":0,"unlimited":true,"overridden":false}}}
 ```
 Changes the quotas a project overrides; the ones not named keep their value, and `null` puts one back to the server
@@ -295,7 +295,7 @@ project already uses deletes nothing: only new creations, writes and starts are 
 | `liveStreams` | `liveMaxStreamsPerProject` | live streams open on a node | HTTP `503` with `Retry-After` |
 | `dataBytes` | `dataMaxBytesPerProject` | bytes of stored documents | `413-4` |
 | `fileBytes` | `filesMaxBytesPerProject` | bytes of project files | `413-3` |
-| `fileEntries` | `filesMaxEntriesPerProject` | project files and folders | `413-3` |
+| `fileEntries` | `filesMaxEntriesPerProject` | project files and directories | `413-3` |
 | `services` | `maxServicesPerProject` | service instances running on a node | `503-25` |
 | `serviceMemoryBytes` | `serviceMaxMemoryBytesPerProject` | memory reserved by running service instances on a node | `503-25` |
 | `serviceInstructionsPerSecond` | `serviceMaxInstructionsPerSecondPerProject` | service instructions per second, over 10 seconds | throttled, never refused |
@@ -309,25 +309,25 @@ accepted.
 
 ### `DROP_PROJECT`
 ```json
-{"type":"DROP_PROJECT","projectName":"my_project"}
+{"type":"DROP_PROJECT","project":"my_project"}
 ```
 Needs admin or ownership. Drops everything stored with the project, procedures and schedules included.
 
 ### `LIST_COLLECTIONS`
 ```json
-{"type":"LIST_COLLECTIONS","projectName":"my_project"}
+{"type":"LIST_COLLECTIONS","project":"my_project"}
 ```
 
 ### `CREATE_COLLECTION`
 ```json
-{"type":"CREATE_COLLECTION","projectName":"my_project","collectionName":"my_coll"}
+{"type":"CREATE_COLLECTION","project":"my_project","collection":"my_coll"}
 ```
 Refused with `400-40` once the project holds `maxCollectionsPerProject` collections. Creating one that already exists
 is always allowed.
 
 ### `DROP_COLLECTION`
 ```json
-{"type":"DROP_COLLECTION","projectName":"my_project","collectionName":"my_coll"}
+{"type":"DROP_COLLECTION","project":"my_project","collection":"my_coll"}
 ```
 Drops its documents, indexes, schema and triggers.
 
@@ -335,15 +335,15 @@ Drops its documents, indexes, schema and triggers.
 Saves one document. With an `_id` that exists it replaces that document, with one that doesn't it creates it, and
 without an `_id` it creates one under a UUID. The reply carries the `_id` and `inserted`.
 ```json
-{"type":"SAVE","projectName":"my_project","collectionName":"my_coll","object":{"name":"Alice"}}
-{"type":"SAVE","projectName":"my_project","collectionName":"my_coll","object":{"_id":"user-1","name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","object":{"name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","object":{"_id":"user-1","name":"Alice"}}
 ```
 The `_id` may also go beside `object`. When both are given, the one inside `object` wins.
 
 With `"failOnUpdate": true` the save only inserts: if a document with that `_id` exists it is refused with `409-18`
 and nothing is written.
 ```json
-{"type":"SAVE","projectName":"my_project","collectionName":"my_coll","failOnUpdate":true,"object":{"_id":"user-1","name":"Alice"}}
+{"type":"SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"object":{"_id":"user-1","name":"Alice"}}
 {"type":"SAVE","status":"ERROR","message":"A document with this _id already exists","errorCode":"409-18"}
 ```
 - A refused insert runs no trigger and notifies no `LISTEN`. A schema violation is still reported first,
@@ -358,7 +358,7 @@ the same one an `AGGREGATE` `FILTER` step takes. `object` is merged into each ma
 or replaced and the rest of the document is kept. A nested object replaces the stored one whole, a `null` stores
 `null`, and nothing is removed.
 ```json
-{"type":"SAVE","projectName":"my_project","collectionName":"my_coll",
+{"type":"SAVE","project":"my_project","collection":"my_coll",
  "condition":{"conjunctionType":"AND","operators":[
    {"fieldOperatorType":"EQUALS","field":"status","value":"pending"},
    {"fieldOperatorType":"SMALLER_THAN","field":"createdAt","value":1700000000000}]},
@@ -369,9 +369,9 @@ or replaced and the rest of the document is kept. A nested object replaces the s
 ```
 - It never inserts. A `condition` together with an `_id`, or with an empty `object`, is refused with `400-1`. Matching
   nothing is `OK` with `updatedCount` 0.
-- It's all or nothing. Every merged document is checked against the schema (`400-7`) and `maxEntrySize` before anything
-  is written, and readers never see half of it. More than `updateMaxMatches` matches (default `100000`) is refused with
-  `400-45`.
+- It's all or nothing. Every merged document is checked against the schema (`400-7`) and `maxDocumentSize` before
+  anything is written, and readers never see half of it. More than `updateMaxMatches` matches (default `100000`) is
+  refused with `400-45`.
 - `UPDATED` before triggers run on every merged document first, and one rejection refuses the whole request
   (`400-21`). After triggers fire per document or once per request, depending on their `mode`.
 - The condition has the same limits as a filter: `400-27`, `408-6` and `503-20`. A `script` operator in it runs while
@@ -383,7 +383,7 @@ With `set` and `unset` instead of an `object`, `SAVE` changes single fields, nes
 that `_id` or of every match of a `condition`. Reading and writing happen as one step, so concurrent increments never
 lose one. This takes one from stock if any is left:
 ```json
-{"type":"SAVE","projectName":"my_project","collectionName":"products",
+{"type":"SAVE","project":"my_project","collection":"products",
  "condition":{"conjunctionType":"AND","operators":[
    {"fieldOperatorType":"EQUALS","field":"_id","value":"p-1"},
    {"fieldOperatorType":"GREATER_THAN","field":"stock","value":0}]},
@@ -422,7 +422,7 @@ Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
 - `400-1` refuses both or neither of `_id` and `condition`, `object` or `failOnUpdate` beside them, nothing to change,
   any path that is or goes through the top-level `_id`, and two paths where one contains the other, such as `a` and
   `a.b`. Entries and their operands together count against `maxFilterOperands` (`400-27`).
-- The schema, `maxEntrySize`, unique indexes, triggers and transactions see the finished document, exactly as with
+- The schema, `maxDocumentSize`, unique indexes, triggers and transactions see the finished document, exactly as with
   an `object` and a `condition`.
 - Don't resend an increment whose outcome you don't know (`503-3`, `503-7`, `503-8` or a lost connection): it may
   count twice. If it has to be retried, save an operation id in the same document and put "not this id yet" in the
@@ -433,7 +433,7 @@ Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
 Saves several documents (at least one) with the same rules as `SAVE`. The same `_id` twice in one request is `400-3`,
 and a schema violation refuses the whole batch.
 ```json
-{"type":"BULK_SAVE","projectName":"my_project","collectionName":"my_coll","objects":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
+{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","objects":[{"name":"Alice"},{"_id":"user-2","name":"Bob"}]}
 ```
 The reply carries the ids of the new documents in `inserted` and of the replaced ones in `updated`.
 
@@ -441,7 +441,7 @@ With `"failOnUpdate": true` the batch only inserts: if any of its `_id`s exists 
 and nothing is written. The message names the existing ids in request order, at most 10 of them, and then how many more
 there are.
 ```json
-{"type":"BULK_SAVE","projectName":"my_project","collectionName":"my_coll","failOnUpdate":true,"objects":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
+{"type":"BULK_SAVE","project":"my_project","collection":"my_coll","failOnUpdate":true,"objects":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
 {"type":"BULK_SAVE","status":"ERROR","message":"A document with this _id already exists: user-2","errorCode":"409-18"}
 ```
 - The other rules are those of a single `SAVE` with the flag: no trigger or `LISTEN` sees a refused batch, a
@@ -464,7 +464,7 @@ Every operation that saves something has a way to refuse instead of replacing:
 
 ### `FIND_BY_ID`
 ```json
-{"type":"FIND_BY_ID","projectName":"my_project","collectionName":"my_coll","_id":"user-1"}
+{"type":"FIND_BY_ID","project":"my_project","collection":"my_coll","_id":"user-1"}
 ```
 Answers `404-2` when there is no such document. Like `AGGREGATE`, it accepts `"dirtyRead": true` to skip the collection
 lock (see [Concurrency & locking](../README.md#concurrency--locking)).
@@ -472,14 +472,14 @@ lock (see [Concurrency & locking](../README.md#concurrency--locking)).
 ### `DELETE`
 Takes either an `_id` or a `condition`. Both, or neither, is `400-1`.
 ```json
-{"type":"DELETE","projectName":"my_project","collectionName":"my_coll","_id":"user-1"}
+{"type":"DELETE","project":"my_project","collection":"my_coll","_id":"user-1"}
 ```
 With `_id` it deletes that document and answers `404-2` when there is none.
 
 With `condition` it deletes every matching document. The condition is the same filter operator an
 [`AGGREGATE`](#aggregate) `FILTER` step takes, with the same indexes and limits (`400-27`, `408-6`, `503-20`).
 ```json
-{"type":"DELETE","projectName":"my_project","collectionName":"my_coll",
+{"type":"DELETE","project":"my_project","collection":"my_coll",
  "condition":{"conjunctionType":"AND","operators":[
    {"fieldOperatorType":"EQUALS","field":"status","value":"archived"},
    {"fieldOperatorType":"SMALLER_THAN","field":"updatedAt","value":1700000000000}]}}
@@ -503,8 +503,8 @@ top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.
 ```json
 {
   "type": "AGGREGATE",
-  "projectName": "my_project",
-  "collectionName": "my_coll",
+  "project": "my_project",
+  "collection": "my_coll",
   "aggregationSteps": [
     {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"active"}},
     {"type":"SORT","fieldName":"name","ascending":true},
@@ -538,7 +538,7 @@ Limits:
 | Operands of one `IN`/`NOT_IN` list, `within` polygon or conjunction, operator nodes of one `FILTER`, operators and operands of one `MAP` (`maxFilterOperands`) | `10000` | `400-27` |
 | Bytes one pipeline builds or holds: `MAP` strings and script values, `JOIN` arrays, rows held by `GROUP_BY`, an unbounded `SORT`, `JOIN` and `DISTINCT`, and the result rows (`aggregateMaxResultBytes`) | `auto`, a quarter of the heap | `400-36` |
 | The same bytes across every running pipeline (`aggregateTotalHeldBytes`) | `auto`, a quarter of the heap | `503-20`, retryable |
-| One `JOIN` row's joined array (`maxEntrySize`) | | `400-28` |
+| One `JOIN` row's joined array (`maxDocumentSize`) | | `400-28` |
 
 A `MAP` `fieldName` may nest at most 128 levels. `LISTEN` re-runs and reads inside a transaction have the same limits.
 
@@ -617,7 +617,7 @@ values of another type, the index declines and the documents are scanned. `analy
 **Text indexes.** A field index holds whole values, so a `TEXT` over it still tests every distinct value. A text
 index holds the words instead, and answers `TEXT` from the documents that hold each query word:
 ```json
-{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"title","text":true}
 ```
 - It takes one field, never compound and never `unique` (`400-1`). It indexes the same words `TEXT` reads: those of a
   plain string and of each plain-string element of an array.
@@ -655,8 +655,8 @@ operator). With an `operator` the step sets the field to its result, without one
 
 `CONCAT`: a top-level string operand is a field path unless it starts with `-`, which marks a literal. A string inside
 an array operand is always a literal. A `null`, or a field the document doesn't have, adds the text `null`. The result
-may be at most `maxEntrySize` characters, and the strings and script values one `MAP` step adds to one document may
-total at most `maxEntrySize` bytes. Past either the pipeline stops with `400-28`.
+may be at most `maxDocumentSize` characters, and the strings and script values one `MAP` step adds to one document may
+total at most `maxDocumentSize` bytes. Past either the pipeline stops with `400-28`.
 
 `CAST` sets the field to `null` whenever it can't produce a value of the target type:
 
@@ -689,11 +689,11 @@ A pipeline can run JavaScript in three places. All three need `scriptsEnabled` a
   ```
 
 The function is the module's `export default`, or else its top-level `return`. Async and generator functions are
-refused. A pipeline script is a pure function: it has no `db` module, no `fetch`, no procedure imports and no
+refused. A script operator is a pure function: it has no `db` module, no `fetch`, no procedure imports and no
 `importText`.
 
-Its limits apply to the whole query, not to each document: `aggregationScriptInstructionBudget` (`400-11`) and
-`aggregationScriptTimeoutMs` (`408-1`). `aggregationScriptMaxSourceBytes` caps one operator's source (`400-10`), and a
+Its limits apply to the whole query, not to each document: `scriptOperatorInstructionBudget` (`400-11`) and
+`scriptOperatorTimeoutMs` (`408-1`). `scriptOperatorMaxSourceBytes` caps one operator's source (`400-10`), and a
 script that throws gives `400-9`. A script filter never uses an index, so put it after an indexed `FILTER`. Inside a
 conjunction the other operands still use their indexes and the script only sees what they let through.
 
@@ -766,8 +766,8 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
 
 ### `CREATE_INDEX`
 ```json
-{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
-{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldNames":["email","status","age"]}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"email"}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldNames":["email","status","age"]}
 ```
 `fieldName` and `fieldNames` can be combined. Every field that isn't indexed yet is built in one pass over the
 collection, and fields already indexed are skipped (the message says which). If every field is already indexed it
@@ -780,7 +780,7 @@ collection is `404-11` (`503-10` on a cluster node it hasn't reached yet).
 **Compound indexes.** Up to 4 field names joined with commas (128 characters in all) make one index over those fields
 together, and that joined name is the index's name everywhere: in `DROP_INDEX`, `REINDEX` and the stats.
 ```json
-{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"tenantId,email"}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"tenantId,email"}
 ```
 A `FILTER` uses it when an `AND` compares every one of its fields with `EQUALS` to a value that isn't null, in any
 order. Anything else (a range, a sort, only some of the fields) needs single-field indexes. A document where one of the
@@ -789,7 +789,7 @@ fields is null or missing isn't in it.
 **Unique indexes.** `"unique": true` refuses a second document with the same value. It takes one index name per
 request, single or compound.
 ```json
-{"type":"CREATE_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"tenantId,email","unique":true}
+{"type":"CREATE_INDEX","project":"my_project","collection":"my_coll","fieldName":"tenantId,email","unique":true}
 {"type":"SAVE","status":"ERROR","errorCode":"409-26","message":"Another document already has this value in a unique index: tenantId,email (document u2 has the same value as u1)"}
 ```
 - Values are compared the way `EQUALS` does: text ignores case, and an array or object is compared whole.
@@ -806,8 +806,8 @@ In a cluster, see [what it doesn't promise](clustering.md#what-the-cluster-guara
 
 ### `DROP_INDEX`
 ```json
-{"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"email"}
-{"type":"DROP_INDEX","projectName":"my_project","collectionName":"my_coll","fieldName":"title","text":true}
+{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","fieldName":"email"}
+{"type":"DROP_INDEX","project":"my_project","collection":"my_coll","fieldName":"title","text":true}
 ```
 With `"text": true` it drops the field's [text index](#pattern-and-word-search) and leaves its field index. Dropping an
 index that doesn't exist answers `OK`.
@@ -816,7 +816,7 @@ index that doesn't exist answers `OK`.
 Rebuilds field indexes from the documents, for when an index went stale. Without `fieldNames` it rebuilds every index
 of the collection. Needs `READ_WRITE`.
 ```json
-{"type":"REINDEX","projectName":"my_project","collectionName":"my_coll","fieldNames":["email"]}
+{"type":"REINDEX","project":"my_project","collection":"my_coll","fieldNames":["email"]}
 {"type":"REINDEX","status":"OK","message":"Rebuilt 1 index(es)","rebuiltFields":["email"]}
 ```
 A named field has every index on it rebuilt, its text index included, and appears in `rebuiltFields` once per rebuilt
@@ -827,7 +827,7 @@ the answer is `503-3` when a majority didn't confirm (the rebuild stands where i
 for a primary-key index that can't be read (every request on the collection fails until then) or disagrees with the
 pages.
 ```json
-{"type":"REINDEX","projectName":"my_project","collectionName":"my_coll","primaryKey":true}
+{"type":"REINDEX","project":"my_project","collection":"my_coll","primaryKey":true}
 {"type":"REINDEX","status":"OK","message":"Rebuilt the primary-key index (2 entries)","rebuiltFields":[],"primaryKeyEntries":2,"unversionedEntries":0}
 ```
 - Each entry keeps the write version the old index had for it. An id the old index didn't know, or every id when it
@@ -845,8 +845,8 @@ document must comply (see [Schema validation](#schema-validation)). Needs `READ_
 ```json
 {
   "type": "SAVE_SCHEMA",
-  "projectName": "my_project",
-  "collectionName": "my_coll",
+  "project": "my_project",
+  "collection": "my_coll",
   "schema": {
     "type": "object",
     "required": ["name", "age"],
@@ -872,13 +872,13 @@ document must comply (see [Schema validation](#schema-validation)). Needs `READ_
 ### `DELETE_SCHEMA`
 Removes the collection's schema. Answers `OK` whether or not there was one. Needs `READ_WRITE` on the collection.
 ```json
-{"type":"DELETE_SCHEMA","projectName":"my_project","collectionName":"my_coll"}
+{"type":"DELETE_SCHEMA","project":"my_project","collection":"my_coll"}
 ```
 
 ### `GET_SCHEMA`
 Returns the schema as it was saved. Needs `READ`.
 ```json
-{"type":"GET_SCHEMA","projectName":"my_project","collectionName":"my_coll"}
+{"type":"GET_SCHEMA","project":"my_project","collection":"my_coll"}
 {"type":"GET_SCHEMA","status":"OK","message":"Ok","schema":{"type":"object","required":["_id"]}}
 ```
 Answers `404-12` when there is no schema, `404-11` when the collection doesn't exist, and `503-11` when the stored
@@ -887,15 +887,16 @@ schema can't be read.
 ### `LISTEN`
 Subscribes to the results of a query. The server runs it once and answers with the results, a `listenId` and a
 `resultHash`. Whenever the collections it reads change, the query runs again in the background, and if the hash changed
-the new results are pushed on the same connection.
+the new results are pushed on the same connection. The client libraries call a `LISTEN` a live query: their `listen`
+returns a `Subscription` to it.
 
 It takes the same `aggregationSteps` as `AGGREGATE` and needs `READ` on every collection it reads.
 
 ```json
 {
   "type": "LISTEN",
-  "projectName": "my_project",
-  "collectionName": "my_coll",
+  "project": "my_project",
+  "collection": "my_coll",
   "aggregationSteps": [
     {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "status", "value": "active"}}
   ]
@@ -1009,14 +1010,14 @@ the right outcome (see [docs/clustering.md](clustering.md)).
 A missing `dtxId` or another `decision` is `400-1`.
 
 ### `RUN_SCRIPT`
-Runs a JavaScript program inside one project, the request's `projectName`. The engine and everything a script can
+Runs a JavaScript program inside one project, the request's `project`. The engine and everything a script can
 use are described in [docs/simplejs.md](simplejs.md). Needs admin, ownership or `scriptPermissions` of at least `RUN`
 on the project, and answers `403-2` when the server runs with `scriptsEnabled=false`.
 
 ```json
 {
   "type": "RUN_SCRIPT",
-  "projectName": "myproject",
+  "project": "myproject",
   "script": "import db from \"db\";\nimport args from \"args\";\nconst u = db.findById(db.name, \"users\", args.userId);\nconsole.log(`found ${u._id}`);\nreturn { name: u.name };",
   "args": { "userId": "u1" }
 }
@@ -1048,8 +1049,8 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
   `logsTruncated` says whether anything was dropped. `metrics` shows the usage next to each budget. On a failure,
   `stack` lists the frames the error came from, innermost first. All of them come back on every outcome, failures
   included.
-- `runId` identifies the run, so a slow one can be found with [`LIST_SCRIPTS`](#list_scripts-admin-only) and stopped
-  with [`CANCEL_SCRIPT`](#cancel_script-admin-only).
+- `runId` identifies the run, so a slow one can be found with [`LIST_SCRIPT_RUNS`](#list_script_runs-admin-only) and
+  stopped with [`CANCEL_SCRIPT_RUN`](#cancel_script_run-admin-only).
 - Every operation the script sends is authorized again against the caller's own permissions, and the schema still
   applies to its writes. A script can't leave its project.
 - The `db` module can `findById`, `aggregate`, `cursor`, `save`, `insert`, `bulkSave`, `bulkInsert`, `update`,
@@ -1091,7 +1092,7 @@ Saving an existing name replaces it and raises its `version`.
 ```json
 {
   "type": "SAVE_PROCEDURE",
-  "projectName": "myproject",
+  "project": "myproject",
   "name": "recalcTotals",
   "script": "import db from \"db\";\nimport args from \"args\";\nconst o = db.findById(db.name, \"orders\", args.id);\nreturn o.qty * o.price;",
   "description": "optional",
@@ -1122,7 +1123,7 @@ doesn't resolve, `400-34` more than `maxProceduresPerProject`, `409-8` version c
 
 ### `DELETE_PROCEDURE`
 ```json
-{"type":"DELETE_PROCEDURE","projectName":"myproject","name":"recalcTotals"}
+{"type":"DELETE_PROCEDURE","project":"myproject","name":"recalcTotals"}
 ```
 Answers `OK` whether or not the procedure existed. Refused with `400-14` while a trigger uses it, `400-16` while a
 schedule does, `400-46` while an entrypoint does and `400-49` while a middleware does (the message names it), and with
@@ -1130,7 +1131,7 @@ schedule does, `400-46` while an entrypoint does and `400-49` while a middleware
 
 ### `LIST_PROCEDURES`
 ```json
-{"type":"LIST_PROCEDURES","projectName":"myproject","includeSource":false}
+{"type":"LIST_PROCEDURES","project":"myproject","includeSource":false}
 ```
 ```json
 {
@@ -1149,7 +1150,7 @@ Needs `READ` on the project. `sourceHash` only shows for callers who could read 
 Runs a procedure. Same permission as [`RUN_SCRIPT`](#run_script), same sandbox, same reply and the same errors,
 plus `404-8` when the procedure doesn't exist or is disabled.
 ```json
-{"type":"CALL_PROCEDURE","projectName":"myproject","procedureName":"recalcTotals","args":{"id":"o1"}}
+{"type":"CALL_PROCEDURE","project":"myproject","procedureName":"recalcTotals","args":{"id":"o1"}}
 {"type":"CALL_PROCEDURE","status":"OK","message":"Procedure executed successfully","result":42,"logs":[],"logsTruncated":false,"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}
 ```
 The procedure runs with the caller's permissions, so calling one never grants more than the caller already has.
@@ -1204,7 +1205,7 @@ Answers `OK` whether or not the module existed.
 
 ### `LIST_SHARED_MODULES`
 ```json
-{"type":"LIST_SHARED_MODULES","projectName":"shop","includeSource":false}
+{"type":"LIST_SHARED_MODULES","project":"shop","includeSource":false}
 ```
 ```json
 {
@@ -1220,14 +1221,14 @@ Answers `OK` whether or not the module existed.
 ```
 Any authenticated user can list. Both fields are optional:
 
-- With `projectName`, the answer holds the modules that project can import. The caller must see the project (`403-1`
+- With `project`, the answer holds the modules that project can import. The caller must see the project (`403-1`
   otherwise, `404-4` when it doesn't exist).
 - Without it, an admin gets every module, and anyone else the modules shared with a project they can see plus the
   ones shared with every project.
 - For a non-admin, `projects` names only the projects they can see.
 - `sourceHash` shows to callers who could read the source: admins, and users with script `MANAGE` (or ownership) on
   a project the module is shared with. `"includeSource": true` adds `source`. An admin can always ask for it; anyone
-  else needs a `projectName` they hold `MANAGE` on, or the answer is `403-6`.
+  else needs a `project` they hold `MANAGE` on, or the answer is `403-6`.
 
 ### Project resources
 
@@ -1246,12 +1247,12 @@ What a script gets from each kind, how a service starts, runs and stops, and how
 Stores a resource, or replaces it and raises its `version`.
 
 ```json
-{"type":"SAVE_RESOURCE","projectName":"shop","name":"featureFlags","kind":"config","value":{"beta":true},
+{"type":"SAVE_RESOURCE","project":"shop","name":"featureFlags","kind":"config","value":{"beta":true},
  "description":"Flags read by the checkout"}
-{"type":"SAVE_RESOURCE","projectName":"shop","name":"stripeKey","kind":"secret","value":"sk_live_..."}
+{"type":"SAVE_RESOURCE","project":"shop","name":"stripeKey","kind":"secret","value":"sk_live_..."}
 {
   "type": "SAVE_RESOURCE",
-  "projectName": "shop",
+  "project": "shop",
   "name": "pgPool",
   "kind": "service",
   "source": "import { connect } from \"shared/postgres\";\nexport async function query(sql, params) { ... }",
@@ -1279,7 +1280,7 @@ Stores a resource, or replaces it and raises its `version`.
 - Saving or deleting needs script `MANAGE` on the project (owners and admins have it).
 - A secret is sealed on the node that receives the save, before anything is written or forwarded, so the stored file,
   the request a cluster node forwards to the admin coordinator, the replicated record and the backups of the data
-  folder hold only ciphertext.
+  directory hold only ciphertext.
 - Saving a service makes you its definer, and it runs as you, like a schedule. Only you, a project owner or an admin may
   replace or delete it (`403-5`). If the definer is deleted or loses script `RUN`, the service is disabled with a
   `disabledReason` until someone saves it again. Configs and secrets have no definer: anyone with `MANAGE` may replace
@@ -1297,7 +1298,7 @@ written, or the node has no resource key loaded to seal a secret with.
 
 ### `DELETE_RESOURCE`
 ```json
-{"type":"DELETE_RESOURCE","projectName":"shop","name":"pgPool"}
+{"type":"DELETE_RESOURCE","project":"shop","name":"pgPool"}
 ```
 ```json
 {"type":"DELETE_RESOURCE","status":"OK","message":"Resource deleted successfully"}
@@ -1311,7 +1312,7 @@ Errors: `403-1` not allowed, `403-5` someone else's service, `404-4` unknown pro
 
 ### `LIST_RESOURCES`
 ```json
-{"type":"LIST_RESOURCES","projectName":"shop","names":["featureFlags","stripeKey","pgPool"],"includeValues":true}
+{"type":"LIST_RESOURCES","project":"shop","names":["featureFlags","stripeKey","pgPool"],"includeValues":true}
 ```
 ```json
 {
@@ -1350,26 +1351,28 @@ Every resource has `name`, `kind`, `description`, `enabled`, `version`, `created
 Errors: `403-1` not allowed, `403-6` `includeValues` without script `MANAGE`, `404-4` unknown project, `400-1` an
 invalid name in `names`.
 
-### `LIST_SCRIPTS` (admin only)
-Lists every script running anywhere in the cluster right now: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers and schedules. A
-node that doesn't answer is left out (and logged) instead of failing the listing.
+### `LIST_SCRIPT_RUNS` (admin only)
+Lists every script running anywhere in the cluster right now: `RUN_SCRIPT`, `CALL_PROCEDURE`, after and before triggers,
+schedules, entrypoints and middlewares. A node that doesn't answer is left out (and logged) instead of failing the
+listing.
 ```json
-{"type":"LIST_SCRIPTS"}
+{"type":"LIST_SCRIPT_RUNS"}
 ```
 ```json
-{"type":"LIST_SCRIPTS","status":"OK","message":"Ok","scripts":[
+{"type":"LIST_SCRIPT_RUNS","status":"OK","message":"Ok","runs":[
   {"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83","node":"10.0.0.2:8990","kind":"CALL_PROCEDURE",
    "project":"shop","name":"reprice","username":"alice","ageMs":18244}]}
 ```
-`kind` is `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER` or `SCHEDULE`. `name` is the procedure, trigger or schedule, `null`
-for `RUN_SCRIPT`. `username` is whose permissions the run has (the caller, or the definer of a trigger or schedule), and
-`node` is where it runs.
+`kind` is `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `BEFORE_TRIGGER`, `SCHEDULE`, `ENTRYPOINT` or `MIDDLEWARE`. `name`
+is the procedure, trigger, schedule, entrypoint or middleware, the collection for `BEFORE_TRIGGER` (one run covers all
+the before triggers of a write), and `null` for `RUN_SCRIPT`. `username` is whose permissions the run has (the caller,
+or the definer of a trigger, schedule, entrypoint or middleware), and `node` is where it runs.
 
-### `CANCEL_SCRIPT` (admin only)
+### `CANCEL_SCRIPT_RUN` (admin only)
 Stops the run with that `runId`, wherever it runs.
 ```json
-{"type":"CANCEL_SCRIPT","runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}
-{"type":"CANCEL_SCRIPT","status":"OK","message":"Ok","cancelled":true}
+{"type":"CANCEL_SCRIPT_RUN","runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}
+{"type":"CANCEL_SCRIPT_RUN","status":"OK","message":"Ok","cancelled":true}
 ```
 - A `runId` that matches nothing answers `OK` with `cancelled: false`. A missing or malformed `runId` is `400-1`.
 - The run stops at its next instruction check. It can't catch the cancellation and its `finally` blocks don't run. A run
@@ -1380,11 +1383,11 @@ Stops the run with that `runId`, wherever it runs.
 ### `CLOSE_LIVE_STREAMS`
 Ends the open streams of a project's [live entrypoints](#live-entrypoints), on every node of the cluster.
 ```json
-{"type":"CLOSE_LIVE_STREAMS","projectName":"shop","entrypointName":"orderStatus"}
+{"type":"CLOSE_LIVE_STREAMS","project":"shop","entrypointName":"orderStatus"}
 {"type":"CLOSE_LIVE_STREAMS","status":"OK","message":"Ok","closed":12}
 ```
-- Without `entrypointName` it closes every live stream of the project. An admin can also leave out `projectName` to
-  close every live stream on the server. `entrypointName` needs a `projectName` (`400-1`).
+- Without `entrypointName` it closes every live stream of the project. An admin can also leave out `project` to
+  close every live stream on the server. `entrypointName` needs a `project` (`400-1`).
 - Each stream gets an `end` event per query with the reason `closed by an operator`, then the connection closes. A
   browser's `EventSource` reconnects after its `retry` delay, so to keep a client away, disable or delete the
   entrypoint first.
@@ -1392,8 +1395,8 @@ Ends the open streams of a project's [live entrypoints](#live-entrypoints), on e
   `closed: 0`. A node that doesn't answer is left out of the count, and logged.
 - Needs admin, ownership or script `MANAGE` on the project.
 
-Errors: `403-1` not allowed (and for anyone but an admin without `projectName`), `404-4` unknown project, `400-1` an
-invalid `projectName` or `entrypointName`.
+Errors: `403-1` not allowed (and for anyone but an admin without `project`), `404-4` unknown project, `400-1` an
+invalid `project` or `entrypointName`.
 
 ### `LIST_TRIGGER_RUNS` (admin only)
 Lists the trigger runs still recorded across the cluster: pending ones, and dead ones that used up their attempts.
@@ -1441,7 +1444,7 @@ debugger (the VS Code extension, or a client's debug API) sends.
 ### `DEBUG_ATTACH`
 Starts a session on a project.
 ```json
-{"type":"DEBUG_ATTACH","projectName":"shop","kinds":["ENTRYPOINT","CALL_PROCEDURE"],"pauseOnThrow":false}
+{"type":"DEBUG_ATTACH","project":"shop","kinds":["ENTRYPOINT","CALL_PROCEDURE"],"pauseOnThrow":false}
 {"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodes":["10.0.0.1:9989","10.0.0.2:9989"]}
 ```
 - `kinds` limits the session to runs of those kinds (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`,
@@ -1594,8 +1597,8 @@ own collection grant if it has one, otherwise the project grant), and the same g
 ```json
 {
   "type": "SAVE_TRIGGER",
-  "projectName": "myproject",
-  "collectionName": "orders",
+  "project": "myproject",
+  "collection": "orders",
   "name": "auditWrites",
   "events": ["CREATED", "UPDATED", "DELETED"],
   "procedureName": "recalcTotals",
@@ -1667,7 +1670,7 @@ The procedure is called once per document with `(document, context)`, where `con
 | Anything else (number, string, array, `false`) | Refused with `400-21` |
 | A thrown error | Refused with `400-21`, with the error's message |
 | A sandbox limit | Refused with `408-1`, `400-11` or `400-12` |
-| A [`CANCEL_SCRIPT`](#cancel_script-admin-only) | Refused with `408-2` |
+| A [`CANCEL_SCRIPT_RUN`](#cancel_script_run-admin-only) | Refused with `408-2` |
 
 - Every failure refuses the write, timeouts included.
 - A replacement can't change the `_id` and is validated against the schema again. On a `DELETED` event there's nothing
@@ -1679,7 +1682,7 @@ The procedure is called once per document with `(document, context)`, where `con
 - The instruction budget (`beforeTriggerInstructionBudget`) and timeout (`beforeTriggerTimeoutMs`) cover the whole
   request, so all the documents of a `BULK_SAVE` share them, and the first refusal fails the whole `BULK_SAVE`. A before
   trigger takes no `timeoutMs` of its own.
-- A running before trigger shows up in `LIST_SCRIPTS` and can be cancelled. It doesn't count against the script
+- A running before trigger shows up in `LIST_SCRIPT_RUNS` and can be cancelled. It doesn't count against the script
   concurrency limits.
 - Its `console` output is dropped. Use [`TEST_TRIGGER`](#test_trigger) to see it.
 - In a cluster it runs on the collection's owner.
@@ -1690,8 +1693,8 @@ permission as `SAVE_TRIGGER`. It runs on the node you're connected to.
 ```json
 {
   "type": "TEST_TRIGGER",
-  "projectName": "myproject",
-  "collectionName": "orders",
+  "project": "myproject",
+  "collection": "orders",
   "name": "normalizeOrder",
   "event": "CREATED",
   "document": {"_id": "o1", "qty": 2, "price": 10}
@@ -1710,16 +1713,16 @@ unknown or disabled procedure, `400-14` an unknown event, an event the trigger d
 
 ### `DELETE_TRIGGER`
 ```json
-{"type":"DELETE_TRIGGER","projectName":"myproject","collectionName":"orders","name":"auditWrites"}
+{"type":"DELETE_TRIGGER","project":"myproject","collection":"orders","name":"auditWrites"}
 ```
 Answers `OK` whether or not the trigger existed. Only its definer, an owner or an admin can delete or replace a trigger
 someone else installed (`403-5`).
 
 ### `LIST_TRIGGERS`
 ```json
-{"type":"LIST_TRIGGERS","projectName":"myproject","collectionName":"orders"}
+{"type":"LIST_TRIGGERS","project":"myproject","collection":"orders"}
 ```
-Without `collectionName` it lists every trigger of the project. Each entry has its `collectionName` and `definer`.
+Without `collection` it lists every trigger of the project. Each entry has its `collection` and `definer`.
 Needs `READ` on the project.
 
 ### `SAVE_SCHEDULE`
@@ -1731,7 +1734,7 @@ existing name replaces it and raises its `version`.
 ```json
 {
   "type": "SAVE_SCHEDULE",
-  "projectName": "myproject",
+  "project": "myproject",
   "name": "nightlyRollup",
   "procedureName": "rollup",
   "cron": "0 3 * * *",
@@ -1772,14 +1775,14 @@ firing more often than `scheduleMinIntervalMs` allows, `409-8` version conflict.
 
 ### `DELETE_SCHEDULE`
 ```json
-{"type":"DELETE_SCHEDULE","projectName":"myproject","name":"nightlyRollup"}
+{"type":"DELETE_SCHEDULE","project":"myproject","name":"nightlyRollup"}
 ```
 Answers `OK` whether or not the schedule existed. Only its definer, an owner or an admin can delete someone else's
 (`403-5`).
 
 ### `LIST_SCHEDULES`
 ```json
-{"type":"LIST_SCHEDULES","projectName":"myproject"}
+{"type":"LIST_SCHEDULES","project":"myproject"}
 ```
 ```json
 {
@@ -1805,7 +1808,7 @@ Maps an HTTP method and path of a project to a procedure, so a plain HTTP client
 ```json
 {
   "type": "SAVE_ENTRYPOINT",
-  "projectName": "shop",
+  "project": "shop",
   "name": "getOrder",
   "method": "GET",
   "path": "/orders/{id}",
@@ -1822,7 +1825,7 @@ Or with the procedure inline:
 ```json
 {
   "type": "SAVE_ENTRYPOINT",
-  "projectName": "shop",
+  "project": "shop",
   "name": "createOrder",
   "method": "POST",
   "path": "/orders",
@@ -1869,14 +1872,14 @@ same method and path shape.
 
 ### `DELETE_ENTRYPOINT`
 ```json
-{"type":"DELETE_ENTRYPOINT","projectName":"shop","name":"getOrder"}
+{"type":"DELETE_ENTRYPOINT","project":"shop","name":"getOrder"}
 ```
 Answers `OK` whether or not the entrypoint existed. Only its definer, an owner or an admin can delete someone else's
 (`403-5`). It never deletes the procedure.
 
 ### `LIST_ENTRYPOINTS`
 ```json
-{"type":"LIST_ENTRYPOINTS","projectName":"shop"}
+{"type":"LIST_ENTRYPOINTS","project":"shop"}
 ```
 ```json
 {
@@ -1901,7 +1904,7 @@ the server runs with `scriptsEnabled=false`. Saving an existing name replaces it
 ```json
 {
   "type": "SAVE_MIDDLEWARE",
-  "projectName": "shop",
+  "project": "shop",
   "name": "auth",
   "phase": "INGRESS",
   "order": 10,
@@ -1956,14 +1959,14 @@ middleware or the inline procedure, `409-11` a name that differs only by case.
 
 ### `DELETE_MIDDLEWARE`
 ```json
-{"type":"DELETE_MIDDLEWARE","projectName":"shop","name":"auth"}
+{"type":"DELETE_MIDDLEWARE","project":"shop","name":"auth"}
 ```
 Answers `OK` whether or not the middleware existed. Only its definer, an owner or an admin can delete someone else's
 (`403-5`). It never deletes the procedure.
 
 ### `LIST_MIDDLEWARES`
 ```json
-{"type":"LIST_MIDDLEWARES","projectName":"shop"}
+{"type":"LIST_MIDDLEWARES","project":"shop"}
 ```
 ```json
 {
@@ -1986,7 +1989,7 @@ operations below read and change it. Paths are `/`-separated, a leading `/` is o
 before anything is touched; a path that climbs above the root, holds a character outside printable ASCII or one of
 `\ : * ? " < > | % #`, ends a name with a dot or a space, uses a Windows device name (`CON`, `NUL`, `COM1`...), is longer
 than 1024 characters, has more than 32 segments or a name longer than 255 characters is `400-51`. Two names in one
-folder that differ only by letter case are refused with `409-11`.
+directory that differ only by letter case are refused with `409-11`.
 
 Reading (`READ_FILE`, `STAT_FILE`, `LIST_FILES`) needs `READ` on the project and writing (`WRITE_FILE`, `DELETE_FILE`,
 `MOVE_FILE`, `MAKE_DIRECTORY`) needs `READ_WRITE` on the project; owners and admins can do both. A `collectionPermissions`
@@ -1998,7 +2001,7 @@ file changes of a project and copies them to the others (see [clustering.md](clu
 
 ### `WRITE_FILE`
 ```json
-{"type":"WRITE_FILE","projectName":"shop","path":"/public/index.html","content":"PGgxPmhpPC9oMT4=",
+{"type":"WRITE_FILE","project":"shop","path":"/public/index.html","content":"PGgxPmhpPC9oMT4=",
  "encoding":"base64","mode":"REPLACE","createParents":true,"ifVersion":"117673399272407040"}
 ```
 ```json
@@ -2008,18 +2011,19 @@ file changes of a project and copies them to the others (see [clustering.md](clu
   file. Content that doesn't decode is `400-52`.
 - `mode` is `REPLACE` (the default: the file is replaced in one step, a reader sees the old content or the new one),
   `CREATE` (`409-20` when the path already exists) or `APPEND` (adds to the end, creating the file when it's missing).
-- `createParents` (default `true`) creates the missing folders on the way. With `false` a missing folder is `404-14`.
+- `createParents` (default `true`) creates the missing directories on the way. With `false` a missing directory is
+  `404-14`.
 - `ifVersion` makes the write conditional: it applies only while the file is at that version, and `"0"` means "only
   if it doesn't exist". Otherwise the answer is `409-23`.
-- A folder at `path`, or a file where a parent folder should be, is `409-21`. A file larger than `filesMaxFileSize`
-  (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` is
-  `413-3`. A request is bounded by `maxRequestSize`, so send a large file in chunks: a first `CREATE` and then
-  `APPEND`s, to a hidden name, then `MOVE_FILE` it onto the real one so readers never see half of it. The client
-  libraries' `upload` does exactly that.
+- A directory at `path`, or a file where a parent directory should be, is `409-21`. A file larger than
+  `filesMaxFileSize` (64 MB by default) is `413-2`, and a project past `filesMaxBytesPerProject` or
+  `filesMaxEntriesPerProject` is `413-3`. A request is bounded by `maxRequestSize`, so send a large file in chunks: a
+  first `CREATE` and then `APPEND`s, to a hidden name, then `MOVE_FILE` it onto the real one so readers never see half
+  of it. The client libraries' `upload` does exactly that.
 
 ### `READ_FILE`
 ```json
-{"type":"READ_FILE","projectName":"shop","path":"/public/index.html","offset":0,"length":1048576,"encoding":"base64"}
+{"type":"READ_FILE","project":"shop","path":"/public/index.html","offset":0,"length":1048576,"encoding":"base64"}
 ```
 ```json
 {"type":"READ_FILE","status":"OK","message":"File read","path":"/public/index.html","version":"117673399274242048",
@@ -2029,11 +2033,11 @@ Answers at most `length` bytes from `offset` (default `0`), and never more than 
 so a large file is read window by window; check that `version` stays the same between windows. `size` is the whole
 file's size and `eof` says whether this window reaches its end. An `offset` past the end answers an empty window. With
 `encoding` `utf8`, bytes that aren't valid UTF-8 (a binary file, or a window that cuts a character) are `400-52`.
-`404-14` when there is no such file, `409-21` for a folder.
+`404-14` when there is no such file, `409-21` for a directory.
 
 ### `STAT_FILE`
 ```json
-{"type":"STAT_FILE","projectName":"shop","path":"/public"}
+{"type":"STAT_FILE","project":"shop","path":"/public"}
 ```
 ```json
 {"type":"STAT_FILE","status":"OK","message":"File found","path":"/public","kind":"DIRECTORY","size":0,
@@ -2044,51 +2048,51 @@ file's size and `eof` says whether this window reaches its end. An `offset` past
 
 ### `LIST_FILES`
 ```json
-{"type":"LIST_FILES","projectName":"shop","path":"/public","recursive":true,"limit":1000,"after":"/public/app.js"}
+{"type":"LIST_FILES","project":"shop","path":"/public","recursive":true,"limit":1000,"after":"/public/app.js"}
 ```
 ```json
 {"type":"LIST_FILES","status":"OK","message":"Files listed","entries":[
   {"path":"/public/index.html","kind":"FILE","size":11,"version":"117673399274242048","modifiedAt":1795553577793}],
  "next":null}
 ```
-Lists the folder `path` (the root when missing), only its children unless `recursive`, in path order. At most `limit`
+Lists the directory `path` (the root when missing), only its children unless `recursive`, in path order. At most `limit`
 entries (1 to 10000, 10000 by default) come back; when there are more, `next` names the last one, to send as `after`
-for the next page. `404-14` for a missing folder, `409-21` for a file.
+for the next page. `404-14` for a missing directory, `409-21` for a file.
 
 ### `DELETE_FILE`
 ```json
-{"type":"DELETE_FILE","projectName":"shop","path":"/public","recursive":true}
+{"type":"DELETE_FILE","project":"shop","path":"/public","recursive":true}
 ```
 ```json
 {"type":"DELETE_FILE","status":"OK","message":"Files deleted","deleted":2}
 ```
-Answers `OK` whether or not the path existed; `deleted` counts the files and folders removed. A folder that isn't empty
-needs `recursive` (`409-22`). Deleting `/` with `recursive` empties the project's tree.
+Answers `OK` whether or not the path existed; `deleted` counts the files and directories removed. A directory that isn't
+empty needs `recursive` (`409-22`). Deleting `/` with `recursive` empties the project's tree.
 
 ### `MOVE_FILE`
 ```json
-{"type":"MOVE_FILE","projectName":"shop","from":"/public","to":"/www","overwrite":false,"createParents":true}
+{"type":"MOVE_FILE","project":"shop","from":"/public","to":"/www","overwrite":false,"createParents":true}
 ```
 ```json
 {"type":"MOVE_FILE","status":"OK","message":"Moved","path":"/www","version":"117673399275159552","moved":2}
 ```
-Moves or renames a file or a whole folder; `moved` counts the entries it moved. An existing `to` is `409-20` unless
-`overwrite` is set, and then it must be the same kind and, for a folder, empty (`409-21`, `409-22`). Moving the root or
-a folder into itself is `400-51`. `createParents` works as in `WRITE_FILE`.
+Moves or renames a file or a whole directory; `moved` counts the entries it moved. An existing `to` is `409-20` unless
+`overwrite` is set, and then it must be the same kind and, for a directory, empty (`409-21`, `409-22`). Moving the root
+or a directory into itself is `400-51`. `createParents` works as in `WRITE_FILE`.
 
 ### `MAKE_DIRECTORY`
 ```json
-{"type":"MAKE_DIRECTORY","projectName":"shop","path":"/assets/img","recursive":true}
+{"type":"MAKE_DIRECTORY","project":"shop","path":"/assets/img","recursive":true}
 ```
 ```json
-{"type":"MAKE_DIRECTORY","status":"OK","message":"Folder created","path":"/assets/img","version":"117673399276470272","created":2}
+{"type":"MAKE_DIRECTORY","status":"OK","message":"Directory created","path":"/assets/img","version":"117673399276470272","created":2}
 ```
-Creates the folder and, with `recursive` (the default), its missing parents; `created` counts the folders made, and an
-existing folder answers `OK` with `created` `0`. Without `recursive` an existing path is `409-20` and a missing parent
-`404-14`.
+Creates the directory and, with `recursive` (the default), its missing parents; `created` counts the directories made,
+and an existing directory answers `OK` with `created` `0`. Without `recursive` an existing path is `409-20` and a
+missing parent `404-14`.
 
 ### `SAVE_STATIC_MOUNT`
-Serves a folder of the project's file tree over HTTP, under a path prefix of the project (see
+Serves a directory of the project's file tree over HTTP, under a path prefix of the project (see
 [Static mounts](#static-mounts)). Needs admin, ownership or script `MANAGE`, like an entrypoint, since it publishes
 files to the internet. Saving an existing name replaces it and raises its
 `version`.
@@ -2096,10 +2100,10 @@ files to the internet. Saving an existing name replaces it and raises its
 ```json
 {
   "type": "SAVE_STATIC_MOUNT",
-  "projectName": "shop",
+  "project": "shop",
   "name": "site",
   "pathPrefix": "/",
-  "folder": "/public",
+  "directory": "/public",
   "indexFile": "index.html",
   "fallbackFile": "index.html",
   "cacheControl": "no-cache",
@@ -2117,11 +2121,11 @@ files to the internet. Saving an existing name replaces it and raises its
   `\`, no empty, `.` or `..` segment, at most 256 characters and 16 segments. A trailing `/` is dropped, and `/` is the
   project's root. It covers whole segments: `/docs` serves `/docs/a.html` but not `/docs-old/a.html`. Two mounts of a
   project can't share a prefix (`409-24`); nested ones can (`/` and `/docs`), and the longest prefix serves.
-- `folder` is a path of the project's tree, with the grammar of [Project files](#project-files). It doesn't need to
+- `directory` is a path of the project's tree, with the grammar of [Project files](#project-files). It doesn't need to
   exist yet: until it does every request under the prefix answers `404`.
-- `indexFile` (default `index.html`) is what a request for a folder serves; `""` turns it off, so a folder answers
+- `indexFile` (default `index.html`) is what a request for a directory serves; `""` turns it off, so a directory answers
   `404`. `fallbackFile` (none by default) is served, with `200`, for any path under the prefix that names no file, which
-  is what a single-page app's client-side routes need. Both are paths relative to `folder`, never `folder` itself.
+  is what a single-page app's client-side routes need. Both are paths relative to `directory`, never `directory` itself.
 - `cacheControl` (default `no-cache`) is sent as `Cache-Control` with every file, 1 to 256 printable ASCII characters.
   `no-cache` makes browsers revalidate every time, and a file that didn't change answers `304`, so an edit shows on the
   next reload.
@@ -2132,27 +2136,27 @@ files to the internet. Saving an existing name replaces it and raises its
 - `enabled` defaults to `true`. `ifVersion` works as in `SAVE_PROCEDURE`.
 
 Errors: `403-1` not allowed, `403-5` replacing another user's mount, `404-4` unknown project, `400-1` an invalid name,
-`400-53` a bad `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl`, `400-54` more than
+`400-53` a bad `pathPrefix`, `directory`, `indexFile`, `fallbackFile` or `cacheControl`, `400-54` more than
 `maxStaticMountsPerProject`, `409-8` version conflict, `409-11` a name that differs only by case, `409-24` a prefix
 another mount of the project already serves.
 
 ### `DELETE_STATIC_MOUNT`
 ```json
-{"type":"DELETE_STATIC_MOUNT","projectName":"shop","name":"site"}
+{"type":"DELETE_STATIC_MOUNT","project":"shop","name":"site"}
 ```
 Answers `OK` whether or not the mount existed. Only its definer, an owner or an admin can delete someone else's
 (`403-5`). It never deletes the files.
 
 ### `LIST_STATIC_MOUNTS`
 ```json
-{"type":"LIST_STATIC_MOUNTS","projectName":"shop"}
+{"type":"LIST_STATIC_MOUNTS","project":"shop"}
 ```
 ```json
 {
   "type": "LIST_STATIC_MOUNTS",
   "status": "OK",
   "mounts": [
-    {"name":"site","pathPrefix":"/","folder":"/public","indexFile":"index.html","fallbackFile":"index.html",
+    {"name":"site","pathPrefix":"/","directory":"/public","indexFile":"index.html","fallbackFile":"index.html",
      "cacheControl":"no-cache","serveHidden":false,"enabled":true,"definer":"alice","version":1,
      "createdAt":1763700000000,"updatedAt":1763700000000,"updatedBy":"alice","url":"/shop"}
   ]
@@ -2231,7 +2235,7 @@ Connection: keep-alive
 
 ### URLs and methods
 
-The URL is `/{projectName}{path}`. `GET /shop/orders/o1` runs the `GET /orders/{id}` entrypoint of project `shop`, and
+The URL is `/{project}{path}`. `GET /shop/orders/o1` runs the `GET /orders/{id}` entrypoint of project `shop`, and
 an entrypoint saved with the path `/` answers at `/shop`. Two projects can define the same route, and a route never
 crosses projects.
 
@@ -2346,7 +2350,7 @@ or `405` for a path no entrypoint or mount serves reaches the middlewares that s
 
 ### Static mounts
 
-A static mount serves a folder of the project's [file tree](#project-files) over HTTP, on the same listener as the
+A static mount serves a directory of the project's [file tree](#project-files) over HTTP, on the same listener as the
 entrypoints. Mounts are managed with [`SAVE_STATIC_MOUNT`](#save_static_mount),
 [`DELETE_STATIC_MOUNT`](#delete_static_mount) and [`LIST_STATIC_MOUNTS`](#list_static_mounts). Like entrypoints they
 are public unless a middleware guards them: one whose `match.targets` lists `FILE` wraps the files it selects (see
@@ -2370,13 +2374,13 @@ X-Content-Type-Options: nosniff
 
 - **Routing.** An entrypoint that matches the method and path always wins. Otherwise a `GET` or `HEAD` goes to the
   mount with the longest `pathPrefix` covering the path, and the rest of the path, after the prefix, names a file inside
-  its `folder`. Any other request keeps the entrypoint table's answer (`404`, or `405` with `Allow`), and so does a
+  its `directory`. Any other request keeps the entrypoint table's answer (`404`, or `405` with `Allow`), and so does a
   `HEAD` on a path a `GET` entrypoint serves, so `HEAD` never disagrees with `GET`.
 - **Paths.** Segments are split on `/` before they're percent-decoded, so a `%2F` inside a segment, a `..`, a name the
-  file grammar refuses or a path leaving `folder` answers `404`. So does a segment starting with `.` unless the mount
+  file grammar refuses or a path leaving `directory` answers `404`. So does a segment starting with `.` unless the mount
   has `serveHidden`.
-- **Folders.** A folder requested without its trailing `/` answers `308` to the same path with it, query kept. With the
-  `/` it serves the mount's `indexFile`, and `404` when that's turned off or missing.
+- **Directories.** A directory requested without its trailing `/` answers `308` to the same path with it, query kept.
+  With the `/` it serves the mount's `indexFile`, and `404` when that's turned off or missing.
 - **Missing files.** A path that names nothing serves the mount's `fallbackFile` with `200` when it has one, and `404`
   otherwise.
 - **Headers.** `Content-Type` comes from the file name's extension (`application/octet-stream` when unknown, text
@@ -2422,7 +2426,7 @@ middleware wraps. Without `targets` a middleware wraps entrypoints only.
 | `FILE` | No entrypoint matched, and a [static mount](#static-mounts) covers a `GET` or `HEAD` | The file, its index or fallback, a `304`, `206` or `308`, or the mount's `404` |
 | `UNROUTED` | Neither | The server's `404`, or `405` with `Allow` |
 
-So CORS preflights to any route (`methods: ["OPTIONS"]` with `ENTRYPOINT` and `UNROUTED`), a guard on a folder of
+So CORS preflights to any route (`methods: ["OPTIONS"]` with `ENTRYPOINT` and `UNROUTED`), a guard on a directory of
 static files (`FILE` with a `pathPrefix`), a custom not-found page (`UNROUTED`, egress) and an access log of every
 request are all ordinary middlewares.
 
@@ -2624,7 +2628,7 @@ connection of that user is signed out. In a cluster the other nodes do the same.
 ### `SET_PROJECT_OWNERS` (admin only)
 Replaces the owners of a project. Every user must exist.
 ```json
-{"type":"SET_PROJECT_OWNERS","projectName":"my_project","owners":["Alice","bob"]}
+{"type":"SET_PROJECT_OWNERS","project":"my_project","owners":["Alice","bob"]}
 ```
 
 ### `GET_PROJECT_STATS`
@@ -2642,9 +2646,9 @@ Returns memory use, totals, and a breakdown per project and collection.
     "forwarded":118,"forwardFallbacks":3,"outcomeUnknown":0,"localityWeight":50,"localityPreferred":47,"cancelled":1},
   "liveStreams":{"open":40,"capacity":10000,"refused":0},
   "totals":{"userCount":3,"projectCount":1,"collectionCount":2,"indexCount":1,"pageCount":4,
-    "entryCount":5000,"sizeBytes":2560000},
-  "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"entryCount":5000,"sizeBytes":2560000,
-    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"entryCount":3000,
+    "documentCount":5000,"sizeBytes":2560000},
+  "projects":[{"name":"my_project","collectionCount":2,"indexCount":1,"pageCount":4,"documentCount":5000,"sizeBytes":2560000,
+    "collections":[{"name":"my_coll","indexCount":1,"indexes":["email"],"uniqueIndexes":["email"],"textIndexes":[],"pageCount":2,"documentCount":3000,
       "sizeBytes":1536000}],
     "liveStreams":{"open":52,"entrypoints":[{"name":"orderStatus","open":52}]}}]}}
 ```
@@ -2675,18 +2679,18 @@ A snapshot is a consistent view of a project that stays readable while writes go
 [client libraries](../README.md#client-libraries) don't expose them.
 
 `START_SNAPSHOT` needs `READ` on the project and covers the collections the user can read (all of them, or those in
-`collectionNames`). It waits at most `transactionLockTimeoutMs` for a point between transactions and answers `409-5`
+`collections`). It waits at most `transactionLockTimeoutMs` for a point between transactions and answers `409-5`
 past it, or `503-18` when a committed transaction is still being applied.
 ```json
-{"type":"START_SNAPSHOT","projectName":"shop","collectionNames":["orders","customers"]}
-{"type":"START_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","collectionNames":["customers","orders"]}
+{"type":"START_SNAPSHOT","project":"shop","collections":["orders","customers"]}
+{"type":"START_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","collections":["customers","orders"]}
 ```
 `READ_SNAPSHOT` pages one collection in `_id` order, `limit` (1 to 100000) ids at a time after `afterId` (`null` for the
 first page). A page can hold fewer documents than `limit` while `done` is `false`; the next page starts after `lastId`.
 ```json
-{"type":"READ_SNAPSHOT","projectName":"shop","collectionName":"orders","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","afterId":null,"limit":1000}
+{"type":"READ_SNAPSHOT","project":"shop","collection":"orders","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10","afterId":null,"limit":1000}
 {"type":"READ_SNAPSHOT","status":"OK","message":"Ok","errorCode":null,"results":[{"_id":"o-1","total":12}],"lastId":"o-1","done":false}
-{"type":"RELEASE_SNAPSHOT","projectName":"shop","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10"}
+{"type":"RELEASE_SNAPSHOT","project":"shop","snapshotId":"6f1c0d2e-4b7a-4c1e-9f3a-2d5e8b7c6a10"}
 ```
 - A snapshot belongs to the connection that opened it. Another connection's id answers `404-13`.
 - It's released by `RELEASE_SNAPSHOT`, by closing the connection, by not reading it for `snapshotIdleTimeoutMs`
@@ -2830,7 +2834,7 @@ The subject is `<project>|<collection>` except where the table says otherwise.
 | `WAL_GROUP_FORCED` | A group of writes synced its records and hasn't finished applying them |
 | `GROUP_RUNS_STAGED` | A group of writes recorded its trigger runs and hasn't written anything else yet |
 | `PEER_REPLY` | A node applied a peer's request and hasn't replied. Subject: the request type, like `COMMIT_TX` |
-| `FILE_FORCED` | A file or folder is about to be synced. Subject: the file name, like `orders.wal`, or a folder name ending in `/` |
+| `FILE_FORCED` | A file or directory is about to be synced. Subject: the file name, like `orders.wal`, or a directory name ending in `/` |
 
 | Action | Effect |
 |---|---|
@@ -2870,7 +2874,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | Code | `status` | Retryable | Meaning |
 |---|---|---|---|
 | `400-1` | `ERROR` |  | The request failed validation; the message says why |
-| `400-2` | `ERROR` |  | Entry size exceeds `maxEntrySize` |
+| `400-2` | `ERROR` |  | Document size exceeds `maxDocumentSize` |
 | `400-3` | `ERROR` |  | Duplicate `_id` in a `BULK_SAVE` |
 | `400-4` | `ERROR` |  | Cannot delete the last admin user |
 | `400-5` | `ERROR` |  | Cannot demote the last admin user |
@@ -2896,7 +2900,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-25` | `ERROR` |  | Too many listens on the connection or the server |
 | `400-26` | `ERROR` |  | The transaction would pass `transactionMaxOps` or `transactionMaxBytes`; the transaction stays usable |
 | `400-27` | `ERROR` |  | The filter or `MAP` has more operands than `maxFilterOperands` |
-| `400-28` | `ERROR` |  | A `MAP` value or a `JOIN` array exceeds `maxEntrySize` |
+| `400-28` | `ERROR` |  | A `MAP` value or a `JOIN` array exceeds `maxDocumentSize` |
 | `400-29` | `ERROR` |  | The schedule timeout exceeds `scheduleMaxTimeoutMs` |
 | `400-30` | `ERROR` |  | A script array exceeds `scriptMaxArrayLength` |
 | `400-31` | `ERROR` |  | A schema regular expression exceeds `schemaMaxPatternLength` |
@@ -2919,9 +2923,9 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-48` | `ERROR` |  | The entrypoint timeout exceeds `entrypointMaxTimeoutMs` |
 | `400-49` | `ERROR` |  | The middleware definition isn't valid, or a middleware still uses the procedure |
 | `400-50` | `ERROR` |  | The project has the maximum number of middlewares |
-| `400-51` | `ERROR` |  | A file path isn't valid, climbs above the project's root, or moves a folder into itself |
+| `400-51` | `ERROR` |  | A file path isn't valid, climbs above the project's root, or moves a directory into itself |
 | `400-52` | `ERROR` |  | File content or its encoding isn't valid, or the bytes read aren't UTF-8 |
-| `400-53` | `ERROR` |  | The static mount's `pathPrefix`, `folder`, `indexFile`, `fallbackFile` or `cacheControl` isn't valid |
+| `400-53` | `ERROR` |  | The static mount's `pathPrefix`, `directory`, `indexFile`, `fallbackFile` or `cacheControl` isn't valid |
 | `400-54` | `ERROR` |  | The project has the maximum number of static mounts |
 | `400-55` | `ERROR` |  | A debug expression threw or did not parse; the message is `Name: message` |
 | `400-56` | `ERROR` |  | The shared module gives both or neither of `projects` and `allProjects`, or imports a procedure, the `script` module or a computed name |
@@ -2945,7 +2949,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |
 | `403-8` | `FORBIDDEN` |  | Only an admin may set a project quota above the server default |
 | `404-1` | `NOT_FOUND` |  | User not found |
-| `404-2` | `NOT_FOUND` |  | Entry not found |
+| `404-2` | `NOT_FOUND` |  | Document not found |
 | `404-3` | `NOT_FOUND` |  | No results |
 | `404-4` | `NOT_FOUND` |  | Project not found |
 | `404-5` | `NOT_FOUND` |  | No users found |
@@ -2956,7 +2960,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `404-11` | `NOT_FOUND` |  | Collection not found (a clustered node answers `503-10` instead) |
 | `404-12` | `NOT_FOUND` |  | The collection has no schema |
 | `404-13` | `NOT_FOUND` |  | Snapshot not found: released, expired or another connection's |
-| `404-14` | `NOT_FOUND` |  | No such file or folder, or a missing parent folder |
+| `404-14` | `NOT_FOUND` |  | No such file or directory, or a missing parent directory |
 | `404-15` | `NOT_FOUND` |  | No debug session with that id on this connection |
 | `404-16` | `NOT_FOUND` |  | No resource with that name in the project (`DELETE_RESOURCE`) |
 | `408-1` | `ERROR` |  | Script exceeded its time budget |
@@ -2984,9 +2988,9 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `409-17` | `ERROR` |  | The snapshot was aborted; the message says why |
 | `409-18` | `ERROR` |  | A document with this `_id` already exists (`failOnUpdate` on a `SAVE` or `BULK_SAVE`) |
 | `409-19` | `ERROR` |  | Another entrypoint of the project already serves the same method and path shape |
-| `409-20` | `ERROR` |  | The file or folder already exists |
-| `409-21` | `ERROR` |  | A folder where a file is expected, or a file where a folder is |
-| `409-22` | `ERROR` |  | The folder isn't empty |
+| `409-20` | `ERROR` |  | The file or directory already exists |
+| `409-21` | `ERROR` |  | A directory where a file is expected, or a file where a directory is |
+| `409-22` | `ERROR` |  | The directory isn't empty |
 | `409-23` | `ERROR` |  | The file isn't at the `ifVersion` the write named |
 | `409-24` | `ERROR` |  | Another static mount of the project already serves this path prefix |
 | `409-25` | `ERROR` |  | The run is not paused in this debug session, or a frame or variables id outlived its pause |
@@ -3004,11 +3008,11 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-3` | `ERROR` |  | Error deleting user |
 | `500-4` | `ERROR` |  | Error changing password |
 | `500-5` | `ERROR` |  | Error changing permissions |
-| `500-6` | `ERROR` |  | Error saving entries |
-| `500-7` | `ERROR` |  | Error saving entry |
-| `500-8` | `ERROR` |  | Error retrieving entry |
+| `500-6` | `ERROR` |  | Error saving documents |
+| `500-7` | `ERROR` |  | Error saving document |
+| `500-8` | `ERROR` |  | Error retrieving document |
 | `500-9` | `ERROR` |  | Error processing aggregation |
-| `500-10` | `ERROR` |  | Error deleting entry |
+| `500-10` | `ERROR` |  | Error deleting document |
 | `500-11` | `ERROR` |  | Error creating project |
 | `500-12` | `ERROR` |  | Error updating project owners |
 | `500-13` | `ERROR` |  | Error dropping project |

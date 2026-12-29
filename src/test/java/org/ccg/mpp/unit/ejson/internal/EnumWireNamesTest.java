@@ -36,9 +36,9 @@ public class EnumWireNamesTest {
         assertNull(EnumWireNames.constantOf(FileEncoding.class, "Utf8"));
         assertEquals(FileEncoding.BASE64, eJson.fromJson(new JsonString("base64"), FileEncoding.class));
         assertNull(eJson.fromJson(new JsonString("hex"), FileEncoding.class));
-        assertEquals(FileEncoding.UTF8, eJson
-                .fromJson("{\"projectName\":\"shop\",\"encoding\":\"utf8\"}", ReadFileRequest.class).getEncoding());
-        assertEquals(FileEncoding.BASE64, eJson
-                .fromJson("{\"projectName\":\"shop\",\"encoding\":\"BASE64\"}", ReadFileRequest.class).getEncoding());
+        assertEquals(FileEncoding.UTF8,
+                eJson.fromJson("{\"project\":\"shop\",\"encoding\":\"utf8\"}", ReadFileRequest.class).getEncoding());
+        assertEquals(FileEncoding.BASE64,
+                eJson.fromJson("{\"project\":\"shop\",\"encoding\":\"BASE64\"}", ReadFileRequest.class).getEncoding());
     }
 }

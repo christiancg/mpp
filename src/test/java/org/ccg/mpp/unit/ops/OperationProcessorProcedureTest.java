@@ -105,7 +105,7 @@ public class OperationProcessorProcedureTest {
         }
     }
 
-    // Dropping the project takes its procedure files with the folder; the cached definitions and the
+    // Dropping the project takes its procedure files with the directory; the cached definitions and the
     // compiled programs must go too, because a re-created project restarts its versions at 1.
     @Test
     public void test_drop_project_removes_procedures_and_their_compiled_programs() throws Exception {

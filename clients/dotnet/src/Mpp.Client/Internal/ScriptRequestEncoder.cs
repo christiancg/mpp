@@ -198,7 +198,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
 
     public static JsonObject ListMiddlewares(string project) => Request("LIST_MIDDLEWARES", project);
 
-    public static JsonObject CancelScript(string runId) => With(Request("CANCEL_SCRIPT"), "runId", runId);
+    public static JsonObject CancelScriptRun(string runId) => With(Request("CANCEL_SCRIPT_RUN"), "runId", runId);
 
     public static JsonObject ListTriggerRuns(TriggerRunStatus? status) =>
         Optional(Request("LIST_TRIGGER_RUNS"), "status", status is null ? null : WireNames.Upper(status.ToString()!));

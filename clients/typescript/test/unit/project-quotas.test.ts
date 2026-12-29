@@ -17,11 +17,11 @@ describe("project quotas", () => {
         await shop.create({});
         await shop.create({ services: undefined } as unknown as ProjectQuotas);
         expect(channel.requests.map((request) => request.quotas)).toEqual([undefined, undefined, undefined]);
-        expect(channel.requests.at(-1)).toEqual({ type: "CREATE_PROJECT", projectName: "shop" });
+        expect(channel.requests.at(-1)).toEqual({ type: "CREATE_PROJECT", project: "shop" });
         await shop.create({ collections: 0, fileBytes: 5 });
         expect(channel.requests.at(-1)).toEqual({
             type: "CREATE_PROJECT",
-            projectName: "shop",
+            project: "shop",
             quotas: { collections: 0, fileBytes: 5 },
         });
     });
@@ -42,7 +42,7 @@ describe("project quotas", () => {
         });
         expect(channel.requests.at(-1)).toEqual({
             type: "SET_PROJECT_QUOTAS",
-            projectName: "shop",
+            project: "shop",
             quotas: { services: 8, dataBytes: null },
         });
     });

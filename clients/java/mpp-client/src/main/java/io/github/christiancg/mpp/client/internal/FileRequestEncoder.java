@@ -64,7 +64,7 @@ public final class FileRequestEncoder {
 
     public static ObjectNode saveMount(String project, StaticMountDefinition mount) {
         final var request = RequestEncoder.of(Operation.SAVE_STATIC_MOUNT, project).put(NAME, mount.name())
-                .put("pathPrefix", mount.pathPrefix()).put("folder", mount.folder());
+                .put("pathPrefix", mount.pathPrefix()).put("directory", mount.directory());
         mount.indexFile().ifPresent(indexFile -> request.put("indexFile", indexFile));
         mount.fallbackFile().ifPresent(fallbackFile -> request.put("fallbackFile", fallbackFile));
         mount.cacheControl().ifPresent(cacheControl -> request.put("cacheControl", cacheControl));

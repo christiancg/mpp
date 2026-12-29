@@ -51,7 +51,7 @@ public class TriggersOnReplicationTimeoutTest {
     private boolean origEnabled;
     private boolean origTriggers;
     private int origExpected;
-    private long origMaxEntrySize;
+    private long origMaxDocumentSize;
     private Replicator origReplicator;
 
     private static NodeInfo node() {
@@ -65,7 +65,7 @@ public class TriggersOnReplicationTimeoutTest {
         origEnabled = config.isClusterEnabled();
         origTriggers = config.isTriggersEnabled();
         origExpected = config.getClusterExpectedSize();
-        origMaxEntrySize = config.getMaxEntrySize();
+        origMaxDocumentSize = config.getMaxDocumentSize();
         origReplicator = TestUtils.getPrivateField(coordinator, "replicator", Replicator.class);
         TestUtils.setPrivateField(config, "triggersEnabled", true);
         captured.clear();
@@ -94,7 +94,7 @@ public class TriggersOnReplicationTimeoutTest {
         TestUtils.setPrivateField(config, "clusterEnabled", origEnabled);
         TestUtils.setPrivateField(config, "triggersEnabled", origTriggers);
         TestUtils.setPrivateField(config, "clusterExpectedSize", origExpected);
-        TestUtils.setPrivateField(config, "maxEntrySize", origMaxEntrySize);
+        TestUtils.setPrivateField(config, "maxDocumentSize", origMaxDocumentSize);
         ownership.setSelfNodeId(null);
         ownership.onMembershipChanged(new MembershipView(List.of()));
         TestUtils.setPrivateField(membershipService, "members", new ConcurrentHashMap<>());
@@ -172,7 +172,7 @@ public class TriggersOnReplicationTimeoutTest {
 
     @Test
     public void test_triggers_do_not_fire_when_the_local_write_failed() throws Exception {
-        TestUtils.setPrivateField(config, "maxEntrySize", 1L);
+        TestUtils.setPrivateField(config, "maxDocumentSize", 1L);
 
         final var response = save("too-big");
 

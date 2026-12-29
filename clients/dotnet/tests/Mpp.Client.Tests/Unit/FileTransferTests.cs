@@ -161,7 +161,7 @@ public sealed partial class FileTransferTests
     public async Task AnUploadChecksItsArgumentsBeforeSendingAnything()
     {
         using var source = new MemoryStream();
-        await Assert.ThrowsAsync<ArgumentException>(() => Files.UploadAsync("/folder/", source));
+        await Assert.ThrowsAsync<ArgumentException>(() => Files.UploadAsync("/directory/", source));
         await Assert.ThrowsAsync<ArgumentException>(() => Files.UploadAsync(string.Empty, source));
         await Assert.ThrowsAsync<ArgumentNullException>(() => Files.UploadAsync("/f", null!));
         Assert.Empty(_recorder.Channel.Requests);

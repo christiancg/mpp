@@ -240,10 +240,10 @@ public class OperationProcessorWriteTest {
         final var cache = IocContainer.get(org.ccg.mpp.cache.Cache.class);
         final var config = org.ccg.mpp.config.Configuration.getInstance();
         final var originalMaxPage = config.getMaxPageSize();
-        final var originalMaxEntry = config.getMaxEntrySize();
+        final var originalMaxEntry = config.getMaxDocumentSize();
         final var collName = "overflowColl";
         TestUtils.setPrivateField(config, "maxPageSize", 2000L);
-        TestUtils.setPrivateField(config, "maxEntrySize", 100_000L);
+        TestUtils.setPrivateField(config, "maxDocumentSize", 100_000L);
         try {
             processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, collName));
 
@@ -307,7 +307,7 @@ public class OperationProcessorWriteTest {
             }
         } finally {
             TestUtils.setPrivateField(config, "maxPageSize", originalMaxPage);
-            TestUtils.setPrivateField(config, "maxEntrySize", originalMaxEntry);
+            TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxEntry);
             processor.processMessage(new DropCollectionRequest(TestGlobals.PROJECT, collName));
         }
     }

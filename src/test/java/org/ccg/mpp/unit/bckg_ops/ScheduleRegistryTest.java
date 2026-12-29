@@ -91,11 +91,11 @@ public class ScheduleRegistryTest {
         assertNotNull(registry.get(OTHER_PROJECT, "kept"));
         final var folder = new File(TestUtils.getDbPath(fs), OTHER_PROJECT + File.separator + Globals.SCHEDULES_FOLDER);
         TestUtils.deleteFolder(folder);
-        Files.writeString(folder.toPath(), "not a folder");
+        Files.writeString(folder.toPath(), "not a directory");
         try {
             registry.reload(OTHER_PROJECT);
 
-            assertNotNull(registry.get(OTHER_PROJECT, "kept"), "a listing that failed is not an empty folder");
+            assertNotNull(registry.get(OTHER_PROJECT, "kept"), "a listing that failed is not an empty directory");
         } finally {
             Files.delete(folder.toPath());
         }

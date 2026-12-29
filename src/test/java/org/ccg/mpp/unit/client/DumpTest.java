@@ -34,9 +34,9 @@ public class DumpTest {
     private static final String TOTAL = "{\"name\":\"total\",\"source\":\"import h from 'procedures/helper';"
             + " export default h;\",\"enabled\":true,\"version\":3,\"definer\":\"bob\"}";
     private static final String UNUSED = "{\"name\":\"unused\",\"source\":\"export default 2;\",\"enabled\":false}";
-    private static final String AUDIT = "{\"collectionName\":\"orders\",\"name\":\"audit\",\"events\":[\"CREATED\"],"
+    private static final String AUDIT = "{\"collection\":\"orders\",\"name\":\"audit\",\"events\":[\"CREATED\"],"
             + "\"procedureName\":\"total\",\"mode\":\"document\",\"timing\":\"before\",\"enabled\":true}";
-    private static final String NOTIFY = "{\"collectionName\":\"empty\",\"name\":\"notify\",\"events\":[\"CREATED\"],"
+    private static final String NOTIFY = "{\"collection\":\"empty\",\"name\":\"notify\",\"events\":[\"CREATED\"],"
             + "\"procedureName\":\"unused\",\"mode\":\"document\",\"timing\":\"after\",\"enabled\":true}";
     private static final String NIGHTLY = "{\"name\":\"nightly\",\"procedureName\":\"unused\",\"cron\":\"0 3 * * *\","
             + "\"args\":{\"limit\":7},\"enabled\":true}";
@@ -49,11 +49,11 @@ public class DumpTest {
     private static final String REVOKED = "{\"name\":\"gone\",\"phase\":\"EGRESS\",\"order\":0,"
             + "\"procedureName\":\"total\",\"timeoutMs\":0,\"enabled\":false,\"definer\":\"eve\",\"version\":3,"
             + "\"disabledReason\":\"definer 'eve' no longer exists\"}";
-    private static final String SITE = "{\"name\":\"site\",\"pathPrefix\":\"/\",\"folder\":\"/public\","
+    private static final String SITE = "{\"name\":\"site\",\"pathPrefix\":\"/\",\"directory\":\"/public\","
             + "\"indexFile\":\"index.html\",\"fallbackFile\":\"index.html\",\"cacheControl\":\"no-cache\","
             + "\"serveHidden\":false,\"enabled\":true,\"definer\":\"bob\",\"version\":2,\"url\":\"/shop\"}";
     private static final String DOWNLOADS = "{\"name\":\"downloads\",\"pathPrefix\":\"/dl\","
-            + "\"folder\":\"/files\",\"indexFile\":null,\"fallbackFile\":null,\"cacheControl\":\"max-age=60\","
+            + "\"directory\":\"/files\",\"indexFile\":null,\"fallbackFile\":null,\"cacheControl\":\"max-age=60\","
             + "\"serveHidden\":true,\"enabled\":false,\"definer\":\"eve\",\"version\":3,"
             + "\"disabledReason\":\"definer 'eve' no longer exists\"}";
     private final EJson eJson = IocContainer.get(EJson.class);
@@ -114,8 +114,8 @@ public class DumpTest {
         for (final var request : requests) {
             final var target = Connection.stringOf(request, "name") != null
                     ? Connection.stringOf(request, "name")
-                    : Connection.stringOf(request, "collectionName");
-            summaries.add(Connection.stringOf(request, "type") + " " + Connection.stringOf(request, "projectName")
+                    : Connection.stringOf(request, "collection");
+            summaries.add(Connection.stringOf(request, "type") + " " + Connection.stringOf(request, "project")
                     + (target == null ? "" : "." + target));
         }
         return summaries;
@@ -169,7 +169,7 @@ public class DumpTest {
         final var getOrder = emitted().stream()
                 .filter(request -> "SAVE_ENTRYPOINT".equals(Connection.stringOf(request, "type"))).findFirst()
                 .orElseThrow();
-        assertEquals("{\"type\":\"SAVE_ENTRYPOINT\",\"projectName\":\"shop\",\"name\":\"getOrder\","
+        assertEquals("{\"type\":\"SAVE_ENTRYPOINT\",\"project\":\"shop\",\"name\":\"getOrder\","
                 + "\"method\":\"GET\",\"path\":\"/orders/{id}\",\"procedureName\":\"total\",\"timeoutMs\":500,"
                 + "\"enabled\":true}", eJson.toJson(getOrder));
     }
@@ -180,12 +180,12 @@ public class DumpTest {
 
         final var mounts = emitted().stream()
                 .filter(request -> "SAVE_STATIC_MOUNT".equals(Connection.stringOf(request, "type"))).toList();
-        assertEquals("{\"type\":\"SAVE_STATIC_MOUNT\",\"projectName\":\"shop\",\"name\":\"site\","
-                + "\"pathPrefix\":\"/\",\"folder\":\"/public\",\"indexFile\":\"index.html\","
+        assertEquals("{\"type\":\"SAVE_STATIC_MOUNT\",\"project\":\"shop\",\"name\":\"site\","
+                + "\"pathPrefix\":\"/\",\"directory\":\"/public\",\"indexFile\":\"index.html\","
                 + "\"fallbackFile\":\"index.html\",\"cacheControl\":\"no-cache\",\"serveHidden\":false,"
                 + "\"enabled\":true}", eJson.toJson(mounts.getFirst()));
-        assertEquals("{\"type\":\"SAVE_STATIC_MOUNT\",\"projectName\":\"shop\",\"name\":\"downloads\","
-                + "\"pathPrefix\":\"/dl\",\"folder\":\"/files\",\"cacheControl\":\"max-age=60\","
+        assertEquals("{\"type\":\"SAVE_STATIC_MOUNT\",\"project\":\"shop\",\"name\":\"downloads\","
+                + "\"pathPrefix\":\"/dl\",\"directory\":\"/files\",\"cacheControl\":\"max-age=60\","
                 + "\"serveHidden\":true,\"enabled\":false,\"indexFile\":\"\"}", eJson.toJson(mounts.get(1)));
     }
 
@@ -197,12 +197,12 @@ public class DumpTest {
         final var middlewares = emitted().stream()
                 .filter(request -> "SAVE_MIDDLEWARE".equals(Connection.stringOf(request, "type"))).toList();
         assertTrue(types.lastIndexOf("SAVE_ENTRYPOINT") < types.indexOf("SAVE_MIDDLEWARE"), types.toString());
-        assertEquals("{\"type\":\"SAVE_MIDDLEWARE\",\"projectName\":\"shop\",\"name\":\"auth\","
+        assertEquals("{\"type\":\"SAVE_MIDDLEWARE\",\"project\":\"shop\",\"name\":\"auth\","
                 + "\"phase\":\"INGRESS\",\"order\":10,\"match\":{\"pathPrefix\":\"/orders\",\"exclude\":"
                 + "[{\"entrypoints\":[\"listOrders\"]}]},\"procedureName\":\"total\",\"timeoutMs\":0,"
                 + "\"enabled\":true}", eJson.toJson(middlewares.getFirst()));
         assertEquals(
-                "{\"type\":\"SAVE_MIDDLEWARE\",\"projectName\":\"shop\",\"name\":\"gone\","
+                "{\"type\":\"SAVE_MIDDLEWARE\",\"project\":\"shop\",\"name\":\"gone\","
                         + "\"phase\":\"EGRESS\",\"order\":0,\"procedureName\":\"total\",\"timeoutMs\":0}",
                 eJson.toJson(middlewares.get(1)));
     }
@@ -212,7 +212,7 @@ public class DumpTest {
         dump();
 
         assertTrue(emitted().stream()
-                .noneMatch(request -> "script_runs".equals(Connection.stringOf(request, "collectionName"))));
+                .noneMatch(request -> "script_runs".equals(Connection.stringOf(request, "collection"))));
     }
 
     @Test
@@ -221,7 +221,7 @@ public class DumpTest {
 
         final var afterIds = server.requests().stream()
                 .filter(request -> "READ_SNAPSHOT".equals(Connection.stringOf(request, "type"))
-                        && "orders".equals(Connection.stringOf(request, "collectionName")))
+                        && "orders".equals(Connection.stringOf(request, "collection")))
                 .map(request -> String.valueOf(Connection.stringOf(request, "afterId"))).toList();
         assertEquals(List.of("null", source.sortedIds("shop", "orders").get(Dump.PAGE_SIZE - 1)), afterIds);
         assertEquals(2500, documentsIn(emitted()));
@@ -316,13 +316,13 @@ public class DumpTest {
     public void test_whole_server_dump_skips_a_forbidden_project_with_a_note() throws IOException {
         source.serveOn(server);
         server.respond("LIST_COLLECTIONS",
-                request -> "crm".equals(Connection.stringOf(request, "projectName"))
+                request -> "crm".equals(Connection.stringOf(request, "project"))
                         ? FakeLineServer.error("LIST_COLLECTIONS", "FORBIDDEN", "403-1")
                         : FakeLineServer.ok("LIST_COLLECTIONS", "\"collections\":[\"orders\"]"));
 
         assertEquals(ClientException.OK, runDump());
 
-        assertTrue(emitted().stream().noneMatch(request -> "crm".equals(Connection.stringOf(request, "projectName"))));
+        assertTrue(emitted().stream().noneMatch(request -> "crm".equals(Connection.stringOf(request, "project"))));
         assertTrue(emittedTypes().contains("BULK_SAVE"));
         assertTrue(errors().contains("note: crm was not dumped"), errors());
     }

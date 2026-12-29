@@ -10,9 +10,9 @@ Its name.
 
 The path it serves under.
 
-## folder
+## directory
 
-The project folder it serves.
+The project directory it serves.
 
 ## url
 
@@ -20,7 +20,7 @@ The path to request on the server's `httpPort`.
 
 ## indexFile
 
-The file served for a request naming a folder; missing when index files are off.
+The file served for a request naming a directory; missing when index files are off.
 
 ## fallbackFile
 
@@ -32,7 +32,7 @@ The `Cache-Control` header of every file it serves.
 
 ## serveHidden
 
-Whether files and folders whose name starts with `.` are served.
+Whether files and directories whose name starts with `.` are served.
 
 ## enabled
 

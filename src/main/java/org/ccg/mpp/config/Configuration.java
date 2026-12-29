@@ -124,8 +124,8 @@ public final class Configuration {
         return sizeValue(ConfigKey.MAX_PAGE_SIZE);
     }
 
-    public long getMaxEntrySize() {
-        return sizeValue(ConfigKey.MAX_ENTRY_SIZE);
+    public long getMaxDocumentSize() {
+        return sizeValue(ConfigKey.MAX_DOCUMENT_SIZE);
     }
 
     public String getDefaultAdminUsername() {
@@ -300,16 +300,16 @@ public final class Configuration {
         return intValue(ConfigKey.SCRIPT_CURSOR_BATCH_SIZE);
     }
 
-    public long getAggregationScriptInstructionBudget() {
-        return longValue(ConfigKey.AGGREGATION_SCRIPT_INSTRUCTION_BUDGET);
+    public long getScriptOperatorInstructionBudget() {
+        return longValue(ConfigKey.SCRIPT_OPERATOR_INSTRUCTION_BUDGET);
     }
 
-    public long getAggregationScriptTimeoutMs() {
-        return longValue(ConfigKey.AGGREGATION_SCRIPT_TIMEOUT_MS);
+    public long getScriptOperatorTimeoutMs() {
+        return longValue(ConfigKey.SCRIPT_OPERATOR_TIMEOUT_MS);
     }
 
-    public long getAggregationScriptMaxSourceBytes() {
-        return sizeValue(ConfigKey.AGGREGATION_SCRIPT_MAX_SOURCE_BYTES);
+    public long getScriptOperatorMaxSourceBytes() {
+        return sizeValue(ConfigKey.SCRIPT_OPERATOR_MAX_SOURCE_BYTES);
     }
 
     public int getScriptCursorMaxBatchSize() {

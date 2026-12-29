@@ -48,7 +48,7 @@ src/main/java/org/ccg/mpp/ops/AggregationOperationHelper.java 1
 src/main/java/org/ccg/mpp/ops/AnalyzeHelper.java 1
 src/main/java/org/ccg/mpp/ops/CountOperatorHelper.java 1
 src/main/java/org/ccg/mpp/ops/DeleteOperationHelper.java 1
-src/main/java/org/ccg/mpp/ops/EntrySizeGuard.java 1
+src/main/java/org/ccg/mpp/ops/DocumentSizeGuard.java 1
 src/main/java/org/ccg/mpp/ops/FilterOperatorHelper.java 10
 src/main/java/org/ccg/mpp/ops/GeoSpatialIndexHelper.java 4
 src/main/java/org/ccg/mpp/ops/OperationProcessor.java 2
@@ -147,7 +147,7 @@ src/test/java/org/ccg/mpp/unit/ops/AggregationCountStepTest.java 6
 src/test/java/org/ccg/mpp/unit/ops/AggregationDistinctStepTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/AggregationJoinStepTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/AggregationPipelineTest.java 3
-src/test/java/org/ccg/mpp/unit/ops/AggregationScriptIntegrationTest.java 4
+src/test/java/org/ccg/mpp/unit/ops/ScriptOperatorIntegrationTest.java 4
 src/test/java/org/ccg/mpp/unit/ops/BeforeTriggerContextTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/BulkSavePartialFailureTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/CompiledProcedureCacheTest.java 1

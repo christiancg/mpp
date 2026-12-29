@@ -47,8 +47,9 @@ public class MessageProcessorShutdownTest {
 
     @Test
     public void test_a_write_is_refused_once_the_server_is_stopping() throws Exception {
-        final var response = run("{\"type\":\"SAVE\",\"projectName\":\"testProject\",\"collectionName\":\"testColl\","
-                + "\"object\":{}}", () -> true);
+        final var response = run(
+                "{\"type\":\"SAVE\",\"project\":\"testProject\",\"collection\":\"testColl\"," + "\"object\":{}}",
+                () -> true);
 
         assertTrue(response.contains(SHUTTING_DOWN), response);
     }

@@ -301,8 +301,8 @@ internal static class WireFixtureAdminCases
 
     private static void AdminScripts(Dictionary<string, FixtureCall> cases)
     {
-        cases["scripting.list_scripts"] = r => r.Admin.Scripts().ListAsync();
-        cases["scripting.cancel_script"] = r => r.Admin.Scripts().CancelAsync("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83");
+        cases["scripting.list_script_runs"] = r => r.Admin.Scripts().ListAsync();
+        cases["scripting.cancel_script_run"] = r => r.Admin.Scripts().CancelAsync("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83");
         cases["scripting.list_trigger_runs"] = r => r.Admin.TriggerRuns().ListAsync();
         cases["scripting.list_trigger_runs_dead"] = r => r.Admin.TriggerRuns().ListAsync(TriggerRunStatus.Dead);
         cases["scripting.resolve_trigger_run_replay"] = r => r.Admin.TriggerRuns().ResolveAsync(RunId, TriggerRunDecision.Replay);

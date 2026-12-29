@@ -48,7 +48,7 @@ public class DocSectionsTest {
 
     @Test
     public void test_slug_matches_github() {
-        assertEquals("cancel_script-admin-only", DocSections.slug("`CANCEL_SCRIPT` (admin only)"));
+        assertEquals("cancel_script_run-admin-only", DocSections.slug("`CANCEL_SCRIPT_RUN` (admin only)"));
         assertEquals("users--permissions", DocSections.slug("Users & Permissions"));
         assertEquals("save-insert-or-update", DocSections.slug("`SAVE` (insert or update)"));
     }

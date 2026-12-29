@@ -61,8 +61,8 @@ public class ForwardedTxSessionReuseTest extends ClusterConnectionHandlerTestBas
     }
 
     private static String save(String id) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
     }
 
     private static String control(String type) {

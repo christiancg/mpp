@@ -255,7 +255,7 @@ public class StartupWarningsTest {
         TestUtils.setPrivateField(config, "tlsKeystorePath", keystore.toString());
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfStorageIsReadableByOthers();
-            assertLogged(logWriter, "data folder (filePath) at " + dataRoot.toAbsolutePath());
+            assertLogged(logWriter, "data directory (filePath) at " + dataRoot.toAbsolutePath());
             assertLogged(logWriter, "chmod 700 " + dataRoot.toAbsolutePath());
             assertLogged(logWriter, "chmod 600 " + keystore.toAbsolutePath());
             assertNotLogged(logWriter, logs.toAbsolutePath().toString());

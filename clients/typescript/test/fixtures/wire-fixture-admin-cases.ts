@@ -295,8 +295,8 @@ function middlewares(cases: Map<string, FixtureCall>): void {
 }
 
 function adminScripts(cases: Map<string, FixtureCall>): void {
-    cases.set("scripting.list_scripts", (r) => r.admin.scripts().list());
-    cases.set("scripting.cancel_script", (r) => r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
+    cases.set("scripting.list_script_runs", (r) => r.admin.scripts().list());
+    cases.set("scripting.cancel_script_run", (r) => r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
     cases.set("scripting.list_trigger_runs", (r) => r.admin.triggerRuns().list());
     cases.set("scripting.list_trigger_runs_dead", (r) => r.admin.triggerRuns().list(TriggerRunStatus.DEAD));
     cases.set("scripting.resolve_trigger_run_replay", (r) =>

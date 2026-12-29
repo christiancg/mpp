@@ -5,9 +5,9 @@ unavailable) and the number is sequential.
 
 `400-1`.
 
-## ENTRY_TOO_LARGE
+## DOCUMENT_TOO_LARGE
 
-`400-2`: Entry size exceeds maximum allowed size.
+`400-2`: Document size exceeds maximum allowed size.
 
 ## DUPLICATE_ID
 
@@ -111,7 +111,7 @@ unavailable) and the number is sequential.
 
 ## MAP_RESULT_TOO_LARGE
 
-`400-28`: A MAP result exceeds the maximum entry size.
+`400-28`: A MAP result exceeds the maximum document size.
 
 ## SCHEDULE_TIMEOUT_TOO_LARGE
 
@@ -305,9 +305,9 @@ unavailable) and the number is sequential.
 
 `404-1`: User not found.
 
-## ENTRY_NOT_FOUND
+## DOCUMENT_NOT_FOUND
 
-`404-2`: Entry not found.
+`404-2`: Document not found.
 
 ## NO_RESULTS
 
@@ -351,7 +351,7 @@ unavailable) and the number is sequential.
 
 ## FILE_NOT_FOUND
 
-`404-14`: No such file or folder.
+`404-14`: No such file or directory.
 
 ## DEBUG_SESSION_NOT_FOUND
 
@@ -463,15 +463,15 @@ unavailable) and the number is sequential.
 
 ## FILE_EXISTS
 
-`409-20`: The file or folder already exists.
+`409-20`: The file or directory already exists.
 
 ## FILE_KIND_MISMATCH
 
-`409-21`: A folder is where a file is expected, or a file where a folder is.
+`409-21`: A directory is where a file is expected, or a file where a directory is.
 
 ## DIRECTORY_NOT_EMPTY
 
-`409-22`: The folder is not empty.
+`409-22`: The directory is not empty.
 
 ## FILE_VERSION_CONFLICT
 
@@ -543,15 +543,15 @@ unavailable) and the number is sequential.
 
 ## ERROR_BULK_SAVING
 
-`500-6`: Error while saving entries.
+`500-6`: Error while saving documents.
 
 ## ERROR_SAVING
 
-`500-7`: Error while saving entry.
+`500-7`: Error while saving document.
 
 ## ERROR_RETRIEVING
 
-`500-8`: Error while retrieving entry.
+`500-8`: Error while retrieving document.
 
 ## ERROR_AGGREGATING
 
@@ -559,7 +559,7 @@ unavailable) and the number is sequential.
 
 ## ERROR_DELETING
 
-`500-10`: Error while deleting entry.
+`500-10`: Error while deleting document.
 
 ## ERROR_CREATING_PROJECT
 

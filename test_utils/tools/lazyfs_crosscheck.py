@@ -26,7 +26,7 @@ from index_divergence import malformed_logs_under
 from lazyfs.container import LazyFsContainer, LazyFsDied
 
 ALL = "all"
-SETTINGS = {"maxPageSize": "8kb", "maxEntrySize": "4kb", "walCheckpointBytes": "4kb", "walIdleCheckpointMs": 200,
+SETTINGS = {"maxPageSize": "8kb", "maxDocumentSize": "4kb", "walCheckpointBytes": "4kb", "walIdleCheckpointMs": 200,
             "maxMemory": "1mb", "syncWrites": True, "faultInjectionEnabled": True}
 REBUILD = "lazyfs clear-cache"
 DEFAULT_BUDGET_S = 3600.0
@@ -91,8 +91,8 @@ def planned_runs(seeds: str, start, mode: str, replay) -> list:
     return [(first + offset, modes[offset % len(modes)]) for offset in range(int(seeds))]
 
 
-def label_of(shadow_passes: list) -> str:
-    return LAZYFS_ONLY if shadow_passes and all(shadow_passes) else BOTH
+def label_of(passes: list) -> str:
+    return LAZYFS_ONLY if passes and all(passes) else BOTH
 
 
 def smoke(container) -> tuple:
@@ -111,7 +111,7 @@ def power_loss(run: ScenarioRun, container, outcome: Outcome, rng: random.Random
     container.kill_server()
     container.clear_cache()
     if not container.snapshot(os.path.join(run.scratch, AT_POWER_LOSS)):
-        run.note("could not copy the data folder as the power loss left it")
+        run.note("could not copy the data directory as the power loss left it")
     return history
 
 
@@ -250,7 +250,7 @@ def main() -> int:
     parser.add_argument("--keep", action="store_true", help="leave the last container running")
     parser.add_argument("--smoke", action="store_true", help="run only the LazyFS negative control")
     parser.add_argument("--compare", action="store_true", help="replay each failure under the shadow and label it")
-    parser.add_argument("--evidence", default="", help="keep each failing seed's data folders and logs here")
+    parser.add_argument("--evidence", default="", help="keep each failing seed's data directories and logs here")
     args = parser.parse_args()
     bu.configure(port=PORT)
     bu.banner("LazyFS cross-check", "127.0.0.1", PORT)

@@ -6,7 +6,7 @@ import org.ccg.mpp.ops.req.AuthenticateRequest;
 import org.ccg.mpp.ops.req.AwaitFaultRequest;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CallProcedureRequest;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
 import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
@@ -86,7 +86,7 @@ public class RequestValidator {
             case STOP_LISTEN -> ControlRequestValidator.validateStopListen((StopListenRequest) request);
             // Transaction control operations carry no db/coll/payload; authentication is still enforced
             // in MessageProcessor.
-            case START_TRANSACTION, COMMIT_TRANSACTION, ROLLBACK_TRANSACTION, LIST_TRANSACTIONS, LIST_SCRIPTS ->
+            case START_TRANSACTION, COMMIT_TRANSACTION, ROLLBACK_TRANSACTION, LIST_TRANSACTIONS, LIST_SCRIPT_RUNS ->
                 ValidationResult.ok();
             case RESOLVE_TRANSACTION ->
                 ControlRequestValidator.validateResolveTransaction((ResolveTransactionRequest) request);
@@ -113,7 +113,7 @@ public class RequestValidator {
             case SAVE_SHARED_MODULE, DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
                 SharedModuleRequestValidator.validate(request);
             case SAVE_RESOURCE, DELETE_RESOURCE, LIST_RESOURCES -> ResourceRequestValidator.validate(request);
-            case CANCEL_SCRIPT -> ControlRequestValidator.validateCancelScript((CancelScriptRequest) request);
+            case CANCEL_SCRIPT_RUN -> ControlRequestValidator.validateCancelScriptRun((CancelScriptRunRequest) request);
             case CLOSE_LIVE_STREAMS ->
                 ControlRequestValidator.validateCloseLiveStreams((CloseLiveStreamsRequest) request);
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,

@@ -9,12 +9,12 @@ final class MapResultBudget {
     }
 
     void charge(CharSequence text) {
-        charge(EntrySizeGuard.utf8Length(text));
+        charge(DocumentSizeGuard.utf8Length(text));
     }
 
     void charge(long addedBytes) {
         bytes += addedBytes;
-        if (EntrySizeGuard.exceedsMaxEntrySize(bytes)) {
+        if (DocumentSizeGuard.exceedsMaxDocumentSize(bytes)) {
             throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
         }
         if (context != null) {

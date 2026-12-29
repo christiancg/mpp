@@ -128,8 +128,8 @@ final class SyncedWrites {
         try {
             entries(folder);
         } catch (IOException e) {
-            logger.error(change + " landed, but its folder " + folder + " could not be synced to the device; a power"
-                    + " loss before the folder's next sync may undo it", e);
+            logger.error(change + " landed, but its directory " + folder + " could not be synced to the device; a power"
+                    + " loss before the directory's next sync may undo it", e);
         }
     }
 

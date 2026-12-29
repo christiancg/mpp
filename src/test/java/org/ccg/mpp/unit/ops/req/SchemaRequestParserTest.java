@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 public class SchemaRequestParserTest {
     @Test
     public void test_parse_save_schema() {
-        final var message = "{\"type\":\"SAVE_SCHEMA\",\"projectName\":\"myProject\",\"collectionName\":\"myColl\","
+        final var message = "{\"type\":\"SAVE_SCHEMA\",\"project\":\"myProject\",\"collection\":\"myColl\","
                 + "\"schema\":{\"type\":\"object\",\"required\":[\"name\"]}}";
         final var request = RequestParser.parseRequest(message);
         assertInstanceOf(SaveSchemaRequest.class, request);
@@ -30,7 +30,7 @@ public class SchemaRequestParserTest {
 
     @Test
     public void test_parse_delete_schema() {
-        final var message = "{\"type\":\"DELETE_SCHEMA\",\"projectName\":\"myProject\",\"collectionName\":\"myColl\"}";
+        final var message = "{\"type\":\"DELETE_SCHEMA\",\"project\":\"myProject\",\"collection\":\"myColl\"}";
         final var request = RequestParser.parseRequest(message);
         assertInstanceOf(DeleteSchemaRequest.class, request);
         assertEquals(OperationType.DELETE_SCHEMA, request.getType());
@@ -39,7 +39,7 @@ public class SchemaRequestParserTest {
 
     @Test
     public void test_parse_get_schema() {
-        final var message = "{\"type\":\"GET_SCHEMA\",\"projectName\":\"myProject\",\"collectionName\":\"myColl\"}";
+        final var message = "{\"type\":\"GET_SCHEMA\",\"project\":\"myProject\",\"collection\":\"myColl\"}";
         final var request = RequestParser.parseRequest(message);
         assertInstanceOf(GetSchemaRequest.class, request);
         assertEquals(OperationType.GET_SCHEMA, request.getType());
@@ -49,7 +49,7 @@ public class SchemaRequestParserTest {
 
     @Test
     public void test_get_schema_needs_a_collection_name() {
-        final var request = RequestParser.parseRequest("{\"type\":\"GET_SCHEMA\",\"projectName\":\"myProject\"}");
+        final var request = RequestParser.parseRequest("{\"type\":\"GET_SCHEMA\",\"project\":\"myProject\"}");
         assertEquals(OperationType.GET_SCHEMA, request.getType());
         assertFalse(RequestValidator.validate(request).isValid());
     }

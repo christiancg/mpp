@@ -2,11 +2,11 @@ package org.ccg.mpp.ops.req;
 
 import org.ccg.mpp.ops.OperationType;
 
-public class CancelScriptRequest extends OperationRequest {
+public class CancelScriptRunRequest extends OperationRequest {
     private String runId;
 
-    public CancelScriptRequest() {
-        super(OperationType.CANCEL_SCRIPT, null, null);
+    public CancelScriptRunRequest() {
+        super(OperationType.CANCEL_SCRIPT_RUN, null, null);
     }
 
     public String getRunId() {

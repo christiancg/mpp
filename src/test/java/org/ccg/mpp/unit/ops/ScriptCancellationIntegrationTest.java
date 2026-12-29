@@ -47,13 +47,13 @@ import org.ccg.mpp.ops.TriggerRunLog;
 import org.ccg.mpp.ops.TriggerRunRecovery;
 import org.ccg.mpp.ops.UserOperationHelper;
 import org.ccg.mpp.ops.req.CallProcedureRequest;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
 import org.ccg.mpp.ops.req.CreateUserRequest;
-import org.ccg.mpp.ops.req.ListScriptsRequest;
+import org.ccg.mpp.ops.req.ListScriptRunsRequest;
 import org.ccg.mpp.ops.req.RunScriptRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
-import org.ccg.mpp.ops.resp.CancelScriptResponse;
-import org.ccg.mpp.ops.resp.ListScriptsResponse;
+import org.ccg.mpp.ops.resp.CancelScriptRunResponse;
+import org.ccg.mpp.ops.resp.ListScriptRunsResponse;
 import org.ccg.mpp.ops.resp.RunScriptResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
@@ -151,18 +151,18 @@ public class ScriptCancellationIntegrationTest {
         registry.list().forEach(run -> registry.unregister(run.runId()));
     }
 
-    private List<JsonObject> listScripts() {
-        final var response = processor.processMessage(new ListScriptsRequest());
-        assertInstanceOf(ListScriptsResponse.class, response);
-        return ((ListScriptsResponse) response).getScripts();
+    private List<JsonObject> listScriptRuns() {
+        final var response = processor.processMessage(new ListScriptRunsRequest());
+        assertInstanceOf(ListScriptRunsResponse.class, response);
+        return ((ListScriptRunsResponse) response).getRuns();
     }
 
-    private CancelScriptResponse cancel(String runId) {
-        final var request = new CancelScriptRequest();
+    private CancelScriptRunResponse cancel(String runId) {
+        final var request = new CancelScriptRunRequest();
         request.setRunId(runId);
         final var response = processor.processMessage(request);
-        assertInstanceOf(CancelScriptResponse.class, response);
-        return (CancelScriptResponse) response;
+        assertInstanceOf(CancelScriptRunResponse.class, response);
+        return (CancelScriptRunResponse) response;
     }
 
     // The single polling site. A run registers itself on another thread and the registry offers no
@@ -181,14 +181,14 @@ public class ScriptCancellationIntegrationTest {
     }
 
     private JsonObject awaitOneScript() throws Exception {
-        if (!await(() -> !listScripts().isEmpty())) {
-            throw new AssertionError("the run never appeared in LIST_SCRIPTS");
+        if (!await(() -> !listScriptRuns().isEmpty())) {
+            throw new AssertionError("the run never appeared in LIST_SCRIPT_RUNS");
         }
-        return listScripts().getFirst();
+        return listScriptRuns().getFirst();
     }
 
     private void awaitEmptyListing() throws Exception {
-        assertTrue(await(() -> listScripts().isEmpty()), "the run stayed registered after it ended");
+        assertTrue(await(() -> listScriptRuns().isEmpty()), "the run stayed registered after it ended");
     }
 
     private static String stringField(JsonObject row, String field) {

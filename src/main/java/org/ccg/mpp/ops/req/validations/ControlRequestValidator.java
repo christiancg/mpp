@@ -10,7 +10,7 @@ import org.ccg.mpp.fault.FaultPoint;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.req.ArmFaultRequest;
 import org.ccg.mpp.ops.req.AwaitFaultRequest;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
 import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.ListTriggerRunsRequest;
 import org.ccg.mpp.ops.req.ListenRequest;
@@ -33,7 +33,7 @@ public final class ControlRequestValidator {
                 return projectResult;
             }
         } else if (request.getEntrypointName() != null) {
-            return ValidationResult.fail("entrypointName needs a projectName");
+            return ValidationResult.fail("entrypointName needs a project");
         }
         if (request.getEntrypointName() != null) {
             return NameValidations.validateDefinitionName(request.getEntrypointName(), "entrypoint");
@@ -41,7 +41,7 @@ public final class ControlRequestValidator {
         return ValidationResult.ok();
     }
 
-    static ValidationResult validateCancelScript(CancelScriptRequest request) {
+    static ValidationResult validateCancelScriptRun(CancelScriptRunRequest request) {
         final var runId = request.getRunId();
         if (runId == null || runId.isBlank()) {
             return ValidationResult.fail("runId is required");

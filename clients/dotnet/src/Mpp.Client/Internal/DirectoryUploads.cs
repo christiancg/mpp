@@ -28,7 +28,7 @@ internal static class DirectoryUploads
         var root = new DirectoryInfo(local);
         if (!root.Exists)
         {
-            throw new ArgumentException($"{local} is not an existing folder", nameof(local));
+            throw new ArgumentException($"{local} is not an existing directory", nameof(local));
         }
         var folders = new List<string>();
         var files = new List<LocalFile>();

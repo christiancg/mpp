@@ -57,8 +57,8 @@ public class MountTable {
 
     private boolean isServable(String projectName, StaticMountDefinition mount) {
         final var serving = mount.getServing();
-        final var problem = MountServingRules.problemWith(serving.pathPrefix(), serving.folder(), serving.indexFile(),
-                serving.fallbackFile(), serving.cacheControl());
+        final var problem = MountServingRules.problemWith(serving.pathPrefix(), serving.directory(),
+                serving.indexFile(), serving.fallbackFile(), serving.cacheControl());
         if (problem != null) {
             logger.warning("Static mount '" + mount.getName() + "' in project '" + projectName
                     + "' is not served: its stored definition is not valid: " + problem);

@@ -35,7 +35,7 @@ EXPECTED_READING = {"beta": True, "limit": 25, "keyMatches": True, "keyLength": 
 
 
 def save_resource(conn, project: str, name: str, kind: str, value=None, **extra) -> dict:
-    payload: dict[str, object] = {"type": "SAVE_RESOURCE", "projectName": project, "name": name, "kind": kind}
+    payload: dict[str, object] = {"type": "SAVE_RESOURCE", "project": project, "name": name, "kind": kind}
     if value is not None:
         payload["value"] = value
     payload.update(extra)
@@ -43,11 +43,11 @@ def save_resource(conn, project: str, name: str, kind: str, value=None, **extra)
 
 
 def delete_resource(conn, project: str, name: str) -> dict:
-    return conn.send({"type": "DELETE_RESOURCE", "projectName": project, "name": name})
+    return conn.send({"type": "DELETE_RESOURCE", "project": project, "name": name})
 
 
 def list_resources(conn, project: str, include_values: bool = False, names=None) -> dict:
-    payload: dict[str, object] = {"type": "LIST_RESOURCES", "projectName": project}
+    payload: dict[str, object] = {"type": "LIST_RESOURCES", "project": project}
     if include_values:
         payload["includeValues"] = True
     if names is not None:
@@ -115,7 +115,7 @@ def test_a_procedure_reads_configs_and_secrets(conn, project: str):
     called = conn.call("res_call", project=project)
     check("CALL_PROCEDURE reads the config and both secrets", called.get("result") == EXPECTED_READING,
           f"got {called}")
-    ran = conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": (
+    ran = conn.send({"type": "RUN_SCRIPT", "project": project, "script": (
         "import resources from 'resources';\n"
         "const missing = (() => { try { resources.get('nope'); } catch (e) { return e.message; } })();\n"
         "return { names: resources.names(), has: resources.has('" + SECRET + "'), missing };")})
@@ -127,7 +127,7 @@ def test_a_procedure_reads_configs_and_secrets(conn, project: str):
 def test_a_trigger_reads_them(conn, await_doc, project: str, audit: str):
     section("Resources - a trigger reads them")
     coll = "res_triggered"
-    conn.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+    conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
     check_status("a trigger procedure", conn.save_procedure(
         "res_trigger", "import db from 'db'; import args from 'args';\n"
                        "import { reading } from 'procedures/res_reader';\n"
@@ -138,7 +138,7 @@ def test_a_trigger_reads_them(conn, await_doc, project: str, audit: str):
     check_status("save a document", conn.save_doc({"_id": "t1"}, coll=coll, project=project), "OK")
     row = await_doc(conn, "res-trigger-t1", coll=audit)
     check("the trigger read the config and both secrets", _reading_of(row) == EXPECTED_READING, f"got {row}")
-    conn.send({"type": "DELETE_TRIGGER", "projectName": project, "collectionName": coll, "name": "res_after"})
+    conn.send({"type": "DELETE_TRIGGER", "project": project, "collection": coll, "name": "res_after"})
 
 
 def test_a_schedule_reads_them(conn, await_doc, project: str, audit: str):
@@ -148,11 +148,11 @@ def test_a_schedule_reads_them(conn, await_doc, project: str, audit: str):
                          "db.save(db.name, '" + audit + "', { _id: 'res-schedule', ...reading() });",
         project=project), "OK")
     check_status("schedule it every second", conn.send({
-        "type": "SAVE_SCHEDULE", "projectName": project, "name": "res_every_second", "procedureName": "res_scheduled",
+        "type": "SAVE_SCHEDULE", "project": project, "name": "res_every_second", "procedureName": "res_scheduled",
         "intervalMs": 1000}), "OK")
     row = await_doc(conn, "res-schedule", coll=audit, timeout=20.0)
     check("the schedule read the config and both secrets", _reading_of(row) == EXPECTED_READING, f"got {row}")
-    conn.send({"type": "DELETE_SCHEDULE", "projectName": project, "name": "res_every_second"})
+    conn.send({"type": "DELETE_SCHEDULE", "project": project, "name": "res_every_second"})
 
 
 def test_an_entrypoint_reads_them(conn, http, project: str):
@@ -160,12 +160,12 @@ def test_an_entrypoint_reads_them(conn, http, project: str):
     check_status("an entrypoint procedure", conn.save_procedure(
         "res_endpoint", "import { reading } from 'procedures/res_reader'; return reading();", project=project), "OK")
     check_status("expose it", conn.send({
-        "type": "SAVE_ENTRYPOINT", "projectName": project, "name": "res_endpoint", "method": "GET",
+        "type": "SAVE_ENTRYPOINT", "project": project, "name": "res_endpoint", "method": "GET",
         "path": "/resources/reading", "procedureName": "res_endpoint"}), "OK")
     reply = http.request("GET", f"/{project}/resources/reading")
     check("it answers 200", reply.status == 200, f"got {reply.status} {reply.body!r}")
     check("the entrypoint read the config and both secrets", reply.json() == EXPECTED_READING, f"got {reply.body!r}")
-    conn.send({"type": "DELETE_ENTRYPOINT", "projectName": project, "name": "res_endpoint"})
+    conn.send({"type": "DELETE_ENTRYPOINT", "project": project, "name": "res_endpoint"})
 
 
 def test_a_logged_secret_is_masked(conn, await_history, project: str):
@@ -203,14 +203,14 @@ def test_kind_change_delete_and_cap(conn, project: str, scratch_project: str):
     check_code("deleting an unknown resource is 404-16", delete_resource(conn, project, "never_saved"),
                "NOT_FOUND", "404-16")
     check_status("delete the object secret", delete_resource(conn, project, OBJECT_SECRET), "OK")
-    gone = conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": (
+    gone = conn.send({"type": "RUN_SCRIPT", "project": project, "script": (
         "import resources from 'resources';"
         " try { resources.get('" + OBJECT_SECRET + "'); return 'found'; } catch (e) { return e.message; }")})
     check("a deleted resource is gone for the next run",
           gone.get("result") == f"resources: no resource '{OBJECT_SECRET}'", f"got {gone}")
 
-    conn.send({"type": "DROP_PROJECT", "projectName": scratch_project})
-    check_status("create a scratch project", conn.send({"type": "CREATE_PROJECT", "projectName": scratch_project}),
+    conn.send({"type": "DROP_PROJECT", "project": scratch_project})
+    check_status("create a scratch project", conn.send({"type": "CREATE_PROJECT", "project": scratch_project}),
                  "OK")
     for index in range(CAP):
         check_status(f"save resource {index + 1} of {CAP}",
@@ -219,7 +219,7 @@ def test_kind_change_delete_and_cap(conn, project: str, scratch_project: str):
                "ERROR", "400-59")
     check_status("an update under the cap still works",
                  save_resource(conn, scratch_project, "cap_0", "config", 100), "OK")
-    check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "projectName": scratch_project}),
+    check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "project": scratch_project}),
                  "OK")
 
 
@@ -322,7 +322,7 @@ def _instance(conn, project: str, name: str = SERVICE) -> dict:
 
 
 def _run(conn, project: str, body: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project,
+    return conn.send({"type": "RUN_SCRIPT", "project": project,
                       "script": "import resources from 'resources';\n" + body})
 
 
@@ -403,9 +403,9 @@ def _await_rows(fetch, at_least: int) -> list:
 
 def test_a_project_caps_its_own_services(conn, project: str, scratch_project: str):
     section("Resources - a project's services quota refuses its next instance with 503-25, not another project's")
-    conn.send({"type": "DROP_PROJECT", "projectName": scratch_project})
+    conn.send({"type": "DROP_PROJECT", "project": scratch_project})
     check_status("create a scratch project with services=1 and resources=2", conn.send(
-        {"type": "CREATE_PROJECT", "projectName": scratch_project, "quotas": {"services": 1, "resources": 2}}), "OK")
+        {"type": "CREATE_PROJECT", "project": scratch_project, "quotas": {"services": 1, "resources": 2}}), "OK")
     for name in ("quotaPoolA", "quotaPoolB"):
         check_status(f"save {name}", save_resource(
             conn, scratch_project, name, "service", source="export function ping() { return '" + name + "'; }"),
@@ -432,11 +432,11 @@ def test_a_project_caps_its_own_services(conn, project: str, scratch_project: st
     other = _run(conn, project, "return await resources.get('otherProjectPool').ping();")
     check("another project still starts its service", other.get("result") == "other", f"got {other}")
     delete_resource(conn, project, "otherProjectPool")
-    raised = conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": scratch_project, "quotas": {"services": 2}})
+    raised = conn.send({"type": "SET_PROJECT_QUOTAS", "project": scratch_project, "quotas": {"services": 2}})
     check_status("raise the scratch project's services quota", raised, "OK")
     again = _run(conn, scratch_project, "return await resources.get('quotaPoolB').ping();")
     check("the second service now starts", again.get("result") == "quotaPoolB", f"got {again}")
-    check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "projectName": scratch_project}),
+    check_status("drop the scratch project", conn.send({"type": "DROP_PROJECT", "project": scratch_project}),
                  "OK")
 
 

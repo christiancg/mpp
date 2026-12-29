@@ -1,15 +1,15 @@
 # DirectoryMade
 
-What creating a folder answered.
+What creating a directory answered.
 
 ## path
 
-The folder's path.
+The directory's path.
 
 ## version
 
-The folder's version.
+The directory's version.
 
 ## created
 
-How many folders were created, parents included: 0 when the folder was already there.
+How many directories were created, parents included: 0 when the directory was already there.

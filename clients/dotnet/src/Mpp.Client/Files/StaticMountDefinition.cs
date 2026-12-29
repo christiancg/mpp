@@ -1,6 +1,6 @@
 namespace Mpp.Client.Files;
 
-public sealed record StaticMountDefinition(string Name, string PathPrefix, string Folder)
+public sealed record StaticMountDefinition(string Name, string PathPrefix, string Directory)
 {
     public string? IndexFile { get; init; }
 

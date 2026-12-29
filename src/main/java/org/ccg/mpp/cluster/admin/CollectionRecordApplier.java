@@ -70,7 +70,7 @@ final class CollectionRecordApplier {
             final var sibling = caseVariantOf(projectName, collName);
             if (sibling != null) {
                 logger.warning("Skipping the install of " + projectName + Globals.COLL_IDENTIFIER_SEPARATOR + collName
-                        + ": " + sibling.name() + " was registered under the same folder meanwhile. The next round"
+                        + ": " + sibling.name() + " was registered under the same directory meanwhile. The next round"
                         + " settles the pair by version.");
                 return false;
             }

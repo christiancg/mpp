@@ -13,20 +13,20 @@ final class SnapshotRequestValidator {
 
     static ValidationResult validateStart(StartSnapshotRequest request) {
         final var project = NameValidations.validateProjectOnly(request, true);
-        if (!project.isValid() || request.getCollectionNames() == null) {
+        if (!project.isValid() || request.getCollections() == null) {
             return project;
         }
-        if (request.getCollectionNames().isEmpty()) {
-            return ValidationResult.fail("START_SNAPSHOT collectionNames must name at least one collection");
+        if (request.getCollections().isEmpty()) {
+            return ValidationResult.fail("START_SNAPSHOT collections must name at least one collection");
         }
         final var seen = new HashSet<String>();
-        for (final var collectionName : request.getCollectionNames()) {
+        for (final var collectionName : request.getCollections()) {
             final var collection = NameValidations.validateCollectionName(collectionName);
             if (!collection.isValid()) {
                 return collection;
             }
             if (!seen.add(collectionName)) {
-                return ValidationResult.fail("START_SNAPSHOT collectionNames names '" + collectionName + "' twice");
+                return ValidationResult.fail("START_SNAPSHOT collections names '" + collectionName + "' twice");
             }
         }
         return ValidationResult.ok();

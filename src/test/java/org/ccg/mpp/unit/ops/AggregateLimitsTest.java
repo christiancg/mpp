@@ -10,7 +10,7 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AggregateLimitException;
-import org.ccg.mpp.ops.EntrySizeGuard;
+import org.ccg.mpp.ops.DocumentSizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationStatus;
@@ -40,16 +40,16 @@ public class AggregateLimitsTest {
             objects.append(i == 0 ? "" : ",").append("{\"_id\":\"d").append(i).append("\",\"n\":").append(i)
                     .append('}');
         }
-        assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
+        assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
     }
 
     @AfterEach
     void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "maxFilterOperands", ConfigKey.MAX_FILTER_OPERANDS.defaultValue());
         TestUtils.setPrivateField(configuration, "aggregateTimeoutMs", ConfigKey.AGGREGATE_TIMEOUT_MS.defaultValue());
-        TestUtils.setPrivateField(configuration, "aggregationScriptTimeoutMs",
-                ConfigKey.AGGREGATION_SCRIPT_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "scriptOperatorTimeoutMs",
+                ConfigKey.SCRIPT_OPERATOR_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -59,7 +59,7 @@ public class AggregateLimitsTest {
     }
 
     private static String aggregate(String steps) {
-        return "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"aggregationSteps\":[" + steps + "]}";
     }
 
@@ -96,15 +96,15 @@ public class AggregateLimitsTest {
 
     @Test
     public void test_the_concat_cap_counts_utf8_bytes_not_characters() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxEntrySize", "10");
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", "10");
         try {
-            assertFalse(EntrySizeGuard.exceedsMaxEntrySize("abcdefghij"));
-            assertTrue(EntrySizeGuard.exceedsMaxEntrySize("é".repeat(6)));
-            assertFalse(EntrySizeGuard.exceedsMaxEntrySize("é".repeat(5)));
-            assertTrue(EntrySizeGuard.exceedsMaxEntrySize("\uD83D\uDE00".repeat(3)));
-            assertFalse(EntrySizeGuard.exceedsMaxEntrySize("\uD83D\uDE00\uD83D\uDE00"));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("abcdefghij"));
+            assertTrue(DocumentSizeGuard.exceedsMaxDocumentSize("é".repeat(6)));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("é".repeat(5)));
+            assertTrue(DocumentSizeGuard.exceedsMaxDocumentSize("\uD83D\uDE00".repeat(3)));
+            assertFalse(DocumentSizeGuard.exceedsMaxDocumentSize("\uD83D\uDE00\uD83D\uDE00"));
         } finally {
-            TestUtils.setPrivateField(configuration, "maxEntrySize", ConfigKey.MAX_ENTRY_SIZE.defaultValue());
+            TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
         }
     }
 
@@ -168,7 +168,7 @@ public class AggregateLimitsTest {
     @Test
     public void test_a_pipeline_past_its_time_budget_answers_408_6() throws Exception {
         TestUtils.setPrivateField(configuration, "aggregateTimeoutMs", 1L);
-        TestUtils.setPrivateField(configuration, "aggregationScriptTimeoutMs", 600_000L);
+        TestUtils.setPrivateField(configuration, "scriptOperatorTimeoutMs", 600_000L);
         final var response = run(aggregate("{\"type\":\"FILTER\",\"operator\":{\"script\":"
                 + "\"export default (doc) => { let s = 0; for (let i = 0; i < 2000; i++) { s += i; } return s > 0; };\"}}"));
         assertEquals(ErrorCode.AGGREGATE_TIMEOUT.getCode(), response.getErrorCode(), response.getMessage());
@@ -189,8 +189,8 @@ public class AggregateLimitsTest {
             objects.append(i == 0 ? "" : ",").append("{\"_id\":\"r").append(i).append("\",\"s\":\"").repeat("p", 1_000)
                     .append("\"}");
         }
-        assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
+        assertEquals(OperationStatus.OK, run("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"objects\":[" + objects + "]}").getStatus());
         final var rejectEveryRow = aggregate(
                 "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"CONTAINS\",\"field\":\"s\",\"value\":\"zz\"}}");
         assertEquals(ErrorCode.NO_RESULTS.getCode(), run(rejectEveryRow).getErrorCode());

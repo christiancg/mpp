@@ -47,7 +47,7 @@ final class McpInitialize {
                 + " server checks the user's grants on each call, so a FORBIDDEN result means a missing grant, not a"
                 + " bug. Field details are in the mpp://protocol/<heading> resources, scripting in mpp://simplejs/...,"
                 + " project files in mpp://files/.... A new app usually goes create_project, create_collection,"
-                + " save_schema, create_index, save_procedure, save_entrypoint, upload_folder, save_static_mount."
+                + " save_schema, create_index, save_procedure, save_entrypoint, upload_directory, save_static_mount."
                 + " Entrypoints and static mounts answer at http(s)://<host>:<port>/<project>, with the port and TLS"
                 + " flag in server_info's http field (absent when the HTTP listener is off). Anyone who can reach"
                 + " that port can call them; check them with http_request. A page that must update as data changes"

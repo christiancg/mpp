@@ -57,12 +57,12 @@ public class MessageProcessorTimeoutTest {
     }
 
     private static String save(String id) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\"}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\"}}";
     }
 
     private static String findById(String id) {
-        return "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"_id\":\"" + id + "\"}";
     }
 
@@ -154,8 +154,8 @@ public class MessageProcessorTimeoutTest {
     public void test_a_listen_connection_is_not_timed() throws Exception {
         connection.start();
         assertTrue(connection.exchange(authenticate()).contains("\"OK\""));
-        final var listen = connection.exchange("{\"type\":\"LISTEN\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
+        final var listen = connection.exchange("{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
         assertTrue(listen.contains("listenId"), listen);
 
         Thread.sleep(SHORT_TIMEOUT_MS * 3);

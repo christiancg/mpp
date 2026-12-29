@@ -582,7 +582,7 @@ org/ccg/mpp/unit/ops/AggregationGroupingStepTest.java	0.126
 org/ccg/mpp/unit/ops/AggregationJoinStepTest.java	0.065
 org/ccg/mpp/unit/ops/AggregationPipelineTest.java	0.077
 org/ccg/mpp/unit/ops/AggregationSaltedKeyTest.java	0.083
-org/ccg/mpp/unit/ops/AggregationScriptIntegrationTest.java	0.030
+org/ccg/mpp/unit/ops/ScriptOperatorIntegrationTest.java	0.030
 org/ccg/mpp/unit/ops/AggregationSkipSourceTest.java	0.021
 org/ccg/mpp/unit/ops/AggregationSortBoundedTest.java	0.174
 org/ccg/mpp/unit/ops/AggregationSortCustomOrderTest.java	0.039

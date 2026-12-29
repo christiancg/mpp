@@ -24,7 +24,7 @@ final class FileWriteChecks {
 
     FileEntry writable(ProjectFilePath path, ProjectFileWrites.WriteSpec spec) throws ProjectFileException {
         if (path.isRoot()) {
-            throw new ProjectFileException(Reason.KIND_MISMATCH, "The project's root is a folder, not a file");
+            throw new ProjectFileException(Reason.KIND_MISMATCH, "The project's root is a directory, not a file");
         }
         final var existing = manifest.get(path);
         if (spec.ifVersion() != null) {
@@ -37,7 +37,7 @@ final class FileWriteChecks {
             }
         }
         if (existing != null && existing.isDirectory()) {
-            throw new ProjectFileException(Reason.KIND_MISMATCH, path + " is a folder, not a file");
+            throw new ProjectFileException(Reason.KIND_MISMATCH, path + " is a directory, not a file");
         }
         if (existing != null && spec.mode() == FileWriteMode.CREATE) {
             throw new ProjectFileException(Reason.EXISTS, path + " already exists");
@@ -62,12 +62,12 @@ final class FileWriteChecks {
             final var entry = manifest.get(ancestor);
             if (entry == null) {
                 if (!createParents) {
-                    throw new ProjectFileException(Reason.NOT_FOUND, "The folder " + ancestor + " does not exist");
+                    throw new ProjectFileException(Reason.NOT_FOUND, "The directory " + ancestor + " does not exist");
                 }
                 requireUniqueName(ancestor);
                 missing.add(ancestor);
             } else if (!entry.isDirectory()) {
-                throw new ProjectFileException(Reason.KIND_MISMATCH, ancestor + " is a file, not a folder");
+                throw new ProjectFileException(Reason.KIND_MISMATCH, ancestor + " is a file, not a directory");
             }
         }
         return missing;
@@ -82,7 +82,7 @@ final class FileWriteChecks {
         if (addedEntries > 0 && manifest.entryCount() + (long) addedEntries > maxEntries) {
             throw new ProjectFileException(Reason.QUOTA_EXCEEDED,
                     "The project would hold more than its fileEntries quota (" + maxEntries + ") of files and"
-                            + " folders");
+                            + " directories");
         }
         final var maxBytes = store.maxBytesPerProject(projectName);
         final var bytes = manifest.bytes() - (replaced == null ? 0L : replaced.size()) + newSize;
@@ -99,13 +99,13 @@ final class FileWriteChecks {
         }
         final var source = manifest.get(from);
         if (source == null) {
-            throw new ProjectFileException(Reason.NOT_FOUND, "No file or folder at " + from);
+            throw new ProjectFileException(Reason.NOT_FOUND, "No file or directory at " + from);
         }
         if (from.equals(to)) {
             return null;
         }
         if (to.isWithin(from)) {
-            throw new ProjectFileException(Reason.INVALID_MOVE, "A folder cannot be moved into itself");
+            throw new ProjectFileException(Reason.INVALID_MOVE, "A directory cannot be moved into itself");
         }
         final var target = manifest.get(to);
         if (target != null) {
@@ -117,7 +117,7 @@ final class FileWriteChecks {
                         to + " is a " + kindOf(target) + " and " + from + " a " + kindOf(source));
             }
             if (target.isDirectory() && manifest.hasChildren(to)) {
-                throw new ProjectFileException(Reason.NOT_EMPTY, to + " is a folder that is not empty");
+                throw new ProjectFileException(Reason.NOT_EMPTY, to + " is a directory that is not empty");
             }
         } else {
             final var sibling = manifest.siblingWithFoldedName(to);
@@ -132,6 +132,6 @@ final class FileWriteChecks {
     }
 
     private static String kindOf(FileEntry entry) {
-        return entry.isDirectory() ? "folder" : "file";
+        return entry.isDirectory() ? "directory" : "file";
     }
 }

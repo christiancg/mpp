@@ -33,16 +33,16 @@ public class QueryAllocationBudgetTest {
     private static final long SKIP_SOURCE_PAGE_BUDGET = 431_871;
     private static final long GROUP_MAP_REMOVE_BUDGET_PER_DOC = 86;
     private static final String SKIP_PAGE = """
-            {"type":"AGGREGATE","projectName":"%s","collectionName":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
             {"type":"SKIP","skip":9000},{"type":"LIMIT","limit":100}]}""";
     private static final String GROUP_MAP_REMOVE = """
-            {"type":"AGGREGATE","projectName":"%s","collectionName":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
             {"type":"GROUP_BY","fieldName":"cat"},
             {"type":"MAP","operators":[
             {"fieldName":"size","operator":{"type":"SIZE","operand":"group"}},
             {"fieldName":"group"}]}]}""";
     private static final String WARM = """
-            {"type":"AGGREGATE","projectName":"%s","collectionName":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
             {"type":"SKIP","skip":0}]}""";
     private static final com.sun.management.ThreadMXBean THREADS = (com.sun.management.ThreadMXBean) ManagementFactory
             .getThreadMXBean();

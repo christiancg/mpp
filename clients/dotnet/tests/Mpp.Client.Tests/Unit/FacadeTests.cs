@@ -134,7 +134,7 @@ public sealed class FacadeTests
         Reply("transactions", new JsonArray(new JsonObject { ["dtxId"] = "d", ["coordinator"] = "n1", ["participants"] = new JsonArray("n2"), ["ageMs"] = 5 }));
         var transaction = (await _recorder.Admin.Transactions().ListAsync()).Single();
         Assert.Equal(("d", "n1", false, 5L), (transaction.DtxId, transaction.Coordinator, transaction.CoordinatorReachable, transaction.AgeMs));
-        Reply("scripts", new JsonArray(new JsonObject { ["runId"] = "r", ["kind"] = "RUN_SCRIPT", ["project"] = "shop", ["username"] = "bob" }));
+        Reply("runs", new JsonArray(new JsonObject { ["runId"] = "r", ["kind"] = "RUN_SCRIPT", ["project"] = "shop", ["username"] = "bob" }));
         var run = (await _recorder.Admin.Scripts().ListAsync()).Single();
         Assert.Equal(("r", "RUN_SCRIPT", "shop", "bob", 0L), (run.RunId, run.Kind, run.Project, run.Username, run.AgeMs));
         Reply("runs", new JsonArray(new JsonObject { ["runId"] = "t", ["status"] = "DEAD", ["attempts"] = 3, ["lastError"] = "boom", ["trigger"] = "audit" }));
@@ -149,7 +149,7 @@ public sealed class FacadeTests
     [Fact]
     public async Task DescriptorsFillDefaultsForMissingFields()
     {
-        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "before", ["mode"] = "batch", ["enabled"] = false, ["collectionName"] = "orders" }));
+        Reply("triggers", new JsonArray(new JsonObject { ["name"] = "t", ["timing"] = "before", ["mode"] = "batch", ["enabled"] = false, ["collection"] = "orders" }));
         var trigger = (await _recorder.Shop.ListTriggersAsync()).Single();
         Assert.Equal(("before", "batch", false, "orders"), (trigger.Timing, trigger.Mode, trigger.Enabled, trigger.Collection));
         Assert.Equal(string.Empty, trigger.ProcedureName);
@@ -478,6 +478,6 @@ public sealed class FacadeTests
         _recorder.Channel.Replies = _ => new JsonObject { ["type"] = "SAVE", ["status"] = "NOT_FOUND", ["message"] = new JsonObject() };
         await Assert.ThrowsAsync<NotFoundException>(() => _recorder.Orders.SaveAsync(Document.Empty));
         _recorder.Channel.Replies = _ => new JsonObject { ["type"] = "SAVE", ["status"] = "ERROR", ["errorCode"] = "400-2" };
-        Assert.Contains("Entry size", (await Assert.ThrowsAsync<MppException>(() => _recorder.Orders.SaveAsync(Document.Empty))).Message, StringComparison.Ordinal);
+        Assert.Contains("Document size", (await Assert.ThrowsAsync<MppException>(() => _recorder.Orders.SaveAsync(Document.Empty))).Message, StringComparison.Ordinal);
     }
 }

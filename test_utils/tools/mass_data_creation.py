@@ -15,8 +15,8 @@ NUM_ENTRIES_PER_THREAD = 1000
 
 BULK_CREATION = False
 
-base_message_individual = {"type": "SAVE", "projectName": "test", "collectionName": "testCollection"}
-base_message_bulk = {"type": "BULK_SAVE", "projectName": "test", "collectionName": "testCollection"}
+base_message_individual = {"type": "SAVE", "project": "test", "collection": "testCollection"}
+base_message_bulk = {"type": "BULK_SAVE", "project": "test", "collection": "testCollection"}
 
 def random_int(size = 4):
     return random.randint(1, 10**size)
@@ -79,22 +79,22 @@ def setup_project():
 
         if "test" not in projects:
             print("Creating project 'test'...")
-            create_project_msg = json.dumps({"type": "CREATE_PROJECT", "projectName": "test"})
+            create_project_msg = json.dumps({"type": "CREATE_PROJECT", "project": "test"})
             s.sendall(create_project_msg.encode() + b'\n')
             response = f.readline().decode()
             print(f"CREATE_PROJECT response: {response.strip()}")
         else:
             print("Project 'test' already exists")
 
-        list_coll_msg = json.dumps({"type": "LIST_COLLECTIONS", "projectName": "test"})
+        list_coll_msg = json.dumps({"type": "LIST_COLLECTIONS", "project": "test"})
         s.sendall(list_coll_msg.encode() + b'\n')
         response = json.loads(f.readline().decode())
         collections = response.get("collections") or []
 
         if "testCollection" not in collections:
             print("Creating collection 'testCollection'...")
-            create_coll_msg = json.dumps({"type": "CREATE_COLLECTION", "projectName": "test",
-                                          "collectionName": "testCollection"})
+            create_coll_msg = json.dumps({"type": "CREATE_COLLECTION", "project": "test",
+                                          "collection": "testCollection"})
             s.sendall(create_coll_msg.encode() + b'\n')
             response = f.readline().decode()
             print(f"CREATE_COLLECTION response: {response.strip()}")

@@ -125,7 +125,7 @@ public class ResourceKeyStoreTest {
 
         final var failure = assertThrows(IOException.class, () -> ResourceKeyStore.create(keyFile, KEY));
 
-        assertTrue(failure.getMessage().contains("its folder could not be synced"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("its directory could not be synced"), failure.getMessage());
         assertFalse(Files.exists(keyFile));
         assertFalse(Files.exists(tmp.resolve(TEMP)));
     }
@@ -150,7 +150,7 @@ public class ResourceKeyStoreTest {
 
         final var failure = assertThrows(IOException.class, () -> ResourceKeyStore.create(root, KEY));
 
-        assertTrue(failure.getMessage().contains("names no file inside a folder"), failure.getMessage());
+        assertTrue(failure.getMessage().contains("names no file inside a directory"), failure.getMessage());
     }
 
     private static Path normalized(Path path) {

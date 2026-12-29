@@ -303,8 +303,8 @@ public class AggregationGroupingStepTest {
         }
         final var processor = IocContainer.get(OperationProcessor.class);
         processor.processMessage(
-                RequestParser.parseRequest("{\"type\":\"BULK_SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                        + "\",\"collectionName\":\"" + TestGlobals.JOIN_COLL + "\",\"objects\":[" + remote + "]}"));
+                RequestParser.parseRequest("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                        + "\",\"collection\":\"" + TestGlobals.JOIN_COLL + "\",\"objects\":[" + remote + "]}"));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "k", "k", "joined")));
         final var left = categorised("left", "books");

@@ -241,7 +241,7 @@ public class MppClientTest {
         try (var server = server(); var client = connect(server); var session = client.project("shop").debug(event -> {
         })) {
             assertEquals("s-1", session.id());
-            assertEquals("shop", server.nextRequestOfType("DEBUG_ATTACH").get("projectName").asString());
+            assertEquals("shop", server.nextRequestOfType("DEBUG_ATTACH").get("project").asString());
             assertEquals(2, server.acceptedConnections());
             assertTrue(session.isActive());
             client.close();

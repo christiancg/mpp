@@ -32,43 +32,43 @@ def delete_user(c, username) -> dict:
 
 
 def set_project_owners(c, project_name, owners) -> dict:
-    return c.send({"type": "SET_PROJECT_OWNERS", "projectName": project_name, "owners": owners})
+    return c.send({"type": "SET_PROJECT_OWNERS", "project": project_name, "owners": owners})
 
 
 def create_project(c, name=PROJECT) -> dict:
-    return c.send({"type": "CREATE_PROJECT", "projectName": name})
+    return c.send({"type": "CREATE_PROJECT", "project": name})
 
 
 def drop_project(c, name=PROJECT) -> dict:
-    return c.send({"type": "DROP_PROJECT", "projectName": name})
+    return c.send({"type": "DROP_PROJECT", "project": name})
 
 
 def create_coll(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+    return c.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
 
 
 def save(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
 
 
 def bulk_save(c, coll, objs, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "objects": objs})
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
 
 
 def find_by_id(c, coll, _id, project=PROJECT) -> dict:
-    return c.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": _id})
+    return c.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": _id})
 
 
 def save_schema(c, coll, schema, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE_SCHEMA", "projectName": project, "collectionName": coll, "schema": schema})
+    return c.send({"type": "SAVE_SCHEMA", "project": project, "collection": coll, "schema": schema})
 
 
 def delete_schema(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "DELETE_SCHEMA", "projectName": project, "collectionName": coll})
+    return c.send({"type": "DELETE_SCHEMA", "project": project, "collection": coll})
 
 
 def get_schema(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "GET_SCHEMA", "projectName": project, "collectionName": coll})
+    return c.send({"type": "GET_SCHEMA", "project": project, "collection": coll})
 
 
 PERSON_SCHEMA = {
@@ -281,11 +281,11 @@ def test_a_recreated_collection_validates_against_its_new_schema(c):
         check_code(f"round {round_number}: {bad!r} is refused",
                    save(c, coll, {"_id": "b", "v": bad}), "ERROR", "400-7")
         check_status(f"round {round_number}: drop the collection",
-                     c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                     c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     create_coll(c, coll)
     check_status("a re-created collection without a schema accepts anything",
                  save(c, coll, {"_id": "any", "v": "zzz"}), "OK")
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": coll})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": coll})
     other_project = "schema_recreate_project"
     for round_number, (pattern, good, bad) in enumerate((("^a+$", "aaa", "bbb"), ("^b+$", "bbb", "aaa"))):
         drop_project(c, other_project)

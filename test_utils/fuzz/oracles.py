@@ -138,8 +138,8 @@ def filter_step(field: str, operator: str, operand) -> dict:
 
 
 def aggregate(executor, project: str, coll: str, steps: list) -> dict:
-    return executor.request({"type": "AGGREGATE", "projectName": project,
-                             "collectionName": coll, "aggregationSteps": steps})
+    return executor.request({"type": "AGGREGATE", "project": project,
+                             "collection": coll, "aggregationSteps": steps})
 
 
 def fold_order_query() -> Query:
@@ -435,7 +435,7 @@ def join_vs_scan(executor, matrices: dict, outcome, stats: Stats) -> list:
     divergences = []
     for project, partner, field in sorted({(project, partner, field)
                                            for project, _coll, _query, partner, field in joins}):
-        response = executor.request({"type": "DROP_INDEX", "projectName": project, "collectionName": partner,
+        response = executor.request({"type": "DROP_INDEX", "project": project, "collection": partner,
                                      "fieldName": field})
         if not accepted(response):
             divergences.append(Divergence("join-vs-scan", project, partner, f"DROP_INDEX {field} for the scan baseline",

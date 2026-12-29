@@ -25,8 +25,8 @@ public final class FieldChangeRequests {
     }
 
     public static String saveMessage(String members) {
-        return json("{'type':'SAVE','projectName':'" + TestGlobals.PROJECT + "','collectionName':'" + TestGlobals.COLL
-                + "'," + members + "}");
+        return json("{'type':'SAVE','project':'" + TestGlobals.PROJECT + "','collection':'" + TestGlobals.COLL + "',"
+                + members + "}");
     }
 
     public static String increment(String field, int by) {

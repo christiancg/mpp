@@ -66,6 +66,6 @@ public class FileLockEvictionTest {
 
         assertNotSame(pageLock, FileLocks.lockFor(page));
         assertNotSame(indexLock, FileLocks.lockFor(index));
-        assertSame(neighbourLock, FileLocks.lockFor(neighbour), "a folder sharing the name prefix is not under it");
+        assertSame(neighbourLock, FileLocks.lockFor(neighbour), "a directory sharing the name prefix is not under it");
     }
 }

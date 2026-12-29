@@ -49,10 +49,10 @@ describe("raise", () => {
         expect(raise({ status: "WHATEVER" }).status).toBe("ERROR");
         expect(raise({}).status).toBeUndefined();
         expect(raise({ status: "ERROR", errorCode: "400-2" }).message).toBe(
-            "Entry size exceeds maximum allowed size (400-2)",
+            "Document size exceeds maximum allowed size (400-2)",
         );
         expect(raise({ status: "ERROR", errorCode: "999-1" }).message).toBe("request failed (999-1)");
-        expect(raise({ status: "ERROR", errorCode: "400-2" }).code?.name).toBe("ENTRY_TOO_LARGE");
+        expect(raise({ status: "ERROR", errorCode: "400-2" }).code?.name).toBe("DOCUMENT_TOO_LARGE");
     });
 });
 

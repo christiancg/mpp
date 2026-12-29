@@ -5,7 +5,7 @@ import pytest
 from mpp import AsyncMppClient, ServerClosedConnectionError
 
 pytestmark = pytest.mark.it
-SERVER_CONFIG = {"maxRequestSize": "128Kb", "maxEntrySize": "64Kb"}
+SERVER_CONFIG = {"maxRequestSize": "128Kb", "maxDocumentSize": "64Kb"}
 
 
 async def test_an_oversized_request_closes_its_connection_and_the_pool_recovers(client: AsyncMppClient) -> None:

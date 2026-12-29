@@ -121,7 +121,7 @@ public class SaveFieldChangeBufferTest {
 
         final var gone = inTransaction("'_id':'b'," + increment("n", 1));
 
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), gone.getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), gone.getErrorCode());
         assertEquals(OperationStatus.NOT_FOUND, gone.getStatus());
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus());
         assertEquals(6, committed("new"));

@@ -22,7 +22,7 @@ Without the flag the test fails whenever a file differs from what the server wou
 
 ## Mirror layout
 
-`mirror-layout.json` is the contract for the folder layout the VS Code extension syncs and the jar's `--push` deploys
+`mirror-layout.json` is the contract for the directory layout the VS Code extension syncs and the jar's `--push` deploys
 (`procedures/<name>.js`, `collections/<collection>/triggers/<name>.json`, `files/...` and the rest). Each case is a
 path relative to the mirror and what it must be read as: `kind` (`procedure`, `sharedModule`, `entrypoint`,
 `middleware`, `mount`, `schedule`, `trigger`, `schema`, `file`, `document`) with its `name` and, for a schema, a trigger
@@ -39,7 +39,7 @@ change starts here.
 {
   "area": "data",
   "cases": [
-    {"name": "data.find_by_id", "request": {"type": "FIND_BY_ID", "projectName": "shop", "collectionName": "orders", "_id": "o-1"}}
+    {"name": "data.find_by_id", "request": {"type": "FIND_BY_ID", "project": "shop", "collection": "orders", "_id": "o-1"}}
   ]
 }
 ```

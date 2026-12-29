@@ -28,16 +28,16 @@ class Live:
 
     def expose(self, name: str, path: str, body: str, method: str = "GET", live: bool = True) -> dict:
         script = 'import args from "args";\nimport { stream } from "live";\n' + body
-        return self.conn.send({"type": "SAVE_ENTRYPOINT", "projectName": self.project, "name": name,
+        return self.conn.send({"type": "SAVE_ENTRYPOINT", "project": self.project, "name": name,
                                "method": method, "path": path, "live": live,
                                "procedure": {"name": name, "script": script}})
 
     def save(self, doc_id: str, coll: str | None = None, **fields) -> dict:
-        return self.conn.send({"type": "SAVE", "projectName": self.project, "collectionName": coll or self.coll,
+        return self.conn.send({"type": "SAVE", "project": self.project, "collection": coll or self.coll,
                                "object": {"_id": doc_id, **fields}})
 
     def delete(self, doc_id: str) -> dict:
-        return self.conn.send({"type": "DELETE", "projectName": self.project, "collectionName": self.coll,
+        return self.conn.send({"type": "DELETE", "project": self.project, "collection": self.coll,
                                "_id": doc_id})
 
     def by_id(self, doc_id: str, coll: str | None = None) -> str:
@@ -46,7 +46,7 @@ class Live:
 
     def run_row(self, run_id: str) -> dict:
         def found():
-            return self.conn.send({"type": "FIND_BY_ID", "projectName": self.project, "collectionName": "script_runs",
+            return self.conn.send({"type": "FIND_BY_ID", "project": self.project, "collection": "script_runs",
                                    "_id": run_id}).get("object") or None
 
         return bu.wait_until(found, 20, 0.3) or {}
@@ -54,7 +54,7 @@ class Live:
     def close_streams(self, conn, entrypoint: str | None = None, project: str | None = "__default__") -> dict:
         payload = {"type": "CLOSE_LIVE_STREAMS"}
         if project:
-            payload["projectName"] = self.project if project == "__default__" else project
+            payload["project"] = self.project if project == "__default__" else project
         if entrypoint:
             payload["entrypointName"] = entrypoint
         return conn.send(payload)
@@ -105,7 +105,7 @@ def test_saving_and_listing(live: Live):
                "ERROR", "400-46")
     check_status("a live GET saves", live.expose("orderLive", "/orders/{id}/live",
                                                  f"stream({live.by_id('o-live')});"), "OK")
-    listed = {e["name"]: e for e in live.conn.send({"type": "LIST_ENTRYPOINTS", "projectName": live.project})
+    listed = {e["name"]: e for e in live.conn.send({"type": "LIST_ENTRYPOINTS", "project": live.project})
               .get("entrypoints", [])}
     check("LIST_ENTRYPOINTS shows live", listed.get("orderLive", {}).get("live") is True, f"got {listed}")
 
@@ -221,14 +221,14 @@ def test_while(live: Live):
 
 def test_a_dropped_collection_ends_the_stream(live: Live):
     section("Live entrypoints: dropping a collection")
-    check_status("create a collection", live.conn.send({"type": "CREATE_COLLECTION", "projectName": live.project,
-                                                         "collectionName": DROPPED}), "OK")
+    check_status("create a collection", live.conn.send({"type": "CREATE_COLLECTION", "project": live.project,
+                                                         "collection": DROPPED}), "OK")
     live.save("d1", coll=DROPPED)
     check_status("expose", live.expose("dropped", "/dropped", f"stream({live.by_id('d1', DROPPED)});"), "OK")
     with live.open("/dropped") as stream:
         check("data flows", stream.next_event() is not None, "")
-        check_status("drop it", live.conn.send({"type": "DROP_COLLECTION", "projectName": live.project,
-                                                "collectionName": DROPPED}), "OK")
+        check_status("drop it", live.conn.send({"type": "DROP_COLLECTION", "project": live.project,
+                                                "collection": DROPPED}), "OK")
         end = stream.next_event()
         check("end names the drop", end is not None and end["event"] == "end"
               and "dropped" in end["data"].get("reason", ""), f"got {end}")
@@ -270,7 +270,7 @@ def test_the_project_cap(live: Live):
 
 
 def set_live_quota(live: Live, value) -> dict:
-    return live.conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": live.project,
+    return live.conn.send({"type": "SET_PROJECT_QUOTAS", "project": live.project,
                            "quotas": {"liveStreams": value}})
 
 

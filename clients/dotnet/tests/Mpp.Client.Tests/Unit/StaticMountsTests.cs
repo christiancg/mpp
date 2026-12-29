@@ -23,7 +23,7 @@ public sealed class StaticMountsTests
         Assert.Equal(new StaticMountSaved(1), saved);
         Assert.Equal(Operation.SaveStaticMount, _recorder.Channel.Operations[^1]);
         Assert.Equal(
-            """{"type":"SAVE_STATIC_MOUNT","projectName":"shop","name":"docs","pathPrefix":"/docs","folder":"/site/docs"}""",
+            """{"type":"SAVE_STATIC_MOUNT","project":"shop","name":"docs","pathPrefix":"/docs","directory":"/site/docs"}""",
             _recorder.Channel.Last.ToJsonString());
         await Mounts.SaveAsync(new StaticMountDefinition("app", "/", "/public") { IndexFile = string.Empty, ServeHidden = true, Enabled = false });
         var request = _recorder.Channel.Last;
@@ -41,7 +41,7 @@ public sealed class StaticMountsTests
     {
         await Mounts.DeleteAsync("site");
         Assert.Equal(Operation.DeleteStaticMount, _recorder.Channel.Operations[^1]);
-        Assert.Equal("""{"type":"DELETE_STATIC_MOUNT","projectName":"shop","name":"site"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"DELETE_STATIC_MOUNT","project":"shop","name":"site"}""", _recorder.Channel.Last.ToJsonString());
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public sealed class StaticMountsTests
             {
                 ["name"] = "docs",
                 ["pathPrefix"] = "/docs",
-                ["folder"] = "/site/docs",
+                ["directory"] = "/site/docs",
                 ["indexFile"] = null,
                 ["fallbackFile"] = "404.html",
                 ["cacheControl"] = "max-age=60",
@@ -71,12 +71,12 @@ public sealed class StaticMountsTests
         });
         var mount = (await Mounts.ListAsync()).Single();
         Assert.Equal(Operation.ListStaticMounts, _recorder.Channel.Operations[^1]);
-        Assert.Equal(("docs", "/docs", "/site/docs", "/shop/docs"), (mount.Name, mount.PathPrefix, mount.Folder, mount.Url));
+        Assert.Equal(("docs", "/docs", "/site/docs", "/shop/docs"), (mount.Name, mount.PathPrefix, mount.Directory, mount.Url));
         Assert.Equal(((string?)null, "404.html", "max-age=60"), (mount.IndexFile, mount.FallbackFile, mount.CacheControl));
         Assert.Equal((true, false, 3L), (mount.ServeHidden, mount.Enabled, mount.Version));
         Assert.Equal(("alice", "d", "bob", "definer deleted"), (mount.Definer, mount.Description, mount.UpdatedBy, mount.DisabledReason));
         Assert.Equal((DateTimeOffset.FromUnixTimeMilliseconds(1000), DateTimeOffset.FromUnixTimeMilliseconds(2000)), (mount.CreatedAt, mount.UpdatedAt));
-        Assert.Equal("/site/docs", mount.Raw.GetString("folder"));
+        Assert.Equal("/site/docs", mount.Raw.GetString("directory"));
     }
 
     [Fact]
@@ -84,11 +84,11 @@ public sealed class StaticMountsTests
     {
         ReplyWith("ok.list_static_mounts");
         var site = (await Mounts.ListAsync()).Single();
-        Assert.Equal(("site", "/", "/public", "index.html", "/shop"), (site.Name, site.PathPrefix, site.Folder, site.IndexFile, site.Url));
+        Assert.Equal(("site", "/", "/public", "index.html", "/shop"), (site.Name, site.PathPrefix, site.Directory, site.IndexFile, site.Url));
         Assert.Null(site.FallbackFile);
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["mounts"] = new JsonArray(new JsonObject()) });
         var empty = (await Mounts.ListAsync()).Single();
-        Assert.Equal((string.Empty, string.Empty, string.Empty, string.Empty, string.Empty), (empty.Name, empty.PathPrefix, empty.Folder, empty.CacheControl, empty.Url));
+        Assert.Equal((string.Empty, string.Empty, string.Empty, string.Empty, string.Empty), (empty.Name, empty.PathPrefix, empty.Directory, empty.CacheControl, empty.Url));
         Assert.Equal((false, true, 0L), (empty.ServeHidden, empty.Enabled, empty.Version));
         Assert.Equal(DateTimeOffset.UnixEpoch, empty.CreatedAt);
         Assert.Equal(((string?)null, (string?)null, (string?)null), (empty.Definer, empty.Description, empty.UpdatedBy));

@@ -78,7 +78,7 @@ Documents are stored as JSON lines in paged files and queried through an
 - [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a procedure at an HTTP route, such as
   `GET /shop/orders/{id}`, on their own port, with ingress and egress [middlewares](docs/protocol.md#middlewares)
   for auth filters, logging, caching and the like
-- [project files](docs/files.md): each project's own file tree, kept on a folder (and Docker volume) separate from
+- [project files](docs/files.md): each project's own file tree, kept on a directory (and Docker volume) separate from
   the documents, read and written over the wire and replicated to every node of a cluster, and
   [served as a static site](docs/files.md#static-sites) on the HTTP port, with caching, ranges, precompressed files and
   a host name per project
@@ -130,7 +130,7 @@ guide and not as a promise.
 - [docs/recipes.md](docs/recipes.md): building an app: npm packages, sign-up and sign-in, Google sign-in, CORS and
   money, with [examples/auth](examples/auth) as a project to deploy.
 - [docs/clustering.md](docs/clustering.md): running several nodes.
-- [docs/files.md](docs/files.md): each project's file tree, its folder, durability and replication.
+- [docs/files.md](docs/files.md): each project's file tree, its directory, durability and replication.
 - [docs/compatibility.md](docs/compatibility.md): what a new version may change.
 - [docs/mcp.md](docs/mcp.md): connecting an AI assistant (Claude Code, Claude Desktop, other MCP hosts).
 - [clients/](clients/README.md): the client libraries.
@@ -147,11 +147,11 @@ java -jar mpp.jar --exec [connection] < commands.jsonl
 java -jar mpp.jar --dump [--projects a,b | --collections project.coll,...] [--compress] [--no-files] [connection] > backup.ldump
 java -jar mpp.jar --restore [connection] < backup.ldump
 java -jar mpp.jar --health [connection]
-java -jar mpp.jar --upload <local folder> --project <name> --to <remote folder> [--delete-extra] [connection]
-java -jar mpp.jar --download <remote folder> --project <name> --to <local folder> [--force] [connection]
-java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared] [connection]
+java -jar mpp.jar --upload <local directory> --project <name> --to <remote directory> [--delete-extra] [connection]
+java -jar mpp.jar --download <remote directory> --project <name> --to <local directory> [--force] [connection]
+java -jar mpp.jar --push <mirror directory> --project <name> [--with-shared] [connection]
 java -jar mpp.jar --test [paths...] --project <name> [--test-name-pattern <regex>]... [--junit <file>] [connection]
-java -jar mpp.jar --mcp [--local-root <folder>] [connection]
+java -jar mpp.jar --mcp [--local-root <directory>] [connection]
 ```
 
 The connection flags are `--host` (default `127.0.0.1`), `--port` (default `8989`), `--user` (default `admin`),
@@ -164,13 +164,13 @@ certificate, only for the dev self-signed one).
 - `--restore` reads a backup, plain or gzipped, from standard input.
 - `--health` asks [`SERVER_INFO`](docs/protocol.md#server_info) without a password and exits `0` when the server is
   `READY`.
-- `--upload` copies a local folder into a project's [files](docs/files.md), folders first and then every file one at a
-  time, each written to a hidden sibling and moved into place so a reader never sees half of it. A name the path
-  grammar refuses stops it before anything is sent. `--delete-extra` then deletes the remote files and folders under
-  `--to` the local folder doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
-- `--download` copies a project folder into a local one, read window by window and started again if a file changes
+- `--upload` copies a local directory into a project's [files](docs/files.md), directories first and then every file one
+  at a time, each written to a hidden sibling and moved into place so a reader never sees half of it. A name the path
+  grammar refuses stops it before anything is sent. `--delete-extra` then deletes the remote files and directories under
+  `--to` the local directory doesn't have. This is how a [static site](docs/files.md#static-sites) is deployed.
+- `--download` copies a project directory into a local one, read window by window and started again if a file changes
   meanwhile. It refuses to replace a local file unless `--force` is given.
-- `--push` deploys a folder laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
+- `--push` deploys a directory laid out like a [VS Code extension mirror](clients/vscode/README.md) (`procedures/`,
   `collections/`, `files/`, `data/` and the rest) into `--project`, creating the project and its collections when
   missing. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A procedure keeps its
   stored description and `enabled`. A collection's `indexes.json` (a JSON array of field names) is sent as
@@ -188,7 +188,7 @@ certificate, only for the dev self-signed one).
   printed as a GitHub `::error` annotation.
 - `--mcp` runs a [Model Context Protocol](docs/mcp.md) server on standard input and output, so an AI assistant such as
   Claude Code or Claude Desktop can create and run projects as `--user`, with the server checking that user's grants on
-  every call. `--local-root` is the only local folder its upload and download tools may touch (default: the working
+  every call. `--local-root` is the only local directory its upload and download tools may touch (default: the working
   directory). See [docs/mcp.md](docs/mcp.md) for connecting each assistant:
 
   ```bash
@@ -204,7 +204,7 @@ project's files), so restoring is replaying it. Users and shared modules belong 
 recreate them before restoring. Secret values never leave the server: the dump names each secret on standard error, to
 set again after the restore. Each project's documents are read from one snapshot while writes go on, so they are a
 consistent cut; files are read one by one after them, each at a single version (a file that changes while it is read is
-read again). A file is written as `MAKE_DIRECTORY` for its folders, then `WRITE_FILE` to a hidden sibling and
+read again). A file is written as `MAKE_DIRECTORY` for its directories, then `WRITE_FILE` to a hidden sibling and
 `MOVE_FILE` over the file, so restoring into a live server replaces each file in one step. `--no-files` leaves them
 out, and a dump of only some collections never carries them. Users, permissions and runtime state are not dumped.
 
@@ -224,7 +224,7 @@ docker run --rm mpp java -jar app.jar --dump --compress --host db.internal --pas
 There are official clients for Java (with Spring Data and Spring Boot), TypeScript, Python and .NET under
 [`clients/`](clients/README.md). All of them are tested against the same protocol fixtures. A
 [VS Code extension](clients/vscode/README.md) built on the TypeScript client browses a server and edits a project's
-procedures, definitions, files and documents from a local mirror folder.
+procedures, definitions, files and documents from a local mirror directory.
 
 ```java
 try (MppClient client = MppClient.connect(ClientSettings.builder()

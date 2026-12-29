@@ -39,7 +39,7 @@ export type TreeNode =
           readonly collection: string;
           readonly index: IndexSpec;
       }
-    | { readonly type: "folder"; readonly connection: string; readonly project: string; readonly path: string }
+    | { readonly type: "directory"; readonly connection: string; readonly project: string; readonly path: string }
     | {
           readonly type: "item";
           readonly connection: string;
@@ -232,8 +232,8 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                 );
                 return (indexes ?? []).map((index) => ({ ...node, type: "index", index }));
             }
-            case "folder":
-                return this.#folder(client.project(node.project), node);
+            case "directory":
+                return this.#directory(client.project(node.project), node);
         }
     }
 
@@ -281,7 +281,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     name,
                 }));
             case "files":
-                return this.#folder(project, { type: "folder", connection, project: project.name, path: "/" });
+                return this.#directory(project, { type: "directory", connection, project: project.name, path: "/" });
             case "quotas":
                 return (quotasIn(await project.stats(), project.name) ?? []).map((row) => ({
                     type: "quota",
@@ -314,12 +314,12 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
         return rows.length > wanted ? [...nodes, { type: "more", parent: node }] : nodes;
     }
 
-    async #folder(project: Project, node: Extract<TreeNode, { type: "folder" }>): Promise<TreeNode[]> {
+    async #directory(project: Project, node: Extract<TreeNode, { type: "directory" }>): Promise<TreeNode[]> {
         const nodes: TreeNode[] = [];
         for await (const stat of project.files().list(node.path)) {
             nodes.push(
                 stat.kind === "DIRECTORY"
-                    ? { type: "folder", connection: node.connection, project: node.project, path: stat.path }
+                    ? { type: "directory", connection: node.connection, project: node.project, path: stat.path }
                     : {
                           type: "item",
                           connection: node.connection,

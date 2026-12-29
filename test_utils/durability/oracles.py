@@ -78,7 +78,7 @@ def actual_pages(work_dir: str, project: str, coll: str) -> dict:
     return pages
 
 
-def occupancy_drift(recorded: dict, actual: dict, entries: bool = True) -> list:
+def occupancy_drift(recorded: dict[int, dict], actual: dict[int, tuple], entries: bool = True) -> list:
     def drifted(page) -> bool:
         row = recorded.get(page)
         return row is None or row["size"] != actual[page][0] or (entries and row["entryCount"] != actual[page][1])
@@ -105,7 +105,7 @@ def settled_drift(work_dir: str, project: str, coll: str, entries: bool = True, 
 
 
 def _aggregate(conn, project: str, coll: str, steps: list) -> dict:
-    return conn.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll, "aggregationSteps": steps})
+    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": steps})
 
 
 def observed_state(conn, schema: WorkloadSchema) -> dict:
@@ -125,17 +125,17 @@ def observed_state(conn, schema: WorkloadSchema) -> dict:
 
 
 def observed_files(conn, schema: WorkloadSchema):
-    listed = conn.send({"type": "LIST_FILES", "projectName": schema.project, "recursive": True})
+    listed = conn.send({"type": "LIST_FILES", "project": schema.project, "recursive": True})
     if listed.get("status") != "OK":
         return None
     files = {}
     for entry in listed.get("entries") or []:
         if entry.get("kind") != "FILE" or not entry["path"].startswith(FILES_FOLDER):
             continue
-        read = conn.send({"type": "READ_FILE", "projectName": schema.project, "path": entry["path"],
+        read = conn.send({"type": "READ_FILE", "project": schema.project, "path": entry["path"],
                           "encoding": "utf8"})
-        content = read.get("content") if read.get("status") == "OK" else None
-        token = NOBODY if content is None or "|" not in content else content.split("|", 1)[0]
+        content = str(read.get("content") or "") if read.get("status") == "OK" else ""
+        token = content.split("|", 1)[0] if "|" in content else NOBODY
         files[entry["path"]] = (token, entry)
     return files
 
@@ -158,7 +158,9 @@ def acknowledged_durability(state: dict, history: History, schema: WorkloadSchem
         if state.get(coll) is None:
             found.append(Divergence("O1", history.seed, f"{coll}: the full scan failed, so no write can be checked"))
             continue
-        for doc_id, (token, _) in sorted(state[coll].items()):
+        documents: dict[str, tuple] = state[coll]
+        for doc_id in sorted(documents):
+            token = documents[doc_id][0]
             if (coll, doc_id) not in timelines and doc_id != PROBE_ID and doc_id != PROBE_FILE:
                 found.append(Divergence("O1", history.seed,
                                         f"{coll}/{doc_id}: present with {token!r}, but no write ever named it"))
@@ -246,7 +248,7 @@ def index_equals_scan(conn, state: dict, history: History, schema: WorkloadSchem
                     found.append(Divergence("O3", history.seed, f"{coll}: {field_name} EQUALS {value!r} answered"
                                                                  f" {indexed} by index and {scanned} by scan"))
         for doc_id in schema.ids.get(coll, []):
-            response = conn.send({"type": "FIND_BY_ID", "projectName": schema.project, "collectionName": coll,
+            response = conn.send({"type": "FIND_BY_ID", "project": schema.project, "collection": coll,
                                   "_id": doc_id})
             point = (response.get("object") or {}).get("w", NOBODY) if response.get("status") == "OK" else None
             scanned = _token_of(state, coll, doc_id)
@@ -337,17 +339,17 @@ def check_idempotent(before: dict, conn, history: History, schema: WorkloadSchem
                                                          f" {_state_delta(before.get(coll), after.get(coll))}"))
     found += check_all(conn, history, schema)
     for coll in schema.collections:
-        saved = conn.send({"type": "SAVE", "projectName": schema.project, "collectionName": coll,
+        saved = conn.send({"type": "SAVE", "project": schema.project, "collection": coll,
                            "object": {"_id": PROBE_ID, "w": "probe"}})
         if saved.get("status") not in ACCEPTED:
             found.append(Divergence("O6", history.seed, f"{coll}: refused a write after recovery: {saved}"))
             continue
-        conn.send({"type": "DELETE", "projectName": schema.project, "collectionName": coll, "_id": PROBE_ID})
-    written = conn.send({"type": "WRITE_FILE", "projectName": schema.project, "path": PROBE_FILE, "content": "probe|",
+        conn.send({"type": "DELETE", "project": schema.project, "collection": coll, "_id": PROBE_ID})
+    written = conn.send({"type": "WRITE_FILE", "project": schema.project, "path": PROBE_FILE, "content": "probe|",
                          "encoding": "utf8"})
     if written.get("status") != "OK":
         found.append(Divergence("O6", history.seed, f"refused a file write after recovery: {written}"))
-    conn.send({"type": "DELETE_FILE", "projectName": schema.project, "path": PROBE_FILE})
+    conn.send({"type": "DELETE_FILE", "project": schema.project, "path": PROBE_FILE})
     return found
 
 
@@ -364,7 +366,7 @@ O7_PROBE_ID = PROBE_ID
 def find_token(conn, project: str, coll: str, doc_id: str) -> tuple:
     if coll == FILES:
         return find_file_token(conn, project, doc_id)
-    answer = conn.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": doc_id})
+    answer = conn.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
     if answer.get("status") == "OK":
         return "present", (answer.get("object") or {}).get("w", NOBODY)
     if answer.get("status") == "NOT_FOUND":
@@ -373,7 +375,7 @@ def find_token(conn, project: str, coll: str, doc_id: str) -> tuple:
 
 
 def find_file_token(conn, project: str, path: str) -> tuple:
-    answer = conn.send({"type": "READ_FILE", "projectName": project, "path": path, "encoding": "utf8"})
+    answer = conn.send({"type": "READ_FILE", "project": project, "path": path, "encoding": "utf8"})
     if answer.get("status") == "OK":
         content = answer.get("content") or ""
         return "present", content.split("|", 1)[0] if "|" in content else NOBODY
@@ -403,7 +405,7 @@ def _send_within(connect, conn, request: dict, deadline: float) -> tuple:
 
 def _probe_requests(project: str, coll: str, seed: int) -> list:
     def on(request: dict) -> dict:
-        return {"projectName": project, "collectionName": coll, **request}
+        return {"project": project, "collection": coll, **request}
 
     probe = {"_id": O7_PROBE_ID, "w": f"o7-{seed}"}
     return [

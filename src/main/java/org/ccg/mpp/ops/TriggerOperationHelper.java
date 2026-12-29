@@ -280,7 +280,7 @@ public final class TriggerOperationHelper {
         for (final var collName : collNames) {
             for (final var trigger : cache.getTriggersFor(projectName, collName)) {
                 final var json = trigger.toJsonObject();
-                json.addProperty("collectionName", collName);
+                json.addProperty("collection", collName);
                 result.add(json);
             }
         }

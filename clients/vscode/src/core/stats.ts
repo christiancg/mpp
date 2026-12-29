@@ -52,7 +52,7 @@ function indexesText(collection: Fields): string {
 }
 
 function collectionLine(collection: Fields): string {
-    return `${String(collection.name)}: ${plural(collection.entryCount, "document")}, ${plural(collection.pageCount, "page")}, ${sizeOf(collection.sizeBytes)}, ${indexesText(collection)}`;
+    return `${String(collection.name)}: ${plural(collection.documentCount, "document")}, ${plural(collection.pageCount, "page")}, ${sizeOf(collection.sizeBytes)}, ${indexesText(collection)}`;
 }
 
 function liveLine(live: unknown): string[] {
@@ -73,7 +73,7 @@ export function projectStatsLines(stats: Document, project: string): string[] | 
         ? [`Files: ${plural(found.files.entries, "entry", "entries")}, ${sizeOf(found.files.bytes)}`]
         : [];
     return [
-        `${plural(found.collectionCount, "collection")}, ${plural(found.indexCount, "index", "indexes")}, ${plural(found.pageCount, "page")}, ${plural(found.entryCount, "document")}, ${sizeOf(found.sizeBytes)}`,
+        `${plural(found.collectionCount, "collection")}, ${plural(found.indexCount, "index", "indexes")}, ${plural(found.pageCount, "page")}, ${plural(found.documentCount, "document")}, ${sizeOf(found.sizeBytes)}`,
         ...files,
         ...liveLine(found.liveStreams),
         ...records(found.collections).map(collectionLine),
@@ -96,7 +96,7 @@ function totalsLine(totals: Fields): string {
         plural(totals.projectCount, "project"),
         plural(totals.collectionCount, "collection"),
         plural(totals.indexCount, "index", "indexes"),
-        plural(totals.entryCount, "document"),
+        plural(totals.documentCount, "document"),
         sizeOf(totals.sizeBytes),
     ].join(", ")}`;
 }

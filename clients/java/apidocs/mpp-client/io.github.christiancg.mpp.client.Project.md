@@ -105,11 +105,11 @@ Runs a SimpleJS program scoped to this project.
 
 ## files()
 
-@return the project's files: a tree of folders and files read and written over the wire
+@return the project's files: a tree of directories and files read and written over the wire
 
 ## mounts()
 
-@return the project's static mounts: folders of its files served as they are over the HTTP listener
+@return the project's static mounts: directories of its files served as they are over the HTTP listener
 
 ## resources()
 

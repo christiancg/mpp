@@ -171,7 +171,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         var listed = (await mounts.ListAsync()).OrderBy(mount => mount.Name, StringComparer.Ordinal).ToList();
         Assert.Equal(["downloads", "site"], listed.Select(mount => mount.Name));
         var siteInfo = listed[1];
-        Assert.Equal(("/", "/site", "/files_it"), (siteInfo.PathPrefix, siteInfo.Folder, siteInfo.Url));
+        Assert.Equal(("/", "/site", "/files_it"), (siteInfo.PathPrefix, siteInfo.Directory, siteInfo.Url));
         Assert.Equal(("index.html", "index.html", "no-cache"), (siteInfo.IndexFile, siteInfo.FallbackFile, siteInfo.CacheControl));
         Assert.Equal((false, true, 1L, "The storefront"), (siteInfo.ServeHidden, siteInfo.Enabled, siteInfo.Version, siteInfo.Description));
         Assert.True(siteInfo.CreatedAt.ToUnixTimeMilliseconds() > 0);
