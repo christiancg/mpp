@@ -89,7 +89,7 @@ public class MppExceptionTranslator implements PersistenceExceptionTranslator {
             return new DuplicateKeyException(exception.getMessage(), exception);
         }
         if (exception.hasCode(ErrorCode.SCHEMA_VALIDATION_FAILED)
-                || exception.hasCode(ErrorCode.BEFORE_HOOK_REJECTED)) {
+                || exception.hasCode(ErrorCode.BEFORE_TRIGGER_REJECTED)) {
             return new DataIntegrityViolationException(exception.getMessage(), exception);
         }
         if (exception.rawCode().filter(code -> code.startsWith(CLIENT_ERROR_RANGE)).isPresent()) {

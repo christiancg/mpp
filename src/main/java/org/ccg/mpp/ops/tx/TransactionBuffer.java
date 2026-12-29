@@ -21,7 +21,7 @@ import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.ops.BulkBeforeHooks;
+import org.ccg.mpp.ops.BulkBeforeTriggers;
 import org.ccg.mpp.ops.CollectionReadinessGuard;
 import org.ccg.mpp.ops.EntrySizeGuard;
 import org.ccg.mpp.ops.ErrorCode;
@@ -78,14 +78,14 @@ public final class TransactionBuffer {
             if (!insert && request.isFailOnUpdate()) {
                 return new OperationResponse(OperationType.SAVE, ErrorCode.DOCUMENT_ALREADY_EXISTS);
             }
-            final var hooked = TransactionWrites.runBeforeHooks(projectName, collName,
+            final var outcome = TransactionWrites.runBeforeTriggers(projectName, collName,
                     insert ? EventType.CREATED : EventType.UPDATED,
                     clientTracker.getAuthenticatedUsername(transaction.getClientId()), object, id, OperationType.SAVE,
                     SchemaValidationHelper.budgetFor(request));
-            if (hooked.isRejected()) {
-                return hooked.rejection();
+            if (outcome.isRejected()) {
+                return outcome.rejection();
             }
-            final var effective = hooked.document();
+            final var effective = outcome.document();
             final var entry = DbEntry.fromJsonObject(projectName, collName, effective);
             final var sizeError = EntrySizeGuard.check(entry, OperationType.SAVE);
             if (sizeError != null) {
@@ -139,17 +139,17 @@ public final class TransactionBuffer {
             final var updated = new ArrayList<String>();
             final var overlayUpdates = new LinkedHashMap<String, JsonObject>();
             var bulkBytes = 0L;
-            try (var hooks = BulkBeforeHooks.open(projectName, collName,
+            try (var triggers = BulkBeforeTriggers.open(projectName, collName,
                     clientTracker.getAuthenticatedUsername(transaction.getClientId()),
                     SchemaValidationHelper.budgetFor(request))) {
                 for (final var object : request.getObjects()) {
                     final var id = object.get(Globals.PK_FIELD).asJsonString().getValue();
                     final var isUpdate = TransactionWrites.isVisible(transaction, collId, primaryKeyIndex, id);
-                    final var hooked = hooks.apply(isUpdate, object, id, OperationType.BULK_SAVE);
-                    if (hooked.isRejected()) {
-                        return hooked.rejection();
+                    final var outcome = triggers.apply(isUpdate, object, id, OperationType.BULK_SAVE);
+                    if (outcome.isRejected()) {
+                        return outcome.rejection();
                     }
-                    final var effective = hooked.document();
+                    final var effective = outcome.document();
                     final var entry = DbEntry.fromJsonObject(projectName, collName, effective);
                     final var sizeError = EntrySizeGuard.check(entry, OperationType.BULK_SAVE);
                     if (sizeError != null) {
@@ -200,10 +200,10 @@ public final class TransactionBuffer {
                 return new OperationResponse(OperationType.DELETE, "Entry with id " + id + " not found",
                         ErrorCode.ENTRY_NOT_FOUND);
             }
-            final var deleteHook = TransactionWrites.runDeleteBeforeHooks(transaction, collId, projectName, collName,
-                    id);
-            if (deleteHook != null) {
-                return deleteHook;
+            final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collId, projectName,
+                    collName, id);
+            if (triggerError != null) {
+                return triggerError;
             }
             final var payload = deletePayload(transaction, collId, projectName, collName, id);
             final var bytes = byteSizeOf(projectName, collName, payload);

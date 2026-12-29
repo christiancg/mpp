@@ -8,7 +8,7 @@ const OTHER = "runs_other";
 const world = new DebugWorld({
     connection: "runs",
     projects: ["runs_shop", OTHER],
-    sources: ["pricing", "quote", "greet", "entry", "hook", "after", "transfer"],
+    sources: ["pricing", "quote", "greet", "entry", "guard", "after", "transfer"],
     collections: ["orders"],
     server: { triggersEnabled: "true", schedulesEnabled: "true", scheduleMinIntervalMs: "500" },
     http: true,
@@ -46,7 +46,7 @@ async function everyKindOfRun(): Promise<void> {
     const project = world.client.project(world.project);
     const orders = project.collection("orders");
     await project.entrypoints().save({ name: "entry", method: "GET", path: "/e/{id}", procedureName: "entry" });
-    vscode.debug.addBreakpoints([world.at("entry", 2), world.at("hook", 2), world.at("after", 2)]);
+    vscode.debug.addBreakpoints([world.at("entry", 2), world.at("guard", 2), world.at("after", 2)]);
     await sleep(400);
     const kinds: string[] = [];
     const resumeNext = async (mark: number): Promise<void> => {
@@ -58,12 +58,14 @@ async function everyKindOfRun(): Promise<void> {
     const http = fetch(`http://localhost:${world.httpPort}/${world.project}/e/o9`).then((r) => r.json());
     await resumeNext(mark);
     assert.deepEqual(await http, { id: "o9" });
-    await orders.triggers().save({ name: "beforeHook", procedureName: "hook", events: ["CREATED"], timing: "before" });
+    await orders
+        .triggers()
+        .save({ name: "beforeTrigger", procedureName: "guard", events: ["CREATED"], timing: "before" });
     mark = world.log.mark();
     const saved = orders.save({ _id: "h1", qty: 2 });
     await resumeNext(mark);
     await saved;
-    await orders.triggers().delete("beforeHook");
+    await orders.triggers().delete("beforeTrigger");
     await orders.triggers().save({ name: "afterTrigger", procedureName: "after", events: ["CREATED"] });
     mark = world.log.mark();
     await orders.save({ _id: "h2", qty: 1 });
@@ -73,7 +75,7 @@ async function everyKindOfRun(): Promise<void> {
     mark = world.log.mark();
     await resumeNext(mark);
     await project.schedules().delete("job");
-    for (const kind of ["entrypoint", "before_hook", "trigger", "schedule"]) {
+    for (const kind of ["entrypoint", "before_trigger", "trigger", "schedule"]) {
         assert.ok(
             kinds.some((name) => name.includes(`(${kind},`)),
             `${kind} among ${kinds.join(" | ")}`,
@@ -90,20 +92,20 @@ async function warnsOnlyWhileLocksAreHeld(): Promise<void> {
     try {
         await orders
             .triggers()
-            .save({ name: "lockHook", procedureName: "hook", events: ["CREATED"], timing: "before" });
-        vscode.debug.addBreakpoints([world.at("hook", 2)]);
+            .save({ name: "lockTrigger", procedureName: "guard", events: ["CREATED"], timing: "before" });
+        vscode.debug.addBreakpoints([world.at("guard", 2)]);
         await sleep(400);
         let mark = world.log.mark();
-        const hooked = orders.save({ _id: "l1", qty: 2 });
-        let stop = await world.log.awaitStop(mark, "the hook stop");
+        const saved = orders.save({ _id: "l1", qty: 2 });
+        let stop = await world.log.awaitStop(mark, "the before trigger stop");
         await sleep(300);
         assert.ok(world.log.output(mark).some((line) => line.includes("holds collection locks")));
         assert.equal(await otherWrite("l2"), "pending");
         vscode.debug.removeBreakpoints(vscode.debug.breakpoints);
         await sleep(300);
         await resume(session, stop.threadId);
-        await hooked;
-        await orders.triggers().delete("lockHook");
+        await saved;
+        await orders.triggers().delete("lockTrigger");
 
         vscode.debug.removeBreakpoints(vscode.debug.breakpoints);
         vscode.debug.addBreakpoints([world.at("transfer", 3), world.at("transfer", 6)]);
@@ -212,7 +214,7 @@ suite("MPP debugger: kinds of runs and several sessions", () => {
     suiteTeardown(() => world.tearDown());
 
     test("several paused runs show as threads and resume independently", pausedRunsAreThreads);
-    test("entrypoints, before hooks, after triggers and schedules pause in the editor", everyKindOfRun);
+    test("entrypoints, before triggers, after triggers and schedules pause in the editor", everyKindOfRun);
     test("the locks warning shows only while a paused run holds locks", warnsOnlyWhileLocksAreHeld);
     test("two sessions on two projects stop only their own runs", twoProjectsAtOnce);
     test("two sessions on one project: one takes a run, the other takes over when it ends", twoSessionsOnOneProject);

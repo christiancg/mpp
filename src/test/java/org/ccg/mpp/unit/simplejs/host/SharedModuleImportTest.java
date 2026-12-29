@@ -23,8 +23,8 @@ import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
 import org.ccg.mpp.simplejs.SimpleJs;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
 import org.ccg.mpp.simplejs.host.HostModule;
 import org.ccg.mpp.simplejs.host.HostModuleRegistry;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
@@ -161,8 +161,9 @@ public class SharedModuleImportTest {
     }
 
     @Test
-    public void test_hook_bindings_resolve_shared_modules_too() {
-        final var bindings = HookHostBindings.live(PROJECT, HookHostBindings.limitsFromConfiguration(), null);
+    public void test_trigger_bindings_resolve_shared_modules_too() {
+        final var bindings = BeforeTriggerHostBindings.live(PROJECT,
+                BeforeTriggerHostBindings.limitsFromConfiguration(), null);
         assertNotNull(bindings.moduleResolver().resolve("shared/mathlib", "main"));
     }
 

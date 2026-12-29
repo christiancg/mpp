@@ -135,7 +135,7 @@ public final class TriggerHelper {
         if (firesOnNoSave(projectName, collName, request.getTriggerDepth())) {
             return StagedTriggerRuns.none();
         }
-        final var id = BeforeHookHelper.resolveIdForWrite(request);
+        final var id = BeforeTriggerHelper.resolveIdForWrite(request);
         return id == null
                 ? StagedTriggerRuns.none()
                 : stageBeforeSave(projectName, collName, List.of(id), actingUser, request.getTriggerDepth(),
@@ -150,7 +150,7 @@ public final class TriggerHelper {
         }
         final var ids = new LinkedHashSet<String>();
         for (final var object : request.getObjects()) {
-            final var id = BeforeHookHelper.resolveIdForWrite(object);
+            final var id = BeforeTriggerHelper.resolveIdForWrite(object);
             if (id != null) {
                 ids.add(id);
             }

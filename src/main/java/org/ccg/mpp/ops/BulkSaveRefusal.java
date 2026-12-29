@@ -19,6 +19,6 @@ final class BulkSaveRefusal {
             return existsError;
         }
         final var schemaError = SchemaValidationHelper.check(request);
-        return schemaError != null ? schemaError : BeforeHookHelper.beforeBulkSave(request, actingUser);
+        return schemaError != null ? schemaError : BeforeTriggerHelper.beforeBulkSave(request, actingUser);
     }
 }

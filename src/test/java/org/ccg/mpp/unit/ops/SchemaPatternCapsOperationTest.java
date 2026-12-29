@@ -43,17 +43,17 @@ public class SchemaPatternCapsOperationTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
         processor.processMessage(new DeleteSchemaRequest(TestGlobals.PROJECT, TestGlobals.COLL));
     }
 

@@ -1,6 +1,6 @@
 A remote debugger attached to a project's scripts, from `Project.DebugAsync`. `await using` detaches it at the end of the block.
 
-A session uses its own connection, never a pooled one, and the server ends the session when that connection closes. Runs of the project's procedures, triggers, before-write hooks, schedules, entrypoints and middlewares that run as the attaching user (any user's, for a project owner or an admin) pause at its breakpoints. A paused run's frame and variable handles are valid only until it resumes; using one afterwards is refused with `409-25`.
+A session uses its own connection, never a pooled one, and the server ends the session when that connection closes. Runs of the project's procedures, triggers, schedules, entrypoints and middlewares that run as the attaching user (any user's, for a project owner or an admin) pause at its breakpoints. A paused run's frame and variable handles are valid only until it resumes; using one afterwards is refused with `409-25`.
 
 ## ConfigureAsync(IReadOnlyList<DebugRunKind>, bool?, CancellationToken)
 Changes which runs the session stops.

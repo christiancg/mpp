@@ -1,7 +1,7 @@
 A kind of script run a debug session can stop.
 
-## BeforeHook
-A before-write trigger.
+## BeforeTrigger
+A before trigger.
 
 ## CallProcedure
 A `CALL_PROCEDURE` request.

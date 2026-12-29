@@ -70,7 +70,7 @@ public final class ScriptRun {
     }
 
     public boolean holdsLocks() {
-        return kind == ScriptRunKind.BEFORE_HOOK || locksHeld.getAsBoolean();
+        return kind == ScriptRunKind.BEFORE_TRIGGER || locksHeld.getAsBoolean();
     }
 
     public String procedure() {

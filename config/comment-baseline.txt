@@ -148,7 +148,7 @@ src/test/java/org/ccg/mpp/unit/ops/AggregationDistinctStepTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/AggregationJoinStepTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/AggregationPipelineTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/AggregationScriptIntegrationTest.java 4
-src/test/java/org/ccg/mpp/unit/ops/BeforeHookContextTest.java 3
+src/test/java/org/ccg/mpp/unit/ops/BeforeTriggerContextTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/BulkSavePartialFailureTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/CompiledProcedureCacheTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/CompiledScriptCacheTest.java 1
@@ -169,7 +169,7 @@ src/test/java/org/ccg/mpp/unit/ops/IndexScanAgreementTest.java 5
 src/test/java/org/ccg/mpp/unit/ops/LargeNumberRoundTripIntegrationTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/ListUsersTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/OperationProcessorAdminTest.java 1
-src/test/java/org/ccg/mpp/unit/ops/OperationProcessorBeforeHookTest.java 3
+src/test/java/org/ccg/mpp/unit/ops/OperationProcessorBeforeTriggerTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/OperationProcessorDdlTest.java 7
 src/test/java/org/ccg/mpp/unit/ops/OperationProcessorGeoTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/OperationProcessorProcedureTest.java 6
@@ -188,7 +188,7 @@ src/test/java/org/ccg/mpp/unit/ops/ScriptCancellationIntegrationTest.java 8
 src/test/java/org/ccg/mpp/unit/ops/ScriptOperationHelperAdmissionTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/ScriptRunHistoryTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/ScriptRunRegistryTest.java 1
-src/test/java/org/ccg/mpp/unit/ops/TransactionBeforeHookTest.java 2
+src/test/java/org/ccg/mpp/unit/ops/TransactionBeforeTriggerTest.java 2
 src/test/java/org/ccg/mpp/unit/ops/TransactionClusteringTest.java 1
 src/test/java/org/ccg/mpp/unit/ops/TransactionCrashAtomicityTest.java 3
 src/test/java/org/ccg/mpp/unit/ops/TransactionOperationHelperTest.java 4

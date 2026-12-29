@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.simplejs.SimpleJs;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.PipelineHostBindings;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.ScriptErrorNames;
@@ -39,12 +39,12 @@ public class BufferMemoryTest {
     }
 
     @Test
-    public void test_buffer_and_path_work_in_a_before_hook_and_a_pipeline_script() {
+    public void test_buffer_and_path_work_in_a_before_trigger_and_a_pipeline_script() {
         final var source = "import path from 'path'; import { Buffer as B } from 'buffer';"
                 + " return B.from(path.join('/a', 'b')).toString('base64');";
-        final var hook = simpleJs.run(source, HookHostBindings.live(null, limits(), null));
-        assertFalse(hook.isError(), hook.getErrorMessage());
-        assertEquals("L2EvYg==", hook.getValue().asJsonString().getValue());
+        final var trigger = simpleJs.run(source, BeforeTriggerHostBindings.live(null, limits(), null));
+        assertFalse(trigger.isError(), trigger.getErrorMessage());
+        assertEquals("L2EvYg==", trigger.getValue().asJsonString().getValue());
         final var pipeline = simpleJs.run(source, PipelineHostBindings.of(limits()));
         assertFalse(pipeline.isError(), pipeline.getErrorMessage());
         assertEquals("L2EvYg==", pipeline.getValue().asJsonString().getValue());

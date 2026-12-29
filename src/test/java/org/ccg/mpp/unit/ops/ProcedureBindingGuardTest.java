@@ -85,7 +85,7 @@ public class ProcedureBindingGuardTest {
     }
 
     @Test
-    public void test_a_before_hook_binding_counts() throws Exception {
+    public void test_a_before_trigger_binding_counts() throws Exception {
         bindTrigger("gate", BOUND, TriggerDefinition.TIMING_BEFORE, DEFINER);
 
         assertEquals(REFUSAL, refusal(BOUND, INTRUDER).getErrorCode());

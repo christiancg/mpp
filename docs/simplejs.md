@@ -1,7 +1,7 @@
 # SimpleJS
 
 SimpleJS is the JavaScript engine built into MPP, so you can run your own code inside MPP: ad-hoc scripts,
-procedures, triggers, before-write hooks, scheduled procedures and pipeline steps. Like everything else in the
+procedures, triggers, scheduled procedures and pipeline steps. Like everything else in the
 project it has no dependencies. The lexer, parser, interpreter and regex engine are all written here.
 
 This document is about writing scripts: what the language supports, where a script can run, what it receives and
@@ -176,14 +176,14 @@ single-threaded run.
 | `RUN_SCRIPT` | the caller | yes | yes | `script*` | returned |
 | `CALL_PROCEDURE` | the caller | yes | yes | `script*` | returned |
 | After trigger | the trigger's definer | yes | yes | `script*`, `triggerTimeoutMs` | logged |
-| Before-write hook | no one, it can't touch stored data | no | no | `beforeHook*` | discarded |
+| Before trigger | no one, it can't touch stored data | no | no | `beforeTrigger*` | discarded |
 | Scheduled procedure | the schedule's definer | yes | yes | `script*`, `scheduleTimeoutMs` | logged |
 | HTTP entrypoint | the entrypoint's definer | yes | yes | `script*`, `entrypointTimeoutMs` | not returned |
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | [Service](#services) | the service's definer | yes, but no `db.transaction` | yes | `serviceTurn*` per turn | logged |
 | Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
 
-`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before-write hooks and pipeline scripts
+`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before triggers and pipeline scripts
 included, since they touch nothing but the script's own values.
 
 ### Ad-hoc scripts and procedures
@@ -274,7 +274,7 @@ const client = await connect({ host: "pg", user: "app" });
 return await client.query("select 1");
 ```
 
-It works wherever procedure imports work: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers, before-write hooks, schedules,
+It works wherever procedure imports work: `RUN_SCRIPT`, `CALL_PROCEDURE`, triggers, schedules,
 entrypoints and middlewares. A project the module isn't shared with gets `Cannot find module 'shared/postgres'`, and
 `SAVE_PROCEDURE` refuses the import (`400-18`). [`LIST_SHARED_MODULES`](protocol.md#list_shared_modules) tells anyone
 what is available to the projects they can see.
@@ -322,8 +322,8 @@ return { rows, beta: flags.beta };
   `undefined` for a resource it couldn't read: that is an `Error` too.
 - `get` reads the stored definition on every call, so a re-saved config is seen by the next `get`, never halfway
   through a value, and every call answers a fresh copy.
-- `resources` works wherever `db` does ([Where scripts run](#where-scripts-run)), services included. In a before-write
-  hook or a pipeline script `import resources from "resources"` still works, so a shared library loads there, but
+- `resources` works wherever `db` does ([Where scripts run](#where-scripts-run)), services included. In a before
+  trigger or a pipeline script `import resources from "resources"` still works, so a shared library loads there, but
   every call throws `resources is not available here`.
 - A [shared module](#shared-modules) may import `resources`. The names resolve against the project of the run that
   imports it.
@@ -625,7 +625,7 @@ that node, and `LIST_RESOURCES` describes the instance of the node that answered
 | `Error: resources: service 'x' stopped` | The instance was retired before the call finished |
 | `TypeError: resources: the arguments of x.f cannot be sent to the service` | An argument can't be converted to EJSON, such as a cycle |
 | `TypeError: the result cannot be sent back: ...` | The service's result can't be converted to EJSON |
-| `Error: resources is not available here` | A before-write hook or a pipeline script |
+| `Error: resources is not available here` | A before trigger or a pipeline script |
 | `TypeError: resources.instantiate is available only in tests` | `instantiate` outside a `RUN_SCRIPT` |
 
 An error the service's own function throws keeps its name and message.
@@ -677,7 +677,7 @@ return "created";
 `updateWhere` and `deleteWhere` take a `FILTER` operator as the condition, the same thing an `aggregate` `FILTER` step
 takes. `updateWhere` merges the top-level properties of `fields` into every match and keeps the rest of each document.
 Both are the wire [`SAVE`](protocol.md#save-insert-or-update) and [`DELETE`](protocol.md#delete) with a `condition`:
-all or nothing, refused past `updateMaxMatches` or `deleteMaxMatches`, and before hooks run for every match.
+all or nothing, refused past `updateMaxMatches` or `deleteMaxMatches`, and before triggers run for every match.
 `updateWhere` also refuses an empty `fields` or one that names `_id`.
 
 ```js
@@ -747,7 +747,7 @@ return db.transaction(() => {
 `fs` reads and writes the run's own [project files](files.md), as the user the run runs as: the same requests a client
 sends, with the same `READ`/`READ_WRITE` grants, quotas, versions and replication. `import fs from "fs"` (or
 `"node:fs"`) gives the Node-shaped module; `fs.promises` and `import fsp from "fs/promises"` are one object. A run with
-no project (an unscoped `RUN_SCRIPT`), a before-write hook and a pipeline script get `Error: File access is not
+no project (an unscoped `RUN_SCRIPT`), a before trigger and a pipeline script get `Error: File access is not
 available here`, since the last two hold locks.
 
 ```js
@@ -899,7 +899,7 @@ Every socket belongs to its run: when the run ends, however it ends (returned, t
 it left open are closed. Nothing is pooled between runs, so each call opens its own connections, unless it goes
 through a [service](#services) that keeps a pool.
 
-`net` is available where `fetch` is. In a before-write hook or a pipeline script `import net from "net"` still works,
+`net` is available where `fetch` is. In a before trigger or a pipeline script `import net from "net"` still works,
 so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
 
 ### The `zlib` module
@@ -985,7 +985,7 @@ Deep equality compares `Geo`, `Vector`, `DbDateTime` and `DbTime` by value, in `
 
 **Where tests run.** A test file is an ordinary `RUN_SCRIPT`. When the script registers at least one test, the run
 executes them after the script's body (top-level tests one after another, as Node does) and the run's result is the
-report below; the file's own `return` or `export` is ignored. Elsewhere (`CALL_PROCEDURE`, triggers, hooks, schedules,
+report below; the file's own `return` or `export` is ignored. Elsewhere (`CALL_PROCEDURE`, triggers, schedules,
 entrypoints, middlewares) `import "test"` still loads, so a library that imports it keeps working, but `test()`,
 `describe()`, the hooks, `mock.fetch`, `mock.net` and `mock.resource` throw `Error: tests run only from RUN_SCRIPT`. `assert` and
 `mock.fn` work everywhere.
@@ -1208,8 +1208,8 @@ Where it differs from browsers:
 ### Triggers
 
 A trigger binds a procedure to the writes on a collection. An after trigger runs once the write has committed,
-in the background. A before hook runs inside the write and decides whether it happens (next section). Triggers and
-hooks run unless the server sets `triggersEnabled=false`; the operations to install them work either way. The request
+in the background. A before trigger runs inside the write and decides whether it happens (next section). Both
+run unless the server sets `triggersEnabled=false`; the operations to install them work either way. The request
 is [`SAVE_TRIGGER`](protocol.md#save_trigger).
 
 An after trigger's procedure gets this as `args`:
@@ -1275,7 +1275,7 @@ and the stack, and counted in `GET_PROJECT_STATS`. Admins see pending and dead r
 There is no dry run for an after trigger. Put the logic in a procedure, test it with `CALL_PROCEDURE`, and make the
 trigger a thin wrapper that imports and calls it.
 
-### Before-write hooks
+### Before triggers
 
 A trigger with `timing: "before"` runs on the writing thread, inside the collection's write lock, before the document
 is written. Its procedure exports a function that gets `(document, context)`, with `context` being
@@ -1294,25 +1294,25 @@ export default function (document, context) {
 ```
 
 Returning nothing, `null` or `true` accepts the write. A plain object replaces the document. Anything else, or a throw,
-refuses the write with `400-21`. A hook that times out or runs out of budget refuses the write with its own code
-(`408-1`, `400-11`, `400-12`), and a cancelled one with `408-2`. Every failure refuses the write.
+refuses the write with `400-21`. A before trigger that times out or runs out of budget refuses the write with its own
+code (`408-1`, `400-11`, `400-12`), and a cancelled one with `408-2`. Every failure refuses the write.
 
-- There is no `db` and no `fetch`, because the hook holds a write lock while a client waits. It can still import a
+- There is no `db` and no `fetch`, because the trigger holds a write lock while a client waits. It can still import a
   procedure for shared code.
 - A replacement can't change `_id`, can't replace a delete, and is validated against the collection's schema again.
-- Several hooks on one collection run in name order, each one getting the previous one's output. The first refusal
-  stops the chain.
+- Several before triggers on one collection run in name order, each one getting the previous one's output. The first
+  refusal stops the chain.
 - One interpreter serves the whole request: a `BULK_SAVE` of 10,000 documents runs the module body once and shares one
-  `beforeHookInstructionBudget` and one `beforeHookTimeoutMs`. The first refusal fails the whole bulk save.
-- Console output is thrown away, since a hook runs once per document.
-  [`TEST_TRIGGER`](protocol.md#test_trigger) runs a hook against a document you give it, writes nothing and returns the
-  console output.
-- `batch` mode and `allowCascade` are refused, and the definer is recorded but not checked, because a hook can't touch
-  the project.
+  `beforeTriggerInstructionBudget` and one `beforeTriggerTimeoutMs`. The first refusal fails the whole bulk save.
+- Console output is thrown away, since a before trigger runs once per document.
+  [`TEST_TRIGGER`](protocol.md#test_trigger) runs a before trigger against a document you give it, writes nothing and
+  returns the console output.
+- `batch` mode and `allowCascade` are refused, and the definer is recorded but not checked, because a before trigger
+  can't touch the project.
 
 ### Who can change a bound procedure
 
-A trigger, before hook, schedule, entrypoint or middleware looks its procedure up by name when it runs, so whoever can
+A trigger, schedule, entrypoint or middleware looks its procedure up by name when it runs, so whoever can
 change that procedure changes what runs with the definer's authority. While a binding by another user reaches a
 procedure, directly or through its imports, only that definer, a project owner or an admin can save, disable or delete
 it (`403-4` for everyone else). A procedure that imports by a computed name, or imports the `script` module, could reach
@@ -1612,12 +1612,12 @@ is masked in its logs, error and stack before they reach the history, but nothin
 a procedure or passed in `args` is published to every reader of the project. What the masking covers is in
 [Secrets and redaction](#secrets-and-redaction).
 
-- The collection is created on the first run. Clients can read and index it but not write to it, and triggers and hooks
+- The collection is created on the first run. Clients can read and index it but not write to it, and triggers
   don't fire on it.
 - `scriptRunHistoryKinds` picks what is recorded. By default it is procedures, triggers, schedules and services (one
   `SERVICE` row per instance lifetime, named after the service and run by its definer, from its start to its stop or
   failure, with the failure as its error and no metrics or logs); ad-hoc
-  `RUN_SCRIPT` and `ENTRYPOINT` are opt-in, since every HTTP request would add a row, and `BEFORE_HOOK` records only
+  `RUN_SCRIPT` and `ENTRYPOINT` are opt-in, since every HTTP request would add a row, and `BEFORE_TRIGGER` records only
   refusals.
 - `scriptRunHistoryFailureKinds` records the failed runs of its kinds even when `scriptRunHistoryKinds` leaves them out:
   by default `ENTRYPOINT` and `MIDDLEWARE`, so the `runId` a failed request answers with always finds its row while
@@ -1638,7 +1638,7 @@ permissions against its own copy, so a grant made a moment before the run can st
 A [debug session](#debugging) pauses a run on whichever node it executes. Where the run itself executes is chosen by
 script load and locality (`scriptRoutingEnabled`, on by default). If the
 chosen node never reports back, `RUN_SCRIPT` answers `503-7` and does not run it again, because it may already have run
-there. A before hook runs on the collection's owner. More in [clustering.md](clustering.md#scripts).
+there. A before trigger runs on the collection's owner. More in [clustering.md](clustering.md#scripts).
 
 ## What a run returns
 
@@ -1673,7 +1673,7 @@ so a run blocked in a `db` call stops when that call returns. It answers `408-2`
 ## Debugging
 
 A debugger can pause any procedure while it runs, step through it and look at its variables, whatever started
-the run: `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule, or another
+the run: `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before trigger, a schedule, or another
 procedure importing it. A [service](#services) is the exception: it is never paused. The VS Code extension does this
 through its `mpp` debugger (see [its README](../clients/vscode/README.md#debugging)), and every client has a debug API.
 The wire operations are in [protocol.md](protocol.md#debugging-procedures).
@@ -1685,7 +1685,7 @@ project pauses at its breakpoints if the session may see it:
 
 - an admin or an owner of the project sees every run;
 - any other user sees the runs that run as them: their own calls, and the triggers, schedules, entrypoints and
-  middlewares they defined (a before hook runs as the user who wrote).
+  middlewares they defined (a before trigger runs as the user who wrote).
 
 Anything else would let a `MANAGE` user read another user's `args` (an HTTP request's headers, a document being
 written) or evaluate `db` calls with a definer's authority. A run the session may not see just runs.
@@ -1732,14 +1732,14 @@ pauses that run again.
 
 ### What a pause costs
 
-The run's deadline (`scriptTimeoutMs`, `triggerTimeoutMs`, `scheduleTimeoutMs`, an entrypoint's or a before hook's
+The run's deadline (`scriptTimeoutMs`, `triggerTimeoutMs`, `scheduleTimeoutMs`, an entrypoint's or a before trigger's
 timeout) stops while it is paused, so a pause doesn't time the run out. Everything else a running script holds stays
 held while it is paused:
 
 - its script slots, so paused runs count against `maxConcurrentScripts*`;
-- a before hook's collection write lock and an open `db.transaction`'s locks, so other writers to those collections
-  wait (the `stopped` event's `holdsLocks` is true for a before hook, and for any other run while its transaction holds
-  locks);
+- a before trigger's collection write lock and an open `db.transaction`'s locks, so other writers to those collections
+  wait (the `stopped` event's `holdsLocks` is true for a before trigger, and for any other run while its transaction
+  holds locks);
 - a trigger thread, for an after trigger;
 - for a schedule, its next occurrence, which is skipped while the run is still going;
 - its [`net`](#the-net-module) sockets, which stay open, so a server with an idle timeout may close one under a long
@@ -1814,15 +1814,15 @@ How many scripts run at once is limited per user (`maxConcurrentScriptsPerUser`,
 at once, and the node-wide one waits up to `scriptQueueWaitMs`; both answer `503-6`, which is safe to retry because
 nothing ran. Triggers, schedules and entrypoints take the user and project slots as their definer: a trigger waits for a
 slot and is retried later without losing an attempt, a schedule skips that occurrence, and an entrypoint answers `503`.
-Before hooks, `TEST_TRIGGER` and pipeline scripts don't take slots, since a write refused for a slot would be a failed
-write. The worst case for script memory is `maxConcurrentScripts + triggerThreads + scheduleThreads` times
+Before triggers, `TEST_TRIGGER` and pipeline scripts don't take slots, since a write refused for a slot would be a
+failed write. The worst case for script memory is `maxConcurrentScripts + triggerThreads + scheduleThreads` times
 `scriptMaxMemoryBytes`, on top of `maxMemory`.
 
 ### `fetch`
 
 Scripts can make HTTP requests with `fetch` from `RUN_SCRIPT`, procedures, triggers, schedules and entrypoints, but not
-from before hooks or pipeline scripts, which hold locks. It is on by default with `scriptFetchAllowlist=*`, which means
-any public host. You should narrow it, and the server warns about it at every startup.
+from before triggers or pipeline scripts, which hold locks. It is on by default with `scriptFetchAllowlist=*`, which
+means any public host. You should narrow it, and the server warns about it at every startup.
 
 - The allowlist takes exact hosts, `*.example.com` wildcards or `*`. An empty list denies everything.
 - Only public addresses are reached. Loopback, private, link-local (the cloud metadata endpoint), CGNAT and other
@@ -1891,7 +1891,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |
 | Locale | `scriptTimeZone`, `scriptLocale` |
 | Triggers | `triggerThreads`, `triggerQueueSize`, `triggerQueueMaxBytes`, `triggerMaxPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `triggerDeadLetterMaxRuns` |
-| Before hooks | `beforeHookInstructionBudget`, `beforeHookTimeoutMs` |
+| Before triggers | `beforeTriggerInstructionBudget`, `beforeTriggerTimeoutMs` |
 | Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `scheduleMaxPerProject`, `scheduleMaxTotalPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Pipeline scripts | `aggregationScriptInstructionBudget`, `aggregationScriptTimeoutMs`, `aggregationScriptMaxSourceBytes` |

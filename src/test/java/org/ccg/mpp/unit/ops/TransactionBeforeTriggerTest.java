@@ -29,35 +29,36 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TransactionBeforeHookTest {
+public class TransactionBeforeTriggerTest {
     private static final Configuration configuration = Configuration.getInstance();
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
     }
 
-    private void installHook(String name, String procedure, String source, EventType... events) throws Exception {
-        BeforeHookTestSupport.installHook(name, procedure, source, events);
+    private void installBeforeTrigger(String name, String procedure, String source, EventType... events)
+            throws Exception {
+        BeforeTriggerTestSupport.installBeforeTrigger(name, procedure, source, events);
     }
 
     private UUID newClient() {
-        return BeforeHookTestSupport.newClient();
+        return BeforeTriggerTestSupport.newClient();
     }
 
     private static JsonObject document(String id) {
-        return BeforeHookTestSupport.document(id);
+        return BeforeTriggerTestSupport.document(id);
     }
 
     private org.ccg.mpp.ops.resp.OperationResponse save(String id, UUID clientId) {
@@ -76,8 +77,8 @@ public class TransactionBeforeHookTest {
 
     @Test
     public void test_buffer_save_applies_the_replacement() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.CREATED, EventType.UPDATED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         assertEquals(OperationStatus.OK, save("t1", client).getStatus());
@@ -87,21 +88,21 @@ public class TransactionBeforeHookTest {
 
     @Test
     public void test_buffer_save_rejection_buffers_nothing() throws Exception {
-        installHook("veto", "veto", "export default (d) => { throw new Error('nope'); };", EventType.CREATED,
+        installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('nope'); };", EventType.CREATED,
                 EventType.UPDATED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), save("t2", client).getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), save("t2", client).getErrorCode());
         processor.processMessage(new CommitTransactionRequest(), client);
         assertNull(find("t2"));
     }
 
-    // The ordering that matters: a hook can inflate a document past maxEntrySize, so the replacement has
+    // The ordering that matters: a trigger can inflate a document past maxEntrySize, so the replacement has
     // to be size-checked rather than only the caller's own document.
     @Test
     public void test_a_replacement_is_size_checked() throws Exception {
-        installHook("fat", "fat", "export default (d) => ({ ...d, blob: 'x'.repeat(3000) });", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("fat", "fat", "export default (d) => ({ ...d, blob: 'x'.repeat(3000) });",
+                EventType.CREATED, EventType.UPDATED);
         TestUtils.setPrivateField(configuration, "maxEntrySize", 1_000L);
         try {
             final var client = newClient();
@@ -114,8 +115,8 @@ public class TransactionBeforeHookTest {
 
     @Test
     public void test_buffer_bulk_save_applies_the_replacement() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.CREATED, EventType.UPDATED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -128,13 +129,14 @@ public class TransactionBeforeHookTest {
 
     @Test
     public void test_buffer_bulk_save_rejection_buffers_nothing() throws Exception {
-        installHook("veto", "veto", "export default (d) => { if (d._id === 't7') { throw new Error('no'); } };",
-                EventType.CREATED, EventType.UPDATED);
+        installBeforeTrigger("veto", "veto",
+                "export default (d) => { if (d._id === 't7') { throw new Error('no'); } };", EventType.CREATED,
+                EventType.UPDATED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(document("t6"), document("t7")));
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
         processor.processMessage(new CommitTransactionRequest(), client);
         assertNull(find("t6"));
@@ -144,21 +146,22 @@ public class TransactionBeforeHookTest {
     @Test
     public void test_buffer_delete_veto_leaves_the_document() throws Exception {
         assertEquals(OperationStatus.OK, save("t8", newClient()).getStatus());
-        installHook("lock", "lock", "export default (d) => { throw new Error('locked'); };", EventType.DELETED);
+        installBeforeTrigger("lock", "lock", "export default (d) => { throw new Error('locked'); };",
+                EventType.DELETED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("t8");
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
         processor.processMessage(new CommitTransactionRequest(), client);
         assertNotNull(find("t8"));
     }
 
     @Test
-    public void test_buffer_delete_proceeds_when_the_hook_accepts() throws Exception {
+    public void test_buffer_delete_proceeds_when_the_trigger_accepts() throws Exception {
         assertEquals(OperationStatus.OK, save("t9", newClient()).getStatus());
-        installHook("ok", "okhook", "export default (d) => { };", EventType.DELETED);
+        installBeforeTrigger("ok", "oktrigger", "export default (d) => { };", EventType.DELETED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -169,14 +172,15 @@ public class TransactionBeforeHookTest {
     }
 
     private void vetoOn(String id) throws Exception {
-        installHook("veto", "veto", "export default (d) => { if (d._id === '" + id + "') { throw new Error('no'); } };",
-                EventType.CREATED, EventType.UPDATED);
+        installBeforeTrigger("veto", "veto",
+                "export default (d) => { if (d._id === '" + id + "') { throw new Error('no'); } };", EventType.CREATED,
+                EventType.UPDATED);
     }
 
     private void bulkRejectedAt(UUID client, String keptId, String vetoedId) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(document(keptId), document(vetoedId)));
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
     }
 
@@ -218,8 +222,8 @@ public class TransactionBeforeHookTest {
     }
 
     @Test
-    public void test_an_idless_transactional_save_whose_hook_drops_the_id_is_refused() throws Exception {
-        installHook("freshTx", "freshTx", "export default () => ({ fresh: true });", EventType.CREATED);
+    public void test_an_idless_transactional_save_whose_trigger_drops_the_id_is_refused() throws Exception {
+        installBeforeTrigger("freshTx", "freshTx", "export default () => ({ fresh: true });", EventType.CREATED);
         final var client = newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var object = new JsonObject();
@@ -227,7 +231,7 @@ public class TransactionBeforeHookTest {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObject(object);
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
         processor.processMessage(new org.ccg.mpp.ops.req.RollbackTransactionRequest(), client);
     }

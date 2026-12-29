@@ -1047,7 +1047,7 @@
                                         "CALL_PROCEDURE",
                                         "TRIGGER",
                                         "SCHEDULE",
-                                        "BEFORE_HOOK",
+                                        "BEFORE_TRIGGER",
                                         "ENTRYPOINT",
                                         "MIDDLEWARE"
                                     ]
@@ -1084,7 +1084,7 @@
                                         "CALL_PROCEDURE",
                                         "TRIGGER",
                                         "SCHEDULE",
-                                        "BEFORE_HOOK",
+                                        "BEFORE_TRIGGER",
                                         "ENTRYPOINT",
                                         "MIDDLEWARE"
                                     ]

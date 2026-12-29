@@ -215,23 +215,23 @@ def test_net_from_a_procedure_and_a_trigger(conn: bu.Conn, project: str, fixture
     conn.send({"type": "DELETE_TRIGGER", "projectName": project, "collectionName": NET_COLL, "name": "net_after"})
 
 
-def test_net_refused_in_a_before_hook(conn: bu.Conn, project: str, fixture: NetFixture):
-    section("net: a before hook loads the library but cannot connect")
-    check_status("save the hook procedure", conn.send({
-        "type": "SAVE_PROCEDURE", "projectName": project, "name": "net_hook",
+def test_net_refused_in_a_before_trigger(conn: bu.Conn, project: str, fixture: NetFixture):
+    section("net: a before trigger loads the library but cannot connect")
+    check_status("save the before trigger procedure", conn.send({
+        "type": "SAVE_PROCEDURE", "projectName": project, "name": "net_trigger",
         "script": 'import { available, send } from "procedures/netlib";\n'
-                  'export default (doc) => { send("from a hook").catch(() => null);'
+                  'export default (doc) => { send("from a before trigger").catch(() => null);'
                   ' return { ...doc, netImport: available() }; };'}), "OK")
-    check_status("install the before hook", conn.send({
+    check_status("install the before trigger", conn.send({
         "type": "SAVE_TRIGGER", "projectName": project, "collectionName": NET_COLL, "name": "net_before",
-        "events": ["CREATED"], "procedureName": "net_hook", "timing": "before"}), "OK")
+        "events": ["CREATED"], "procedureName": "net_trigger", "timing": "before"}), "OK")
     fixture.received.clear()
     check_status("the write goes through", conn.send({"type": "SAVE", "projectName": project,
                                                       "collectionName": NET_COLL, "object": {"_id": "h1"}}), "OK")
     stored = conn.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": NET_COLL, "_id": "h1"})
-    check("the hook imported net", (stored.get("object") or {}).get("netImport") == "function", f"got {stored}")
+    check("the trigger imported net", (stored.get("object") or {}).get("netImport") == "function", f"got {stored}")
     time.sleep(0.5)
-    check("… and nothing reached the echo server", b"from a hook" not in b"".join(fixture.received),
+    check("… and nothing reached the echo server", b"from a before trigger" not in b"".join(fixture.received),
           f"received={fixture.received!r}")
     conn.send({"type": "DELETE_TRIGGER", "projectName": project, "collectionName": NET_COLL, "name": "net_before"})
 
@@ -375,7 +375,7 @@ def test_net_run_end_closes_sockets(conn: bu.Conn, project: str, fixture: NetFix
 def run_all(conn: bu.Conn, project: str, fixture: NetFixture):
     test_net_echo_round_trip(conn, project, fixture)
     test_net_from_a_procedure_and_a_trigger(conn, project, fixture)
-    test_net_refused_in_a_before_hook(conn, project, fixture)
+    test_net_refused_in_a_before_trigger(conn, project, fixture)
     test_net_starttls(conn, project, fixture)
     test_net_client_certificate(conn, project, fixture)
     test_net_errors_are_opaque(conn, project)

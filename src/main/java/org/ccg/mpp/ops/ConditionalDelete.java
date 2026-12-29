@@ -41,7 +41,8 @@ final class ConditionalDelete {
         if (ownershipError != null) {
             return refused(request, ownershipError);
         }
-        final var hooked = BeforeHookContext.hasHooksFor(projectName, collName, EventType.DELETED);
+        final var hasBeforeTriggers = BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName,
+                EventType.DELETED);
         final var triggered = TriggerHelper.firesOnDelete(projectName, collName, request.getTriggerDepth());
         final var ids = new ArrayList<String>();
         final var documents = new ArrayList<DbEntry>();
@@ -58,7 +59,7 @@ final class ConditionalDelete {
                                 new OperationResponse(OperationType.DELETE, ErrorCode.DELETE_MATCHES_TOO_MANY));
                     }
                     ids.add(document.get(Globals.PK_FIELD).asJsonString().getValue());
-                    if (hooked || triggered) {
+                    if (hasBeforeTriggers || triggered) {
                         held.hold(document);
                         documents.add(DbEntry.fromJsonObject(projectName, collName, document));
                     }
@@ -70,11 +71,11 @@ final class ConditionalDelete {
         } catch (AggregateLimitException limit) {
             return refused(request, new OperationResponse(OperationType.DELETE, limit.getErrorCode()));
         }
-        final var hookError = hooked
-                ? BeforeHookHelper.beforeDeleteAll(projectName, collName, documents, actingUser)
+        final var triggerError = hasBeforeTriggers
+                ? BeforeTriggerHelper.beforeDeleteAll(projectName, collName, documents, actingUser)
                 : null;
-        if (hookError != null) {
-            return refused(request, hookError);
+        if (triggerError != null) {
+            return refused(request, triggerError);
         }
         return new ConditionalDelete(request, ids, triggered ? documents : List.of(), null);
     }

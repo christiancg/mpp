@@ -58,7 +58,7 @@ The owner of a collection:
 
 - coordinates every write to it and replicates it to the other nodes;
 - answers its reads, so it is the only node that keeps that collection in cache;
-- fires its triggers and runs its before-write hooks.
+- fires its after triggers and runs its before triggers.
 
 The same ring also picks the node that fires each schedule, and the admin coordinator, the one node that serializes
 schema and user changes (see [Admin and DDL replication](#admin-and-ddl-replication)).
@@ -279,7 +279,7 @@ ring owner, a `CALL_PROCEDURE` where placement sent it.
 Saving or deleting a procedure or a trigger is an admin change, so every node ends up with exactly the same definition,
 version and definer included. `CALL_PROCEDURE` is placed like `RUN_SCRIPT`.
 
-A trigger fires only on its collection's owner, never on the replicas, and before-write hooks run there too. The
+A trigger fires only on its collection's owner, never on the replicas, and before triggers run there too. The
 trigger depth limit holds across nodes.
 
 ## Scheduled procedures

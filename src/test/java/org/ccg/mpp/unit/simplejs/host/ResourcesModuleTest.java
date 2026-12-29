@@ -30,9 +30,9 @@ import org.ccg.mpp.ops.resp.SaveResourceResponse;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.builtins.NativeDepth;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
 import org.ccg.mpp.simplejs.host.EnforcingResourceAccess;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
 import org.ccg.mpp.simplejs.host.HostBindings;
 import org.ccg.mpp.simplejs.host.PipelineHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectAccess;
@@ -328,7 +328,7 @@ public class ResourcesModuleTest {
     }
 
     @Test
-    public void test_hooks_and_pipeline_scripts_resolve_the_import_but_every_call_throws() {
+    public void test_triggers_and_pipeline_scripts_resolve_the_import_but_every_call_throws() {
         final var source = """
                 import resources from 'resources';
                 const messages = [];
@@ -339,12 +339,12 @@ public class ResourcesModuleTest {
                 """;
         final var expected = String.join("|", "resources is not available here", "resources is not available here",
                 "resources is not available here");
-        final var hook = SIMPLE_JS.run(source,
-                HookHostBindings.live(PROJECT, HookHostBindings.limitsFromConfiguration(), null));
+        final var trigger = SIMPLE_JS.run(source,
+                BeforeTriggerHostBindings.live(PROJECT, BeforeTriggerHostBindings.limitsFromConfiguration(), null));
         final var pipeline = SIMPLE_JS.run(source,
                 PipelineHostBindings.of(PipelineHostBindings.limitsFromConfiguration()));
 
-        assertEquals(expected, hook.getValue().asJsonString().getValue(), hook.getErrorMessage());
+        assertEquals(expected, trigger.getValue().asJsonString().getValue(), trigger.getErrorMessage());
         assertEquals(expected, pipeline.getValue().asJsonString().getValue(), pipeline.getErrorMessage());
         try (var callable = SIMPLE_JS.openCallable(
                 "import resources from 'resources'; export default (doc) => { try { return resources.has(doc.n); }"

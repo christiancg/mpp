@@ -97,11 +97,11 @@ public sealed class DebugSessionTests : IAsyncLifetime
         await using var client = await Connect();
         await using var session = await client.Project("shop").DebugAsync(Recording() with
         {
-            Kinds = [DebugRunKind.CallProcedure, DebugRunKind.BeforeHook],
+            Kinds = [DebugRunKind.CallProcedure, DebugRunKind.BeforeTrigger],
             PauseOnThrow = true,
         });
         var attach = await _server.NextRequestAsync("DEBUG_ATTACH");
-        Assert.Equal("""["CALL_PROCEDURE","BEFORE_HOOK"]""", attach["kinds"]!.ToJsonString());
+        Assert.Equal("""["CALL_PROCEDURE","BEFORE_TRIGGER"]""", attach["kinds"]!.ToJsonString());
         Assert.True(attach["pauseOnThrow"]!.GetValue<bool>());
         Assert.Equal((SessionId, true), (session.Id, session.IsActive));
         Assert.Equal(["local"], session.Nodes);

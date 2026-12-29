@@ -111,7 +111,7 @@ suite("args hints in a procedure follow what binds it", () => {
         await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape again once the entrypoint is gone");
     });
 
-    test("an after trigger offers TriggerArgs, and a before hook binds nothing", async () => {
+    test("an after trigger offers TriggerArgs, and a before trigger binds nothing", async () => {
         const uri = await open("audit_args");
         await define("collections/orders/triggers/audit_args.json", {
             name: "audit_args",
@@ -123,7 +123,7 @@ suite("args hints in a procedure follow what binds it", () => {
             procedureName: "audit_args",
             timing: "before",
         });
-        await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape for a before hook");
+        await offeredOnce(uri, [...HTTP_ONLY, ...TRIGGER_ONLY], [], "every shape for a before trigger");
     });
 
     test("a schedule saved on the server is pulled with its args, and they type its procedure", async () => {

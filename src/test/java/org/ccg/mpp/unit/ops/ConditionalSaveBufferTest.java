@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 
 public class ConditionalSaveBufferTest {
     private static final String WRITER = "tx_conditional_updater";
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private final Configuration configuration = Configuration.getInstance();
@@ -71,8 +71,8 @@ public class ConditionalSaveBufferTest {
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
-                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs",
+                ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -199,9 +199,9 @@ public class ConditionalSaveBufferTest {
     }
 
     @Test
-    public void test_a_hook_rejection_buffers_nothing() throws Exception {
+    public void test_a_trigger_rejection_buffers_nothing() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
         ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, "guard",
                 "export default (d) => { if (d.n === 2) { throw new Error('keep'); } };"), WRITER);
         cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL,
@@ -211,7 +211,7 @@ public class ConditionalSaveBufferTest {
 
         final var response = inTransaction(saveWhereNBelow(4, "done"));
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
         assertEquals(OperationType.SAVE, response.getType());
         assertEquals(0, clientTracker.getActiveTransaction(clientId).getPendingOps().size());
     }

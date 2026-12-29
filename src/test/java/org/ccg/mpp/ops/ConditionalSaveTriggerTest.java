@@ -45,7 +45,7 @@ public class ConditionalSaveTriggerTest {
     private static final String ACTOR = "alice";
     private static final String RUNS_WAL = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
     private static final long WAIT_MS = 10_000L;
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Cache cache = IocContainer.get(Cache.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -58,7 +58,7 @@ public class ConditionalSaveTriggerTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         triggerExecutor.start(dispatched::add);
@@ -80,8 +80,8 @@ public class ConditionalSaveTriggerTest {
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
-                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs",
+                ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -179,10 +179,10 @@ public class ConditionalSaveTriggerTest {
     }
 
     @Test
-    public void test_a_before_hook_can_change_or_reject_a_set() throws Exception {
+    public void test_a_before_trigger_can_change_or_reject_a_set() throws Exception {
         final var procedure = ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT,
                 "guard", "export default (d) => { if (d.n > 10) { throw new Error('too many'); }"
-                        + " return { ...d, hooked: d.n }; };"),
+                        + " return { ...d, triggered: d.n }; };"),
                 ACTOR);
         assertEquals(OperationStatus.OK, procedure.getStatus(), procedure.getMessage());
         cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL,
@@ -194,10 +194,10 @@ public class ConditionalSaveTriggerTest {
         assertEquals(OperationStatus.OK, accepted.getStatus(), accepted.getMessage());
         final var rejected = processor.processMessage(request("'_id':'t2'," + increment("n", 50)));
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), rejected.getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), rejected.getErrorCode());
         assertEquals(OperationType.SAVE, rejected.getType());
         final var stored = cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL).get("t2").getData();
         assertEquals(3, stored.get("n").asJsonNumber().doubleValue());
-        assertEquals(3, stored.get("hooked").asJsonNumber().doubleValue());
+        assertEquals(3, stored.get("triggered").asJsonNumber().doubleValue());
     }
 }

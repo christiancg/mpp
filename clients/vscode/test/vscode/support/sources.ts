@@ -14,7 +14,7 @@ export const SOURCES = {
         "const many = Array.from({ length: 150 }, (_, i) => i);\n" +
         'const map = new Map([["k", { v: 1 }]]);\nconst set = new Set(["x", "y"]);\nreturn many.length;\n',
     entry: 'import args from "args";\nconst id = args.pathParams.id;\nreturn { status: 200, body: { id } };\n',
-    hook:
+    guard:
         "export default function (document, context) {\n    const total = document.qty * 2;\n" +
         "    return { ...document, total };\n}\n",
     after: 'import args from "args";\nconst seen = args.id;\nconsole.log("after " + seen);\n',
@@ -37,7 +37,7 @@ export const PROCEDURE_NAMES: Readonly<Record<SourceName, string>> = {
     spin: "spin",
     shapes: "shapes",
     entry: "entry",
-    hook: "hook",
+    guard: "guard",
     after: "after",
     transfer: "transfer",
     calc: "calc",

@@ -51,10 +51,10 @@ The thrown error's message when the reason is `exception`, or null.
 The thrown error's name when the reason is `exception`, such as `TypeError`, or null.
 
 ## HoldsLocks
-Whether the run holds collection locks while paused, as a trigger or before-write hook does; other writes to those collections wait until it resumes.
+Whether the run holds collection locks while paused, as a before trigger does; other writes to those collections wait until it resumes.
 
 ## Kind
-The kind of run: `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_HOOK`, `ENTRYPOINT` or `MIDDLEWARE`.
+The kind of run: `RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_TRIGGER`, `ENTRYPOINT` or `MIDDLEWARE`.
 
 ## Line
 The 1-based line.

@@ -38,12 +38,12 @@ public class SchemaOperationHelperTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach

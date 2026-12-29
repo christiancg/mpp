@@ -53,10 +53,10 @@ public final class ConditionalDeleteBuffer {
             var totalBytes = 0L;
             for (final var match : matches) {
                 final var id = match.get(Globals.PK_FIELD).asJsonString().getValue();
-                final var hookError = TransactionWrites.runDeleteBeforeHooks(transaction, collId, projectName, collName,
-                        id);
-                if (hookError != null) {
-                    return hookError;
+                final var triggerError = TransactionWrites.runDeleteBeforeTriggers(transaction, collId, projectName,
+                        collName, id);
+                if (triggerError != null) {
+                    return triggerError;
                 }
                 final var payload = TransactionBuffer.deletePayload(transaction, collId, projectName, collName, id);
                 final var bytes = TransactionBuffer.byteSizeOf(projectName, collName, payload);

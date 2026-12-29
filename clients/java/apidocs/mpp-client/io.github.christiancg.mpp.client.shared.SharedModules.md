@@ -1,5 +1,5 @@
 The shared modules of the server: SimpleJS modules stored once and imported, as `shared/{name}`, by the procedures,
-triggers, hooks and other scripts of the projects each one is shared with. Saving and deleting one is reserved to
+triggers and other scripts of the projects each one is shared with. Saving and deleting one is reserved to
 admin users; any authenticated user lists the ones shared with the projects they can see. Obtained from
 `MppClient.sharedModules()`.
 

@@ -28,11 +28,11 @@ import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.simplejs.ScriptCallable;
 import org.ccg.mpp.simplejs.SimpleJs;
 import org.ccg.mpp.simplejs.exceptions.ScriptCallableException;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.utils.JsonUtils;
 
-public final class BeforeHookContext implements AutoCloseable {
+public final class BeforeTriggerContext implements AutoCloseable {
     private static final Cache cache = IocContainer.get(Cache.class);
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final CompiledProcedureCache compiledProcedures = IocContainer.get(CompiledProcedureCache.class);
@@ -48,7 +48,7 @@ public final class BeforeHookContext implements AutoCloseable {
     private final String collName;
     private final EventType event;
     private final String actingUser;
-    private final List<TriggerDefinition> hooks;
+    private final List<TriggerDefinition> triggers;
     private final Map<String, ScriptCallable> callables = new HashMap<>();
     private final long deadline;
     private final List<String> logs;
@@ -56,38 +56,38 @@ public final class BeforeHookContext implements AutoCloseable {
     private final SchemaBudget schemaBudget;
     private List<String> lastStack;
 
-    private BeforeHookContext(String projectName, String collName, EventType event, String actingUser,
-            List<TriggerDefinition> hooks, boolean capturing, SchemaBudget schemaBudget) {
+    private BeforeTriggerContext(String projectName, String collName, EventType event, String actingUser,
+            List<TriggerDefinition> triggers, boolean capturing, SchemaBudget schemaBudget) {
         this.projectName = projectName;
         this.schemaBudget = schemaBudget;
         this.collName = collName;
         this.event = event;
         this.actingUser = actingUser;
-        this.hooks = hooks;
+        this.triggers = triggers;
         this.logs = capturing ? new ArrayList<>() : null;
-        this.scriptRun = hooks.isEmpty()
+        this.scriptRun = triggers.isEmpty()
                 ? null
-                : runRegistry.register(ScriptRunKind.BEFORE_HOOK, projectName, collName, actingUser, null);
-        this.deadline = System.currentTimeMillis() + configuration.getBeforeHookTimeoutMs();
+                : runRegistry.register(ScriptRunKind.BEFORE_TRIGGER, projectName, collName, actingUser, null);
+        this.deadline = System.currentTimeMillis() + configuration.getBeforeTriggerTimeoutMs();
     }
 
-    public static boolean hasHooksFor(String projectName, String collName, EventType event) {
-        return !hooksFor(projectName, collName, event).isEmpty();
+    public static boolean hasBeforeTriggersFor(String projectName, String collName, EventType event) {
+        return !triggersFor(projectName, collName, event).isEmpty();
     }
 
-    public static BeforeHookContext open(String projectName, String collName, EventType event, String actingUser) {
+    public static BeforeTriggerContext open(String projectName, String collName, EventType event, String actingUser) {
         return open(projectName, collName, event, actingUser, SchemaValidationHelper.newBudget());
     }
 
-    public static BeforeHookContext open(String projectName, String collName, EventType event, String actingUser,
+    public static BeforeTriggerContext open(String projectName, String collName, EventType event, String actingUser,
             SchemaBudget schemaBudget) {
-        return new BeforeHookContext(projectName, collName, event, actingUser, hooksFor(projectName, collName, event),
-                false, schemaBudget);
+        return new BeforeTriggerContext(projectName, collName, event, actingUser,
+                triggersFor(projectName, collName, event), false, schemaBudget);
     }
 
-    public static BeforeHookContext openForTest(String projectName, String collName, EventType event, String actingUser,
-            TriggerDefinition hook) {
-        return new BeforeHookContext(projectName, collName, event, actingUser, List.of(hook), true,
+    public static BeforeTriggerContext openForTest(String projectName, String collName, EventType event,
+            String actingUser, TriggerDefinition trigger) {
+        return new BeforeTriggerContext(projectName, collName, event, actingUser, List.of(trigger), true,
                 SchemaValidationHelper.newBudget());
     }
 
@@ -99,7 +99,7 @@ public final class BeforeHookContext implements AutoCloseable {
         return lastStack;
     }
 
-    private static List<TriggerDefinition> hooksFor(String projectName, String collName, EventType event) {
+    private static List<TriggerDefinition> triggersFor(String projectName, String collName, EventType event) {
         if (!configuration.isTriggersEnabled() || Globals.SCRIPT_RUNS_COLLECTION_NAME.equals(collName)) {
             return List.of();
         }
@@ -114,82 +114,84 @@ public final class BeforeHookContext implements AutoCloseable {
     }
 
     public boolean isEmpty() {
-        return hooks.isEmpty();
+        return triggers.isEmpty();
     }
 
-    public BeforeHookOutcome apply(JsonObject document, String id, OperationType type) {
+    public BeforeTriggerOutcome apply(JsonObject document, String id, OperationType type) {
         var current = document;
-        for (final var hook : hooks) {
-            final var outcome = runOne(hook, current, id, type);
+        for (final var trigger : triggers) {
+            final var outcome = runOne(trigger, current, id, type);
             if (outcome.isRejected()) {
                 return outcome;
             }
             current = outcome.document();
         }
         applied.incrementAndGet();
-        return BeforeHookOutcome.accepted(current);
+        return BeforeTriggerOutcome.accepted(current);
     }
 
     @SuppressWarnings("resource")
-    private BeforeHookOutcome runOne(TriggerDefinition hook, JsonObject document, String id, OperationType type) {
-        final var procedure = cache.getProcedure(projectName, hook.getProcedureName());
+    private BeforeTriggerOutcome runOne(TriggerDefinition trigger, JsonObject document, String id, OperationType type) {
+        final var procedure = cache.getProcedure(projectName, trigger.getProcedureName());
         if (procedure == null || !procedure.isEnabled()) {
             failed.incrementAndGet();
-            return reject(type, hook, "its procedure '" + hook.getProcedureName() + "' no longer exists");
+            return reject(type, trigger, "its procedure '" + trigger.getProcedureName() + "' no longer exists");
         }
         final ScriptCallable callable;
         try {
-            callable = callableFor(hook, procedure.getVersion(), procedure.getSource());
+            callable = callableFor(trigger, procedure.getVersion(), procedure.getSource());
         } catch (ScriptCallableException e) {
             lastStack = e.getErrorStack();
-            return failure(type, hook, e);
+            return failure(type, trigger, e);
         }
         final JsonBaseElement returned;
         try {
-            returned = callable.applyWithContext(document, contextFor(hook, id));
+            returned = callable.applyWithContext(document, contextFor(trigger, id));
         } catch (ScriptCallableException e) {
             lastStack = e.getErrorStack();
-            return failure(type, hook, e);
+            return failure(type, trigger, e);
         }
-        return interpret(hook, document, returned, type);
+        return interpret(trigger, document, returned, type);
     }
 
-    private BeforeHookOutcome interpret(TriggerDefinition hook, JsonObject document, JsonBaseElement returned,
+    private BeforeTriggerOutcome interpret(TriggerDefinition trigger, JsonObject document, JsonBaseElement returned,
             OperationType type) {
         if (returned == null || returned.isJsonNull() || (returned instanceof JsonBoolean bool && bool.getValue())) {
-            return BeforeHookOutcome.accepted(document);
+            return BeforeTriggerOutcome.accepted(document);
         }
         if (!returned.isJsonObject()) {
             rejected.incrementAndGet();
-            return reject(type, hook, "it returned " + describe(returned) + " rather than a document or nothing");
+            return reject(type, trigger, "it returned " + describe(returned) + " rather than a document or nothing");
         }
         if (event == EventType.DELETED) {
             rejected.incrementAndGet();
-            return reject(type, hook, "it returned a document on a DELETED event, which replaces nothing");
+            return reject(type, trigger, "it returned a document on a DELETED event, which replaces nothing");
         }
         final var replacement = returned.asJsonObject();
         final var idError = checkId(document, replacement);
         if (idError != null) {
             rejected.incrementAndGet();
-            return reject(type, hook, idError);
+            return reject(type, trigger, idError);
         }
         if (JsonUtils.nestingExceeds(replacement, Globals.MAX_REQUEST_NESTING_DEPTH)) {
             rejected.incrementAndGet();
-            return reject(type, hook, "the document it returned is too deep: " + DataRequestValidator.NESTING_MESSAGE);
+            return reject(type, trigger,
+                    "the document it returned is too deep: " + DataRequestValidator.NESTING_MESSAGE);
         }
         final String schemaErrors;
         try {
             schemaErrors = SchemaValidationHelper.schemaErrors(projectName, collName, replacement, schemaBudget);
         } catch (SchemaBudgetExceededException e) {
             rejected.incrementAndGet();
-            return reject(type, hook, "the document it returned exceeds the schema validation budget");
+            return reject(type, trigger, "the document it returned exceeds the schema validation budget");
         }
         if (schemaErrors != null) {
             rejected.incrementAndGet();
-            return reject(type, hook, "the document it returned does not match the collection schema: " + schemaErrors);
+            return reject(type, trigger,
+                    "the document it returned does not match the collection schema: " + schemaErrors);
         }
         replaced.incrementAndGet();
-        return BeforeHookOutcome.accepted(replacement);
+        return BeforeTriggerOutcome.accepted(replacement);
     }
 
     private static String checkId(JsonObject document, JsonObject replacement) {
@@ -204,8 +206,8 @@ public final class BeforeHookContext implements AutoCloseable {
         return null;
     }
 
-    private ScriptCallable callableFor(TriggerDefinition hook, long version, String source) {
-        final var key = hook.getProcedureName() + Globals.COLL_IDENTIFIER_SEPARATOR + version;
+    private ScriptCallable callableFor(TriggerDefinition trigger, long version, String source) {
+        final var key = trigger.getProcedureName() + Globals.COLL_IDENTIFIER_SEPARATOR + version;
         final var existing = callables.get(key);
         if (existing != null) {
             return existing;
@@ -214,18 +216,18 @@ public final class BeforeHookContext implements AutoCloseable {
         if (remaining <= 0) {
             throw new ScriptCallableException(TIMEOUT, TIMED_OUT_MESSAGE);
         }
-        final var compiled = compiledProcedures.get(projectName, hook.getProcedureName(), version, source);
+        final var compiled = compiledProcedures.get(projectName, trigger.getProcedureName(), version, source);
         final var bindings = (logs == null
-                ? HookHostBindings.live(projectName, limits(remaining), this::isCancelled)
-                : HookHostBindings.capturing(projectName, limits(remaining), logs::add, this::isCancelled))
-                .debugging(DebugTargets.forProcedure(scriptRun, hook.getProcedureName(), source));
+                ? BeforeTriggerHostBindings.live(projectName, limits(remaining), this::isCancelled)
+                : BeforeTriggerHostBindings.capturing(projectName, limits(remaining), logs::add, this::isCancelled))
+                .debugging(DebugTargets.forProcedure(scriptRun, trigger.getProcedureName(), source));
         final var opened = simpleJs.openCallable(compiled, bindings);
         callables.put(key, opened);
         return opened;
     }
 
     private static ResourceLimits limits(long remainingMillis) {
-        final var base = HookHostBindings.limitsFromConfiguration();
+        final var base = BeforeTriggerHostBindings.limitsFromConfiguration();
         return new ResourceLimits(base.instructionBudget(), remainingMillis, base.maxDepth(),
                 base.reportUnhandledRejections(), base.fetchEnabled(), base.fetchHostAllowlist(),
                 base.maxResponseBytes(), base.fetchTimeoutMillis(), base.strictScriptGoal(), base.textImportEnabled(),
@@ -234,12 +236,12 @@ public final class BeforeHookContext implements AutoCloseable {
                 base.maxArrayLength());
     }
 
-    private JsonObject contextFor(TriggerDefinition hook, String id) {
+    private JsonObject contextFor(TriggerDefinition trigger, String id) {
         final var context = new JsonObject();
         context.add("event", new JsonString(event.name()));
         context.add("project", new JsonString(projectName));
         context.add("collection", new JsonString(collName));
-        context.add("trigger", new JsonString(hook.getName()));
+        context.add("trigger", new JsonString(trigger.getName()));
         context.add("actingUser", new JsonString(actingUser == null ? "" : actingUser));
         context.add("firedAt", new JsonNumber(System.currentTimeMillis()));
         if (id != null) {
@@ -258,30 +260,31 @@ public final class BeforeHookContext implements AutoCloseable {
         return "the value " + value;
     }
 
-    private BeforeHookOutcome reject(OperationType type, TriggerDefinition hook, String reason) {
-        recordRefusal(hook, "reject", null, reason);
-        return BeforeHookOutcome.rejected(
-                new OperationResponse(type, "Before trigger '" + hook.getName() + "' rejected this write: " + reason,
-                        ErrorCode.BEFORE_HOOK_REJECTED));
+    private BeforeTriggerOutcome reject(OperationType type, TriggerDefinition trigger, String reason) {
+        recordRefusal(trigger, "reject", null, reason);
+        return BeforeTriggerOutcome.rejected(
+                new OperationResponse(type, "Before trigger '" + trigger.getName() + "' rejected this write: " + reason,
+                        ErrorCode.BEFORE_TRIGGER_REJECTED));
     }
 
-    private void recordRefusal(TriggerDefinition hook, String outcome, String errorName, String reason) {
+    private void recordRefusal(TriggerDefinition trigger, String outcome, String errorName, String reason) {
         ScriptRunHistory.record(new ScriptRunRecord(scriptRun == null ? null : scriptRun.runId(),
-                ScriptRunKind.BEFORE_HOOK, projectName, hook.getName(), hook.getProcedureName(), collName, event.name(),
-                hook.getDefiner(), actingUser, System.currentTimeMillis(), 0L, 1, outcome, errorName, reason, lastStack,
-                null, null, false));
+                ScriptRunKind.BEFORE_TRIGGER, projectName, trigger.getName(), trigger.getProcedureName(), collName,
+                event.name(), trigger.getDefiner(), actingUser, System.currentTimeMillis(), 0L, 1, outcome, errorName,
+                reason, lastStack, null, null, false));
     }
 
-    private BeforeHookOutcome failure(OperationType type, TriggerDefinition hook, ScriptCallableException e) {
+    private BeforeTriggerOutcome failure(OperationType type, TriggerDefinition trigger, ScriptCallableException e) {
         final var code = ScriptOperationHelper.errorCodeFor(e.getErrorName());
         if (code == ErrorCode.SCRIPT_FAILED) {
             rejected.incrementAndGet();
-            return reject(type, hook, e.getErrorName() + ": " + e.getMessage());
+            return reject(type, trigger, e.getErrorName() + ": " + e.getMessage());
         }
         failed.incrementAndGet();
-        recordRefusal(hook, ScriptRunRecord.OUTCOME_ERROR, e.getErrorName(), e.getMessage());
-        return BeforeHookOutcome.rejected(new OperationResponse(type,
-                "Before trigger '" + hook.getName() + "' failed: " + e.getErrorName() + ": " + e.getMessage(), code));
+        recordRefusal(trigger, ScriptRunRecord.OUTCOME_ERROR, e.getErrorName(), e.getMessage());
+        return BeforeTriggerOutcome.rejected(new OperationResponse(type,
+                "Before trigger '" + trigger.getName() + "' failed: " + e.getErrorName() + ": " + e.getMessage(),
+                code));
     }
 
     public static long getApplied() {

@@ -122,7 +122,7 @@ Protocol version 2, storage format version 2: both moved.
   read-only into `shared/`, with completion and go-to-definition.
 - A debugger for procedures. A user with script `MANAGE` attaches a debug session to a project
   (`DEBUG_ATTACH`) and every run of its procedures pauses at the session's breakpoints, whatever started it:
-  `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. A
+  `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before trigger, a schedule or an import. A
   paused run shows its call stack, scopes and variables (read without running script code), evaluates expressions in
   any frame, steps over, into and out of calls, and supports conditional breakpoints, hit counts, logpoints,
   `debugger;` statements and pausing on thrown errors. Sessions span the cluster, a pause doesn't count against the
@@ -145,7 +145,7 @@ Protocol version 2, storage format version 2: both moved.
   promise and a callback. Every call is the same request a client sends, as the user the script runs as, so grants,
   quotas, versions and replication apply; failures are Node-style errors (`ENOENT`, `EEXIST`, `EACCES`, ...). `/` is
   the project root, big reads are windowed and charged to `scriptMaxMemoryBytes`, and big writes go up in chunks to a
-  hidden sibling that is moved into place. Before-write hooks and pipeline scripts have no `fs`, and writes inside
+  hidden sibling that is moved into place. Before triggers and pipeline scripts have no `fs`, and writes inside
   `db.transaction` throw `EPERM` (see [docs/simplejs.md](docs/simplejs.md#the-fs-module)). No wire operation changed.
 - Scripts get Node's `Buffer` (a `Uint8Array` subclass, as a global and the `buffer` module, with the usual encodings
   and the `read`/`write` number families) and a POSIX `path` module, on every scripting surface.
@@ -202,7 +202,7 @@ Protocol version 2, storage format version 2: both moved.
   `set` entry gives a field a `value`, a copy of another field (`fromField`) or the result of a `MAP` `operator`
   (`SUM`, `SUBS`, ...), always computed from the document as it was before the update. It never inserts, and one
   document that can't take the change refuses the whole request with the new error code `400-60`, naming the document
-  and the field. Schemas, unique indexes, hooks, triggers and transactions see the finished document. Scripts get
+  and the field. Schemas, unique indexes, triggers and transactions see the finished document. Scripts get
   `db.update` and `db.updateById`, the MCP server takes both fields, and every client library has `update` and
   `updateById` with an `Update` builder (see [docs/protocol.md](docs/protocol.md#save-insert-or-update) and the
   counters recipe in [docs/recipes.md](docs/recipes.md#counters-and-stock)).
@@ -275,6 +275,11 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- A trigger with `timing: "before"` is called a before trigger everywhere. It was also called a before hook and a
+  before-write hook. The configuration keys are now `beforeTriggerInstructionBudget` and `beforeTriggerTimeoutMs`
+  (they were `beforeHook...`), the run kind is `BEFORE_TRIGGER` (it was `BEFORE_HOOK`) in the run history,
+  `LIST_SCRIPTS`, debug sessions and `scriptRunHistoryKinds`, and `400-21` is named `BEFORE_TRIGGER_REJECTED` in the
+  clients.
 - The docs, `default.cfg`, the MCP tool titles and the client API docs say *procedure* everywhere, the name the
   operations already use. No operation, field or error code changed.
 - `resources.get` answers every secret as a string: its value when it was saved as one, and the value's JSON text
@@ -284,7 +289,7 @@ Protocol version 2, storage format version 2: both moved.
 - The VS Code extension's **Run as Query** and the document browser's pipeline tab send their steps with the client's
   `raw` step instead of running them as a script, so they need only `READ` on the collection, no longer script `RUN` on
   the project.
-- `triggersEnabled` now defaults to `true`, so after triggers and before-write hooks work out of the box, and
+- `triggersEnabled` now defaults to `true`, so after triggers and before triggers work out of the box, and
   `triggerTimeoutMs` defaults to 5 s instead of 1 s, as long as one `fetch`.
 - An entrypoint or middleware reply the server can't send is recorded in the run history as a failed run
   (`errorName` `InvalidEnvelope`) instead of `ok`.

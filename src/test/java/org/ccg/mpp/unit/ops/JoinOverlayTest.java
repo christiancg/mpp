@@ -44,7 +44,7 @@ public class JoinOverlayTest {
         save(TestGlobals.JOIN_COLL, document("r-a", "k", "k1"), null);
         save(TestGlobals.JOIN_COLL, document("r-b", "k", "k1"), null);
         save(TestGlobals.JOIN_COLL, document("r-c", "k", "k2"), null);
-        client = BeforeHookTestSupport.newClient();
+        client = BeforeTriggerTestSupport.newClient();
     }
 
     @AfterEach

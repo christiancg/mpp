@@ -209,7 +209,7 @@ read again). A file is written as `MAKE_DIRECTORY` for its folders, then `WRITE_
 out, and a dump of only some collections never carries them. Users, permissions and runtime state are not dumped.
 
 Restore merges into whatever the target already has: documents with the same `_id` and definitions with the same name
-are overwritten, and nothing else is deleted. The target's schema, before hooks and triggers apply to what is restored.
+are overwritten, and nothing else is deleted. The target's schema and triggers apply to what is restored.
 To replace instead of merge, drop the collection or project first. What a dump or restore can do depends on the
 permissions of `--user`.
 

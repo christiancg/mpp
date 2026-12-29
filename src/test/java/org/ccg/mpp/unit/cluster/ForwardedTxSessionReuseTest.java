@@ -127,7 +127,7 @@ public class ForwardedTxSessionReuseTest extends ClusterConnectionHandlerTestBas
         assertEquals(OperationStatus.OK, send(tx2, save("kept"), EDITOR).getStatus());
 
         assertEquals(EDITOR, sessionUser(),
-                "the next transaction's hooks and triggers must not run as the user who created the session");
+                "the next transaction's triggers must not run as the user who created the session");
         send(tx2, control("ROLLBACK_TRANSACTION"), EDITOR);
     }
 

@@ -220,7 +220,7 @@ connections, not the pool.
 
 `Project.debug` attaches a remote debugger to the project's procedures. Runs of this client's user (every
 user's, for a project owner or admin) pause at the session's breakpoints, whatever started them: `CALL_PROCEDURE`, an
-HTTP entrypoint or middleware, a trigger, a before hook or a schedule.
+HTTP entrypoint or middleware, a trigger or a schedule.
 
 ```java
 try (DebugSession session = shop.debug(

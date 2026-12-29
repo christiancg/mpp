@@ -23,7 +23,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TransactionBeforeHookSizeTest {
+public class TransactionBeforeTriggerSizeTest {
     private static final long SMALL_ENTRY_CAP = 1_000L;
     private static final long DEFAULT_ENTRY_CAP = 1_048_576L;
     private static final Configuration configuration = Configuration.getInstance();
@@ -31,29 +31,29 @@ public class TransactionBeforeHookSizeTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "maxEntrySize", DEFAULT_ENTRY_CAP);
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
         TestUtils.setPrivateField(configuration, "maxEntrySize", SMALL_ENTRY_CAP);
     }
 
-    private static void installBlobStrippingHook() throws Exception {
-        BeforeHookTestSupport.installHook("strip", "strip",
+    private static void installBlobStrippingTrigger() throws Exception {
+        BeforeTriggerTestSupport.installBeforeTrigger("strip", "strip",
                 "export default (d) => { const { blob, ...rest } = d; return rest; };", EventType.CREATED,
                 EventType.UPDATED);
     }
 
     private UUID transactionalClient() {
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         return client;
     }
@@ -74,7 +74,7 @@ public class TransactionBeforeHookSizeTest {
 
     private OperationResponse bulkSave(UUID clientId, String... ids) {
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObjects(java.util.Arrays.stream(ids).map(TransactionBeforeHookSizeTest::oversized).toList());
+        request.setObjects(java.util.Arrays.stream(ids).map(TransactionBeforeTriggerSizeTest::oversized).toList());
         return processor.processMessage(request, clientId);
     }
 
@@ -83,23 +83,23 @@ public class TransactionBeforeHookSizeTest {
     }
 
     @Test
-    public void test_a_hook_that_shrinks_an_oversized_document_is_accepted_in_and_out_of_a_transaction()
+    public void test_a_trigger_that_shrinks_an_oversized_document_is_accepted_in_and_out_of_a_transaction()
             throws Exception {
-        installBlobStrippingHook();
+        installBlobStrippingTrigger();
 
         assertEquals(OperationStatus.OK, save("standalone", null).getStatus());
         final var client = transactionalClient();
         try {
             assertEquals(OperationStatus.OK, save("buffered", client).getStatus(),
-                    "the transaction must size-check the document the hook produced, as the standalone path does");
+                    "the transaction must size-check the document the trigger produced, as the standalone path does");
         } finally {
             rollback(client);
         }
     }
 
     @Test
-    public void test_a_hook_that_shrinks_an_oversized_bulk_is_accepted_in_a_transaction() throws Exception {
-        installBlobStrippingHook();
+    public void test_a_trigger_that_shrinks_an_oversized_bulk_is_accepted_in_a_transaction() throws Exception {
+        installBlobStrippingTrigger();
         final var client = transactionalClient();
         try {
             assertEquals(OperationStatus.OK, bulkSave(client, "bulk-a", "bulk-b").getStatus());
@@ -109,7 +109,7 @@ public class TransactionBeforeHookSizeTest {
     }
 
     @Test
-    public void test_an_oversized_document_without_a_hook_is_refused_in_a_transaction() {
+    public void test_an_oversized_document_without_a_trigger_is_refused_in_a_transaction() {
         final var client = transactionalClient();
         try {
             assertEquals(ErrorCode.ENTRY_TOO_LARGE.getCode(), save("refused", client).getErrorCode());
@@ -120,7 +120,7 @@ public class TransactionBeforeHookSizeTest {
     }
 
     @Test
-    public void test_a_duplicate_bulk_id_is_still_refused_before_any_hook() {
+    public void test_a_duplicate_bulk_id_is_still_refused_before_any_trigger() {
         final var client = transactionalClient();
         try {
             assertEquals(ErrorCode.DUPLICATE_ID.getCode(), bulkSave(client, "twice", "twice").getErrorCode());

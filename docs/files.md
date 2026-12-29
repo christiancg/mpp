@@ -67,7 +67,7 @@ Procedures, ad-hoc scripts, triggers, schedules, entrypoints and middlewares rea
 a Node-shaped `fs` module (`readFileSync`, `writeFileSync`, `readdirSync`, `mkdirSync`, `rmSync`, `renameSync`,
 `copyFileSync`, their `fs.promises` and callback forms, and `Buffer`). A script's `/` is the project root and its
 requests are the ones above, sent as the user the script runs as, so the same grants, quotas, versions and replication
-apply. Before-write hooks and pipeline scripts have no `fs`. See [simplejs.md](simplejs.md#the-fs-module) for the
+apply. Before triggers and pipeline scripts have no `fs`. See [simplejs.md](simplejs.md#the-fs-module) for the
 surface, the error codes and how big reads and writes are split.
 
 ## Quotas

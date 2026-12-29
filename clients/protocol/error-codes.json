@@ -20,7 +20,7 @@
     {"code":"400-18","name":"PROCEDURE_IMPORT_NOT_FOUND","status":"ERROR","message":"The source imports a procedure or shared module that does not exist","retryable":false},
     {"code":"400-19","name":"SCRIPT_NOT_ALLOWED_IN_LISTEN","status":"ERROR","message":"A SCRIPT operator is not allowed in a LISTEN pipeline","retryable":false},
     {"code":"400-20","name":"SCRIPT_RESULT_PENDING","status":"ERROR","message":"The script's result promise never settled","retryable":false},
-    {"code":"400-21","name":"BEFORE_HOOK_REJECTED","status":"ERROR","message":"A before trigger rejected this write","retryable":false},
+    {"code":"400-21","name":"BEFORE_TRIGGER_REJECTED","status":"ERROR","message":"A before trigger rejected this write","retryable":false},
     {"code":"400-22","name":"REQUEST_TOO_LARGE","status":"ERROR","message":"The request exceeds the maximum allowed size","retryable":false},
     {"code":"400-23","name":"SCHEMA_VALIDATION_BUDGET_EXCEEDED","status":"ERROR","message":"Schema validation exceeded its evaluation budget","retryable":false},
     {"code":"400-24","name":"SCHEMA_TOO_COMPLEX","status":"ERROR","message":"The schema expands past the complexity limit","retryable":false},

@@ -10,8 +10,8 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.ops.BeforeHookContext;
-import org.ccg.mpp.ops.BeforeHookOutcome;
+import org.ccg.mpp.ops.BeforeTriggerContext;
+import org.ccg.mpp.ops.BeforeTriggerOutcome;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationType;
@@ -30,7 +30,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class BeforeHookReplacementDepthTest {
+public class BeforeTriggerReplacementDepthTest {
     private static final int LEVELS_ABOVE_THE_NESTED_VALUE = 2;
     private static final int DEEPEST_ACCEPTED_WRAPS = Globals.MAX_REQUEST_NESTING_DEPTH - LEVELS_ABOVE_THE_NESTED_VALUE;
 
@@ -39,31 +39,31 @@ public class BeforeHookReplacementDepthTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
         processor.processMessage(new DeleteSchemaRequest(TestGlobals.PROJECT, TestGlobals.COLL));
     }
 
-    private static void installNestingHook(int wraps) throws Exception {
-        BeforeHookTestSupport.installHook("nest", "nest",
+    private static void installNestingTrigger(int wraps) throws Exception {
+        BeforeTriggerTestSupport.installBeforeTrigger("nest", "nest",
                 "export default (d) => { let o = {}; for (let i = 0; i < " + wraps
                         + "; i++) { o = { a: o }; } return { ...d, deep: o }; };",
                 EventType.CREATED, EventType.UPDATED);
     }
 
-    private static BeforeHookOutcome run(String id) {
-        try (var hooks = BeforeHookContext.open(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                BeforeHookTestSupport.ACTOR)) {
-            return hooks.apply(BeforeHookTestSupport.document(id), id, OperationType.SAVE);
+    private static BeforeTriggerOutcome run(String id) {
+        try (var triggers = BeforeTriggerContext.open(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
+                BeforeTriggerTestSupport.ACTOR)) {
+            return triggers.apply(BeforeTriggerTestSupport.document(id), id, OperationType.SAVE);
         }
     }
 
@@ -75,19 +75,19 @@ public class BeforeHookReplacementDepthTest {
 
     @Test
     public void test_rejects_a_replacement_deeper_than_the_request_cap() throws Exception {
-        installNestingHook(200);
+        installNestingTrigger(200);
 
         final var outcome = run("deep");
 
         assertTrue(outcome.isRejected());
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), outcome.rejection().getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), outcome.rejection().getErrorCode());
         assertTrue(outcome.rejection().getMessage().contains(DataRequestValidator.NESTING_MESSAGE),
                 outcome.rejection().getMessage());
     }
 
     @Test
     public void test_accepts_a_replacement_at_the_deepest_level_a_request_may_have() throws Exception {
-        installNestingHook(DEEPEST_ACCEPTED_WRAPS);
+        installNestingTrigger(DEEPEST_ACCEPTED_WRAPS);
 
         final var outcome = run("edge");
 
@@ -99,7 +99,7 @@ public class BeforeHookReplacementDepthTest {
 
     @Test
     public void test_one_level_past_the_cap_is_rejected() throws Exception {
-        installNestingHook(DEEPEST_ACCEPTED_WRAPS + 1);
+        installNestingTrigger(DEEPEST_ACCEPTED_WRAPS + 1);
 
         assertTrue(run("past").isRejected());
     }
@@ -108,7 +108,7 @@ public class BeforeHookReplacementDepthTest {
     public void test_a_too_deep_replacement_is_refused_before_the_schema_runs() throws Exception {
         processor.processMessage(new SaveSchemaRequest(TestGlobals.PROJECT, TestGlobals.COLL,
                 eJson.fromJson("{\"type\":\"object\",\"required\":[\"absent\"]}", JsonObject.class)));
-        installNestingHook(200);
+        installNestingTrigger(200);
 
         final var message = run("schema").rejection().getMessage();
 
@@ -118,14 +118,14 @@ public class BeforeHookReplacementDepthTest {
 
     @Test
     public void test_a_too_deep_replacement_is_refused_inside_a_transaction() throws Exception {
-        installNestingHook(200);
-        final var client = BeforeHookTestSupport.newClient();
+        installNestingTrigger(200);
+        final var client = BeforeTriggerTestSupport.newClient();
         processor.processMessage(new StartTransactionRequest(), client);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(BeforeHookTestSupport.document("tx-deep"));
+        request.setObject(BeforeTriggerTestSupport.document("tx-deep"));
         request.set_id("tx-deep");
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(),
                 processor.processMessage(request, client).getErrorCode());
         processor.processMessage(new CommitTransactionRequest(), client);
         assertNull(find("tx-deep"));
@@ -133,12 +133,12 @@ public class BeforeHookReplacementDepthTest {
 
     @Test
     public void test_a_too_deep_replacement_is_refused_standalone() throws Exception {
-        installNestingHook(200);
+        installNestingTrigger(200);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setObject(BeforeHookTestSupport.document("solo-deep"));
+        request.setObject(BeforeTriggerTestSupport.document("solo-deep"));
         request.set_id("solo-deep");
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
         assertNull(find("solo-deep"));
     }
 }

@@ -21,6 +21,6 @@ final class SaveRefusal {
         if (schemaError != null) {
             return schemaError;
         }
-        return BeforeHookHelper.beforeSave(request, actingUser);
+        return BeforeTriggerHelper.beforeSave(request, actingUser);
     }
 }

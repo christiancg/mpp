@@ -110,7 +110,7 @@ public class TriggerOperationHelperBeforeTimingTest {
         request.setTimeoutMs(1000);
         final var response = TriggerOperationHelper.executeSave(request, ACTOR);
         assertEquals(ErrorCode.INVALID_TRIGGER.getCode(), response.getErrorCode());
-        assertTrue(response.getMessage().contains("beforeHookTimeoutMs"), response.getMessage());
+        assertTrue(response.getMessage().contains("beforeTriggerTimeoutMs"), response.getMessage());
         assertTrue(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL).isEmpty());
     }
 

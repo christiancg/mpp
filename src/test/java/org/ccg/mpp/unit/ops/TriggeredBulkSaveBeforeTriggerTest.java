@@ -31,40 +31,41 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TriggeredBulkSaveHookTest {
+public class TriggeredBulkSaveBeforeTriggerTest {
     private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
-    private static final String REFUSING_HOOK = "export default function (doc) {"
-            + " if (doc._id === 'hook-refused') { throw new Error('refused by the hook'); } return doc; };";
+    private static final String REFUSING_TRIGGER = "export default function (doc) {"
+            + " if (doc._id === 'trigger-refused') { throw new Error('refused by the trigger'); } return doc; };";
     private final Cache cache = IocContainer.get(Cache.class);
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
         IocContainer.get(TriggerExecutor.class).stop();
         TriggerTestSupport.consumeAllPendingRuns();
-        BeforeHookTestSupport.installHook("gate", "gate", REFUSING_HOOK, EventType.CREATED, EventType.UPDATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("gate", "gate", REFUSING_TRIGGER, EventType.CREATED,
+                EventType.UPDATED);
         final var triggers = new ArrayList<>(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL));
         triggers.add(new TriggerDefinition("audit", new LinkedHashSet<>(Set.of(EventType.CREATED)), "recalc",
-                TriggerDefinition.MODE_DOCUMENT, false, true, BeforeHookTestSupport.ACTOR, 1L, 1L, 1L,
-                BeforeHookTestSupport.ACTOR));
+                TriggerDefinition.MODE_DOCUMENT, false, true, BeforeTriggerTestSupport.ACTOR, 1L, 1L, 1L,
+                BeforeTriggerTestSupport.ACTOR));
         cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL, triggers);
     }
 
     private static BulkSaveRequest bulkOf(String... ids) {
         final var objects = new ArrayList<JsonObject>();
         for (final var id : ids) {
-            objects.add(BeforeHookTestSupport.document(id));
+            objects.add(BeforeTriggerTestSupport.document(id));
         }
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(objects);
@@ -76,25 +77,25 @@ public class TriggeredBulkSaveHookTest {
     }
 
     @Test
-    public void test_a_hook_refusing_one_document_stages_no_trigger_run_for_any() throws Exception {
-        final var bulk = bulkOf("hook-fine-a", "hook-refused", "hook-fine-b");
+    public void test_a_trigger_refusing_one_document_stages_no_trigger_run_for_any() throws Exception {
+        final var bulk = bulkOf("trigger-fine-a", "trigger-refused", "trigger-fine-b");
 
         try (var recorder = RecordingForcer.install(true)) {
             final var response = processor.processMessage(bulk);
 
             assertEquals(OperationStatus.ERROR, response.getStatus());
-            assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+            assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
             assertTrue(recorder.forcedNames().stream().noneMatch(RUNS_LOG::equals),
                     "a refused bulk must not stage anything");
         }
         assertTrue(TriggerRunLog.pending().isEmpty());
-        assertFalse(stored("hook-fine-a") || stored("hook-fine-b"), "the refusal covers the whole bulk");
+        assertFalse(stored("trigger-fine-a") || stored("trigger-fine-b"), "the refusal covers the whole bulk");
     }
 
     @Test
     @RequiresDirectorySync
-    public void test_a_hook_accepting_every_document_stages_one_run_each_in_one_record() throws Exception {
-        final var bulk = bulkOf("hook-ok-a", "hook-ok-b", "hook-ok-c");
+    public void test_a_trigger_accepting_every_document_stages_one_run_each_in_one_record() throws Exception {
+        final var bulk = bulkOf("trigger-ok-a", "trigger-ok-b", "trigger-ok-c");
 
         try (var recorder = RecordingForcer.install(true)) {
             assertEquals(OperationStatus.OK, processor.processMessage(bulk).getStatus());
@@ -102,7 +103,7 @@ public class TriggeredBulkSaveHookTest {
             assertEquals(1L, recorder.forcedNames().stream().filter(RUNS_LOG::equals).count());
         }
         final var records = TriggerRunLog.pending();
-        assertEquals(List.of("hook-ok-a", "hook-ok-b", "hook-ok-c"),
+        assertEquals(List.of("trigger-ok-a", "trigger-ok-b", "trigger-ok-c"),
                 records.stream().flatMap(record -> record.getIds().stream()).sorted().toList());
         assertTrue(records.stream().map(AdminTriggerRunEntry::getStatus).allMatch(TriggerRunStatus.STAGED::equals));
     }

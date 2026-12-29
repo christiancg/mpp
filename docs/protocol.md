@@ -346,7 +346,7 @@ and nothing is written.
 {"type":"SAVE","projectName":"my_project","collectionName":"my_coll","failOnUpdate":true,"object":{"_id":"user-1","name":"Alice"}}
 {"type":"SAVE","status":"ERROR","message":"A document with this _id already exists","errorCode":"409-18"}
 ```
-- A refused insert runs no hook, fires no trigger and notifies no `LISTEN`. A schema violation is still reported first,
+- A refused insert runs no trigger and notifies no `LISTEN`. A schema violation is still reported first,
   as `400-7`.
 - Inside a transaction its own view decides: an id it saved is refused, an id it deleted can be inserted again. The
   refusal leaves the transaction usable.
@@ -422,7 +422,7 @@ Each `set` entry has a `fieldName`, a path with dots, and exactly one of:
 - `400-1` refuses both or neither of `_id` and `condition`, `object` or `failOnUpdate` beside them, nothing to change,
   any path that is or goes through the top-level `_id`, and two paths where one contains the other, such as `a` and
   `a.b`. Entries and their operands together count against `maxFilterOperands` (`400-27`).
-- The schema, `maxEntrySize`, unique indexes, hooks, triggers and transactions see the finished document, exactly as with
+- The schema, `maxEntrySize`, unique indexes, triggers and transactions see the finished document, exactly as with
   an `object` and a `condition`.
 - Don't resend an increment whose outcome you don't know (`503-3`, `503-7`, `503-8` or a lost connection): it may
   count twice. If it has to be retried, save an operation id in the same document and put "not this id yet" in the
@@ -444,7 +444,7 @@ there are.
 {"type":"BULK_SAVE","projectName":"my_project","collectionName":"my_coll","failOnUpdate":true,"objects":[{"_id":"user-2","name":"Bob"},{"_id":"user-3","name":"Eve"}]}
 {"type":"BULK_SAVE","status":"ERROR","message":"A document with this _id already exists: user-2","errorCode":"409-18"}
 ```
-- The other rules are those of a single `SAVE` with the flag: no hook, trigger or `LISTEN` sees a refused batch, a
+- The other rules are those of a single `SAVE` with the flag: no trigger or `LISTEN` sees a refused batch, a
   schema violation is reported first, and inside a transaction its own view decides and the transaction stays usable.
 - The clients call it `insertAll`, and scripts `db.bulkInsert`.
 
@@ -1111,7 +1111,7 @@ Saving an existing name replaces it and raises its `version`.
   read its source.
 - A `shared/<name>` import must name an enabled [shared module](#shared-modules) shared with this project (`400-18`
   otherwise).
-- While a trigger, before hook, schedule, entrypoint, middleware or service of another user runs the procedure, directly
+- While a trigger, schedule, entrypoint, middleware or service of another user runs the procedure, directly
   or through imports, only that user, an owner or an admin can change it (`403-4`). Otherwise that user's trigger would
   run code they never saw.
 
@@ -1423,7 +1423,7 @@ Replays or discards one recorded trigger run, wherever it lives.
 ### Debugging procedures
 
 A debug session pauses the runs of a project's procedures at breakpoints, whatever started them:
-`CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. What a
+`CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before trigger, a schedule or an import. What a
 pause costs and how stepping behaves is in [simplejs.md](simplejs.md#debugging). The operations here are what a
 debugger (the VS Code extension, or a client's debug API) sends.
 
@@ -1445,8 +1445,8 @@ Starts a session on a project.
 {"type":"DEBUG_ATTACH","status":"OK","message":"Debug session attached","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","nodes":["10.0.0.1:9989","10.0.0.2:9989"]}
 ```
 - `kinds` limits the session to runs of those kinds (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`,
-  `BEFORE_HOOK`, `ENTRYPOINT`, `MIDDLEWARE`); missing means all. `pauseOnThrow` pauses where an error is thrown, caught
-  or not.
+  `BEFORE_TRIGGER`, `ENTRYPOINT`, `MIDDLEWARE`); missing means all. `pauseOnThrow` pauses where an error is thrown,
+  caught or not.
 - Runs of the project already in progress are attached too, so a run stuck in a loop can be paused.
 - Two sessions on one project share its runs in attach order: each run belongs to the first session that matches it.
 - `404-4` for an unknown project, `503-23` when the node holds `scriptDebugMaxSessions` sessions.
@@ -1574,7 +1574,7 @@ A session pushes event frames on its connection, at any time after the `DEBUG_AT
 
 | `event` | Fields |
 |---|---|
-| `stopped` | `node`, `kind`, `procedure`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before hook, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
+| `stopped` | `node`, `kind`, `procedure`, `reason` (`breakpoint`, `step`, `pause`, `debugger`, `exception`), `breakpointIds`, `module`, `line`, `column`, `holdsLocks` (a before trigger, or a run whose transaction has written, which hold collection locks while paused); `exceptionName` and `exceptionMessage` for `exception`, `conditionError` when a breakpoint's condition threw |
 | `continued` | none |
 | `output` | `category` (`console`, `logpoint`) and `text` |
 | `ended` | `outcome`: `ok`, `error` or `cancelled` |
@@ -1676,9 +1676,9 @@ The procedure is called once per document with `(document, context)`, where `con
   `allowCascade` are refused on a before trigger, and why deleting its definer doesn't disable it.
 - Several before triggers on one collection run in name order, each one getting the previous one's output. The first
   refusal stops the chain.
-- The instruction budget (`beforeHookInstructionBudget`) and timeout (`beforeHookTimeoutMs`) cover the whole request,
-  so all the documents of a `BULK_SAVE` share them, and the first refusal fails the whole `BULK_SAVE`. A
-  before trigger takes no `timeoutMs` of its own.
+- The instruction budget (`beforeTriggerInstructionBudget`) and timeout (`beforeTriggerTimeoutMs`) cover the whole
+  request, so all the documents of a `BULK_SAVE` share them, and the first refusal fails the whole `BULK_SAVE`. A before
+  trigger takes no `timeoutMs` of its own.
 - A running before trigger shows up in `LIST_SCRIPTS` and can be cancelled. It doesn't count against the script
   concurrency limits.
 - Its `console` output is dropped. Use [`TEST_TRIGGER`](#test_trigger) to see it.
@@ -2939,7 +2939,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `403-1` | `FORBIDDEN` |  | No permission |
 | `403-2` | `FORBIDDEN` |  | Scripts (or schedules) are disabled on this server |
 | `403-3` | `FORBIDDEN` |  | Fault injection is disabled on this server |
-| `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, before hook, schedule, entrypoint, middleware or service |
+| `403-4` | `FORBIDDEN` |  | The procedure is used by another user's trigger, schedule, entrypoint, middleware or service |
 | `403-5` | `FORBIDDEN` |  | The trigger, schedule, entrypoint, middleware, static mount or service belongs to another user |
 | `403-6` | `FORBIDDEN` |  | `includeSource`, `includeArgs` or `includeValues` needs script `MANAGE` |
 | `403-7` | `FORBIDDEN` |  | `scriptDebugEnabled` is off |

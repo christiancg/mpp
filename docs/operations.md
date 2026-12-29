@@ -341,7 +341,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | Key | Default | What it does |
 |---|---|---|
 | `scriptRunHistoryEnabled` | `true` | Record finished runs in each project's `script_runs` collection, best effort |
-| `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_HOOK` (failures only) can be added |
+| `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_TRIGGER` (failures only) can be added |
 | `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error or a dead letter) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
 | `scriptRunHistoryIncludeLogs` | `false` | Keep the run's console output on its row |
 | `scriptRunHistoryMaxErrorChars` | `2000` | Characters of an error message kept |
@@ -369,8 +369,8 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `triggerRetryMaxBackoffMs` | `60000` | Longest pause between retries |
 | `triggerDeadLetterRetentionMs` | `604800000` | How long a dead-lettered run is kept (7 days) |
 | `triggerDeadLetterMaxRuns` | `10000` | Dead-lettered runs kept per project. `0` means no cap |
-| `beforeHookInstructionBudget` | `200000` | Instructions all the before triggers of one request may run |
-| `beforeHookTimeoutMs` | `200` | Time for the same. Past it the write is refused with `408-1` |
+| `beforeTriggerInstructionBudget` | `200000` | Instructions all the before triggers of one request may run |
+| `beforeTriggerTimeoutMs` | `200` | Time for the same. Past it the write is refused with `408-1` |
 
 ### Schedules
 
@@ -603,9 +603,9 @@ gives by default. Set the defaults for the projects you don't watch, and raise t
 
 ### Debugging
 
-A paused run keeps everything a running one holds: its script slots (so paused runs count against the three
-concurrency keys), a trigger thread for a trigger run, the collection's write lock for a before hook, and the locks of
-an open `db.transaction`. A paused schedule run makes the schedule skip its next occurrence. Each pause is bounded by
+A paused run keeps everything a running one holds: its script slots (so paused runs count against the three concurrency
+keys), a trigger thread for a trigger run, the collection's write lock for a before trigger, and the locks of an open
+`db.transaction`. A paused schedule run makes the schedule skip its next occurrence. Each pause is bounded by
 `scriptDebugMaxPauseMs` and each session by `scriptDebugMaxPausedRunsPerSession`, and a session ends with its
 connection, so a forgotten debugger releases everything it paused. `script_debug_paused_runs` above zero for long is a
 debugger left attached to a busy project.
@@ -662,7 +662,7 @@ Beyond that:
 
 - Give each application its own user with the narrowest grant that works ([permission model](protocol.md#permission-model)),
   not the admin.
-- Turn `triggersEnabled` off if nobody uses triggers or before hooks, and `scriptsEnabled` off if nobody runs scripts.
+- Turn `triggersEnabled` off if nobody uses triggers, and `scriptsEnabled` off if nobody runs scripts.
 - Every [HTTP entrypoint](protocol.md#http-entrypoints) is public, and its procedure runs with its definer's
   permissions. Anyone who can reach `httpPort` can do through it whatever the procedure does with those grants. Save
   entrypoints as a user that holds only the grants they need, never as an admin or an owner, check what they accept

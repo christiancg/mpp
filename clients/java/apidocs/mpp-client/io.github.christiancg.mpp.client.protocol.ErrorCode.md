@@ -81,7 +81,7 @@ unavailable) and the number is sequential.
 
 `400-20`: The script's result promise never settled.
 
-## BEFORE_HOOK_REJECTED
+## BEFORE_TRIGGER_REJECTED
 
 `400-21`: A before trigger rejected this write.
 

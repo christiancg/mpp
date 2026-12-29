@@ -53,9 +53,9 @@ final class ConditionalSave {
         if (schemaError != null) {
             return answered(schemaError);
         }
-        final var hookError = BeforeHookHelper.beforeBulkSave(bulk, actingUser);
-        if (hookError != null) {
-            return answered(hookError);
+        final var triggerError = BeforeTriggerHelper.beforeBulkSave(bulk, actingUser);
+        if (triggerError != null) {
+            return answered(triggerError);
         }
         return new ConditionalSave(bulk, null);
     }

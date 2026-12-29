@@ -155,8 +155,8 @@ final class GroupCommit {
         return new Eligibility(() -> depth == 0 && !request.isBackgroundFollowOn(),
                 request.get_id() != null ? request.get_id() : objectId,
                 () -> TriggerHelper.firesOnSave(projectName, collName, depth)
-                        || BeforeHookContext.hasHooksFor(projectName, collName, EventType.CREATED)
-                        || BeforeHookContext.hasHooksFor(projectName, collName, EventType.UPDATED),
+                        || BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, EventType.CREATED)
+                        || BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, EventType.UPDATED),
                 request.isFailOnUpdate() || request.changesFields());
     }
 
@@ -166,7 +166,7 @@ final class GroupCommit {
         final var depth = request.getTriggerDepth();
         return new Eligibility(() -> depth == 0, request.get_id(),
                 () -> TriggerHelper.firesOnDelete(projectName, collName, depth)
-                        || BeforeHookContext.hasHooksFor(projectName, collName, EventType.DELETED),
+                        || BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, EventType.DELETED),
                 false);
     }
 
