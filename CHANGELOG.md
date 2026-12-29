@@ -10,7 +10,7 @@ storage format means a dump and restore, never just a jar swap. The client libra
 
 ## [Unreleased]
 
-Protocol version 2, storage format version 2: both moved.
+Protocol version 2, storage format version 3: both moved.
 
 ### Added
 
@@ -294,6 +294,14 @@ Protocol version 2, storage format version 2: both moved.
   `folder` field of a static mount is now `directory`, on the wire and in the client libraries, and the MCP tools are
   `upload_directory` and `download_directory` (they were `upload_folder` and `download_folder`). The VS Code extension
   says **New Directory...** and **Pull Project into Directory...**.
+- The rows an admin reads in `admin/collection_usage` and `admin/trigger_runs` name their target `project` and
+  `collection` (they were `projectName` and `collName`), and those in `admin/transactions` `targetProject` and
+  `targetCollection` (it was `targetColl`). This is what raises the storage format to 3, so a server refuses
+  to start on a data directory written by an earlier build instead of misreading those rows: dump it with the build
+  that wrote it and restore it on an empty `filePath`.
+- A trigger run that used up its attempts is called dead-lettered everywhere, no longer also a dead run or a dead
+  letter. Its `DEAD` status, the `triggerDeadLetter...` keys and the metric keep their names. The VS Code extension
+  lists them under **Dead-lettered trigger runs**, and its **Cancel Script** is now **Cancel Script Run**.
 - A trigger with `timing: "before"` is called a before trigger everywhere. It was also called a before hook and a
   before-write hook. The configuration keys are now `beforeTriggerInstructionBudget` and `beforeTriggerTimeoutMs`
   (they were `beforeHook...`), the run kind is `BEFORE_TRIGGER` (it was `BEFORE_HOOK`) in the run history,

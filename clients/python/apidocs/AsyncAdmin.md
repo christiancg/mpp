@@ -18,4 +18,4 @@ Returns the running-script operations.
 
 ## trigger_runs
 
-Returns the pending and dead trigger runs.
+Returns the pending and dead-lettered trigger runs.

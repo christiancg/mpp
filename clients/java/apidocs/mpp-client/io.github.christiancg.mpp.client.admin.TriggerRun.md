@@ -1,4 +1,4 @@
-A pending or dead trigger run.
+A pending or dead-lettered trigger run.
 
 @param runId the id `TriggerRuns.resolve` takes
 @param status `PENDING`, `DEAD` or `STAGED`

@@ -261,4 +261,11 @@ public class AdminTriggerRunEntryTest {
 
         assertFalse(original.getData().has("txId"), "a run with no transaction must not carry the field");
     }
+
+    @Test
+    public void test_a_stored_row_names_its_target_as_the_wire_does() {
+        final var data = entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).getData();
+        assertEquals("myProject", data.get("project").asJsonString().getValue());
+        assertEquals("myColl", data.get("collection").asJsonString().getValue());
+    }
 }

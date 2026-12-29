@@ -47,8 +47,8 @@ public class AdminCollectionUsageEntryTest {
         final var id = AdminCollectionUsageEntry.buildId("db", "coll", "field");
         data.add(Globals.PK_FIELD, new JsonString(id));
         data.add("kind", new JsonString(AccessKind.FIELD_INDEX.name()));
-        data.add("projectName", new JsonString("db"));
-        data.add("collName", new JsonString("coll"));
+        data.add("project", new JsonString("db"));
+        data.add("collection", new JsonString("coll"));
         data.add("indexKey", new JsonString("field"));
         data.add("accessCount", new JsonString("7"));
         data.add("lastAccessMillis", new JsonString("123"));
@@ -105,5 +105,12 @@ public class AdminCollectionUsageEntryTest {
     public void test_toString_not_null() {
         final var e = new AdminCollectionUsageEntry(AccessKind.COLLECTION, "db", "coll", "", 1L, 2L);
         assertNotNull(e.toString());
+    }
+
+    @Test
+    public void test_a_stored_row_names_its_target_as_the_wire_does() {
+        final var data = new AdminCollectionUsageEntry(AccessKind.COLLECTION, "db", "coll", "", 1L, 2L).getData();
+        assertEquals("db", data.get("project").asJsonString().getValue());
+        assertEquals("coll", data.get("collection").asJsonString().getValue());
     }
 }

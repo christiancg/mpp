@@ -119,7 +119,7 @@
     },
     {
       "name": "list_trigger_runs", "operation": "LIST_TRIGGER_RUNS", "title": "List trigger runs",
-      "description": "Lists pending and dead trigger runs, optionally only one status. Admin only.",
+      "description": "Lists pending and dead-lettered trigger runs, optionally only one status. Admin only.",
       "reference": "mpp://protocol/list_trigger_runs-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {

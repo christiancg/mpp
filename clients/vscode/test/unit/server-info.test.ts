@@ -5,7 +5,7 @@ const USER = {
     state: "READY",
     version: "0.1.0",
     protocolVersion: 2,
-    storageFormatVersion: 2,
+    storageFormatVersion: 3,
     startedAtMs: 1,
     uptimeMs: 5_231,
     http: { port: 8990, tls: false },
@@ -21,7 +21,7 @@ describe("server info", () => {
             "State: READY",
             "Version: 0.1.0",
             "Protocol: 2",
-            "Storage format: 2",
+            "Storage format: 3",
             "Uptime: 5s",
             "HTTP: port 8990",
         ]);

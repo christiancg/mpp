@@ -2174,9 +2174,9 @@ def test_admin_project_reads_follow_admin_writes(c):
 
 
 def usage_rows_of(c, project, coll=None):
-    steps = [filter_step("projectName", "EQUALS", project)]
+    steps = [filter_step("project", "EQUALS", project)]
     if coll is not None:
-        steps.append(filter_step("collName", "EQUALS", coll))
+        steps.append(filter_step("collection", "EQUALS", coll))
     response = aggregate(c, "collection_usage", steps, project="admin")
     if response.get("errorCode") == "404-3":
         return []

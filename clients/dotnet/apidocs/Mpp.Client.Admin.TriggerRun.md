@@ -1,4 +1,4 @@
-A pending or dead trigger run.
+A pending or dead-lettered trigger run.
 
 @param RunId the id `TriggerRuns.ResolveAsync` takes
 @param Status `PENDING`, `DEAD` or `STAGED`

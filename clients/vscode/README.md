@@ -333,8 +333,8 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
   on it, and offers **Close Live Streams** on it and **Close All Live Streams** on **Entrypoints**. Both ask first, end
   the streams with an `end` event and say how many were closed.
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
-  also see the scripts running now, with **Cancel Script**, the dead trigger runs, with **Retry** and **Discard**, and,
-  when there are any, the cluster's stuck distributed transactions, with **Commit Transaction** and
+  also see the scripts running now, with **Cancel Script Run**, the dead-lettered trigger runs, with **Retry** and
+  **Discard**, and, when there are any, the cluster's stuck distributed transactions, with **Commit Transaction** and
   **Abort Transaction**.
 
 ## Debugging

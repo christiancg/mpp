@@ -16,7 +16,7 @@ public class AdminTransactionEntry extends DbEntry {
     private static final String SEQ_FIELD = "seq";
     private static final String OP_TYPE_FIELD = "opType";
     private static final String TARGET_PROJECT_FIELD = "targetProject";
-    private static final String TARGET_COLL_FIELD = "targetColl";
+    private static final String TARGET_COLLECTION_FIELD = "targetCollection";
     private static final String PAYLOAD_FIELD = "payload";
     private static final String INSERTED_IDS_FIELD = "insertedIds";
     private static final String ACTING_USER_FIELD = "actingUser";
@@ -136,7 +136,7 @@ public class AdminTransactionEntry extends DbEntry {
         result.seq = Long.parseLong(object.get(SEQ_FIELD).asJsonString().getValue());
         result.opType = object.get(OP_TYPE_FIELD).asJsonString().getValue();
         result.targetProject = object.get(TARGET_PROJECT_FIELD).asJsonString().getValue();
-        result.targetColl = object.get(TARGET_COLL_FIELD).asJsonString().getValue();
+        result.targetColl = object.get(TARGET_COLLECTION_FIELD).asJsonString().getValue();
         result.payload = object.get(PAYLOAD_FIELD).asJsonObject();
         result.insertedIds = readStringArray(object, INSERTED_IDS_FIELD);
         result.versions = readStringArray(object, VERSIONS_FIELD).stream().map(Long::parseLong).toList();
@@ -159,7 +159,7 @@ public class AdminTransactionEntry extends DbEntry {
         data.addProperty(SEQ_FIELD, Long.toString(seq));
         data.addProperty(OP_TYPE_FIELD, opType);
         data.addProperty(TARGET_PROJECT_FIELD, targetProject);
-        data.addProperty(TARGET_COLL_FIELD, targetColl);
+        data.addProperty(TARGET_COLLECTION_FIELD, targetColl);
         data.add(PAYLOAD_FIELD, payload);
         final var ids = new JsonArray();
         for (final var id : insertedIds) {
