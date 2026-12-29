@@ -106,4 +106,12 @@ public class AdminTransactionEntryTest {
 
         assertEquals(0, AdminTransactionEntry.fromJsonObject(data).getTriggerDepth());
     }
+
+    @Test
+    public void test_a_stored_row_names_its_target_project_and_collection() {
+        final var data = new AdminTransactionEntry("tx", "client", 1L, "SAVE", "myProject", "myColl", new JsonObject())
+                .getData();
+        assertEquals("myProject", data.get("targetProject").asJsonString().getValue());
+        assertEquals("myColl", data.get("targetCollection").asJsonString().getValue());
+    }
 }

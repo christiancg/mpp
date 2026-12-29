@@ -198,7 +198,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                     },
                     {
                         type: "section",
-                        label: `Dead trigger runs (${dead.length})`,
+                        label: `Dead-lettered trigger runs (${dead.length})`,
                         nodes: dead.map((run) => ({ type: "dead", run }) as const),
                     },
                 ];

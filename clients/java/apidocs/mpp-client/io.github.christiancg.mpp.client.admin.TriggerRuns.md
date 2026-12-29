@@ -2,7 +2,7 @@ Trigger runs waiting for a retry or dead-lettered after their last attempt. Admi
 
 ## list()
 
-@return every pending and dead run
+@return every pending and dead-lettered run
 
 ## list(TriggerRunStatus)
 

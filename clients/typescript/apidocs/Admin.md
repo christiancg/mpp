@@ -16,4 +16,4 @@ Administrative operations. Most need an admin user.
 
 ## triggerRuns
 
-@returns the pending and dead trigger runs
+@returns the pending and dead-lettered trigger runs

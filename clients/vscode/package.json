@@ -281,7 +281,7 @@
             },
             {
                 "command": "mpp.cancelScriptRun",
-                "title": "Cancel Script",
+                "title": "Cancel Script Run",
                 "category": "MPP"
             },
             {

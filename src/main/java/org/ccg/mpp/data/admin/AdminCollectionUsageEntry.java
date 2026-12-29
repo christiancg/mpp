@@ -8,8 +8,8 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 
 public class AdminCollectionUsageEntry extends DbEntry {
     private static final String KIND_FIELD = "kind";
-    private static final String PROJECT_NAME_FIELD = "projectName";
-    private static final String COLL_NAME_FIELD = "collName";
+    private static final String PROJECT_FIELD = "project";
+    private static final String COLLECTION_FIELD = "collection";
     private static final String INDEX_KEY_FIELD = "indexKey";
     private static final String ACCESS_COUNT_FIELD = "accessCount";
     private static final String LAST_ACCESS_FIELD = "lastAccessMillis";
@@ -52,8 +52,8 @@ public class AdminCollectionUsageEntry extends DbEntry {
         result.setData(object);
         result.set_id(object.get(Globals.PK_FIELD).asJsonString().getValue());
         result.kind = AccessKind.valueOf(object.get(KIND_FIELD).asJsonString().getValue());
-        result.targetProject = object.get(PROJECT_NAME_FIELD).asJsonString().getValue();
-        result.collName = object.get(COLL_NAME_FIELD).asJsonString().getValue();
+        result.targetProject = object.get(PROJECT_FIELD).asJsonString().getValue();
+        result.collName = object.get(COLLECTION_FIELD).asJsonString().getValue();
         result.indexKey = object.get(INDEX_KEY_FIELD).asJsonString().getValue();
         result.accessCount = Long.parseLong(object.get(ACCESS_COUNT_FIELD).asJsonString().getValue());
         result.lastAccessMillis = Long.parseLong(object.get(LAST_ACCESS_FIELD).asJsonString().getValue());
@@ -66,8 +66,8 @@ public class AdminCollectionUsageEntry extends DbEntry {
             return;
         }
         data.addProperty(KIND_FIELD, kind.name());
-        data.addProperty(PROJECT_NAME_FIELD, targetProject);
-        data.addProperty(COLL_NAME_FIELD, collName);
+        data.addProperty(PROJECT_FIELD, targetProject);
+        data.addProperty(COLLECTION_FIELD, collName);
         data.addProperty(INDEX_KEY_FIELD, indexKey);
         data.addProperty(ACCESS_COUNT_FIELD, Long.toString(accessCount));
         data.addProperty(LAST_ACCESS_FIELD, Long.toString(lastAccessMillis));

@@ -1244,7 +1244,7 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
   the later version. If the document is gone the run is skipped.
 - Inside a transaction a trigger fires for the net effect once the transaction commits: several writes to one id fire
   once, and deleting a document the same transaction created fires nothing.
-- A failed run is retried with a doubling backoff up to `triggerMaxAttempts`, then kept as a dead letter for
+- A failed run is retried with a doubling backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
   `triggerDeadLetterRetentionMs` (at most `triggerDeadLetterMaxRuns` per project). An error raised after the run's
   transaction committed, from a timer or a stray promise, is logged but never retried, since retrying would apply the
   writes twice. The same goes for a commit with an unknown outcome (`500-33` or `409-10`): it is dead-lettered instead
@@ -1255,7 +1255,7 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
 - A collection holds at most `triggerMaxPerCollection` triggers (`400-32`).
 - A run gets `triggerTimeoutMs` (5 s by default). A trigger that needs longer, say for a slow `fetch`, sets its own
   `timeoutMs`, up to `triggerMaxTimeoutMs`.
-- Dropping a collection or project discards its pending and dead runs.
+- Dropping a collection or project discards its pending and dead-lettered runs.
 
 A run is a transaction: its first write takes that collection's write lock and holds it until the run commits, so every
 other writer of the collection waits for the rest of the run. Call external services first and write last:
@@ -1268,7 +1268,7 @@ db.save(db.name, "receipts", { _id: args.id, status: reply.status });
 ```
 
 Nobody waits on an after trigger, so its failure never reaches the writer. It is logged at WARN with the console output
-and the stack, and counted in `GET_PROJECT_STATS`. Admins see pending and dead runs with
+and the stack, and counted in `GET_PROJECT_STATS`. Admins see pending and dead-lettered runs with
 [`LIST_TRIGGER_RUNS`](protocol.md#list_trigger_runs-admin-only) and replay or discard them with
 [`RESOLVE_TRIGGER_RUN`](protocol.md#resolve_trigger_run-admin-only).
 

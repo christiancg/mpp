@@ -249,7 +249,7 @@ The `DEBUG_DETACH` operation. Detaches a debug session.
 The `TEST_TRIGGER` operation. Runs a trigger against a sample document without writing it.
 
 ## ListTriggerRuns
-The `LIST_TRIGGER_RUNS` operation. Lists pending and dead trigger runs.
+The `LIST_TRIGGER_RUNS` operation. Lists pending and dead-lettered trigger runs.
 
 ## ResolveTriggerRun
 The `RESOLVE_TRIGGER_RUN` operation. Replays or discards a trigger run.

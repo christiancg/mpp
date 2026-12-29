@@ -17,8 +17,8 @@ import org.ccg.mpp.ejson.elements.JsonString;
 public class AdminTriggerRunEntry extends DbEntry {
     private static final String RUN_ID_FIELD = "runId";
     private static final String NODE_ID_FIELD = "nodeId";
-    private static final String PROJECT_NAME_FIELD = "projectName";
-    private static final String COLL_NAME_FIELD = "collName";
+    private static final String PROJECT_FIELD = "project";
+    private static final String COLLECTION_FIELD = "collection";
     private static final String TRIGGER_NAME_FIELD = "triggerName";
     private static final String PROCEDURE_NAME_FIELD = "procedureName";
     private static final String EVENT_TYPE_FIELD = "eventType";
@@ -105,8 +105,8 @@ public class AdminTriggerRunEntry extends DbEntry {
         result.set_id(object.get(Globals.PK_FIELD).asJsonString().getValue());
         result.runId = readString(object, RUN_ID_FIELD);
         result.nodeId = readString(object, NODE_ID_FIELD);
-        result.targetProject = readString(object, PROJECT_NAME_FIELD);
-        result.collName = readString(object, COLL_NAME_FIELD);
+        result.targetProject = readString(object, PROJECT_FIELD);
+        result.collName = readString(object, COLLECTION_FIELD);
         result.triggerName = readString(object, TRIGGER_NAME_FIELD);
         result.procedureName = readString(object, PROCEDURE_NAME_FIELD);
         result.eventType = EventType.valueOf(readString(object, EVENT_TYPE_FIELD));
@@ -182,8 +182,8 @@ public class AdminTriggerRunEntry extends DbEntry {
         }
         data.addProperty(RUN_ID_FIELD, runId);
         data.addProperty(NODE_ID_FIELD, nodeId);
-        data.addProperty(PROJECT_NAME_FIELD, targetProject);
-        data.addProperty(COLL_NAME_FIELD, collName);
+        data.addProperty(PROJECT_FIELD, targetProject);
+        data.addProperty(COLLECTION_FIELD, collName);
         data.addProperty(TRIGGER_NAME_FIELD, triggerName);
         data.addProperty(PROCEDURE_NAME_FIELD, procedureName);
         data.addProperty(EVENT_TYPE_FIELD, eventType.name());

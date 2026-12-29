@@ -342,7 +342,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 |---|---|---|
 | `scriptRunHistoryEnabled` | `true` | Record finished runs in each project's `script_runs` collection, best effort |
 | `scriptRunHistoryKinds` | `CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE` | Kinds recorded; `SERVICE` is one row per service instance lifetime. `RUN_SCRIPT`, `ENTRYPOINT`, `MIDDLEWARE` and `BEFORE_TRIGGER` (failures only) can be added |
-| `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error or a dead letter) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
+| `scriptRunHistoryFailureKinds` | `ENTRYPOINT,MIDDLEWARE` | Kinds whose failed runs (an error or a dead-lettered run) are recorded even when the kind isn't in `scriptRunHistoryKinds`, so the `runId` of a failed HTTP request finds its row while successful requests write nothing. Empty records no extra failures |
 | `scriptRunHistoryIncludeLogs` | `false` | Keep the run's console output on its row |
 | `scriptRunHistoryMaxErrorChars` | `2000` | Characters of an error message kept |
 | `scriptRunHistoryMaxQueued` | `10000` | Rows waiting to be written. More are dropped and counted |

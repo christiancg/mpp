@@ -1399,7 +1399,8 @@ Errors: `403-1` not allowed (and for anyone but an admin without `project`), `40
 invalid `project` or `entrypointName`.
 
 ### `LIST_TRIGGER_RUNS` (admin only)
-Lists the trigger runs still recorded across the cluster: pending ones, and dead ones that used up their attempts.
+Lists the trigger runs still recorded across the cluster: pending ones, and dead-lettered ones that used up their
+attempts.
 ```json
 {"type":"LIST_TRIGGER_RUNS","status":"DEAD"}
 ```
@@ -1410,7 +1411,7 @@ Lists the trigger runs still recorded across the cluster: pending ones, and dead
    "lastError":"TypeError: Cannot read properties of null (reading 'total')","ageMs":91234,"nextAttemptAt":0}]}
 ```
 The request's `status` (optional) narrows it to `PENDING` or `DEAD`, and any other value is `400-1`. A `PENDING` run is
-normally gone quickly. A `DEAD` one waits for an operator.
+normally gone quickly. A `DEAD` one is dead-lettered and waits for an operator.
 
 ### `RESOLVE_TRIGGER_RUN` (admin only)
 Replays or discards one recorded trigger run, wherever it lives.
@@ -1631,10 +1632,10 @@ own collection grant if it has one, otherwise the project grant), and the same g
   `LIST_TRIGGERS` shows it when it was set.
 - The procedure gets `{event, project, collection, id, document, trigger, actingUser, definer, firedAt, depth}` as its
   `args`. In `batch` mode `documents` replaces `id` and `document`. `firedAt` stays the same on every retry.
-- A failed run is retried with a growing backoff up to `triggerMaxAttempts`, then kept as a dead run for
+- A failed run is retried with a growing backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
   [`LIST_TRIGGER_RUNS`](#list_trigger_runs-admin-only) and [`RESOLVE_TRIGGER_RUN`](#resolve_trigger_run-admin-only). The
   server log has its stack.
-- Dropping a collection or project discards its pending and dead runs.
+- Dropping a collection or project discards its pending and dead-lettered runs.
 - There's no dry run for an after trigger. Keep the logic in a procedure and test it with
   [`CALL_PROCEDURE`](#call_procedure).
 
