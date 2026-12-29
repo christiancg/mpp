@@ -131,7 +131,7 @@ public class DeferredWriteApplyTest {
         }
         steps.add(new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "n", new JsonNumber(n))));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         return processor.processMessage(request);
     }
 

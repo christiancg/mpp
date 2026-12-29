@@ -192,7 +192,7 @@ public class OperationProcessorTransactionTest {
         processor.processMessage(delete, clientId);
 
         final var aggregate = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        aggregate.setAggregationSteps(new ArrayList<>());
+        aggregate.setPipeline(new ArrayList<>());
         final var response = processor.processMessage(aggregate, clientId);
         assertInstanceOf(AggregateResponse.class, response);
         final var results = ((AggregateResponse) response).getResults();
@@ -414,7 +414,7 @@ public class OperationProcessorTransactionTest {
 
     private List<JsonObject> joinFrom(UUID clientId) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(
+        request.setPipeline(
                 List.of(new org.ccg.mpp.ops.req.agg.step.JoinAggregationStep(TestGlobals.JOIN_COLL, "k", "k", "cfg")));
         final var response = processor.processMessage(request, clientId);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());

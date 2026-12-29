@@ -36,7 +36,7 @@ export interface PushResult {
 const PARSE_POSITION = /at line: (\d+), column: (\d+)/;
 const CLIENT_ERROR_PREFIX = "4";
 const CHANGED_ON_SERVER: ReadonlySet<string | undefined> = new Set([
-    ErrorCode.PROCEDURE_VERSION_CONFLICT,
+    ErrorCode.DEFINITION_VERSION_CONFLICT,
     ErrorCode.DOCUMENT_ALREADY_EXISTS,
     ErrorCode.FILE_VERSION_CONFLICT,
 ]);

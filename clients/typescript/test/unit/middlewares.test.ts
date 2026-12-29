@@ -98,7 +98,7 @@ describe("middleware replies", () => {
 
     test("a middleware needs exactly one of procedureName and procedure", async () => {
         const { shop, channel } = setup(() => ({}));
-        const procedure = { name: "checkToken", script: "return 0;" };
+        const procedure = { name: "checkToken", source: "return 0;" };
         await expect(shop.middlewares().save({ name: "auth", phase: MiddlewarePhase.EGRESS })).rejects.toThrow(
             /a middleware takes exactly one of procedureName and procedure/,
         );

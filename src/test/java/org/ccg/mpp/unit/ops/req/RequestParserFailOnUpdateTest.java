@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.RequestParser;
@@ -55,7 +55,7 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_a_flag_that_is_not_a_boolean_is_an_invalid_command() {
-        assertThrows(InvalidCommandException.class,
+        assertThrows(InvalidRequestException.class,
                 () -> RequestParser.parseRequest(PREFIX + ",\"failOnUpdate\":\"yes\",\"object\":{\"a\":1}}"));
     }
 
@@ -72,7 +72,7 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_a_bulk_flag_that_is_not_a_boolean_is_an_invalid_command() {
-        final var thrown = assertThrows(InvalidCommandException.class,
+        final var thrown = assertThrows(InvalidRequestException.class,
                 () -> parseBulk(",\"failOnUpdate\":1,\"objects\":[{\"_id\":\"o-1\"}]"));
 
         assertEquals(OperationType.BULK_SAVE, thrown.getRequestType());
@@ -80,7 +80,7 @@ public class RequestParserFailOnUpdateTest {
 
     @Test
     public void test_a_field_of_the_wrong_type_is_an_invalid_command_on_any_request() {
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(
                 "{\"type\":\"SAVE_PROCEDURE\",\"project\":\"shop\",\"name\":\"total\",\"ifVersion\":\"x\"}"));
     }
 }

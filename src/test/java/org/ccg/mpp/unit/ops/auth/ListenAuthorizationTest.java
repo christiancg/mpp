@@ -68,7 +68,7 @@ public class ListenAuthorizationTest {
 
     private static ListenRequest listenRequest() {
         final var req = new ListenRequest("db", "coll");
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
         return req;
     }
 }

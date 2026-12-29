@@ -98,7 +98,7 @@ public class AggregationSortIndexLazinessTest {
 
     private List<JsonObject> run(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = processor.processMessage(request);
         return response instanceof AggregateResponse aggregate ? aggregate.getResults() : List.of();
     }
@@ -406,8 +406,7 @@ public class AggregationSortIndexLazinessTest {
     public void test_analyze_counts_the_documents_an_indexed_filter_limit_fetched() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(
-                List.of(bound(FieldOperatorType.GREATER_THAN_EQUALS, 0), new LimitAggregationStep(5)));
+        request.setPipeline(List.of(bound(FieldOperatorType.GREATER_THAN_EQUALS, 0), new LimitAggregationStep(5)));
 
         final var result = ((AggregateAnalyzeResponse) processor.processMessage(request)).getAnalyzeResult();
 
@@ -419,7 +418,7 @@ public class AggregationSortIndexLazinessTest {
     public void test_analyze_reports_the_index_and_the_documents_fetched() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(
+        request.setPipeline(
                 List.of(between(100, 600), new SortAggregationStep(FIELD, true), new LimitAggregationStep(5)));
 
         final var result = ((AggregateAnalyzeResponse) processor.processMessage(request)).getAnalyzeResult();

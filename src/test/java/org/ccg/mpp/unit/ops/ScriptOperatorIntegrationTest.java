@@ -60,7 +60,7 @@ public class ScriptOperatorIntegrationTest {
 
     private static AggregateRequest aggregate(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return request;
     }
 
@@ -117,7 +117,7 @@ public class ScriptOperatorIntegrationTest {
         request.setAnalyze(true);
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
         assertEquals(5, response.getAnalyzeResult().getScriptInvocations());
-        assertTrue(response.getAnalyzeResult().getScriptMillis() >= 0);
+        assertTrue(response.getAnalyzeResult().getScriptMs() >= 0);
         assertTrue(
                 response.getAnalyzeResult().getSuggestions().stream()
                         .anyMatch(s -> s.contains("can never use an index")),

@@ -11,7 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 import org.ccg.mpp.ejson.EJson;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.req.FieldAssignment;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveRequest;
@@ -121,6 +121,6 @@ public class RequestParserFieldChangeTest {
             "'set':[{'fieldName':'a','operator':{'type':'NOPE'}}]", "'set':[{'fieldName':'a','fromField':3}]",
             "'unset':'a'", "'unset':[3]", "'unset':{}"})
     public void test_a_set_of_the_wrong_shape_is_an_invalid_command(String members) {
-        assertThrows(InvalidCommandException.class, () -> request("'_id':'a'," + members));
+        assertThrows(InvalidRequestException.class, () -> request("'_id':'a'," + members));
     }
 }

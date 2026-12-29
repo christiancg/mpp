@@ -8,7 +8,7 @@ The distributed transactions of a cluster that wait for a decision. Admin only.
 
 ## resolve
 
-Decides a stuck transaction.
+Decides an in-doubt transaction.
 
 @param dtxId the transaction's id
 @param decision commit or abort

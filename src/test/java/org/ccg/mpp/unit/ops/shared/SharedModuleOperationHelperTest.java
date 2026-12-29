@@ -93,7 +93,7 @@ public class SharedModuleOperationHelperTest {
         final var stale = sharedWith("postgres", LIB, PROJECT);
         stale.setIfVersion(0L);
         assertEquals(OperationStatus.OK, save(stale).getStatus());
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT, codeOf(save(stale)));
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT, codeOf(save(stale)));
         final var current = sharedWith("postgres", LIB, PROJECT);
         current.setIfVersion(1L);
         assertEquals(OperationStatus.OK, save(current).getStatus());
@@ -108,7 +108,7 @@ public class SharedModuleOperationHelperTest {
     @Test
     public void test_unparsable_and_oversized_sources_are_refused() throws Exception {
         final var unparsable = save(everywhere("text", "export const = ;"));
-        assertEquals(ErrorCode.INVALID_PROCEDURE, codeOf(unparsable));
+        assertEquals(ErrorCode.INVALID_SOURCE, codeOf(unparsable));
         assertTrue(unparsable.getMessage().contains("line"), unparsable.getMessage());
         final var original = configuration.getScriptMaxSourceBytes();
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 8L);
@@ -245,12 +245,12 @@ public class SharedModuleOperationHelperTest {
     public void test_request_fields_round_trip() {
         final var save = new SaveSharedModuleRequest();
         save.setName("postgres");
-        save.setScript(LIB);
+        save.setSource(LIB);
         save.setDescription("driver");
         save.setAllProjects(false);
         save.setProjects(List.of(PROJECT));
         assertEquals("postgres", save.getName());
-        assertEquals(LIB, save.getScript());
+        assertEquals(LIB, save.getSource());
         assertEquals("driver", save.getDescription());
         assertFalse(save.isAllProjects());
         assertEquals(List.of(PROJECT), save.getProjects());

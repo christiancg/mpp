@@ -136,10 +136,10 @@ public final class AuthorizationChecker {
         }
 
         final List<BaseAggregationStep> stepsToCheck;
-        if (req instanceof AggregateRequest aggReq && aggReq.getAggregationSteps() != null) {
-            stepsToCheck = aggReq.getAggregationSteps();
-        } else if (req instanceof ListenRequest listenReq && listenReq.getAggregationSteps() != null) {
-            stepsToCheck = listenReq.getAggregationSteps();
+        if (req instanceof AggregateRequest aggReq && aggReq.getPipeline() != null) {
+            stepsToCheck = aggReq.getPipeline();
+        } else if (req instanceof ListenRequest listenReq && listenReq.getPipeline() != null) {
+            stepsToCheck = listenReq.getPipeline();
         } else {
             stepsToCheck = List.of();
         }

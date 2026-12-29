@@ -109,10 +109,10 @@ public class ClusterRouterIntegrationTest {
                 List.of(priced("s2", 50)), null), TestGlobals.APPLY_BUDGET_MS);
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(
+        request.setPipeline(
                 List.of(new FilterAggregationStep(new ScriptOperator("export default (doc) => doc.price > 10;"))));
         final var raw = "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + coll
-                + "\",\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
+                + "\",\"pipeline\":[{\"type\":\"FILTER\",\"operator\":"
                 + "{\"script\":\"export default (doc) => doc.price > 10;\"}}]}";
         final var relayed = router.forward(request, raw, false, ClusterTestHarness.ACTING_ADMIN, null);
 
@@ -171,9 +171,9 @@ public class ClusterRouterIntegrationTest {
             final var find = new FindByIdRequest(TestGlobals.PROJECT, coll);
             find.set_id("slow");
             final var aggregate = new AggregateRequest(TestGlobals.PROJECT, coll);
-            aggregate.setAggregationSteps(List.of());
+            aggregate.setPipeline(List.of());
             final var rawAggregate = "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
-                    + "\",\"collection\":\"" + coll + "\",\"aggregationSteps\":[]}";
+                    + "\",\"collection\":\"" + coll + "\",\"pipeline\":[]}";
 
             final var findAnswer = router.forward(find, rawFind(coll, "slow"), false, ClusterTestHarness.ACTING_ADMIN,
                     null);

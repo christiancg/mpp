@@ -358,7 +358,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `triggerThreads` | `2` | Trigger workers |
 | `triggerQueueSize` | `10000` | Trigger runs queued. When full the oldest is dropped and counted |
 | `triggerQueueMaxBytes` | `64Mb` | The same queue, in bytes |
-| `triggerMaxPerCollection` | `50` | Triggers per collection, then `400-32` |
+| `maxTriggersPerCollection` | `50` | Triggers per collection, then `400-32` |
 | `triggerMaxDepth` | `3` | How deep a chain of trigger-fired writes may go |
 | `triggerTimeoutMs` | `5000` | Time per trigger run, unless the trigger sets its own `timeoutMs` |
 | `triggerMaxTimeoutMs` | `300000` | Largest `timeoutMs` a trigger may ask for, then `400-14`. It also caps saved triggers at run time |
@@ -383,8 +383,8 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scheduleRefreshMs` | `60000` | How often the schedule list is reloaded from disk |
 | `scheduleTimeoutMs` | `30000` | Default time per run |
 | `scheduleMaxTimeoutMs` | `300000` | Largest `timeoutMs` a schedule may ask for, then `400-29` |
-| `scheduleMaxPerProject` | `100` | Schedules per project |
-| `scheduleMaxTotalPerUser` | `500` | Schedules one user defines across all projects, then `400-33` |
+| `maxSchedulesPerProject` | `100` | Schedules per project |
+| `maxSchedulesPerUser` | `500` | Schedules one user defines across all projects, then `400-33` |
 | `scheduleMinIntervalMs` | `1000` | Smallest `intervalMs`, below it `400-35` |
 
 ### HTTP entrypoints

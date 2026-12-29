@@ -10,7 +10,7 @@ import org.ccg.mpp.ejson.custom_types.JsonGeo;
 import org.ccg.mpp.ejson.custom_types.JsonVector;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.exceptions.WrongFormatCustomTypeException;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.test.TestUtils;
@@ -40,13 +40,13 @@ public class CustomLiteralLimitTest {
     @Test
     public void test_a_wire_vector_past_the_dimension_limit_is_not_a_valid_command() throws Exception {
         TestUtils.setPrivateField(configuration, "maxVectorDimensions", 8);
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(save(components(9)), WIRE_BUDGET));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(save(components(9)), WIRE_BUDGET));
     }
 
     @Test
     public void test_vector_components_count_toward_the_token_budget() {
         final var line = save(components(500));
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(line, 100));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(line, 100));
     }
 
     @Test

@@ -157,7 +157,7 @@ public class UserOperationHelper {
                     final var ownedByUser = ownedProjectsByUser(cache.getAllAdminProjectEntries());
                     final var userStream = cache.getAllAdminUserEntries().stream()
                             .map(user -> user.toResponseJson(ownedByUser.getOrDefault(user.get_id(), List.of())));
-                    final var results = AggregationOperationHelper.processStepsOnStream(request.getAggregationSteps(),
+                    final var results = AggregationOperationHelper.processStepsOnStream(request.getPipeline(),
                             userStream);
                     return results.isEmpty()
                             ? new OperationResponse(OperationType.LIST_USERS, ErrorCode.NO_USERS_FOUND)

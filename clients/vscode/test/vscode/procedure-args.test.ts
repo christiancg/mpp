@@ -128,7 +128,7 @@ suite("args hints in a procedure follow what binds it", () => {
 
     test("a schedule saved on the server is pulled with its args, and they type its procedure", async () => {
         const project = world.client.project(world.project);
-        await project.procedures().save({ name: "weekly_args", script: SOURCE });
+        await project.procedures().save({ name: "weekly_args", source: SOURCE });
         await project.schedules().save({
             name: "weekly_args",
             procedureName: "weekly_args",

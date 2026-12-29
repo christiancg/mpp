@@ -90,7 +90,7 @@ public class ListenRerunTimeoutTest {
     private UUID rerunOnce() throws InterruptedException {
         final var manager = new ListenManager();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SlowSkipStep()));
+        request.setPipeline(List.of(new SlowSkipStep()));
         request.setDirtyRead(true);
         final var listenId = manager.register(clientId, LISTENER, request, "stale-hash", 0);
         manager.markDelivered(listenId);

@@ -105,7 +105,7 @@ public class RequestsTest {
                 + "\"updatedBy\":\"bob\"}");
         assertEquals(
                 "{\"type\":\"SAVE_PROCEDURE\",\"project\":\"shop\",\"name\":\"total\","
-                        + "\"script\":\"export default 1;\",\"description\":\"sums\",\"enabled\":false}",
+                        + "\"source\":\"export default 1;\",\"description\":\"sums\",\"enabled\":false}",
                 json(Requests.saveProcedureFrom("shop", listed)));
     }
 

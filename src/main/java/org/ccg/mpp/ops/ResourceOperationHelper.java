@@ -112,7 +112,7 @@ public final class ResourceOperationHelper {
             String actingUser) throws IOException {
         final var projectName = request.getProjectName();
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return new OperationResponse(OperationType.SAVE_RESOURCE, ErrorCode.PROCEDURE_VERSION_CONFLICT);
+            return new OperationResponse(OperationType.SAVE_RESOURCE, ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         if (existing != null && !existing.getKind().equals(request.getKind())) {
             return invalid("'" + request.getName() + "' is a " + existing.getKind() + ", and a resource never"

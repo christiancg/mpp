@@ -68,7 +68,7 @@ public class CompoundConjunctionTest {
     private OperationResponse run(boolean analyze, BaseOperator... legs) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setAnalyze(analyze);
-        request.setAggregationSteps(List
+        request.setPipeline(List
                 .of(new FilterAggregationStep(new ConjunctionOperator(ConjunctionOperatorType.AND, List.of(legs)))));
         return processor.processMessage(request);
     }

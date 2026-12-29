@@ -104,7 +104,7 @@ public class OverlayReadTest {
     private OperationResponse run(boolean inTransaction, boolean analyze, BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setAnalyze(analyze);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return inTransaction ? processor.processMessage(request, client) : processor.processMessage(request);
     }
 

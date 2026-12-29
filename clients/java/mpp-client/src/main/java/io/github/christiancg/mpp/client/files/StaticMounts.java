@@ -28,6 +28,6 @@ public final class StaticMounts {
 
     public List<StaticMountInfo> list() {
         final var reply = context.channel().send(Operation.LIST_STATIC_MOUNTS, FileRequestEncoder.listMounts(project));
-        return ResponseDecoder.documents(reply, "mounts").stream().map(Descriptors::staticMount).toList();
+        return ResponseDecoder.documents(reply, "staticMounts").stream().map(Descriptors::staticMount).toList();
     }
 }

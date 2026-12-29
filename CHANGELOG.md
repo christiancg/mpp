@@ -10,7 +10,7 @@ storage format means a dump and restore, never just a jar swap. The client libra
 
 ## [Unreleased]
 
-Protocol version 2, storage format version 3: both moved.
+Protocol version 1, storage format version 1: neither moves before the first release.
 
 ### Added
 
@@ -58,7 +58,7 @@ Protocol version 2, storage format version 3: both moved.
 - The VS Code extension now covers the rest of the server's tooling operations: a **Users** node for admins with **New
   User...**, **Delete User**, **Set Password...** and a permissions document saved through `CHANGE_PERMISSIONS`;
   **Change My Password...**; **Set Owners...**, **Drop Project...**, **Drop Collection...** and **Reindex...**; the
-  cluster's stuck distributed transactions in the Activity view with commit and abort; a **Test** lens on triggers;
+  cluster's in-doubt distributed transactions in the Activity view with commit and abort; a **Test** lens on triggers;
   and, for admins, pushing, deleting and creating (**New Shared Module**) shared modules from the mirror.
 - Project quotas: fifteen per-project limits (collections, procedures, schedules, entrypoints, middlewares, static
   mounts, resources, concurrent scripts, live streams, document bytes, file bytes, file entries, services, service
@@ -296,9 +296,26 @@ Protocol version 2, storage format version 3: both moved.
   says **New Directory...** and **Pull Project into Directory...**.
 - The rows an admin reads in `admin/collection_usage` and `admin/trigger_runs` name their target `project` and
   `collection` (they were `projectName` and `collName`), and those in `admin/transactions` `targetProject` and
-  `targetCollection` (it was `targetColl`). This is what raises the storage format to 3, so a server refuses
-  to start on a data directory written by an earlier build instead of misreading those rows: dump it with the build
-  that wrote it and restore it on an empty `filePath`.
+  `targetCollection` (it was `targetColl`). A row of `admin/trigger_runs` also names its `trigger`, `procedure` and
+  `event`, as `LIST_TRIGGER_RUNS` does (they were `triggerName`, `procedureName` and `eventType`).
+- `AGGREGATE`, `LISTEN` and `LIST_USERS` take their steps in `pipeline`, the word the docs and the clients already use
+  (it was `aggregationSteps`), and so do the MCP tools `aggregate` and `list_users`.
+- The code of a procedure or a shared module is `source` when it is saved, as it already was when it is listed and for
+  a service (it was `script`). That covers `SAVE_PROCEDURE`, `SAVE_SHARED_MODULE`, the inline `procedure` of
+  `SAVE_ENTRYPOINT` and `SAVE_MIDDLEWARE`, their MCP tools and the clients' `ProcedureDefinition`. `RUN_SCRIPT` and the
+  script operators keep `script`.
+- `CALL_PROCEDURE` names its procedure `name`, as `SAVE_PROCEDURE` and `DELETE_PROCEDURE` do (it was `procedureName`).
+- `LIST_STATIC_MOUNTS` answers `staticMounts` (it was `mounts`).
+- Three error codes have names that say what they cover: `409-8` is `DEFINITION_VERSION_CONFLICT` (it was
+  `PROCEDURE_VERSION_CONFLICT`), `400-13` is `INVALID_SOURCE` (it was `INVALID_PROCEDURE`) and `400-43` is
+  `INVALID_REQUEST` (it was `INVALID_COMMAND`), with the message "The request is not valid". The codes didn't change.
+- `SERVER_INFO` answers `startedAt` (it was `startedAtMs`), and an `analyzeResult` has `startedAt`, `endedAt`,
+  `durationMs` and `scriptMs` (they were `startTime`, `endTime`, `durationMillis` and `scriptMillis`).
+- The configuration keys `maxTriggersPerCollection`, `maxSchedulesPerProject` and `maxSchedulesPerUser` are named like
+  the other limits (they were `triggerMaxPerCollection`, `scheduleMaxPerProject` and `scheduleMaxTotalPerUser`).
+- A distributed transaction nobody has resolved yet is called in doubt everywhere, no longer also stuck. The VS Code
+  extension lists them under **In-doubt transactions**, and its **Retry Trigger Run** is now **Replay Trigger Run**,
+  the name of the decision it sends.
 - A trigger run that used up its attempts is called dead-lettered everywhere, no longer also a dead run or a dead
   letter. Its `DEAD` status, the `triggerDeadLetter...` keys and the metric keep their names. The VS Code extension
   lists them under **Dead-lettered trigger runs**, and its **Cancel Script** is now **Cancel Script Run**.
@@ -338,13 +355,12 @@ Protocol version 2, storage format version 3: both moved.
     `ERROR_UPDATING_PROJECT_OWNERS`, `ERROR_DROPPING_PROJECT` and `ERROR_LISTING_PROJECTS` (`500-11` to `500-14`);
     the numbers are unchanged;
   - config keys `maxProjects`, `maxCollectionsPerProject`, `maxProceduresPerProject`,
-    `maxConcurrentScriptsPerProject` and `scheduleMaxPerProject`;
+    `maxConcurrentScriptsPerProject` and `maxSchedulesPerProject`;
   - the `mpp_projects` metric, the client's `--projects` dump flag, the scripts' `db.listProjects()`, and the
     `project` field of trigger events, run rows and the run directories;
   - the client libraries' `Project` type, `client.project(...)` and `listProjects()`, and Spring's
     `@MppEntity(project = ...)` and `mpp.project`.
-- The `admin` metadata keeps its projects in `admin/projects`. A data directory written by an earlier release, stamped or not,
-  is refused at startup. A dump taken by 0.1.0 still uses the old operation and field names.
+- The `admin` metadata keeps its projects in `admin/projects`.
 - The default messages of `400-13`, `400-18`, `403-4`, `403-5`, `403-6` and `409-8` name every definition they now
   cover (services, shared modules, static mounts, schedule args and resource values) instead of only procedures and
   triggers. The codes and their names are unchanged.
@@ -458,59 +474,4 @@ Protocol version 2, storage format version 3: both moved.
   `[object ArrayBuffer]` instead, so `encrypt` sealed that text and lost the data, and an `hmac` key passed that way
   was a constant anyone could guess. Re-create what was computed from such an input.
 
-## [0.1.0] - 2026-11-17
-
-The first release. Protocol version 1, storage format version 1.
-
-### Added
-
-- Project files: every project has a file tree of its own in `filesPath` (default `files`, the `/app/files` volume in
-  Docker), kept apart from the data folder (`filePath`). Operations `WRITE_FILE` (replace, create or append, conditional on a
-  version), `READ_FILE` (windowed), `STAT_FILE`, `LIST_FILES` (paged), `DELETE_FILE`, `MOVE_FILE` and
-  `MAKE_DIRECTORY`, gated by the project's `READ` and `READ_WRITE` grants; error codes `400-51`, `400-52`, `404-14`,
-  `409-20` to `409-23`, `413-2`, `413-3`, `500-42` and `500-43`; config keys `filesPath`, `filesMaxFileSize`,
-  `filesMaxReadBytes`, `filesMaxBytesPerProject` and `filesMaxEntriesPerProject`; `files` in `GET_PROJECT_STATS`.
-  Each project's manifest is its commit log, so a crash never leaves half a file. Under clustering one node per
-  project coordinates its file changes and replicates them to a majority, and file anti-entropy repairs the rest
-  (see [docs/files.md](docs/files.md)).
-- Storage: documents as newline-delimited JSON in paged files that reuse freed space and vacuum in place, a
-  write-ahead log per collection with group commit, and durable writes (`syncWrites=true`) synced before they are
-  acknowledged. Startup replays the log and finishes interrupted work, so a crash or a power loss never needs a manual
-  repair.
-- Queries: an aggregation pipeline (`FILTER`, `MAP`, `GROUP_BY`, `JOIN`, `SORT`, `DISTINCT`, `REDUCE`, `COUNT`,
-  `SKIP`, `LIMIT`) plus `FIND_BY_ID`, single-field indexes that a query can combine, counts answered from the index,
-  explain and analyze with index suggestions, opt-in dirty reads and live queries (`LISTEN`).
-- Types: dates and times, geo points with `distance` and `within`, and vectors with an approximate `nearest` search
-  (`exact:true` scans instead).
-- Integrity: JSON Schema (draft 2020-12) validation per collection, transactions across collections, users with
-  database and collection permissions, and database owners.
-- Scripting: an embedded JavaScript engine for ad-hoc scripts, procedures, before and after triggers, scheduled
-  procedures and pipeline operators, sandboxed and limited in time and memory.
-- Clustering: fully replicated nodes without a master, an owner per collection, quorum writes, anti-entropy,
-  transactions across nodes and scripts placed by load, with optional mutual TLS between nodes.
-- Operations:
-  - `SERVER_INFO` with the release, `protocolVersion` and `storageFormatVersion`.
-  - `GET_DATABASE_STATS`, `REINDEX` and standard error codes.
-  - An opt-in Prometheus `/metrics` endpoint (`metricsPort`) with request counts and latencies per operation, error
-    codes, connections, fsyncs, cache, queues and data totals.
-  - Caching bounded in memory and sized from the heap.
-  - TLS for clients.
-  - Graceful shutdown.
-- Backups: point-in-time snapshots (`START_SNAPSHOT`) that don't block writes, which `--dump` reads through.
-- Command-line client: the jar is also its own client, with `--shell`, `--exec`, `--dump` and `--restore` against a
-  local or remote server, with or without TLS.
-- Storage format stamp: `{filePath}/format.json` records the storage format, and the server refuses to start on a
-  folder written in another one instead of misreading it.
-- A wire protocol reference for client authors, [docs/protocol.md](docs/protocol.md), with the framing, the request
-  and response envelopes, how replies are matched to requests, the retry rules, and every operation, permission and
-  error code.
-- An operations guide, [docs/operations.md](docs/operations.md), with a deployment checklist, every configuration key,
-  sizing, security hardening, metrics and suggested alerts, the log lines that need action, backups and restore
-  drills, and a recovery runbook.
-- A Docker image for `linux/amd64` and `linux/arm64`, with a trimmed JRE and a health check, published to
-  `ghcr.io/christiancg/mpp`.
-- Windows support: the jar runs on Windows as well as Linux and macOS, with the same data files and wire protocol
-  (lines end in a line feed everywhere). See [On Windows](docs/operations.md#on-windows).
-
-[Unreleased]: https://github.com/christiancg/mpp/compare/v0.1.0...HEAD
-[0.1.0]: https://github.com/christiancg/mpp/releases/tag/v0.1.0
+[Unreleased]: https://github.com/christiancg/mpp/commits/main

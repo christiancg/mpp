@@ -31,9 +31,9 @@ public final class SharedModuleRequestValidator {
         if (!nameResult.isValid()) {
             return nameResult;
         }
-        final var script = request.getScript();
-        if (script == null || script.isBlank()) {
-            return ValidationResult.fail("SAVE_SHARED_MODULE request requires a script");
+        final var source = request.getSource();
+        if (source == null || source.isBlank()) {
+            return ValidationResult.fail("SAVE_SHARED_MODULE request requires a source");
         }
         return validateScope(request);
     }

@@ -43,9 +43,9 @@ public final class ScriptRequestValidator {
         if (!nameResult.isValid()) {
             return nameResult;
         }
-        final var script = request.getScript();
-        if (script == null || script.isBlank()) {
-            return ValidationResult.fail("SAVE_PROCEDURE request requires a script");
+        final var source = request.getSource();
+        if (source == null || source.isBlank()) {
+            return ValidationResult.fail("SAVE_PROCEDURE request requires a source");
         }
         return ValidationResult.ok();
     }
@@ -63,7 +63,7 @@ public final class ScriptRequestValidator {
         if (!projectResult.isValid()) {
             return projectResult;
         }
-        return NameValidations.validateProcedureName(request.getProcedureName());
+        return NameValidations.validateProcedureName(request.getName());
     }
 
     static ValidationResult validateSaveTrigger(SaveTriggerRequest request) {
@@ -192,8 +192,8 @@ public final class ScriptRequestValidator {
         if (!inlineNameResult.isValid()) {
             return inlineNameResult;
         }
-        if (inline.getScript() == null || inline.getScript().isBlank()) {
-            return ValidationResult.fail(type + " request requires a script in 'procedure'");
+        if (inline.getSource() == null || inline.getSource().isBlank()) {
+            return ValidationResult.fail(type + " request requires a source in 'procedure'");
         }
         return ValidationResult.ok();
     }

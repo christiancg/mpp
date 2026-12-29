@@ -92,7 +92,7 @@ public class ComplementIndexAgreementTest {
     private static AggregateAnalyzeResponse run(List<BaseAggregationStep> steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         return response;

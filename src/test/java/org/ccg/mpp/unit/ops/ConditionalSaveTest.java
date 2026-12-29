@@ -89,7 +89,7 @@ public class ConditionalSaveTest {
 
     private Set<String> ids(String steps) {
         final var response = send("{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":" + steps + "}");
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"pipeline\":" + steps + "}");
         final var ids = new TreeSet<String>();
         if (response instanceof AggregateResponse aggregate) {
             aggregate.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));

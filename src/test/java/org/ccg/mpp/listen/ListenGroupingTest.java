@@ -90,7 +90,7 @@ public class ListenGroupingTest {
 
     private static AggregateRequest request() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return request;
     }
@@ -145,7 +145,7 @@ public class ListenGroupingTest {
     public void distinctStepsOrUsersQueueSeparately() throws Exception {
         final var clientId = client(LISTENER);
         final var limited = request();
-        limited.setAggregationSteps(List.of(new LimitAggregationStep(1)));
+        limited.setPipeline(List.of(new LimitAggregationStep(1)));
         final var base = manager.register(clientId, LISTENER, request(), STALE_HASH, 0);
         final var otherSteps = manager.register(clientId, LISTENER, limited, STALE_HASH, 0);
         final var otherUser = manager.register(clientId, READER, request(), STALE_HASH, 0);

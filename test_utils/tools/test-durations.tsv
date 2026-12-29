@@ -511,7 +511,7 @@ org/ccg/mpp/unit/ex/CollectionBusyExceptionTest.java	0.000
 org/ccg/mpp/unit/ex/DependencyInjectionFailedTest.java	0.001
 org/ccg/mpp/unit/ex/DirectoryNotFoundExceptionTest.java	0.001
 org/ccg/mpp/unit/ex/IndexLockBusyExceptionTest.java	0.002
-org/ccg/mpp/unit/ex/InvalidCommandExceptionTest.java	0.001
+org/ccg/mpp/unit/ex/InvalidRequestExceptionTest.java	0.001
 org/ccg/mpp/unit/ex/InvalidPortExceptionTest.java	0.001
 org/ccg/mpp/unit/fault/FaultInjectorTest.java	0.351
 org/ccg/mpp/unit/fs/AdminStrayCopyTest.java	0.010

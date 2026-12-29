@@ -76,12 +76,12 @@ def delete(c, coll, _id, project=PROJECT) -> dict:
 
 def aggregate(c, coll, steps, project=PROJECT) -> dict:
     return c.send({"type": "AGGREGATE", "project": project, "collection": coll,
-                       "aggregationSteps": steps})
+                       "pipeline": steps})
 
 
 def analyze(c, coll, steps, project=PROJECT) -> dict:
     return c.send({"type": "AGGREGATE", "project": project, "collection": coll,
-                       "aggregationSteps": steps, "analyze": True})
+                       "pipeline": steps, "analyze": True})
 
 
 def create_index(c, coll, field, project=PROJECT) -> dict:
@@ -856,7 +856,7 @@ def test_strings_with_every_escape_class_round_trip(c):
                           "_id": "escapes"})
     check("a second read of the same document writes the same bytes", again == raw, detail=repr(again[:300]))
     filtered = raw_reply(c, {"type": "AGGREGATE", "project": PROJECT, "collection": COLL_SHAPES,
-                             "aggregationSteps": [filter_step("_id", "EQUALS", "escapes")]})
+                             "pipeline": [filter_step("_id", "EQUALS", "escapes")]})
     check("an AGGREGATE writes the same escaped value", ESCAPE_CLASSES_WIRE_VALUE in filtered,
           detail=repr(filtered[:300]))
     plain_value = "plain ascii ~ " * PLAIN_ASCII_REPEATS
@@ -911,7 +911,7 @@ def test_long_ascii_strings_ending_in_escapes_and_non_ascii_round_trip(c):
     check("FIND_BY_ID writes every long prefix and its escaped or raw tail exactly", not mismatched,
           detail=str(mismatched[:5]))
     c.s.sendall((json.dumps({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_SHAPES,
-                             "aggregationSteps": []}) + "\n").encode())
+                             "pipeline": []}) + "\n").encode())
     scanned = c.f.readline()
     missing = [doc_id for doc_id, wire in expected.items() if scanned.count(wire) != 2]
     check("a scan writes both copies of every value exactly", not missing, detail=str(missing[:5]))
@@ -991,7 +991,7 @@ def test_non_ascii_and_malformed_utf8_requests_round_trip(c):
     check_field("a non-ASCII value reads back unchanged", found, "object.clé", "日本語😀")
     check_field("a nested non-ASCII key reads back unchanged", found, "object.ü.ñ", "ç")
     matched = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_TYPES,
-                      "aggregationSteps": [{"type": "FILTER", "operator": {
+                      "pipeline": [{"type": "FILTER", "operator": {
                           "fieldOperatorType": "EQUALS", "field": "clé", "value": "日本語😀"}}]})
     check("a filter on a non-ASCII key and value finds the document",
           [row.get("_id") for row in matched.get("results") or []] == ["utf8_doc"], str(matched))
@@ -1377,7 +1377,7 @@ def test_every_aggregate_response_is_strict_json(c):
     for label, operator in shapes.items():
         try:
             response = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_MATH,
-                               "aggregationSteps": [{"type": "MAP", "operators": [
+                               "pipeline": [{"type": "MAP", "operators": [
                                    {"fieldName": "r", "operator": operator}]}]}, strict=True)
             ok, detail = not response.get(bu.UNPARSED), json.dumps(response)
         except ValueError as failure:
@@ -1461,7 +1461,7 @@ def test_aggregation_steps(c):
     check_code("SKIP negative is invalid -> 400-1",
                aggregate(c, COLL_AGG, [{"type": "SKIP", "skip": -1}]), "ERROR", "400-1")
 
-    check_status("Empty aggregationSteps returns all docs",
+    check_status("Empty pipeline returns all docs",
           aggregate(c, COLL_AGG, []), "OK")
 
     r = aggregate(c, COLL_AGG, [filter_step("active", "EQUALS", True),
@@ -1589,10 +1589,10 @@ def test_analyze(c):
     check("Scan path suggests indexing the filtered field",
                any("name" in sug for sug in (bu.dig(r, "analyzeResult.suggestions") or [])),
                detail=f"suggestions={bu.dig(r, 'analyzeResult.suggestions')}")
-    duration = bu.dig(r, "analyzeResult.durationMillis")
-    check("Timing durationMillis is present (non-negative)",
+    duration = bu.dig(r, "analyzeResult.durationMs")
+    check("Timing durationMs is present (non-negative)",
                duration is not None and duration >= 0,
-               detail=f"durationMillis={duration}")
+               detail=f"durationMs={duration}")
     check("analyze still returns the matching results", ids_of(r) == ["z1"])
 
     create_index(c, coll, "name")
@@ -1999,10 +1999,10 @@ def test_server_info(c):
     check_status("SERVER_INFO (admin, OK)", first, "OK")
     server = first.get("server", {})
     check_field("state is READY", server, "state", "READY")
-    check_field("protocolVersion is 2", server, "protocolVersion", 2)
+    check_field("protocolVersion is 1", server, "protocolVersion", 1)
     check("version is a non-empty string", isinstance(server.get("version"), str) and server.get("version") != "",
           str(server))
-    check("startedAtMs is a past epoch", 0 < server.get("startedAtMs", 0) <= time.time() * 1000, str(server))
+    check("startedAt is a past epoch", 0 < server.get("startedAt", 0) <= time.time() * 1000, str(server))
     node = server.get("node", {})
     check_field("a standalone node reports clusterEnabled false", node, "clusterEnabled", False)
     check("a standalone node names no nodeId", "nodeId" not in node, str(node))
@@ -2322,7 +2322,7 @@ def test_a_request_pipelined_after_a_large_one_is_not_lost(c):
     section("A request pipelined behind a multi-megabyte line survives the reader dropping its grown buffer")
     check_status("a document to look up is saved", save(c, COLL_CRUD, {"_id": "pipelined", "v": 7}), "OK")
     large = json.dumps({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_CRUD,
-                        "aggregationSteps": [filter_step("name", "EQUALS", "x" * (3 << 20))]}).encode()
+                        "pipeline": [filter_step("name", "EQUALS", "x" * (3 << 20))]}).encode()
     lookup = json.dumps({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_CRUD,
                          "_id": "pipelined"}).encode()
     half = len(lookup) // 2

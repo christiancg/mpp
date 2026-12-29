@@ -21,7 +21,7 @@ public class AggregateRequestTest {
         assertEquals(OperationType.AGGREGATE, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collName, request.getCollectionName());
-        assertNull(request.getAggregationSteps());
+        assertNull(request.getPipeline());
     }
 
     @Test
@@ -34,7 +34,7 @@ public class AggregateRequestTest {
         assertEquals(OperationType.AGGREGATE, request.getType());
         assertEquals("", request.getProjectName());
         assertEquals(collName, request.getCollectionName());
-        assertNull(request.getAggregationSteps());
+        assertNull(request.getPipeline());
     }
 
     @Test
@@ -44,11 +44,11 @@ public class AggregateRequestTest {
         List<BaseAggregationStep> steps = new ArrayList<>();
 
         AggregateRequest request = new AggregateRequest(projectName, collName);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
 
         assertEquals(OperationType.AGGREGATE, request.getType());
         assertEquals(projectName, request.getProjectName());
         assertEquals(collName, request.getCollectionName());
-        assertEquals(steps, request.getAggregationSteps());
+        assertEquals(steps, request.getPipeline());
     }
 }

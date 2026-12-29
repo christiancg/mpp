@@ -72,7 +72,7 @@ public class ClusterRouterTransactionReadTest {
 
     private static AggregateRequest joinRead() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(JOINED, "ref", "k", "j")));
+        request.setPipeline(List.of(new JoinAggregationStep(JOINED, "ref", "k", "j")));
         return request;
     }
 

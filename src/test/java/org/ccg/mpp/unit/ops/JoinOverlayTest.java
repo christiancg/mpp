@@ -83,8 +83,7 @@ public class JoinOverlayTest {
     private AggregateAnalyzeResponse join(String localField, String remoteField) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(
-                List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, localField, remoteField, "joined")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, localField, remoteField, "joined")));
         return assertInstanceOf(AggregateAnalyzeResponse.class, processor.processMessage(request, client));
     }
 

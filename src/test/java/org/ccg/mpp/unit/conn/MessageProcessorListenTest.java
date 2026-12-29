@@ -53,7 +53,7 @@ public class MessageProcessorListenTest {
         createListenAdmin("listen_wire_admin");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"listen_wire_admin\",\"password\":\"password123\"}\n"
                 + "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[]}\n";
+                + TestGlobals.COLL + "\",\"pipeline\":[]}\n";
 
         final var response = runMessages(messages);
 
@@ -66,7 +66,7 @@ public class MessageProcessorListenTest {
     @Test
     public void test_unauthenticated_listen_returns_unauthenticated() throws Exception {
         final var messages = "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[]}\n";
+                + TestGlobals.COLL + "\",\"pipeline\":[]}\n";
 
         final var response = runMessages(messages);
 
@@ -82,7 +82,7 @@ public class MessageProcessorListenTest {
 
         final var response = runMessages(messages);
 
-        assertTrue(response.contains("ERROR"), "Should return ERROR for missing aggregationSteps");
+        assertTrue(response.contains("ERROR"), "Should return ERROR for missing pipeline");
     }
 
     @Test
@@ -105,7 +105,7 @@ public class MessageProcessorListenTest {
         final var out = new ByteArrayOutputStream();
         final var listenMsg = "{\"type\":\"AUTHENTICATE\",\"username\":\"listen_stop_admin\",\"password\":\"password123\"}\n"
                 + "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[]}\n";
+                + TestGlobals.COLL + "\",\"pipeline\":[]}\n";
         final var socket = TestUtils.clientSocket(new ByteArrayInputStream(listenMsg.getBytes(StandardCharsets.UTF_8)),
                 out);
         final var mp = new MessageProcessor(socket);
@@ -132,7 +132,7 @@ public class MessageProcessorListenTest {
         };
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"listen_delivery_admin\",\"password\":\"password123\"}\n"
                 + "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[]}\n";
+                + TestGlobals.COLL + "\",\"pipeline\":[]}\n";
         final var socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 out);
         final var original = swapSubscriptions(recording);

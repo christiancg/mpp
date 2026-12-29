@@ -83,11 +83,11 @@ public class HeldRowsBudgetTest {
     }
 
     private static String aggregate(String collection, String steps) {
-        return write("AGGREGATE", collection, "\"aggregationSteps\":[" + steps + "]");
+        return write("AGGREGATE", collection, "\"pipeline\":[" + steps + "]");
     }
 
     private static String analyzed(String collection, String steps) {
-        return write("AGGREGATE", collection, "\"analyze\":true,\"aggregationSteps\":[" + steps + "]");
+        return write("AGGREGATE", collection, "\"analyze\":true,\"pipeline\":[" + steps + "]");
     }
 
     private static List<JsonObject> results(OperationResponse response) {

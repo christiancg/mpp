@@ -54,7 +54,7 @@ public final class SharedModuleOperationHelper {
         if (!configuration.isScriptsEnabled()) {
             return new OperationResponse(OperationType.SAVE_SHARED_MODULE, ErrorCode.SCRIPTS_DISABLED);
         }
-        final var compilation = SourceCompilation.compile(OperationType.SAVE_SHARED_MODULE, request.getScript());
+        final var compilation = SourceCompilation.compile(OperationType.SAVE_SHARED_MODULE, request.getSource());
         if (compilation.refusal() != null) {
             return compilation.refusal();
         }
@@ -105,7 +105,7 @@ public final class SharedModuleOperationHelper {
     private static OperationResponse refusalHoldingLock(SaveSharedModuleRequest request,
             SharedModuleDefinition existing) throws IOException {
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return new OperationResponse(OperationType.SAVE_SHARED_MODULE, ErrorCode.PROCEDURE_VERSION_CONFLICT);
+            return new OperationResponse(OperationType.SAVE_SHARED_MODULE, ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         final var names = sharedModules.names();
         final var maxModules = configuration.intValue(ConfigKey.MAX_SHARED_MODULES);
@@ -125,7 +125,7 @@ public final class SharedModuleOperationHelper {
         final var version = existing == null ? 1L : existing.getVersion() + 1;
         final var updatedAt = System.currentTimeMillis();
         final var createdAt = existing == null ? updatedAt : existing.getCreatedAt();
-        return new SharedModuleDefinition(request.getName(), request.getScript(), request.getDescription(),
+        return new SharedModuleDefinition(request.getName(), request.getSource(), request.getDescription(),
                 request.isEnabled(), scope, new Audit(version, createdAt, updatedAt, actingUser));
     }
 

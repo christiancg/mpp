@@ -41,12 +41,12 @@ request = HTTP.request
 class Conn(bu.Conn):
     def expose(self, name, method, path, script) -> dict:
         return self.send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": name, "method": method,
-                          "path": path, "procedure": {"name": name, "script": script}})
+                          "path": path, "procedure": {"name": name, "source": script}})
 
     def save_middleware(self, name, phase, script=None, order=0, match=None, **extra) -> dict:
         payload = {"type": "SAVE_MIDDLEWARE", "project": PROJECT, "name": name, "phase": phase, "order": order}
         if script is not None:
-            payload["procedure"] = {"name": f"{name}Mw", "script": script}
+            payload["procedure"] = {"name": f"{name}Mw", "source": script}
         if match is not None:
             payload["match"] = match
         payload.update(extra)
@@ -86,7 +86,7 @@ class Conn(bu.Conn):
 
     def scan(self, collection) -> list:
         return self.send({"type": "AGGREGATE", "project": PROJECT, "collection": collection,
-                          "aggregationSteps": [{"type": "SKIP", "skip": 0}]}).get("results") or []
+                          "pipeline": [{"type": "SKIP", "skip": 0}]}).get("results") or []
 
 
 def admin_conn() -> Conn:
@@ -237,7 +237,7 @@ def test_a_live_entrypoint_behind_the_auth_filter(conn: Conn):
               f'stream({{collection: "{COLL}", steps: []}}, {{headers: {{"x-user": args.locals.user}}}});')
     check_status("expose a live entrypoint", conn.send({
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "authLive", "method": "GET",
-        "path": "/auth/live", "live": True, "procedure": {"name": "authLive", "script": script}}), "OK")
+        "path": "/auth/live", "live": True, "procedure": {"name": "authLive", "source": script}}), "OK")
     check_status("save an egress tagger", conn.save_middleware(
         "liveTag", "EGRESS", IMPORTS + 'next({headers: {"x-body-null": String(args.response.body === null)}});',
         match=under("/auth/live")), "OK")
@@ -403,11 +403,11 @@ def test_inline_procedure_version(conn: Conn):
     section("An inline middleware procedure's own ifVersion guards the saved procedure")
     old = IMPORTS + "next();"
     check_status("a procedure with the name exists", conn.send(
-        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versionedMw", "script": old}), "OK")
+        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versionedMw", "source": old}), "OK")
 
     def guard(version):
         return conn.save_middleware("versioned", "EGRESS", match=under("/versioned"), ifVersion=0,
-                                    procedure={"name": "versionedMw", "script": old + " // next", "ifVersion": version})
+                                    procedure={"name": "versionedMw", "source": old + " // next", "ifVersion": version})
 
     refused = guard(0)
     check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
@@ -606,7 +606,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
 
     def rows():
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
         results = response.get("results") or []
         kinds = {row.get("kind") for row in results}
         return results if {"MIDDLEWARE", "ENTRYPOINT"} <= kinds else None

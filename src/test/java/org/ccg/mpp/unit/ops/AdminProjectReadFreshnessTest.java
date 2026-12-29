@@ -44,7 +44,7 @@ public class AdminProjectReadFreshnessTest {
 
     private List<String> scannedProjectRecords() {
         final var request = new AggregateRequest(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         final var response = processor.processMessage(request);
         assertInstanceOf(AggregateResponse.class, response);
         return ((AggregateResponse) response).getResults().stream()

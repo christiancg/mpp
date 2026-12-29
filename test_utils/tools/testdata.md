@@ -83,7 +83,7 @@ A line much denser than real data (more than one JSON token per 4 bytes of the l
 connection stays open. The parser stops before it reads `type`, so the reply's `type` is `null`:
 
 ```json
-{"type": null, "status": "ERROR", "message": "The command is not valid", "errorCode": "400-43"}
+{"type": null, "status": "ERROR", "message": "The request is not valid", "errorCode": "400-43"}
 ```
 
 A connection that has not authenticated within `authTimeoutMs` (10 s by default) of being accepted → `408-4`,
@@ -265,18 +265,18 @@ Search a string field with a JavaScript regular expression (`REGEX`, flags `i`, 
 `ALL`/`ANY`/`PHRASE`, `prefix`). Both answer the same with an index on the field and without one
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "^ann", "flags": "i"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "^ann", "flags": "i"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": "red sho", "match": "ALL", "prefix": true}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "title", "value": "red sho", "match": "ALL", "prefix": true}}]}
 ```
 
 A pattern that doesn't compile, flags outside `i`, `m`, `s`, a pattern longer than `filterMaxPatternLength` or a `TEXT`
 query with no words → `400-61`
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "("}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "REGEX", "field": "name", "value": "("}}]}
 ```
 
 ```json
@@ -313,7 +313,7 @@ is larger than `maxDocumentSize` (`(doc) => 'x'.repeat(2000000)`), and a `JOIN` 
 larger than `maxDocumentSize` (a key shared by a few thousand remote documents), indexed remote field or not:
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "orders", "aggregationSteps": [{"type": "JOIN", "joinCollection": "lines", "localField": "region", "remoteField": "region", "asField": "lines"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "orders", "pipeline": [{"type": "JOIN", "joinCollection": "lines", "localField": "region", "remoteField": "region", "asField": "lines"}]}
 ```
 
 ```json
@@ -330,7 +330,7 @@ row of a large collection, or a `GROUP_BY` over a collection whose documents tak
 `GROUP_BY` followed directly by `COUNT` holds only the distinct values and still answers):
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "orders", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "big", "operator": {"type": "CONCAT", "operands": ["blob", "blob"]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "orders", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "big", "operator": {"type": "CONCAT", "operands": ["blob", "blob"]}}]}]}
 ```
 
 ```json
@@ -338,7 +338,7 @@ row of a large collection, or a `GROUP_BY` over a collection whose documents tak
 ```
 
 A `#vector(...)` literal with more than `maxVectorDimensions` (16 384) components is refused while the request
-is parsed: `400-43` (`The command is not valid`).
+is parsed: `400-43` (`The request is not valid`).
 
 `SAVE_SCHEDULE` with a `timeoutMs` above `scheduleMaxTimeoutMs` (300 000) → `400-29`:
 
@@ -346,14 +346,14 @@ is parsed: `400-43` (`The command is not valid`).
 {"type": "SAVE_SCHEDULE", "status": "ERROR", "message": "The schedule timeout exceeds the allowed maximum (300000 ms)", "errorCode": "400-29"}
 ```
 
-`SAVE_TRIGGER` creating one more trigger on a collection that already holds `triggerMaxPerCollection` (50) →
+`SAVE_TRIGGER` creating one more trigger on a collection that already holds `maxTriggersPerCollection` (50) →
 `400-32` (replacing an existing trigger of the same name still succeeds):
 
 ```json
 {"type": "SAVE_TRIGGER", "status": "ERROR", "message": "The collection has the maximum number of triggers (50)", "errorCode": "400-32"}
 ```
 
-`SAVE_SCHEDULE` by a user who already defines `scheduleMaxTotalPerUser` (500) schedules across every project →
+`SAVE_SCHEDULE` by a user who already defines `maxSchedulesPerUser` (500) schedules across every project →
 `400-33`:
 
 ```json
@@ -713,19 +713,19 @@ real one; `AGGREGATE` and `LISTEN` answer the same way.
 Aggregation with filter step matching string
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "an added field"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "an added field"}}]}
 ```
 
 Aggregation with filter step not matching string
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "fieldAdded", "value": "an added field"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "fieldAdded", "value": "an added field"}}]}
 ```
 
 A filter nothing matches → `404-3`: an empty result is answered as `NOT_FOUND`, not as an empty list
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "no such value"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "no such value"}}]}
 ```
 
 `analyze: true` adds an `analyzeResult`: whether an index was used and which ones, how many documents were
@@ -733,7 +733,7 @@ scanned, the locks taken, script invocations and their time, how long it took, a
 it, an empty result is `OK` rather than `404-3`, since the analysis is still worth returning.
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "analyze": true, "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "no such value"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "analyze": true, "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "fieldAdded", "value": "no such value"}}]}
 ```
 
 Insert numeric one to be searched for
@@ -749,45 +749,45 @@ Insert numeric one to be searched for
 Aggregation with filter matching a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}}]}
 ```
 
 Aggregation with filter not a matching a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aNumber", "value": 5}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aNumber", "value": 5}}]}
 ```
 
 Aggregation with filter smaller than a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 7}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 7}}]}
 ```
 
 Aggregation with filter smaller than equals a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 5}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 5}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 4}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 4}}]}
 ```
 
 Aggregation with filter greater than a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}}]}
 ```
 
 Aggregation with filter greater than equals a number
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 11}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 11}}]}
 ```
 
 Insert boolean one to be searched for
@@ -799,13 +799,13 @@ Insert boolean one to be searched for
 Aggregation with filter equals a boolean
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true}}]}
 ```
 
 Aggregation with filter not equals a boolean
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aBoolean", "value": false}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aBoolean", "value": false}}]}
 ```
 
 Insert string one to be searched for
@@ -817,13 +817,13 @@ Insert string one to be searched for
 Aggregation with filter in
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": ["hola", "frescas"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": ["hola", "frescas"]}}]}
 ```
 
 Aggregation with filter nin
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_IN", "field": "aString", "value": ["asd", "frescas"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_IN", "field": "aString", "value": ["asd", "frescas"]}}]}
 ```
 
 `null` in an `IN` list matches a field that is explicitly `null`, as `EQUALS null` does. A document missing
@@ -834,17 +834,17 @@ the field matches neither `IN` nor `NOT_IN`.
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": [null, "hola"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": [null, "hola"]}}]}
 ```
 
 Aggregation with filter contains
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "la"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "la"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "holaa"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "holaa"}}]}
 ```
 
 AND
@@ -854,43 +854,43 @@ AND
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "la"},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "CONTAINS", "field": "aString", "value": "la"},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
 ```
 
 OR
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"OR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"OR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
 ```
 
 XOR
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"XOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"XOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"XOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"XOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
 ```
 
 NOR
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"NOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"NOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aBoolean", "value": true},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"NOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"NOR","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
 ```
 
 NAND
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"NAND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"NAND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "hola"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 10}]}}]}
 ```
 
 Group by
@@ -900,43 +900,43 @@ Group by
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "GROUP_BY", "fieldName": "aNumber"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "GROUP_BY", "fieldName": "aNumber"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}},{"type": "GROUP_BY", "fieldName": "aNumber"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}},{"type": "GROUP_BY", "fieldName": "aNumber"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "GROUP_BY", "fieldName": "aString"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "GROUP_BY", "fieldName": "aString"}]}
 ```
 
 Skip
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SKIP", "skip": 7}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SKIP", "skip": 7}]}
 ```
 
 Limit
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "LIMIT", "limit": 2}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "LIMIT", "limit": 2}]}
 ```
 
 Count
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "COUNT"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "COUNT"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}},{"type": "COUNT"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}},{"type": "COUNT"}]}
 ```
 
 Distinct
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "DISTINCT", "fieldName": "aNumber"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "DISTINCT", "fieldName": "aNumber"}]}
 ```
 
 ```json
@@ -944,37 +944,37 @@ Distinct
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "otra cosa"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 12}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "EQUALS", "field": "aString", "value": "otra cosa"},{"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 12}]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "DISTINCT", "fieldName": null}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "DISTINCT", "fieldName": null}]}
 ```
 
 Sort
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aNumber", "ascending":true}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aNumber", "ascending":true}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aNumber", "ascending":false}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aNumber", "ascending":false}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aString", "ascending":true}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aString", "ascending":true}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aString", "ascending":false}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aString", "ascending":false}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aDatetime", "ascending":false}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aDatetime", "ascending":false}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aDatetime", "ascending":true}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aDatetime", "ascending":true}]}
 ```
 
 Add nested objects
@@ -986,13 +986,13 @@ Add nested objects
 nested object
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "anObject.nested", "ascending":false}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "anObject.nested", "ascending":false}]}
 ```
 
 Nested objects
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "anObject.nested", "value": 7}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "anObject.nested", "value": 7}}]}
 ```
 
 ```json
@@ -1000,7 +1000,7 @@ Nested objects
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "anObject.that.is.deeply.nested.value", "value": 2}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "anObject.that.is.deeply.nested.value", "value": 2}}]}
 ```
 
 Join
@@ -1030,11 +1030,11 @@ Join
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}},{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "aNumber", "value": 5}},{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
 ```
 
 Map
@@ -1042,55 +1042,55 @@ Map
 Add field "average" → type "AVG"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "average", "condition": null, "operator": {"type":"AVG", "operands": ["aNumber", 20]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "average", "condition": null, "operator": {"type":"AVG", "operands": ["aNumber", 20]}}]}]}
 ```
 
 Add field "sum" → type "SUM"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "sum", "condition": null, "operator": {"type":"SUM", "operands": ["aNumber", 100]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "sum", "condition": null, "operator": {"type":"SUM", "operands": ["aNumber", 100]}}]}]}
 ```
 
 Add field "subs" → type "SUBS"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "subs", "condition": null, "operator": {"type":"SUBS", "operands": ["aNumber", 100]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "subs", "condition": null, "operator": {"type":"SUBS", "operands": ["aNumber", 100]}}]}]}
 ```
 
 Add field "max" → type "MAX"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "max", "condition": null, "operator": {"type":"MAX", "operands": ["aNumber", 7]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "max", "condition": null, "operator": {"type":"MAX", "operands": ["aNumber", 7]}}]}]}
 ```
 
 Add field "min" → type "MIN"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "min", "condition": null, "operator": {"type":"MIN", "operands": ["aNumber", 7]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "min", "condition": null, "operator": {"type":"MIN", "operands": ["aNumber", 7]}}]}]}
 ```
 
 Add field "multiply" → type "MULTIPLY"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "multiply", "condition": null, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 2]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "multiply", "condition": null, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 2]}}]}]}
 ```
 
 Add field "divided" → type "DIVIDE"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "divided", "condition": null, "operator": {"type":"DIVIDE", "operands": ["aNumber", 2]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "divided", "condition": null, "operator": {"type":"DIVIDE", "operands": ["aNumber", 2]}}]}]}
 ```
 
 Add field "powered" → type "POW"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "powered", "condition": null, "operator": {"type":"POW", "operands": ["aNumber", 2]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "powered", "condition": null, "operator": {"type":"POW", "operands": ["aNumber", 2]}}]}]}
 ```
 
 Add field "rooted" → type "ROOT"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "rooted", "condition": null, "operator": {"type":"ROOT", "operands": ["aNumber", 2]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "rooted", "condition": null, "operator": {"type":"ROOT", "operands": ["aNumber", 2]}}]}]}
 ```
 
 Add field "absolute" → type "ABS"
@@ -1100,7 +1100,7 @@ Add field "absolute" → type "ABS"
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "absolute", "condition": null, "operator": {"type":"ABS", "operand": "aNumber"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "absolute", "condition": null, "operator": {"type":"ABS", "operand": "aNumber"}}]}]}
 ```
 
 Add field "size" → type "SIZE"
@@ -1112,19 +1112,19 @@ array
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "size", "condition": null, "operator": {"type":"SIZE", "operand": "anArray"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "size", "condition": null, "operator": {"type":"SIZE", "operand": "anArray"}}]}]}
 ```
 
 string
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "size", "condition": null, "operator": {"type":"SIZE", "operand": "aString"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "size", "condition": null, "operator": {"type":"SIZE", "operand": "aString"}}]}]}
 ```
 
 Add field "concatenated" → type "CONCAT"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "concatenated", "condition": null, "operator": {"type":"CONCAT", "operands": ["aString", 73, "-birras", false, "aNumber"]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "concatenated", "condition": null, "operator": {"type":"CONCAT", "operands": ["aString", 73, "-birras", false, "aNumber"]}}]}]}
 ```
 
 Add field "cast" → type "CAST"
@@ -1132,13 +1132,13 @@ Add field "cast" → type "CAST"
 number to string
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aNumber", "toType": "STRING"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aNumber", "toType": "STRING"}}]}]}
 ```
 
 boolean to string
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aBoolean", "toType": "STRING"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aBoolean", "toType": "STRING"}}]}]}
 ```
 
 string to number
@@ -1148,7 +1148,7 @@ string to number
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aString", "toType": "NUMBER"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aString", "toType": "NUMBER"}}]}]}
 ```
 
 string to boolean
@@ -1158,7 +1158,7 @@ string to boolean
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aString", "toType": "BOOLEAN"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aString", "toType": "BOOLEAN"}}]}]}
 ```
 
 number to boolean
@@ -1168,43 +1168,43 @@ number to boolean
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aNumber", "toType": "BOOLEAN"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "casted", "condition": null, "operator": {"type":"CAST", "fieldName": "aNumber", "toType": "BOOLEAN"}}]}]}
 ```
 
 Add field "total" with a script → type "SCRIPT" (needs scriptsEnabled and the caller's scriptPermissions)
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "total", "condition": null, "operator": {"type":"SCRIPT", "script": "export default (doc) => doc.aNumber * 2;"}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "total", "condition": null, "operator": {"type":"SCRIPT", "script": "export default (doc) => doc.aNumber * 2;"}}]}]}
 ```
 
 Filter with a script predicate
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"script": "export default (doc) => doc.aNumber > 5;"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"script": "export default (doc) => doc.aNumber > 5;"}}]}
 ```
 
 Fold the stream into a single document → step "REDUCE" (optional "initialValue" and "resultField", the latter defaulting to "value")
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "REDUCE", "resultField": "total", "initialValue": 0, "script": "export default (acc, doc) => acc + doc.aNumber;"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "REDUCE", "resultField": "total", "initialValue": 0, "script": "export default (acc, doc) => acc + doc.aNumber;"}]}
 ```
 
 Add field "addedAfterMap" with condition "AND" → type "MULTIPLY"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "addedAfterMap", "condition": {"conjunctionType":"AND","operators": [{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 3]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "addedAfterMap", "condition": {"conjunctionType":"AND","operators": [{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 3]}}]}]}
 ```
 
 Add field "addedAfterMap" with condition "OR" → type "MULTIPLY"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "addedAfterMap", "condition": {"conjunctionType":"OR","operators": [{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 3]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "addedAfterMap", "condition": {"conjunctionType":"OR","operators": [{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 7}]}, "operator": {"type":"MULTIPLY", "operands": ["aNumber", 3]}}]}]}
 ```
 
 Remove field "aString"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "MAP", "operators": [{"fieldName": "aString", "condition": null}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"fieldName": "aString", "condition": null}]}]}
 ```
 
 Create project and collection to be dropped
@@ -1357,7 +1357,7 @@ Text index: a word index on one field that answers `TEXT`; listed under `textInd
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "analyze": true, "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "aString", "value": "hello"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "analyze": true, "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "TEXT", "field": "aString", "value": "hello"}}]}
 ```
 
 ```json
@@ -1537,35 +1537,35 @@ Update index with new entry
 Search with index
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": ["hola", "frescas"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": ["hola", "frescas"]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_IN", "field": "aString", "value": ["asd", "frescas"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_IN", "field": "aString", "value": ["asd", "frescas"]}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 0}}, {"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 10}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 0}}, {"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aNumber", "value": 10}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "IN", "field": "aString", "value": ["AAA", "BBB"]},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 500}]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"conjunctionType":"AND","operators": [{"fieldOperatorType": "IN", "field": "aString", "value": ["AAA", "BBB"]},{"fieldOperatorType": "GREATER_THAN", "field": "aNumber", "value": 500}]}}]}
 ```
 
 Close connection
@@ -1628,7 +1628,7 @@ A user that already exists → `409-1`
 A `LIST_USERS` filter that matches nobody → `404-5`
 
 ```json
-{"type": "LIST_USERS", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "nobody"}}]}
+{"type": "LIST_USERS", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "nobody"}}]}
 ```
 
 Grant Alice admin rights and update her permissions (an admin needs no script grant)
@@ -2219,7 +2219,7 @@ A non-boolean grant value is rejected → `400-1`
 Script grants show up in `LIST_USERS`
 
 ```json
-{"type": "LIST_USERS", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "scripter"}}]}
+{"type": "LIST_USERS", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "scripter"}}]}
 ```
 
 Clean up
@@ -2334,7 +2334,7 @@ A live entrypoint answers a browser's `EventSource` with server-sent events: its
 use `GET`):
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveItems", "method": "GET", "path": "/items/live", "live": true, "procedure": {"name": "liveItems", "script": "import { stream } from \"live\";\nstream({collection: \"testCollection\", steps: []});"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveItems", "method": "GET", "path": "/items/live", "live": true, "procedure": {"name": "liveItems", "source": "import { stream } from \"live\";\nstream({collection: \"testCollection\", steps: []});"}}
 ```
 
 Open it with `curl -N http://localhost:8990/test/items/live` and leave it open: the first lines are `retry:` and an
@@ -2346,7 +2346,7 @@ A query naming another project answers `500` instead of a stream, even for an ad
 `the 'message' query may only read project 'test'`; its `script_runs` row has `errorName` `LiveStreamRefused`:
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveAdmin", "method": "GET", "path": "/items/admins", "live": true, "procedure": {"name": "liveAdmin", "script": "import { stream } from \"live\";\nstream({project: \"admin\", collection: \"users\", steps: []});"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveAdmin", "method": "GET", "path": "/items/admins", "live": true, "procedure": {"name": "liveAdmin", "source": "import { stream } from \"live\";\nstream({project: \"admin\", collection: \"users\", steps: []});"}}
 ```
 
 A live entrypoint with any other method → `400-46`
@@ -2395,11 +2395,11 @@ connection D, since the session belongs to the connection that attached it. Firs
 on connection A:
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "dbglib", "script": "export function double(x) {\n    const y = x * 2;\n    return y;\n}\n"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "dbglib", "source": "export function double(x) {\n    const y = x * 2;\n    return y;\n}\n"}
 ```
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "dbgmain", "script": "import { double } from \"procedures/dbglib\";\nimport args from \"args\";\nconst start = args.n;\nconst value = double(start);\nreturn value + 1;\n"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "dbgmain", "source": "import { double } from \"procedures/dbglib\";\nimport args from \"args\";\nconst start = args.n;\nconst value = double(start);\nreturn value + 1;\n"}
 ```
 
 On connection D, attach — the answer carries the `sessionId` the other requests name, and `nodes`
@@ -2419,7 +2419,7 @@ line 99 answers `verified: false`. `sourceHash` is the same value `LIST_PROCEDUR
 On connection A, call it (leave it waiting)
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "dbgmain", "args": {"n": 5}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "dbgmain", "args": {"n": 5}}
 ```
 
 Connection D receives an event frame (not a reply: `"isEvent": true`) with `event: "stopped"`, the
@@ -2563,13 +2563,13 @@ collection of the project it ran against. It is an ordinary collection to read �
 What ran, newest first
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": false}]}
+{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": false}]}
 ```
 
 Only the failures
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "outcome", "value": "error"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "script_runs", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "outcome", "value": "error"}}]}
 ```
 
 Writing one by hand is refused — the collection is the server's → `400-1`
@@ -2610,14 +2610,14 @@ As any authenticated user, the build too (`version` is `dev` when the server doe
 `http` with the HTTP listener's port and whether it speaks TLS, left out when `httpPort=0`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 3, "startedAtMs": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}}}
 ```
 
 As an admin, the node as well (`nodeId`, `aliveMembers` and `expectedSize` only when clustering is on); an internal
 failure answers `500-35`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 2, "storageFormatVersion": 3, "startedAtMs": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
 ```
 
 Snapshots, what `--dump` reads a project through. Open one, change the collection from a second connection, and the
@@ -2680,27 +2680,27 @@ Custom types
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aTime", "value": "#time(12:00:01)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aTime", "value": "#time(12:00:01)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aTime", "value": "#time(11:59:59)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aTime", "value": "#time(11:59:59)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aTime", "value": "#time(12:00:01)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aTime", "value": "#time(12:00:01)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aTime", "value": "#time(12:00:00)"}}]}
 ```
 
 ```json
@@ -2716,27 +2716,27 @@ Custom types
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:01)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:01)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aDatetime", "value": "#datetime(2024-07-12T11:59:59)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN", "field": "aDatetime", "value": "#datetime(2024-07-12T11:59:59)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:01)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:01)"}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "SMALLER_THAN_EQUALS", "field": "aDatetime", "value": "#datetime(2024-07-12T12:00:00)"}}]}
 ```
 
 ```json
@@ -2759,11 +2759,11 @@ Geo points are `#geo(latitude,longitude)`. `distance` compares the distance in m
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"customOperatorName": "distance", "field": "location", "value": "#geo(40.001,-74.0)", "comparator": "SMALLER_THAN", "distance": 1000}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"customOperatorName": "distance", "field": "location", "value": "#geo(40.001,-74.0)", "comparator": "SMALLER_THAN", "distance": 1000}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"customOperatorName": "within", "field": "location", "polygon": ["#geo(39.9,-74.1)", "#geo(39.9,-73.9)", "#geo(40.1,-73.9)", "#geo(40.1,-74.1)"]}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"customOperatorName": "within", "field": "location", "polygon": ["#geo(39.9,-74.1)", "#geo(39.9,-73.9)", "#geo(40.1,-73.9)", "#geo(40.1,-74.1)"]}}]}
 ```
 
 Vectors are `#vector(...)`. `nearest` returns the `k` documents most similar to the query by cosine
@@ -2779,11 +2779,11 @@ similarity. It is an approximate search by default, so it can miss a document a 
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"customOperatorName": "nearest", "field": "embedding", "value": "#vector(0.9,0.1)", "k": 1}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"customOperatorName": "nearest", "field": "embedding", "value": "#vector(0.9,0.1)", "k": 1}}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"customOperatorName": "nearest", "field": "embedding", "value": "#vector(0.9,0.1)", "k": 1, "exact": true}}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"customOperatorName": "nearest", "field": "embedding", "value": "#vector(0.9,0.1)", "k": 1, "exact": true}}]}
 ```
 
 Index-backed aggregations
@@ -2795,15 +2795,15 @@ The `GROUP_BY`, `JOIN`, `SORT`, and `DISTINCT` steps use a field index when one 
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "DISTINCT", "fieldName": "aNumber"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "DISTINCT", "fieldName": "aNumber"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "GROUP_BY", "fieldName": "aNumber"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "GROUP_BY", "fieldName": "aNumber"}]}
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "SORT", "fieldName": "aNumber", "ascending": true}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "SORT", "fieldName": "aNumber", "ascending": true}]}
 ```
 
 ```json
@@ -2811,7 +2811,7 @@ The `GROUP_BY`, `JOIN`, `SORT`, and `DISTINCT` steps use a field index when one 
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "JOIN", "joinCollection": "joinMe", "localField": "aNumber", "remoteField": "joinField", "asField": "joined"}]}
 ```
 
 Schema validation
@@ -2953,7 +2953,7 @@ A line that is not a valid command (not a JSON object, no known `type`, a field 
 `type` could be read the reply carries it; otherwise `type` is `null`. The connection stays open:
 
 ```json
-{"type": "AGGREGATE", "status": "ERROR", "message": "The command is not valid", "errorCode": "400-43"}
+{"type": "AGGREGATE", "status": "ERROR", "message": "The request is not valid", "errorCode": "400-43"}
 ```
 
 Comparing a literal or a backreference charges one budget step per 64 characters compared, so `"^(a*)\\1b$"` as a
@@ -3020,7 +3020,7 @@ arrive unsolicited, so read the socket after each write below rather than expect
 request.
 
 ```json
-{"type": "LISTEN", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "watched", "value": true}}]}
+{"type": "LISTEN", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "watched", "value": true}}]}
 ```
 
 This write changes the result set, so a push follows
@@ -3044,7 +3044,7 @@ This one does not match the filter, so nothing is pushed
 An empty pipeline watches the whole collection. The array is required, so omitting it is `400-1`.
 
 ```json
-{"type": "LISTEN", "project": "test", "collection": "joinMe", "aggregationSteps": []}
+{"type": "LISTEN", "project": "test", "collection": "joinMe", "pipeline": []}
 ```
 
 ```json
@@ -3054,7 +3054,7 @@ An empty pipeline watches the whole collection. The array is required, so omitti
 A script anywhere in a `LISTEN` pipeline → `400-19`, since it would run again on every write
 
 ```json
-{"type": "LISTEN", "project": "test", "collection": "testCollection", "aggregationSteps": [{"type": "FILTER", "operator": {"script": "export default (doc) => doc.aNumber > 5;"}}]}
+{"type": "LISTEN", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator": {"script": "export default (doc) => doc.aNumber > 5;"}}]}
 ```
 
 Cancel a subscription (use a `listenId` from a response above). Once its answer arrives, nothing more is pushed
@@ -3080,7 +3080,7 @@ then drop it from another connection:
 ```
 
 ```json
-{"type": "LISTEN", "project": "test", "collection": "listenDropped", "aggregationSteps": []}
+{"type": "LISTEN", "project": "test", "collection": "listenDropped", "pipeline": []}
 ```
 
 ```json
@@ -3284,13 +3284,13 @@ that another user's trigger or schedule runs is refused with `403-4` (see Trigge
 parsed at save time, so a broken body is refused here rather than on somebody else's first call.
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "script": "import db from \"db\";\nimport args from \"args\";\nconst o = db.findById(db.name, 'testCollection', args.id);\nreturn o === null ? 0 : o.aNumber * 2;", "description": "doubles aNumber"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "source": "import db from \"db\";\nimport args from \"args\";\nconst o = db.findById(db.name, 'testCollection', args.id);\nreturn o === null ? 0 : o.aNumber * 2;", "description": "doubles aNumber"}
 ```
 
 Call it — the response carries `result`, `logs` and `logsTruncated`, like `RUN_SCRIPT`
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "recalcTotals", "args": {"id": "findme"}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "recalcTotals", "args": {"id": "findme"}}
 ```
 
 List them — metadata only (`sourceHash` only for callers with script `MANAGE`, ownership or admin)
@@ -3308,66 +3308,66 @@ List them — metadata only (`sourceHash` only for callers with script `MANAGE`,
 Re-saving replaces the procedure and bumps its `version`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "script": "import args from \"args\";\nreturn 'version two saw ' + args.id;"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "source": "import args from \"args\";\nreturn 'version two saw ' + args.id;"}
 ```
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "recalcTotals", "args": {"id": "findme"}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "recalcTotals", "args": {"id": "findme"}}
 ```
 
 `ifVersion` is optimistic concurrency — a stale value is refused with `409-8`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "script": "return 1;", "ifVersion": 99}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "source": "return 1;", "ifVersion": 99}
 ```
 
 `ifVersion: 0` requires that the procedure does not exist yet → `409-8`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "script": "return 1;", "ifVersion": 0}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "recalcTotals", "source": "return 1;", "ifVersion": 0}
 ```
 
 A body that does not parse is refused at save time → `400-13`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "brokenProc", "script": "return (;"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "brokenProc", "source": "return (;"}
 ```
 
 A disabled procedure is not callable → `404-8`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "disabledProc", "script": "return 1;", "enabled": false}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "disabledProc", "source": "return 1;", "enabled": false}
 ```
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "disabledProc", "args": {}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "disabledProc", "args": {}}
 ```
 
 Calling one that was never installed → `404-8`
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "neverInstalled", "args": {}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "neverInstalled", "args": {}}
 ```
 
 Importing a procedure as a module — a library is a procedure that `export`s instead of
 returning, imported with `procedures/<name>` (only this project's, and only if it is enabled)
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "money", "script": "export function cents(n) { return Math.round(n * 100); }"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "money", "source": "export function cents(n) { return Math.round(n * 100); }"}
 ```
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "totalCents", "script": "import { cents } from \"procedures/money\";\nimport args from \"args\";\nreturn cents(args.amount);"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "totalCents", "source": "import { cents } from \"procedures/money\";\nimport args from \"args\";\nreturn cents(args.amount);"}
 ```
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "totalCents", "args": {"amount": 12.345}}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "totalCents", "args": {"amount": 12.345}}
 ```
 
 Installing a procedure whose import does not resolve is refused → `400-18` (so libraries go in first)
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "brokenImport", "script": "import { nope } from \"procedures/absent\";\nexport const x = nope;"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "brokenImport", "source": "import { nope } from \"procedures/absent\";\nexport const x = nope;"}
 ```
 
 A script may import one too
@@ -3414,7 +3414,7 @@ The procedure a trigger will call — its `args` carry the event, the document a
 ```
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditWrite", "script": "import db from \"db\";\nimport args from \"args\";\ndb.save(db.name, 'auditLog', { _id: args.id + '-' + args.firedAt, event: args.event, by: args.actingUser, definer: args.definer });\nreturn 'audited';"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditWrite", "source": "import db from \"db\";\nimport args from \"args\";\ndb.save(db.name, 'auditLog', { _id: args.id + '-' + args.firedAt, event: args.event, by: args.actingUser, definer: args.definer });\nreturn 'audited';"}
 ```
 
 Install it on the collection
@@ -3430,13 +3430,13 @@ This write fires it — check `auditLog` a moment later
 ```
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "auditLog", "aggregationSteps": [{"type": "COUNT"}]}
+{"type": "AGGREGATE", "project": "test", "collection": "auditLog", "pipeline": [{"type": "COUNT"}]}
 ```
 
 Batch mode — one run for a whole `BULK_SAVE`, with `documents` instead of `id`/`document`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditBatch", "script": "import db from \"db\";\nimport args from \"args\";\ndb.save(db.name, 'auditLog', { _id: 'batch-' + args.firedAt, count: args.documents.length });\nreturn 'audited';"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditBatch", "source": "import db from \"db\";\nimport args from \"args\";\ndb.save(db.name, 'auditLog', { _id: 'batch-' + args.firedAt, count: args.documents.length });\nreturn 'audited';"}
 ```
 
 ```json
@@ -3476,7 +3476,7 @@ A negative `timeoutMs`, one above `triggerMaxTimeoutMs`, or any `timeoutMs` on a
 A **before** trigger runs synchronously, before the write, and may veto it or replace the document
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "normalizeOrder", "script": "export default function (doc, ctx) {\n  if (doc.qty < 0) { throw new Error('qty must not be negative'); }\n  if (ctx.event === 'DELETED') { return; }\n  return { ...doc, total: doc.qty * 10 };\n}"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "normalizeOrder", "source": "export default function (doc, ctx) {\n  if (doc.qty < 0) { throw new Error('qty must not be negative'); }\n  if (ctx.event === 'DELETED') { return; }\n  return { ...doc, total: doc.qty * 10 };\n}"}
 ```
 
 ```json
@@ -3579,7 +3579,7 @@ with `READ_WRITE` on the project, one with no data grant at all
 for any procedure `auditWrite` imports, and for a procedure a before trigger or a schedule names
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditWrite", "script": "return 1;"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "auditWrite", "source": "return 1;"}
 ```
 
 ```json
@@ -3651,7 +3651,7 @@ at-most-once per due instant: missed runs while the node was down are skipped, n
 ```
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "beat", "script": "import db from \"db\";\nimport args from \"args\";\nconst prev = db.findById(db.name, 'heartbeat', 'beats');\nconst n = prev === null ? 1 : prev.n + 1;\ndb.save(db.name, 'heartbeat', { _id: 'beats', n: n, label: args.label });\nreturn n;"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "beat", "source": "import db from \"db\";\nimport args from \"args\";\nconst prev = db.findById(db.name, 'heartbeat', 'beats');\nconst n = prev === null ? 1 : prev.n + 1;\ndb.save(db.name, 'heartbeat', { _id: 'beats', n: n, label: args.label });\nreturn n;"}
 ```
 
 Every two seconds — `heartbeat` climbs from the next tick on, so the read below is `404-2` until the
@@ -3757,8 +3757,8 @@ Deleting a procedure a schedule still references is refused → `400-16`
 {"type": "DELETE_PROCEDURE", "project": "test", "name": "beat"}
 ```
 
-A project holding `scheduleMaxPerProject` schedules (100 by default) refuses a new one → `400-17`.
-Re-saving one it already holds is still allowed. To try it by hand, set `scheduleMaxPerProject=1` in
+A project holding `maxSchedulesPerProject` schedules (100 by default) refuses a new one → `400-17`.
+Re-saving one it already holds is still allowed. To try it by hand, set `maxSchedulesPerProject=1` in
 `mpp.cfg` before running this section: `everyTwoSeconds` is then the only schedule it can hold, the other
 saves above are refused, and so is this one.
 
@@ -3822,14 +3822,14 @@ entrypoint write then fails (`500-38`). A result with an integer `status` is an 
 `201` with a `Location` header
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "createPing", "method": "POST", "path": "/pings", "procedure": {"name": "createPing", "script": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, 'heartbeat', args.body);\nreturn {status: 201, headers: {location: '/test/pings/' + saved._id}, body: saved};"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "createPing", "method": "POST", "path": "/pings", "procedure": {"name": "createPing", "source": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, 'heartbeat', args.body);\nreturn {status: 201, headers: {location: '/test/pings/' + saved._id}, body: saved};"}}
 ```
 
 An inline procedure takes its own `ifVersion`: `0` refuses to replace the one saved above → `409-8`, and its current
 version is accepted. `SAVE_MIDDLEWARE` works the same way
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "createPingToo", "method": "POST", "path": "/pings-too", "procedure": {"name": "createPing", "script": "return 1;", "ifVersion": 0}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "createPingToo", "method": "POST", "path": "/pings-too", "procedure": {"name": "createPing", "source": "return 1;", "ifVersion": 0}}
 ```
 
 ```json
@@ -3841,7 +3841,7 @@ two `set-cookie` lines. An empty array, or any header the server can't send, ans
 `script_runs` row has `errorName` `InvalidEnvelope`
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "login", "method": "POST", "path": "/login", "procedure": {"name": "login", "script": "return {status: 200, headers: {'set-cookie': ['sid=abc; HttpOnly; Path=/', 'theme=dark; Path=/']}, body: {ok: true}};"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "login", "method": "POST", "path": "/login", "procedure": {"name": "login", "source": "return {status: 200, headers: {'set-cookie': ['sid=abc; HttpOnly; Path=/', 'theme=dark; Path=/']}, body: {ok: true}};"}}
 ```
 
 A literal beats a parameter at the first segment where two routes differ, so `GET /test/beats/latest` runs this one
@@ -3951,7 +3951,7 @@ An auth filter on `/beats` that leaves `latestBeat` public: `GET http://localhos
 `Authorization: Bearer letmein` then answers 401
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "beatAuth", "phase": "INGRESS", "order": 10, "match": {"pathPrefix": "/beats", "exclude": [{"entrypoints": ["latestBeat"]}]}, "procedure": {"name": "beatAuth", "script": "import args from \"args\";\nimport { next, reject } from \"middleware\";\nif (args.headers.authorization === 'Bearer letmein') next({locals: {user: 'tester'}}); else reject(401, {error: 'unauthorized'}, {'www-authenticate': 'Bearer'});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "beatAuth", "phase": "INGRESS", "order": 10, "match": {"pathPrefix": "/beats", "exclude": [{"entrypoints": ["latestBeat"]}]}, "procedure": {"name": "beatAuth", "source": "import args from \"args\";\nimport { next, reject } from \"middleware\";\nif (args.headers.authorization === 'Bearer letmein') next({locals: {user: 'tester'}}); else reject(401, {error: 'unauthorized'}, {'www-authenticate': 'Bearer'});"}}
 ```
 
 ```json
@@ -3961,7 +3961,7 @@ An auth filter on `/beats` that leaves `latestBeat` public: `GET http://localhos
 An egress middleware that adds a CORS header to every response, the 401 above included
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "cors", "phase": "EGRESS", "procedure": {"name": "cors", "script": "import { next } from \"middleware\";\nnext({headers: {'access-control-allow-origin': '*'}});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "cors", "phase": "EGRESS", "procedure": {"name": "cors", "source": "import { next } from \"middleware\";\nnext({headers: {'access-control-allow-origin': '*'}});"}}
 ```
 
 ```json
@@ -3976,25 +3976,25 @@ An egress middleware that adds a second cookie: a header value may be a non-empt
 (`curl -i` shows two `set-cookie` lines)
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "theme", "phase": "EGRESS", "match": {"pathPrefix": "/beats"}, "procedure": {"name": "theme", "script": "import { next } from \"middleware\";\nnext({headers: {'set-cookie': ['theme=dark; Path=/', 'lang=en; Path=/']}});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "theme", "phase": "EGRESS", "match": {"pathPrefix": "/beats"}, "procedure": {"name": "theme", "source": "import { next } from \"middleware\";\nnext({headers: {'set-cookie': ['theme=dark; Path=/', 'lang=en; Path=/']}});"}}
 ```
 
 A CORS preflight answered for every route, with no `OPTIONS` entrypoint: `OPTIONS http://localhost:8990/test/beats/x`
 answers 204 with the CORS headers
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "preflight", "phase": "INGRESS", "order": -100, "match": {"methods": ["OPTIONS"], "targets": ["ENTRYPOINT", "UNROUTED"]}, "procedure": {"name": "preflight", "script": "import { reject } from \"middleware\";\nreject(204, null, {'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400'});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "preflight", "phase": "INGRESS", "order": -100, "match": {"methods": ["OPTIONS"], "targets": ["ENTRYPOINT", "UNROUTED"]}, "procedure": {"name": "preflight", "source": "import { reject } from \"middleware\";\nreject(204, null, {'access-control-allow-origin': '*', 'access-control-allow-methods': 'GET, POST', 'access-control-max-age': '86400'});"}}
 ```
 
 A guard on a directory of static files (with the `site` mount of the next section, `GET /test/admin/...` answers 401) and a
 custom not-found page for unknown paths
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "adminOnly", "phase": "INGRESS", "match": {"targets": ["FILE"], "pathPrefix": "/admin"}, "procedure": {"name": "adminOnly", "script": "import { reject } from \"middleware\";\nreject(401, {error: 'login first'});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "adminOnly", "phase": "INGRESS", "match": {"targets": ["FILE"], "pathPrefix": "/admin"}, "procedure": {"name": "adminOnly", "source": "import { reject } from \"middleware\";\nreject(401, {error: 'login first'});"}}
 ```
 
 ```json
-{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "notFound", "phase": "EGRESS", "match": {"targets": ["UNROUTED"], "methods": ["GET"]}, "procedure": {"name": "notFound", "script": "import { next } from \"middleware\";\nnext({body: '<h1>Not found</h1>', headers: {'content-type': 'text/html'}});"}}
+{"type": "SAVE_MIDDLEWARE", "project": "test", "name": "notFound", "phase": "EGRESS", "match": {"targets": ["UNROUTED"], "methods": ["GET"]}, "procedure": {"name": "notFound", "source": "import { next } from \"middleware\";\nnext({body: '<h1>Not found</h1>', headers: {'content-type': 'text/html'}});"}}
 ```
 
 A bad phase, method, `pathPrefix`, entrypoint name, target or `timeoutMs`, an empty `targets`, entrypoint names with a
@@ -4179,7 +4179,7 @@ a mount
 ```
 
 ```json
-{"type": "LIST_STATIC_MOUNTS", "status": "OK", "message": "Ok", "mounts": [{"name": "downloads", "pathPrefix": "/downloads", "directory": "/public", "indexFile": null, "fallbackFile": null, "cacheControl": "public, max-age=3600", "serveHidden": false, "enabled": true, "definer": "admin", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test/downloads"}, {"name": "site", "pathPrefix": "/", "directory": "/public", "indexFile": "index.html", "fallbackFile": "index.html", "cacheControl": "no-cache", "serveHidden": false, "enabled": true, "definer": "admin", "description": "the storefront", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test"}]}
+{"type": "LIST_STATIC_MOUNTS", "status": "OK", "message": "Ok", "staticMounts": [{"name": "downloads", "pathPrefix": "/downloads", "directory": "/public", "indexFile": null, "fallbackFile": null, "cacheControl": "public, max-age=3600", "serveHidden": false, "enabled": true, "definer": "admin", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test/downloads"}, {"name": "site", "pathPrefix": "/", "directory": "/public", "indexFile": "index.html", "fallbackFile": "index.html", "cacheControl": "no-cache", "serveHidden": false, "enabled": true, "definer": "admin", "description": "the storefront", "version": 1, "createdAt": 1764500000000, "updatedAt": 1764500000000, "updatedBy": "admin", "url": "/test"}]}
 ```
 
 What a served file answers, from `curl`:
@@ -4236,7 +4236,7 @@ stores the bytes and sends them back: `curl --data-binary @logo.png -H 'Content-
 http://localhost:8990/test/uploads/logo.png -o back.png`
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "uploadFile", "method": "POST", "path": "/uploads/{name}", "procedure": {"name": "uploadFile", "script": "import fs from \"fs\";\nimport args from \"args\";\nfs.mkdirSync('/uploads', { recursive: true });\nfs.writeFileSync('/uploads/' + args.pathParams.name, args.body);\nreturn {status: 201, headers: {'content-type': 'image/png'}, body: fs.readFileSync('/uploads/' + args.pathParams.name)};"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "uploadFile", "method": "POST", "path": "/uploads/{name}", "procedure": {"name": "uploadFile", "source": "import fs from \"fs\";\nimport args from \"args\";\nfs.mkdirSync('/uploads', { recursive: true });\nfs.writeFileSync('/uploads/' + args.pathParams.name, args.body);\nreturn {status: 201, headers: {'content-type': 'image/png'}, body: fs.readFileSync('/uploads/' + args.pathParams.name)};"}}
 ```
 
 Shared modules
@@ -4246,7 +4246,7 @@ every project (`"allProjects": true`). Scripts of those projects import it as `s
 are admin only; any authenticated user lists what reaches the projects they can see.
 
 ```json
-{"type": "SAVE_SHARED_MODULE", "name": "pricing", "script": "export function total(qty, price) { return qty * price; }", "description": "pricing helpers", "projects": ["test"], "ifVersion": 0}
+{"type": "SAVE_SHARED_MODULE", "name": "pricing", "source": "export function total(qty, price) { return qty * price; }", "description": "pricing helpers", "projects": ["test"], "ifVersion": 0}
 ```
 
 ```json
@@ -4256,11 +4256,11 @@ are admin only; any authenticated user lists what reaches the projects they can 
 A procedure of `test` imports it, and calling it answers `12`
 
 ```json
-{"type": "SAVE_PROCEDURE", "project": "test", "name": "priced", "script": "import { total } from \"shared/pricing\";\nreturn total(3, 4);"}
+{"type": "SAVE_PROCEDURE", "project": "test", "name": "priced", "source": "import { total } from \"shared/pricing\";\nreturn total(3, 4);"}
 ```
 
 ```json
-{"type": "CALL_PROCEDURE", "project": "test", "procedureName": "priced"}
+{"type": "CALL_PROCEDURE", "project": "test", "name": "priced"}
 ```
 
 ```json
@@ -4286,7 +4286,7 @@ Both `projects` and `allProjects`, or neither, or a module that imports a proced
 name → `400-56`
 
 ```json
-{"type": "SAVE_SHARED_MODULE", "name": "bad", "script": "import { x } from \"procedures/lib\"; export const y = x;", "allProjects": true}
+{"type": "SAVE_SHARED_MODULE", "name": "bad", "source": "import { x } from \"procedures/lib\"; export const y = x;", "allProjects": true}
 ```
 
 ```json

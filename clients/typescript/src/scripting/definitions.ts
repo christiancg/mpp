@@ -28,7 +28,7 @@ export type MiddlewareTarget = (typeof MiddlewareTarget)[keyof typeof Middleware
 
 export interface ProcedureDefinition {
     readonly name: string;
-    readonly script: string;
+    readonly source: string;
     readonly description?: string;
     readonly enabled?: boolean;
     readonly ifVersion?: number;

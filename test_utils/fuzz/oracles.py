@@ -139,7 +139,7 @@ def filter_step(field: str, operator: str, operand) -> dict:
 
 def aggregate(executor, project: str, coll: str, steps: list) -> dict:
     return executor.request({"type": "AGGREGATE", "project": project,
-                             "collection": coll, "aggregationSteps": steps})
+                             "collection": coll, "pipeline": steps})
 
 
 def fold_order_query() -> Query:

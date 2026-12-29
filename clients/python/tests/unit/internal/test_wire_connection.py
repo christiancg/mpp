@@ -33,7 +33,7 @@ async def test_replies_complete_requests_in_order(fake: FakeServer) -> None:
 async def test_a_line_that_is_not_json_fails_only_the_oldest_request(fake: FakeServer) -> None:
     def answer(request: JsonObject, session: Session) -> None:
         if request.get("n") == 1:
-            session.send_raw(b"The command is not valid\n")
+            session.send_raw(b"The request is not valid\n")
             session.send_raw(b'{"n": NaN}\n')
             session.send(ok(request, n=request.get("n")))
 
@@ -42,7 +42,7 @@ async def test_a_line_that_is_not_json_fails_only_the_oldest_request(fake: FakeS
     first = asyncio.create_task(connection.request({"type": "SAVE", "n": 1}, 5))
     second = asyncio.create_task(connection.request({"type": "SAVE", "n": 2}, 5))
     third = asyncio.create_task(connection.request({"type": "SAVE", "n": 3}, 5))
-    with pytest.raises(MppError, match="The command is not valid"):
+    with pytest.raises(MppError, match="The request is not valid"):
         await first
     with pytest.raises(MppError, match="refused the request"):
         await second

@@ -380,12 +380,12 @@ export class ClientGateway implements ProjectGateway {
 
     async #writeProcedure(
         item: MirrorItem,
-        script: string,
+        source: string,
         base: BaseEntry | undefined,
         info: Document | undefined,
     ): Promise<Version> {
         const current = info ?? (await this.#remote.procedures().list(false)).find((p) => p.name === item.name)?.raw;
-        const definition: Record<string, unknown> = { name: item.name, script, ifVersion: Number(base?.version ?? 0) };
+        const definition: Record<string, unknown> = { name: item.name, source, ifVersion: Number(base?.version ?? 0) };
         if (typeof current?.description === "string") {
             definition.description = current.description;
         }

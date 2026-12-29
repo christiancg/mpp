@@ -179,7 +179,7 @@ def small_doc(i: int):
 
 def count_query(c, operator):
     return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": ACCOUNTING_COLL,
-                   "aggregationSteps": [{"type": "FILTER", "operator": operator}, {"type": "COUNT"}]},
+                   "pipeline": [{"type": "FILTER", "operator": operator}, {"type": "COUNT"}]},
                   timeout=120)
 
 
@@ -320,7 +320,7 @@ def bulk_load(c, coll, docs):
 
 def indexed_ids(c, coll, steps, scan=False, analyze=False):
     pipeline = ([{"type": "SKIP", "skip": 0}] if scan else []) + steps
-    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": pipeline,
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": pipeline,
                 "analyze": analyze}, timeout=120)
     return sorted(row.get("_id") for row in r.get("results") or []), r
 
@@ -414,7 +414,7 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
 
 def refused_aggregate(c, steps, analyze=False):
     request = {"type": "AGGREGATE", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
-               "aggregationSteps": steps}
+               "pipeline": steps}
     if analyze:
         request["analyze"] = True
     return c.send(request, timeout=120)
@@ -589,7 +589,7 @@ def mixed_workload(c: Conn, pid, rss_samples: list[float], cache_samples: list[f
                      {"type": "COUNT"}]
             r = c.send({"type": "AGGREGATE", "project": PROJECT,
                                 "collection": coll,
-                                "aggregationSteps": steps})
+                                "pipeline": steps})
             if r.get("status") != "OK":
                 warn(f"AGGREGATE filter on {coll}.category", str(r))
         elif choice < 0.7:
@@ -600,13 +600,13 @@ def mixed_workload(c: Conn, pid, rss_samples: list[float], cache_samples: list[f
                      {"type": "LIMIT", "limit": 50}]
             r = c.send({"type": "AGGREGATE", "project": PROJECT,
                                 "collection": coll,
-                                "aggregationSteps": steps})
+                                "pipeline": steps})
             if r.get("status") != "OK":
                 warn(f"AGGREGATE range on {coll}.score", str(r))
         elif choice < 0.9:
             c.send({"type": "AGGREGATE", "project": PROJECT,
                             "collection": coll,
-                            "aggregationSteps": [{"type": "COUNT"}]})
+                            "pipeline": [{"type": "COUNT"}]})
         else:
             doc_id = f"{coll}_{random.randint(0, DOCS_PER_COLLECTION - 1):06d}"
             c.send({"type": "FIND_BY_ID", "project": PROJECT,

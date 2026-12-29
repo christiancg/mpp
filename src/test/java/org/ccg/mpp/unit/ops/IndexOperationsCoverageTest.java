@@ -76,7 +76,7 @@ public class IndexOperationsCoverageTest {
         assertEquals(OperationStatus.OK, created.getStatus());
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List
+        request.setPipeline(List
                 .of(new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "s", new JsonString("a")))));
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -144,7 +144,7 @@ public class IndexOperationsCoverageTest {
     public void test_index_backed_range_filter() {
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "n"));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(
+        request.setPipeline(List.of(
                 new FilterAggregationStep(new FieldOperator(FieldOperatorType.GREATER_THAN, "n", new JsonNumber(15)))));
         assertEquals(2,
                 ((org.ccg.mpp.ops.resp.AggregateResponse) processor.processMessage(request)).getResults().size());
@@ -199,7 +199,7 @@ public class IndexOperationsCoverageTest {
 
     private List<String> idsWhereSIsA() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List
+        request.setPipeline(List
                 .of(new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "s", new JsonString("a")))));
         final var response = (AggregateResponse) processor.processMessage(request);
         return response.getResults().stream().map(row -> row.get("_id").asJsonString().getValue()).sorted().toList();

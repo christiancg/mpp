@@ -43,7 +43,7 @@ def save(conn: Conn, project: str, coll: str, obj: dict) -> dict:
 
 
 def aggregate(conn: Conn, project: str, coll: str, steps: list) -> dict:
-    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": steps})
+    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "pipeline": steps})
 
 
 def test_contains_is_linear(conn: Conn):

@@ -60,7 +60,7 @@ class MppEngine(Engine):
         return self._send({"type": kind, "project": PROJECT, "collection": COLLECTION, **fields})
 
     def _aggregate(self, *steps: dict) -> list:
-        response = self._ok(self._request("AGGREGATE", aggregationSteps=list(steps)), "NO_RESULTS")
+        response = self._ok(self._request("AGGREGATE", pipeline=list(steps)), "NO_RESULTS")
         return response.get("results") or []
 
     def _count(self, *steps: dict) -> int:

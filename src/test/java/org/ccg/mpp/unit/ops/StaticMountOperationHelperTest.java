@@ -95,7 +95,7 @@ public class StaticMountOperationHelperTest {
     public void test_save_stores_defaults_and_list_shows_the_url() {
         final var saved = assertInstanceOf(SaveStaticMountResponse.class, save(request("site", "/shop/"), DEFINER));
         assertEquals(1, saved.getVersion());
-        final var listed = assertInstanceOf(ListStaticMountsResponse.class, list()).getMounts();
+        final var listed = assertInstanceOf(ListStaticMountsResponse.class, list()).getStaticMounts();
         assertEquals(1, listed.size());
         final var mount = listed.getFirst();
         assertEquals("/shop", mount.get("pathPrefix").asJsonString().getValue());
@@ -135,7 +135,7 @@ public class StaticMountOperationHelperTest {
         assertEquals(2, assertInstanceOf(SaveStaticMountResponse.class, save(update, DEFINER)).getVersion());
         final var stale = request("site", "/v3");
         stale.setIfVersion(1L);
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), save(stale, DEFINER).getErrorCode());
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), save(stale, DEFINER).getErrorCode());
     }
 
     @Test
@@ -170,7 +170,7 @@ public class StaticMountOperationHelperTest {
                 StaticMountOperationHelper.process(new DeleteStaticMountRequest(PROJECT, "site"), DEFINER).getStatus());
         assertEquals(OperationStatus.OK,
                 StaticMountOperationHelper.process(new DeleteStaticMountRequest(PROJECT, "site"), DEFINER).getStatus());
-        assertTrue(assertInstanceOf(ListStaticMountsResponse.class, list()).getMounts().isEmpty());
+        assertTrue(assertInstanceOf(ListStaticMountsResponse.class, list()).getStaticMounts().isEmpty());
         assertNull(mountTable.match(PROJECT, List.of("x")));
     }
 

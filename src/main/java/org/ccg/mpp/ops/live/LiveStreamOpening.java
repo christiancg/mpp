@@ -14,7 +14,7 @@ import org.ccg.mpp.data.ProcedureDefinition;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.http.HttpResponse;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ListenManager;
@@ -127,7 +127,7 @@ public final class LiveStreamOpening {
         final ListenRequest request;
         try {
             request = (ListenRequest) RequestParser.parseRequest(listenMessage(query));
-        } catch (InvalidCommandException | ClassCastException e) {
+        } catch (InvalidRequestException | ClassCastException e) {
             throw new OpeningFailed("the '" + name + "' query is invalid: " + e.getMessage());
         }
         final var validation = RequestValidator.validate(request);
@@ -144,7 +144,7 @@ public final class LiveStreamOpening {
             throw new OpeningFailed("the '" + name + "' query was refused: " + response.getMessage());
         }
         return new Registered(UUID.fromString(listening.getListenId()), listening,
-                ResultHasher.ordersResults(request.getAggregationSteps()));
+                ResultHasher.ordersResults(request.getPipeline()));
     }
 
     private void queueFirst(LiveStream stream, String name, Registered registered) throws OpeningFailed {
@@ -166,7 +166,7 @@ public final class LiveStreamOpening {
         message.add("type", new JsonString("LISTEN"));
         message.add("project", new JsonString(projectName));
         message.add("collection", new JsonString(query.collectionName()));
-        message.add("aggregationSteps", query.steps());
+        message.add("pipeline", query.steps());
         return eJson.toJson(message);
     }
 

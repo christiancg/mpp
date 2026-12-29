@@ -18,7 +18,7 @@ public class ListenValidatorTest {
     @Test
     public void validate_listen_validRequest_returnsOk() {
         final var req = new ListenRequest("myProject", "myColl");
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
 
         assertTrue(RequestValidator.validate(req).isValid());
     }
@@ -26,7 +26,7 @@ public class ListenValidatorTest {
     @Test
     public void validate_listen_nullProject_returnsFail() {
         final var req = new ListenRequest(null, "coll");
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
 
         assertFalse(RequestValidator.validate(req).isValid());
     }
@@ -34,7 +34,7 @@ public class ListenValidatorTest {
     @Test
     public void validate_listen_nullColl_returnsFail() {
         final var req = new ListenRequest("db", null);
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
 
         assertFalse(RequestValidator.validate(req).isValid());
     }
@@ -50,7 +50,7 @@ public class ListenValidatorTest {
     public void validate_listen_withFilterStep_returnsOk() {
         final var req = new ListenRequest("myProject", "myColl");
         final var op = new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"));
-        req.setAggregationSteps(List.of(new FilterAggregationStep(op)));
+        req.setPipeline(List.of(new FilterAggregationStep(op)));
 
         assertTrue(RequestValidator.validate(req).isValid());
     }
@@ -59,7 +59,7 @@ public class ListenValidatorTest {
     public void validate_listen_withValuelessFilterStep_returnsFail() {
         final var req = new ListenRequest("myProject", "myColl");
         final var op = new FieldOperator(FieldOperatorType.EQUALS, "status", null);
-        req.setAggregationSteps(List.of(new FilterAggregationStep(op)));
+        req.setPipeline(List.of(new FilterAggregationStep(op)));
 
         assertFalse(RequestValidator.validate(req).isValid());
     }

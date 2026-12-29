@@ -272,7 +272,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<MppApi
             showHiddenSource(node);
         },
         "mpp.cancelScriptRun": (node: Extract<ActivityNode, { type: "running" }>) => activity.cancel(node),
-        "mpp.retryTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
+        "mpp.replayTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, true),
         "mpp.discardTriggerRun": (node: Extract<ActivityNode, { type: "dead" }>) => activity.resolve(node, false),
     };
     for (const [id, handler] of Object.entries(commands)) {

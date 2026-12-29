@@ -4,25 +4,25 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ops.OperationType;
 
 public class CallProcedureRequest extends OperationRequest {
-    private String procedureName;
+    private String name;
     private JsonObject args;
 
     public CallProcedureRequest() {
         super(OperationType.CALL_PROCEDURE, null, null);
     }
 
-    public CallProcedureRequest(String projectName, String procedureName, JsonObject args) {
+    public CallProcedureRequest(String projectName, String name, JsonObject args) {
         super(OperationType.CALL_PROCEDURE, projectName, null);
-        this.procedureName = procedureName;
+        this.name = name;
         this.args = args;
     }
 
-    public String getProcedureName() {
-        return procedureName;
+    public String getName() {
+        return name;
     }
 
-    public void setProcedureName(String procedureName) {
-        this.procedureName = procedureName;
+    public void setName(String name) {
+        this.name = name;
     }
 
     public JsonObject getArgs() {

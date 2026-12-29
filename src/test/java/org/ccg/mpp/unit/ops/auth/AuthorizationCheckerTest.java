@@ -217,7 +217,7 @@ public class AuthorizationCheckerTest {
 
     private AggregateRequest aggregateWithSteps(List<BaseAggregationStep> steps) {
         final var req = new AggregateRequest("testProject", "testColl");
-        req.setAggregationSteps(steps);
+        req.setPipeline(steps);
         return req;
     }
 

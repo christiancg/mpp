@@ -259,7 +259,7 @@ public class ProjectRequestValidatorTest {
     @Test
     public void validate_aggregate_overReservedScriptRunsCollection_returnsOk() {
         final var request = new AggregateRequest("myProject", "script_runs");
-        request.setAggregationSteps(List.of(new CountAggregationStep()));
+        request.setPipeline(List.of(new CountAggregationStep()));
         assertTrue(RequestValidator.validate(request).isValid());
     }
 

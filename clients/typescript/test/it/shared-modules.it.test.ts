@@ -50,7 +50,7 @@ describe("shared modules", () => {
         expect(await modules.list({ project: "shared_other" })).toEqual([]);
         await it.client.project("shared_shop").procedures().save({
             name: "gross_total",
-            script: 'import { gross } from "shared/pricing";\nimport args from "args";\nreturn gross(args.net);',
+            source: 'import { gross } from "shared/pricing";\nimport args from "args";\nreturn gross(args.net);',
         });
         const result = await it.client.project("shared_shop").procedures().call("gross_total", { net: 100 });
         expect(result.value).toBe(121);

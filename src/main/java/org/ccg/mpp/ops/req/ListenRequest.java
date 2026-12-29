@@ -5,17 +5,17 @@ import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.agg.BaseAggregationStep;
 
 public class ListenRequest extends OperationRequest {
-    private List<BaseAggregationStep> aggregationSteps;
+    private List<BaseAggregationStep> pipeline;
 
     public ListenRequest(String projectName, String collectionName) {
         super(OperationType.LISTEN, projectName, collectionName);
     }
 
-    public List<BaseAggregationStep> getAggregationSteps() {
-        return aggregationSteps;
+    public List<BaseAggregationStep> getPipeline() {
+        return pipeline;
     }
 
-    public void setAggregationSteps(List<BaseAggregationStep> aggregationSteps) {
-        this.aggregationSteps = aggregationSteps;
+    public void setPipeline(List<BaseAggregationStep> pipeline) {
+        this.pipeline = pipeline;
     }
 }

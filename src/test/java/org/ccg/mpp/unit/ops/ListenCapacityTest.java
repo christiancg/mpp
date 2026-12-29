@@ -57,7 +57,7 @@ public class ListenCapacityTest {
 
     private OperationResponse listen(UUID clientId) {
         final var request = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         return processor.processMessage(request, clientId);
     }
 

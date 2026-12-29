@@ -76,8 +76,8 @@ public class SaveFieldChangeTest {
 
     private Set<String> ids(String steps) {
         final var ids = new TreeSet<String>();
-        if (send("{'type':'AGGREGATE'," + COLLECTION + ",'aggregationSteps':" + steps
-                + "}") instanceof AggregateResponse rows) {
+        if (send(
+                "{'type':'AGGREGATE'," + COLLECTION + ",'pipeline':" + steps + "}") instanceof AggregateResponse rows) {
             rows.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));
         }
         return ids;

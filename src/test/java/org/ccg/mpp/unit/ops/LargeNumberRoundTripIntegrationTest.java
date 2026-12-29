@@ -96,7 +96,7 @@ public class LargeNumberRoundTripIntegrationTest {
 
     private int matches(double amount) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, INDEXED_COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(
+        request.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "amount", new JsonNumber(amount)))));
         final var response = (AggregateResponse) processor.processMessage(request);
         assertTrue(response.getStatus() == OperationStatus.OK || response.getStatus() == OperationStatus.NOT_FOUND);

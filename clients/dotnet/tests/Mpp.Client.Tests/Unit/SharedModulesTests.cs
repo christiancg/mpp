@@ -23,7 +23,7 @@ public sealed class SharedModulesTests
         Assert.Equal(new SharedModuleSaved(1), saved);
         Assert.Equal(Operation.SaveSharedModule, _recorder.Channel.Operations[^1]);
         Assert.Equal(
-            """{"type":"SAVE_SHARED_MODULE","name":"pg","script":"export const one = 1;","projects":["shop"]}""",
+            """{"type":"SAVE_SHARED_MODULE","name":"pg","source":"export const one = 1;","projects":["shop"]}""",
             _recorder.Channel.Last.ToJsonString());
         await Modules.SaveAsync(new SharedModuleDefinition("pg", "export const one = 1;") { AllProjects = true, Projects = [], Enabled = false });
         var everywhere = _recorder.Channel.Last;

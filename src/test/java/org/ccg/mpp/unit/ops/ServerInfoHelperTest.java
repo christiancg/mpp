@@ -116,13 +116,13 @@ public class ServerInfoHelperTest {
         configuration.override(ConfigKey.HTTP_PORT, "0");
         final var server = serverAs(READER);
 
-        assertEquals(Set.of("state", "version", "protocolVersion", "storageFormatVersion", "startedAtMs", "uptimeMs"),
+        assertEquals(Set.of("state", "version", "protocolVersion", "storageFormatVersion", "startedAt", "uptimeMs"),
                 keysOf(server));
         assertEquals(ServerVersion.UNPACKAGED, server.get("version").asJsonString().getValue());
         assertEquals(Globals.PROTOCOL_VERSION, server.get("protocolVersion").asJsonNumber().getValue().intValue());
         assertEquals(Globals.STORAGE_FORMAT_VERSION,
                 server.get("storageFormatVersion").asJsonNumber().getValue().intValue());
-        assertTrue(server.get("startedAtMs").asJsonNumber().getValue().longValue() > 0);
+        assertTrue(server.get("startedAt").asJsonNumber().getValue().longValue() > 0);
         assertTrue(server.get("uptimeMs").asJsonNumber().getValue().longValue() >= 0);
     }
 

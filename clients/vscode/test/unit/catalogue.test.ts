@@ -171,7 +171,7 @@ describe("write", () => {
         expect(version).toBe(5);
         expect(remote.procedures$.saved.at(-1)).toMatchObject({
             name: "getOrder",
-            script: "return 2;",
+            source: "return 2;",
             ifVersion: 4,
             description: "orders",
             enabled: false,

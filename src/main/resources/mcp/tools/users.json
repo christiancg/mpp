@@ -77,7 +77,7 @@
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
         "type": "object",
-        "properties": {"aggregationSteps": {"type": "array", "items": {"type": "object"}}}
+        "properties": {"pipeline": {"type": "array", "items": {"type": "object"}}}
       }
     }
   ]

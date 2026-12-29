@@ -87,7 +87,7 @@ public class AggregateDeadlineOverlayTest {
     public void aFilterOverATransactionOverlayStopsAtTheDeadline() throws Exception {
         final var transaction = transactionWithOneSave();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(missingIs(1))));
+        request.setPipeline(List.of(new FilterAggregationStep(missingIs(1))));
 
         final var response = ReadPathHelper.processAggregateOperation(request, transaction);
 
@@ -98,7 +98,7 @@ public class AggregateDeadlineOverlayTest {
     public void test_an_unindexed_filter_source_in_a_transaction_obeys_the_deadline() throws Exception {
         final var transaction = transactionWithOneSave();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(
+        request.setPipeline(List.of(
                 new FilterAggregationStep(
                         new ConjunctionOperator(ConjunctionOperatorType.OR, List.of(missingIs(1), missingIs(2)))),
                 new LimitAggregationStep(1)));
@@ -112,7 +112,7 @@ public class AggregateDeadlineOverlayTest {
     public void test_a_sort_source_over_an_overlay_obeys_the_deadline() throws Exception {
         final var transaction = transactionWithOneSave();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("n", false)));
+        request.setPipeline(List.of(new SortAggregationStep("n", false)));
 
         final var response = ReadPathHelper.processAggregateOperation(request, transaction);
 

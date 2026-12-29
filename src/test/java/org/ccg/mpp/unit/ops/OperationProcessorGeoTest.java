@@ -61,7 +61,7 @@ public class OperationProcessorGeoTest {
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(distanceStep("SMALLER_THAN")));
+        request.setPipeline(List.of(distanceStep("SMALLER_THAN")));
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
 
         assertEquals(List.of("close", "near"), sortedIds(response.getResults()));
@@ -79,7 +79,7 @@ public class OperationProcessorGeoTest {
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(distanceStep("GREATER_THAN")));
+        request.setPipeline(List.of(distanceStep("GREATER_THAN")));
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
 
         assertEquals(List.of("far"), sortedIds(response.getResults()));
@@ -104,7 +104,7 @@ public class OperationProcessorGeoTest {
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, coll, "location"));
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(distanceStep("SMALLER_THAN"), new CountAggregationStep()));
+        request.setPipeline(List.of(distanceStep("SMALLER_THAN"), new CountAggregationStep()));
         final var response = (AggregateResponse) processor.processMessage(request);
 
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -129,7 +129,7 @@ public class OperationProcessorGeoTest {
 
     private AggregateResponse aggregate(String coll, FilterAggregationStep step) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(step));
+        request.setPipeline(List.of(step));
         return (AggregateResponse) processor.processMessage(request);
     }
 

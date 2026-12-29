@@ -125,7 +125,7 @@ class Conn(bu.Conn):
 
     def aggregate(self, coll, steps, project=PROJECT, **extra) -> dict:
         return self.send({"type": "AGGREGATE", "project": project, "collection": coll,
-                          "aggregationSteps": steps, **extra})
+                          "pipeline": steps, **extra})
 
     def ids(self, coll, steps, project=PROJECT) -> list:
         return bu.ids_of(self.aggregate(coll, steps, project))
@@ -1331,7 +1331,7 @@ UNIQUE_ROUNDS = 20
 
 def duplicated_keys(conn: Conn) -> list:
     rows = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": UNIQUE_COLL,
-                      "aggregationSteps": []}).get("results") or []
+                      "pipeline": []}).get("results") or []
     keys = [(row["tenant"], row["email"].lower()) for row in rows]
     return sorted({key for key in keys if keys.count(key) > 1})
 
@@ -1594,18 +1594,18 @@ def test_reads_of_an_unknown_collection_are_refused_cleanly(conn: Conn):
     for label, request in (
         ("FIND_BY_ID", {"type": "FIND_BY_ID", "project": PROJECT, "collection": "ghost", "_id": "a"}),
         ("AGGREGATE", {"type": "AGGREGATE", "project": PROJECT, "collection": "ghost",
-                       "aggregationSteps": [{"type": "COUNT"}]}),
+                       "pipeline": [{"type": "COUNT"}]}),
         ("AGGREGATE with a JOIN into it", {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                                           "aggregationSteps": [{"type": "JOIN", "joinCollection": "ghost",
+                                           "pipeline": [{"type": "JOIN", "joinCollection": "ghost",
                                                                  "localField": "_id", "remoteField": "_id",
                                                                  "asField": "joined"}]}),
         ("LISTEN", {"type": "LISTEN", "project": PROJECT, "collection": "ghost",
-                    "aggregationSteps": [{"type": "COUNT"}]}),
+                    "pipeline": [{"type": "COUNT"}]}),
         ("FIND_BY_ID under a spelling that differs only in case",
          {"type": "FIND_BY_ID", "project": PROJECT, "collection": mis_cased, "_id": "a"}),
         ("AGGREGATE under a spelling that differs only in case",
          {"type": "AGGREGATE", "project": PROJECT, "collection": mis_cased,
-          "aggregationSteps": [{"type": "COUNT"}]}),
+          "pipeline": [{"type": "COUNT"}]}),
     ):
         bu.check_code(f"{label} answers 404-11 instead of reading files no registered collection owns",
                       conn.send(request), "NOT_FOUND", "404-11")

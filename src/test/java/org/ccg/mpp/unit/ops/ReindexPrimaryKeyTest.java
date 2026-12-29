@@ -155,7 +155,7 @@ public class ReindexPrimaryKeyTest {
 
     private List<String> idsTaggedLikeB() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(
+        request.setPipeline(List.of(
                 new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, TAG, new JsonString("tag-b")))));
         final var response = (AggregateResponse) processor.processMessage(request);
         return response.getResults().stream().map(row -> row.get("_id").asJsonString().getValue()).toList();

@@ -83,7 +83,7 @@ BEFORE_TRIGGER_BUDGET = 200_000
 BEFORE_TRIGGER_TIMEOUT_MS = 500
 
 SHUTDOWN_BUDGET_MS = 15_000
-TRIGGER_MAX_PER_COLLECTION = 12
+MAX_TRIGGERS_PER_COLLECTION = 12
 LONG_RETRY_BACKOFF_MS = 60_000
 SHUTDOWN_CEILING_SECONDS = 7.0
 DEFAULTS_COLL = "defaults_on"
@@ -94,12 +94,12 @@ TRIGGER_CEILING_MS = 10_000
 
 class Conn(bu.Conn):
     def save_procedure(self, name, script, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "source": script}
         payload.update(extra)
         return self.send(payload)
 
     def call(self, name, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "name": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
@@ -175,7 +175,7 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | 
                     procedureCacheSize=16,
                     triggerThreads=2,
                     triggerQueueSize=1000,
-                    triggerMaxPerCollection=TRIGGER_MAX_PER_COLLECTION,
+                    maxTriggersPerCollection=MAX_TRIGGERS_PER_COLLECTION,
                     triggerMaxDepth=TRIGGER_MAX_DEPTH,
                     triggerTimeoutMs=trigger_timeout_ms,
                     beforeTriggerInstructionBudget=BEFORE_TRIGGER_BUDGET,
@@ -1049,7 +1049,7 @@ def test_before_trigger_preserves_custom_spelling(conn: Conn):
     for field, spelling in CUSTOM_SPELLINGS.items():
         check(f"the {field} value is stored exactly as written", stored.get(field) == spelling,
               f"expected {spelling!r}, got {stored.get(field)!r}")
-    distinct = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL, "aggregationSteps": [
+    distinct = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL, "pipeline": [
         {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "spell1"}},
         {"type": "DISTINCT", "fieldName": "loc"}]})
     check("DISTINCT yields the written spelling",
@@ -1620,7 +1620,7 @@ def test_dry_run(conn: Conn):
 
 def history_rows(conn: Conn, **filters) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
         rows = [row for row in rows if row.get(field) == value]
@@ -1645,7 +1645,7 @@ def test_run_history(conn: Conn):
                                      "for (let i = 0; i < 50; i++) total += i;\n"
                                      "return total;"), "OK")
     check_status("call it", conn.send({"type": "CALL_PROCEDURE", "project": PROJECT,
-                                       "procedureName": "historied", "args": {"n": 41}}), "OK")
+                                       "name": "historied", "args": {"n": 41}}), "OK")
 
     rows = await_history(conn, kind="CALL_PROCEDURE", name="historied")
     check("a CALL_PROCEDURE row is recorded", len(rows) == 1, f"rows={rows!r}")
@@ -1684,7 +1684,7 @@ def test_run_history_failures(conn: Conn):
     section("Run history for failures")
     check_status("install a procedure that throws",
                  conn.save_procedure("history_boom", "throw new RangeError('history boom');"), "OK")
-    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "history_boom"})
+    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "history_boom"})
 
     rows = await_history(conn, kind="CALL_PROCEDURE", name="history_boom")
     check("a failed call is recorded", len(rows) == 1, f"rows={rows!r}")
@@ -1697,7 +1697,7 @@ def test_run_history_failures(conn: Conn):
 
     check_status("install a procedure whose message is shaped like a custom type",
                  conn.save_procedure("history_shaped", "throw new Error('#tag(fix)');"), "OK")
-    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "history_shaped"})
+    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "history_shaped"})
     shaped = await_history(conn, kind="CALL_PROCEDURE", name="history_shaped")
     check("the custom-shaped failure is recorded", len(shaped) == 1, f"rows={shaped!r}")
     if shaped:
@@ -1976,14 +1976,14 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
 
     def audited():
         return conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
-                          "aggregationSteps": [{"type": "COUNT"}]})
+                          "pipeline": [{"type": "COUNT"}]})
 
     bu.wait_until(lambda: bu.count_of(audited()) == writes, timeout_s=60, interval_s=0.25)
     time.sleep(1.0)
     check("every write fired its trigger exactly once", bu.count_of(audited()) == writes,
           f"{bu.count_of(audited())} audit rows for {writes} writes")
     docs = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
-                      "aggregationSteps": [{"type": "DISTINCT", "fieldName": "doc"}, {"type": "COUNT"}]})
+                      "pipeline": [{"type": "DISTINCT", "fieldName": "doc"}, {"type": "COUNT"}]})
     check("one audit row per written document", bu.count_of(docs) == writes, f"got {docs}")
     bu.wait_until(lambda: not [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"],
                   timeout_s=30, interval_s=0.25)
@@ -2246,7 +2246,7 @@ def node_stats(conn: Conn) -> dict:
 
 def history_count(conn: Conn, name: str) -> int:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "aggregationSteps": [bu.filter_step("name", "EQUALS", name), {"type": "COUNT"}]})
+                          "pipeline": [bu.filter_step("name", "EQUALS", name), {"type": "COUNT"}]})
     return bu.count_of(response) or 0
 
 
@@ -2277,12 +2277,12 @@ def install_counting_trigger(conn: Conn, coll: str, audit: str, name: str):
 
 def audit_rows(conn: Conn, audit: str) -> int:
     return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit,
-                                  "aggregationSteps": [{"type": "COUNT"}]})) or 0
+                                  "pipeline": [{"type": "COUNT"}]})) or 0
 
 
 def audited_documents(conn: Conn, audit: str) -> int:
     return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit,
-                                  "aggregationSteps": [{"type": "DISTINCT", "fieldName": "doc"},
+                                  "pipeline": [{"type": "DISTINCT", "fieldName": "doc"},
                                                        {"type": "COUNT"}]})) or 0
 
 
@@ -2414,13 +2414,13 @@ def test_retention_empties_history(conn: Conn):
 
 
 def test_triggers_per_collection_are_capped(conn: Conn):
-    section("A collection holds at most triggerMaxPerCollection triggers")
+    section("A collection holds at most maxTriggersPerCollection triggers")
     check_status("create a collection to fill",
                  conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CAP_COLL}), "OK")
     check_status("store a no-op procedure", conn.save_procedure("cap_noop", "return 1;"), "OK")
     saved = [conn.save_trigger(f"cap{i}", ["CREATED"], "cap_noop", coll=CAP_COLL).get("status")
-             for i in range(TRIGGER_MAX_PER_COLLECTION)]
-    check("every trigger up to the cap is saved", saved == ["OK"] * TRIGGER_MAX_PER_COLLECTION, f"statuses {saved}")
+             for i in range(MAX_TRIGGERS_PER_COLLECTION)]
+    check("every trigger up to the cap is saved", saved == ["OK"] * MAX_TRIGGERS_PER_COLLECTION, f"statuses {saved}")
     check_code("one more -> 400-32", conn.save_trigger("capOver", ["CREATED"], "cap_noop", coll=CAP_COLL),
                "ERROR", "400-32")
     check_status("replacing an existing trigger is never refused",

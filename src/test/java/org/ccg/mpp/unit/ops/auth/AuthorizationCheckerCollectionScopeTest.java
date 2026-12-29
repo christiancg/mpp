@@ -92,7 +92,7 @@ public class AuthorizationCheckerCollectionScopeTest {
 
     private AggregateRequest aggregateWithSteps(String collName, List<BaseAggregationStep> steps) {
         final var req = new AggregateRequest(PROJECT, collName);
-        req.setAggregationSteps(steps);
+        req.setPipeline(steps);
         return req;
     }
 

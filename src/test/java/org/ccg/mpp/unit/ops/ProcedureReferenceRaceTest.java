@@ -47,7 +47,7 @@ public class ProcedureReferenceRaceTest {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 100);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 100);
         TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", BUDGET_MS);
         registry.clear();
         assertEquals(OperationStatus.OK, ProcedureOperationHelper

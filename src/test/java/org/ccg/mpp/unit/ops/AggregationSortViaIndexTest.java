@@ -63,7 +63,7 @@ public class AggregationSortViaIndexTest {
 
     private List<Double> run(BaseAggregationStep... steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(o -> o.get(FIELD).asJsonNumber().getValue().doubleValue()).toList();
     }
@@ -99,7 +99,7 @@ public class AggregationSortViaIndexTest {
 
     private List<String> runIds(BaseAggregationStep... steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(o -> o.get(Globals.PK_FIELD).asJsonString().getValue()).toList();
     }
@@ -262,7 +262,7 @@ public class AggregationSortViaIndexTest {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL).setIndexes(Set.of("tags"));
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("tags", true)));
+        request.setPipeline(List.of(new SortAggregationStep("tags", true)));
         final var results = AggregationOperationHelper.processAggregation(request);
 
         assertEquals(5, results.size(), "a hash-indexed field must fall back to the full index read");
@@ -294,7 +294,7 @@ public class AggregationSortViaIndexTest {
         if (limit != null) {
             steps.add(new LimitAggregationStep(limit));
         }
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(o -> o.get(Globals.PK_FIELD).asJsonString().getValue()).toList();
     }
@@ -347,7 +347,7 @@ public class AggregationSortViaIndexTest {
 
     private List<String> ascendingSortKeys() throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep(FIELD, true)));
+        request.setPipeline(List.of(new SortAggregationStep(FIELD, true)));
         return AggregationOperationHelper.processAggregation(request).stream().map(o -> {
             final var primitive = o.get(FIELD).asJsonPrimitive();
             return primitive.getClass().getSimpleName() + ":" + primitive.getValue();
@@ -413,7 +413,7 @@ public class AggregationSortViaIndexTest {
 
     private List<String> idsSorted() throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep(FIELD, true)));
+        request.setPipeline(List.of(new SortAggregationStep(FIELD, true)));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(o -> o.get(Globals.PK_FIELD).asJsonString().getValue()).toList();
     }

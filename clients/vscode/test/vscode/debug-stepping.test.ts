@@ -179,7 +179,7 @@ suite("MPP debugger: stepping and breakpoints", () => {
         await world.setUp();
         await world.client.project(world.project).procedures().save({
             name: "remote_lib",
-            script: "export function triple(x) {\n    const t = x * 3;\n    const unused = 0;\n    return t;\n}\n",
+            source: "export function triple(x) {\n    const t = x * 3;\n    const unused = 0;\n    return t;\n}\n",
         });
     });
     teardown(() => world.cleanUp());

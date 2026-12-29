@@ -107,7 +107,7 @@ public class OperationProcessorReadTest {
         processor.processMessage(saveRequest);
 
         AggregateRequest aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "searchMe", new JsonString("test")))));
 
         AggregateResponse aggregateResponse = (AggregateResponse) processor.processMessage(aggregateRequest);
@@ -130,7 +130,7 @@ public class OperationProcessorReadTest {
         processor.processMessage(saveRequest);
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")))));
 
         final var response = processor.processMessage(aggregateRequest);
@@ -152,7 +152,7 @@ public class OperationProcessorReadTest {
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")))));
 
         final var response = (AggregateAnalyzeResponse) processor.processMessage(aggregateRequest);
@@ -178,7 +178,7 @@ public class OperationProcessorReadTest {
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
-        aggregateRequest.setAggregationSteps(List.of(new SortAggregationStep("status", true), new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new SortAggregationStep("status", true), new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")))));
 
         final var response = (AggregateAnalyzeResponse) processor.processMessage(aggregateRequest);
@@ -200,7 +200,7 @@ public class OperationProcessorReadTest {
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("nope")))));
 
         final var response = processor.processMessage(aggregateRequest);
@@ -240,7 +240,7 @@ public class OperationProcessorReadTest {
         final var objQuery = new JsonObject();
         objQuery.addProperty("n", 1);
         final var objAgg = new AggregateRequest(TestGlobals.PROJECT, coll);
-        objAgg.setAggregationSteps(
+        objAgg.setPipeline(
                 List.of(new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "payload", objQuery))));
         final var objResp = (AggregateResponse) processor.processMessage(objAgg);
         assertEquals(OperationStatus.OK, objResp.getStatus());
@@ -249,7 +249,7 @@ public class OperationProcessorReadTest {
         final var arrQuery = new JsonArray();
         arrQuery.add(new JsonString("x"));
         final var arrAgg = new AggregateRequest(TestGlobals.PROJECT, coll);
-        arrAgg.setAggregationSteps(
+        arrAgg.setPipeline(
                 List.of(new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "payload", arrQuery))));
         final var arrResp = (AggregateResponse) processor.processMessage(arrAgg);
         assertEquals(OperationStatus.OK, arrResp.getStatus());
@@ -272,7 +272,7 @@ public class OperationProcessorReadTest {
     @Test
     public void test_aggregate_returns_not_found_when_no_results() {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(
+        request.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "nobody", new JsonString("nope")))));
 
         OperationResponse response = processor.processMessage(request);

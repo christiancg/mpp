@@ -33,7 +33,7 @@ def load(c: Conn, documents: int) -> bool:
 
 
 def unindexed_count(c: Conn):
-    r = send(c, {"type": "AGGREGATE", "aggregationSteps": [bu.filter_step("k", "GREATER_THAN_EQUALS", 0),
+    r = send(c, {"type": "AGGREGATE", "pipeline": [bu.filter_step("k", "GREATER_THAN_EQUALS", 0),
                                                             {"type": "COUNT"}]})
     return bu.count_of(r) if r.get("status") == "OK" else r.get("status")
 

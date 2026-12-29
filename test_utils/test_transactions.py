@@ -67,7 +67,7 @@ def delete(c, _id, coll=COLL, project=PROJECT) -> dict:
 
 def aggregate(c, steps=None, coll=COLL, project=PROJECT) -> dict:
     return c.send({"type": "AGGREGATE", "project": project, "collection": coll,
-                       "aggregationSteps": steps or []})
+                       "pipeline": steps or []})
 
 
 def setup_fixtures(c):
@@ -507,7 +507,7 @@ def test_ddl_forbidden_during_transaction(c):
                c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": "x"}),
                "ERROR", "409-6")
     check_code("LISTEN during txn → 409-6",
-               c.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "aggregationSteps": []}),
+               c.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "pipeline": []}),
                "ERROR", "409-6")
     check_status("ROLLBACK_TRANSACTION", rollback_txn(c), "OK")
 
@@ -765,7 +765,7 @@ def test_an_indexed_filter_inside_a_transaction_reads_your_writes(c):
     expected = (committed - {"ix1", "ix5"}) | {"ix_new", "ix2"}
 
     analyzed = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": INDEXED_COLL, "analyze": True,
-                       "aggregationSteps": [filter_grp(1)]})
+                       "pipeline": [filter_grp(1)]})
     check("the FILTER saw the buffered insert, updates and delete", set(result_ids(analyzed)) == expected,
           f"got {result_ids(analyzed)}")
     used = (analyzed.get("analyzeResult") or {}).get("indexesUsed") or []
@@ -797,7 +797,7 @@ def test_an_indexed_join_inside_a_transaction_reads_your_writes(c):
     save(c, {"_id": "r-new", "k": "k1"}, coll=right)
     save(c, {"_id": "r-b", "k": "k3"}, coll=right)
     joined = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": left, "analyze": True,
-                     "aggregationSteps": steps})
+                     "pipeline": steps})
     by_id = {row.get("_id"): sorted(d.get("_id") for d in (row.get("m") or [])) for row in joined.get("results") or []}
     check("a buffered insert joins", by_id.get("l1") == ["r-a", "r-new"], f"got {by_id}")
     check("a buffered update moves the document out of the join", by_id.get("l2") == [], f"got {by_id}")
@@ -859,7 +859,7 @@ def test_a_client_that_stops_reading_mid_transaction_releases_its_locks():
     check_status("START_TRANSACTION", start_txn(slow), "OK")
     check_status("SAVE buffered (takes the collection write lock)", save(slow, {"_id": "unread-1", "v": 1}), "OK")
     bulky = {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-             "aggregationSteps": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind",
+             "pipeline": [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind",
                                                                    "value": "bulky"}}]}
     for _ in range(UNREAD_AGGREGATES):
         if not bu.send_without_reading(slow, bulky):
@@ -995,7 +995,7 @@ def test_transactional_deletes_count_deleted_document_bytes():
 
             check_status("store the audit procedure",
                          c.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "on_delete",
-                                 "script": "return 1;"}), "OK")
+                                 "source": "return 1;"}), "OK")
             check_status("install a delete trigger",
                          c.send({"type": "SAVE_TRIGGER", "project": PROJECT, "collection": COLL,
                                  "name": "audit_deletes", "events": ["DELETED"],

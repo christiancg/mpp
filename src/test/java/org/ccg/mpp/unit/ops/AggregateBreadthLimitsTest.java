@@ -75,7 +75,7 @@ public class AggregateBreadthLimitsTest {
 
     private static String aggregate(String steps) {
         return "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[" + steps + "]}";
+                + TestGlobals.COLL + "\",\"pipeline\":[" + steps + "]}";
     }
 
     private static String validationCode(String json) {
@@ -198,13 +198,12 @@ public class AggregateBreadthLimitsTest {
 
     @Test
     public void test_joins_and_casting_maps_can_fail_while_running() {
-        final var joinSteps = ((AggregateRequest) RequestParser.parseRequest(aggregate(join()))).getAggregationSteps();
+        final var joinSteps = ((AggregateRequest) RequestParser.parseRequest(aggregate(join()))).getPipeline();
         final var castSteps = ((AggregateRequest) RequestParser.parseRequest(
                 aggregate(repeatedMap("{\"type\":\"CAST\",\"fieldName\":\"s\",\"toType\":\"NUMBER\"}", 1))))
-                .getAggregationSteps();
+                .getPipeline();
         final var sumSteps = ((AggregateRequest) RequestParser
-                .parseRequest(aggregate(repeatedMap("{\"type\":\"SUM\",\"operands\":[\"n\"]}", 1))))
-                .getAggregationSteps();
+                .parseRequest(aggregate(repeatedMap("{\"type\":\"SUM\",\"operands\":[\"n\"]}", 1)))).getPipeline();
         assertTrue(AggregationStepValidator.canFailWhileRunning(joinSteps));
         assertTrue(AggregationStepValidator.canFailWhileRunning(castSteps));
         assertFalse(AggregationStepValidator.canFailWhileRunning(sumSteps));

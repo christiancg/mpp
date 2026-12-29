@@ -112,7 +112,7 @@ public class LazyIndexSourcesTest {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
         request.setDirtyRead(dirty);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = client == null
                 ? processor.processMessage(request)
                 : processor.processMessage(request, client);

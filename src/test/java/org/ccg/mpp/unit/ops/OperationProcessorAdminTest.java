@@ -59,7 +59,7 @@ public class OperationProcessorAdminTest {
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")))));
 
         final var response = (AggregateAnalyzeResponse) processor.processMessage(aggregateRequest);
@@ -84,7 +84,7 @@ public class OperationProcessorAdminTest {
 
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "notIndexed", new JsonString("v")))));
 
         final var response = (AggregateAnalyzeResponse) processor.processMessage(aggregateRequest);

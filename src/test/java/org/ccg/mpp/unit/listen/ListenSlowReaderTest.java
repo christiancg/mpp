@@ -90,7 +90,7 @@ public class ListenSlowReaderTest {
 
     private static AggregateRequest dirtyRequest() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return request;
     }

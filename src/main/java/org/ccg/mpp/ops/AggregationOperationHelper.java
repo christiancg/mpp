@@ -51,8 +51,8 @@ public final class AggregationOperationHelper {
     }
 
     public static List<JsonObject> processAggregation(AggregateRequest request, long timeoutMs) throws IOException {
-        return applySteps(request.getAggregationSteps(), null, request.getProjectName(), request.getCollectionName(),
-                null, timeoutMs);
+        return applySteps(request.getPipeline(), null, request.getProjectName(), request.getCollectionName(), null,
+                timeoutMs);
     }
 
     public static List<JsonObject> processAggregation(AggregateRequest request, Stream<JsonObject> source)
@@ -62,19 +62,19 @@ public final class AggregationOperationHelper {
 
     public static List<JsonObject> processAggregation(AggregateRequest request, Stream<JsonObject> source,
             Transaction transaction) throws IOException {
-        return applySteps(request.getAggregationSteps(), source, request.getProjectName(), request.getCollectionName(),
+        return applySteps(request.getPipeline(), source, request.getProjectName(), request.getCollectionName(),
                 transaction, aggregateTimeoutMs());
     }
 
     public static List<JsonObject> processAggregation(AggregateRequest request, Stream<JsonObject> source,
             Transaction transaction, PipelineContext context) throws IOException {
-        return applySteps(request.getAggregationSteps(), source, 0, request.getProjectName(),
-                request.getCollectionName(), context, transaction);
+        return applySteps(request.getPipeline(), source, 0, request.getProjectName(), request.getCollectionName(),
+                context, transaction);
     }
 
     public static List<JsonObject> processAggregation(AggregateRequest request, Stream<JsonObject> source,
             int firstStep, Transaction transaction, PipelineContext context) throws IOException {
-        return applySteps(request.getAggregationSteps(), source, firstStep, request.getProjectName(),
+        return applySteps(request.getPipeline(), source, firstStep, request.getProjectName(),
                 request.getCollectionName(), context, transaction);
     }
 
@@ -91,8 +91,8 @@ public final class AggregationOperationHelper {
     public static List<String> aggregateCollections(AggregateRequest request) {
         final var collections = new ArrayList<String>();
         collections.add(request.getCollectionName());
-        if (request.getAggregationSteps() != null) {
-            for (var step : request.getAggregationSteps()) {
+        if (request.getPipeline() != null) {
+            for (var step : request.getPipeline()) {
                 if (step instanceof JoinAggregationStep joinStep) {
                     collections.add(joinStep.getJoinCollection());
                 }

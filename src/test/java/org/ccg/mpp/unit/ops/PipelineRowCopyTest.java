@@ -67,7 +67,7 @@ public class PipelineRowCopyTest {
 
     private static List<JsonObject> run(List<BaseAggregationStep> steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         return AggregationOperationHelper.processAggregation(request);
     }
 

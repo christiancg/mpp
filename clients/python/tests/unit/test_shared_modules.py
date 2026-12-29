@@ -74,7 +74,7 @@ async def test_shared_module_replies_carry_every_field() -> None:
     assert channel.last() == {
         "type": "SAVE_SHARED_MODULE",
         "name": "pg",
-        "script": "export const one = 1;",
+        "source": "export const one = 1;",
         "allProjects": True,
     }
     listed, bare = await modules.list("shop", include_source=True)

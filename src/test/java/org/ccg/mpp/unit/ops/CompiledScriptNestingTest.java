@@ -46,7 +46,7 @@ public class CompiledScriptNestingTest {
         TestUtils.setPrivateField(Configuration.getInstance(), "scriptMaxSourceBytes", "1Mb");
         final var response = ProcedureOperationHelper
                 .executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, "tooDeep", deeplyNestedSource()), "admin");
-        assertEquals(ErrorCode.INVALID_PROCEDURE.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.INVALID_SOURCE.getCode(), response.getErrorCode());
     }
 
     @Test

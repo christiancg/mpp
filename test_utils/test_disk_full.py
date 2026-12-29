@@ -176,7 +176,7 @@ def reads_fail(run: Run, fence_held: bool) -> list:
     with connect() as conn:
         for coll in run.schema.collections:
             answer = conn.send({"type": "AGGREGATE", "project": run.schema.project, "collection": coll,
-                                "aggregationSteps": [{"type": "COUNT"}]})
+                                "pipeline": [{"type": "COUNT"}]})
             if fence_held and answer.get("errorCode") == COLLECTION_FENCED:
                 run.note(f"{coll}: COUNT answered {COLLECTION_FENCED}, held by a commit the full disk cannot apply")
             elif answer.get("status") != "OK":
@@ -195,7 +195,7 @@ def logs_full(run: Run):
     run.container.fill_to(LOGS, LOGS_BALLAST, 0)
     listener = connect()
     registered = listener.send({"type": "LISTEN", "project": project, "collection": coll,
-                                "aggregationSteps": [bu.filter_step("_id", "EQUALS", "d5-listened")]})
+                                "pipeline": [bu.filter_step("_id", "EQUALS", "d5-listened")]})
     found = [] if registered.get("status") == "OK" else [
         Divergence("D5", run.seed, f"LISTEN answered {registered.get('errorCode')}")]
     rng = random.Random(run.seed)
@@ -257,13 +257,13 @@ def listen_while_full(run: Run):
 
 def listen_count(run: Run, coll: str) -> dict:
     return {"type": "LISTEN", "project": run.schema.project, "collection": coll,
-            "aggregationSteps": LISTEN_STEPS}
+            "pipeline": LISTEN_STEPS}
 
 
 def counted(run: Run, coll: str):
     with connect() as conn:
         answer = conn.send({"type": "AGGREGATE", "project": run.schema.project, "collection": coll,
-                            "aggregationSteps": LISTEN_STEPS})
+                            "pipeline": LISTEN_STEPS})
         bu.wait_until(lambda: oracles.background_idle(conn), timeout_s=oracles.IDLE_DEADLINE_S, interval_s=0.25)
     return answer.get("results")
 

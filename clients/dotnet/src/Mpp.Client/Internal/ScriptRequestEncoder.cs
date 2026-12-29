@@ -19,7 +19,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
     {
         var frame = Request("SAVE_PROCEDURE", project);
         frame["name"] = procedure.Name;
-        frame["script"] = procedure.Script;
+        frame["source"] = procedure.Source;
         Optional(frame, "description", procedure.Description);
         Optional(frame, "enabled", procedure.Enabled);
         Optional(frame, "ifVersion", procedure.IfVersion);
@@ -33,7 +33,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         Optional(Request("LIST_PROCEDURES", project), "includeSource", includeSource);
 
     public static JsonObject CallProcedure(string project, string name, Document? args) =>
-        Args(With(Request("CALL_PROCEDURE", project), "procedureName", name), args);
+        Args(With(Request("CALL_PROCEDURE", project), "name", name), args);
 
     public static JsonObject SaveSharedModule(SharedModuleDefinition module)
     {
@@ -45,7 +45,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         }
         var frame = Request("SAVE_SHARED_MODULE");
         frame["name"] = module.Name;
-        frame["script"] = module.Source;
+        frame["source"] = module.Source;
         Optional(frame, "description", module.Description);
         if (everyProject)
         {
@@ -231,7 +231,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
     }
 
     public JsonObject ListUsers(ImmutableArray<PipelineStep> steps) =>
-        steps.IsEmpty ? Request("LIST_USERS") : With(Request("LIST_USERS"), "aggregationSteps", encoder.Pipeline.Steps(steps));
+        steps.IsEmpty ? Request("LIST_USERS") : With(Request("LIST_USERS"), "pipeline", encoder.Pipeline.Steps(steps));
 
     private static JsonObject Grant(JsonObject frame, Permissions granted)
     {
@@ -327,7 +327,7 @@ internal sealed class ScriptRequestEncoder(RequestEncoder encoder)
         {
             return null;
         }
-        var inline = new JsonObject { ["name"] = procedure.Name, ["script"] = procedure.Script };
+        var inline = new JsonObject { ["name"] = procedure.Name, ["source"] = procedure.Source };
         Optional(inline, "description", procedure.Description);
         Optional(inline, "enabled", procedure.Enabled);
         Optional(inline, "ifVersion", procedure.IfVersion);

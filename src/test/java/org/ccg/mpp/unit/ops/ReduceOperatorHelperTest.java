@@ -207,7 +207,7 @@ public class ReduceOperatorHelperTest {
 
     private static String foldInsideTransaction(java.util.UUID client) {
         final var request = new org.ccg.mpp.ops.req.AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(idFold()));
+        request.setPipeline(List.of(idFold()));
         final var response = IocContainer.get(OperationProcessor.class).processMessage(request, client);
         return ((org.ccg.mpp.ops.resp.AggregateResponse) response).getResults().getFirst().get("folded").asJsonString()
                 .getValue();

@@ -57,7 +57,7 @@ public sealed class QueryTests
         Assert.Equal(new RawStep(second), query.Steps[2]);
         Assert.Equal(filtered, filtered.Raw());
         await query.ToListAsync();
-        var sent = _recorder.Channel.Last["aggregationSteps"]!.AsArray();
+        var sent = _recorder.Channel.Last["pipeline"]!.AsArray();
         Assert.Equal(first.ToJson(), sent[1]!.ToJsonString());
         Assert.Equal(second.ToJson(), sent[2]!.ToJsonString());
     }
@@ -96,7 +96,7 @@ public sealed class QueryTests
     public async Task FirstOrDefaultAddsALimitOfOne()
     {
         Assert.Null(await _recorder.Orders.Query().FirstOrDefaultAsync());
-        Assert.Equal("[{\"type\":\"LIMIT\",\"limit\":1}]", _recorder.Channel.Last["aggregationSteps"]!.ToJsonString());
+        Assert.Equal("[{\"type\":\"LIMIT\",\"limit\":1}]", _recorder.Channel.Last["pipeline"]!.ToJsonString());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["results"] = new JsonArray(new JsonObject { ["_id"] = "a" }) });
         Assert.Equal("a", (await _recorder.Orders.Query().FirstOrDefaultAsync())!.Id);
     }

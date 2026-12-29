@@ -264,7 +264,7 @@ suite("MPP extension", () => {
         });
         const project = client.project(PROJECT);
         await project.create();
-        await project.procedures().save({ name: "hello", script: "return 'hello';" });
+        await project.procedures().save({ name: "hello", source: "return 'hello';" });
         root = join(vscode.workspace.workspaceFolders?.[0]?.uri.fsPath ?? "", PROJECT);
     });
 
@@ -344,7 +344,7 @@ suite("MPP extension", () => {
     test("every mirror gets its own quick diff provider", async () => {
         const other = "suite_other";
         await client.project(other).create();
-        await client.project(other).procedures().save({ name: "hello", script: "return 'other';" });
+        await client.project(other).procedures().save({ name: "hello", source: "return 'other';" });
         await api.mirrors.create(join(root, "..", other), CONNECTION, other);
         await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(join(root, "..", other)));
         const toggles = await until(

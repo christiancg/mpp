@@ -98,7 +98,7 @@ describe("documents in a mirror", () => {
 describe("the activity of a project", () => {
     test("a procedure call shows up in the listened run history", async () => {
         const project = it.client.project(PROJECT);
-        await project.procedures().save({ name: "ping", script: 'console.log("pong");\nreturn 1;' });
+        await project.procedures().save({ name: "ping", source: 'console.log("pong");\nreturn 1;' });
         await project.procedures().call("ping");
         const runs = await eventually(
             async () => (await project.listCollections()).includes(RUN_HISTORY_COLLECTION),

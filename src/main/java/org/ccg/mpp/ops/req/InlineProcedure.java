@@ -2,7 +2,7 @@ package org.ccg.mpp.ops.req;
 
 public class InlineProcedure {
     private String name;
-    private String script;
+    private String source;
     private String description;
     private Boolean enabled;
     private Long ifVersion;
@@ -10,9 +10,9 @@ public class InlineProcedure {
     public InlineProcedure() {
     }
 
-    public InlineProcedure(String name, String script) {
+    public InlineProcedure(String name, String source) {
         this.name = name;
-        this.script = script;
+        this.source = source;
     }
 
     public String getName() {
@@ -23,12 +23,12 @@ public class InlineProcedure {
         this.name = name;
     }
 
-    public String getScript() {
-        return script;
+    public String getSource() {
+        return source;
     }
 
-    public void setScript(String script) {
-        this.script = script;
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public String getDescription() {
@@ -56,7 +56,7 @@ public class InlineProcedure {
     }
 
     public SaveProcedureRequest toSaveProcedureRequest(String projectName) {
-        final var request = new SaveProcedureRequest(projectName, name, script);
+        final var request = new SaveProcedureRequest(projectName, name, source);
         request.setDescription(description);
         request.setEnabled(isEnabled());
         request.setIfVersion(ifVersion);

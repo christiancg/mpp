@@ -88,7 +88,7 @@ public class FilterConjunctionSinglePassTest {
     private static AggregateAnalyzeResponse analyze(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         return response;

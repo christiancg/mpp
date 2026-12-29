@@ -123,14 +123,14 @@ public class WireConnectionTest {
     public void test_a_line_that_is_not_json_fails_only_its_request() throws Exception {
         try (var server = new FakeServer((request, session) -> {
             if ("bad".equals(request.path("kind").asString())) {
-                session.sendRaw("The command is not valid\n");
+                session.sendRaw("The request is not valid\n");
             } else {
                 session.send(FakeServer.ok(request));
             }
         }); var connection = Wire.connect(server)) {
             final var error = assertThrows(MppException.class,
                     () -> connection.request(Wire.request("SAVE").put("kind", "bad"), TIMEOUT));
-            assertTrue(error.getMessage().contains("The command is not valid"), error.getMessage());
+            assertTrue(error.getMessage().contains("The request is not valid"), error.getMessage());
             assertTrue(error.rawCode().isEmpty());
             assertTrue(connection.isOpen());
             assertEquals("OK", connection.request(Wire.request("SAVE"), TIMEOUT).get("status").asString());

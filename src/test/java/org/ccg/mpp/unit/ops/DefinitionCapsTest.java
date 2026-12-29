@@ -74,7 +74,7 @@ public class DefinitionCapsTest {
 
     @AfterEach
     void restoreCaps() throws Exception {
-        for (final var key : List.of(ConfigKey.TRIGGER_MAX_PER_COLLECTION, ConfigKey.SCHEDULE_MAX_TOTAL_PER_USER,
+        for (final var key : List.of(ConfigKey.MAX_TRIGGERS_PER_COLLECTION, ConfigKey.MAX_SCHEDULES_PER_USER,
                 ConfigKey.SCHEDULE_MIN_INTERVAL_MS, ConfigKey.MAX_PROCEDURES_PER_PROJECT)) {
             TestUtils.setPrivateField(configuration, key.key(), key.defaultValue());
         }
@@ -92,7 +92,7 @@ public class DefinitionCapsTest {
 
     @Test
     public void test_triggers_per_collection_are_capped() throws Exception {
-        TestUtils.setPrivateField(configuration, "triggerMaxPerCollection", 2);
+        TestUtils.setPrivateField(configuration, "maxTriggersPerCollection", 2);
         assertEquals(OperationStatus.OK, TriggerOperationHelper.executeSave(trigger("t1"), ACTOR).getStatus());
         assertEquals(OperationStatus.OK, TriggerOperationHelper.executeSave(trigger("t2"), ACTOR).getStatus());
 
@@ -106,7 +106,7 @@ public class DefinitionCapsTest {
 
     @Test
     public void test_schedules_per_user_are_capped_across_projects() throws Exception {
-        TestUtils.setPrivateField(configuration, "scheduleMaxTotalPerUser", 2);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerUser", 2);
         assertEquals(OperationStatus.OK,
                 ScheduleOperationHelper.executeSave(every(TestGlobals.PROJECT, "a", 5_000L), ACTOR).getStatus());
         assertEquals(OperationStatus.OK,

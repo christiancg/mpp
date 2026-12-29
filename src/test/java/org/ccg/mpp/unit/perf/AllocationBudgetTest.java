@@ -74,17 +74,17 @@ public class AllocationBudgetTest {
     private static final double LISTEN_HASH_BUDGET_RATIO = 1.39;
     private static final long UNORDERED_HASH_BUDGET_PER_DOC = 96;
     private static final String COLD_SCAN = """
-            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","pipeline":[
             {"type":"FILTER","operator":{"fieldOperatorType":"SMALLER_THAN","field":"qty","value":1}},
             {"type":"COUNT"}]}""";
 
     private static final String INDEXED_FILTER_LIMIT = """
-            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","pipeline":[
             {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"cat","value":"c3"}},
             {"type":"LIMIT","limit":5}]}""";
 
     private static final String INDEXED_LOOKUP = """
-            {"type":"AGGREGATE","project":"%s","collection":"%s","aggregationSteps":[
+            {"type":"AGGREGATE","project":"%s","collection":"%s","pipeline":[
             {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"%s","value":"c3"}}]}""";
 
     private static final com.sun.management.ThreadMXBean THREADS = (com.sun.management.ThreadMXBean) ManagementFactory

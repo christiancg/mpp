@@ -143,7 +143,7 @@ public final class TestCommand {
 
     private JsonObject requestFor(String source) {
         final var request = Requests.onProject("RUN_SCRIPT", options.project());
-        request.add(PushDefinitions.SCRIPT, new JsonString(source));
+        request.add("script", new JsonString(source));
         if (!options.namePatterns().isEmpty()) {
             final var patterns = new JsonArray();
             for (final var pattern : options.namePatterns()) {

@@ -74,10 +74,10 @@ function procedures(cases: Map<string, FixtureCall>): void {
     cases.set("scripting.save_procedure", (r) =>
         r.shop
             .procedures()
-            .save({ name: "recalc", script: "return 1;", description: "totals", enabled: true, ifVersion: 3 }),
+            .save({ name: "recalc", source: "return 1;", description: "totals", enabled: true, ifVersion: 3 }),
     );
     cases.set("scripting.save_procedure_minimal", (r) =>
-        r.shop.procedures().save({ name: "recalc", script: "return 1;" }),
+        r.shop.procedures().save({ name: "recalc", source: "return 1;" }),
     );
     cases.set("scripting.delete_procedure", (r) => r.shop.procedures().delete("recalc"));
     cases.set("scripting.list_procedures", (r) => r.shop.procedures().list(true));
@@ -210,7 +210,7 @@ function entrypoints(cases: Map<string, FixtureCall>): void {
             path: "/orders",
             procedure: {
                 name: "createOrder",
-                script: 'import args from "args";\nreturn {status: 201, body: args.body};',
+                source: 'import args from "args";\nreturn {status: 201, body: args.body};',
                 description: "Creates an order",
                 enabled: true,
             },
@@ -221,7 +221,7 @@ function entrypoints(cases: Map<string, FixtureCall>): void {
             name: "createOrder",
             method: EntrypointMethod.POST,
             path: "/orders",
-            procedure: { name: "createOrder", script: "return 1;", ifVersion: 0 },
+            procedure: { name: "createOrder", source: "return 1;", ifVersion: 0 },
             ifVersion: 0,
         }),
     );
@@ -277,7 +277,7 @@ function middlewares(cases: Map<string, FixtureCall>): void {
             phase: MiddlewarePhase.EGRESS,
             procedure: {
                 name: "cors",
-                script: 'import { next } from "middleware";\nnext({headers: {"access-control-allow-origin": "*"}});',
+                source: 'import { next } from "middleware";\nnext({headers: {"access-control-allow-origin": "*"}});',
                 description: "Adds CORS headers",
                 enabled: true,
             },
@@ -287,7 +287,7 @@ function middlewares(cases: Map<string, FixtureCall>): void {
         r.shop.middlewares().save({
             name: "cors",
             phase: MiddlewarePhase.EGRESS,
-            procedure: { name: "cors", script: "return 1;", ifVersion: 4 },
+            procedure: { name: "cors", source: "return 1;", ifVersion: 4 },
         }),
     );
     cases.set("scripting.delete_middleware", (r) => r.shop.middlewares().delete("auth"));

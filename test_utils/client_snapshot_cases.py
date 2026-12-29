@@ -86,7 +86,7 @@ class _Writer(threading.Thread):
 
 def _documents(port: int, coll: str) -> dict:
     with Conn.authenticated(port=port) as c:
-        reply = c.send({"type": "AGGREGATE", "project": SNAP, "collection": coll, "aggregationSteps": []})
+        reply = c.send({"type": "AGGREGATE", "project": SNAP, "collection": coll, "pipeline": []})
     return {doc["_id"]: doc for doc in reply.get("results") or []}
 
 

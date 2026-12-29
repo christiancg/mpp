@@ -105,7 +105,7 @@ public class AggregateResultBudgetTest {
 
     private static String aggregate(String steps) {
         return "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[" + steps + "]}";
+                + TestGlobals.COLL + "\",\"pipeline\":[" + steps + "]}";
     }
 
     private static String concatOf(int literalBytes) {
@@ -233,12 +233,12 @@ public class AggregateResultBudgetTest {
             }
         };
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         final var listenId = manager.register(clientId, request, STALE_HASH);
         manager.markDelivered(listenId);
         final var sentinelRequest = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        sentinelRequest.setAggregationSteps(List.of(new LimitAggregationStep(1)));
+        sentinelRequest.setPipeline(List.of(new LimitAggregationStep(1)));
         final var sentinelId = manager.register(clientId, sentinelRequest, STALE_HASH);
         final var queue = new LinkedBlockingQueue<UUID>();
         queue.offer(manager.getRegistration(listenId).groupId());

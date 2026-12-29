@@ -35,7 +35,7 @@ function report(outcome: Awaited<ReturnType<typeof runTestFile>>): FileReport {
 beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
-    await project.procedures().save({ name: "pricing", script: PRICING });
+    await project.procedures().save({ name: "pricing", source: PRICING });
 });
 
 describe("running test files against a server", () => {

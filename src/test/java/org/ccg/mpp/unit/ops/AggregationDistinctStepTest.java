@@ -49,7 +49,7 @@ public class AggregationDistinctStepTest {
     public void test_process_distinct_operation_on_specific_field() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         DistinctAggregationStep distinctStep = new DistinctAggregationStep("distinctField");
-        request.setAggregationSteps(List.of(distinctStep));
+        request.setPipeline(List.of(distinctStep));
 
         JsonObject jsonObject1 = new JsonObject();
         jsonObject1.addProperty("distinctField", "value1");
@@ -84,7 +84,7 @@ public class AggregationDistinctStepTest {
         insertEntry(cache, "d3", "color", "red");
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        request.setPipeline(List.of(new DistinctAggregationStep("color")));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -98,7 +98,7 @@ public class AggregationDistinctStepTest {
         insertEntry(cache, "dn2", "color", "red");
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep(null)));
+        request.setPipeline(List.of(new DistinctAggregationStep(null)));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
         assertNotNull(result);
@@ -112,7 +112,7 @@ public class AggregationDistinctStepTest {
         insertEntry(cache, "de2", "x", "same");
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep("")));
+        request.setPipeline(List.of(new DistinctAggregationStep("")));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
         assertNotNull(result);
@@ -141,7 +141,7 @@ public class AggregationDistinctStepTest {
         addDoc(cache, "c3", "color", new JsonString("red"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var scanValues = AggregationOperationHelper.processAggregation(req).stream()
                 .map(o -> o.get("color").asJsonString().getValue()).collect(java.util.stream.Collectors.toSet());
 
@@ -164,7 +164,7 @@ public class AggregationDistinctStepTest {
                 TestGlobals.COLL);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(2, result.size());
@@ -178,7 +178,7 @@ public class AggregationDistinctStepTest {
         enableIndex(cache, "color");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep(null)));
+        req.setPipeline(List.of(new DistinctAggregationStep(null)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(1, result.size());
@@ -191,7 +191,7 @@ public class AggregationDistinctStepTest {
         addDoc(cache, "c2", "color", new JsonString("blue"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(2, result.size());
@@ -209,7 +209,7 @@ public class AggregationDistinctStepTest {
         enableIndex(cache, "data");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("data")));
+        req.setPipeline(List.of(new DistinctAggregationStep("data")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(2, result.size());
@@ -225,7 +225,7 @@ public class AggregationDistinctStepTest {
         enableIndex(cache, "color");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(0, result.size());
@@ -242,7 +242,7 @@ public class AggregationDistinctStepTest {
         enableIndex(cache, "meta");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("meta")));
+        req.setPipeline(List.of(new DistinctAggregationStep("meta")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(2, result.size());
@@ -267,7 +267,7 @@ public class AggregationDistinctStepTest {
         saveDoc("n2", JsonNull.INSTANCE);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("kind")));
+        req.setPipeline(List.of(new DistinctAggregationStep("kind")));
         final var scanned = AggregationOperationHelper.processAggregation(req).size();
 
         enableIndex(IocContainer.get(Cache.class), "kind");
@@ -287,7 +287,7 @@ public class AggregationDistinctStepTest {
     @Test
     public void test_a_filter_with_an_and_conjunction_after_distinct() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep("category"),
+        request.setPipeline(List.of(new DistinctAggregationStep("category"),
                 new FilterAggregationStep(new ConjunctionOperator(ConjunctionOperatorType.AND, List.of(
                         new FieldOperator(FieldOperatorType.EQUALS, "category", new JsonString("books")),
                         new FieldOperator(FieldOperatorType.NOT_EQUALS, "category", new JsonString("music")))))));
@@ -324,7 +324,7 @@ public class AggregationDistinctStepTest {
         }
         cache.updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0, 100);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep(null)));
+        request.setPipeline(List.of(new DistinctAggregationStep(null)));
 
         final var result = AggregationOperationHelper.processAggregation(request);
 
@@ -334,7 +334,7 @@ public class AggregationDistinctStepTest {
 
     private static List<String> distinctRows(String field) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new DistinctAggregationStep(field)));
+        request.setPipeline(List.of(new DistinctAggregationStep(field)));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(org.ccg.mpp.utils.JsonUtils::canonicalize).sorted().toList();
     }

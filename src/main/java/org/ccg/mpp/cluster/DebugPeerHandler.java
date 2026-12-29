@@ -38,7 +38,7 @@ public final class DebugPeerHandler {
         final var parsed = RequestParser.parseRequest(request.getForwardBody());
         final var validation = RequestValidator.validate(parsed);
         if (!validation.isValid()) {
-            return new OperationResponse(parsed.getType(), validation.getErrorMessage(), ErrorCode.INVALID_COMMAND);
+            return new OperationResponse(parsed.getType(), validation.getErrorMessage(), ErrorCode.INVALID_REQUEST);
         }
         return DebugOperationHelper.processForPeer(parsed, request.getActingUser());
     }

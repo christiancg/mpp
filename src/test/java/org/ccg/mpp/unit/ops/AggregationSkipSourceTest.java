@@ -63,7 +63,7 @@ public class AggregationSkipSourceTest {
     private OperationResponse run(boolean analyze, BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setAnalyze(analyze);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = processor.processMessage(request);
         assertTrue(response.getStatus() == OperationStatus.OK || response.getStatus() == OperationStatus.NOT_FOUND,
                 response.getMessage());

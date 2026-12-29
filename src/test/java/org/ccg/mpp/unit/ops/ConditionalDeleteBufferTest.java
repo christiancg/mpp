@@ -95,9 +95,9 @@ public class ConditionalDeleteBufferTest {
     }
 
     private Set<String> committedIds() {
-        final var response = processor.processMessage(
-                RequestParser.parseRequest("{\"type\":\"AGGREGATE\"," + "\"project\":\"" + TestGlobals.PROJECT
-                        + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}"));
+        final var response = processor
+                .processMessage(RequestParser.parseRequest("{\"type\":\"AGGREGATE\"," + "\"project\":\""
+                        + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"pipeline\":[]}"));
         final var ids = new TreeSet<String>();
         if (response instanceof AggregateResponse aggregate) {
             aggregate.getResults().forEach(row -> ids.add(row.get(Globals.PK_FIELD).asJsonString().getValue()));

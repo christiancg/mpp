@@ -49,7 +49,7 @@ public sealed class StaticMountsTests
     {
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject
         {
-            ["mounts"] = new JsonArray(new JsonObject
+            ["staticMounts"] = new JsonArray(new JsonObject
             {
                 ["name"] = "docs",
                 ["pathPrefix"] = "/docs",
@@ -86,7 +86,7 @@ public sealed class StaticMountsTests
         var site = (await Mounts.ListAsync()).Single();
         Assert.Equal(("site", "/", "/public", "index.html", "/shop"), (site.Name, site.PathPrefix, site.Directory, site.IndexFile, site.Url));
         Assert.Null(site.FallbackFile);
-        _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["mounts"] = new JsonArray(new JsonObject()) });
+        _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["staticMounts"] = new JsonArray(new JsonObject()) });
         var empty = (await Mounts.ListAsync()).Single();
         Assert.Equal((string.Empty, string.Empty, string.Empty, string.Empty, string.Empty), (empty.Name, empty.PathPrefix, empty.Directory, empty.CacheControl, empty.Url));
         Assert.Equal((false, true, 0L), (empty.ServeHidden, empty.Enabled, empty.Version));

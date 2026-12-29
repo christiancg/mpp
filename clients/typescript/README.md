@@ -290,7 +290,7 @@ await client.sharedModules.save({
 });
 await client.project("shop").procedures().save({
     name: "total",
-    script: 'import { vat } from "shared/pricing";\nimport args from "args";\nreturn args.net * (1 + vat);',
+    source: 'import { vat } from "shared/pricing";\nimport args from "args";\nreturn args.net * (1 + vat);',
 });
 const modules = await client.sharedModules.list({ project: "shop", includeSource: true });
 await client.sharedModules.delete("pricing");

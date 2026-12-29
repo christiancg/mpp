@@ -52,6 +52,6 @@ public sealed class TextSearchFilterTests
     private async Task<string> Sent(Filter filter)
     {
         await _recorder.Orders.Query().Filter(filter).ToListAsync();
-        return _recorder.Channel.Last["aggregationSteps"]![0]!["operator"]!.ToJsonString();
+        return _recorder.Channel.Last["pipeline"]![0]!["operator"]!.ToJsonString();
     }
 }

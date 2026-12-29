@@ -20,7 +20,7 @@ beforeAll(async () => {
     await project.create();
     await project
         .procedures()
-        .save({ name: "greet", script: 'import args from "args";\nreturn { hello: args.pathParams.name };' });
+        .save({ name: "greet", source: 'import args from "args";\nreturn { hello: args.pathParams.name };' });
     await project.entrypoints().save({ name: "greet", method: "GET", path: "/greet/{name}", procedureName: "greet" });
     mirror = new MirrorHarness(it.client, PROJECT);
     await mirror.pull();

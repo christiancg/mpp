@@ -156,7 +156,7 @@ public class EntrypointOperationHelperTest {
         final var request = byName("read", "GET", "/x");
         request.setIfVersion(7L);
 
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(save(request, DEFINER)));
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), codeOf(save(request, DEFINER)));
     }
 
     @Test
@@ -239,7 +239,7 @@ public class EntrypointOperationHelperTest {
     public void test_inline_parse_error_writes_nothing() throws Exception {
         final var response = save(inline("create", "createOrder", "return {"), DEFINER);
 
-        assertEquals(ErrorCode.INVALID_PROCEDURE.getCode(), codeOf(response));
+        assertEquals(ErrorCode.INVALID_SOURCE.getCode(), codeOf(response));
         assertNull(cache.getProcedure(TestGlobals.PROJECT, "createOrder"));
         assertNull(cache.getEntrypoint(TestGlobals.PROJECT, "create"));
     }
@@ -409,9 +409,9 @@ public class EntrypointOperationHelperTest {
 
         final var response = save(request, DEFINER);
 
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(response));
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), codeOf(response));
         assertEquals(OperationType.SAVE_ENTRYPOINT, response.getType());
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage() + ": procedure '" + PROCEDURE
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getDefaultMessage() + ": procedure '" + PROCEDURE
                 + "' is at version 1", response.getMessage());
         assertProcedureAndBindingUntouched();
     }
@@ -426,7 +426,7 @@ public class EntrypointOperationHelperTest {
 
     @Test
     public void test_inline_if_version_must_match_the_saved_procedure() throws Exception {
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(save(inlineAt(7L, PROCEDURE), DEFINER)));
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), codeOf(save(inlineAt(7L, PROCEDURE), DEFINER)));
         assertTrue(save(inlineAt(1L, "gone"), DEFINER).getMessage().endsWith("procedure 'gone' doesn't exist"));
         assertProcedureAndBindingUntouched();
 
@@ -441,7 +441,7 @@ public class EntrypointOperationHelperTest {
 
         final var response = save(request, DEFINER);
 
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage(), response.getMessage());
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getDefaultMessage(), response.getMessage());
         assertProcedureAndBindingUntouched();
     }
 }

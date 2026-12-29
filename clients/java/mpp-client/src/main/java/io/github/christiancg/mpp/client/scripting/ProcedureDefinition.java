@@ -6,29 +6,29 @@ import java.util.OptionalLong;
 
 public final class ProcedureDefinition {
     private final String name;
-    private final String script;
+    private final String source;
     private final String description;
     private final Boolean enabled;
     private final Long ifVersion;
 
     private ProcedureDefinition(Builder builder) {
         this.name = builder.name;
-        this.script = builder.script;
+        this.source = builder.source;
         this.description = builder.description;
         this.enabled = builder.enabled;
         this.ifVersion = builder.ifVersion;
     }
 
-    public static Builder builder(String name, String script) {
-        return new Builder(name, script);
+    public static Builder builder(String name, String source) {
+        return new Builder(name, source);
     }
 
     public String name() {
         return name;
     }
 
-    public String script() {
-        return script;
+    public String source() {
+        return source;
     }
 
     public Optional<String> description() {
@@ -45,14 +45,14 @@ public final class ProcedureDefinition {
 
     public static final class Builder {
         private final String name;
-        private final String script;
+        private final String source;
         private String description;
         private Boolean enabled;
         private Long ifVersion;
 
-        private Builder(String name, String script) {
+        private Builder(String name, String source) {
             this.name = Objects.requireNonNull(name, "name");
-            this.script = Objects.requireNonNull(script, "script");
+            this.source = Objects.requireNonNull(source, "source");
         }
 
         public Builder description(String description) {

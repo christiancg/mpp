@@ -24,7 +24,7 @@ public class RequestParserCoverageTest {
     @Test
     public void test_parse_list_users_with_aggregation_steps() {
         final var json = """
-                {"type":"LIST_USERS","aggregationSteps":[{"type":"FILTER","operator":{
+                {"type":"LIST_USERS","pipeline":[{"type":"FILTER","operator":{
                  "fieldOperatorType":"EQUALS","field":"admin","value":{"$boolean":true}}}]}""";
         final var result = RequestParser.parseRequest(json);
         assertInstanceOf(ListUsersRequest.class, result);
@@ -34,7 +34,7 @@ public class RequestParserCoverageTest {
     public void test_parse_cast_to_json_custom() {
         final var json = """
                 {"type":"AGGREGATE","project":"testProject","collection":"testColl",
-                 "aggregationSteps":[{"type":"MAP","operators":[{"fieldName":"casted","condition":null,
+                 "pipeline":[{"type":"MAP","operators":[{"fieldName":"casted","condition":null,
                  "operator":{"type":"CAST","fieldName":"loc","toType":"JSON_CUSTOM","customTypeName":"Geo"}}]}]}""";
         final var result = RequestParser.parseRequest(json);
         assertInstanceOf(AggregateRequest.class, result);
@@ -44,7 +44,7 @@ public class RequestParserCoverageTest {
     public void test_parse_conjunction_with_malformed_nested_operator_throws() {
         final var json = """
                 {"type":"AGGREGATE","project":"testProject","collection":"testColl",
-                 "aggregationSteps":[{"type":"FILTER","operator":{"conjunctionType":"AND",
+                 "pipeline":[{"type":"FILTER","operator":{"conjunctionType":"AND",
                  "operators":[{"garbage":true}]}}]}""";
         assertThrows(Exception.class, () -> RequestParser.parseRequest(json));
     }

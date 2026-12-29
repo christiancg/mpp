@@ -497,7 +497,7 @@ again. See [Upgrades](operations.md#upgrades) for the rest.
 snapshot never splits a transaction. A dump carries no secret values (see [Backups](operations.md#backups)), and a copy
 of a node's data directory needs the cluster's resource key to read them.
 
-### A transaction stuck in doubt
+### A transaction left in doubt
 
 Bring the coordinator back if you can. Otherwise decide the outcome from `LIST_TRANSACTIONS` and force it with
 `RESOLVE_TRANSACTION`, as described in [Transactions](#transactions).

@@ -68,7 +68,7 @@ public class ConnectionTest {
 
             assertFalse(Connection.isOk(reply));
             assertEquals("ERROR", Connection.stringOf(reply, Connection.STATUS));
-            assertEquals("The command is not valid", Connection.stringOf(reply, Connection.MESSAGE));
+            assertEquals("The request is not valid", Connection.stringOf(reply, Connection.MESSAGE));
         }
     }
 

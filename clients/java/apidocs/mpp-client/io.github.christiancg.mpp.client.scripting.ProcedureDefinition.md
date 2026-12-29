@@ -1,16 +1,16 @@
-A procedure to save. Built with `ProcedureDefinition.builder(name, script)`.
+A procedure to save. Built with `ProcedureDefinition.builder(name, source)`.
 
 ## builder(String, String)
 
 @param name the procedure's name
-@param script its SimpleJS source
+@param source its SimpleJS source
 @return a builder
 
 ## name()
 
 @return the name
 
-## script()
+## source()
 
 @return the source
 

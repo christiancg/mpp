@@ -1,3 +1,3 @@
 # TransactionDecision
 
-How to resolve a stuck distributed transaction: `commit` or `abort`.
+How to resolve an in-doubt distributed transaction: `commit` or `abort`.

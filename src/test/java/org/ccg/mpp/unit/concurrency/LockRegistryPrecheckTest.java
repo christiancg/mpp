@@ -48,7 +48,7 @@ public class LockRegistryPrecheckTest {
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
                 answer("{\"type\":\"FIND_BY_ID\"," + base.substring(1) + "ghostRead1\",\"_id\":\"a\"}"));
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
-                answer("{\"type\":\"AGGREGATE\"," + base.substring(1) + "ghostRead2\",\"aggregationSteps\":[]}"));
+                answer("{\"type\":\"AGGREGATE\"," + base.substring(1) + "ghostRead2\",\"pipeline\":[]}"));
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
                 answer("{\"type\":\"SAVE\"," + base.substring(1) + "ghostWrite1\",\"object\":{\"_id\":\"a\"}}"));
         assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),

@@ -71,11 +71,11 @@
       "reference": "mpp://protocol/aggregate",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["project", "collection", "aggregationSteps"],
+        "type": "object", "required": ["project", "collection", "pipeline"],
         "properties": {
           "project": {"type": "string"},
           "collection": {"type": "string"},
-          "aggregationSteps": {"type": "array", "items": {"type": "object"}, "description": "The steps in order; see the reference resource for each step's shape"},
+          "pipeline": {"type": "array", "items": {"type": "object"}, "description": "The steps in order; see the reference resource for each step's shape"},
           "analyze": {"type": "boolean", "description": "Also return how the query ran"},
           "dirtyRead": {"type": "boolean", "description": "Skip the collection read lock"}
         }

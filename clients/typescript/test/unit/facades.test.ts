@@ -224,7 +224,7 @@ describe("scripting replies", () => {
                     return { version: 4 };
             }
         });
-        expect(await shop.procedures().save({ name: "p", script: "x" })).toBe(4);
+        expect(await shop.procedures().save({ name: "p", source: "x" })).toBe(4);
         expect((await shop.procedures().list())[0]).toMatchObject({ name: "p", enabled: false, source: "x" });
         expect(await shop.procedures().call("p")).toEqual({
             value: { at: LocalTime.of(9, 30) },
@@ -252,7 +252,7 @@ describe("scripting replies", () => {
         const { shop } = setup(() => ({}));
         expect((await shop.runScript("x")).value).toBeUndefined();
         expect(await shop.stats()).toEqual({});
-        expect(await shop.procedures().save({ name: "p", script: "x" })).toBe(0);
+        expect(await shop.procedures().save({ name: "p", source: "x" })).toBe(0);
         expect(await shop.schedules().save({ name: "s", procedureName: "p", cron: "x" })).toBe(0);
     });
 
@@ -321,7 +321,7 @@ describe("entrypoint replies", () => {
 
     test("an entrypoint needs exactly one of procedureName and procedure", async () => {
         const { shop, channel } = setup(() => ({}));
-        const procedure = { name: "noop", script: "return 0;" };
+        const procedure = { name: "noop", source: "return 0;" };
         await expect(
             shop.entrypoints().save({ name: "ping", method: EntrypointMethod.GET, path: "/ping" }),
         ).rejects.toThrow(/exactly one of procedureName and procedure/);
@@ -337,9 +337,9 @@ describe("entrypoint replies", () => {
             name: "echo",
             method: EntrypointMethod.POST,
             path: "/echo",
-            procedure: { name: "echo", script: "return 0;", ifVersion: 0 },
+            procedure: { name: "echo", source: "return 0;", ifVersion: 0 },
         });
-        expect(channel.requests[0]?.procedure).toEqual({ name: "echo", script: "return 0;", ifVersion: 0 });
+        expect(channel.requests[0]?.procedure).toEqual({ name: "echo", source: "return 0;", ifVersion: 0 });
         expect(channel.requests[0]?.ifVersion).toBeUndefined();
     });
 });

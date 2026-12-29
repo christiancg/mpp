@@ -84,7 +84,7 @@ public class RefusedSortIndexTopKTest {
 
     private List<String> ids(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(PROJECT, COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = IocContainer.get(OperationProcessor.class).processMessage(request);
         return assertInstanceOf(AggregateResponse.class, response, response.getMessage()).getResults().stream()
                 .map(row -> row.get(Globals.PK_FIELD).asJsonString().getValue()).toList();

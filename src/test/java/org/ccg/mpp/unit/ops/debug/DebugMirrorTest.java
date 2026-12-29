@@ -98,7 +98,7 @@ public class DebugMirrorTest {
                 DebugOperationHelper.processForPeer(stack(sessionId, runId), DEVELOPER).getErrorCode());
         final var detach = new DebugDetachRequest();
         detach.setSessionId(sessionId);
-        assertEquals(ErrorCode.INVALID_COMMAND.getCode(),
+        assertEquals(ErrorCode.INVALID_REQUEST.getCode(),
                 DebugOperationHelper.processForPeer(detach, ADMIN).getErrorCode());
 
         assertEquals(OperationStatus.OK,
@@ -194,6 +194,6 @@ public class DebugMirrorTest {
         assertEquals(ClusterMessageType.DEBUG_COMMAND_ACK, commandAck.getType());
         assertTrue(commandAck.getForwardBody().contains(ErrorCode.DEBUG_SESSION_NOT_FOUND.getCode()));
         command.setForwardBody("{\"type\":\"DEBUG_STACK_TRACE\",\"sessionId\":\"nope\"}");
-        assertTrue(DebugPeerHandler.handle(command).getForwardBody().contains(ErrorCode.INVALID_COMMAND.getCode()));
+        assertTrue(DebugPeerHandler.handle(command).getForwardBody().contains(ErrorCode.INVALID_REQUEST.getCode()));
     }
 }

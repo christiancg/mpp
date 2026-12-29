@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonString;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.OperationRequest;
 import org.ccg.mpp.ops.req.RequestParser;
@@ -33,12 +33,12 @@ import org.junit.jupiter.api.Test;
 public class RequestParserAggregationTest {
     @Test
     public void test_parse_aggregation_request_with_filter_steps_and_field_operators() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"FILTER\", \"operator\": { \"fieldOperatorType\": \"EQUALS\", \"field\": \"age\", \"value\": {\"$numberInt\": 30} } }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"FILTER\", \"operator\": { \"fieldOperatorType\": \"EQUALS\", \"field\": \"age\", \"value\": {\"$numberInt\": 30} } }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         AggregateRequest aggRequest = (AggregateRequest) request;
-        assertEquals(1, aggRequest.getAggregationSteps().size());
-        BaseAggregationStep step = aggRequest.getAggregationSteps().getFirst();
+        assertEquals(1, aggRequest.getPipeline().size());
+        BaseAggregationStep step = aggRequest.getPipeline().getFirst();
         assertInstanceOf(FilterAggregationStep.class, step);
         FilterAggregationStep filterStep = (FilterAggregationStep) step;
         assertInstanceOf(FieldOperator.class, filterStep.getOperator());
@@ -52,10 +52,10 @@ public class RequestParserAggregationTest {
     @Test
     public void test_parse_aggregation_request_with_custom_distance_operator() {
         new org.ccg.mpp.ejson.EJson(); // ensure the geo custom type is registered
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"FILTER\", \"operator\": { \"customOperatorName\": \"distance\", \"field\": \"location\", \"value\": \"#geo(40.71,-74.0)\", \"comparator\": \"SMALLER_THAN\", \"distance\": 1000 } }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"FILTER\", \"operator\": { \"customOperatorName\": \"distance\", \"field\": \"location\", \"value\": \"#geo(40.71,-74.0)\", \"comparator\": \"SMALLER_THAN\", \"distance\": 1000 } }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         AggregateRequest aggRequest = (AggregateRequest) request;
-        FilterAggregationStep filterStep = (FilterAggregationStep) aggRequest.getAggregationSteps().getFirst();
+        FilterAggregationStep filterStep = (FilterAggregationStep) aggRequest.getPipeline().getFirst();
         assertInstanceOf(CustomOperator.class, filterStep.getOperator());
         CustomOperator customOperator = (CustomOperator) filterStep.getOperator();
         assertEquals("distance", customOperator.getCustomOperatorName());
@@ -67,10 +67,10 @@ public class RequestParserAggregationTest {
     @Test
     public void test_parse_custom_operator_inside_conjunction() {
         new org.ccg.mpp.ejson.EJson();
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"FILTER\", \"operator\": { \"conjunctionType\": \"AND\", \"operators\": [{ \"customOperatorName\": \"within\", \"field\": \"location\", \"polygon\": [\"#geo(0,0)\", \"#geo(0,1)\", \"#geo(1,1)\"] }] } }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"FILTER\", \"operator\": { \"conjunctionType\": \"AND\", \"operators\": [{ \"customOperatorName\": \"within\", \"field\": \"location\", \"polygon\": [\"#geo(0,0)\", \"#geo(0,1)\", \"#geo(1,1)\"] }] } }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         AggregateRequest aggRequest = (AggregateRequest) request;
-        FilterAggregationStep filterStep = (FilterAggregationStep) aggRequest.getAggregationSteps().getFirst();
+        FilterAggregationStep filterStep = (FilterAggregationStep) aggRequest.getPipeline().getFirst();
         ConjunctionOperator conjunction = (ConjunctionOperator) filterStep.getOperator();
         assertInstanceOf(CustomOperator.class, conjunction.getOperators().getFirst());
         assertEquals("within", ((CustomOperator) conjunction.getOperators().getFirst()).getCustomOperatorName());
@@ -78,7 +78,7 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_parse_aggregate_with_analyze_true() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"analyze\": true, \"aggregationSteps\": [] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"analyze\": true, \"pipeline\": [] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         assertTrue(((AggregateRequest) request).isAnalyze());
@@ -86,7 +86,7 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_parse_aggregate_analyze_defaults_false() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         assertFalse(((AggregateRequest) request).isAnalyze());
@@ -94,12 +94,12 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_parse_map_operations_with_add_and_remove_field_operators() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"MAP\", \"operators\": [{ \"fieldName\": \"newField\", \"operator\": { \"type\": \"SUM\", \"operands\": [\"a_field\", 30] }}] }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"MAP\", \"operators\": [{ \"fieldName\": \"newField\", \"operator\": { \"type\": \"SUM\", \"operands\": [\"a_field\", 30] }}] }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         AggregateRequest aggRequest = (AggregateRequest) request;
-        assertEquals(1, aggRequest.getAggregationSteps().size());
-        BaseAggregationStep step = aggRequest.getAggregationSteps().getFirst();
+        assertEquals(1, aggRequest.getPipeline().size());
+        BaseAggregationStep step = aggRequest.getPipeline().getFirst();
         assertInstanceOf(MapAggregationStep.class, step);
         MapAggregationStep mapStep = (MapAggregationStep) step;
         List<MapOperator> operators = mapStep.getOperators();
@@ -114,12 +114,12 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_parse_conjunction_operators_with_nested_operators() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"FILTER\", \"operator\": { \"conjunctionType\": \"AND\", \"operators\": [{\"fieldOperatorType\": \"EQUALS\", \"field\": \"status\", \"value\": {\"$string\": \"active\"}}, {\"fieldOperatorType\": \"GREATER_THAN\", \"field\": \"age\", \"value\": {\"$numberInt\": 18}}] } }] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"FILTER\", \"operator\": { \"conjunctionType\": \"AND\", \"operators\": [{\"fieldOperatorType\": \"EQUALS\", \"field\": \"status\", \"value\": {\"$string\": \"active\"}}, {\"fieldOperatorType\": \"GREATER_THAN\", \"field\": \"age\", \"value\": {\"$numberInt\": 18}}] } }] }";
         OperationRequest request = RequestParser.parseRequest(message);
         assertInstanceOf(AggregateRequest.class, request);
         AggregateRequest aggRequest = (AggregateRequest) request;
-        assertEquals(1, aggRequest.getAggregationSteps().size());
-        BaseAggregationStep step = aggRequest.getAggregationSteps().getFirst();
+        assertEquals(1, aggRequest.getPipeline().size());
+        BaseAggregationStep step = aggRequest.getPipeline().getFirst();
         assertInstanceOf(FilterAggregationStep.class, step);
         FilterAggregationStep filterStep = (FilterAggregationStep) step;
         assertInstanceOf(ConjunctionOperator.class, filterStep.getOperator());
@@ -146,7 +146,7 @@ public class RequestParserAggregationTest {
                         "type": "AGGREGATE",
                         "project": "testProject",
                         "collection": "testCollection",
-                        "aggregationSteps": [
+                        "pipeline": [
                             {
                                 "type": "MAP",
                                 "operators": [
@@ -165,7 +165,7 @@ public class RequestParserAggregationTest {
         OperationRequest request = RequestParser.parseRequest(jsonMessage);
         assertInstanceOf(AggregateRequest.class, request);
         AggregateRequest aggregateRequest = (AggregateRequest) request;
-        List<BaseAggregationStep> steps = aggregateRequest.getAggregationSteps();
+        List<BaseAggregationStep> steps = aggregateRequest.getPipeline();
         assertEquals(1, steps.size());
         assertInstanceOf(MapAggregationStep.class, steps.getFirst());
         MapAggregationStep mapStep = (MapAggregationStep) steps.getFirst();
@@ -181,13 +181,13 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_empty_invalid_aggregation_steps() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [] }";
         AggregateRequest request = (AggregateRequest) RequestParser.parseRequest(message);
         assertNotNull(request);
-        assertTrue(request.getAggregationSteps().isEmpty());
+        assertTrue(request.getPipeline().isEmpty());
 
-        String invalidMessage = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{ \"type\": \"INVALID\" }] }";
-        Exception exception = assertThrows(InvalidCommandException.class,
+        String invalidMessage = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{ \"type\": \"INVALID\" }] }";
+        Exception exception = assertThrows(InvalidRequestException.class,
                 () -> RequestParser.parseRequest(invalidMessage));
         assertNotNull(exception);
     }
@@ -195,7 +195,7 @@ public class RequestParserAggregationTest {
     @Test
     public void test_parse_map_step_with_conjunction_condition() {
         String msg = """
-                {"type":"AGGREGATE","project":"db","collection":"coll","aggregationSteps":[
+                {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
                   {"type":"MAP","operators":[{
                     "fieldName":"result",
                     "condition":{"conjunctionType":"AND","operators":[
@@ -206,13 +206,13 @@ public class RequestParserAggregationTest {
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
-        assertEquals(1, result.getAggregationSteps().size());
+        assertEquals(1, result.getPipeline().size());
     }
 
     @Test
     public void test_parse_aggregation_with_all_step_types() {
         String msg = """
-                {"type":"AGGREGATE","project":"db","collection":"coll","aggregationSteps":[
+                {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
                   {"type":"GROUP_BY","fieldName":"category"},
                   {"type":"COUNT"},
                   {"type":"DISTINCT","fieldName":"name"},
@@ -223,29 +223,29 @@ public class RequestParserAggregationTest {
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
-        assertEquals(7, result.getAggregationSteps().size());
+        assertEquals(7, result.getPipeline().size());
     }
 
     @Test
     public void test_parse_map_with_abs_operator() {
         String msg = """
-                {"type":"AGGREGATE","project":"db","collection":"coll","aggregationSteps":[
+                {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
                   {"type":"MAP","operators":[{"fieldName":"absVal","condition":null,"operator":{"type":"ABS","operand":"n"}}]}
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
-        assertEquals(1, result.getAggregationSteps().size());
+        assertEquals(1, result.getPipeline().size());
     }
 
     @Test
     public void test_parse_map_with_cast_operator() {
         String msg = """
-                {"type":"AGGREGATE","project":"db","collection":"coll","aggregationSteps":[
+                {"type":"AGGREGATE","project":"db","collection":"coll","pipeline":[
                   {"type":"MAP","operators":[{"fieldName":"casted","condition":null,"operator":{"type":"CAST","fieldName":"score","toType":"STRING"}}]}
                 ]}""";
         AggregateRequest result = (AggregateRequest) RequestParser.parseRequest(msg);
         assertNotNull(result);
-        assertEquals(1, result.getAggregationSteps().size());
+        assertEquals(1, result.getPipeline().size());
     }
 
     @Test
@@ -262,10 +262,10 @@ public class RequestParserAggregationTest {
                  {"type":"SORT","fieldName":"e","ascending":true},
                  {"type":"REDUCE","script":"acc","initialValue":0,"resultField":"sum"}]""";
         final var request = (AggregateRequest) RequestParser.parseRequest(
-                "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"analyze\":true,\"aggregationSteps\":"
+                "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"analyze\":true,\"pipeline\":"
                         + steps + "}");
 
-        final var parsed = request.getAggregationSteps();
+        final var parsed = request.getPipeline();
         assertEquals(List.of(AggregationStepType.values()), parsed.stream().map(BaseAggregationStep::getType).toList());
         assertInstanceOf(FilterAggregationStep.class, parsed.get(0));
         assertInstanceOf(MapAggregationStep.class, parsed.get(1));
@@ -279,15 +279,15 @@ public class RequestParserAggregationTest {
 
     @Test
     public void test_an_unknown_step_type_is_an_invalid_command() {
-        final var message = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"aggregationSteps\":[{\"type\":\"NOT_A_STEP\"}]}";
+        final var message = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"pipeline\":[{\"type\":\"NOT_A_STEP\"}]}";
 
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(message));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
     }
 
     @Test
     public void test_a_step_without_a_type_is_an_invalid_command() {
-        final var message = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"aggregationSteps\":[{\"limit\":1}]}";
+        final var message = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\",\"collection\":\"c\",\"pipeline\":[{\"limit\":1}]}";
 
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(message));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
     }
 }

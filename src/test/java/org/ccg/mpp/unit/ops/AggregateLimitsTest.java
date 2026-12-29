@@ -60,7 +60,7 @@ public class AggregateLimitsTest {
 
     private static String aggregate(String steps) {
         return "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[" + steps + "]}";
+                + TestGlobals.COLL + "\",\"pipeline\":[" + steps + "]}";
     }
 
     private static String validationCode(String json) {

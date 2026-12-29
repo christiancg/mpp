@@ -76,7 +76,7 @@ public class ListenRetentionTest {
 
     private ListenResponse listen(UUID clientId) {
         final var request = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SkipAggregationStep(0)));
+        request.setPipeline(List.of(new SkipAggregationStep(0)));
         return assertInstanceOf(ListenResponse.class, processor.processMessage(request, clientId));
     }
 
@@ -94,7 +94,7 @@ public class ListenRetentionTest {
 
     private static String listenLineOf(int bytes) {
         final var head = "{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[]";
+                + TestGlobals.COLL + "\",\"pipeline\":[]";
         return head + " ".repeat(bytes - head.length() - 1) + "}";
     }
 
@@ -174,7 +174,7 @@ public class ListenRetentionTest {
         TestUtils.setPrivateField(configuration, "listenMaxRetainedBytes", String.valueOf(2 * oneListen));
         listen(clientId);
         final var request = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SkipAggregationStep(0)));
+        request.setPipeline(List.of(new SkipAggregationStep(0)));
         final var refused = processor.processMessage(request, clientId);
         assertEquals(ErrorCode.LISTEN_RETAINED_BYTES_EXHAUSTED.getCode(), refused.getErrorCode());
         assertEquals(2 * oneListen, listenManager.retainedBytes());
@@ -238,7 +238,7 @@ public class ListenRetentionTest {
 
     private static AggregateRequest dirtyRequest() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return request;
     }

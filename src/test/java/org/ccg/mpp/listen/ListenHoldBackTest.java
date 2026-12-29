@@ -50,7 +50,7 @@ public class ListenHoldBackTest {
                 new AdminUserEntry(LISTENER, "unused", true, new HashSet<>(), new HashMap<>(), new HashMap<>()));
         clientId = clientTracker.registerForwardedClient(LISTENER);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         initialHash = ResultHasher.hash(List.of(), false);
         final var listenId = manager.register(clientId, request, initialHash);

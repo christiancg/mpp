@@ -22,7 +22,7 @@ public class ListenManagerTest {
 
     private AggregateRequest dirtyRequest(String db, String coll) {
         final var req = new AggregateRequest(db, coll);
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
         req.setDirtyRead(true);
         return req;
     }

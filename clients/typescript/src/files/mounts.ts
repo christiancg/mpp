@@ -24,6 +24,6 @@ export class StaticMounts {
 
     async list(): Promise<StaticMountInfo[]> {
         const reply = await this.#context.channel.send("LIST_STATIC_MOUNTS", listStaticMounts(this.#project));
-        return documents(reply, "mounts").map(staticMount);
+        return documents(reply, "staticMounts").map(staticMount);
     }
 }

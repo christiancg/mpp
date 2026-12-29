@@ -81,7 +81,7 @@ public class TransactionCustomTypeOverlayTest {
         args.add("comparator", new JsonString("SMALLER_THAN"));
         args.addProperty("distance", 1000);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(
+        request.setPipeline(List.of(new FilterAggregationStep(
                 new CustomOperator(JsonGeo.OPERATOR_DISTANCE, "where", new JsonGeo(WHERE_VALUE), args))));
         return request;
     }
@@ -115,8 +115,7 @@ public class TransactionCustomTypeOverlayTest {
             processor.processMessage(saveWithCustomFields("txn-custom-2"), clientId);
 
             final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setAggregationSteps(List.of(new FilterAggregationStep(new ConjunctionOperator(
-                    ConjunctionOperatorType.AND,
+            request.setPipeline(List.of(new FilterAggregationStep(new ConjunctionOperator(ConjunctionOperatorType.AND,
                     List.of(new FieldOperator(FieldOperatorType.EQUALS, "when", new JsonDateTime(WHEN_VALUE)))))));
             final var response = processor.processMessage(request, clientId);
 

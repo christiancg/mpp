@@ -100,12 +100,12 @@ export class RequestEncoder {
         dirtyRead: boolean,
         analyze: boolean,
     ): JsonObject {
-        const frame = { ...request("AGGREGATE", project, collection), aggregationSteps: this.pipeline.steps(steps) };
+        const frame = { ...request("AGGREGATE", project, collection), pipeline: this.pipeline.steps(steps) };
         return dirty(analyze ? { ...frame, analyze: true } : frame, dirtyRead);
     }
 
     listen(project: string, collection: string, steps: readonly PipelineStep[]): JsonObject {
-        return { ...request("LISTEN", project, collection), aggregationSteps: this.pipeline.steps(steps) };
+        return { ...request("LISTEN", project, collection), pipeline: this.pipeline.steps(steps) };
     }
 
     stopListen(listenId: string): JsonObject {

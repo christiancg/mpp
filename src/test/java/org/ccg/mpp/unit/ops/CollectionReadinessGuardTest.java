@@ -158,7 +158,7 @@ public class CollectionReadinessGuardTest {
 
     private static AggregateRequest count(String coll) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(new CountAggregationStep()));
+        request.setPipeline(List.of(new CountAggregationStep()));
         return request;
     }
 
@@ -183,7 +183,7 @@ public class CollectionReadinessGuardTest {
     @Test
     public void test_aggregate_joining_an_unregistered_collection_is_not_found() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(UNREGISTERED, "_id", "_id", "joined")));
+        request.setPipeline(List.of(new JoinAggregationStep(UNREGISTERED, "_id", "_id", "joined")));
 
         assertEquals("404-11", processor.processMessage(request).getErrorCode());
     }
@@ -191,7 +191,7 @@ public class CollectionReadinessGuardTest {
     @Test
     public void test_listen_on_unregistered_collection_is_not_found() {
         final var request = new ListenRequest(TestGlobals.PROJECT, UNREGISTERED);
-        request.setAggregationSteps(List.of(new CountAggregationStep()));
+        request.setPipeline(List.of(new CountAggregationStep()));
 
         assertEquals("404-11", processor.processMessage(request, null).getErrorCode());
     }

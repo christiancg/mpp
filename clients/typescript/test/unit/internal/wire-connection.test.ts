@@ -36,7 +36,7 @@ describe("WireConnection", () => {
     test("a non-JSON line fails only the oldest request", async () => {
         const connection = await open((request, session) => {
             if (request.n === 1) {
-                session.sendRaw("The command is not valid\n");
+                session.sendRaw("The request is not valid\n");
             } else {
                 session.send(ok(request));
             }

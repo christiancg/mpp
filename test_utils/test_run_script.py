@@ -85,7 +85,7 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def save_procedure(self, name: str, script: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "source": script}
         payload.update(extra)
         return self.send(payload)
 
@@ -397,7 +397,7 @@ def test_compiled_script_cache(conn: Conn):
 
 def test_procedure_cache_checks_the_source_text(conn: Conn):
     section("Compiled procedure cache")
-    call = {"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "cached_proc"}
+    call = {"type": "CALL_PROCEDURE", "project": PROJECT, "name": "cached_proc"}
     check_status("save a procedure for the compiled cache", conn.save_procedure("cached_proc", "return 70;"), "OK")
     for attempt in range(2):
         check_result(f"a cached procedure answers from its source (call {attempt + 1})", conn.send(call), 70)
@@ -851,7 +851,7 @@ def test_history_kinds(conn: Conn):
     check_result("an ad-hoc run still works", conn.run("return 'unrecorded';"), "unrecorded")
     time.sleep(1.0)
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
     ad_hoc = [row for row in (response.get("results") or []) if row.get("kind") == "RUN_SCRIPT"]
     check("an ad-hoc run is not recorded under the default kinds", not ad_hoc, f"rows={ad_hoc!r}")
 
@@ -891,7 +891,7 @@ def test_history_kinds_enabled(conn: Conn):
 
     def recorded_runs() -> list:
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
         return [row for row in (response.get("results") or []) if row.get("kind") == "RUN_SCRIPT"]
 
     rows = bu.wait_until(recorded_runs, timeout_s=15.0, interval_s=0.3) or []
@@ -906,14 +906,14 @@ def test_history_kinds_enabled(conn: Conn):
         check("CREATE_INDEX on script_runs succeeds once a run has created it", indexed.get("status") == "OK",
               f"got {indexed!r}")
         is_null = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                             "aggregationSteps": [{"type": "FILTER", "operator": {
+                             "pipeline": [{"type": "FILTER", "operator": {
                                  "type": "FIELD", "field": "collection",
                                  "fieldOperatorType": "EQUALS", "value": None}}]})
         matched = {row.get("_id") for row in (is_null.get("results") or [])}
         check("EQUALS null finds the freshly written row the response showed as null",
               rows[0].get("_id") in matched, f"matched={matched!r} row={rows[0]!r}")
         not_null = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "aggregationSteps": [{"type": "FILTER", "operator": {
+                              "pipeline": [{"type": "FILTER", "operator": {
                                   "type": "FIELD", "field": "collection",
                                   "fieldOperatorType": "NOT_EQUALS", "value": None}}]})
         check("NOT_EQUALS null excludes that same row",
@@ -958,9 +958,9 @@ def test_fetch(conn: Conn, base_url: str, fixture):
 
     check_status("store a fetching procedure",
                  conn.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "fetcher",
-                            "script": f"const res = await fetch('{base_url}/hello');\nreturn await res.text();"}),
+                            "source": f"const res = await fetch('{base_url}/hello');\nreturn await res.text();"}),
                  "OK")
-    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "fetcher"})
+    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "fetcher"})
     check("a procedure may fetch", called.get("result") == "hello", f"got {called}")
 
 
@@ -980,7 +980,7 @@ def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
                         conn.run(script, {"url": url, "ca": 42}), "400-9", "fetch: ca must be a string")
     check_status("store a procedure that fetches with the ca option",
                  conn.save_procedure("ca_fetcher", script), "OK")
-    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "ca_fetcher",
+    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "ca_fetcher",
                         "args": {"url": url, "ca": fixture.ca}})
     check("a procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
 
@@ -1646,7 +1646,7 @@ def test_db_aggregate_refuses_an_unparseable_pipeline(conn: Conn):
         check_failed_script(f"db.aggregate with {label} is an Error, not an InternalError",
                             conn.run('import db from "db";\n'
                                      f'db.aggregate(db.name, "{COLL}", {pipeline});'),
-                            "400-9", "Error: The command is not valid")
+                            "400-9", "Error: The request is not valid")
         check_result(f"db.aggregate with {label} is catchable inside the script", conn.run(
             'import db from "db";\n'
             f'try {{ db.aggregate(db.name, "{COLL}", {pipeline}); return "returned"; }}\n'
@@ -1843,7 +1843,7 @@ def test_procedure_imports(conn: Conn):
                                      "const where = 'procedures/' + 'absent';\n"
                                      "const mod = await import(where);\n"
                                      "return mod.anything;"), "OK")
-    computed = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "lib_computed"})
+    computed = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "lib_computed"})
     check("… and still fails when it runs",
           computed.get("errorCode") == "400-9"
           and "Cannot find module 'procedures/absent'" in (computed.get("message") or ""),
@@ -1924,7 +1924,7 @@ def test_procedure_imports(conn: Conn):
     check_result("a procedure written with a top-level return imports as undefined",
                  conn.run("import lib from 'procedures/lib_returning';\nreturn typeof lib;"), "undefined")
     check_result("… and it is still callable as a procedure",
-                 conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "lib_returning"}), 5)
+                 conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "lib_returning"}), 5)
 
     check_status("store a library that throws while evaluating",
                  conn.save_procedure("lib_throwing", "throw new Error('library boom');"), "OK")
@@ -2144,7 +2144,7 @@ def test_cursor(conn: Conn):
                  conn.run(limited_walk), [f"big{i:04d}" for i in range(7)])
 
     counted = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": BIG_COLL,
-                         "aggregationSteps": [{"type": "COUNT"}]})
+                         "pipeline": [{"type": "COUNT"}]})
     wire_count = (counted.get("results") or [{}])[0].get("count")
     check("… and the total matches a plain AGGREGATE count", wire_count == BIG_DOCS,
           f"AGGREGATE count={wire_count!r}")
@@ -2320,7 +2320,7 @@ def test_permissions(conn: Conn):
          "projectPermissions": {}, "collectionPermissions": {}, "scriptPermissions": {PROJECT: "READ"}}),
         "ERROR", "400-1")
 
-    users = conn.send({"type": "LIST_USERS", "aggregationSteps": [
+    users = conn.send({"type": "LIST_USERS", "pipeline": [
         {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "script_reader"}}]})
     listed = (users.get("users") or [{}])[0]
     check("LIST_USERS reports the script grants", listed.get("scriptPermissions") == {PROJECT: "RUN"},
@@ -2370,7 +2370,7 @@ def test_procedure_imports_disabled(conn: Conn):
     check_result("the built-in specifiers still resolve",
                  conn.run("import db from 'db';\nreturn typeof db.findById;"), "function")
     check_status("a procedure with no imports still runs",
-                 conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "lib_returning"}), "OK")
+                 conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "lib_returning"}), "OK")
 
 
 def test_engine_disabled():

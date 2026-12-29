@@ -14,7 +14,7 @@ class ErrorCode(StrEnum):
     SCRIPT_TOO_LARGE = '400-10'
     SCRIPT_LIMIT_EXCEEDED = '400-11'
     SCRIPT_MEMORY_EXCEEDED = '400-12'
-    INVALID_PROCEDURE = '400-13'
+    INVALID_SOURCE = '400-13'
     INVALID_TRIGGER = '400-14'
     SCRIPT_RESULT_TOO_LARGE = '400-15'
     INVALID_SCHEDULE = '400-16'
@@ -44,7 +44,7 @@ class ErrorCode(StrEnum):
     TOO_MANY_COLLECTIONS_FOR_PROJECT = '400-40'
     TOO_MANY_PROJECTS = '400-41'
     TOO_MANY_INDEXES_FOR_COLLECTION = '400-42'
-    INVALID_COMMAND = '400-43'
+    INVALID_REQUEST = '400-43'
     DELETE_MATCHES_TOO_MANY = '400-44'
     UPDATE_MATCHES_TOO_MANY = '400-45'
     INVALID_ENTRYPOINT = '400-46'
@@ -105,7 +105,7 @@ class ErrorCode(StrEnum):
     TRANSACTION_LOCK_TIMEOUT = '409-5'
     OPERATION_NOT_ALLOWED_IN_TRANSACTION = '409-6'
     TRANSACTION_ABORTED = '409-7'
-    PROCEDURE_VERSION_CONFLICT = '409-8'
+    DEFINITION_VERSION_CONFLICT = '409-8'
     TRANSACTION_NOT_USABLE = '409-9'
     TRANSACTION_INDETERMINATE = '409-10'
     NAME_COLLIDES_ON_DISK = '409-11'
@@ -221,7 +221,7 @@ ERROR_CODES = (
     ('SCRIPT_TOO_LARGE', '400-10', 'ERROR', False, 'Script exceeds the maximum allowed size'),
     ('SCRIPT_LIMIT_EXCEEDED', '400-11', 'ERROR', False, 'Script exceeded a sandbox limit'),
     ('SCRIPT_MEMORY_EXCEEDED', '400-12', 'ERROR', False, 'Script exceeded its memory budget'),
-    ('INVALID_PROCEDURE', '400-13', 'ERROR', False, 'The script source could not be parsed'),
+    ('INVALID_SOURCE', '400-13', 'ERROR', False, 'The script source could not be parsed'),
     ('INVALID_TRIGGER', '400-14', 'ERROR', False, 'The trigger definition is not valid'),
     ('SCRIPT_RESULT_TOO_LARGE', '400-15', 'ERROR', False, 'Script result exceeds the maximum allowed size'),
     ('INVALID_SCHEDULE', '400-16', 'ERROR', False, 'The schedule definition is not valid'),
@@ -251,7 +251,7 @@ ERROR_CODES = (
     ('TOO_MANY_COLLECTIONS_FOR_PROJECT', '400-40', 'ERROR', False, 'The project has the maximum number of collections'),
     ('TOO_MANY_PROJECTS', '400-41', 'ERROR', False, 'The server has the maximum number of projects'),
     ('TOO_MANY_INDEXES_FOR_COLLECTION', '400-42', 'ERROR', False, 'The collection has the maximum number of indexes'),
-    ('INVALID_COMMAND', '400-43', 'ERROR', False, 'The command is not valid'),
+    ('INVALID_REQUEST', '400-43', 'ERROR', False, 'The request is not valid'),
     ('DELETE_MATCHES_TOO_MANY', '400-44', 'ERROR', False, 'The delete condition matches more documents than allowed'),
     ('UPDATE_MATCHES_TOO_MANY', '400-45', 'ERROR', False, 'The update condition matches more documents than allowed'),
     ('INVALID_ENTRYPOINT', '400-46', 'ERROR', False, 'The entrypoint definition is not valid'),
@@ -312,7 +312,7 @@ ERROR_CODES = (
     ('TRANSACTION_LOCK_TIMEOUT', '409-5', 'ERROR', False, 'Could not acquire the collection lock in time; transaction aborted'),
     ('OPERATION_NOT_ALLOWED_IN_TRANSACTION', '409-6', 'ERROR', False, 'Operation not allowed while a transaction is open'),
     ('TRANSACTION_ABORTED', '409-7', 'ERROR', False, 'Transaction aborted: a participant could not prepare'),
-    ('PROCEDURE_VERSION_CONFLICT', '409-8', 'ERROR', False, 'The definition was modified by someone else'),
+    ('DEFINITION_VERSION_CONFLICT', '409-8', 'ERROR', False, 'The definition was modified by someone else'),
     ('TRANSACTION_NOT_USABLE', '409-9', 'ERROR', False, 'The transaction was aborted and must be rolled back before continuing'),
     ('TRANSACTION_INDETERMINATE', '409-10', 'ERROR', False, "The transaction's outcome is indeterminate: part of it did not apply and recovery will re-drive it"),
     ('NAME_COLLIDES_ON_DISK', '409-11', 'ERROR', False, 'A name that differs only by case already exists and would share storage with it'),

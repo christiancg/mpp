@@ -101,7 +101,7 @@ final class TopKFixture {
     Answer run(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, collName);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = processor.processMessage(request);
         final var analyzed = assertInstanceOf(AggregateAnalyzeResponse.class, response, response.getMessage());
         return new Answer(

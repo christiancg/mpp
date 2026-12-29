@@ -17,7 +17,7 @@ public class ListenRequestParserTest {
     public void parseRequest_listen_withFilterStep_parsedCorrectly() {
         final var json = """
                 {"type":"LISTEN","project":"testProject","collection":"testColl",
-                 "aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS",
+                 "pipeline":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS",
                  "field":"status","value":{"$string":"active"}}}]}""";
 
         final var result = RequestParser.parseRequest(json);
@@ -26,18 +26,18 @@ public class ListenRequestParserTest {
         assertEquals(OperationType.LISTEN, result.getType());
         assertEquals("testProject", result.getProjectName());
         assertEquals("testColl", result.getCollectionName());
-        assertFalse(((ListenRequest) result).getAggregationSteps().isEmpty());
+        assertFalse(((ListenRequest) result).getPipeline().isEmpty());
     }
 
     @Test
     public void parseRequest_listen_emptySteps_parsedCorrectly() {
-        final var json = "{\"type\":\"LISTEN\",\"project\":\"db\",\"collection\":\"coll\",\"aggregationSteps\":[]}";
+        final var json = "{\"type\":\"LISTEN\",\"project\":\"db\",\"collection\":\"coll\",\"pipeline\":[]}";
 
         final var result = RequestParser.parseRequest(json);
 
         assertInstanceOf(ListenRequest.class, result);
-        assertNotNull(((ListenRequest) result).getAggregationSteps());
-        assertTrue(((ListenRequest) result).getAggregationSteps().isEmpty());
+        assertNotNull(((ListenRequest) result).getPipeline());
+        assertTrue(((ListenRequest) result).getPipeline().isEmpty());
     }
 
     @Test
@@ -58,7 +58,7 @@ public class ListenRequestParserTest {
 
         final var result = (ListenRequest) RequestParser.parseRequest(json);
 
-        assertNull(result.getAggregationSteps());
+        assertNull(result.getPipeline());
         assertEquals("coll", result.getCollectionName());
     }
 
@@ -66,12 +66,12 @@ public class ListenRequestParserTest {
     public void test_listen_steps_bind_once() {
         final var json = """
                 {"type":"LISTEN","project":"db","collection":"coll",
-                 "aggregationSteps":[{"type":"LIMIT","limit":3},{"type":"COUNT"}]}""";
+                 "pipeline":[{"type":"LIMIT","limit":3},{"type":"COUNT"}]}""";
 
         final var result = (ListenRequest) RequestParser.parseRequest(json);
 
-        assertEquals(2, result.getAggregationSteps().size());
-        assertInstanceOf(LimitAggregationStep.class, result.getAggregationSteps().get(0));
-        assertInstanceOf(CountAggregationStep.class, result.getAggregationSteps().get(1));
+        assertEquals(2, result.getPipeline().size());
+        assertInstanceOf(LimitAggregationStep.class, result.getPipeline().get(0));
+        assertInstanceOf(CountAggregationStep.class, result.getPipeline().get(1));
     }
 }

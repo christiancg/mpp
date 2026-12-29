@@ -85,7 +85,7 @@ public class OperationProcessorErrorPathsTest {
     @Test
     public void test_aggregate_on_missing_collection() {
         final var request = new AggregateRequest(MISSING_PROJECT, MISSING_COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         assertNotNull(processor.processMessage(request));
     }
 }

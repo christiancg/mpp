@@ -26,7 +26,7 @@ MAX_SOURCE_BYTES = 512
 class Conn(bu.Conn):
     def aggregate(self, steps, project=PROJECT, coll=COLL, **extra) -> dict:
         payload = {"type": "AGGREGATE", "project": project, "collection": coll,
-                   "aggregationSteps": steps}
+                   "pipeline": steps}
         payload.update(extra)
         return self.send(payload)
 
@@ -331,7 +331,7 @@ def test_closed_doors(conn: Conn):
     section("the closed doors: db, fetch, procedure imports, importText")
     check_status("a procedure exists to import",
                  conn.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "lib",
-                            "script": "export const one = 1;"}), "OK")
+                            "source": "export const one = 1;"}), "OK")
 
     doors = [
         ("db", "import db from 'db'; export default (doc) => true;",
@@ -387,9 +387,9 @@ def test_listen_refuses_scripts(conn: Conn):
     scripted = [script_filter("export default (doc) => true;")]
     check_code("LISTEN with a script is refused",
                conn.send({"type": "LISTEN", "project": PROJECT, "collection": COLL,
-                          "aggregationSteps": scripted}), "ERROR", "400-19")
+                          "pipeline": scripted}), "ERROR", "400-19")
     check_status("the same pipeline is accepted by AGGREGATE", conn.aggregate(scripted), "OK")
-    plain = conn.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "aggregationSteps": []})
+    plain = conn.send({"type": "LISTEN", "project": PROJECT, "collection": COLL, "pipeline": []})
     check_status("a script-free LISTEN still registers", plain, "OK")
     if plain.get("listenId"):
         conn.send({"type": "STOP_LISTEN", "listenId": plain["listenId"]})

@@ -35,6 +35,6 @@ public sealed class StaticMounts
         var reply = await _context.Channel
             .SendAsync(Operation.ListStaticMounts, FileRequestEncoder.ListMounts(_project), ct)
             .ConfigureAwait(false);
-        return [.. ResponseDecoder.Documents(reply, "mounts").Select(Descriptors.StaticMount)];
+        return [.. ResponseDecoder.Documents(reply, "staticMounts").Select(Descriptors.StaticMount)];
     }
 }

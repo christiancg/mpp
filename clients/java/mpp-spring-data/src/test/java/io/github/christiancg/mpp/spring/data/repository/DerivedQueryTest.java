@@ -77,7 +77,7 @@ public class DerivedQueryTest {
 
     private JsonNode operatorOf(Consumer<WidgetRepository> call) throws InterruptedException {
         call.accept(widgets);
-        return stack.next("AGGREGATE").get("aggregationSteps").get(0).get("operator");
+        return stack.next("AGGREGATE").get("pipeline").get(0).get("operator");
     }
 
     private static void assertRegex(String pattern, JsonNode operator) {

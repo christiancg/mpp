@@ -81,7 +81,7 @@ public class DropRecreateProjectTest {
 
     private void count() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new CountAggregationStep()));
+        request.setPipeline(List.of(new CountAggregationStep()));
         processor.processMessage(request);
     }
 

@@ -69,7 +69,7 @@ public class DroppedCollectionsTest {
 
     private UUID listen() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         return listenManager.register(UUID.randomUUID(), request, "hash");
     }
 

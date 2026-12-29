@@ -30,7 +30,7 @@ class Live:
         script = 'import args from "args";\nimport { stream } from "live";\n' + body
         return self.conn.send({"type": "SAVE_ENTRYPOINT", "project": self.project, "name": name,
                                "method": method, "path": path, "live": live,
-                               "procedure": {"name": name, "script": script}})
+                               "procedure": {"name": name, "source": script}})
 
     def save(self, doc_id: str, coll: str | None = None, **fields) -> dict:
         return self.conn.send({"type": "SAVE", "project": self.project, "collection": coll or self.coll,

@@ -248,7 +248,7 @@ public class FilterCountFastPathAgreementTest extends FilterResolutionSupport {
     public void test_a_throwing_map_script_fails_the_count_with_or_without_an_index() throws Exception {
         seed();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(indexedFilter(), map(null, new ScriptMidOperator(THROWING_SCRIPT)),
+        request.setPipeline(List.of(indexedFilter(), map(null, new ScriptMidOperator(THROWING_SCRIPT)),
                 new CountAggregationStep()));
 
         assertThrows(ScriptCallableException.class, () -> AggregationOperationHelper.processAggregation(request));

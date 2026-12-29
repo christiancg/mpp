@@ -155,7 +155,7 @@ public class DumpTest {
                 .findFirst().orElseThrow();
         assertFalse(total.has("version"));
         assertFalse(total.has("definer"));
-        assertEquals("import h from 'procedures/helper'; export default h;", Connection.stringOf(total, "script"));
+        assertEquals("import h from 'procedures/helper'; export default h;", Connection.stringOf(total, "source"));
         final var nightly = emitted().stream()
                 .filter(request -> "SAVE_SCHEDULE".equals(Connection.stringOf(request, "type"))).findFirst()
                 .orElseThrow();

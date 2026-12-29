@@ -32,7 +32,7 @@ public final class ProcedureCallHelper {
             return new OperationResponse(OperationType.CALL_PROCEDURE, "Project '" + projectName + "' not found",
                     ErrorCode.PROJECT_NOT_FOUND);
         }
-        final var name = request.getProcedureName();
+        final var name = request.getName();
         final var definition = cache.getProcedure(projectName, name);
         if (definition == null || !definition.isEnabled()) {
             return new OperationResponse(OperationType.CALL_PROCEDURE,
@@ -49,7 +49,7 @@ public final class ProcedureCallHelper {
     private static OperationResponse runAdmitted(ScriptAdmission.Permit permit, CallProcedureRequest request,
             ProcedureDefinition definition, String username, UUID clientId) {
         final var projectName = request.getProjectName();
-        final var name = request.getProcedureName();
+        final var name = request.getName();
         try (permit) {
             final var compiled = compiledProcedures.get(projectName, name, definition.getVersion(),
                     definition.getSource());

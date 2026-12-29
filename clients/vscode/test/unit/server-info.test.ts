@@ -4,9 +4,9 @@ import { serverInfoLines, uptimeText } from "../../src/core/server-info.js";
 const USER = {
     state: "READY",
     version: "0.1.0",
-    protocolVersion: 2,
-    storageFormatVersion: 3,
-    startedAtMs: 1,
+    protocolVersion: 1,
+    storageFormatVersion: 1,
+    startedAt: 1,
     uptimeMs: 5_231,
     http: { port: 8990, tls: false },
 };
@@ -20,8 +20,8 @@ describe("server info", () => {
         expect(serverInfoLines(USER)).toEqual([
             "State: READY",
             "Version: 0.1.0",
-            "Protocol: 2",
-            "Storage format: 3",
+            "Protocol: 1",
+            "Storage format: 1",
             "Uptime: 5s",
             "HTTP: port 8990",
         ]);

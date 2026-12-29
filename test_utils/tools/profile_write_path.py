@@ -191,7 +191,7 @@ class Profiler:
 
 def aggregate(conn: b.Conn, steps: list, coll: str = COLL) -> dict:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                          "aggregationSteps": steps})
+                          "pipeline": steps})
     if response.get("status") != "OK":
         raise SystemExit(f"aggregate failed: {response}")
     return response

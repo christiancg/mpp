@@ -18,7 +18,7 @@ final class ConditionMatches {
     static List<JsonObject> of(String projectName, String collName, BaseOperator condition, Transaction transaction)
             throws IOException {
         final var filter = new AggregateRequest(projectName, collName);
-        filter.setAggregationSteps(List.of(new FilterAggregationStep(condition)));
+        filter.setPipeline(List.of(new FilterAggregationStep(condition)));
         final var overlay = transaction.overlayFor(Cache.getCollectionIdentifier(projectName, collName));
         try (var context = PipelineContext.fromConfiguration(null)) {
             return overlay == null || overlay.isEmpty()

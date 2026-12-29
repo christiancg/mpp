@@ -94,7 +94,7 @@ public sealed class ResourcesIT(ResourcesIT.Server fixture) : IClassFixture<Reso
         Assert.True(secretWithoutValue.HasCode(ErrorCode.InvalidResource));
         var stale = await Assert.ThrowsAsync<ConflictException>(
             () => Resources.SaveAsync(new ResourceDefinition("flags", ResourceKind.Config) { Value = 1, IfVersion = 7 }));
-        Assert.True(stale.HasCode(ErrorCode.ProcedureVersionConflict));
+        Assert.True(stale.HasCode(ErrorCode.DefinitionVersionConflict));
     }
 
     private async Task AssertReaderSeesNoValues()

@@ -75,7 +75,7 @@ public class ListenDeliveryTest {
 
     private static AggregateRequest dirtyRequest(String collection) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, collection);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return request;
     }

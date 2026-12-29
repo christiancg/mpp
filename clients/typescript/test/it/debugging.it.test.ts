@@ -63,8 +63,8 @@ let caller: MppClient;
 beforeAll(async () => {
     project = it.client.project("debug_it");
     await project.create();
-    await project.procedures().save({ name: "pricing", script: LIBRARY });
-    await project.procedures().save({ name: "quote", script: QUOTE });
+    await project.procedures().save({ name: "pricing", source: LIBRARY });
+    await project.procedures().save({ name: "quote", source: QUOTE });
     caller = await MppClient.connect(it.settings({ requestTimeoutMs: 120_000 }));
 });
 

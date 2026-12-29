@@ -176,7 +176,7 @@ public class TriggerOperationHelperTest {
         save(request("audit"));
         final var request = request("audit");
         request.setIfVersion(99L);
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(),
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(),
                 TriggerOperationHelper.executeSave(request, ACTOR).getErrorCode());
     }
 

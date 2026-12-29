@@ -288,7 +288,7 @@ class Audit:
                                                 "_id": f"d{5000 + i}"} for i in range(n)])
             self.phase(conn, "find_eq_indexed", n // 4, [
                 {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                 "aggregationSteps": [b.filter_step("cat", "EQUALS", f"c{i % 50}")]} for i in range(n // 4)])
+                 "pipeline": [b.filter_step("cat", "EQUALS", f"c{i % 50}")]} for i in range(n // 4)])
 
 
 def save(obj: dict) -> dict:

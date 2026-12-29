@@ -159,7 +159,7 @@ def test_the_live_stream_gauge_follows_open_streams():
     with Conn.authenticated() as c:
         check_status("expose a live entrypoint", c.send({
             "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "feed", "method": "GET", "path": "/feed",
-            "live": True, "procedure": {"name": "feed", "script": 'import { stream } from "live";\n'
+            "live": True, "procedure": {"name": "feed", "source": 'import { stream } from "live";\n'
                                                                   f'stream({{collection: "{COLL}", steps: []}});'}}),
             "OK")
     baseline = value(scrape(), "live_streams")

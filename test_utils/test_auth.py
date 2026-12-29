@@ -94,7 +94,7 @@ def test_unauthenticated():
 
     check_status("AGGREGATE without auth",
           send_unauthenticated({"type": "AGGREGATE", "project": "auth_project",
-                      "collection": "allowed", "aggregationSteps": []}),
+                      "collection": "allowed", "pipeline": []}),
           "UNAUTHENTICATED")
 
     check_status("CREATE_PROJECT without auth",
@@ -146,7 +146,7 @@ def test_server_info_tiers():
         check_status("AUTHENTICATE as no_perms", session.authenticate("no_perms", "no_perms1234"), "OK")
         server = session.send({"type": "SERVER_INFO"}).get("server", {})
     check("a user without grants sees the build", {"state", "version", "protocolVersion", "storageFormatVersion",
-                                                   "startedAtMs", "uptimeMs"} == set(server) - {"http"}, str(server))
+                                                   "startedAt", "uptimeMs"} == set(server) - {"http"}, str(server))
     check("and the HTTP listener, when it is on, as its port and TLS flag",
           "http" not in server or set(server["http"]) == {"port", "tls"}, str(server))
 
@@ -454,7 +454,7 @@ def test_collection_read_allowed(c):
 
     check_status("AGGREGATE (COUNT) on allowed collection (OK)",
           c.send({"type": "AGGREGATE", "project": "auth_project",
-                      "collection": "allowed", "aggregationSteps": [{"type": "COUNT"}]}),
+                      "collection": "allowed", "pipeline": [{"type": "COUNT"}]}),
           "OK")
 
     check_status("SAVE on read-only project (FORBIDDEN)",
@@ -487,7 +487,7 @@ def test_collection_permission_boundary(c):
 
     check_status("AGGREGATE on forbidden collection (FORBIDDEN)",
           c.send({"type": "AGGREGATE", "project": "auth_project",
-                      "collection": "forbidden", "aggregationSteps": []}),
+                      "collection": "forbidden", "pipeline": []}),
           "FORBIDDEN")
 
 
@@ -505,7 +505,7 @@ CARVE_OUT_CASES = (
     ("FIND_BY_ID on the carved collection (OK)",
      {"type": "FIND_BY_ID", "collection": "carved", "_id": "doc1"}, "OK", None),
     ("AGGREGATE (COUNT) on the carved collection (OK)",
-     {"type": "AGGREGATE", "collection": "carved", "aggregationSteps": [{"type": "COUNT"}]}, "OK", None),
+     {"type": "AGGREGATE", "collection": "carved", "pipeline": [{"type": "COUNT"}]}, "OK", None),
 )
 
 
@@ -548,7 +548,7 @@ def test_a_collection_carve_out_bounds_trigger_installation(c):
 
     check_status("SAVE_PROCEDURE is not bounded by any collection entry (OK)",
                  c.send({"type": "SAVE_PROCEDURE", "project": "auth_project", "name": "carve_proc_two",
-                         "script": "return 2;"}),
+                         "source": "return 2;"}),
                  "OK")
 
 
@@ -604,7 +604,7 @@ def test_script_management_needs_data_access_to_install_triggers(c):
     check_status("AUTHENTICATE as 'scripts_only'", c.authenticate("scripts_only", "scripts_only1234"), "OK")
     check_status("SAVE_PROCEDURE by 'scripts_only' is not bounded by data access (OK)",
                  c.send({"type": "SAVE_PROCEDURE", "project": "auth_project", "name": "scripts_only_proc",
-                         "script": "return 1;"}), "OK")
+                         "source": "return 1;"}), "OK")
     check_status("SAVE_SCHEDULE by 'scripts_only' is not bounded by data access (OK)",
                  c.send({"type": "SAVE_SCHEDULE", "project": "auth_project", "name": "scripts_only_schedule",
                          "procedureName": "scripts_only_proc", "intervalMs": 3600000}), "OK")
@@ -702,7 +702,7 @@ def test_admin_operations(c):
 
     check_status("AGGREGATE (COUNT) on stuff (doc present, should return OK)",
           c.send({"type": "AGGREGATE", "project": "new_project",
-                      "collection": "stuff", "aggregationSteps": [{"type": "COUNT"}]}),
+                      "collection": "stuff", "pipeline": [{"type": "COUNT"}]}),
           "OK")
 
     check_status("DELETE",
@@ -712,7 +712,7 @@ def test_admin_operations(c):
 
     check_status("AGGREGATE after delete (empty collection returns NOT_FOUND)",
           c.send({"type": "AGGREGATE", "project": "new_project",
-                      "collection": "stuff", "aggregationSteps": []}),
+                      "collection": "stuff", "pipeline": []}),
           "NOT_FOUND")
 
     check_status("DROP_COLLECTION",
@@ -799,7 +799,7 @@ def test_user_management(c):
 def list_users(c, steps=None) -> dict:
     payload = {"type": "LIST_USERS"}
     if steps is not None:
-        payload["aggregationSteps"] = steps
+        payload["pipeline"] = steps
     return c.send(payload)
 
 
@@ -1306,7 +1306,7 @@ def main():
                     coll_perms={"auth_project|carved": "READ"})
         create_user(c, "project_maker", "project_maker1234",
                     global_perms=["CREATE_PROJECT"])
-        c.send({"type": "SAVE_PROCEDURE", "project": "auth_project", "name": "carve_proc", "script": "return 1;"})
+        c.send({"type": "SAVE_PROCEDURE", "project": "auth_project", "name": "carve_proc", "source": "return 1;"})
         c.send({"type": "SAVE_TRIGGER", "project": "auth_project", "collection": "carved",
                 "name": "admin_trigger", "events": ["CREATED"], "procedureName": "carve_proc"})
         c.send({"type": "CREATE_USER", "username": "carve_manager", "password": "carve_manager1234",

@@ -61,7 +61,7 @@ public class OperationProcessorVectorTest {
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(nearestStep(2, false)));
+        request.setPipeline(List.of(nearestStep(2, false)));
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
 
         assertEquals(List.of("best", "second"), orderedIds(response.getResults()));
@@ -77,7 +77,7 @@ public class OperationProcessorVectorTest {
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(nearestStep(2, true)));
+        request.setPipeline(List.of(nearestStep(2, true)));
         final var response = (AggregateAnalyzeResponse) processor.processMessage(request);
 
         assertEquals(List.of("best", "second"), orderedIds(response.getResults()));
@@ -116,7 +116,7 @@ public class OperationProcessorVectorTest {
         processor.processMessage(new CreateIndexRequest(TestGlobals.PROJECT, coll, "embedding"));
 
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(nearestStep(2, false), new CountAggregationStep()));
+        request.setPipeline(List.of(nearestStep(2, false), new CountAggregationStep()));
         final var response = (AggregateResponse) processor.processMessage(request);
 
         assertEquals(OperationStatus.OK, response.getStatus());
@@ -160,7 +160,7 @@ public class OperationProcessorVectorTest {
 
     private AggregateResponse aggregate(String coll, FilterAggregationStep step) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(step));
+        request.setPipeline(List.of(step));
         return (AggregateResponse) processor.processMessage(request);
     }
 

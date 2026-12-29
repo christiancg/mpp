@@ -80,7 +80,7 @@ public class MessageProcessorResponseBudgetTest {
         final var refused = connection.exchange(findById("large"));
         assertRefused(refused);
         assertTrue(refused.contains("\"type\":\"FIND_BY_ID\""), refused);
-        assertRefused(connection.exchange("{\"type\":\"AGGREGATE\"," + TARGET + ",\"aggregationSteps\":[]}"));
+        assertRefused(connection.exchange("{\"type\":\"AGGREGATE\"," + TARGET + ",\"pipeline\":[]}"));
 
         budget.release(heldByTest);
         heldByTest = 0;
@@ -102,7 +102,7 @@ public class MessageProcessorResponseBudgetTest {
 
         assertOk(connection.exchange("{\"type\":\"SAVE\"," + TARGET + ",\"object\":{\"_id\":\"large-2\",\"blob\":\""
                 + "m".repeat(LARGE_FIELD_CHARS) + "\"}}"));
-        final var listen = connection.exchange("{\"type\":\"LISTEN\"," + TARGET + ",\"aggregationSteps\":[]}");
+        final var listen = connection.exchange("{\"type\":\"LISTEN\"," + TARGET + ",\"pipeline\":[]}");
         assertOk(listen);
         assertFalse(listen.contains(ErrorCode.RESPONSE_BUDGET_EXHAUSTED.getCode()), "a large LISTEN answer is kept");
         assertTrue(listen.length() > 2 * LARGE_FIELD_CHARS, "the LISTEN answer carries both large documents");
@@ -144,7 +144,7 @@ public class MessageProcessorResponseBudgetTest {
     @Test
     public void aLargeListProceduresIsRefusable() throws Exception {
         assertOk(connection.exchange("{\"type\":\"SAVE_PROCEDURE\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"name\":\"big\",\"script\":\"export const blob = '" + "p".repeat(LARGE_FIELD_CHARS) + "';\"}"));
+                + "\",\"name\":\"big\",\"source\":\"export const blob = '" + "p".repeat(LARGE_FIELD_CHARS) + "';\"}"));
         exhaustTheBudget();
 
         final var listing = "{\"type\":\"LIST_PROCEDURES\",\"project\":\"" + TestGlobals.PROJECT

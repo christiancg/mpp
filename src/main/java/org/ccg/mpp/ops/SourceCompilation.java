@@ -41,8 +41,8 @@ public final class SourceCompilation {
     }
 
     private static OperationResponse unparsable(OperationType type, String reason) {
-        return new OperationResponse(type, ErrorCode.INVALID_PROCEDURE.getDefaultMessage() + ": " + reason,
-                ErrorCode.INVALID_PROCEDURE);
+        return new OperationResponse(type, ErrorCode.INVALID_SOURCE.getDefaultMessage() + ": " + reason,
+                ErrorCode.INVALID_SOURCE);
     }
 
     private static Outcome refused(OperationResponse refusal) {

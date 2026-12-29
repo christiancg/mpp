@@ -153,8 +153,7 @@ export class FakeProject {
                     source: includeSource === true ? row.source : undefined,
                 }));
             },
-            save: (definition: Record<string, unknown>) =>
-                this.#write(() => store.save({ ...definition, source: definition.script })),
+            save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
             delete: (name: string) => store.delete(name),
         };
     }

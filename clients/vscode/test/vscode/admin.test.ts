@@ -55,7 +55,7 @@ async function testTriggerLens(): Promise<void> {
     const project = world.client.project(world.project);
     await project.procedures().save({
         name: "require_total",
-        script: 'export default function (document) {\n  if (document.total == null) { throw new Error("total missing"); }\n  return true;\n}',
+        source: 'export default function (document) {\n  if (document.total == null) { throw new Error("total missing"); }\n  return true;\n}',
     });
     await project
         .collection("orders")

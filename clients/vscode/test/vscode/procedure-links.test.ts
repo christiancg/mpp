@@ -111,7 +111,7 @@ async function linksAfterRenaming(to: string): Promise<{ links: vscode.DocumentL
 }
 
 async function aProcedureOnlyOnTheServerOpensFromTheServer(): Promise<void> {
-    await world.client.project(world.project).procedures().save({ name: "server_only", script: "return 1;\n" });
+    await world.client.project(world.project).procedures().save({ name: "server_only", source: "return 1;\n" });
     const found = await linksAfterRenaming("server_only");
     const expected = `mpp-remote:/${world.options.connection}/${world.project}/procedures/server_only.js`;
     assert.deepEqual(

@@ -69,8 +69,8 @@ def test_a_fresh_folder_is_stamped(work_dir: str, port: int) -> bytes:
           f"stamp={stamp}, server={info}")
     check("it names the release that wrote it", stamp.get("writtenBy") == info.get("version"),
           f"stamp={stamp}, server={info}")
-    check("SERVER_INFO speaks protocol 2 and storage format 3",
-          info.get("protocolVersion") == 2 and info.get("storageFormatVersion") == 3, f"server={info}")
+    check("SERVER_INFO speaks protocol 1 and storage format 1",
+          info.get("protocolVersion") == 1 and info.get("storageFormatVersion") == 1, f"server={info}")
     check("the admin metadata keeps its projects in admin/projects",
           os.path.isdir(os.path.join(work_dir, "db", "admin", "projects"))
           and not os.path.exists(os.path.join(work_dir, "db", "admin", "databases")))
@@ -97,18 +97,17 @@ def test_a_malformed_stamp_refuses_to_start(work_dir: str, port: int):
     _refused("malformed stamp", work_dir, port, ["format.json", "not a valid storage format stamp"])
 
 
-def test_an_older_format_refuses_to_start(work_dir: str, port: int, original: dict):
-    section("A directory stamped by an older storage format refuses to start")
-    older = {"formatVersion": original["formatVersion"] - 1, "writtenBy": "0.1.0"}
-    _write_stamp(work_dir, json.dumps(older).encode())
-    _refused("older format", work_dir, port, [f"storage format {older['formatVersion']}", "0.1.0", "--dump"])
-
-
-def test_an_unstamped_folder_refuses_to_start(work_dir: str, port: int):
-    section("A directory holding data but no stamp is read as format 1 and refuses to start")
+def test_an_unstamped_folder_starts_as_format_1(work_dir: str, port: int):
+    section("A directory holding data but no stamp is read as format 1, starts and is stamped")
     os.remove(_stamp_path(work_dir))
-    _refused("unstamped directory", work_dir, port, ["storage format 1", "format.json"])
-    check("unstamped directory: no stamp was written", not os.path.exists(_stamp_path(work_dir)))
+    proc = bu.start_server(work_dir, os.path.join(work_dir, "server.out"), port=port)
+    try:
+        with Conn.authenticated(port=port) as c:
+            found = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": DOC["_id"]})
+    finally:
+        bu.stop_server(proc, port=port)
+    check("its document is served", (found.get("object") or {}).get("body") == DOC["body"], json.dumps(found))
+    check("it was stamped as format 1", _read_stamp(work_dir).get("formatVersion") == 1)
 
 
 def test_the_original_stamp_starts_and_serves_the_data(work_dir: str, port: int, original: bytes):
@@ -133,6 +132,5 @@ def run_all(write_config, port: int):
     test_a_newer_format_refuses_to_start(work_dir, port, json.loads(original))
     test_an_invalid_format_version_refuses_to_start(work_dir, port)
     test_a_malformed_stamp_refuses_to_start(work_dir, port)
-    test_an_older_format_refuses_to_start(work_dir, port, json.loads(original))
-    test_an_unstamped_folder_refuses_to_start(work_dir, port)
+    test_an_unstamped_folder_starts_as_format_1(work_dir, port)
     test_the_original_stamp_starts_and_serves_the_data(work_dir, port, original)

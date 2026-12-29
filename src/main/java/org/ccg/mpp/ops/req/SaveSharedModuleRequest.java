@@ -5,7 +5,7 @@ import org.ccg.mpp.ops.OperationType;
 
 public class SaveSharedModuleRequest extends VersionedDefinitionRequest {
     private String name;
-    private String script;
+    private String source;
     private String description;
     private boolean allProjects;
     private List<String> projects;
@@ -14,10 +14,10 @@ public class SaveSharedModuleRequest extends VersionedDefinitionRequest {
         super(OperationType.SAVE_SHARED_MODULE, null, null);
     }
 
-    public SaveSharedModuleRequest(String name, String script) {
+    public SaveSharedModuleRequest(String name, String source) {
         this();
         this.name = name;
-        this.script = script;
+        this.source = source;
     }
 
     public String getName() {
@@ -28,12 +28,12 @@ public class SaveSharedModuleRequest extends VersionedDefinitionRequest {
         this.name = name;
     }
 
-    public String getScript() {
-        return script;
+    public String getSource() {
+        return source;
     }
 
-    public void setScript(String script) {
-        this.script = script;
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public String getDescription() {

@@ -19,9 +19,9 @@ public class AdminTriggerRunEntry extends DbEntry {
     private static final String NODE_ID_FIELD = "nodeId";
     private static final String PROJECT_FIELD = "project";
     private static final String COLLECTION_FIELD = "collection";
-    private static final String TRIGGER_NAME_FIELD = "triggerName";
-    private static final String PROCEDURE_NAME_FIELD = "procedureName";
-    private static final String EVENT_TYPE_FIELD = "eventType";
+    private static final String TRIGGER_FIELD = "trigger";
+    private static final String PROCEDURE_FIELD = "procedure";
+    private static final String EVENT_FIELD = "event";
     private static final String BATCH_MODE_FIELD = "batchMode";
     private static final String ACTING_USER_FIELD = "actingUser";
     private static final String DEPTH_FIELD = "depth";
@@ -107,9 +107,9 @@ public class AdminTriggerRunEntry extends DbEntry {
         result.nodeId = readString(object, NODE_ID_FIELD);
         result.targetProject = readString(object, PROJECT_FIELD);
         result.collName = readString(object, COLLECTION_FIELD);
-        result.triggerName = readString(object, TRIGGER_NAME_FIELD);
-        result.procedureName = readString(object, PROCEDURE_NAME_FIELD);
-        result.eventType = EventType.valueOf(readString(object, EVENT_TYPE_FIELD));
+        result.triggerName = readString(object, TRIGGER_FIELD);
+        result.procedureName = readString(object, PROCEDURE_FIELD);
+        result.eventType = EventType.valueOf(readString(object, EVENT_FIELD));
         result.batchMode = Boolean.parseBoolean(readString(object, BATCH_MODE_FIELD));
         result.actingUser = readString(object, ACTING_USER_FIELD);
         result.depth = intOrZero(readString(object, DEPTH_FIELD));
@@ -184,9 +184,9 @@ public class AdminTriggerRunEntry extends DbEntry {
         data.addProperty(NODE_ID_FIELD, nodeId);
         data.addProperty(PROJECT_FIELD, targetProject);
         data.addProperty(COLLECTION_FIELD, collName);
-        data.addProperty(TRIGGER_NAME_FIELD, triggerName);
-        data.addProperty(PROCEDURE_NAME_FIELD, procedureName);
-        data.addProperty(EVENT_TYPE_FIELD, eventType.name());
+        data.addProperty(TRIGGER_FIELD, triggerName);
+        data.addProperty(PROCEDURE_FIELD, procedureName);
+        data.addProperty(EVENT_FIELD, eventType.name());
         data.addProperty(BATCH_MODE_FIELD, Boolean.toString(batchMode));
         data.addProperty(ACTING_USER_FIELD, actingUser);
         data.addProperty(DEPTH_FIELD, Integer.toString(depth));

@@ -37,7 +37,7 @@ def send(c: Conn, request: dict) -> dict:
 
 
 def aggregate(c: Conn, steps: list) -> dict:
-    return send(c, {"type": "AGGREGATE", "aggregationSteps": steps})
+    return send(c, {"type": "AGGREGATE", "pipeline": steps})
 
 
 def load(c: Conn) -> list:
@@ -156,7 +156,7 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
             check(f"every BULK_SAVE of the {SKEW_DOCS} skewed documents succeeds", not refused, detail=str(refused[:3]))
             check_code("an unbounded SORT over heavy rows between light sampled ones is refused with 400-36",
                        send(c, {"type": "AGGREGATE", "collection": SKEW_COLL,
-                                "aggregationSteps": [{"type": "SORT", "fieldName": "x", "ascending": True}]}),
+                                "pipeline": [{"type": "SORT", "fieldName": "x", "ascending": True}]}),
                        "ERROR", "400-36")
             check_status("the left side loads", send(c, {"type": "BULK_SAVE", "collection": FAN_LEFT, "objects": [
                 {"_id": "l0", "n": 0}, {"_id": "l1", "n": 1}]}), "OK")
@@ -167,7 +167,7 @@ def test_skewed_rows_and_an_indexed_join_fan_in_are_refused():
                          send(c, {"type": "CREATE_INDEX", "collection": FAN_REMOTE, "fieldName": "k"}), "OK")
             check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
             check_code("an indexed JOIN whose fan-in no emitted row reaches is refused with 400-36",
-                       send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": [
+                       send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": [
                            {"type": "JOIN", "joinCollection": FAN_REMOTE, "localField": "n", "remoteField": "k",
                             "asField": "m"},
                            {"type": "LIMIT", "limit": 1}]}), "ERROR", "400-36")
@@ -192,12 +192,12 @@ def check_case_variants_are_not_charged(c: Conn):
           detail=str(refused[:3]))
     steps = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "case"}},
              {"type": "JOIN", "joinCollection": CASE_REMOTE, "localField": "s", "remoteField": "s", "asField": "m"}]
-    scanned = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": steps})
+    scanned = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": steps})
     check_status("the scanned JOIN keeps only the exact key", scanned, "OK")
     check_status("index the case-variant key",
                  send(c, {"type": "CREATE_INDEX", "collection": CASE_REMOTE, "fieldName": "s"}), "OK")
     check("the background settles", bu.wait_until(lambda: background_idle(c), timeout_s=60))
-    indexed = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "aggregationSteps": steps})
+    indexed = send(c, {"type": "AGGREGATE", "collection": FAN_LEFT, "pipeline": steps})
     check_status("the indexed JOIN never charges the case variants the index hands back", indexed, "OK")
     check("the indexed JOIN joins what the scan joins", joined(indexed) == joined(scanned) == ["exact"],
           detail=f"{joined(indexed)} vs {joined(scanned)}")
@@ -284,12 +284,12 @@ def test_concurrent_aggregations_share_one_budget():
                 {"_id": f"b{i:04d}", "n": i, "pad": "p" * BOUNDED_PAD} for i in range(BOUNDED_DOCS)], 20)
             check(f"every BULK_SAVE of {BOUNDED_DOCS} large documents succeeds", not refused,
                   detail=str(refused[:5]))
-            bounded = send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "aggregationSteps": [
+            bounded = send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "pipeline": [
                 {"type": "SORT", "fieldName": "n", "ascending": True}, {"type": "LIMIT", "limit": BOUNDED_DOCS}]})
             check(f"[SORT, LIMIT {BOUNDED_DOCS}] over 200 KB documents is refused by a budget, not held",
                   bounded.get("errorCode") in ("400-36", "503-20"), detail=str(bounded.get("errorCode")))
             check_status("[SORT, LIMIT 10] over the same documents answers",
-                         send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "aggregationSteps": [
+                         send(c, {"type": "AGGREGATE", "collection": BOUNDED_COLL, "pipeline": [
                              {"type": "SORT", "fieldName": "n", "ascending": True},
                              {"type": "LIMIT", "limit": 10}]}), "OK")
             check("the server never ran out of heap", "OutOfMemoryError" not in bu.read_log(log_path))

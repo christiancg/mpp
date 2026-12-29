@@ -39,7 +39,7 @@ public final class Stack implements AutoCloseable {
     }
 
     public String steps(String type) throws InterruptedException {
-        return next(type).get("aggregationSteps").toString();
+        return next(type).get("pipeline").toString();
     }
 
     public Stack results(String rowsJson) {

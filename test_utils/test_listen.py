@@ -40,7 +40,7 @@ def delete_doc(conn: Conn, id_: str) -> dict:
 
 
 def listen(conn: Conn, steps: list, coll: str = COLL) -> dict:
-    return conn.send({"type": "LISTEN", "project": PROJECT, "collection": coll, "aggregationSteps": steps})
+    return conn.send({"type": "LISTEN", "project": PROJECT, "collection": coll, "pipeline": steps})
 
 
 def stop_listen(conn: Conn, listen_id: str | None) -> dict:
@@ -52,7 +52,7 @@ def aggregate(conn: Conn, steps: list) -> dict:
         "type": "AGGREGATE",
         "project": PROJECT,
         "collection": COLL,
-        "aggregationSteps": steps,
+        "pipeline": steps,
     })
 
 
@@ -85,9 +85,9 @@ def test_validation(admin: Conn):
     section("Validation: LISTEN and STOP_LISTEN")
 
     r = admin.send({"type": "LISTEN", "project": PROJECT, "collection": COLL})
-    check_code("LISTEN without aggregationSteps → VALIDATION_ERROR", r, "ERROR", "400-1")
+    check_code("LISTEN without pipeline → VALIDATION_ERROR", r, "ERROR", "400-1")
 
-    r = admin.send({"type": "LISTEN", "collection": COLL, "aggregationSteps": []})
+    r = admin.send({"type": "LISTEN", "collection": COLL, "pipeline": []})
     check_code("LISTEN without project → VALIDATION_ERROR", r, "ERROR", "400-1")
 
     r = admin.send({"type": "STOP_LISTEN"})
@@ -624,7 +624,7 @@ def test_multiple_listeners(writer: Conn, listener: Conn):
             "type": "LISTEN",
             "project": PROJECT,
             "collection": COLL,
-            "aggregationSteps": steps_b,
+            "pipeline": steps_b,
         })
         check_status("LISTEN B registered", r_b, "OK")
         listen_id_b = r_b.get("listenId")
@@ -1145,7 +1145,7 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
     for thread in writers:
         thread.join(60)
     final = writer.send({"type": "AGGREGATE", "project": PROJECT, "collection": SORTED_COLL,
-                         "aggregationSteps": SORTED_STEPS})
+                         "pipeline": SORTED_STEPS})
     check(f"the listener was notified while the writers ran ({pushes} pushes)", pushes > 0)
     check("the last pushed top 5 equals the final state",
           sorted_signature(last[0]) == sorted_signature(final.get("results")),

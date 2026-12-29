@@ -163,7 +163,7 @@ async function aClusterForwardsDebugging(): Promise<void> {
             return zero
                 .project(project)
                 .procedures()
-                .save({ name: "calc", script: SOURCES.calc })
+                .save({ name: "calc", source: SOURCES.calc })
                 .then(
                     () => true,
                     () => false,

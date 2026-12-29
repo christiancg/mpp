@@ -61,7 +61,7 @@ public class AggregationSortStepTest {
         insertEntry(cache, "s3", 20);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("score", true)));
+        request.setPipeline(List.of(new SortAggregationStep("score", true)));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -79,7 +79,7 @@ public class AggregationSortStepTest {
         insertEntry(cache, "sd3", 20);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("score", false)));
+        request.setPipeline(List.of(new SortAggregationStep("score", false)));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -112,7 +112,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "score");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("score", true)));
+        req.setPipeline(List.of(new SortAggregationStep("score", true)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(3, result.size());
@@ -130,7 +130,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "score");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("score", false)));
+        req.setPipeline(List.of(new SortAggregationStep("score", false)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(3, result.size());
@@ -148,7 +148,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "score");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.GREATER_THAN, "score", new JsonNumber(10))),
                 new SortAggregationStep("score", true)));
@@ -171,7 +171,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "meta");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("meta", true)));
+        req.setPipeline(List.of(new SortAggregationStep("meta", true)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(3, result.size());
@@ -191,7 +191,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "score");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("score", true), new LimitAggregationStep(3)));
+        req.setPipeline(List.of(new SortAggregationStep("score", true), new LimitAggregationStep(3)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(3, result.size());
@@ -211,7 +211,7 @@ public class AggregationSortStepTest {
         enableIndex(cache, "score");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("score", false), new LimitAggregationStep(2)));
+        req.setPipeline(List.of(new SortAggregationStep("score", false), new LimitAggregationStep(2)));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(2, result.size());

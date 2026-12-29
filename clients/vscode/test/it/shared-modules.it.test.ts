@@ -27,7 +27,7 @@ beforeAll(async () => {
     await it.client.project("shared_other").create();
     await it.client.sharedModules.save({ name: "pricing", source: PRICING, description: "VAT", projects: [PROJECT] });
     await it.client.sharedModules.save({ name: "billing", source: "export const x = 1;", projects: ["shared_other"] });
-    await project.procedures().save({ name: "total", script: TOTAL });
+    await project.procedures().save({ name: "total", source: TOTAL });
     await it.client
         .admin()
         .users()

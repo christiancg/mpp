@@ -107,7 +107,7 @@ public final class StaticMountOperationHelper {
             throws IOException {
         final var projectName = request.getProjectName();
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return new OperationResponse(OperationType.SAVE_STATIC_MOUNT, ErrorCode.PROCEDURE_VERSION_CONFLICT);
+            return new OperationResponse(OperationType.SAVE_STATIC_MOUNT, ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         final var foreign = existing == null
                 ? null

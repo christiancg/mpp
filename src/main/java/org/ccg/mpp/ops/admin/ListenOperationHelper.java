@@ -83,7 +83,7 @@ public final class ListenOperationHelper {
         final var projectName = listenRequest.getProjectName();
         final var collName = listenRequest.getCollectionName();
         final var aggReq = new AggregateRequest(projectName, collName);
-        aggReq.setAggregationSteps(listenRequest.getAggregationSteps());
+        aggReq.setPipeline(listenRequest.getPipeline());
         final var notRegistered = CollectionReadinessGuard.precheckRead(OperationType.LISTEN, projectName,
                 AggregationOperationHelper.aggregateCollections(aggReq));
         if (notRegistered != null) {
@@ -97,10 +97,10 @@ public final class ListenOperationHelper {
                         return unregistered;
                     }
                     final var results = AggregationOperationHelper.processAggregation(aggReq);
-                    final var ordered = ResultHasher.ordersResults(listenRequest.getAggregationSteps());
+                    final var ordered = ResultHasher.ordersResults(listenRequest.getPipeline());
                     final var initialHash = ResultHasher.hash(results, ordered);
                     final var dirtyReq = new AggregateRequest(projectName, collName);
-                    dirtyReq.setAggregationSteps(listenRequest.getAggregationSteps());
+                    dirtyReq.setPipeline(listenRequest.getPipeline());
                     dirtyReq.setDirtyRead(true);
                     CollectionAccessHelper.recordCollectionAccess(projectName, collName);
                     final var listenId = registrar.register(dirtyReq, initialHash);

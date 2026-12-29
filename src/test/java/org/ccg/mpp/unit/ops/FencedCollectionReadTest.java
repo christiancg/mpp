@@ -99,9 +99,9 @@ public class FencedCollectionReadTest {
         TestUtils.createTestProjectAndCollection();
         holdTheWriteLockFenced();
         final var count = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        count.setAggregationSteps(List.of(new CountAggregationStep()));
+        count.setPipeline(List.of(new CountAggregationStep()));
         final var scan = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        scan.setAggregationSteps(List.of(new LimitAggregationStep(5)));
+        scan.setPipeline(List.of(new LimitAggregationStep(5)));
 
         assertEquals(ErrorCode.COLLECTION_FENCED.getCode(),
                 ReadPathHelper.processAggregateOperation(count, null).getErrorCode());

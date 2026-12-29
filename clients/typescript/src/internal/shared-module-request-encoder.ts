@@ -20,7 +20,7 @@ export function saveSharedModule(definition: SharedModuleDefinition): JsonObject
     return {
         ...request("SAVE_SHARED_MODULE"),
         name: definition.name,
-        script: definition.source,
+        source: definition.source,
         ...optional("description", definition.description),
         ...audience(definition),
         ...optional("enabled", definition.enabled),
