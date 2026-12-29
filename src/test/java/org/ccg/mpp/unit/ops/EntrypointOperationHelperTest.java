@@ -425,7 +425,7 @@ public class EntrypointOperationHelperTest {
     }
 
     @Test
-    public void test_inline_if_version_must_match_the_stored_procedure() throws Exception {
+    public void test_inline_if_version_must_match_the_saved_procedure() throws Exception {
         assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), codeOf(save(inlineAt(7L, PROCEDURE), DEFINER)));
         assertTrue(save(inlineAt(1L, "gone"), DEFINER).getMessage().endsWith("procedure 'gone' doesn't exist"));
         assertProcedureAndBindingUntouched();

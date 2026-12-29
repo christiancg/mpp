@@ -274,7 +274,7 @@ ring owner, a `CALL_PROCEDURE` where placement sent it.
   serves. A copy that breaks the session limits (more than 1,000 breakpoints, an expression over 4,096 characters) is
   refused.
 
-## Stored procedures and triggers
+## Procedures and triggers
 
 Saving or deleting a procedure or a trigger is an admin change, so every node ends up with exactly the same definition,
 version and definer included. `CALL_PROCEDURE` is placed like `RUN_SCRIPT`.

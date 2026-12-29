@@ -46,7 +46,7 @@ const COMMON_DOCS: Readonly<Record<string, string>> = {
     name: "The name, the same as the file name without .json.",
     description: "Free text. A save replaces it, so leaving it out clears it.",
     enabled: "Whether it is active. Defaults to true.",
-    procedureName: "The stored procedure it runs, by name. It must exist in the project.",
+    procedureName: "The procedure it runs, by name. It must exist in the project.",
     timeoutMs: "How long one run may take, in milliseconds. Missing or 0 uses the server's default.",
 };
 

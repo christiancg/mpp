@@ -400,7 +400,7 @@ def test_inline_procedure_and_delete_guard(conn: Conn):
 
 
 def test_inline_procedure_version(conn: Conn):
-    section("An inline middleware procedure's own ifVersion guards the stored procedure")
+    section("An inline middleware procedure's own ifVersion guards the saved procedure")
     old = IMPORTS + "next();"
     check_status("a procedure with the name exists", conn.send(
         {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "versionedMw", "script": old}), "OK")

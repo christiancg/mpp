@@ -1,4 +1,4 @@
-A stored procedure to save. Built with `ProcedureDefinition.builder(name, script)`.
+A procedure to save. Built with `ProcedureDefinition.builder(name, script)`.
 
 ## builder(String, String)
 

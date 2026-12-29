@@ -1,4 +1,4 @@
-A breakpoint to place on a line of a stored procedure. Start from `Breakpoint.at(line)`.
+A breakpoint to place on a line of a procedure. Start from `Breakpoint.at(line)`.
 
 @param line the 1-based line; the breakpoint moves to the first statement at or after it
 @param condition a SimpleJS expression evaluated in the paused frame; the run pauses only when it is truthy

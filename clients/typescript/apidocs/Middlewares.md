@@ -1,6 +1,6 @@
 # Middlewares
 
-The HTTP middlewares of one project: each wraps the entrypoints its match selects with a stored procedure that runs
+The HTTP middlewares of one project: each wraps the entrypoints its match selects with a procedure that runs
 before (`INGRESS`) or after (`EGRESS`) the entrypoint's own.
 
 ## save

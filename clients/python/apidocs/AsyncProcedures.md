@@ -1,6 +1,6 @@
 # AsyncProcedures
 
-The stored procedures of a project.
+The procedures of a project.
 
 The sync class `Procedures` has the same members; its methods block and return the value directly.
 

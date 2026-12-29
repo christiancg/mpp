@@ -1,4 +1,4 @@
-A stored procedure as listed.
+A procedure as listed.
 
 @param name its name
 @param version its version

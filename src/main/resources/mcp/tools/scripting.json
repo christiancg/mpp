@@ -10,13 +10,13 @@
         "type": "object", "required": ["projectName", "script"],
         "properties": {
           "projectName": {"type": "string"},
-          "script": {"type": "string", "description": "SimpleJS source; see mpp://simplejs/ad-hoc-scripts-and-stored-procedures"},
+          "script": {"type": "string", "description": "SimpleJS source; see mpp://simplejs/ad-hoc-scripts-and-procedures"},
           "args": {"type": "object", "description": "Handed to the script as the args module"}
         }
       }
     },
     {
-      "name": "save_procedure", "operation": "SAVE_PROCEDURE", "title": "Save a stored procedure",
+      "name": "save_procedure", "operation": "SAVE_PROCEDURE", "title": "Save a procedure",
       "description": "Creates or replaces a named SimpleJS procedure that call_procedure, triggers, schedules, entrypoints and middlewares run. Needs script MANAGE.",
       "reference": "mpp://protocol/save_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
@@ -33,7 +33,7 @@
       }
     },
     {
-      "name": "delete_procedure", "operation": "DELETE_PROCEDURE", "title": "Delete a stored procedure",
+      "name": "delete_procedure", "operation": "DELETE_PROCEDURE", "title": "Delete a procedure",
       "description": "Deletes a procedure no trigger, schedule, entrypoint or middleware still uses. Needs script MANAGE.",
       "reference": "mpp://protocol/delete_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
@@ -43,7 +43,7 @@
       }
     },
     {
-      "name": "list_procedures", "operation": "LIST_PROCEDURES", "title": "List stored procedures",
+      "name": "list_procedures", "operation": "LIST_PROCEDURES", "title": "List procedures",
       "description": "Lists a project's procedures, with their source when includeSource is true. Needs READ on the project.",
       "reference": "mpp://protocol/list_procedures",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
@@ -53,8 +53,8 @@
       }
     },
     {
-      "name": "call_procedure", "operation": "CALL_PROCEDURE", "title": "Call a stored procedure",
-      "description": "Runs a stored procedure with args, as this user. Needs script RUN.",
+      "name": "call_procedure", "operation": "CALL_PROCEDURE", "title": "Call a procedure",
+      "description": "Runs a procedure with args, as this user. Needs script RUN.",
       "reference": "mpp://protocol/call_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {

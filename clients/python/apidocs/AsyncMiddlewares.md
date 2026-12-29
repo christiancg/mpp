@@ -1,6 +1,6 @@
 # AsyncMiddlewares
 
-The HTTP middlewares of a project: stored procedures that run before (`INGRESS`) or after (`EGRESS`) the procedure of
+The HTTP middlewares of a project: procedures that run before (`INGRESS`) or after (`EGRESS`) the procedure of
 every entrypoint their `match` selects.
 
 The sync class `Middlewares` has the same members; its methods block and return the value directly.
@@ -10,7 +10,7 @@ The sync class `Middlewares` has the same members; its methods block and return 
 Saves a middleware; it takes exactly one of `procedure_name` and an inline `procedure`. Saving an existing name
 replaces it.
 
-An inline procedure is saved with the middleware. Its own `if_version` guards the stored procedure, and 0 refuses to replace
+An inline procedure is saved with the middleware. Its own `if_version` guards the saved procedure, and 0 refuses to replace
 one (`409-8`); the middleware's `if_version` does not cover it.
 
 Returns:

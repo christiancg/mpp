@@ -82,7 +82,7 @@ Returns:
 
 ## procedures
 
-Returns the stored procedures of this project.
+Returns the procedures of this project.
 
 ## schedules
 

@@ -1,4 +1,4 @@
-The HTTP middlewares of one project, each wrapping the entrypoints it matches with a stored procedure that runs before
+The HTTP middlewares of one project, each wrapping the entrypoints it matches with a procedure that runs before
 or after them. Obtained from `Project.middlewares()`.
 
 ## Middlewares(ClientContext, String)

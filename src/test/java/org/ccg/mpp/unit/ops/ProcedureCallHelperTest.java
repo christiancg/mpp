@@ -99,7 +99,7 @@ public class ProcedureCallHelperTest {
     }
 
     @Test
-    public void test_calls_stored_procedure_and_returns_result() throws Exception {
+    public void test_calls_procedure_and_returns_result() throws Exception {
         store("answer", "return 42;");
         final var response = call("answer", ADMIN);
         assertEquals(OperationStatus.OK, response.getStatus());

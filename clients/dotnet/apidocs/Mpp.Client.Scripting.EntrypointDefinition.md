@@ -1,4 +1,4 @@
-An HTTP entrypoint to save: a method and path that run a stored procedure.
+An HTTP entrypoint to save: a method and path that run a procedure.
 
 Set exactly one of `ProcedureName` and `Procedure`.
 
@@ -35,7 +35,7 @@ The entrypoint's name.
 The route template the entrypoint answers, such as `/orders/{id}`. The server stores it without a trailing `/`.
 
 ## Procedure
-A procedure saved with the entrypoint and run by it, or null when `ProcedureName` is used. Its own `IfVersion` guards the stored procedure: 0 refuses to replace one. The entrypoint's `IfVersion` does not cover it.
+A procedure saved with the entrypoint and run by it, or null when `ProcedureName` is used. Its own `IfVersion` guards the saved procedure: 0 refuses to replace one. The entrypoint's `IfVersion` does not cover it.
 
 ## ProcedureName
 The existing procedure the entrypoint runs, or null when `Procedure` is used.

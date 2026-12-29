@@ -68,14 +68,14 @@ Documents are stored as JSON lines in paged files and queried through an
 - [JSON Schema per collection](docs/protocol.md#schema-validation), [transactions](docs/protocol.md#transactions)
   and [users and permissions](docs/protocol.md#users--permissions)
 - a built-in JavaScript engine for [scripts](docs/protocol.md#run_script),
-  [stored procedures](docs/protocol.md#save_procedure), [triggers](docs/protocol.md#save_trigger),
+  [procedures](docs/protocol.md#save_procedure), [triggers](docs/protocol.md#save_trigger),
   [schedules](docs/protocol.md#save_schedule) and [pipeline steps](docs/protocol.md#script-operators-simplejs-in-the-pipeline),
   with [shared modules](docs/simplejs.md#shared-modules) an admin saves once for many projects
   (see [docs/simplejs.md](docs/simplejs.md))
 - [project resources](docs/simplejs.md#project-resources) every script of a project reads: configs, secrets sealed
   on disk and masked in logs, and long-running services, such as a Postgres connection pool, that keep their state
   between runs
-- [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a stored procedure at an HTTP route, such as
+- [HTTP entrypoints](docs/protocol.md#http-entrypoints) that serve a procedure at an HTTP route, such as
   `GET /shop/orders/{id}`, on their own port, with ingress and egress [middlewares](docs/protocol.md#middlewares)
   for auth filters, logging, caching and the like
 - [project files](docs/files.md): each project's own file tree, kept on a folder (and Docker volume) separate from

@@ -111,16 +111,16 @@ The `LIST_TRANSACTIONS` operation. Lists unresolved distributed transactions.
 The `RUN_SCRIPT` operation. Runs a script.
 
 ## SaveProcedure
-The `SAVE_PROCEDURE` operation. Saves a stored procedure.
+The `SAVE_PROCEDURE` operation. Saves a procedure.
 
 ## DeleteProcedure
-The `DELETE_PROCEDURE` operation. Deletes a stored procedure.
+The `DELETE_PROCEDURE` operation. Deletes a procedure.
 
 ## ListProcedures
-The `LIST_PROCEDURES` operation. Lists a project's stored procedures.
+The `LIST_PROCEDURES` operation. Lists a project's procedures.
 
 ## CallProcedure
-The `CALL_PROCEDURE` operation. Calls a stored procedure.
+The `CALL_PROCEDURE` operation. Calls a procedure.
 
 ## SaveTrigger
 The `SAVE_TRIGGER` operation. Saves a trigger.

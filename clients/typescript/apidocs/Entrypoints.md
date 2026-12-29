@@ -1,6 +1,6 @@
 # Entrypoints
 
-The HTTP entrypoints of one project: each maps an HTTP method and path to a stored procedure, served on the server's
+The HTTP entrypoints of one project: each maps an HTTP method and path to a procedure, served on the server's
 `httpPort` at `/{project}{path}`.
 
 ## save

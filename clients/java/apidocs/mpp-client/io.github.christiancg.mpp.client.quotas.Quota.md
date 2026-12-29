@@ -7,7 +7,7 @@ The per-project quotas. Each one defaults to a server configuration key and can 
 
 ## PROCEDURES
 
-`procedures`: how many stored procedures.
+`procedures`: how many procedures.
 
 ## SCHEDULES
 

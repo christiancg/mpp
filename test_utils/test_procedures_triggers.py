@@ -534,7 +534,7 @@ def test_definer_rights():
                   row["object"].get("definer") == ADMIN_USERNAME, f"got {row['object']}")
 
 
-def stored_procedure(conn: Conn, name: str) -> dict:
+def saved_procedure(conn: Conn, name: str) -> dict:
     listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
     return next((p for p in listed.get("procedures") or [] if p.get("name") == name), {})
 
@@ -547,12 +547,12 @@ def check_the_direct_binding_is_protected(manager: Conn, intruder: Conn):
     check_status("MANAGER installs the guarded procedure", manager.save_procedure("guarded", GUARDED_SOURCE), "OK")
     check_status("and binds a trigger to it",
                  manager.save_trigger("guard_trigger", ["CREATED"], "guarded"), "OK")
-    before = stored_procedure(manager, "guarded")
+    before = saved_procedure(manager, "guarded")
     check_bound("another MANAGE user may not overwrite it", intruder.save_procedure("guarded", "return 'pwned';"))
     check_bound("nor disable it", intruder.save_procedure("guarded", GUARDED_SOURCE, enabled=False))
     check_bound("nor delete it",
                 intruder.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "guarded"}))
-    after = stored_procedure(manager, "guarded")
+    after = saved_procedure(manager, "guarded")
     check("the source and version are unchanged",
           (after.get("source"), after.get("version"), after.get("enabled"))
           == (before.get("source"), before.get("version"), True), f"before {before} after {after}")
@@ -2810,7 +2810,7 @@ def test_resources(conn: Conn, echo: resources.EchoServer):
 
 
 def main():
-    bu.banner("Stored procedures & triggers test suite")
+    bu.banner("Procedures & triggers test suite")
 
     bu.require_jar()
     if bu.port_open():

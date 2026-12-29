@@ -1,4 +1,4 @@
-The stored procedures of one project. Obtained from `Project.procedures()`.
+The procedures of one project. Obtained from `Project.procedures()`.
 
 ## Procedures(ClientContext, String)
 

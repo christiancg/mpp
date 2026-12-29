@@ -276,7 +276,7 @@ shutdownTimeoutMs=8000
 | `maxProjects` | `1000` | User projects, then `400-41` |
 | `maxCollectionsPerProject` | `1000` | Collections per project, then `400-40` |
 | `maxIndexesPerCollection` | `64` | Field indexes per collection, then `400-42` |
-| `maxProceduresPerProject` | `500` | Stored procedures per project, then `400-34` |
+| `maxProceduresPerProject` | `500` | Procedures per project, then `400-34` |
 | `maxSharedModules` | `5000` | Shared modules on the server, then `400-57` |
 
 ### Scripts
@@ -285,7 +285,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 
 | Key | Default | What it does |
 |---|---|---|
-| `scriptsEnabled` | `true` | Allow scripts, stored procedures and [script operators](protocol.md#script-operators-simplejs-in-the-pipeline). Off answers `403-2` |
+| `scriptsEnabled` | `true` | Allow scripts, procedures and [script operators](protocol.md#script-operators-simplejs-in-the-pipeline). Off answers `403-2` |
 | `scriptInstructionBudget` | `10000000` | Instructions per run, then `400-11` |
 | `scriptTimeoutMs` | `5000` | Time per run, then `408-1` |
 | `scriptMaxDepth` | `200` | Call depth, then `400-11` |
@@ -299,7 +299,7 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptMaxLogLines` | `1000` | `console` lines returned, newest kept |
 | `scriptMaxLogLineChars` | `4096` | Characters kept per `console` line |
 | `scriptTextImportEnabled` | `false` | Allow `importText`, which runs a string as a module |
-| `scriptProcedureImportEnabled` | `true` | Allow importing a stored procedure of the same project as a module |
+| `scriptProcedureImportEnabled` | `true` | Allow importing a procedure of the same project as a module |
 | `scriptTimeZone` | `UTC` | Time zone scripts see, so every node answers the same |
 | `scriptLocale` | `en-US` | Locale scripts format and compare with |
 | `aggregationScriptInstructionBudget` | `1000000` | Instructions all script operators of one pipeline may run, then `400-11` |

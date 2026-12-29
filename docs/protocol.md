@@ -285,7 +285,7 @@ project already uses deletes nothing: only new creations, writes and starts are 
 | Quota | Default | Counts | Refused with |
 |---|---|---|---|
 | `collections` | `maxCollectionsPerProject` | collections | `400-40` |
-| `procedures` | `maxProceduresPerProject` | stored procedures | `400-34` |
+| `procedures` | `maxProceduresPerProject` | procedures | `400-34` |
 | `schedules` | `scheduleMaxPerProject` | schedules | `400-17` |
 | `entrypoints` | `maxEntrypointsPerProject` | entrypoints | `400-47` |
 | `middlewares` | `maxMiddlewaresPerProject` | middlewares | `400-50` |
@@ -1056,7 +1056,7 @@ on the project, and answers `403-2` when the server runs with `scriptsEnabled=fa
   `updateById`, `updateWhere`, `delete`, `deleteWhere`, `listCollections`, `listProjects` and run a `transaction` (see
   [the `db` module](simplejs.md#the-db-module)). Nothing else is reachable: no DDL, no user management. A failed
   operation throws a catchable `Error`.
-- A script can import any stored procedure of its project with `import ... from "procedures/<name>"`.
+- A script can import any procedure of its project with `import ... from "procedures/<name>"`.
 - `fetch` reaches public hosts only, unless the operator lists others in `scriptFetchAllowlist`.
 - Finished runs are recorded in the project's `script_runs` collection, which you can query with `AGGREGATE` (see
   [docs/simplejs.md](simplejs.md) for what is recorded).
@@ -1146,7 +1146,7 @@ Needs `READ` on the project. `sourceHash` only shows for callers who could read 
 `"includeSource": true` adds the `source` and needs the same, or it answers `403-6`.
 
 ### `CALL_PROCEDURE`
-Runs a stored procedure. Same permission as [`RUN_SCRIPT`](#run_script), same sandbox, same reply and the same errors,
+Runs a procedure. Same permission as [`RUN_SCRIPT`](#run_script), same sandbox, same reply and the same errors,
 plus `404-8` when the procedure doesn't exist or is disabled.
 ```json
 {"type":"CALL_PROCEDURE","projectName":"myproject","procedureName":"recalcTotals","args":{"id":"o1"}}
@@ -1420,9 +1420,9 @@ Replays or discards one recorded trigger run, wherever it lives.
 - A `runId` no node holds answers `OK` with `resolved: false`.
 - A run whose documents no longer exist is discarded instead of replayed.
 
-### Debugging stored procedures
+### Debugging procedures
 
-A debug session pauses the runs of a project's stored procedures at breakpoints, whatever started them:
+A debug session pauses the runs of a project's procedures at breakpoints, whatever started them:
 `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. What a
 pause costs and how stepping behaves is in [simplejs.md](simplejs.md#debugging). The operations here are what a
 debugger (the VS Code extension, or a client's debug API) sends.
@@ -1586,7 +1586,7 @@ runs never stop sends nothing. When the server ends a session on its own, at shu
 and nothing more for it.
 
 ### `SAVE_TRIGGER`
-Runs a stored procedure around writes to a collection: after they commit (the default) or before, where it can refuse
+Runs a procedure around writes to a collection: after they commit (the default) or before, where it can refuse
 or rewrite the document. Needs admin, ownership, or `MANAGE` together with `READ_WRITE` on the collection (through its
 own collection grant if it has one, otherwise the project grant), and the same goes for `DELETE_TRIGGER` and
 `TEST_TRIGGER`. Triggers fire unless the server runs with `triggersEnabled=false`, and they can be managed either way.
@@ -1723,7 +1723,7 @@ Without `collectionName` it lists every trigger of the project. Each entry has i
 Needs `READ` on the project.
 
 ### `SAVE_SCHEDULE`
-Runs a stored procedure on a clock. Needs admin, ownership or `MANAGE`. A schedule touches no collection by itself, so
+Runs a procedure on a clock. Needs admin, ownership or `MANAGE`. A schedule touches no collection by itself, so
 no data grant is needed: every `db` call its procedure makes is checked against the definer's grants. Answers `403-2`
 when the server runs with `schedulesEnabled=false`, which also stops installed schedules from firing. Saving an
 existing name replaces it and raises its `version`.
@@ -1798,7 +1798,7 @@ ownership or admin (`403-6` otherwise). `nextRunAt` and `owner` are the answerin
 when clustering is off.
 
 ### `SAVE_ENTRYPOINT`
-Maps an HTTP method and path of a project to a stored procedure, so a plain HTTP client can run it (see
+Maps an HTTP method and path of a project to a procedure, so a plain HTTP client can run it (see
 [HTTP entrypoints](#http-entrypoints)). Needs admin, ownership or `MANAGE`. Answers `403-2` when the server runs with
 `scriptsEnabled=false`. Saving an existing name replaces it and raises its `version`.
 
@@ -1893,7 +1893,7 @@ Needs `READ` on the project. `url` is the path to request on `httpPort`. A disab
 `disabledReason`.
 
 ### `SAVE_MIDDLEWARE`
-Wraps the project's HTTP requests with a stored procedure that runs before (`INGRESS`) or after (`EGRESS`) the
+Wraps the project's HTTP requests with a procedure that runs before (`INGRESS`) or after (`EGRESS`) the
 request's target: an entrypoint's procedure, a static file or the server's `404`/`405` (see
 [Middlewares](#middlewares)). Needs admin, ownership or `MANAGE`. Answers `403-2` when
 the server runs with `scriptsEnabled=false`. Saving an existing name replaces it and raises its `version`.
@@ -2206,7 +2206,7 @@ rejoins.
 
 ## HTTP entrypoints
 
-An entrypoint maps an HTTP method and path of a project to a stored procedure, so any HTTP client can run the procedure
+An entrypoint maps an HTTP method and path of a project to a procedure, so any HTTP client can run the procedure
 without speaking this protocol. Entrypoints are managed with [`SAVE_ENTRYPOINT`](#save_entrypoint),
 [`DELETE_ENTRYPOINT`](#delete_entrypoint) and [`LIST_ENTRYPOINTS`](#list_entrypoints), and served by a separate
 HTTP/1.1 listener on `httpPort` (default `8990`, every interface). `httpPort=0` turns the listener off. Its keys are in
@@ -2401,7 +2401,7 @@ X-Content-Type-Options: nosniff
 
 ### Middlewares
 
-A middleware wraps the requests its `match` selects with a stored procedure of its own. `INGRESS` middlewares run
+A middleware wraps the requests its `match` selects with a procedure of its own. `INGRESS` middlewares run
 before the request's *target* and `EGRESS` ones run after it, each phase in its own order. They are managed with
 [`SAVE_MIDDLEWARE`](#save_middleware), [`DELETE_MIDDLEWARE`](#delete_middleware) and
 [`LIST_MIDDLEWARES`](#list_middlewares). The script side (the `middleware` module and what each run receives) is in
