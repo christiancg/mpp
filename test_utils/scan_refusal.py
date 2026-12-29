@@ -17,8 +17,8 @@ BULK = 1000
 
 
 def send(c: Conn, request: dict) -> dict:
-    request.setdefault("projectName", SCAN_PROJECT)
-    request.setdefault("collectionName", SCAN_COLL)
+    request.setdefault("project", SCAN_PROJECT)
+    request.setdefault("collection", SCAN_COLL)
     return c.send(request, timeout=300)
 
 
@@ -50,7 +50,7 @@ def memory_and_collection(c: Conn):
 
 def test_a_scan_too_big_to_cache_is_never_admitted_and_answers_the_same(c: Conn):
     section(f"{SCANS} unindexed scans of {SCAN_DOCS} documents under maxMemory={SCAN_MAX_MEMORY}")
-    check_status("create the scan project", c.send({"type": "CREATE_PROJECT", "projectName": SCAN_PROJECT}), "OK")
+    check_status("create the scan project", c.send({"type": "CREATE_PROJECT", "project": SCAN_PROJECT}), "OK")
     if not load(c, SCAN_DOCS):
         return
     counts = []

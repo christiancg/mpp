@@ -1,6 +1,6 @@
 # StaticMounts
 
-The static mounts of one project: each serves a folder of the project's files over HTTP, on the server's `httpPort`
+The static mounts of one project: each serves a directory of the project's files over HTTP, on the server's `httpPort`
 at `/{project}{pathPrefix}`.
 
 Obtained from `Project.mounts()`. Saving and deleting need script `MANAGE`; listing needs `READ`.
@@ -15,7 +15,7 @@ Creates or replaces a static mount. Two mounts of a project cannot share a path 
 
 ## delete
 
-Deletes a static mount. Deleting one that does not exist succeeds. Its folder and files stay.
+Deletes a static mount. Deleting one that does not exist succeeds. Its directory and files stay.
 
 @param name the mount to delete
 

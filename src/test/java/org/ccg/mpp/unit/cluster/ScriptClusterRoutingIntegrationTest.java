@@ -102,7 +102,7 @@ public class ScriptClusterRoutingIntegrationTest extends ScriptClusterTestBase {
     public void test_run_script_stays_local_when_routing_is_disabled() throws Exception {
         enableScriptRouting();
         TestUtils.setPrivateField(config, "scriptRoutingEnabled", false);
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"script\":\"return 1;\"}";
         assertNull(router.forward(RequestParser.parseRequest(raw), raw, false, ADMIN, null));
     }
@@ -113,7 +113,7 @@ public class ScriptClusterRoutingIntegrationTest extends ScriptClusterTestBase {
         TestUtils.setPrivateField(config, "scriptRoutingEnabled", true);
         TestUtils.setPrivateField(config, "scriptLocalityWeight", 100);
         configureMembershipWithAPeerOwningTheWholeProject();
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"script\":\"return 41 + 1;\"}";
         final var forwardedBefore = scriptPlacement.getForwarded();
         final var preferredBefore = scriptPlacement.getLocalityPreferred();
@@ -130,7 +130,7 @@ public class ScriptClusterRoutingIntegrationTest extends ScriptClusterTestBase {
         TestUtils.setPrivateField(config, "scriptRoutingEnabled", true);
         configureMembershipWithAPeerOwningTheWholeProject();
         TestUtils.setPrivateField(config, "scriptLocalityWeight", 0);
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"script\":\"return 41 + 1;\"}";
         final var forwardedBefore = scriptPlacement.getForwarded();
         final var preferredBefore = scriptPlacement.getLocalityPreferred();

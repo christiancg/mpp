@@ -172,30 +172,30 @@ def test_tls_roundtrip():
         c = Conn(sock=s)
         check_status("AUTHENTICATE as admin over TLS", c.authenticate(), "OK")
         check_status("CREATE_PROJECT over TLS",
-                     c.send({"type": "CREATE_PROJECT", "projectName": "tls_project"}),
+                     c.send({"type": "CREATE_PROJECT", "project": "tls_project"}),
                      "OK")
         check_status("CREATE_COLLECTION over TLS",
                      c.send({"type": "CREATE_COLLECTION",
-                             "projectName": "tls_project", "collectionName": "items"}),
+                             "project": "tls_project", "collection": "items"}),
                      "OK")
         check_status("SAVE over TLS",
-                     c.send({"type": "SAVE", "projectName": "tls_project", "collectionName": "items",
+                     c.send({"type": "SAVE", "project": "tls_project", "collection": "items",
                              "object": {"_id": "doc1", "value": 42}}),
                      "OK")
         check_status("FIND_BY_ID over TLS",
-                     c.send({"type": "FIND_BY_ID", "projectName": "tls_project",
-                             "collectionName": "items", "_id": "doc1"}),
+                     c.send({"type": "FIND_BY_ID", "project": "tls_project",
+                             "collection": "items", "_id": "doc1"}),
                      "OK")
         check_status("AGGREGATE (COUNT) over TLS",
-                     c.send({"type": "AGGREGATE", "projectName": "tls_project", "collectionName": "items",
+                     c.send({"type": "AGGREGATE", "project": "tls_project", "collection": "items",
                              "aggregationSteps": [{"type": "COUNT"}]}),
                      "OK")
         check_status("DELETE over TLS",
-                     c.send({"type": "DELETE", "projectName": "tls_project",
-                             "collectionName": "items", "_id": "doc1"}),
+                     c.send({"type": "DELETE", "project": "tls_project",
+                             "collection": "items", "_id": "doc1"}),
                      "OK")
         check_status("DROP_PROJECT over TLS (cleanup)",
-                     c.send({"type": "DROP_PROJECT", "projectName": "tls_project"}),
+                     c.send({"type": "DROP_PROJECT", "project": "tls_project"}),
                      "OK")
     finally:
         s.close()
@@ -314,7 +314,7 @@ def address_a_loopback_listener_refuses() -> str | None:
 
 
 def test_bind_address_and_tenant_folders():
-    section("bindAddress limits the client port, and tenant folders are created owner-only")
+    section("bindAddress limits the client port, and tenant directories are created owner-only")
     work_dir, log_path = fresh_work_dir("bind-address")
     bu.write_config(work_dir, PORT, bindAddress="127.0.0.1")
     proc = None
@@ -322,9 +322,9 @@ def test_bind_address_and_tenant_folders():
         proc = bu.start_server(work_dir, log_path)
         with Conn() as c:
             check_status("a loopback client authenticates", c.authenticate(), "OK")
-            check_status("CREATE_PROJECT", c.send({"type": "CREATE_PROJECT", "projectName": "tls_owner_project"}), "OK")
-            check_status("CREATE_COLLECTION", c.send({"type": "CREATE_COLLECTION", "projectName": "tls_owner_project",
-                                                      "collectionName": "tls_owner_coll"}), "OK")
+            check_status("CREATE_PROJECT", c.send({"type": "CREATE_PROJECT", "project": "tls_owner_project"}), "OK")
+            check_status("CREATE_COLLECTION", c.send({"type": "CREATE_COLLECTION", "project": "tls_owner_project",
+                                                      "collection": "tls_owner_coll"}), "OK")
         external = address_a_loopback_listener_refuses()
         if external is None:
             bu.warn("no non-loopback IPv4 address that a loopback-only listener refuses; the check is skipped")
@@ -410,7 +410,7 @@ def test_data_and_keystore_folders_are_owner_only(work_dir: str, log_path: str):
         bu.stop_server(proc)
     log = bu.read_log(log_path)
     check("A group/world-accessible data root is warned about at startup",
-          "data folder (filePath)" in log and "chmod 700" in log)
+          "data directory (filePath)" in log and "chmod 700" in log)
     check("The warning never chmod-ed the existing data root", mode_of(data_root) == 0o755, oct(mode_of(data_root)))
 
 

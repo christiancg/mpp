@@ -12,9 +12,9 @@ from mpp.quota_types import ProjectQuota
 def request(kind: str, project: str | None = None, collection: str | None = None) -> JsonObject:
     frame: JsonObject = {"type": kind}
     if project is not None:
-        frame["projectName"] = project
+        frame["project"] = project
     if collection is not None:
-        frame["collectionName"] = collection
+        frame["collection"] = collection
     return frame
 
 

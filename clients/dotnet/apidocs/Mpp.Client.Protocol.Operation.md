@@ -192,25 +192,25 @@ The `WRITE_FILE` operation. Writes, creates or appends to a project file.
 The `READ_FILE` operation. Reads a window of a project file.
 
 ## StatFile
-The `STAT_FILE` operation. Describes a project file or folder.
+The `STAT_FILE` operation. Describes a project file or directory.
 
 ## ListFiles
-The `LIST_FILES` operation. Lists a page of a project folder.
+The `LIST_FILES` operation. Lists a page of a project directory.
 
 ## DeleteFile
-The `DELETE_FILE` operation. Deletes a project file or folder.
+The `DELETE_FILE` operation. Deletes a project file or directory.
 
 ## MoveFile
-The `MOVE_FILE` operation. Moves or renames a project file or folder.
+The `MOVE_FILE` operation. Moves or renames a project file or directory.
 
 ## MakeDirectory
-The `MAKE_DIRECTORY` operation. Creates a project folder.
+The `MAKE_DIRECTORY` operation. Creates a project directory.
 
-## ListScripts
-The `LIST_SCRIPTS` operation. Lists the running scripts.
+## ListScriptRuns
+The `LIST_SCRIPT_RUNS` operation. Lists the running scripts.
 
-## CancelScript
-The `CANCEL_SCRIPT` operation. Cancels a running script.
+## CancelScriptRun
+The `CANCEL_SCRIPT_RUN` operation. Cancels a running script.
 
 ## CloseLiveStreams
 The `CLOSE_LIVE_STREAMS` operation. Closes the open streams of live entrypoints.

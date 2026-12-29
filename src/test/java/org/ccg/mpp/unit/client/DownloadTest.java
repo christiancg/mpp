@@ -125,7 +125,7 @@ public class DownloadTest {
     @Test
     public void test_a_missing_remote_folder_fails() {
         assertEquals(ClientException.FAILED, download("/nothing"));
-        assertTrue(err().contains("there is no folder /nothing in project shop"), err());
+        assertTrue(err().contains("there is no directory /nothing in project shop"), err());
         assertEquals(ClientException.FAILED, download("/bad*name"));
     }
 

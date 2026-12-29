@@ -23,7 +23,7 @@ beforeEach(() => {
         2,
     );
     remote.middlewares$.put("auth", { phase: "INGRESS", procedureName: "getOrder" });
-    remote.mounts$.put("site", { pathPrefix: "/", folder: "/public" });
+    remote.mounts$.put("site", { pathPrefix: "/", directory: "/public" });
     remote.schedules$.put("nightly", { procedureName: "getOrder", intervalMs: 1000 });
     remote.triggers$.put("audit", { procedureName: "getOrder", events: ["CREATED"], collection: "orders" });
     remote.collections.add("orders").add("script_runs").add("plain");
@@ -200,7 +200,7 @@ describe("write", () => {
             3,
         ],
         [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, '{"phase":"EGRESS","procedureName":"getOrder"}', 1, 2],
-        [{ kind: ItemKind.MOUNT, name: "site" }, '{"pathPrefix":"/app","folder":"/public"}', 1, 2],
+        [{ kind: ItemKind.MOUNT, name: "site" }, '{"pathPrefix":"/app","directory":"/public"}', 1, 2],
         [{ kind: ItemKind.SCHEDULE, name: "nightly" }, '{"procedureName":"getOrder","cron":"0 0 * * *"}', 1, 2],
         [
             { kind: ItemKind.TRIGGER, name: "audit", collection: "orders" },

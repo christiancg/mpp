@@ -9,7 +9,7 @@ public class MakeDirectoryResponse extends OperationResponse {
     private final int created;
 
     public MakeDirectoryResponse(String path, String version, int created) {
-        super(OperationType.MAKE_DIRECTORY, OperationStatus.OK, "Folder created");
+        super(OperationType.MAKE_DIRECTORY, OperationStatus.OK, "Directory created");
         this.path = path;
         this.version = version;
         this.created = created;

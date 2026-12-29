@@ -70,7 +70,7 @@ public final class StorageFormatGuard {
     }
 
     private static String holds(FormatStampFile file, FormatStamp stamp, int expected) {
-        return file.path().toAbsolutePath() + " says this folder holds storage format " + stamp.formatVersion()
+        return file.path().toAbsolutePath() + " says this directory holds storage format " + stamp.formatVersion()
                 + " (written by " + writerOf(stamp) + "), but this release (" + ServerVersion.current()
                 + ") reads only format " + expected + ". ";
     }
@@ -80,7 +80,8 @@ public final class StorageFormatGuard {
     }
 
     private static String newerFormat(FormatStampFile file, FormatStamp stamp, int expected) {
-        return holds(file, stamp, expected) + "Run " + RELEASE_PREFIX + stamp.writtenBy() + " or newer on this folder.";
+        return holds(file, stamp, expected) + "Run " + RELEASE_PREFIX + stamp.writtenBy()
+                + " or newer on this directory.";
     }
 
     private static String olderFormat(FormatStampFile file, FormatStamp stamp, int expected) {

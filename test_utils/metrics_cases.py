@@ -102,9 +102,9 @@ def test_requests_are_counted_by_operation_status_and_code():
     before = scrape()
     with Conn.authenticated() as c:
         for i in range(SAVES):
-            check_status(f"save {i}", c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+            check_status(f"save {i}", c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                                               "object": {"_id": f"m{i}", "n": i}}), "OK")
-        missing = c.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL, "_id": "absent"})
+        missing = c.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": "absent"})
         synced = bu.dig(c.send({"type": "SERVER_INFO"}), "server.node.syncWrites")
     with Conn() as anonymous:
         refused = anonymous.send({"type": "LIST_PROJECTS"})
@@ -147,7 +147,7 @@ def test_the_document_total_matches_project_stats():
 
     def stats_entries():
         with Conn.authenticated() as c:
-            return ((c.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}).get("totals") or {}).get("entryCount")
+            return ((c.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}).get("totals") or {}).get("documentCount")
 
     agreed = bu.wait_until(lambda: stats_entries() == SAVES and value(scrape(), "documents") == SAVES, 15)
     check(f"Both report {SAVES} documents", agreed,
@@ -158,7 +158,7 @@ def test_the_live_stream_gauge_follows_open_streams():
     section("mpp_live_streams follows the open live entrypoint streams")
     with Conn.authenticated() as c:
         check_status("expose a live entrypoint", c.send({
-            "type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "feed", "method": "GET", "path": "/feed",
+            "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "feed", "method": "GET", "path": "/feed",
             "live": True, "procedure": {"name": "feed", "script": 'import { stream } from "live";\n'
                                                                   f'stream({{collection: "{COLL}", steps: []}});'}}),
             "OK")
@@ -231,9 +231,9 @@ def run_all(write_config, port: int):
     try:
         proc = bu.start_server(work_dir, log_path, port=port)
         with Conn.authenticated() as c:
-            check_status("create the project", c.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
-            check_status("create the collection", c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                          "collectionName": COLL}), "OK")
+            check_status("create the project", c.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
+            check_status("create the collection", c.send({"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                          "collection": COLL}), "OK")
         test_a_scrape_is_prometheus_text()
         test_build_info_matches_server_info()
         test_requests_are_counted_by_operation_status_and_code()

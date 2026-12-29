@@ -49,7 +49,7 @@ public class TransactionBufferCopyTest {
     public void tearDown() throws Exception {
         TransactionOperationHelper.rollback(clientId);
         clientTracker.removeById(clientId);
-        TestUtils.setPrivateField(configuration, "maxEntrySize", ConfigKey.MAX_ENTRY_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.releaseAllLocks();
@@ -114,15 +114,15 @@ public class TransactionBufferCopyTest {
 
     @Test
     public void test_an_oversized_buffered_save_is_refused_with_entry_too_large() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxEntrySize", "1Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
 
         final var single = bufferSave(document("too-big", "x".repeat(2048)));
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         bulk.setObjects(List.of(document("fits", "y"), document("bulk-too-big", "z".repeat(2048))));
         final var bulkResponse = TransactionOperationHelper.bufferBulkSave(bulk, transaction());
 
-        assertEquals(ErrorCode.ENTRY_TOO_LARGE.getCode(), single.getErrorCode());
-        assertEquals(ErrorCode.ENTRY_TOO_LARGE.getCode(), bulkResponse.getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), single.getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), bulkResponse.getErrorCode());
         assertTrue(transaction().getPendingOps().isEmpty(), "a refused write buffers nothing");
         assertEquals(OperationStatus.OK, bufferSave(document("small", "s")).getStatus());
         assertEquals(1, transaction().getPendingOps().size());

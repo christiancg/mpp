@@ -40,11 +40,11 @@ request = HTTP.request
 
 class Conn(bu.Conn):
     def expose(self, name, method, path, script) -> dict:
-        return self.send({"type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": name, "method": method,
+        return self.send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": name, "method": method,
                           "path": path, "procedure": {"name": name, "script": script}})
 
     def save_middleware(self, name, phase, script=None, order=0, match=None, **extra) -> dict:
-        payload = {"type": "SAVE_MIDDLEWARE", "projectName": PROJECT, "name": name, "phase": phase, "order": order}
+        payload = {"type": "SAVE_MIDDLEWARE", "project": PROJECT, "name": name, "phase": phase, "order": order}
         if script is not None:
             payload["procedure"] = {"name": f"{name}Mw", "script": script}
         if match is not None:
@@ -53,39 +53,39 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def delete_middleware(self, name) -> dict:
-        return self.send({"type": "DELETE_MIDDLEWARE", "projectName": PROJECT, "name": name})
+        return self.send({"type": "DELETE_MIDDLEWARE", "project": PROJECT, "name": name})
 
     def list_middlewares(self) -> dict:
-        return self.send({"type": "LIST_MIDDLEWARES", "projectName": PROJECT})
+        return self.send({"type": "LIST_MIDDLEWARES", "project": PROJECT})
 
     def middleware(self, name) -> dict:
         listed = self.list_middlewares().get("middlewares") or []
         return next((entry for entry in listed if entry.get("name") == name), {})
 
     def save_doc(self, collection, document) -> dict:
-        return self.send({"type": "SAVE", "projectName": PROJECT, "collectionName": collection, "object": document})
+        return self.send({"type": "SAVE", "project": PROJECT, "collection": collection, "object": document})
 
     def find(self, collection, doc_id) -> dict:
-        return self.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": collection,
+        return self.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": collection,
                           "_id": doc_id}).get("object") or {}
 
     def write_file(self, path, data: bytes) -> dict:
-        return self.send({"type": "WRITE_FILE", "projectName": PROJECT, "path": path,
+        return self.send({"type": "WRITE_FILE", "project": PROJECT, "path": path,
                           "content": base64.b64encode(data).decode()})
 
     def save_mount(self, name, prefix, folder) -> dict:
-        return self.send({"type": "SAVE_STATIC_MOUNT", "projectName": PROJECT, "name": name, "pathPrefix": prefix,
-                          "folder": folder})
+        return self.send({"type": "SAVE_STATIC_MOUNT", "project": PROJECT, "name": name, "pathPrefix": prefix,
+                          "directory": folder})
 
     def run_row(self, run_id) -> dict:
         def found():
-            return self.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "script_runs",
+            return self.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "script_runs",
                               "_id": run_id}).get("object") or None
 
         return bu.wait_until(found, 20, 0.3) or {}
 
     def scan(self, collection) -> list:
-        return self.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": collection,
+        return self.send({"type": "AGGREGATE", "project": PROJECT, "collection": collection,
                           "aggregationSteps": [{"type": "SKIP", "skip": 0}]}).get("results") or []
 
 
@@ -118,10 +118,10 @@ def write_config(work_dir: str, **overrides):
 
 def setup_data(conn: Conn):
     section("Setup")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     for collection in (COLL, SESSIONS, ACCESS_LOG, COUNTERS):
-        check_status(f"create {collection}", conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                        "collectionName": collection}), "OK")
+        check_status(f"create {collection}", conn.send({"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                        "collection": collection}), "OK")
     check_status("store a session", conn.save_doc(SESSIONS, {"_id": "tok1", "user": "alice"}), "OK")
     check_status("store an order", conn.save_doc(COLL, {"_id": "o1", "qty": 2}), "OK")
 
@@ -236,7 +236,7 @@ def test_a_live_entrypoint_behind_the_auth_filter(conn: Conn):
     script = ('import args from "args";\nimport { stream } from "live";\n'
               f'stream({{collection: "{COLL}", steps: []}}, {{headers: {{"x-user": args.locals.user}}}});')
     check_status("expose a live entrypoint", conn.send({
-        "type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "authLive", "method": "GET",
+        "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "authLive", "method": "GET",
         "path": "/auth/live", "live": True, "procedure": {"name": "authLive", "script": script}}), "OK")
     check_status("save an egress tagger", conn.save_middleware(
         "liveTag", "EGRESS", IMPORTS + 'next({headers: {"x-body-null": String(args.response.body === null)}});',
@@ -253,7 +253,7 @@ def test_a_live_entrypoint_behind_the_auth_filter(conn: Conn):
         check("the first event carries the orders", first is not None and any(
             row.get("_id") == "o1" for row in first["data"]), f"got {first}")
     cleanup(conn, "liveTag")
-    check_status("delete the live entrypoint", conn.send({"type": "DELETE_ENTRYPOINT", "projectName": PROJECT,
+    check_status("delete the live entrypoint", conn.send({"type": "DELETE_ENTRYPOINT", "project": PROJECT,
                                                           "name": "authLive"}), "OK")
 
 
@@ -388,11 +388,11 @@ def test_inline_procedure_and_delete_guard(conn: Conn):
     check_status("save an inline middleware", conn.save_middleware(
         "guardKeeper", "EGRESS", IMPORTS + "next();", match=under("/keeper")), "OK")
     check_code("deleting its procedure is refused", conn.send({
-        "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "guardKeeperMw"}), "ERROR", "400-49")
+        "type": "DELETE_PROCEDURE", "project": PROJECT, "name": "guardKeeperMw"}), "ERROR", "400-49")
     check_status("delete the middleware", conn.delete_middleware("guardKeeper"), "OK")
     check_status("deleting a missing middleware is OK", conn.delete_middleware("guardKeeper"), "OK")
     check_status("now the procedure can go", conn.send({
-        "type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "guardKeeperMw"}), "OK")
+        "type": "DELETE_PROCEDURE", "project": PROJECT, "name": "guardKeeperMw"}), "OK")
     check_code("an unknown phase is 400-49", conn.save_middleware("bad", "BEFORE", IMPORTS + "next();"),
                "ERROR", "400-49")
     check_code("an unknown procedure is 404-8", conn.save_middleware("bad", "INGRESS", procedureName="missing"),
@@ -403,7 +403,7 @@ def test_inline_procedure_version(conn: Conn):
     section("An inline middleware procedure's own ifVersion guards the saved procedure")
     old = IMPORTS + "next();"
     check_status("a procedure with the name exists", conn.send(
-        {"type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "versionedMw", "script": old}), "OK")
+        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versionedMw", "script": old}), "OK")
 
     def guard(version):
         return conn.save_middleware("versioned", "EGRESS", match=under("/versioned"), ifVersion=0,
@@ -481,7 +481,7 @@ def test_header_arrays(conn: Conn):
 
 
 def setup_site(conn: Conn):
-    section("Setup: a static site with an admin folder")
+    section("Setup: a static site with an admin directory")
     for path, data in {"/public/app.js": b"console.log(1)", "/public/admin/index.html": b"<h1>admin</h1>"}.items():
         check_status(f"write {path}", conn.write_file(path, data), "OK")
     check_status("mount it under /site", conn.save_mount("site", "/site", "/public"), "OK")
@@ -497,19 +497,19 @@ def test_targets_default_to_entrypoints(conn: Conn):
 
 
 def test_file_middleware_guards_a_folder(conn: Conn):
-    section("A FILE middleware guards a folder of static files")
+    section("A FILE middleware guards a directory of static files")
     check_status("save the guard", conn.save_middleware("adminOnly", "INGRESS", IMPORTS + (
         'const sid = /(?:^|;\\s*)sid=([^;]+)/.exec(args.headers.cookie ?? "")?.[1];\n'
         f'const session = sid === undefined ? null : db.findById(db.name, "{SESSIONS}", sid);\n'
         'if (session === null) { reject(401, {error: "login"}); } else { next(); }'),
         match=targeting("FILE", pathPrefix="/site/admin")), "OK")
-    check("without a session the folder is 401", request("GET", f"{BASE}/site/admin/index.html").status == 401, "")
+    check("without a session the directory is 401", request("GET", f"{BASE}/site/admin/index.html").status == 401, "")
     reply = request("GET", f"{BASE}/site/admin/index.html", headers={"Cookie": "sid=tok1"})
     check("with one it is served", reply.status == 200 and reply.body == b"<h1>admin</h1>",
           f"got {reply.status} {reply.body!r}")
     check("a percent-encoded name can't step around it",
           request("GET", f"{BASE}/site/%61dmin/index.html").status == 401, "")
-    check("files outside the folder are untouched", request("GET", f"{BASE}/site/app.js").status == 200, "")
+    check("files outside the directory are untouched", request("GET", f"{BASE}/site/app.js").status == 200, "")
     cleanup(conn, "adminOnly")
 
 
@@ -605,7 +605,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
     request("GET", f"{BASE}/auth/me", headers={"Authorization": "Bearer tok1"})
 
     def rows():
-        response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+        response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                               "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
         results = response.get("results") or []
         kinds = {row.get("kind") for row in results}

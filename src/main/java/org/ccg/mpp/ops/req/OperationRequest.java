@@ -6,8 +6,8 @@ import org.ccg.mpp.ops.OperationType;
 
 public class OperationRequest {
     private final OperationType type;
-    private final String projectName;
-    private final String collectionName;
+    private final String project;
+    private final String collection;
     private boolean dirtyRead;
     // Carried on the request rather than in a ThreadLocal so the bound survives a cluster forward, where a
     // thread-scoped counter would reset to zero on the receiving node and let a cascade run forever.
@@ -19,8 +19,8 @@ public class OperationRequest {
 
     public OperationRequest(OperationType type, String projectName, String collectionName) {
         this.type = type;
-        this.projectName = projectName;
-        this.collectionName = collectionName;
+        this.project = projectName;
+        this.collection = collectionName;
     }
 
     public OperationType getType() {
@@ -52,10 +52,10 @@ public class OperationRequest {
     }
 
     public String getProjectName() {
-        return projectName;
+        return project;
     }
 
     public String getCollectionName() {
-        return collectionName;
+        return collection;
     }
 }

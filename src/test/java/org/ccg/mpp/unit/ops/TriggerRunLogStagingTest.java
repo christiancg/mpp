@@ -91,7 +91,7 @@ public class TriggerRunLogStagingTest {
     }
 
     @Test
-    public void test_a_staged_chunked_run_keeps_every_chunk_within_max_entry_size() throws Exception {
+    public void test_a_staged_chunked_run_keeps_every_chunk_within_max_document_size() throws Exception {
         final var entries = entriesSpanningSeveralChunks();
 
         final var runId = TriggerRunLog.recordStaged(descriptor(EventType.CREATED, entries),
@@ -100,7 +100,7 @@ public class TriggerRunLogStagingTest {
         assertNotNull(runId);
         var versioned = 0;
         for (final var chunk : TriggerRunLog.pending()) {
-            assertTrue(chunk.byteSize() <= configuration.getMaxEntrySize(), "every chunk must fit maxEntrySize");
+            assertTrue(chunk.byteSize() <= configuration.getMaxDocumentSize(), "every chunk must fit maxDocumentSize");
             assertEquals(chunk.getIds().size(), chunk.getPriorVersions().size(), "a chunk versions its own ids");
             versioned += chunk.getPriorVersions().size();
         }

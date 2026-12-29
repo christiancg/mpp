@@ -16,21 +16,21 @@ READ_KEY = "import resources from 'resources';\nreturn resources.get('resKey') =
 
 
 def _listed(conn: Conn, project: str) -> dict:
-    reply = conn.send({"type": "LIST_RESOURCES", "projectName": project, "includeValues": True})
+    reply = conn.send({"type": "LIST_RESOURCES", "project": project, "includeValues": True})
     return {resource.get("name"): resource for resource in reply.get("resources") or []}
 
 
 def _save(conn: Conn, project: str, name: str, kind: str, **fields) -> dict:
-    return conn.send({"type": "SAVE_RESOURCE", "projectName": project, "name": name, "kind": kind, **fields})
+    return conn.send({"type": "SAVE_RESOURCE", "project": project, "name": name, "kind": kind, **fields})
 
 
 def _run(conn: Conn, project: str, script: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": script})
+    return conn.send({"type": "RUN_SCRIPT", "project": project, "script": script})
 
 
 def _seed(port: int):
     with Conn.authenticated(port=port) as conn:
-        check_status(f"create {PROJECT}", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+        check_status(f"create {PROJECT}", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
         check_status("save a config", _save(conn, PROJECT, "resFlags", "config", value={"beta": True},
                                             description="flags"), "OK")
         check_status("save a secret", _save(conn, PROJECT, "resKey", "secret", value=SECRET_VALUE), "OK")
@@ -121,4 +121,4 @@ def test_resources_ride_dump_and_push(cwd: str, client, source_port: int, target
         for port in (source_port, target_port):
             with Conn.authenticated(port=port) as conn:
                 for project in (PROJECT, PUSHED):
-                    conn.send({"type": "DROP_PROJECT", "projectName": project})
+                    conn.send({"type": "DROP_PROJECT", "project": project})

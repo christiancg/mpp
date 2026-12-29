@@ -74,7 +74,7 @@ export interface DirectoryMade {
 export interface StaticMountDefinition {
     readonly name: string;
     readonly pathPrefix: string;
-    readonly folder: string;
+    readonly directory: string;
     readonly indexFile?: string;
     readonly fallbackFile?: string;
     readonly cacheControl?: string;
@@ -91,7 +91,7 @@ export interface StaticMountSaved {
 export interface StaticMountInfo {
     readonly name: string;
     readonly pathPrefix: string;
-    readonly folder: string;
+    readonly directory: string;
     readonly url: string;
     readonly indexFile: string | undefined;
     readonly fallbackFile: string | undefined;

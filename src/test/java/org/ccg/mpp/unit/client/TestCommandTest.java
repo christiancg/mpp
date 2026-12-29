@@ -111,7 +111,7 @@ public class TestCommandTest {
         assertEquals(ClientException.OK, test("tests", "other/x.js"));
 
         assertEquals(List.of("x", "a", "b", "c"), scriptsSent());
-        assertEquals("shop", Connection.stringOf(server.requests().getFirst(), "projectName"));
+        assertEquals("shop", Connection.stringOf(server.requests().getFirst(), "project"));
         assertFalse(server.requests().getFirst().has("args"));
     }
 

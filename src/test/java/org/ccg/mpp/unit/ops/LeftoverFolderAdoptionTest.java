@@ -102,7 +102,7 @@ public class LeftoverFolderAdoptionTest {
         }
 
         assertNull(cache.getCollectionSchema(TestGlobals.PROJECT, COLLECTION),
-                "the leftover folder's schema is gone, so the next incarnation must not be validated against it");
+                "the leftover directory's schema is gone, so the next incarnation must not be validated against it");
     }
 
     @Test

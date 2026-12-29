@@ -31,7 +31,7 @@ final class WalRedo {
             } catch (IOException e) {
                 throw new IOException("Could not replay the write-ahead log " + log.getPath() + ": " + e.getMessage()
                         + ". The server does not start rather than serve that collection half replayed; restore its"
-                        + " folder, or move it aside to start without it", e);
+                        + " directory, or move it aside to start without it", e);
             }
         }
         return completedDeletes;

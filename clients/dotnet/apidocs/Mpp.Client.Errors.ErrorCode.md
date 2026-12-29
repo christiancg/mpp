@@ -5,8 +5,8 @@ The catalogue is shared by every MPP client (`clients/protocol/error-codes.json`
 ## ValidationError
 Code `400-1` (`VALIDATION_ERROR`). The request is not valid.
 
-## EntryTooLarge
-Code `400-2` (`ENTRY_TOO_LARGE`). Entry size exceeds maximum allowed size.
+## DocumentTooLarge
+Code `400-2` (`DOCUMENT_TOO_LARGE`). Document size exceeds maximum allowed size.
 
 ## DuplicateId
 Code `400-3` (`DUPLICATE_ID`). Duplicate _id in bulk save request.
@@ -84,7 +84,7 @@ Code `400-26` (`TRANSACTION_TOO_LARGE`). The transaction would exceed its size l
 Code `400-27` (`FILTER_OPERAND_LIMIT`). The filter has more operands than allowed.
 
 ## MapResultTooLarge
-Code `400-28` (`MAP_RESULT_TOO_LARGE`). A MAP result exceeds the maximum entry size.
+Code `400-28` (`MAP_RESULT_TOO_LARGE`). A MAP result exceeds the maximum document size.
 
 ## ScheduleTimeoutTooLarge
 Code `400-29` (`SCHEDULE_TIMEOUT_TOO_LARGE`). The schedule timeout exceeds the allowed maximum.
@@ -230,8 +230,8 @@ Code `403-8` (`QUOTA_ABOVE_DEFAULT`). Only an admin may set a project quota abov
 ## UserNotFound
 Code `404-1` (`USER_NOT_FOUND`). User not found.
 
-## EntryNotFound
-Code `404-2` (`ENTRY_NOT_FOUND`). Entry not found.
+## DocumentNotFound
+Code `404-2` (`DOCUMENT_NOT_FOUND`). Document not found.
 
 ## NoResults
 Code `404-3` (`NO_RESULTS`). No results.
@@ -264,7 +264,7 @@ Code `404-12` (`SCHEMA_NOT_FOUND`). The collection has no schema.
 Code `404-13` (`SNAPSHOT_NOT_FOUND`). The snapshot does not exist: it was released or expired, or it belongs to another connection.
 
 ## FileNotFound
-Code `404-14` (`FILE_NOT_FOUND`). No such file or folder.
+Code `404-14` (`FILE_NOT_FOUND`). No such file or directory.
 
 ## DebugSessionNotFound
 Code `404-15` (`DEBUG_SESSION_NOT_FOUND`). No debug session with this id on this connection.
@@ -348,13 +348,13 @@ Code `409-18` (`DOCUMENT_ALREADY_EXISTS`). A document with this _id already exis
 Code `409-19` (`ENTRYPOINT_ROUTE_CONFLICT`). Another entrypoint of the project already serves this method and path.
 
 ## FileExists
-Code `409-20` (`FILE_EXISTS`). The file or folder already exists.
+Code `409-20` (`FILE_EXISTS`). The file or directory already exists.
 
 ## FileKindMismatch
-Code `409-21` (`FILE_KIND_MISMATCH`). A folder is where a file is expected, or a file where a folder is.
+Code `409-21` (`FILE_KIND_MISMATCH`). A directory is where a file is expected, or a file where a directory is.
 
 ## DirectoryNotEmpty
-Code `409-22` (`DIRECTORY_NOT_EMPTY`). The folder is not empty.
+Code `409-22` (`DIRECTORY_NOT_EMPTY`). The directory is not empty.
 
 ## FileVersionConflict
 Code `409-23` (`FILE_VERSION_CONFLICT`). The file was changed by someone else.
@@ -408,19 +408,19 @@ Code `500-4` (`ERROR_CHANGING_PASSWORD`). Error changing password.
 Code `500-5` (`ERROR_CHANGING_PERMISSIONS`). Error changing permissions.
 
 ## ErrorBulkSaving
-Code `500-6` (`ERROR_BULK_SAVING`). Error while saving entries.
+Code `500-6` (`ERROR_BULK_SAVING`). Error while saving documents.
 
 ## ErrorSaving
-Code `500-7` (`ERROR_SAVING`). Error while saving entry.
+Code `500-7` (`ERROR_SAVING`). Error while saving document.
 
 ## ErrorRetrieving
-Code `500-8` (`ERROR_RETRIEVING`). Error while retrieving entry.
+Code `500-8` (`ERROR_RETRIEVING`). Error while retrieving document.
 
 ## ErrorAggregating
 Code `500-9` (`ERROR_AGGREGATING`). Error while processing aggregation.
 
 ## ErrorDeleting
-Code `500-10` (`ERROR_DELETING`). Error while deleting entry.
+Code `500-10` (`ERROR_DELETING`). Error while deleting document.
 
 ## ErrorCreatingProject
 Code `500-11` (`ERROR_CREATING_PROJECT`). Error while creating project.

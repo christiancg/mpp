@@ -54,7 +54,7 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
     mount: [
         NAME_FIELD,
         { key: "pathPrefix", type: "string", required: true },
-        { key: "folder", type: "string", required: true },
+        { key: "directory", type: "string", required: true },
         { key: "indexFile", type: "string" },
         { key: "fallbackFile", type: "string" },
         { key: "cacheControl", type: "string" },

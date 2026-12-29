@@ -63,8 +63,8 @@ afterEach(async () => {
     await rm(local, { recursive: true, force: true });
 });
 
-describe("folder uploads", () => {
-    test("folders are made first in path order, then every file is uploaded in path order", async () => {
+describe("directory uploads", () => {
+    test("directories are made first in path order, then every file is uploaded in path order", async () => {
         await tree({ "b.txt": "bee", "a/x.txt": "ex", "a-b.txt": "", "a/deep/y.txt": "why" }, ["empty", "a/hollow"]);
         const { channel, files } = setup();
         expect(await files.uploadDirectory(local, "/site")).toEqual({ uploaded: 4, deleted: 0 });
@@ -93,7 +93,7 @@ describe("folder uploads", () => {
         expect(writes[2]?.path).toMatch(/^\/site\/a\/\.x\.txt\.upload-/);
     });
 
-    test("the remote folder is normalised and / is the project root", async () => {
+    test("the remote directory is normalised and / is the project root", async () => {
         await tree({ "a.txt": "a" });
         const { channel, files } = setup();
         await files.uploadDirectory(local, "/");
@@ -109,7 +109,7 @@ describe("folder uploads", () => {
         expect(remoteRoot("../../a")).toBe("/../../a");
     });
 
-    test("deleteExtra matches the listed paths after a .. in the remote folder", async () => {
+    test("deleteExtra matches the listed paths after a .. in the remote directory", async () => {
         await tree({ "keep.txt": "k" });
         const { channel, files } = setup((request) => {
             if (request.type === "LIST_FILES") {
@@ -130,11 +130,11 @@ describe("folder uploads", () => {
         ]);
     });
 
-    test("a local path that is not a folder is refused before any request", async () => {
+    test("a local path that is not a directory is refused before any request", async () => {
         await tree({ "a.txt": "a" });
         const { channel, files } = setup();
         await expect(files.uploadDirectory(join(local, "a.txt"), "/site")).rejects.toBeInstanceOf(TypeError);
-        await expect(files.uploadDirectory(join(local, "missing"), "/site")).rejects.toThrow("not a folder");
+        await expect(files.uploadDirectory(join(local, "missing"), "/site")).rejects.toThrow("not a directory");
         expect(channel.requests).toEqual([]);
     });
 
@@ -206,7 +206,7 @@ describe("folder uploads", () => {
     });
 
     test.skipIf(process.platform === "win32")(
-        "a link to a file is uploaded as that file and a link to a folder is skipped",
+        "a link to a file is uploaded as that file and a link to a directory is skipped",
         async () => {
             await tree({ "real/data.txt": "data" });
             await symlink(join(local, "real"), join(local, "loop"));

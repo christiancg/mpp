@@ -218,14 +218,14 @@ result = files.upload_directory("./dist", "/public", delete_extra=True)
 print(result.uploaded, result.deleted)
 ```
 
-Each project has a folder tree of files beside its collections. `write` sends `bytes` as base64 and a `str` as UTF-8;
+Each project has a directory tree of files beside its collections. `write` sends `bytes` as base64 and a `str` as UTF-8;
 `upload` writes 4 MB chunks to a hidden sibling and moves it onto the target, so readers never see a half-written file.
 `read` and `download` read 4 MB windows and start over when the file changes between two of them, raising
-`FileChangedError` after three restarts. `list` pages through the folder as you iterate. `upload_directory` makes every
-local folder remotely and uploads each file the way `upload` does, one at a time in path order; with `delete_extra` it
-then deletes whatever is below the remote folder that the local tree does not have.
+`FileChangedError` after three restarts. `list` pages through the directory as you iterate. `upload_directory` makes
+every local directory remotely and uploads each file the way `upload` does, one at a time in path order; with
+`delete_extra` it then deletes whatever is below the remote directory that the local tree does not have.
 
-A static mount serves a folder over the server's HTTP port, at `/{project}{path_prefix}`:
+A static mount serves a directory over the server's HTTP port, at `/{project}{path_prefix}`:
 
 ```python
 mounts = client.project("shop").mounts()

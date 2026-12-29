@@ -1,6 +1,6 @@
 # AsyncStaticMounts
 
-The static mounts of a project: URL path prefixes under the project's HTTP root that serve a folder of the project's
+The static mounts of a project: URL path prefixes under the project's HTTP root that serve a directory of the project's
 files as they are, with no procedure in between.
 
 The sync class `StaticMounts` has the same members; its methods block and return the value directly.
@@ -16,7 +16,7 @@ Returns:
 Raises:
     ConflictError: another mount of the project serves the same path prefix (`409-24`), or an `if_version` that no
     longer holds (`409-8`)
-    MppError: an invalid prefix, folder or file name (`400-53`), or more than `maxStaticMountsPerProject` (`400-54`)
+    MppError: an invalid prefix, directory or file name (`400-53`), or more than `maxStaticMountsPerProject` (`400-54`)
 
 ## delete
 

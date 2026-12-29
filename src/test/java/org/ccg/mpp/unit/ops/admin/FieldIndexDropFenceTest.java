@@ -155,7 +155,7 @@ public class FieldIndexDropFenceTest {
         fold(pending);
 
         assertFalse(sourceRead.get(), "a fold planned before the drop never reads its source");
-        assertFalse(collectionFolder().exists(), "the skipped fold recreates no folder");
+        assertFalse(collectionFolder().exists(), "the skipped fold recreates no directory");
     }
 
     @Test

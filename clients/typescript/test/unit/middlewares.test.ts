@@ -79,7 +79,7 @@ describe("middleware replies", () => {
             raw: sparse,
         });
         await shop.middlewares().delete("auth");
-        expect(channel.requests.at(-1)).toEqual({ type: "DELETE_MIDDLEWARE", projectName: "shop", name: "auth" });
+        expect(channel.requests.at(-1)).toEqual({ type: "DELETE_MIDDLEWARE", project: "shop", name: "auth" });
     });
 
     test("a save sends only the fields given", async () => {
@@ -87,7 +87,7 @@ describe("middleware replies", () => {
         expect(await shop.middlewares().save(byName)).toEqual({ version: 0, procedureVersion: 0 });
         expect(channel.requests.at(-1)).toEqual({
             type: "SAVE_MIDDLEWARE",
-            projectName: "shop",
+            project: "shop",
             name: "auth",
             phase: "INGRESS",
             procedureName: "checkToken",

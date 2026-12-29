@@ -34,41 +34,41 @@ SLOW_SCRIPT = f"export default new Promise(r => setTimeout(() => r(1), {SLOW_SCR
 
 class Conn(bu.Conn):
     def run(self, script: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+        payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
     def call(self, name: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "projectName": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
     def save_procedure(self, name: str, script: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "projectName": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
         payload.update(extra)
         return self.send(payload)
 
     def save_trigger(self, name: str, procedure: str, events, coll=COLL, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_TRIGGER", "projectName": project, "collectionName": coll,
+        payload = {"type": "SAVE_TRIGGER", "project": project, "collection": coll,
                    "name": name, "events": events, "procedureName": procedure}
         payload.update(extra)
         return self.send(payload)
 
     def save_schedule(self, name: str, procedure: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_SCHEDULE", "projectName": project, "name": name, "procedureName": procedure}
+        payload = {"type": "SAVE_SCHEDULE", "project": project, "name": name, "procedureName": procedure}
         payload.update(extra)
         return self.send(payload)
 
     def delete_schedule(self, name: str, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_SCHEDULE", "projectName": project, "name": name})
+        return self.send({"type": "DELETE_SCHEDULE", "project": project, "name": name})
 
     def save_doc(self, doc, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
 
     def find(self, doc_id, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": doc_id})
+        return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
 
     def script_stats(self) -> dict:
         response = self.send({"type": "GET_PROJECT_STATS"})
@@ -157,11 +157,11 @@ def write_config(work_dir: str, capacity: int, queue_wait_ms: int, per_user: int
 
 def setup_data(conn: Conn):
     section("Setup")
-    conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
-    check_status("create project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    conn.send({"type": "DROP_PROJECT", "project": PROJECT})
+    check_status("create project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     for coll in (COLL, AUDIT_COLL, TICKS_COLL):
         check_status(f"create collection {coll}",
-                     conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("store the slow procedure",
                  conn.save_procedure("slow", f"return await new Promise("
                                              f"r => setTimeout(() => r(7), {SLOW_SCRIPT_MS}));"), "OK")
@@ -190,7 +190,7 @@ def create_tenants(conn: Conn):
 
 def test_burst_is_capped(conn: Conn):
     section(f"A burst of {CALLERS} with capacity {CAPACITY} and no wait")
-    burst = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT})
+    burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT})
 
     check("every caller got a response", len(burst.responses) == CALLERS,
           f"expected {CALLERS} responses, got {len(burst.responses)}")
@@ -224,7 +224,7 @@ def test_burst_is_capped(conn: Conn):
 
 def test_call_procedure_is_capped(conn: Conn):
     section("CALL_PROCEDURE is capped by the same pool")
-    burst = fire_burst({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "slow"})
+    burst = fire_burst({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "slow"})
     check("every response is either OK or the capacity rejection", not burst.other,
           f"unexpected responses: {burst.other}")
     check("at most the capacity succeeded", 1 <= len(burst.ok) <= CAPACITY,
@@ -258,7 +258,7 @@ def test_rejection_leaves_the_connection_usable(conn: Conn):
         refused = client.run("return 1;")
         check_code("a caller is refused while the pool is exhausted", refused, "ERROR", "503-6")
         check_status("… non-script operations still work on that connection",
-                     client.send({"type": "LIST_COLLECTIONS", "projectName": PROJECT}), "OK")
+                     client.send({"type": "LIST_COLLECTIONS", "project": PROJECT}), "OK")
         for thread in holders:
             thread.join(120)
         await_available(conn, CAPACITY)
@@ -334,8 +334,8 @@ def test_triggers_are_exempt(conn: Conn):
           stats.get("rejected") == rejected_before,
           f"rejected went from {rejected_before} to {stats.get('rejected')}")
     check_status("remove the trigger",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
-                            "collectionName": COLL, "name": "auditor"}), "OK")
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
+                            "collection": COLL, "name": "auditor"}), "OK")
 
 
 def test_schedules_are_exempt(conn: Conn):
@@ -374,7 +374,7 @@ def test_schedules_are_exempt(conn: Conn):
 
 def test_wait_absorbs_the_burst(conn: Conn):
     section(f"The same burst with a {LONG_WAIT_MS}ms wait")
-    burst = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT})
+    burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT})
 
     check("nobody was refused", not burst.rejected, f"{len(burst.rejected)} caller(s) got 503-6")
     check("every caller succeeded", len(burst.ok) == CALLERS,
@@ -393,7 +393,7 @@ def test_wait_may_exceed_the_run_timeout():
     section("The wait is not bounded by the run timeout")
     check(f"the configured wait ({LONG_WAIT_MS}ms) exceeds scriptTimeoutMs ({TIMEOUT_MS}ms)",
           LONG_WAIT_MS > TIMEOUT_MS)
-    burst = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT},
+    burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT},
                        callers=CAPACITY + 1)
     check("the caller that had to wait still succeeded", len(burst.ok) == CAPACITY + 1,
           f"only {len(burst.ok)} of {CAPACITY + 1} succeeded; rejected={len(burst.rejected)}")
@@ -401,7 +401,7 @@ def test_wait_may_exceed_the_run_timeout():
 
 def test_per_user_cap():
     section("A per-user cap under a generous node-wide cap")
-    one_user = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT},
+    one_user = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT},
                           credentials=[TENANTS[0]])
 
     check("every caller got a response", len(one_user.responses) == CALLERS, f"got {len(one_user.responses)}")
@@ -415,7 +415,7 @@ def test_per_user_cap():
     check(f"no more than {PER_USER_CAPACITY} of that user's runs overlapped",
           0 < one_user.peak_running <= PER_USER_CAPACITY, f"scripts.running peaked at {one_user.peak_running}")
 
-    two_users = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT},
+    two_users = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT},
                            credentials=TENANTS)
     check("two users together exceed one user's ceiling", two_users.peak_running > PER_USER_CAPACITY,
           f"scripts.running peaked at {two_users.peak_running} with two users")
@@ -425,7 +425,7 @@ def test_per_user_cap():
 
 def test_a_tenant_refusal_frees_the_node_permit(conn: Conn):
     section("A per-user refusal does not hold a node-wide permit")
-    fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT}, credentials=[TENANTS[0]])
+    fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT}, credentials=[TENANTS[0]])
     stats = conn.script_stats()
     check("the node-wide permits are all available again",
           await_available(conn, stats.get("capacity") or 0) == stats.get("capacity"),
@@ -488,14 +488,14 @@ def test_triggers_and_schedules_take_their_definers_slice(conn: Conn):
           "the tick row never appeared")
     check_status("remove the schedule", conn.delete_schedule("tenant_tick"), "OK")
     check_status("remove the trigger",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL,
                             "name": "tenant_audit"}), "OK")
 
 
 def test_per_project_cap(conn: Conn):
     section("A per-project cap across two users")
     rejected_before = conn.script_stats().get("rejectedPerProject") or 0
-    burst = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT}, credentials=TENANTS)
+    burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT}, credentials=TENANTS)
     check("every caller got a response", len(burst.responses) == CALLERS, f"got {len(burst.responses)}")
     check(f"no more than {PER_PROJECT_CAPACITY} runs in the project overlapped",
           0 < burst.peak_running <= PER_PROJECT_CAPACITY, f"scripts.running peaked at {burst.peak_running}")
@@ -515,7 +515,7 @@ def create_ordinary_runners(conn: Conn):
                                 "admin": False, "globalPermissions": [], "projectPermissions": {PROJECT: "READ"},
                                 "collectionPermissions": {}, "scriptPermissions": {PROJECT: "RUN"}}), "OK")
     check_status("make project_owner_c an owner of the project",
-                 conn.send({"type": "SET_PROJECT_OWNERS", "projectName": PROJECT, "owners": [PROJECT_OWNER[0]]}), "OK")
+                 conn.send({"type": "SET_PROJECT_OWNERS", "project": PROJECT, "owners": [PROJECT_OWNER[0]]}), "OK")
 
 
 def test_owner_keeps_a_project_slot_when_users_fill_it(conn: Conn):
@@ -551,11 +551,11 @@ def test_owner_keeps_a_project_slot_when_users_fill_it(conn: Conn):
     for thread in holders:
         thread.join(120)
     check_status("clear the project owners",
-                 conn.send({"type": "SET_PROJECT_OWNERS", "projectName": PROJECT, "owners": []}), "OK")
+                 conn.send({"type": "SET_PROJECT_OWNERS", "project": PROJECT, "owners": []}), "OK")
 
 
 def set_concurrent_quota(conn: Conn, value) -> dict:
-    return conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": PROJECT, "quotas": {"concurrentScripts": value}})
+    return conn.send({"type": "SET_PROJECT_QUOTAS", "project": PROJECT, "quotas": {"concurrentScripts": value}})
 
 
 def concurrent_quota(conn: Conn) -> dict:
@@ -605,7 +605,7 @@ def test_cap_disabled(conn: Conn):
     stats_before = conn.script_stats()
     check("stats report no capacity", stats_before.get("capacity") == 0, f"got {stats_before!r}")
 
-    burst = fire_burst({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": SLOW_SCRIPT})
+    burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT})
     check("every caller succeeded", len(burst.ok) == CALLERS,
           f"only {len(burst.ok)} of {CALLERS} succeeded; rejected={len(burst.rejected)}; others={burst.other}")
     check("nobody was refused", not burst.rejected)
@@ -622,7 +622,7 @@ def test_cap_disabled(conn: Conn):
 
 def cleanup(conn: Conn):
     section("Cleanup")
-    check_status(f"drop {PROJECT}", conn.send({"type": "DROP_PROJECT", "projectName": PROJECT}), "OK")
+    check_status(f"drop {PROJECT}", conn.send({"type": "DROP_PROJECT", "project": PROJECT}), "OK")
 
 
 def main():

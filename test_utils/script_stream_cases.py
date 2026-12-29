@@ -45,7 +45,7 @@ return [Buffer.concat(chunks).toString().length, fs.statSync("/streams/plain.txt
 
 
 def run(conn: bu.Conn, script: str, project: str, args=None) -> dict:
-    payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+    payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
     if args is not None:
         payload["args"] = args
     return conn.send(payload)

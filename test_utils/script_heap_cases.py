@@ -15,7 +15,7 @@ KEEP_FILLING = 'const kept = [];\n' \
 
 
 def run(conn: bu.Conn, project: str, script: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": script})
+    return conn.send({"type": "RUN_SCRIPT", "project": project, "script": script})
 
 
 def test_freed_garbage_does_not_trip_the_heap_ceiling(project: str, connect):

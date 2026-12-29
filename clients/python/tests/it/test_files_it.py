@@ -127,7 +127,7 @@ async def test_a_directory_upload_mirrors_a_local_tree(shop: AsyncProject, tmp_p
     assert second == DirectoryUploadResult(uploaded=3, deleted=4)
     remaining = [entry.path async for entry in files.list("/site", recursive=True)]
     assert remaining == [path for path, _ in listed]
-    await files.write("/clash/empty", "a file where a folder goes")
+    await files.write("/clash/empty", "a file where a directory goes")
     with pytest.raises(ConflictError) as file_in_the_way:
         await files.upload_directory(tmp_path, "/clash")
     assert file_in_the_way.value.raw_code == "409-20"

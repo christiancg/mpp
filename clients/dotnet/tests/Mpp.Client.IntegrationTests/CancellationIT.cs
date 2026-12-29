@@ -34,7 +34,7 @@ public sealed class CancellationIT(CancellationIT.Server fixture) : IClassFixtur
         protected override System.Collections.Generic.IReadOnlyDictionary<string, string> Config =>
             new System.Collections.Generic.Dictionary<string, string>
             {
-                ["aggregationScriptInstructionBudget"] = "2000000000",
+                ["scriptOperatorInstructionBudget"] = "2000000000",
                 ["scriptTimeoutMs"] = "20000",
             };
 

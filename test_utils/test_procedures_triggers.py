@@ -94,31 +94,31 @@ TRIGGER_CEILING_MS = 10_000
 
 class Conn(bu.Conn):
     def save_procedure(self, name, script, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "projectName": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
         payload.update(extra)
         return self.send(payload)
 
     def call(self, name, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "projectName": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
     def save_trigger(self, name, events, procedure, coll=COLL, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_TRIGGER", "projectName": project, "collectionName": coll,
+        payload = {"type": "SAVE_TRIGGER", "project": project, "collection": coll,
                    "name": name, "events": events, "procedureName": procedure}
         payload.update(extra)
         return self.send(payload)
 
     def test_trigger(self, name, event, document, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "TEST_TRIGGER", "projectName": project, "collectionName": coll,
+        return self.send({"type": "TEST_TRIGGER", "project": project, "collection": coll,
                           "name": name, "event": event, "document": document})
 
     def save_doc(self, doc, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
 
     def find(self, doc_id, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": doc_id})
+        return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
 
 
 admin_conn = Conn.authenticated
@@ -196,13 +196,13 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | 
 def setup_data(conn: Conn):
     section("Setup")
     for project in (PROJECT, OTHER_PROJECT):
-        conn.send({"type": "DROP_PROJECT", "projectName": project})
-        check_status(f"CREATE_PROJECT {project}", conn.send({"type": "CREATE_PROJECT", "projectName": project}), "OK")
+        conn.send({"type": "DROP_PROJECT", "project": project})
+        check_status(f"CREATE_PROJECT {project}", conn.send({"type": "CREATE_PROJECT", "project": project}), "OK")
     for coll in (COLL, AUDIT):
         check_status(f"create collection {coll}",
-                     conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("create collection in the other project",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": OTHER_PROJECT, "collectionName": COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": OTHER_PROJECT, "collection": COLL}), "OK")
 
     check_status("create the RUN-level user", conn.send({
         "type": "CREATE_USER", "username": RUNNER, "password": USER_PASSWORD, "admin": False,
@@ -221,7 +221,7 @@ def setup_data(conn: Conn):
             "type": "CREATE_USER", "username": username, "password": USER_PASSWORD, "admin": False,
             "projectPermissions": {PROJECT: "READ_WRITE"}, "scriptPermissions": {PROJECT: "MANAGE"}}), "OK")
     check_status("make the owner user a project owner", conn.send({
-        "type": "SET_PROJECT_OWNERS", "projectName": PROJECT, "owners": [ADMIN_USERNAME, PROC_OWNER]}), "OK")
+        "type": "SET_PROJECT_OWNERS", "project": PROJECT, "owners": [ADMIN_USERNAME, PROC_OWNER]}), "OK")
 
 
 def test_procedure_lifecycle(conn: Conn):
@@ -231,14 +231,14 @@ def test_procedure_lifecycle(conn: Conn):
     check("first save is version 1", saved.get("version") == 1, f"got {saved.get('version')}")
     check_result("call it", conn.call("answer"), 42)
 
-    listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT})
+    listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT})
     names = sorted(p.get("name") for p in listed.get("procedures", []))
     check("list reports both procedures", names == ["answer", "versioned"], f"got {names}")
     check("list omits the source by default",
           all("source" not in p for p in listed.get("procedures", [])),
           f"got {listed.get('procedures')}")
 
-    with_source = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
+    with_source = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": True})
     sources = {p.get("name"): p.get("source") for p in with_source.get("procedures", [])}
     check("includeSource returns the body", sources.get("answer") == "return 42;", f"got {sources}")
 
@@ -258,10 +258,10 @@ def test_procedure_lifecycle(conn: Conn):
     check("the document is there", found.get("status") == "OK", f"got {found}")
 
     check_status("delete a procedure",
-                 conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "answer"}), "OK")
+                 conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "answer"}), "OK")
     check_code("calling a deleted procedure is not found", conn.call("answer"), "NOT_FOUND", "404-8")
     check_status("deleting again is idempotent",
-                 conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "answer"}), "OK")
+                 conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "answer"}), "OK")
 
     check_status("a disabled procedure saves",
                  conn.save_procedure("switched-off", "return 1;", enabled=False), "OK")
@@ -283,16 +283,16 @@ def test_procedure_name_case_collision(conn: Conn):
     check("re-saving MyProc bumped its version", (resaved.get("version") or 0) > 1,
           detail=str(resaved)[:160])
     check_status("a trigger references MyProc", conn.save_trigger("case_guard", ["CREATED"], "MyProc"), "OK")
-    conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "myproc"})
-    listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT})
+    conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "myproc"})
+    listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT})
     names = [p.get("name") for p in listed.get("procedures", [])]
     check("deleting myproc leaves the referenced MyProc in place", "MyProc" in names, f"got {names}")
     check_result("MyProc is still callable", conn.call("MyProc"), 3)
     check_code("myproc is not a name for MyProc", conn.call("myproc"), "NOT_FOUND", "404-8")
     refused = conn.save_trigger("case_alias", ["CREATED"], "myproc")
     check("a trigger cannot name myproc", refused.get("status") != "OK", detail=str(refused)[:160])
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "case_guard"})
-    conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "MyProc"})
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "case_guard"})
+    conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "MyProc"})
 
 
 def test_procedure_validation(conn: Conn):
@@ -327,7 +327,7 @@ def test_permissions():
         check_status("a MANAGE user may install", manager.save_procedure("by_manager", "return 'ok';"), "OK")
         check_result("and call", manager.call("by_manager"), "ok")
         check_status("a MANAGE user may delete what it installed",
-                     manager.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "by_manager"}), "OK")
+                     manager.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "by_manager"}), "OK")
         check_code("MANAGE on one project confers nothing on another",
                    manager.save_procedure("elsewhere", "return 1;", project=OTHER_PROJECT), "FORBIDDEN", "403-1")
 
@@ -366,11 +366,11 @@ def test_storage_placement(work_dir: str):
     section("Storage placement")
     db_root = os.path.join(work_dir, "db")
     procedures = os.path.join(db_root, PROJECT, ".procedures")
-    check("procedures live in a folder beside the collections", os.path.isdir(procedures), procedures)
+    check("procedures live in a directory beside the collections", os.path.isdir(procedures), procedures)
     check("one file per procedure", os.path.isfile(os.path.join(procedures, "greet.json")),
-          str(os.listdir(procedures)) if os.path.isdir(procedures) else "no folder")
+          str(os.listdir(procedures)) if os.path.isdir(procedures) else "no directory")
     triggers = os.path.join(db_root, PROJECT, COLL, f"{COLL}-triggers.json")
-    check("triggers live in the collection folder beside its schema", os.path.isfile(triggers), triggers)
+    check("triggers live in the collection directory beside its schema", os.path.isfile(triggers), triggers)
     admin_children = sorted(os.listdir(os.path.join(db_root, "admin")))
     check("nothing new under admin/",
           "procedures" not in admin_children and "triggers" not in admin_children,
@@ -409,11 +409,11 @@ def test_triggers(conn: Conn):
     check("overwriting the same _id audits as UPDATED", updated.get("status") == "OK", f"got {updated}")
 
     check_status("delete a document",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "t1"}), "OK")
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "t1"}), "OK")
     deleted_row = await_doc(conn, "DELETED-t1")
     check("a DELETED trigger fires too", deleted_row.get("status") == "OK", f"got {deleted_row}")
 
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL})
     check("list reports the trigger",
           any(t.get("name") == "audit_writes" for t in listed.get("triggers", [])), f"got {listed}")
 
@@ -439,7 +439,7 @@ def test_a_transaction_reports_only_its_net_effect(conn: Conn):
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("create a new document in it", conn.save_doc({"_id": "txnet1", "n": 1}), "OK")
     check_status("delete it in the same transaction",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "txnet1"}), "OK")
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "txnet1"}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("no DELETED fires for a document nobody outside the transaction saw",
           await_absent(conn, "DELETED-txnet1").get("status") != "OK")
@@ -450,18 +450,18 @@ def test_a_transaction_reports_only_its_net_effect(conn: Conn):
     check_status("start another transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("update the existing document", conn.save_doc({"_id": "txnet2", "n": 2}), "OK")
     check_status("then delete it",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "txnet2"}), "OK")
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "txnet2"}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("deleting a document that existed before the transaction still fires DELETED",
           await_doc(conn, "DELETED-txnet2").get("status") == "OK")
 
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "audit_tx_net"})
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "audit_tx_net"})
 
 
 def install_the_trigger_whose_file_will_break(conn: Conn):
     section("The collection whose trigger file phase 2 makes unreadable")
     check_status("create the collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": UNREADABLE_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": UNREADABLE_COLL}), "OK")
     check_status("install a trigger on it",
                  conn.save_trigger("audit_unreadable", ["CREATED", "UPDATED"], "auditor", coll=UNREADABLE_COLL), "OK")
     check_status("write a document", conn.save_doc({"_id": "ur-seed", "n": 1}, coll=UNREADABLE_COLL), "OK")
@@ -470,7 +470,7 @@ def install_the_trigger_whose_file_will_break(conn: Conn):
           "the fixture never fired, so what phase 2 asserts about it would prove nothing")
 
     check_status("create the collection whose trigger file phase 2 corrupts", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": CORRUPT_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CORRUPT_COLL}), "OK")
     check_status("install a trigger on it",
                  conn.save_trigger("audit_corrupt", ["CREATED", "UPDATED"], "auditor", coll=CORRUPT_COLL), "OK")
     check_status("write a document", conn.save_doc({"_id": "co-seed", "n": 1}, coll=CORRUPT_COLL), "OK")
@@ -500,7 +500,7 @@ def test_result_cap(conn: Conn):
     row = await_doc(conn, "big-cap1")
     check("the trigger completed despite its oversized result", row.get("status") == "OK", f"got {row}")
     check_status("remove the trigger again",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL,
                             "name": "big_result_trigger"}), "OK")
 
 
@@ -515,7 +515,7 @@ def test_trigger_validation(conn: Conn):
     check_code("missing procedure", conn.save_trigger("valid_name", ["CREATED"], "no_such_procedure"),
                "NOT_FOUND", "404-8")
     check_code("a procedure a trigger still references cannot be deleted",
-               conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "auditor"}), "ERROR", "400-14")
+               conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "auditor"}), "ERROR", "400-14")
 
 
 def test_definer_rights():
@@ -535,7 +535,7 @@ def test_definer_rights():
 
 
 def saved_procedure(conn: Conn, name: str) -> dict:
-    listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
+    listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": True})
     return next((p for p in listed.get("procedures") or [] if p.get("name") == name), {})
 
 
@@ -551,7 +551,7 @@ def check_the_direct_binding_is_protected(manager: Conn, intruder: Conn):
     check_bound("another MANAGE user may not overwrite it", intruder.save_procedure("guarded", "return 'pwned';"))
     check_bound("nor disable it", intruder.save_procedure("guarded", GUARDED_SOURCE, enabled=False))
     check_bound("nor delete it",
-                intruder.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "guarded"}))
+                intruder.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "guarded"}))
     after = saved_procedure(manager, "guarded")
     check("the source and version are unchanged",
           (after.get("source"), after.get("version"), after.get("enabled"))
@@ -567,17 +567,17 @@ def check_the_privileged_may_overwrite(manager: Conn):
         check_status("a project owner may", owner.save_procedure("guarded", GUARDED_SOURCE), "OK")
         check_status("an admin may", admin.save_procedure("guarded", GUARDED_SOURCE), "OK")
     check_status("drop the guard trigger", manager.send(
-        {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "guard_trigger"}), "OK")
+        {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "guard_trigger"}), "OK")
 
 
 def check_schedule_and_trigger_bindings(manager: Conn, intruder: Conn):
     check_status("MANAGER installs a scheduled procedure", manager.save_procedure("sched_guarded", "return 1;"), "OK")
     check_status("and schedules it hourly", manager.send(
-        {"type": "SAVE_SCHEDULE", "projectName": PROJECT, "name": "guard_schedule", "procedureName": "sched_guarded",
+        {"type": "SAVE_SCHEDULE", "project": PROJECT, "name": "guard_schedule", "procedureName": "sched_guarded",
          "intervalMs": 3_600_000}), "OK")
     check_bound("a schedule binding protects its procedure", intruder.save_procedure("sched_guarded", "return 2;"))
     check_status("drop the schedule", manager.send(
-        {"type": "DELETE_SCHEDULE", "projectName": PROJECT, "name": "guard_schedule"}), "OK")
+        {"type": "DELETE_SCHEDULE", "project": PROJECT, "name": "guard_schedule"}), "OK")
 
     check_status("MANAGER installs a before trigger",
                  install_before(manager, "guard_trigger", "guarded_trigger", "return null;", ["CREATED"]), "OK")
@@ -592,7 +592,7 @@ def check_import_bindings(manager: Conn, intruder: Conn):
     check_status("binds a trigger to the entry", manager.save_trigger("guard_import", ["CREATED"], "guard_entry"), "OK")
     check_bound("the imported library is protected too", intruder.save_procedure("guard_lib", "export const v = 1;"))
     check_status("drop the import trigger", manager.send(
-        {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "guard_import"}), "OK")
+        {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "guard_import"}), "OK")
 
     check_status("MANAGER installs a procedure importing by a computed name", manager.save_procedure(
         "guard_dyn", "const n = 'x'; try { await import('procedures/' + n); } catch (e) {} return 1;"), "OK")
@@ -600,7 +600,7 @@ def check_import_bindings(manager: Conn, intruder: Conn):
     check_bound("so any procedure name counts as reached",
                 intruder.save_procedure("guard_unrelated", "return 1;"))
     check_status("drop the computed-import trigger", manager.send(
-        {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "guard_dyn_trigger"}), "OK")
+        {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "guard_dyn_trigger"}), "OK")
     check_status("with nothing bound the same save is free",
                  intruder.save_procedure("guard_unrelated", "return 1;"), "OK")
 
@@ -619,13 +619,13 @@ def test_a_procedure_bound_by_another_definer_is_protected():
 
 def test_a_manager_cannot_change_a_trigger_defined_by_someone_else():
     section("A MANAGE user cannot replace or delete a trigger another user defined")
-    delete_foreign = {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "foreign_owned"}
+    delete_foreign = {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "foreign_owned"}
     with user_conn(MANAGER) as manager, user_conn(MANAGER_TWO) as intruder:
         check_status("MANAGER installs a trigger", manager.save_trigger("foreign_owned", ["CREATED"], "greet"), "OK")
         check_code("another MANAGE user may not replace it",
                    intruder.save_trigger("foreign_owned", ["DELETED"], "greet"), "FORBIDDEN", "403-5")
         check_code("nor delete it", intruder.send(delete_foreign), "FORBIDDEN", "403-5")
-        listed = manager.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
+        listed = manager.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL})
         stored = next((t for t in (listed.get("triggers") or []) if t.get("name") == "foreign_owned"), {})
         check("the trigger is unchanged", stored.get("events") == ["CREATED"], f"got {stored}")
         check_status("its definer may delete it", manager.send(delete_foreign), "OK")
@@ -639,14 +639,14 @@ def test_a_client_cannot_forge_a_definer():
         check_status("a MANAGE user installs a trigger carrying a forged stamp",
                      manager.save_trigger("forged_stamp", ["CREATED"], "greet", **forged), "OK")
         with admin_conn() as admin:
-            listed = admin.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
+            listed = admin.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL})
             stored = next((t for t in (listed.get("triggers") or []) if t.get("name") == "forged_stamp"), {})
             check("the definer is the caller, not the forged admin", stored.get("definer") == MANAGER,
                   f"got {stored}")
             check("so is updatedBy", stored.get("updatedBy") == MANAGER, f"got {stored}")
             check("and the version was assigned by the server", stored.get("version") == 1, f"got {stored}")
         check_status("clean up the trigger", manager.send(
-            {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "forged_stamp"}), "OK")
+            {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL, "name": "forged_stamp"}), "OK")
         check_code("a forged stamp does not skip the import check",
                    manager.save_procedure("forged_import", "import { x } from 'procedures/not_there'; return x;",
                                           stampedVersion=5), "ERROR", "400-18")
@@ -660,25 +660,25 @@ def test_procedure_source_requires_manage():
             "lib_hidden", "export function secret(x) { return x + 1; }"), "OK")
     with user_conn(RUNNER) as runner:
         check_code("a READ/RUN user asking for the source is refused (403-6)",
-                   runner.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True}),
+                   runner.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": True}),
                    "FORBIDDEN", "403-6")
-        summary = runner.send({"type": "LIST_PROCEDURES", "projectName": PROJECT})
+        summary = runner.send({"type": "LIST_PROCEDURES", "project": PROJECT})
         check_status("the summary still lists for that user", summary, "OK")
         check("the summary carries no source",
               all("source" not in p for p in (summary.get("procedures") or [])), str(summary)[:300])
         check_result("an imported function prints as a native stub for a RUN-only user",
-                     runner.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": show}),
+                     runner.send({"type": "RUN_SCRIPT", "project": PROJECT, "script": show}),
                      "function secret() { [native code] }|2")
     with user_conn(MANAGER) as manager:
-        listed = manager.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
+        listed = manager.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": True})
         sources = {p.get("name"): p.get("source") for p in (listed.get("procedures") or [])}
         check("a MANAGE user lists the source",
               sources.get("lib_hidden") == "export function secret(x) { return x + 1; }", f"got {sources}")
         check_result("and prints the imported function's source",
-                     manager.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": show}),
+                     manager.send({"type": "RUN_SCRIPT", "project": PROJECT, "script": show}),
                      "function secret(x) { return x + 1; }|2")
     with admin_conn() as admin:
-        check_status("drop the library", admin.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT,
+        check_status("drop the library", admin.send({"type": "DELETE_PROCEDURE", "project": PROJECT,
                                                      "name": "lib_hidden"}), "OK")
 
 
@@ -712,11 +712,11 @@ def test_procedure_imports(conn: Conn):
     check("a library may import a library", conn.call("shouter", {"id": "o1"}).get("result") == "ORDER:O1",
           f"got {conn.call('shouter', {'id': 'o1'}).get('result')!r}")
 
-    listed = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT})
+    listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT})
     names = [p.get("name") for p in (listed.get("procedures") or [])]
     check("a library is listed like any other procedure", "lib_fmt" in names, f"got {names}")
 
-    check_status("delete the library", conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT,
+    check_status("delete the library", conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT,
                                                   "name": "lib_fmt"}), "OK")
     failed = conn.call("labeller", {"id": "o9"})
     check("deleting the library breaks its importers at the next call",
@@ -782,7 +782,7 @@ def test_trigger_import_failure(conn: Conn):
     check("the trigger wrote its row", await_doc(conn, "gone-ok1").get("status") == "OK")
 
     check_status("delete the library the trigger's procedure imports",
-                 conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "lib_gone"}), "OK")
+                 conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "lib_gone"}), "OK")
     before = trigger_failures(conn)
     check_status("a write still succeeds with the trigger broken", conn.save_doc({"_id": "ok2", "n": 2}), "OK")
     missing = await_doc(conn, "gone-ok2", timeout=5.0)
@@ -839,7 +839,7 @@ def test_batch_mode(conn: Conn):
                  conn.save_trigger("audit_writes", ["CREATED", "UPDATED"], "batch_counter", mode="batch"), "OK")
     docs = [{"_id": f"b{i}", "n": i} for i in range(4)]
     check_status("bulk save four documents",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": docs}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": docs}),
                  "OK")
     row = await_doc(conn, "batch-4")
     check("batch mode fired once with the whole batch", row.get("status") == "OK", f"got {row}")
@@ -848,7 +848,7 @@ def test_batch_mode(conn: Conn):
 def test_batch_deleted_trigger_fires_once_per_transaction(conn: Conn):
     section("A batch DELETED trigger fires once for a transaction's deletes")
     check_status("create a collection for it", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": BATCH_DELETE_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": BATCH_DELETE_COLL}), "OK")
     check_status("install a batch delete counter", conn.save_procedure("batch_delete_counter",
                  "import db from 'db'; import args from 'args';"
                  "db.save(db.name, '" + AUDIT + "', { _id: 'batchdel-' + args.documents.length,"
@@ -862,20 +862,20 @@ def test_batch_deleted_trigger_fires_once_per_transaction(conn: Conn):
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     for doc_id in ("bd1", "bd2", "bd3"):
         check_status(f"delete {doc_id} in it", conn.send(
-            {"type": "DELETE", "projectName": PROJECT, "collectionName": BATCH_DELETE_COLL, "_id": doc_id}), "OK")
+            {"type": "DELETE", "project": PROJECT, "collection": BATCH_DELETE_COLL, "_id": doc_id}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
 
     row = await_doc(conn, "batchdel-3")
     check("the batch run received all three deleted documents", row.get("status") == "OK", f"got {row}")
     check("and no single-document run fired", await_absent(conn, "batchdel-1").get("status") != "OK")
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": BATCH_DELETE_COLL,
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": BATCH_DELETE_COLL,
                "name": "batch_deletes_watch"})
 
 
 def test_deleted_trigger_fires_per_document_of_a_conditional_delete(conn: Conn):
     section("A DELETE with a condition fires the DELETED trigger once per deleted document")
     check_status("create a collection for it", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": WHERE_DELETE_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": WHERE_DELETE_COLL}), "OK")
     check_status("install a per-document delete recorder", conn.save_procedure("where_delete_recorder",
                  "import db from 'db'; import args from 'args';"
                  "db.save(db.name, '" + AUDIT + "', { _id: 'wheredel-' + args.id, kind: args.document.kind });"
@@ -886,7 +886,7 @@ def test_deleted_trigger_fires_per_document_of_a_conditional_delete(conn: Conn):
     for doc_id, kind in (("wd1", "old"), ("wd2", "old"), ("wd3", "new")):
         check_status(f"write {doc_id}", conn.save_doc({"_id": doc_id, "kind": kind}, coll=WHERE_DELETE_COLL), "OK")
 
-    reply = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": WHERE_DELETE_COLL,
+    reply = conn.send({"type": "DELETE", "project": PROJECT, "collection": WHERE_DELETE_COLL,
                        "condition": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "old"}})
     check_field("the condition deleted the two old documents", reply, "deletedCount", 2)
 
@@ -896,14 +896,14 @@ def test_deleted_trigger_fires_per_document_of_a_conditional_delete(conn: Conn):
               row.get("status") == "OK" and (row.get("object") or {}).get("kind") == "old", f"got {row}")
     check("no run fired for the document the condition kept",
           await_absent(conn, "wheredel-wd3").get("status") != "OK")
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": WHERE_DELETE_COLL,
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": WHERE_DELETE_COLL,
                "name": "where_deletes_watch"})
 
 
 def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
     section("A SAVE with a condition fires the UPDATED trigger once per updated document")
     check_status("create a collection for it", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": WHERE_UPDATE_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": WHERE_UPDATE_COLL}), "OK")
     check_status("install a per-document update recorder", conn.save_procedure("where_update_recorder",
                  "import db from 'db'; import args from 'args';"
                  "db.save(db.name, '" + AUDIT + "', { _id: 'whereupd-' + args.id, kind: args.document.kind,"
@@ -916,7 +916,7 @@ def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
         check_status(f"write {doc_id}", conn.save_doc({"_id": doc_id, "kind": kind, "size": 3},
                                                       coll=WHERE_UPDATE_COLL), "OK")
 
-    reply = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": WHERE_UPDATE_COLL,
+    reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": WHERE_UPDATE_COLL,
                        "condition": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "old"},
                        "object": {"kind": "renewed"}})
     check_field("the condition updated the two old documents", reply, "updatedCount", 2)
@@ -932,14 +932,14 @@ def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
                 bu.change_fields(conn, PROJECT, WHERE_UPDATE_COLL, "wu3", [bu.increment("size", 4)]), "updatedCount", 1)
     body = await_doc(conn, "whereupd-wu3").get("object") or {}
     check("the trigger received wu3 with the computed size", body.get("size") == 7, f"got {body}")
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": WHERE_UPDATE_COLL,
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": WHERE_UPDATE_COLL,
                "name": "where_updates_watch"})
 
 
 def test_a_refused_insert_fires_nothing(conn: Conn):
     section("A SAVE with failOnUpdate refused for an existing _id runs no trigger")
     check_status("create a collection for it", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": INSERT_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": INSERT_COLL}), "OK")
     check_status("write the document the insert collides with",
                  conn.save_doc({"_id": "taken", "kind": "original"}, coll=INSERT_COLL), "OK")
     check_status("install an update recorder", conn.save_procedure("insert_update_recorder",
@@ -953,20 +953,20 @@ def test_a_refused_insert_fires_nothing(conn: Conn):
         "export default (d) => { if (d.kind === 'overwrite') { throw new Error('vetoed'); } return d; };",
         ["CREATED", "UPDATED"], coll=INSERT_COLL), "OK")
 
-    reply = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": INSERT_COLL, "failOnUpdate": True,
+    reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": INSERT_COLL, "failOnUpdate": True,
                        "object": {"_id": "taken", "kind": "overwrite"}})
     check_code("the insert of an existing id -> 409-18, not the before trigger's 400-21", reply, "ERROR", "409-18")
     check("no after trigger fired for it", await_absent(conn, "insert-after-taken").get("status") != "OK")
     check_field("the document is unchanged", conn.send(
-        {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": INSERT_COLL, "_id": "taken"}),
+        {"type": "FIND_BY_ID", "project": PROJECT, "collection": INSERT_COLL, "_id": "taken"}),
         "object.kind", "original")
 
     check_status("an insert of a new id is accepted", conn.send(
-        {"type": "SAVE", "projectName": PROJECT, "collectionName": INSERT_COLL, "failOnUpdate": True,
+        {"type": "SAVE", "project": PROJECT, "collection": INSERT_COLL, "failOnUpdate": True,
          "object": {"_id": "fresh", "kind": "new"}}), "OK")
     check("its after trigger fired", await_doc(conn, "insert-after-fresh").get("status") == "OK")
     for name in ("insert_watch", "insert_trigger"):
-        conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": INSERT_COLL, "name": name})
+        conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": INSERT_COLL, "name": name})
 
 
 def test_cascade(conn: Conn):
@@ -993,7 +993,7 @@ def test_cascade(conn: Conn):
     beyond = await_absent(conn, f"cascade-{TRIGGER_MAX_DEPTH + 1}", settle=4.0)
     check(f"and terminated at triggerMaxDepth={TRIGGER_MAX_DEPTH}", beyond.get("status") != "OK", f"got {beyond}")
     check_status("remove the cascading trigger",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL,
                             "name": "cascade_test"}), "OK")
 
 
@@ -1003,7 +1003,7 @@ def install_before(conn: Conn, name, procedure, source, events, coll=COLL):
 
 
 def drop_before(conn: Conn, name, coll=COLL):
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": name})
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll, "name": name})
 
 
 def test_before_triggers(conn: Conn):
@@ -1012,7 +1012,7 @@ def test_before_triggers(conn: Conn):
                  install_before(conn, "normalize", "normalizer",
                               "export default (doc) => ({ ...doc, total: doc.qty * doc.price });",
                               ["CREATED", "UPDATED"]), "OK")
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL})
     timings = [x.get("timing") for x in listed.get("triggers", []) if x.get("name") == "normalize"]
     check("the row reports its timing", timings == ["before"], f"got {listed.get('triggers')}")
 
@@ -1049,7 +1049,7 @@ def test_before_trigger_preserves_custom_spelling(conn: Conn):
     for field, spelling in CUSTOM_SPELLINGS.items():
         check(f"the {field} value is stored exactly as written", stored.get(field) == spelling,
               f"expected {spelling!r}, got {stored.get(field)!r}")
-    distinct = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL, "aggregationSteps": [
+    distinct = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL, "aggregationSteps": [
         {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "_id", "value": "spell1"}},
         {"type": "DISTINCT", "fieldName": "loc"}]})
     check("DISTINCT yields the written spelling",
@@ -1117,7 +1117,7 @@ def test_before_trigger_contract(conn: Conn):
     check_status("install a DELETED before trigger that returns a document",
                  install_before(conn, "del_returns", "delreturns", "export default (doc) => ({ ...doc });",
                               ["DELETED"]), "OK")
-    refused = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "cd1"})
+    refused = conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "cd1"})
     check_code("returning a document on DELETED is refused", refused, "ERROR", "400-21")
     check("the document survives", conn.find("cd1").get("status") == "OK")
     drop_before(conn, "del_returns")
@@ -1128,7 +1128,7 @@ def test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn)
     check_status("install a before trigger that records the _id it saw",
                  install_before(conn, "id_seer", "idseer", "export default (doc) => ({ ...doc, seenId: doc._id });",
                               ["CREATED"]), "OK")
-    saved = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}})
+    saved = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}})
     check_status("an id-less save outside a transaction succeeds", saved, "OK")
     stored = conn.find(saved.get("_id")).get("object") or {}
     check("the before trigger saw the _id the document is stored under", stored.get("seenId") == saved.get("_id"),
@@ -1139,11 +1139,11 @@ def test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn)
                  install_before(conn, "id_dropper", "iddropper", "export default () => ({ fresh: true });",
                               ["CREATED"]), "OK")
     check_code("outside a transaction the before trigger's dropped _id is refused",
-               conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}}),
+               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_code("inside a transaction the same before trigger is refused the same way",
-               conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}}),
+               conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     drop_before(conn, "id_dropper")
@@ -1154,12 +1154,12 @@ def test_before_trigger_schema_recheck(conn: Conn):
     schema = {"type": "object", "properties": {"qty": {"type": "number"}}, "required": ["qty"],
               "additionalProperties": False}
     check_status("install a schema", conn.send(
-        {"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": "triggered", "schema": schema}),
+        {"type": "SAVE_SCHEMA", "project": PROJECT, "collection": "triggered", "schema": schema}),
                  "OK")         if False else None
     check_status("create a schema-guarded collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": "guarded"}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": "guarded"}), "OK")
     check_status("save the schema", conn.send(
-        {"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": "guarded", "schema": schema}), "OK")
+        {"type": "SAVE_SCHEMA", "project": PROJECT, "collection": "guarded", "schema": schema}), "OK")
     check_status("install a before trigger that adds a forbidden field",
                  install_before(conn, "sneak", "sneaky", "export default (doc) => ({ ...doc, extra: 1 });",
                               ["CREATED", "UPDATED"], coll="guarded"), "OK")
@@ -1180,13 +1180,13 @@ def test_before_trigger_replacement_depth(conn: Conn):
     check_code("a plain save is refused", conn.save_doc({"_id": "deep1", "qty": 1}), "ERROR", "400-21")
     check("and nothing was written", conn.find("deep1").get("status") != "OK")
     check_code("a bulk save is refused", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
          "objects": [{"_id": "deep2", "qty": 1}, {"_id": "deep3", "qty": 2}]}), "ERROR", "400-21")
     check("and neither document was written",
           conn.find("deep2").get("status") != "OK" and conn.find("deep3").get("status") != "OK")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_code("inside a transaction the save is refused the same way", conn.send(
-        {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"_id": "deep4", "qty": 1}}),
+        {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": "deep4", "qty": 1}}),
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     check("and nothing was written", conn.find("deep4").get("status") != "OK")
@@ -1201,15 +1201,15 @@ def test_before_trigger_on_delete(conn: Conn):
                  install_before(conn, "guard_delete", "guarddelete",
                               "export default (doc) => { if (doc.locked) { throw new Error('locked'); } };",
                               ["DELETED"]), "OK")
-    refused = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "d1"})
+    refused = conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "d1"})
     check_code("deleting a locked document is refused", refused, "ERROR", "400-21")
     check("the locked document survives", conn.find("d1").get("status") == "OK")
     guarded = {"fieldOperatorType": "EQUALS", "field": "qty", "value": 1}
-    refused = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "condition": guarded})
+    refused = conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "condition": guarded})
     check_code("a condition matching the locked document is refused whole", refused, "ERROR", "400-21")
     check("the unlocked match survives the refused conditional delete", conn.find("d2").get("status") == "OK")
     check_status("deleting an unlocked one succeeds",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "d2"}), "OK")
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": "d2"}), "OK")
     check("it is gone", conn.find("d2").get("status") != "OK")
     drop_before(conn, "guard_delete")
 
@@ -1217,7 +1217,7 @@ def test_before_trigger_on_delete(conn: Conn):
 def test_before_trigger_on_conditional_save(conn: Conn):
     section("Before triggers - SAVE with a condition")
     check_status("seed two documents to update", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
          "objects": [{"_id": "cs1", "batch": "cs", "qty": 2, "price": 5},
                      {"_id": "cs2", "batch": "cs", "qty": 3, "price": 5}]}), "OK")
     check_status("install a recomputing, guarding update before trigger",
@@ -1226,14 +1226,14 @@ def test_before_trigger_on_conditional_save(conn: Conn):
                               " return { ...doc, total: doc.qty * doc.price }; };",
                               ["UPDATED"]), "OK")
     batch = {"fieldOperatorType": "EQUALS", "field": "batch", "value": "cs"}
-    reply = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "condition": batch,
+    reply = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "condition": batch,
                        "object": {"price": 10}})
     check_field("both documents are updated", reply, "updatedCount", 2)
     for doc_id, total in (("cs1", 20), ("cs2", 30)):
         body = conn.find(doc_id).get("object") or {}
         check(f"the before trigger saw {doc_id} merged and recomputed its total",
               body.get("total") == total, f"got {body}")
-    refused = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "condition": batch,
+    refused = conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL, "condition": batch,
                          "object": {"price": -1}})
     check_code("a merge the before trigger rejects is refused whole", refused, "ERROR", "400-21")
     check("and no document took the refused price",
@@ -1259,7 +1259,7 @@ def test_before_trigger_bulk_save(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     docs = [{"_id": f"bk{i}", "qty": i} for i in range(10)]
     check_status("bulk save ten documents", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": docs}), "OK")
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": docs}), "OK")
     first = (conn.find("bk1").get("object") or {})
     last = (conn.find("bk9").get("object") or {})
     check("every document carries the computed field", first.get("total") == 2 and last.get("total") == 18,
@@ -1274,7 +1274,7 @@ def test_before_trigger_bulk_save(conn: Conn):
                               ["CREATED", "UPDATED"]), "OK")
     batch = [{"_id": f"bv{i}", "qty": i} for i in range(10)]
     check_code("the whole request is refused", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": batch}), "ERROR", "400-21")
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": batch}), "ERROR", "400-21")
     stored = [i for i in range(10) if conn.find(f"bv{i}").get("status") == "OK"]
     check("not one document from the batch was stored", stored == [], f"stored {stored}")
     drop_before(conn, "bulk_veto")
@@ -1288,7 +1288,7 @@ def test_before_trigger_bulk_save(conn: Conn):
                               " owner: 'trigger' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_code("a bulk entry whose _id the before trigger changed is refused", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": [{"_id": "Aa", "qty": 2}]}),
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL, "objects": [{"_id": "Aa", "qty": 2}]}),
         "ERROR", "400-21")
     check_code("the same swap is refused on a single save", conn.save_doc({"_id": "Aa", "qty": 3}), "ERROR",
                "400-21")
@@ -1301,12 +1301,12 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
     section("A refused bulk insert runs no trigger")
     coll = "bulk_insert"
     check_status("create the collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("seed a document", conn.save_doc({"_id": "taken", "qty": 1}, coll=coll), "OK")
     check_status("install a before trigger that vetoes everything",
                  install_before(conn, "insert_veto", "insertveto", "export default () => { throw new Error('ran'); };",
                               ["CREATED", "UPDATED"], coll=coll), "OK")
-    batch = {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": True}
+    batch = {"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": True}
     check_code("the existing id is reported, so the before trigger never ran", conn.send(
         {**batch, "objects": [{"_id": "fresh"}, {"_id": "taken"}]}), "ERROR", "409-18")
     check_code("a batch without one does reach the before trigger", conn.send(
@@ -1326,7 +1326,7 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
     marks = [doc_id for doc_id in ("refused", "taken") if conn.find(f"mark-{doc_id}", coll=coll).get("status") == "OK"]
     check("the refused one fired nothing", marks == [], f"marks={marks}")
 
-    reply = conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script":
+    reply = conn.send({"type": "RUN_SCRIPT", "project": PROJECT, "script":
         "import db from 'db';\n"
         "const added = db.bulkInsert(db.name, '" + coll + "', [{ _id: 's1' }, { _id: 's2' }]);\n"
         "let caught = null;\n"
@@ -1339,7 +1339,7 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
           f"got {reply}")
     check("the caught error names the existing id and nothing was written",
           "s2" in (result.get("caught") or "") and result.get("s3") is None, f"got {reply}")
-    conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": "insert_mark"})
+    conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll, "name": "insert_mark"})
 
 
 COUNTED_COLL = "bulk_counted"
@@ -1355,14 +1355,14 @@ def test_before_trigger_bulk_save_in_a_transaction(conn: Conn):
     check_status("install a before trigger counting its calls",
                  install_before(conn, "bulk_count", "bulkcount", COUNTING_TRIGGER, ["CREATED", "UPDATED"]), "OK")
     check_status("bulk save three documents outside a transaction", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
          "objects": [{"_id": f"bo{i}", "qty": i} for i in range(3)]}), "OK")
     check("outside a transaction the calls are numbered 1..3",
           calls_of(conn, ["bo0", "bo1", "bo2"]) == [1, 2, 3], f"got {calls_of(conn, ['bo0', 'bo1', 'bo2'])}")
 
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("bulk save three documents inside it", conn.send(
-        {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+        {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
          "objects": [{"_id": f"bt{i}", "qty": i} for i in range(3)]}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("inside a transaction the calls are numbered 1..3 as well",
@@ -1370,7 +1370,7 @@ def test_before_trigger_bulk_save_in_a_transaction(conn: Conn):
     drop_before(conn, "bulk_count")
 
     check_status("create the collection a trigger bulk-saves into",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COUNTED_COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COUNTED_COLL}), "OK")
     check_status("install the counting before trigger on it",
                  install_before(conn, "bulk_count_target", "bulkcounttarget", COUNTING_TRIGGER, ["CREATED", "UPDATED"],
                               coll=COUNTED_COLL), "OK")
@@ -1471,7 +1471,7 @@ def test_a_before_trigger_does_not_change_the_scripts_suppressed_error(conn: Con
               " catch (e) { return e instanceof SuppressedError; }"
               " return 'no error';")
     check_result("the script's SuppressedError is still its own realm's",
-                 conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": script}), True)
+                 conn.send({"type": "RUN_SCRIPT", "project": PROJECT, "script": script}), True)
     drop_before(conn, "realm_trigger")
 
 
@@ -1619,7 +1619,7 @@ def test_dry_run(conn: Conn):
 
 
 def history_rows(conn: Conn, **filters) -> list:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                           "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
@@ -1644,7 +1644,7 @@ def test_run_history(conn: Conn):
                                      "let total = args.n || 0;\n"
                                      "for (let i = 0; i < 50; i++) total += i;\n"
                                      "return total;"), "OK")
-    check_status("call it", conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT,
+    check_status("call it", conn.send({"type": "CALL_PROCEDURE", "project": PROJECT,
                                        "procedureName": "historied", "args": {"n": 41}}), "OK")
 
     rows = await_history(conn, kind="CALL_PROCEDURE", name="historied")
@@ -1676,7 +1676,7 @@ def test_run_history(conn: Conn):
           len(history_rows(conn)) >= history_before, "the listing should be unaffected")
 
     check_code("a client may not write into script_runs",
-               conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": "script_runs",
+               conn.send({"type": "SAVE", "project": PROJECT, "collection": "script_runs",
                           "object": {"_id": "forged", "outcome": "ok"}}), "ERROR", "400-1")
 
 
@@ -1684,7 +1684,7 @@ def test_run_history_failures(conn: Conn):
     section("Run history for failures")
     check_status("install a procedure that throws",
                  conn.save_procedure("history_boom", "throw new RangeError('history boom');"), "OK")
-    conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "history_boom"})
+    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "history_boom"})
 
     rows = await_history(conn, kind="CALL_PROCEDURE", name="history_boom")
     check("a failed call is recorded", len(rows) == 1, f"rows={rows!r}")
@@ -1697,7 +1697,7 @@ def test_run_history_failures(conn: Conn):
 
     check_status("install a procedure whose message is shaped like a custom type",
                  conn.save_procedure("history_shaped", "throw new Error('#tag(fix)');"), "OK")
-    conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "history_shaped"})
+    conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "history_shaped"})
     shaped = await_history(conn, kind="CALL_PROCEDURE", name="history_shaped")
     check("the custom-shaped failure is recorded", len(shaped) == 1, f"rows={shaped!r}")
     if shaped:
@@ -1721,7 +1721,7 @@ def test_run_history_failures(conn: Conn):
           not await_latest(lambda: history_rows(conn, kind="TRIGGER", name="ghost_trigger"), bool, 2.0, 0.2),
           f"rows={history_rows(conn, kind='TRIGGER', name='ghost_trigger')!r}")
     check_status("remove the ghost trigger",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": COLL,
                             "name": "ghost_trigger"}), "OK")
 
 
@@ -1742,7 +1742,7 @@ def arrange_a_commit_interrupted_past_its_commit_point(conn: Conn, work_dir: str
     section("A commit that cannot finish applying, then a kill with no drain")
     for coll in (RECOVERED_COLL, FENCED_COLL):
         check_status(f"create {coll}", conn.send(
-            {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+            {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("install an after trigger on the recovered collection",
                  conn.save_trigger("audit_recovered", ["CREATED", "UPDATED"], "auditor", coll=RECOVERED_COLL), "OK")
 
@@ -1798,7 +1798,7 @@ def test_an_unreadable_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: st
         check_code("saving a trigger is refused",
                    conn.save_trigger("audit_second", ["CREATED"], "auditor", coll=UNREADABLE_COLL), "ERROR", "500-29")
         check_code("deleting one is refused", conn.send(
-            {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": UNREADABLE_COLL,
+            {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": UNREADABLE_COLL,
              "name": "audit_unreadable"}), "ERROR", "500-30")
     finally:
         bu.restore_access(trigger_file, 0o644)
@@ -1807,7 +1807,7 @@ def test_an_unreadable_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: st
         after = fp.read()
     check("neither DDL call erased the definitions it could not read", after == original,
           f"the file changed while it was unreadable: {after!r}")
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": UNREADABLE_COLL})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": UNREADABLE_COLL})
     check("the trigger is still installed once the file can be read again",
           any(t.get("name") == "audit_unreadable" for t in (listed.get("triggers") or [])), f"got {listed}")
     check_status("and a write fires it again", conn.save_doc({"_id": "ur2", "n": 2}, coll=UNREADABLE_COLL), "OK")
@@ -1829,11 +1829,11 @@ def test_a_corrupt_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: str):
         check_code("a write is refused rather than quietly firing no triggers", refused, "ERROR", "500-7")
         check("and nothing was written", conn.find("co1", coll=CORRUPT_COLL).get("status") != "OK")
         check_code("listing the triggers answers an error instead of dropping the connection", conn.send(
-            {"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": CORRUPT_COLL}), "ERROR", "500-8")
+            {"type": "LIST_TRIGGERS", "project": PROJECT, "collection": CORRUPT_COLL}), "ERROR", "500-8")
         check_code("saving a trigger is refused",
                    conn.save_trigger("audit_second", ["CREATED"], "auditor", coll=CORRUPT_COLL), "ERROR", "500-29")
         check_code("deleting one is refused", conn.send(
-            {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": CORRUPT_COLL,
+            {"type": "DELETE_TRIGGER", "project": PROJECT, "collection": CORRUPT_COLL,
              "name": "audit_corrupt"}), "ERROR", "500-30")
         with open(trigger_file, "rb") as fp:
             while_corrupt = fp.read()
@@ -1844,7 +1844,7 @@ def test_a_corrupt_trigger_file_is_not_an_empty_one(conn: Conn, work_dir: str):
         with open(trigger_file, "wb") as fp:
             fp.write(original)
 
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": CORRUPT_COLL})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": CORRUPT_COLL})
     check("the trigger is still installed once the file parses again",
           any(t.get("name") == "audit_corrupt" for t in (listed.get("triggers") or [])), f"got {listed}")
     check_status("and a write fires it again", conn.save_doc({"_id": "co2", "n": 2}, coll=CORRUPT_COLL), "OK")
@@ -1858,7 +1858,7 @@ def test_an_unparseable_definition_is_answered_not_dropped(conn: Conn, work_dir:
     with open(torn, "wb") as fp:
         fp.write(b'{"name":"torn_definition","source"')
     try:
-        check_code("LIST_PROCEDURES answers", conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT}),
+        check_code("LIST_PROCEDURES answers", conn.send({"type": "LIST_PROCEDURES", "project": PROJECT}),
                    "ERROR", "500-8")
         check_code("CALL_PROCEDURE answers", conn.call("torn_definition"), "ERROR", "500-8")
         check_status("and the same connection still serves the next request", conn.send(
@@ -1866,32 +1866,32 @@ def test_an_unparseable_definition_is_answered_not_dropped(conn: Conn, work_dir:
     finally:
         os.remove(torn)
     check_status("LIST_PROCEDURES works again once the file is gone", conn.send(
-        {"type": "LIST_PROCEDURES", "projectName": PROJECT}), "OK")
+        {"type": "LIST_PROCEDURES", "project": PROJECT}), "OK")
 
 
 def test_a_deleted_definition_stops_being_served(conn: Conn):
     section("A deleted procedure or schema stops applying immediately")
     coll = "definition_cache_coll"
     check_status("create the collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
 
     check_status("save a procedure", conn.save_procedure("ghost_proc", "export default () => 1;"), "OK")
     check_status("the procedure runs", conn.call("ghost_proc"), "OK")
     check_status("delete the procedure",
-                 conn.send({"type": "DELETE_PROCEDURE", "projectName": PROJECT, "name": "ghost_proc"}), "OK")
+                 conn.send({"type": "DELETE_PROCEDURE", "project": PROJECT, "name": "ghost_proc"}), "OK")
     after = conn.call("ghost_proc")
     check("a deleted procedure stops being callable at once", after.get("status") != "OK",
           f"got {after.get('status')}/{after.get('errorCode')}")
 
     schema = {"type": "object", "properties": {"n": {"type": "string"}}, "required": ["n"]}
-    check_status("save a schema", conn.send({"type": "SAVE_SCHEMA", "projectName": PROJECT,
-                                             "collectionName": coll, "schema": schema}), "OK")
+    check_status("save a schema", conn.send({"type": "SAVE_SCHEMA", "project": PROJECT,
+                                             "collection": coll, "schema": schema}), "OK")
     rejected = conn.save_doc({"_id": "s1", "n": 7}, coll=coll)
     check("the schema rejects a non-conforming write", rejected.get("status") != "OK",
           f"got {rejected.get('status')}/{rejected.get('errorCode')}")
 
-    check_status("delete the schema", conn.send({"type": "DELETE_SCHEMA", "projectName": PROJECT,
-                                                 "collectionName": coll}), "OK")
+    check_status("delete the schema", conn.send({"type": "DELETE_SCHEMA", "project": PROJECT,
+                                                 "collection": coll}), "OK")
     check_status("a deleted schema stops rejecting writes at once",
                  conn.save_doc({"_id": "s2", "n": 7}, coll=coll), "OK")
 
@@ -1903,7 +1903,7 @@ def retries_scheduled(conn: Conn) -> int:
 def arrange_a_pending_trigger_retry(conn: Conn):
     section("A trigger retry still waiting out its backoff")
     check_status("create a collection for it", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": RETRY_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": RETRY_COLL}), "OK")
     check_status("install a procedure that always throws",
                  conn.save_procedure("shutdown_boom", "throw new Error('shutdown boom');"), "OK")
     check_status("point a trigger at it",
@@ -1942,8 +1942,8 @@ def test_a_run_left_pending_standalone_is_replayed_once_clustered(conn: Conn):
 def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
     section(f"{GROUPED_WRITERS} writers save concurrently through a before trigger and an after trigger")
     for coll in (GROUPED_COLL, GROUPED_AUDIT):
-        check_status(f"create {coll}", conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                  "collectionName": coll}), "OK")
+        check_status(f"create {coll}", conn.send({"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                  "collection": coll}), "OK")
     check_status("install the pass-through before trigger procedure",
                  conn.save_procedure("grouped_trigger", "export default (doc) => undefined;"), "OK")
     check_status("install the before trigger", conn.save_trigger("grouped_trigger", ["CREATED", "UPDATED"],
@@ -1975,14 +1975,14 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
           f"{answered.count('OK')} of {writes}")
 
     def audited():
-        return conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": GROUPED_AUDIT,
+        return conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
                           "aggregationSteps": [{"type": "COUNT"}]})
 
     bu.wait_until(lambda: bu.count_of(audited()) == writes, timeout_s=60, interval_s=0.25)
     time.sleep(1.0)
     check("every write fired its trigger exactly once", bu.count_of(audited()) == writes,
           f"{bu.count_of(audited())} audit rows for {writes} writes")
-    docs = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": GROUPED_AUDIT,
+    docs = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
                       "aggregationSteps": [{"type": "DISTINCT", "fieldName": "doc"}, {"type": "COUNT"}]})
     check("one audit row per written document", bu.count_of(docs) == writes, f"got {docs}")
     bu.wait_until(lambda: not [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"],
@@ -1990,7 +1990,7 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
     left = [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"]
     check("no trigger run is left behind", not left, f"left {left!r}")
     for name in ("grouped_audit", "grouped_trigger"):
-        conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": GROUPED_COLL, "name": name})
+        conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": GROUPED_COLL, "name": name})
 
 
 def trigger_runs(conn: Conn, status: str | None = None) -> list:
@@ -2017,7 +2017,7 @@ def arrange_failing_trigger(conn: Conn, trigger: str, procedure: str, procedure_
 
 
 def remove_failing_trigger(conn: Conn, trigger: str, label: str, coll=COLL):
-    check_status(label, conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll,
+    check_status(label, conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll,
                                    "name": trigger}), "OK")
     check_status("restore the vetoing before trigger for the next phase",
                  install_before(conn, "off_trigger", "offtrigger",
@@ -2067,7 +2067,7 @@ def test_same_named_triggers_in_one_transaction_dead_letter_their_own_run(conn: 
     section("Same-named triggers on two collections keep their own run in one transaction")
     for coll in (TWIN_FAILING_COLL, TWIN_AUDITED_COLL):
         check_status(f"create {coll}", conn.send(
-            {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+            {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("install a procedure that always throws",
                  conn.save_procedure("twin_boom", "throw new Error('twin boom');"), "OK")
     check_status("install a procedure that audits",
@@ -2089,7 +2089,7 @@ def test_same_named_triggers_in_one_transaction_dead_letter_their_own_run(conn: 
     check("and it is the failing collection's run",
           [run.get("collection") for run in dead] == [TWIN_FAILING_COLL], f"runs={dead!r}")
     for coll in (TWIN_FAILING_COLL, TWIN_AUDITED_COLL):
-        conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": "twin"})
+        conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": coll, "name": "twin"})
 
 
 def test_a_host_call_with_too_few_arguments_dead_letters(conn: Conn):
@@ -2245,7 +2245,7 @@ def node_stats(conn: Conn) -> dict:
 
 
 def history_count(conn: Conn, name: str) -> int:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                           "aggregationSteps": [bu.filter_step("name", "EQUALS", name), {"type": "COUNT"}]})
     return bu.count_of(response) or 0
 
@@ -2267,7 +2267,7 @@ def test_a_burst_of_runs_lands_in_history(conn: Conn):
 def install_counting_trigger(conn: Conn, coll: str, audit: str, name: str):
     for target in (coll, audit):
         check_status(f"create {target}", conn.send(
-            {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": target}), "OK")
+            {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": target}), "OK")
     check_status(f"install the {name} procedure", conn.save_procedure(
         name, "import db from 'db'; import args from 'args';"
               " db.save(db.name, '" + audit + "', { doc: args.id, event: args.event }); return 1;"), "OK")
@@ -2276,12 +2276,12 @@ def install_counting_trigger(conn: Conn, coll: str, audit: str, name: str):
 
 
 def audit_rows(conn: Conn, audit: str) -> int:
-    return bu.count_of(conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": audit,
+    return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit,
                                   "aggregationSteps": [{"type": "COUNT"}]})) or 0
 
 
 def audited_documents(conn: Conn, audit: str) -> int:
-    return bu.count_of(conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": audit,
+    return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit,
                                   "aggregationSteps": [{"type": "DISTINCT", "fieldName": "doc"},
                                                        {"type": "COUNT"}]})) or 0
 
@@ -2304,7 +2304,7 @@ def check_fired_exactly_once(conn: Conn, audit: str, trigger: str, expected: int
 
 
 def bulk_of(prefix: str, count: int, coll: str) -> dict:
-    return {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll,
+    return {"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
             "objects": [{"_id": f"{prefix}{i}", "n": i} for i in range(count)]}
 
 
@@ -2380,8 +2380,8 @@ def test_a_read_only_trigger_consumes_its_run(conn: Conn):
                                  lambda count: count == pending_before, 10.0, 0.2)
     check("pendingRuns is back to its baseline", pending_after == pending_before,
           f"before={pending_before} after={pending_after}")
-    check_status("remove the read-only trigger", conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
-                                                            "collectionName": COLL, "name": "read_only_watch"}),
+    check_status("remove the read-only trigger", conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
+                                                            "collection": COLL, "name": "read_only_watch"}),
                  "OK")
 
 
@@ -2416,7 +2416,7 @@ def test_retention_empties_history(conn: Conn):
 def test_triggers_per_collection_are_capped(conn: Conn):
     section("A collection holds at most triggerMaxPerCollection triggers")
     check_status("create a collection to fill",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": CAP_COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": CAP_COLL}), "OK")
     check_status("store a no-op procedure", conn.save_procedure("cap_noop", "return 1;"), "OK")
     saved = [conn.save_trigger(f"cap{i}", ["CREATED"], "cap_noop", coll=CAP_COLL).get("status")
              for i in range(TRIGGER_MAX_PER_COLLECTION)]
@@ -2426,11 +2426,11 @@ def test_triggers_per_collection_are_capped(conn: Conn):
     check_status("replacing an existing trigger is never refused",
                  conn.save_trigger("cap0", ["UPDATED"], "cap_noop", coll=CAP_COLL), "OK")
     check_status("drop the filled collection",
-                 conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": CAP_COLL}), "OK")
+                 conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": CAP_COLL}), "OK")
 
 
 def trigger_entry(conn: Conn, coll: str, name: str) -> dict:
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": coll})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": coll})
     return next((entry for entry in listed.get("triggers") or [] if entry.get("name") == name), {})
 
 
@@ -2446,7 +2446,7 @@ def test_a_trigger_whose_definer_lost_collection_read_is_disabled():
     section("A trigger whose definer loses READ on its collection is skipped and disabled")
     with admin_conn() as admin:
         check_status("create the source collection",
-                     admin.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": REVOKE_COLL}),
+                     admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": REVOKE_COLL}),
                      "OK")
         check_status("create a definer with MANAGE", admin.send({
             "type": "CREATE_USER", "username": REVOKED_DEFINER, "password": USER_PASSWORD, "admin": False,
@@ -2486,7 +2486,7 @@ def test_a_trigger_whose_definer_lost_collection_read_is_disabled():
               f"got {trigger_entry(admin, REVOKE_COLL, 'revocable')}")
         check_status("a write after the re-save", admin.save_doc({"_id": "r4"}, coll=REVOKE_COLL), "OK")
         check("fires again", await_doc(admin, "revocable-r4").get("status") == "OK", "the audit row never appeared")
-        admin.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": REVOKE_COLL})
+        admin.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": REVOKE_COLL})
         admin.send({"type": "DELETE_USER", "username": REVOKED_DEFINER})
 
 
@@ -2501,7 +2501,7 @@ def test_a_first_run_delivers_the_document_as_it_is_when_it_runs(conn: Conn):
     section("A trigger's first run reads the document when it runs, not when it fired")
     for coll in (FIRST_RUN_COLL, FIRST_RUN_BLOCK_COLL):
         check_status(f"create {coll}",
-                     conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("a procedure that holds its trigger worker", conn.save_procedure(
         "first_run_blocker", "return new Promise(done => setTimeout(() => done(1), 2500));"), "OK")
     check_status("a procedure that records the value it was handed", conn.save_procedure(
@@ -2527,7 +2527,7 @@ def test_a_first_run_delivers_the_document_as_it_is_when_it_runs(conn: Conn):
     occupy_both_trigger_workers(conn, "gone")
     check_status("save a document", conn.save_doc({"_id": "gone", "v": 1}, coll=FIRST_RUN_COLL), "OK")
     check_status("delete it before its run starts",
-                 conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": FIRST_RUN_COLL, "_id": "gone"}),
+                 conn.send({"type": "DELETE", "project": PROJECT, "collection": FIRST_RUN_COLL, "_id": "gone"}),
                  "OK")
     skipped = await_latest(lambda: [row for row in history_rows(conn, kind="TRIGGER", name="first_run_audit")
                                     if row.get("outcome") == "skipped"], bool, 15.0, 0.2)
@@ -2540,19 +2540,19 @@ def test_a_first_run_delivers_the_document_as_it_is_when_it_runs(conn: Conn):
 def test_dropping_a_collection_discards_its_dead_letters(conn: Conn):
     section("Dropping a collection discards its pending and dead-lettered trigger runs")
     check_status("create a collection whose runs will die",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DROPPED_RUNS_COLL}),
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
     arrange_failing_trigger(conn, "dropping", "dropping_boom", "install a trigger whose procedure always throws",
                             "throw new Error('dropping boom');", ["CREATED"], "dropped-doc", coll=DROPPED_RUNS_COLL)
     check("the run is dead-lettered", len(await_dead_letters(conn, "dropping")) == 1,
           f"runs={dead_letters_for(conn, 'dropping')!r}")
     check_status("drop the collection",
-                 conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": DROPPED_RUNS_COLL}),
+                 conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
     check("its dead letter is gone with it", not dead_letters_for(conn, "dropping"),
           f"runs={dead_letters_for(conn, 'dropping')!r}")
     check_status("re-create a collection of the same name",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DROPPED_RUNS_COLL}),
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DROPPED_RUNS_COLL}),
                  "OK")
     check("which inherits no run of the dropped one", not dead_letters_for(conn, "dropping"),
           f"runs={dead_letters_for(conn, 'dropping')!r}")
@@ -2563,26 +2563,26 @@ def test_cascade_deletes(conn: Conn, work_dir: str):
     section("Cascade deletes")
     db_root = os.path.join(work_dir, "db")
     check_status("create a throwaway collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": "throwaway"}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": "throwaway"}), "OK")
     check_status("install a trigger on it",
                  conn.save_trigger("temp", ["CREATED"], "auditor", coll="throwaway"), "OK")
     trigger_file = os.path.join(db_root, PROJECT, "throwaway", "throwaway-triggers.json")
     check("the trigger file exists", os.path.isfile(trigger_file), trigger_file)
     check_status("drop the collection",
-                 conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": "throwaway"}), "OK")
+                 conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": "throwaway"}), "OK")
     check("dropping the collection took the trigger file", not os.path.exists(trigger_file), trigger_file)
 
     check_status("create a throwaway project",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": "proc_drop_project"}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": "proc_drop_project"}), "OK")
     check_status("install a procedure in it",
                  conn.save_procedure("doomed", "return 1;", project="proc_drop_project"), "OK")
     procedures = os.path.join(db_root, "proc_drop_project", ".procedures")
-    check("its procedures folder exists", os.path.isdir(procedures), procedures)
+    check("its procedures directory exists", os.path.isdir(procedures), procedures)
     check_status("drop the project",
-                 conn.send({"type": "DROP_PROJECT", "projectName": "proc_drop_project"}), "OK")
-    check("dropping the project took the procedures folder", not os.path.exists(procedures), procedures)
+                 conn.send({"type": "DROP_PROJECT", "project": "proc_drop_project"}), "OK")
+    check("dropping the project took the procedures directory", not os.path.exists(procedures), procedures)
     check_status("re-create the project",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": "proc_drop_project"}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": "proc_drop_project"}), "OK")
     check_code("the old procedure is gone", conn.call("doomed", project="proc_drop_project"), "NOT_FOUND", "404-8")
     check_status("a new procedure of the same name",
                  conn.save_procedure("doomed", "return 99;", project="proc_drop_project"), "OK")
@@ -2603,10 +2603,10 @@ def cap_log_lines(log_path: str) -> int:
 
 def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
     section(f"triggerDeadLetterMaxRuns={DEAD_LETTER_CAP} keeps the newest dead letters of a project")
-    conn.send({"type": "DROP_PROJECT", "projectName": CAP_PROJECT})
-    check_status("create the capped project", conn.send({"type": "CREATE_PROJECT", "projectName": CAP_PROJECT}), "OK")
+    conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT})
+    check_status("create the capped project", conn.send({"type": "CREATE_PROJECT", "project": CAP_PROJECT}), "OK")
     check_status("create its collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": CAP_PROJECT, "collectionName": CAP_RUNS_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": CAP_PROJECT, "collection": CAP_RUNS_COLL}), "OK")
     check_status("a procedure that always throws",
                  conn.save_procedure("cap_boom", "throw new Error('cap boom');", project=CAP_PROJECT), "OK")
     check_status("a trigger running it", conn.save_trigger("capping", ["CREATED"], "cap_boom", coll=CAP_RUNS_COLL,
@@ -2630,7 +2630,7 @@ def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
     listed = len(trigger_runs(conn))
     pending = node_stats(conn).get("triggers", {}).get("pendingRuns")
     check("pendingRuns still counts every kept record", pending == listed, f"pendingRuns={pending} listed={listed}")
-    check_status("drop the capped project", conn.send({"type": "DROP_PROJECT", "projectName": CAP_PROJECT}), "OK")
+    check_status("drop the capped project", conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT}), "OK")
 
 
 def exhausted_counts(log_path: str) -> list:
@@ -2648,7 +2648,7 @@ def exhausted_counts(log_path: str) -> list:
 def arrange_many_dead_runs(conn: Conn):
     section(f"{MANY_DEAD_RUNS} dead-lettered runs")
     check_status("create the collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": MANY_DEAD_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": MANY_DEAD_COLL}), "OK")
     check_status("a procedure that always throws", conn.save_procedure("many_boom", "throw new Error('many');"), "OK")
     check_status("a trigger running it", conn.save_trigger("many_dead", ["CREATED"], "many_boom",
                                                            coll=MANY_DEAD_COLL), "OK")
@@ -2685,7 +2685,7 @@ def test_sweep_with_many_dead_runs_is_cheap(conn: Conn, log_path: str, history_b
           len(dead_runs_of(conn, "many_dead", PROJECT)) == MANY_DEAD_RUNS + 1,
           f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
     check_status("drop the collection", conn.send(
-        {"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": MANY_DEAD_COLL}), "OK")
+        {"type": "DROP_COLLECTION", "project": PROJECT, "collection": MANY_DEAD_COLL}), "OK")
     check("its dead letters went with it", not dead_runs_of(conn, "many_dead", PROJECT),
           f"dead={len(dead_runs_of(conn, 'many_dead', PROJECT))}")
 
@@ -2693,7 +2693,7 @@ def test_sweep_with_many_dead_runs_is_cheap(conn: Conn, log_path: str, history_b
 def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
     section("Triggers fire with the shipped defaults (no triggersEnabled line)")
     check_status("create the collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DEFAULTS_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DEFAULTS_COLL}), "OK")
     check_status("an auditing procedure", conn.save_procedure(
         "default_audit", "import db from 'db'; import args from 'args';\n"
                          "db.save(db.name, '" + AUDIT + "', { _id: 'default-' + args.id }); return 'ok';"), "OK")
@@ -2712,19 +2712,19 @@ def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
 
 
 def listed_timeouts(conn: Conn, coll: str) -> dict:
-    listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": coll})
+    listed = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": coll})
     return {entry.get("name"): entry.get("timeoutMs", "absent") for entry in listed.get("triggers") or []}
 
 
 def drop_trigger(conn: Conn, name: str, coll: str):
-    check_status(f"drop {name}", conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
-                                            "collectionName": coll, "name": name}), "OK")
+    check_status(f"drop {name}", conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
+                                            "collection": coll, "name": name}), "OK")
 
 
 def test_a_trigger_timeout_outlives_trigger_timeout_ms(conn: Conn):
     section(f"A trigger's timeoutMs outlives triggerTimeoutMs ({SHORT_TRIGGER_TIMEOUT_MS} ms)")
     check_status("create the collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": SLOW_COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": SLOW_COLL}), "OK")
     check_status("a procedure that waits a second, then writes", conn.save_procedure(
         "slow_audit", "import db from 'db'; import args from 'args';\n"
                       "await new Promise(done => setTimeout(done, 1000));\n"
@@ -2773,7 +2773,7 @@ def test_switches_off(conn: Conn):
     check_code("scriptsEnabled=false refuses a call", conn.call("greet"), "FORBIDDEN", "403-2")
     check_code("and a save", conn.save_procedure("valid_name", "return 1;"), "FORBIDDEN", "403-2")
     check_status("trigger DDL still works", conn.send(
-        {"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL}), "OK")
+        {"type": "LIST_TRIGGERS", "project": PROJECT, "collection": COLL}), "OK")
     check_status("a write still succeeds", conn.save_doc({"_id": "quiet", "n": 1}), "OK")
     quiet = await_absent(conn, "UPDATED-quiet")
     check("triggersEnabled=false fires nothing", quiet.get("status") != "OK", f"got {quiet}")

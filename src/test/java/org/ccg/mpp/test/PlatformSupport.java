@@ -23,7 +23,7 @@ public final class PlatformSupport {
 
     private static boolean forcesAFolder() {
         try {
-            final var folder = Files.createTempDirectory("mpp-folder-sync");
+            final var folder = Files.createTempDirectory("mpp-directory-sync");
             try (var channel = FileChannel.open(folder, StandardOpenOption.READ)) {
                 channel.force(false);
                 return true;

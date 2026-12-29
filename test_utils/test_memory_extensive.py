@@ -93,7 +93,7 @@ def fmt_snap(s, pid=None):
             f"({heap_ratio(mem) * 100:.0f}%)  "
             f"cache={cache:.2f}MB (cap {cap:.0f}MB)  "
             f"onDisk={on_disk:.1f}MB  "
-            f"entries={tot.get('entryCount', 0)}{rss}")
+            f"entries={tot.get('documentCount', 0)}{rss}")
 
 
 def heap_ratio(mem: dict) -> float:
@@ -128,11 +128,11 @@ def short_name(class_name):
 
 def create_write_and_drop(c: Conn, coll):
     replies = [
-        c.send({"type": "CREATE_COLLECTION", "projectName": DROP_PROJECT, "collectionName": coll}),
-        c.send({"type": "SAVE", "projectName": DROP_PROJECT, "collectionName": coll,
+        c.send({"type": "CREATE_COLLECTION", "project": DROP_PROJECT, "collection": coll}),
+        c.send({"type": "SAVE", "project": DROP_PROJECT, "collection": coll,
                 "object": {"_id": "only", "v": 1}}),
-        c.send({"type": "FIND_BY_ID", "projectName": DROP_PROJECT, "collectionName": coll, "_id": "only"}),
-        c.send({"type": "DROP_COLLECTION", "projectName": DROP_PROJECT, "collectionName": coll}),
+        c.send({"type": "FIND_BY_ID", "project": DROP_PROJECT, "collection": coll, "_id": "only"}),
+        c.send({"type": "DROP_COLLECTION", "project": DROP_PROJECT, "collection": coll}),
     ]
     return all(reply.get("status") == "OK" for reply in replies)
 
@@ -142,8 +142,8 @@ def dropped_collections_release_memory(c: Conn, pid):
     if shutil.which("jcmd") is None:
         warn("jcmd is not on PATH — dropped-collection memory skipped")
         return
-    c.send({"type": "DROP_PROJECT", "projectName": DROP_PROJECT})
-    c.send({"type": "CREATE_PROJECT", "projectName": DROP_PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": DROP_PROJECT})
+    c.send({"type": "CREATE_PROJECT", "project": DROP_PROJECT})
     rounds = []
     for round_number in range(DROP_ROUNDS):
         failed = [i for i in range(DROP_COLLECTIONS) if not create_write_and_drop(c, f"r{round_number}_c{i}")]
@@ -152,7 +152,7 @@ def dropped_collections_release_memory(c: Conn, pid):
         counts = class_instance_counts(pid, DROP_TRACKED_CLASSES)
         if counts is None:
             warn("jcmd could not read the server's class histogram — dropped-collection memory skipped")
-            c.send({"type": "DROP_PROJECT", "projectName": DROP_PROJECT})
+            c.send({"type": "DROP_PROJECT", "project": DROP_PROJECT})
             return
         print(f"  after round {round_number + 1}: "
               + ", ".join(f"{short_name(name)}={count}" for name, count in counts.items()))
@@ -161,7 +161,7 @@ def dropped_collections_release_memory(c: Conn, pid):
         second, third = rounds[1][name], rounds[2][name]
         check(f"{short_name(name)} instances grow < {DROP_GROWTH_LIMIT:.0%} between rounds 2 and 3",
               third <= second * (1 + DROP_GROWTH_LIMIT), detail=f"{second} -> {third}")
-    c.send({"type": "DROP_PROJECT", "projectName": DROP_PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": DROP_PROJECT})
 
 
 def small_doc(i: int):
@@ -178,7 +178,7 @@ def small_doc(i: int):
 
 
 def count_query(c, operator):
-    return c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL,
+    return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": ACCOUNTING_COLL,
                    "aggregationSteps": [{"type": "FILTER", "operator": operator}, {"type": "COUNT"}]},
                   timeout=120)
 
@@ -194,16 +194,16 @@ def accounting_accuracy(c: Conn, pid):
         return
     baseline_cache = cache_bytes(c)
 
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": ACCOUNTING_COLL})
     loaded = True
     for start in range(0, ACCOUNTING_DOCS, BULK_BATCH_SIZE):
         batch = [small_doc(i) for i in range(start, min(start + BULK_BATCH_SIZE, ACCOUNTING_DOCS))]
-        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL,
+        r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": ACCOUNTING_COLL,
                     "objects": batch}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     check(f"{ACCOUNTING_DOCS} small docs loaded into {ACCOUNTING_COLL}", loaded)
     for fld in INDEXED_FIELDS:
-        r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL,
+        r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": ACCOUNTING_COLL,
                     "fieldName": fld}, timeout=120)
         check(f"CREATE_INDEX {ACCOUNTING_COLL}.{fld}", r.get("status") == "OK",
               detail=str(r) if r.get("status") != "OK" else "")
@@ -228,7 +228,7 @@ def accounting_accuracy(c: Conn, pid):
           low <= ratio <= high,
           detail="the cache's modelled heap matches what the documents and indexes really hold"
           if low <= ratio <= high else "THE CACHE ACCOUNTING DOES NOT TRACK REAL HEAP")
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": ACCOUNTING_COLL})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": ACCOUNTING_COLL})
 
 
 def sample_cache(stop, samples):
@@ -256,9 +256,9 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — sampled bulk load skipped")
         return
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": SAMPLED_LOAD_COLL})
     for fld in INDEXED_FIELDS:
-        c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL,
+        c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": SAMPLED_LOAD_COLL,
                 "fieldName": fld}, timeout=60)
     samples: list[float] = []
     stop = threading.Event()
@@ -269,7 +269,7 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
         for start in range(0, SAMPLED_LOAD_DOCS, BULK_BATCH_SIZE):
             batch = [dict(small_doc(i), _id=f"load_{i:07d}")
                      for i in range(start, min(start + BULK_BATCH_SIZE, SAMPLED_LOAD_DOCS))]
-            r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL,
+            r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": SAMPLED_LOAD_COLL,
                         "objects": batch}, timeout=120)
             loaded = loaded and r.get("status") == "OK"
     finally:
@@ -294,7 +294,7 @@ def cache_stays_bounded_during_bulk_load(c: Conn, cap_bytes: float):
           longest <= SETTLE_SAMPLES,
           detail="a lookup resize or a batch of in-place growth is evicted by the next sweep"
           if longest <= SETTLE_SAMPLES else f"{longest} consecutive samples over the bound")
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": SAMPLED_LOAD_COLL})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": SAMPLED_LOAD_COLL})
 
 
 DISPLACE_COLL = "displace"
@@ -312,7 +312,7 @@ def cache_bytes(c) -> float:
 def bulk_load(c, coll, docs):
     loaded = True
     for start in range(0, len(docs), BULK_BATCH_SIZE):
-        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll,
+        r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll,
                     "objects": docs[start:start + BULK_BATCH_SIZE]}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     return loaded
@@ -320,7 +320,7 @@ def bulk_load(c, coll, docs):
 
 def indexed_ids(c, coll, steps, scan=False, analyze=False):
     pipeline = ([{"type": "SKIP", "skip": 0}] if scan else []) + steps
-    r = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": coll, "aggregationSteps": pipeline,
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": pipeline,
                 "analyze": analyze}, timeout=120)
     return sorted(row.get("_id") for row in r.get("results") or []), r
 
@@ -330,12 +330,12 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — same-tier displacement skipped")
         return
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DISPLACE_COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DISPLACE_COLL})
     docs = [{"_id": f"dp_{i:06d}", "cold": f"c-{i:06d}", "hot": f"h-{i:06d}-" + "x" * DISPLACE_HOT_PAD}
             for i in range(DISPLACE_DOCS)]
     check(f"{DISPLACE_DOCS} docs loaded into {DISPLACE_COLL}", bulk_load(c, DISPLACE_COLL, docs))
     for fld in ("cold", "hot"):
-        r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": DISPLACE_COLL,
+        r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": DISPLACE_COLL,
                     "fieldName": fld}, timeout=120)
         check(f"CREATE_INDEX {DISPLACE_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     time.sleep(2)
@@ -359,7 +359,7 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
     print(f"  cache with the cold index {with_cold/1024/1024:.2f}MB, after the hot queries "
           f"{with_hot/1024/1024:.2f}MB, cap {cap_bytes/1024/1024:.2f}MB")
     before_drop = cache_bytes(c)
-    r = c.send({"type": "DROP_INDEX", "projectName": PROJECT, "collectionName": DISPLACE_COLL, "fieldName": "hot"})
+    r = c.send({"type": "DROP_INDEX", "project": PROJECT, "collection": DISPLACE_COLL, "fieldName": "hot"})
     freed = before_drop - cache_bytes(c)
     resident = r.get("status") == "OK" and freed >= DISPLACE_DOCS * DISPLACE_HOT_PAD
     check(f"dropping the hot index frees its resident list ({freed/1024:.0f}KB >= "
@@ -368,7 +368,7 @@ def test_hot_index_displaces_cold_index(c: Conn, cap_bytes: float):
           else f"THE HOT INDEX NEVER BECAME RESIDENT ({r})")
     check(f"userCacheBytes stays within the cap ({with_hot/1024/1024:.2f}MB)",
           with_hot <= cap_bytes * CACHE_CAP_TOLERANCE)
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": DISPLACE_COLL})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": DISPLACE_COLL})
 
 
 def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
@@ -376,11 +376,11 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
     if cap_bytes <= 0:
         warn("cap is 0 or unlimited — refused pk FILTER + LIMIT skipped")
         return
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": REFUSED_PK_COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": REFUSED_PK_COLL})
     docs = [{"_id": f"rp_{i:07d}", "category": f"cat{i % 50}", "n": i} for i in range(REFUSED_PK_DOCS)]
     check(f"{REFUSED_PK_DOCS} docs loaded into {REFUSED_PK_COLL}", bulk_load(c, REFUSED_PK_COLL, docs))
     for fld in ("category", "n"):
-        r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": REFUSED_PK_COLL,
+        r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REFUSED_PK_COLL,
                     "fieldName": fld}, timeout=120)
         check(f"CREATE_INDEX {REFUSED_PK_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     time.sleep(2)
@@ -409,11 +409,11 @@ def test_refused_pk_filter_limit_point_scans(c: Conn, cap_bytes: float):
           detail=str(top))
     check(f"userCacheBytes stays within the cap ({cache_bytes(c)/1024/1024:.2f}MB)",
           cache_bytes(c) <= cap_bytes * CACHE_CAP_TOLERANCE)
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": REFUSED_PK_COLL})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": REFUSED_PK_COLL})
 
 
 def refused_aggregate(c, steps, analyze=False):
-    request = {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": REFUSED_INDEX_COLL,
+    request = {"type": "AGGREGATE", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
                "aggregationSteps": steps}
     if analyze:
         request["analyze"] = True
@@ -430,17 +430,17 @@ def test_refused_index_answers_from_file(c: Conn, cap_bytes: float):
     if cap_bytes <= 0 or cap_bytes > REFUSED_INDEX_MAX_CAP:
         warn("cap is unlimited, disabled or larger than 64MB — the refused-index case needs a small cap; skipped")
         return
-    c.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": REFUSED_INDEX_COLL})
+    c.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": REFUSED_INDEX_COLL})
     loaded = True
     for start in range(0, REFUSED_INDEX_DOCS, 1000):
         batch = [{"_id": f"ref_{i:06d}", "email": refused_email(i), "n": i, "bucket": i % 50}
                  for i in range(start, min(start + 1000, REFUSED_INDEX_DOCS))]
-        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": REFUSED_INDEX_COLL,
+        r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
                     "objects": batch}, timeout=120)
         loaded = loaded and r.get("status") == "OK"
     check(f"{REFUSED_INDEX_DOCS} docs loaded into {REFUSED_INDEX_COLL}", loaded)
     for fld in ("email", "n"):
-        r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": REFUSED_INDEX_COLL,
+        r = c.send({"type": "CREATE_INDEX", "project": PROJECT, "collection": REFUSED_INDEX_COLL,
                     "fieldName": fld}, timeout=120)
         check(f"CREATE_INDEX {REFUSED_INDEX_COLL}.{fld}", r.get("status") == "OK", detail=str(r))
     check("the sweep brings the bulk load's resident pk rows back under the cap before the queries",
@@ -481,20 +481,20 @@ def test_refused_index_answers_from_file(c: Conn, cap_bytes: float):
     used = snapshot(c).get("memory", {}).get("userCacheBytes", 0)
     check(f"userCacheBytes stays within cap*{CACHE_CAP_TOLERANCE} after the refused-index queries",
           used <= cap_bytes * CACHE_CAP_TOLERANCE, detail=f"{used} bytes against a {cap_bytes} byte cap")
-    c.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": REFUSED_INDEX_COLL})
+    c.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": REFUSED_INDEX_COLL})
 
 
 def setup(c):
-    c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
-    c.send({"type": "CREATE_PROJECT", "projectName": PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": PROJECT})
+    c.send({"type": "CREATE_PROJECT", "project": PROJECT})
     for i in range(NUM_COLLECTIONS):
         c.send({"type": "CREATE_COLLECTION",
-                        "projectName": PROJECT,
-                        "collectionName": f"coll_{i}"})
+                        "project": PROJECT,
+                        "collection": f"coll_{i}"})
 
 
 def teardown(c):
-    c.send({"type": "DROP_PROJECT", "projectName": PROJECT})
+    c.send({"type": "DROP_PROJECT", "project": PROJECT})
 
 
 def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[float], heap_samples: list[float]):
@@ -522,8 +522,8 @@ def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[floa
                 "payload": rand_str(PAYLOAD_BYTES),
             })
             if len(batch) >= BULK_BATCH_SIZE:
-                r = c.send({"type": "BULK_SAVE", "projectName": PROJECT,
-                                    "collectionName": coll, "objects": batch})
+                r = c.send({"type": "BULK_SAVE", "project": PROJECT,
+                                    "collection": coll, "objects": batch})
                 if r.get("status") != "OK":
                     check(f"BULK_SAVE coll={coll}", False,
                           detail=f"got {r}")
@@ -545,8 +545,8 @@ def mass_insert(c: Conn, pid, rss_samples: list[float], cache_samples: list[floa
                     if rss is not None:
                         rss_samples.append(rss)
         if batch:
-            c.send({"type": "BULK_SAVE", "projectName": PROJECT,
-                            "collectionName": coll, "objects": batch})
+            c.send({"type": "BULK_SAVE", "project": PROJECT,
+                            "collection": coll, "objects": batch})
         print(f"    coll_{ci} done — {fmt_snap(snapshot(c), pid)}")
 
     elapsed = time.perf_counter() - t_start
@@ -562,8 +562,8 @@ def create_indexes(c: Conn, pid):
     for ci in range(NUM_COLLECTIONS):
         coll = f"coll_{ci}"
         for fld in INDEXED_FIELDS:
-            r = c.send({"type": "CREATE_INDEX", "projectName": PROJECT,
-                                "collectionName": coll, "fieldName": fld}, timeout=60)
+            r = c.send({"type": "CREATE_INDEX", "project": PROJECT,
+                                "collection": coll, "fieldName": fld}, timeout=60)
             check(f"CREATE_INDEX {coll}.{fld}", r.get("status") == "OK",
                   detail=str(r) if r.get("status") != "OK" else "")
     time.sleep(3)
@@ -587,8 +587,8 @@ def mixed_workload(c: Conn, pid, rss_samples: list[float], cache_samples: list[f
                                    "field": "category",
                                    "value": random.choice(categories)}},
                      {"type": "COUNT"}]
-            r = c.send({"type": "AGGREGATE", "projectName": PROJECT,
-                                "collectionName": coll,
+            r = c.send({"type": "AGGREGATE", "project": PROJECT,
+                                "collection": coll,
                                 "aggregationSteps": steps})
             if r.get("status") != "OK":
                 warn(f"AGGREGATE filter on {coll}.category", str(r))
@@ -598,19 +598,19 @@ def mixed_workload(c: Conn, pid, rss_samples: list[float], cache_samples: list[f
                       "operator": {"fieldOperatorType": "GREATER_THAN",
                                    "field": "score", "value": lo}},
                      {"type": "LIMIT", "limit": 50}]
-            r = c.send({"type": "AGGREGATE", "projectName": PROJECT,
-                                "collectionName": coll,
+            r = c.send({"type": "AGGREGATE", "project": PROJECT,
+                                "collection": coll,
                                 "aggregationSteps": steps})
             if r.get("status") != "OK":
                 warn(f"AGGREGATE range on {coll}.score", str(r))
         elif choice < 0.9:
-            c.send({"type": "AGGREGATE", "projectName": PROJECT,
-                            "collectionName": coll,
+            c.send({"type": "AGGREGATE", "project": PROJECT,
+                            "collection": coll,
                             "aggregationSteps": [{"type": "COUNT"}]})
         else:
             doc_id = f"{coll}_{random.randint(0, DOCS_PER_COLLECTION - 1):06d}"
-            c.send({"type": "FIND_BY_ID", "projectName": PROJECT,
-                            "collectionName": coll, "_id": doc_id})
+            c.send({"type": "FIND_BY_ID", "project": PROJECT,
+                            "collection": coll, "_id": doc_id})
         dt = (time.perf_counter() - t0) * 1000.0
         max_op_ms = max(max_op_ms, dt)
         ops += 1
@@ -634,8 +634,8 @@ def verify_correctness(c, samples):
     total = 0
     for coll, ids in samples.items():
         for doc_id in ids:
-            r = c.send({"type": "FIND_BY_ID", "projectName": PROJECT,
-                                "collectionName": coll, "_id": doc_id})
+            r = c.send({"type": "FIND_BY_ID", "project": PROJECT,
+                                "collection": coll, "_id": doc_id})
             total += 1
             if r.get("status") != "OK":
                 misses.append((coll, doc_id, r.get("status"), r.get("message")))

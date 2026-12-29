@@ -2,8 +2,8 @@ A static mount, as `StaticMounts.ListAsync` describes it.
 
 @param Name the mount's name
 @param PathPrefix the URL path it serves under, relative to the project
-@param Folder the project folder it serves
-@param IndexFile the file served for a folder path, or null when none is
+@param Directory the project directory it serves
+@param IndexFile the file served for a directory path, or null when none is
 @param FallbackFile the file served when a path names no file, or null
 @param CacheControl the `Cache-Control` header it sends
 @param ServeHidden whether it serves paths with a segment starting with `.`
@@ -23,8 +23,8 @@ Creates the description.
 
 @param Name the mount's name
 @param PathPrefix the URL path it serves under, relative to the project
-@param Folder the project folder it serves
-@param IndexFile the file served for a folder path, or null when none is
+@param Directory the project directory it serves
+@param IndexFile the file served for a directory path, or null when none is
 @param FallbackFile the file served when a path names no file, or null
 @param CacheControl the `Cache-Control` header it sends
 @param ServeHidden whether it serves paths with a segment starting with `.`
@@ -60,11 +60,11 @@ Whether the mount is served.
 ## FallbackFile
 The file served when a path names no file, or null when there is none.
 
-## Folder
-The project folder the mount serves.
+## Directory
+The project directory the mount serves.
 
 ## IndexFile
-The file served for a folder path, or null when the mount serves no index file.
+The file served for a directory path, or null when the mount serves no index file.
 
 ## Name
 The mount's name.

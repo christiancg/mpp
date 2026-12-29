@@ -219,7 +219,7 @@ public class ReduceOperatorHelperTest {
             saveDoc(id);
         }
         final var processor = IocContainer.get(OperationProcessor.class);
-        final var client = IocContainer.get(org.ccg.mpp.conn.ClientTracker.class).registerForwardedClient("folder");
+        final var client = IocContainer.get(org.ccg.mpp.conn.ClientTracker.class).registerForwardedClient("directory");
         processor.processMessage(new org.ccg.mpp.ops.req.StartTransactionRequest(), client);
         final var buffered = new JsonObject();
         buffered.add(Globals.PK_FIELD, new JsonString("golf"));

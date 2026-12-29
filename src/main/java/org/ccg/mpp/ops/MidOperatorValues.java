@@ -136,7 +136,7 @@ final class MidOperatorValues {
             } else if (concatStep.isJsonNull()) {
                 result.append(concatTextOf(concatStep));
             }
-            if (EntrySizeGuard.exceedsMaxEntrySize(result)) {
+            if (DocumentSizeGuard.exceedsMaxDocumentSize(result)) {
                 throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
             }
         }

@@ -235,11 +235,17 @@ async function followLive(): Promise<void> {
     const node = { type: "collection", ...target() };
     await vscode.commands.executeCommand("mpp.browseDocuments", node);
     const key = JSON.stringify([world.options.connection, world.project, "orders"]);
+    const following = (): Promise<string[]> =>
+        until(
+            () => world.api.documents.liveKeys(),
+            (keys) => keys.length === 1 && keys[0] === key,
+            "live to follow the panel",
+        );
     const on = await world.api.documents.handle(target(), { kind: "live", ...form(), on: true });
     assert.deepEqual(on, { kind: "live", on: true, notice: undefined });
-    assert.deepEqual(world.api.documents.liveKeys(), [key]);
+    await following();
     await world.api.documents.handle(target(), { kind: "browse", ...form({ limit: 3 }), skip: 0 });
-    assert.deepEqual(world.api.documents.liveKeys(), [key]);
+    await following();
     const off = await world.api.documents.handle(target(), { kind: "live", ...form(), on: false });
     assert.deepEqual(off, { kind: "live", on: false, notice: undefined });
     assert.deepEqual(world.api.documents.liveKeys(), []);

@@ -5,7 +5,7 @@ import org.ccg.mpp.ops.OperationType;
 public class SaveStaticMountRequest extends VersionedDefinitionRequest {
     private String name;
     private String pathPrefix;
-    private String folder;
+    private String directory;
     private String indexFile;
     private String fallbackFile;
     private String cacheControl;
@@ -17,11 +17,11 @@ public class SaveStaticMountRequest extends VersionedDefinitionRequest {
         super(OperationType.SAVE_STATIC_MOUNT, null, null);
     }
 
-    public SaveStaticMountRequest(String projectName, String name, String pathPrefix, String folder) {
+    public SaveStaticMountRequest(String projectName, String name, String pathPrefix, String directory) {
         super(OperationType.SAVE_STATIC_MOUNT, projectName, null);
         this.name = name;
         this.pathPrefix = pathPrefix;
-        this.folder = folder;
+        this.directory = directory;
     }
 
     public String getName() {
@@ -40,12 +40,12 @@ public class SaveStaticMountRequest extends VersionedDefinitionRequest {
         this.pathPrefix = pathPrefix;
     }
 
-    public String getFolder() {
-        return folder;
+    public String getDirectory() {
+        return directory;
     }
 
-    public void setFolder(String folder) {
-        this.folder = folder;
+    public void setDirectory(String directory) {
+        this.directory = directory;
     }
 
     public String getIndexFile() {

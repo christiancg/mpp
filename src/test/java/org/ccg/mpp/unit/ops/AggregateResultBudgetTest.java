@@ -60,8 +60,8 @@ public class AggregateResultBudgetTest {
         }
         assertEquals(OperationStatus.OK,
                 run(write("BULK_SAVE", TestGlobals.COLL, "\"objects\":[" + left + "]")).getStatus());
-        assertEquals(OperationStatus.OK, run("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + JOINED + "\"}").getStatus());
+        assertEquals(OperationStatus.OK, run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + JOINED + "\"}").getStatus());
         final var joined = new StringBuilder(JOINED_DOCUMENTS * 10_100);
         for (var i = 0; i < JOINED_DOCUMENTS; i++) {
             joined.append(i == 0 ? "" : ",").append("{\"_id\":\"j").append(i).append("\",\"k\":\"g\",\"pad\":\"")
@@ -99,12 +99,12 @@ public class AggregateResultBudgetTest {
     }
 
     private static String write(String type, String collection, String payload) {
-        return "{\"type\":\"" + type + "\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + collection + "\"," + payload + "}";
+        return "{\"type\":\"" + type + "\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + collection
+                + "\"," + payload + "}";
     }
 
     private static String aggregate(String steps) {
-        return "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+        return "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
                 + TestGlobals.COLL + "\",\"aggregationSteps\":[" + steps + "]}";
     }
 
@@ -143,8 +143,8 @@ public class AggregateResultBudgetTest {
     @Test
     public void anIndexedJoinFanInIsCharged() throws Exception {
         final var remote = FAN_IN_REMOTE;
-        assertEquals(OperationStatus.OK, run("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + remote + "\"}").getStatus());
+        assertEquals(OperationStatus.OK, run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + remote + "\"}").getStatus());
         final var fanIn = new StringBuilder(200 * 10_100);
         for (var i = 0; i < 200; i++) {
             fanIn.append(i == 0 ? "" : ",").append("{\"_id\":\"f").append(i).append("\",\"k\":1,\"pad\":\"")

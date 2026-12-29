@@ -28,8 +28,8 @@ public class MessageProcessorOutboundTest {
     private static final String ADMIN = "outbound_admin";
     private static final Pattern LISTEN_ID = Pattern.compile("\"listenId\":\"([0-9a-f-]{36})\"");
     private static final int PIPELINED_REQUESTS = 60;
-    private static final String LARGE_AGGREGATE = "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT
-            + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}";
+    private static final String LARGE_AGGREGATE = "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}";
     private final Configuration config = Configuration.getInstance();
     private ScriptedConnection connection;
 
@@ -45,8 +45,8 @@ public class MessageProcessorOutboundTest {
         assertTrue(connection
                 .exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"password123\"}")
                 .contains("\"OK\""));
-        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"bulky\",\"blob\":\""
+        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"bulky\",\"blob\":\""
                 + "b".repeat(Globals.INLINE_FRAME_MAX_BYTES) + "\"}}").contains("\"OK\""));
     }
 
@@ -96,11 +96,8 @@ public class MessageProcessorOutboundTest {
 
     private void openTransactionWithOneWrite() throws InterruptedException {
         assertTrue(connection.exchange("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-        assertTrue(
-                connection
-                        .exchange("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}")
-                        .contains("\"OK\""));
+        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}").contains("\"OK\""));
         assertFalse(collectionIsWritable());
     }
 
@@ -177,8 +174,8 @@ public class MessageProcessorOutboundTest {
 
     @Test
     public void test_an_overflowing_outbound_queue_ends_listens_and_closes_the_connection() throws Exception {
-        final var listenResponse = connection.exchange("{\"type\":\"LISTEN\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
+        final var listenResponse = connection.exchange("{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
         final var matcher = LISTEN_ID.matcher(listenResponse);
         assertTrue(matcher.find(), listenResponse);
         final var listenId = UUID.fromString(matcher.group(1));

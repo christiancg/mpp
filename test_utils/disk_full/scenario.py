@@ -15,7 +15,7 @@ PORT = int(os.environ.get("DISK_FULL_TEST_PORT", "9455"))
 NAME = os.environ.get("DISK_FULL_CONTAINER", "mpp-disk-full")
 LOCK_TIMEOUT_MS = 5000
 SETTLE_TIMEOUT_S = 10.0
-SETTINGS = {"maxMemory": "1mb", "maxPageSize": "8kb", "maxEntrySize": "4kb", "walCheckpointBytes": "64kb",
+SETTINGS = {"maxMemory": "1mb", "maxPageSize": "8kb", "maxDocumentSize": "4kb", "walCheckpointBytes": "64kb",
             "walIdleCheckpointMs": 200, "faultInjectionEnabled": True, "syncWrites": True,
             "transactionLockTimeoutMs": LOCK_TIMEOUT_MS}
 LOG_ENTRY = re.compile(r"^\d{2}:\d{2}:\d{2}(?:\.\d+)?-(FATAL|ERROR|WARNING|INFO)-")
@@ -110,7 +110,7 @@ class Run:
     def free_data(self, label: str = "while-full"):
         folder = os.path.join(self.scratch, label)
         if not self.container.copy_data_once(folder):
-            self.note(f"could not copy the data folder before freeing the ballast ({label})")
+            self.note(f"could not copy the data directory before freeing the ballast ({label})")
         self.container.free(DATA_BALLAST)
 
     def note(self, text: str):
@@ -191,7 +191,7 @@ class Run:
         folder = os.path.join(self.scratch, f"snapshot-{self.snapshots}")
         os.makedirs(folder)
         if not self.container.snapshot(folder):
-            raise RuntimeError("could not copy the container's data folder")
+            raise RuntimeError("could not copy the container's data directory")
         return folder
 
     def drifted(self, work_dir: str) -> bool:

@@ -86,7 +86,7 @@ Put the server's name before `--env`: `--env` takes several values, so a name af
 - `project` writes it to `.mcp.json` in the project, for everyone who works on it.
 - `user` is for you, in every project.
 
-Claude Code starts the server in the project folder, which is then the [local root](#connection-options) the upload
+Claude Code starts the server in the project directory, which is then the [local root](#connection-options) the upload
 and download tools are confined to.
 
 To share the server with a team, commit a `.mcp.json` like this one; `${MPP_PASSWORD}` is read from each person's
@@ -190,14 +190,15 @@ docker run -i --rm -e MPP_PASSWORD -v "$PWD":/work -w /work mpp java -jar /app/a
 
 - `-i` keeps standard input open, which the protocol runs on. Leave out `-t`.
 - `-e MPP_PASSWORD` passes the variable from your environment without writing its value on the command line.
-- The bind mount is the only local folder the upload and download tools can see, and `--local-root /work` confines them
-  to it. The image runs as the user `mpp`, so the mounted folder must be writable by it for downloads.
+- The bind mount is the only local directory the upload and download tools can see, and `--local-root /work` confines
+  them to it. The image runs as the user `mpp`, so the mounted directory must be writable by it for downloads.
 - `host.docker.internal` reaches a server on the same machine with Docker Desktop. On Linux add
   `--add-host=host.docker.internal:host-gateway`, or give the server's address.
 
 A host starts its servers without a shell, so `"$PWD"` in an `args` array reaches Docker as the literal text `$PWD` and
-the mount fails. Either mount a fixed folder (`-v /Users/alice/sites:/work`, with `docker` as the `command` and the rest
-as `args`), or run the command through `sh -c`, which expands `$PWD` to the folder the host started the server in:
+the mount fails. Either mount a fixed directory (`-v /Users/alice/sites:/work`, with `docker` as the `command` and the
+rest as `args`), or run the command through `sh -c`, which expands `$PWD` to the directory the host started the server
+in:
 
 ```json
 {
@@ -218,11 +219,11 @@ claude mcp add --transport stdio --scope user mpp --env MPP_PASSWORD="$MPP_PASSW
 ```
 
 - The single quotes keep your shell from expanding `$PWD` when you register the server, so it is expanded each time a
-  session starts, and every project's folder becomes that session's `/work`.
+  session starts, and every project's directory becomes that session's `/work`.
 - `exec` replaces the shell with `docker`, so stopping the server stops the container too.
-- Use the `sh -c` form only with a host that starts servers in your project folder, like Claude Code. Claude Desktop
-  may start them in `/`, which would mount your whole disk as `/work`: give it a fixed folder instead. Windows has no
-  `sh`, so it takes a fixed folder too.
+- Use the `sh -c` form only with a host that starts servers in your project directory, like Claude Code. Claude Desktop
+  may start them in `/`, which would mount your whole disk as `/work`: give it a fixed directory instead. Windows has no
+  `sh`, so it takes a fixed directory too.
 
 ## Connection options
 
@@ -234,7 +235,7 @@ claude mcp add --transport stdio --scope user mpp --env MPP_PASSWORD="$MPP_PASSW
 | `MPP_PASSWORD` (or `--password`) | none | That user's password; required |
 | `--tls` | off | Connect with TLS |
 | `--insecure` | off | With `--tls`, skip the certificate check |
-| `--local-root` | the working directory | The only local folder the upload and download tools may read or write |
+| `--local-root` | the working directory | The only local directory the upload and download tools may read or write |
 
 The session logs in once at start. A wrong password or an unreachable server stops it at once (see
 [Troubleshooting](#troubleshooting)).
@@ -264,7 +265,7 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Documents and queries | `save`, `bulk_save`, `find_by_id`, `delete`, `aggregate` |
 | Indexes and schemas | `create_index`, `drop_index`, `reindex`, `save_schema`, `delete_schema`, `get_schema` |
 | Transactions | `start_transaction`, `commit_transaction`, `rollback_transaction`, `list_transactions`, `resolve_transaction` |
-| Scripts and procedures | `run_script`, `save_procedure`, `delete_procedure`, `list_procedures`, `call_procedure`, `save_shared_module`, `delete_shared_module`, `list_shared_modules`, `list_scripts`, `cancel_script` |
+| Scripts and procedures | `run_script`, `save_procedure`, `delete_procedure`, `list_procedures`, `call_procedure`, `save_shared_module`, `delete_shared_module`, `list_shared_modules`, `list_script_runs`, `cancel_script_run` |
 | Triggers and schedules | `save_trigger`, `test_trigger`, `delete_trigger`, `list_triggers`, `list_trigger_runs`, `resolve_trigger_run`, `save_schedule`, `delete_schedule`, `list_schedules` |
 | HTTP entrypoints and middlewares | `save_entrypoint`, `delete_entrypoint`, `list_entrypoints`, `close_live_streams`, `save_middleware`, `delete_middleware`, `list_middlewares` |
 | Static mounts | `save_static_mount`, `delete_static_mount`, `list_static_mounts` |
@@ -272,12 +273,12 @@ Each tool runs the operation of the same name, upper-cased, with the same fields
 | Project files | `write_file`, `read_file`, `stat_file`, `list_files`, `delete_file`, `move_file`, `make_directory` |
 | Users | `create_user`, `delete_user`, `change_permissions`, `set_password`, `set_project_owners`, `list_users` |
 | Server | `server_info`, `get_project_stats` |
-| Local files, HTTP and the session | `upload_folder`, `download_folder`, `upload_file`, `download_file`, `http_request`, `session_info` |
+| Local files, HTTP and the session | `upload_directory`, `download_directory`, `upload_file`, `download_file`, `http_request`, `session_info` |
 
-The local tools work on the machine running the assistant, inside the local root: `upload_folder` copies a folder into
-a project's files the way `--upload` does (each file written to a hidden sibling and moved into place), `upload_file`
-copies one file in chunks, so it can be larger than one request, and the two downloads copy the other way, refusing to
-replace a local file unless told to.
+The local tools work on the machine running the assistant, inside the local root: `upload_directory` copies a directory
+into a project's files the way `--upload` does (each file written to a hidden sibling and moved into place),
+`upload_file` copies one file in chunks, so it can be larger than one request, and the two downloads copy the other way,
+refusing to replace a local file unless told to.
 
 `http_request` checks what the assistant built the way a browser would: it sends one request to the server's
 [HTTP listener](protocol.md#http-entrypoints) and returns the status line, the response headers and the body (text as
@@ -301,21 +302,21 @@ up a field instead of guessing. Every tool's description names the resource that
 A first prompt that builds a small app:
 
 > Create a project `todo`, with a `todos` collection whose documents need a `title`. Add a procedure that lists
-> the todos, serve it at `GET /todos`, then upload the `./site` folder to `/public`, serve it at `/` and check both over
-> HTTP.
+> the todos, serve it at `GET /todos`, then upload the `./site` directory to `/public`, serve it at `/` and check both
+> over HTTP.
 
 ### What an app exposes
 
 Everything an app serves over HTTP is public: the HTTP listener asks for no credentials. An entrypoint runs its
 procedure as its definer, the user the session acts as, for anyone who can reach the port, so a `DELETE` route deletes
-for everyone; a static mount serves every file under its folder. The tool descriptions and the session's instructions
+for everyone; a static mount serves every file under its directory. The tool descriptions and the session's instructions
 tell the assistant this, but it builds what it's asked for. Before an app is reachable by anyone but you:
 
 - Let the assistant act as a user with only the grants the app needs (see [Choose the user it acts as](#choose-the-user-it-acts-as)):
   that is the most an entrypoint it saves can do.
 - Ask for an `INGRESS` [middleware](protocol.md#middlewares) that rejects requests without a valid token in front of the
   routes that write, or all of them.
-- Keep private files out of a mounted folder.
+- Keep private files out of a mounted directory.
 - Keep the HTTP port off the network until then: `httpBindAddress` (see
   [HTTP entrypoints](operations.md#http-entrypoints)) binds it to one interface, such as `127.0.0.1`.
 

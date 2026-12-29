@@ -73,7 +73,7 @@ public class TriggerRunDirectoryTest {
         origPool = TestUtils.getPrivateField(directory, "pool", PeerConnectionPool.class);
         TestUtils.setPrivateField(config, "clusterEnabled", true);
         TestUtils.setPrivateField(config, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(config, "maxEntrySize", 1_048_576L);
+        TestUtils.setPrivateField(config, "maxDocumentSize", 1_048_576L);
         TestUtils.setPrivateField(membershipService, "members", new ConcurrentHashMap<>(Map.of("self", self())));
         TestUtils.setPrivateField(membershipService, "self", self());
         for (final var entry : TriggerRunLog.pending()) {

@@ -35,7 +35,7 @@ a container recreated without it can't read them, and refuses to start if a proj
 
 ### With the jar
 
-You need Git, Maven and JDK 27 or newer. Build the jar, copy it to a folder of its own and put the password in an
+You need Git, Maven and JDK 27 or newer. Build the jar, copy it to a directory of its own and put the password in an
 `mpp.cfg` next to it:
 
 ```bash
@@ -50,7 +50,7 @@ java -XX:+UseG1GC -XX:G1PeriodicGCInterval=60000 -Djdk.nio.maxCachedBufferSize=2
 ```
 
 The data goes into `./db`, the projects' files into `./files`, the logs into `./logs` and the key of the projects'
-secrets into `./certs`, all relative to the folder you started it from.
+secrets into `./certs`, all relative to the directory you started it from.
 
 ### Check that it is up
 
@@ -69,10 +69,10 @@ one, and it reads the password from `MPP_PASSWORD`:
 ```bash
 export MPP_PASSWORD=<the-password-you-chose>
 java -jar mpp.jar \
-  --exec '{"type":"CREATE_PROJECT","projectName":"my_project"}' \
-  --exec '{"type":"CREATE_COLLECTION","projectName":"my_project","collectionName":"people"}' \
-  --exec '{"type":"SAVE","projectName":"my_project","collectionName":"people","object":{"_id":"user-1","name":"Alice","age":31}}' \
-  --exec '{"type":"AGGREGATE","projectName":"my_project","collectionName":"people","aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"GREATER_THAN","field":"age","value":30}}]}'
+  --exec '{"type":"CREATE_PROJECT","project":"my_project"}' \
+  --exec '{"type":"CREATE_COLLECTION","project":"my_project","collection":"people"}' \
+  --exec '{"type":"SAVE","project":"my_project","collection":"people","object":{"_id":"user-1","name":"Alice","age":31}}' \
+  --exec '{"type":"AGGREGATE","project":"my_project","collection":"people","aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"GREATER_THAN","field":"age","value":30}}]}'
 ```
 
 With Docker the client is already in the container, so replace `java -jar mpp.jar` with
@@ -95,13 +95,13 @@ A project can host files and serve them over HTTP on port `8990` (publish it wit
 
 ```bash
 java -jar mpp.jar \
-  --exec '{"type":"WRITE_FILE","projectName":"my_project","path":"/public/index.html","content":"<h1>Hello</h1>","encoding":"utf8"}' \
-  --exec '{"type":"SAVE_STATIC_MOUNT","projectName":"my_project","name":"site","pathPrefix":"/","folder":"/public"}'
+  --exec '{"type":"WRITE_FILE","project":"my_project","path":"/public/index.html","content":"<h1>Hello</h1>","encoding":"utf8"}' \
+  --exec '{"type":"SAVE_STATIC_MOUNT","project":"my_project","name":"site","pathPrefix":"/","directory":"/public"}'
 curl http://localhost:8990/my_project/
 ```
 
-Upload a whole folder with a client library's `upload`, and see [Static sites](docs/files.md#static-sites) for caching,
-single-page apps and serving a project at its own host name.
+Upload a whole directory with a client library's `upload`, and see [Static sites](docs/files.md#static-sites) for
+caching, single-page apps and serving a project at its own host name.
 
 ## 3. Use it from your code
 
@@ -163,7 +163,7 @@ Authenticate first with [`AUTHENTICATE`](docs/protocol.md#authenticate).
 - [Backups](README.md#client-shell-exec-dumprestore-uploaddownload-mcp): `--dump` and `--restore`. A dump reads each project from one
   consistent snapshot, so you can take it while your application keeps writing.
 - [Guarantees](README.md#guarantees): what survives a crash or a power loss, and what doesn't.
-- [Upgrading](docs/compatibility.md): when a new release can use your data folder as it is, and when it needs a dump
+- [Upgrading](docs/compatibility.md): when a new release can use your data directory as it is, and when it needs a dump
   and restore.
 - [Scripting](docs/simplejs.md) and [clustering](docs/clustering.md), once the basics work for you.
 - [Recipes](docs/recipes.md): user accounts, Google sign-in, npm packages and money, for building an app on it.
@@ -176,4 +176,4 @@ docker volume rm mpp-data mpp-files mpp-certs
 ```
 
 The second line deletes your data. With the jar, stop the server with `Ctrl+C` (it shuts down cleanly) and delete the
-`db`, `files`, `logs` and `certs` folders to start over.
+`db`, `files`, `logs` and `certs` directories to start over.

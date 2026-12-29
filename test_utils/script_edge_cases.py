@@ -42,7 +42,7 @@ return out;"""
 
 
 def run(conn: bu.Conn, script: str, project: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": script})
+    return conn.send({"type": "RUN_SCRIPT", "project": project, "script": script})
 
 
 def test_edge_cases(conn: bu.Conn, project: str):

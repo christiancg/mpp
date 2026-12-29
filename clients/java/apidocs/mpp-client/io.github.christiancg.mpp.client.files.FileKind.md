@@ -6,4 +6,4 @@ A file.
 
 ## DIRECTORY
 
-A folder.
+A directory.

@@ -35,9 +35,9 @@ import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.Test;
 
 public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
-    private static final String SLEEPING_SCRIPT = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+    private static final String SLEEPING_SCRIPT = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
             + "\",\"script\":\"export default new Promise(r => " + "setTimeout(() => r(1), 2000));\"}";
-    private static final String RUN_41_PLUS_1 = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+    private static final String RUN_41_PLUS_1 = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
             + "\",\"script\":\"return 41 + 1;\"}";
     private String collectionOwnedBySelf() {
         for (var i = 0; i < 500; i++) {
@@ -177,7 +177,7 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
     @Test
     public void test_run_script_is_forwarded_to_the_chosen_node_and_the_response_relayed() throws Exception {
         enableScriptRouting();
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"script\":\"return 41 + 1;\"}";
         final var forwardedBefore = scriptPlacement.getForwarded();
         final var response = router.forward(RequestParser.parseRequest(raw), raw, false, ADMIN, null);
@@ -196,8 +196,8 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
         seed(coll, "forwarded-read");
         final var script = "import db from \\\"db\\\"; return db.findById(db.name, \\\"" + coll
                 + "\\\", \\\"forwarded-read\\\").value;";
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"script\":\""
-                + script + "\"}";
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT + "\",\"script\":\"" + script
+                + "\"}";
         final var response = router.forward(RequestParser.parseRequest(raw), raw, false, ADMIN, null);
         assertNotNull(response, "the script should have been forwarded, not run locally");
         assertTrue(response.contains("hello"), response);
@@ -210,7 +210,7 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
         enableScriptRouting();
         final var admission = IocContainer.get(ScriptAdmission.class);
         admission.reconfigure(1, 0L);
-        final var raw = "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT
+        final var raw = "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT
                 + "\",\"script\":\"return 41 + 1;\"}";
         final var forwardedBefore = scriptPlacement.getForwarded();
         final var fallbacksBefore = scriptPlacement.getForwardFallbacks();

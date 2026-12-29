@@ -50,7 +50,7 @@ public final class ReadPathHelper {
             if (overlay != null && overlay.containsKey(id)) {
                 final var buffered = overlay.get(id);
                 if (Transaction.isTombstone(buffered)) {
-                    return new OperationResponse(OperationType.FIND_BY_ID, ErrorCode.ENTRY_NOT_FOUND);
+                    return new OperationResponse(OperationType.FIND_BY_ID, ErrorCode.DOCUMENT_NOT_FOUND);
                 }
                 return new FindByIdResponse("Ok", buffered);
             }
@@ -70,7 +70,7 @@ public final class ReadPathHelper {
                     }
                     final var row = cache.pkRowFor(projectName, collName, id);
                     if (row == null) {
-                        return new OperationResponse(OperationType.FIND_BY_ID, ErrorCode.ENTRY_NOT_FOUND);
+                        return new OperationResponse(OperationType.FIND_BY_ID, ErrorCode.DOCUMENT_NOT_FOUND);
                     }
                     final var entry = cache.getById(projectName, collName, row);
                     CollectionAccessHelper.recordPkIndexAccess(projectName, collName);

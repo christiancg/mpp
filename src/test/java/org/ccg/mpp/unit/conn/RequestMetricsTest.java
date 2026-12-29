@@ -53,7 +53,7 @@ public class RequestMetricsTest {
     @Test
     public void test_an_error_code_gets_its_own_series_with_its_status() {
         final var metrics = new RequestMetrics();
-        final var notFound = ErrorCode.ENTRY_NOT_FOUND;
+        final var notFound = ErrorCode.DOCUMENT_NOT_FOUND;
 
         metrics.record(OperationType.FIND_BY_ID, notFound.getStatus(), notFound.getCode(), ONE_MILLISECOND);
         metrics.record(OperationType.DELETE, notFound.getStatus(), notFound.getCode(), ONE_MILLISECOND);

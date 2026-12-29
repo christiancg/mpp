@@ -38,7 +38,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class OperationProcessorBulkInsertTest {
-    private static final String TARGET = "\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
+    private static final String TARGET = "\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
             + TestGlobals.COLL + "\"";
     private static final String EXISTS = ErrorCode.DOCUMENT_ALREADY_EXISTS.getCode();
     private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;

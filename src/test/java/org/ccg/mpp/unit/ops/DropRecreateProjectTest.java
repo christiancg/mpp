@@ -145,21 +145,21 @@ public class DropRecreateProjectTest {
     public void shouldLeaveAnUnregisteredCollectionFolderOnDisk() {
         final var stray = createStrayFolder(collectionFolder(TestGlobals.PROJECT, STRAY_COLL));
         assertEquals(OperationStatus.ERROR, dropCollection(TestGlobals.PROJECT, STRAY_COLL));
-        assertTrue(stray.isDirectory(), "an unregistered collection folder must not be deleted");
+        assertTrue(stray.isDirectory(), "an unregistered collection directory must not be deleted");
     }
 
     @Test
     public void shouldLeaveAnUnregisteredProjectFolderOnDisk() {
         final var stray = createStrayFolder(projectFolder(STRAY_PROJECT));
         assertEquals(OperationStatus.ERROR, dropProject(STRAY_PROJECT));
-        assertTrue(stray.isDirectory(), "an unregistered project folder must not be deleted");
+        assertTrue(stray.isDirectory(), "an unregistered project directory must not be deleted");
     }
 
     @Test
     public void shouldLeaveACollectionFolderOnDiskWhenItsProjectIsNotRegistered() {
         final var stray = createStrayFolder(collectionFolder(STRAY_PROJECT, STRAY_COLL));
         assertEquals(OperationStatus.ERROR, dropCollection(STRAY_PROJECT, STRAY_COLL));
-        assertTrue(stray.isDirectory(), "an unregistered collection folder must not be deleted");
+        assertTrue(stray.isDirectory(), "an unregistered collection directory must not be deleted");
     }
 
     @Test
@@ -231,7 +231,7 @@ public class DropRecreateProjectTest {
         })) {
             assertEquals(OperationStatus.ERROR, dropCollection(TestGlobals.PROJECT, TestGlobals.COLL));
             assertFalse(collectionFolder(TestGlobals.PROJECT, TestGlobals.COLL).exists(),
-                    "the first attempt deleted the folder before failing");
+                    "the first attempt deleted the directory before failing");
             assertNotNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL),
                     "the failed attempt left the collection registered");
 

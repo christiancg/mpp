@@ -27,7 +27,7 @@ const SLOW_LANGUAGE_SERVER_MS = 30_000;
 const BROKEN: Readonly<Record<string, string>> = {
     "entrypoints/hello.json": `{"method": "GET", "path": "/hello", "procedureName": "${PROCEDURE}", "colour": 1}`,
     "middlewares/audit.json": `{"phase": "INGRESS", "procedureName": "${PROCEDURE}", "colour": 1}`,
-    "mounts/site.json": '{"pathPrefix": "/", "folder": "/public", "colour": 1}',
+    "mounts/site.json": '{"pathPrefix": "/", "directory": "/public", "colour": 1}',
     "schedules/nightly.json": `{"procedureName": "${PROCEDURE}", "intervalMs": 1000, "colour": 1}`,
     [TRIGGER]: `{"procedureName": "${PROCEDURE}", "events": ["CREATED"], "colour": 1}`,
     "resources/flags.json": '{"kind": "config", "value": true, "colour": 1}',
@@ -151,7 +151,7 @@ async function seedDefinitions(): Promise<void> {
         procedureName: PROCEDURE,
         match: { methods: [EntrypointMethod.GET] },
     });
-    await project.mounts().save({ name: "site", pathPrefix: "/", folder: "/public" });
+    await project.mounts().save({ name: "site", pathPrefix: "/", directory: "/public" });
     await project.resources().save({ name: "flags", kind: ResourceKind.CONFIG, value: { beta: true } });
     await vscode.commands.executeCommand("mpp.pull", vscode.Uri.file(world.rootOf(world.project)));
 }

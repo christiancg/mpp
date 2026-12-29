@@ -43,7 +43,7 @@ public final class ApiDocInjector {
                 final var unit = PublicApi.parse(Files.readString(file, StandardCharsets.UTF_8));
                 inject(unit, documentedTypes, problems);
                 final var target = output.resolve(sources.relativize(file).toString());
-                Files.createDirectories(Objects.requireNonNull(target.getParent(), "a source file has a folder"));
+                Files.createDirectories(Objects.requireNonNull(target.getParent(), "a source file has a directory"));
                 Files.writeString(target, unit.toString(), StandardCharsets.UTF_8);
             }
         } catch (IOException e) {

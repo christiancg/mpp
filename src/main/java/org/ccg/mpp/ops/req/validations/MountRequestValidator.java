@@ -19,7 +19,7 @@ public final class MountRequestValidator {
         if (!nameResult.isValid()) {
             return nameResult;
         }
-        final var problem = MountServingRules.problemWith(request.getPathPrefix(), request.getFolder(),
+        final var problem = MountServingRules.problemWith(request.getPathPrefix(), request.getDirectory(),
                 request.getIndexFile(), request.getFallbackFile(), request.getCacheControl());
         return problem == null ? ValidationResult.ok() : ValidationResult.fail(ErrorCode.INVALID_STATIC_MOUNT, problem);
     }

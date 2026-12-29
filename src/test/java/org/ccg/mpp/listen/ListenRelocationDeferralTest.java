@@ -39,7 +39,7 @@ public class ListenRelocationDeferralTest {
     private final List<Boolean> heldBackAtEachEvent = new ArrayList<>();
     private BackgroundTaskManager originalTaskManager;
     private Long originalMaxPageSize;
-    private Long originalMaxEntrySize;
+    private Long originalMaxDocumentSize;
     private EventType failOn;
 
     private final class RecordingTaskManager extends BackgroundTaskManager {
@@ -62,9 +62,9 @@ public class ListenRelocationDeferralTest {
                 BackgroundTaskManager.class);
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", new RecordingTaskManager());
         originalMaxPageSize = config.getMaxPageSize();
-        originalMaxEntrySize = config.getMaxEntrySize();
+        originalMaxDocumentSize = config.getMaxDocumentSize();
         TestUtils.setPrivateField(config, "maxPageSize", 2000L);
-        TestUtils.setPrivateField(config, "maxEntrySize", 100_000L);
+        TestUtils.setPrivateField(config, "maxDocumentSize", 100_000L);
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, COLL)).getStatus());
         save("keep", "k".repeat(280));
@@ -76,7 +76,7 @@ public class ListenRelocationDeferralTest {
     public void tearDown() throws Exception {
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", originalTaskManager);
         TestUtils.setPrivateField(config, "maxPageSize", originalMaxPageSize);
-        TestUtils.setPrivateField(config, "maxEntrySize", originalMaxEntrySize);
+        TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxDocumentSize);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

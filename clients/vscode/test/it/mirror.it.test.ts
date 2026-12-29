@@ -53,7 +53,7 @@ beforeAll(async () => {
         .triggers()
         .save({ name: "audit", procedureName: "getOrder", events: ["CREATED"] });
     await project.files().write("/public/index.html", "<h1>shop</h1>");
-    await project.mounts().save({ name: "site", pathPrefix: "/", folder: "/public", indexFile: "index.html" });
+    await project.mounts().save({ name: "site", pathPrefix: "/", directory: "/public", indexFile: "index.html" });
 });
 
 afterEach(() => {

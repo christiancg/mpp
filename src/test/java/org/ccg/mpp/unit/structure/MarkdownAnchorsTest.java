@@ -80,7 +80,7 @@ public class MarkdownAnchorsTest {
 
     @Test
     public void test_github_anchor_rule() {
-        assertEquals("cancel_script-admin-only", MarkdownDocument.slug("`CANCEL_SCRIPT` (admin only)"));
+        assertEquals("cancel_script_run-admin-only", MarkdownDocument.slug("`CANCEL_SCRIPT_RUN` (admin only)"));
         assertEquals("users--permissions", MarkdownDocument.slug("Users & Permissions"));
         assertEquals("client-shell-exec-dumprestore", MarkdownDocument.slug("Client (shell, exec, dump/restore)"));
         assertEquals("writing-a-client-checklist", MarkdownDocument.slug("Writing a client: checklist"));

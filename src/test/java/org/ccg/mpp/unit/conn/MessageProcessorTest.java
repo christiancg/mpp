@@ -129,7 +129,7 @@ public class MessageProcessorTest {
         createAnalyzeAdmin("validation_admin");
         final var response = runMessages("""
                 {"type":"AUTHENTICATE","username":"validation_admin","password":"password123"}
-                {"type":"SAVE","projectName":"ab","collectionName":"myColl","object":{}}
+                {"type":"SAVE","project":"ab","collection":"myColl","object":{}}
                 """);
 
         assertTrue(response.contains("\"type\":\"SAVE\",\"status\":\"ERROR\""), response);
@@ -139,7 +139,7 @@ public class MessageProcessorTest {
     @Test
     public void test_an_unauthenticated_invalid_request_is_not_validated() throws Exception {
         final var response = runMessages(
-                "{\"type\":\"SAVE\",\"projectName\":\"ab\",\"collectionName\":\"myColl\",\"object\":{}}\n");
+                "{\"type\":\"SAVE\",\"project\":\"ab\",\"collection\":\"myColl\",\"object\":{}}\n");
 
         assertTrue(response.contains("401-1"), response);
         assertFalse(response.contains("400-1"), response);
@@ -148,7 +148,7 @@ public class MessageProcessorTest {
     @Test
     public void test_unauthenticated_request_returns_unauthenticated() throws Exception {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        String msg = "{\"type\":\"SAVE\",\"projectName\":\"testProject\",\"collectionName\":\"testColl\",\"object\":{}}\n";
+        String msg = "{\"type\":\"SAVE\",\"project\":\"testProject\",\"collection\":\"testColl\",\"object\":{}}\n";
         Socket socket = TestUtils.clientSocket(new ByteArrayInputStream(msg.getBytes(StandardCharsets.UTF_8)), out);
 
         MessageProcessor mp = new MessageProcessor(socket);
@@ -167,7 +167,7 @@ public class MessageProcessorTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         String messages = """
                 {"type":"AUTHENTICATE","username":"msg_proce_admin","password":"password123"}
-                {"type":"SAVE","projectName":"testProject","collectionName":"testColl","object":{"name":"test"}}
+                {"type":"SAVE","project":"testProject","collection":"testColl","object":{"name":"test"}}
                 """;
         Socket socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 out);
@@ -216,7 +216,7 @@ public class MessageProcessorTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         String messages = """
                 {"type":"AUTHENTICATE","username":"noPermsUser","password":"password123"}
-                {"type":"SAVE","projectName":"testProject","collectionName":"testColl","object":{}}
+                {"type":"SAVE","project":"testProject","collection":"testColl","object":{}}
                 """;
         Socket socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 out);
@@ -249,10 +249,10 @@ public class MessageProcessorTest {
     public void test_aggregate_analyze_returns_analyzeResult_over_wire() throws Exception {
         createAnalyzeAdmin("analyze_admin");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"analyze_admin\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n"
-                + "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"analyze\":true,\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
+                + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"analyze\":true,\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\",\"value\":{\"$string\":\"active\"}}}]}\n";
 
         final var response = runMessages(messages);
@@ -284,10 +284,10 @@ public class MessageProcessorTest {
     public void test_aggregate_without_analyze_omits_analyzeResult_over_wire() throws Exception {
         createAnalyzeAdmin("analyze_admin2");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"analyze_admin2\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n"
-                + "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
+                + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\",\"value\":{\"$string\":\"active\"}}}]}\n";
 
         final var response = runMessages(messages);
@@ -299,10 +299,10 @@ public class MessageProcessorTest {
     public void test_aggregate_analyze_suggests_moving_filter() throws Exception {
         createAnalyzeAdmin("analyze_admin3");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"analyze_admin3\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n"
-                + "{\"type\":\"AGGREGATE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"analyze\":true,\"aggregationSteps\":["
+                + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"analyze\":true,\"aggregationSteps\":["
                 + "{\"type\":\"SORT\",\"fieldName\":\"status\",\"ascending\":true},"
                 + "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\","
                 + "\"value\":{\"$string\":\"active\"}}}]}\n";
@@ -317,10 +317,10 @@ public class MessageProcessorTest {
     public void test_transaction_happy_path_over_socket() throws Exception {
         createAnalyzeAdmin("txn_admin");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"txn_admin\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-txn-1\","
-                + "\"name\":\"wired\"}}\n" + "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"wire-txn-1\"}\n"
+                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-txn-1\","
+                + "\"name\":\"wired\"}}\n" + "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"wire-txn-1\"}\n"
                 + "{\"type\":\"COMMIT_TRANSACTION\"}\n";
 
         final var response = runMessages(messages);
@@ -339,8 +339,8 @@ public class MessageProcessorTest {
     public void test_transaction_rollback_over_socket() throws Exception {
         createAnalyzeAdmin("txn_admin_rb");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"txn_admin_rb\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-rb-1\"}}\n"
+                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-rb-1\"}}\n"
                 + "{\"type\":\"ROLLBACK_TRANSACTION\"}\n";
 
         final var response = runMessages(messages);
@@ -356,8 +356,8 @@ public class MessageProcessorTest {
     public void test_disconnect_auto_rolls_back() throws Exception {
         createAnalyzeAdmin("txn_admin_disc");
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"txn_admin_disc\",\"password\":\"password123\"}\n"
-                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-disc-1\"}}\n";
+                + "{\"type\":\"START_TRANSACTION\"}\n" + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"wire-disc-1\"}}\n";
 
         runMessages(messages);
 

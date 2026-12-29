@@ -38,12 +38,11 @@ Protocol version 2, storage format version 2: both moved.
 - Every client library has a `raw` pipeline step (`raw(...)` in TypeScript, Java and Python, `Raw(...)` in .NET) that
   sends an `AGGREGATE` step exactly as written, for a pipeline read from JSON, and composes with the typed steps and
   with `analyze`. A shared wire fixture, `aggregate.raw_steps`, keeps the four equal.
-- The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the
-  top of its context menu for collections, procedures, shared modules, resources (config, service or secret),
-  entrypoints, middlewares, static mounts, schedules and a collection's triggers, and **Files** and its folders have
-  **Upload Files...**, **New File...** and **New Folder...**. Definitions are written into the mirror of the
-  right-clicked project, which is pulled first when there is none; collections, uploads and folders go straight to
-  the server.
+- The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the top
+  of its context menu for collections, procedures, shared modules, resources (config, service or secret), entrypoints,
+  middlewares, static mounts, schedules and a collection's triggers, and **Files** and its directories have **Upload
+  Files...**, **New File...** and **New Directory...**. Definitions are written into the mirror of the right-clicked
+  project, which is pulled first when there is none; collections, uploads and directories go straight to the server.
 - The VS Code extension guides the JSON of every definition file and of the permissions document: JSON Schemas give
   completion of fields and allowed values, hover descriptions and errors before a push, in mirrors and in documents
   opened from the server, and **Add ...**/**Remove ...** lenses edit fields with a fixed set of values (global
@@ -145,14 +144,14 @@ Protocol version 2, storage format version 2: both moved.
   promise and a callback. Every call is the same request a client sends, as the user the script runs as, so grants,
   quotas, versions and replication apply; failures are Node-style errors (`ENOENT`, `EEXIST`, `EACCES`, ...). `/` is
   the project root, big reads are windowed and charged to `scriptMaxMemoryBytes`, and big writes go up in chunks to a
-  hidden sibling that is moved into place. Before triggers and pipeline scripts have no `fs`, and writes inside
+  hidden sibling that is moved into place. Before triggers and script operators have no `fs`, and writes inside
   `db.transaction` throw `EPERM` (see [docs/simplejs.md](docs/simplejs.md#the-fs-module)). No wire operation changed.
 - Scripts get Node's `Buffer` (a `Uint8Array` subclass, as a global and the `buffer` module, with the usual encodings
   and the `read`/`write` number families) and a POSIX `path` module, on every scripting surface.
-- Static sites: operations `SAVE_STATIC_MOUNT`, `DELETE_STATIC_MOUNT` and `LIST_STATIC_MOUNTS` serve a folder of a
+- Static sites: operations `SAVE_STATIC_MOUNT`, `DELETE_STATIC_MOUNT` and `LIST_STATIC_MOUNTS` serve a directory of a
   project's files on the HTTP port under a path prefix, with `ETag` and `Last-Modified` revalidation (`304`), single
   byte ranges (`206`, `416`), precompressed `.br` and `.gz` siblings, `HEAD`, an index file, a fallback file for
-  single-page apps, a `Cache-Control` per mount and a `308` to a folder's slash. An entrypoint matching the same path
+  single-page apps, a `Cache-Control` per mount and a `308` to a directory's slash. An entrypoint matching the same path
   wins, and a `HEAD` on a `GET` entrypoint's path answers `405` rather than the mount. A file is streamed in 256 KB
   windows at one version, a change mid-stream cuts the connection rather than mixing versions, and files that stay busy
   answer `503`. A mount serves as its definer, who needs `READ` on the project, replicates like an entrypoint and is
@@ -160,13 +159,13 @@ Protocol version 2, storage format version 2: both moved.
   `maxStaticMountsPerProject` (see [docs/files.md](docs/files.md#static-sites)).
 - Config key `httpHostProjects` maps host names to projects, which the HTTP port then serves from the root path,
   entrypoints and static mounts alike.
-- The jar client copies folders: `--upload <local> --project p --to /remote [--delete-extra]` writes every file to a
+- The jar client copies directories: `--upload <local> --project p --to /remote [--delete-extra]` writes every file to a
   hidden sibling and moves it into place, refusing the whole upload when a name breaks the file path grammar, and
   `--download /remote --project p --to <local> [--force]` reads them back window by window. `--dump` now carries each
   whole project's files after its definitions (`MAKE_DIRECTORY`, then `WRITE_FILE` to a sibling and `MOVE_FILE`), so
   `--restore` replaces them in one step; `--no-files` leaves them out.
 - The client libraries gain `uploadDirectory` (`upload_directory` in Python, `UploadDirectoryAsync` in .NET): a local
-  tree uploaded file by file, empty folders included, with an option that deletes the remote extras.
+  tree uploaded file by file, empty directories included, with an option that deletes the remote extras.
 - Binary HTTP bodies: an entrypoint or middleware request with a non-textual `Content-Type` (or none, and bytes that
   aren't UTF-8) reaches the script as a `Buffer`, and a script returning a `Buffer` or `Uint8Array` sends its raw
   bytes, as `application/octet-stream` unless it sets a `Content-Type`. An untyped body that isn't UTF-8 used to answer
@@ -175,9 +174,9 @@ Protocol version 2, storage format version 2: both moved.
   Model Context Protocol on stdin/stdout, so Claude Code, Claude Desktop and other MCP hosts can build and run projects
   as that one user, every call checked against its grants by the server. It has a tool per client-facing operation
   except `AUTHENTICATE`, `CLOSE_CONNECTION`, `LISTEN` and `STOP_LISTEN` (admin-only ones hidden from other users),
-  plus local tools confined to `--local-root`: `upload_folder`, `download_folder`, `upload_file`, `download_file`,
-  `session_info`, and `http_request`, which sends one request to the server's HTTP listener to check an entrypoint or
-  a static mount. The protocol, scripting and project-files references are served as `mpp://` resources, one per
+  plus local tools confined to `--local-root`: `upload_directory`, `download_directory`, `upload_file`,
+  `download_file`, `session_info`, and `http_request`, which sends one request to the server's HTTP listener to check an
+  entrypoint or a static mount. The protocol, scripting and project-files references are served as `mpp://` resources, one per
   heading. A reply over 100,000 characters is cut, and a call whose connection broke is reported as of unknown outcome,
   never resent. It runs from the Docker image too (see [docs/mcp.md](docs/mcp.md)). No wire operation changed.
 - `SERVER_INFO` tells an authenticated user where the HTTP listener is: `http` holds its `port` and whether it speaks
@@ -260,7 +259,7 @@ Protocol version 2, storage format version 2: both moved.
   Egress middlewares see a header sent several times as an array, and the VS Code extension's **Send Request** shows
   each value on its own line instead of joining them with commas.
 - Middlewares wrap static files and unrouted paths: `match.targets` (`ENTRYPOINT`, `FILE`, `UNROUTED`; entrypoints
-  only when missing) lets a middleware guard a folder of static files, answer CORS preflights for every route without
+  only when missing) lets a middleware guard a directory of static files, answer CORS preflights for every route without
   an `OPTIONS` entrypoint per route, replace the server's `404`/`405`, or log every request. Middleware runs get
   `args.target`. A file or unrouted request that no middleware selects is served as before, with no script slot.
 - SimpleJS has `self`, the global object as in a worker, so a bundled library that looks for the global object
@@ -275,10 +274,30 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- Every request and reply names its project and collection `project` and `collection`, as the run lists, debug sessions
+  and trigger events already did. They were `projectName` and `collectionName`, which are now ignored like any
+  unknown field: a request that still sends them answers `400-1` where the field is required, and runs without that
+  filter where it is optional (`CLOSE_LIVE_STREAMS`, `LIST_TRIGGERS`, `LIST_SHARED_MODULES`). `START_SNAPSHOT` takes and
+  answers `collections` (it was `collectionNames`), and the MCP tools take the same names. Every client library sends
+  the new ones, so a client and a server must both be from this release.
+- `LIST_SCRIPTS` and `CANCEL_SCRIPT` are now `LIST_SCRIPT_RUNS` and `CANCEL_SCRIPT_RUN`, and the MCP tools
+  `list_script_runs` and `cancel_script_run`, since they act on runs and not on stored scripts. The list comes back in
+  `runs`, as in `LIST_TRIGGER_RUNS` (it was `scripts`).
+- A document is called a document, no longer an entry: in the messages of `400-2`, `400-28`, `404-2` and `500-6` to
+  `500-10` and of `SAVE`, `BULK_SAVE` and `DELETE`, in the names of `400-2` (`DOCUMENT_TOO_LARGE`) and `404-2`
+  (`DOCUMENT_NOT_FOUND`) in the clients, in the `documentCount` of `GET_PROJECT_STATS` (it was `entryCount`), and in the
+  configuration key `maxDocumentSize` (it was `maxEntrySize`).
+- JavaScript inside a pipeline is called a script operator everywhere, no longer also a pipeline script. Its
+  configuration keys are now `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs` and
+  `scriptOperatorMaxSourceBytes` (they were `aggregationScript...`).
+- A folder of project files is called a directory, the name `MAKE_DIRECTORY` and the `DIRECTORY` kind already use. The
+  `folder` field of a static mount is now `directory`, on the wire and in the client libraries, and the MCP tools are
+  `upload_directory` and `download_directory` (they were `upload_folder` and `download_folder`). The VS Code extension
+  says **New Directory...** and **Pull Project into Directory...**.
 - A trigger with `timing: "before"` is called a before trigger everywhere. It was also called a before hook and a
   before-write hook. The configuration keys are now `beforeTriggerInstructionBudget` and `beforeTriggerTimeoutMs`
   (they were `beforeHook...`), the run kind is `BEFORE_TRIGGER` (it was `BEFORE_HOOK`) in the run history,
-  `LIST_SCRIPTS`, debug sessions and `scriptRunHistoryKinds`, and `400-21` is named `BEFORE_TRIGGER_REJECTED` in the
+  `LIST_SCRIPT_RUNS`, debug sessions and `scriptRunHistoryKinds`, and `400-21` is named `BEFORE_TRIGGER_REJECTED` in the
   clients.
 - The docs, `default.cfg`, the MCP tool titles and the client API docs say *procedure* everywhere, the name the
   operations already use. No operation, field or error code changed.
@@ -303,7 +322,7 @@ Protocol version 2, storage format version 2: both moved.
 - MPP is now the Micro Project Platform, and the unit a collection lives in is a **project**, no longer a database.
   Everything that named a database names a project:
   - operations `CREATE_PROJECT`, `DROP_PROJECT`, `LIST_PROJECTS`, `SET_PROJECT_OWNERS` and `GET_PROJECT_STATS`, and
-    the `projectName` field on every request;
+    the `project` field on every request;
   - the `projects` list of `LIST_PROJECTS`, the users' `projectPermissions` and `ownedProjects`, the
     `project|collection` collection-permission keys and the `CREATE_PROJECT`/`DROP_PROJECT` global permissions;
   - error codes `PROJECT_NOT_FOUND` (`404-4`), `PROJECT_ALREADY_EXISTS` (`409-2`),
@@ -316,7 +335,7 @@ Protocol version 2, storage format version 2: both moved.
     `project` field of trigger events, run rows and the run directories;
   - the client libraries' `Project` type, `client.project(...)` and `listProjects()`, and Spring's
     `@MppEntity(project = ...)` and `mpp.project`.
-- The `admin` metadata keeps its projects in `admin/projects`. A folder written by an earlier release, stamped or not,
+- The `admin` metadata keeps its projects in `admin/projects`. A data directory written by an earlier release, stamped or not,
   is refused at startup. A dump taken by 0.1.0 still uses the old operation and field names.
 - The default messages of `400-13`, `400-18`, `403-4`, `403-5`, `403-6` and `409-8` name every definition they now
   cover (services, shared modules, static mounts, schedule args and resource values) instead of only procedures and
@@ -407,8 +426,8 @@ Protocol version 2, storage format version 2: both moved.
   was deleted, and its Servers tree showed what was there before a push until refreshed by hand.
 - The VS Code extension named the file twice when it refused a push of an invalid local file, as in
   `MPP refused collections/articles/indexes.json: collections/articles/indexes.json: a text index cannot be unique`.
-- The client libraries (released on their own) read a project-wide `LIST_TRIGGERS` entry's collection from
-  `collection`, but the server sends `collectionName`, so every trigger's collection came back empty.
+- The client libraries (released on their own) read a `LIST_TRIGGERS` entry's collection from a field
+  the server didn't send, so every trigger's collection came back empty.
 - A write that could not be applied or taken back on a full disk (`500-34`) could leave a document whose primary-key
   row named the blanked copy it replaced, unreadable (`500-8`) and skipped by scans, across restarts. A `pk.idx` heal
   or compaction that applied the logged write first then rewrote the file from the rows it had read before that

@@ -83,7 +83,7 @@ public class ScheduleRegistry {
         try {
             names = fs.metadataFiles().listScheduleNames(projectName);
         } catch (IOException e) {
-            warnOnce(listingKey, "the schedules folder could not be listed, so the registered schedules are kept: "
+            warnOnce(listingKey, "the schedules directory could not be listed, so the registered schedules are kept: "
                     + e.getMessage());
             return;
         }

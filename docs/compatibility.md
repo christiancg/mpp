@@ -1,7 +1,7 @@
 # Compatibility and upgrades
 
 MPP is at 0.x and still experimental. This page says what can change from one release to the next, how the server
-protects a data folder from a release that can't read it, and how to move your data to a new release.
+protects a data directory from a release that can't read it, and how to move your data to a new release.
 
 ## Version numbers
 
@@ -38,22 +38,22 @@ The server records the storage format in `{filePath}/format.json`:
 `writtenBy` is the release that created the stamp. The stamp is never rewritten, so it keeps naming that release. At
 startup, before it writes or deletes anything, the server reads it:
 
-| The folder holds | What the server does |
+| The directory holds | What the server does |
 |---|---|
 | Nothing yet | Starts and stamps it with its own format |
 | Data but no stamp (written before the stamp existed) | Reads it as format `1`, so it refuses to start |
 | A stamp with its own format | Starts |
 | A stamp with a newer or older format | Refuses to start |
-| A stamp it can't read or parse | Refuses to start, and never treats the folder as empty |
+| A stamp it can't read or parse | Refuses to start, and never treats the directory as empty |
 
-A refusal is one `FATAL` line and exit status `1`, and the folder is left exactly as it was. The line names the stamp
+A refusal is one `FATAL` line and exit status `1`, and the directory is left exactly as it was. The line names the stamp
 file and says what to do:
 
 ```
-/data/db/format.json says this folder holds storage format 2 (written by mpp 0.3.0), but this release (0.2.0)
-reads only format 1. Run mpp 0.3.0 or newer on this folder.
+/data/db/format.json says this directory holds storage format 2 (written by mpp 0.3.0), but this release (0.2.0)
+reads only format 1. Run mpp 0.3.0 or newer on this directory.
 
-/data/db/format.json says this folder holds storage format 1 (written by mpp 0.1.0), but this release (0.2.0)
+/data/db/format.json says this directory holds storage format 1 (written by mpp 0.1.0), but this release (0.2.0)
 reads only format 2. Dump it with mpp 0.1.0 (java -jar mpp.jar --dump ... > backup.jsonl), then start this
 release on an empty filePath and restore it (--restore < backup.jsonl).
 ```
@@ -75,7 +75,7 @@ If it is different:
    ```bash
    java -jar mpp.jar --dump --password ... > backup.jsonl
    ```
-2. Stop the old server and keep its folder until the new one is verified.
+2. Stop the old server and keep its directory until the new one is verified.
 3. Start the new release on an empty `filePath`, with a `defaultAdminPassword` for its first admin.
 4. Recreate the other users, their grants and the project owners. A dump has none of them, since password hashes
    never leave the server ([operations.md](operations.md#what-a-dump-does-not-carry)).
@@ -94,7 +94,7 @@ With a different one, dump from the old cluster and restore into a new one.
 ## Downgrading
 
 The same steps in reverse. If the older release reads the same storage format, swap the jar back. If it doesn't, it
-refuses the folder, so dump with the newer release and restore with the older one. That only works if the older
+refuses the directory, so dump with the newer release and restore with the older one. That only works if the older
 release understands every request in the dump.
 
 ## Client libraries

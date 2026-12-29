@@ -181,14 +181,14 @@ single-threaded run.
 | HTTP entrypoint | the entrypoint's definer | yes | yes | `script*`, `entrypointTimeoutMs` | not returned |
 | HTTP middleware | the middleware's definer | yes | yes | `script*`, the entrypoint's deadline | not returned |
 | [Service](#services) | the service's definer | yes, but no `db.transaction` | yes | `serviceTurn*` per turn | logged |
-| Pipeline script | the query's caller | no | no | `aggregationScript*` | discarded |
+| Script operator | the query's caller | no | no | `scriptOperator*` | discarded |
 
-`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before triggers and pipeline scripts
+`Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before triggers and script operators
 included, since they touch nothing but the script's own values.
 
 ### Ad-hoc scripts and procedures
 
-[`RUN_SCRIPT`](protocol.md#run_script) takes a `projectName`, the `script` source and an optional `args` object. A
+[`RUN_SCRIPT`](protocol.md#run_script) takes a `project`, the `script` source and an optional `args` object. A
 script is scoped to that one project: any request it makes for another project is refused, `admin` included, so not
 even an admin's script can read `admin/users`. The scoped name is `db.name`, so the same script runs anywhere.
 
@@ -323,7 +323,7 @@ return { rows, beta: flags.beta };
 - `get` reads the stored definition on every call, so a re-saved config is seen by the next `get`, never halfway
   through a value, and every call answers a fresh copy.
 - `resources` works wherever `db` does ([Where scripts run](#where-scripts-run)), services included. In a before
-  trigger or a pipeline script `import resources from "resources"` still works, so a shared library loads there, but
+  trigger or a script operator `import resources from "resources"` still works, so a shared library loads there, but
   every call throws `resources is not available here`.
 - A [shared module](#shared-modules) may import `resources`. The names resolve against the project of the run that
   imports it.
@@ -351,8 +351,8 @@ const { user, password } = JSON.parse(resources.get("dbLogin"));
 ```
 
 - A secret is sealed with AES-256-GCM under the server's resource key (`resourceKeyPath`) before it is written, so the
-  definition file, its copies on the other nodes of a cluster and any copy of the data folder hold only ciphertext. The
-  sealed value is bound to its project and name: copied into another resource's file, it doesn't unseal.
+  definition file, its copies on the other nodes of a cluster and any copy of the data directory hold only ciphertext.
+  The sealed value is bound to its project and name: copied into another resource's file, it doesn't unseal.
 - No answer over the wire carries a secret's value, not even `LIST_RESOURCES` with `includeValues` for an admin. A
   client sets it, scripts read it. Saving a secret again without `value` keeps the sealed one, so its description and
   `enabled` can change without resending it.
@@ -475,11 +475,11 @@ Each node runs at most one instance of each service, started by the first call t
   Calls that arrive meanwhile wait. When either throws or runs out of time, the waiting calls reject with
   `resources: service 'x' failed to start: <error>`, and so does every call for the next `serviceRestartBackoffMs`
   (1 s). The first call after that starts a new instance.
-- **Calls.** A call takes no script slot (its caller holds one already), and a service doesn't show in `LIST_SCRIPTS`
-  and can't be stopped with `CANCEL_SCRIPT`. A call waits at most `callTimeoutMs`, less when the caller's own deadline
-  is nearer, then rejects with `resources: service call timed out`; the service still runs it to its end and the result
-  is dropped. At most `maxPendingCalls` calls may be waiting or running at once, timed-out ones still running included,
-  and one more rejects with `resources: service 'x' is busy`.
+- **Calls.** A call takes no script slot (its caller holds one already), and a service doesn't show in
+  `LIST_SCRIPT_RUNS` and can't be stopped with `CANCEL_SCRIPT_RUN`. A call waits at most `callTimeoutMs`, less when the
+  caller's own deadline is nearer, then rejects with `resources: service call timed out`; the service still runs it to
+  its end and the result is dropped. At most `maxPendingCalls` calls may be waiting or running at once, timed-out ones
+  still running included, and one more rejects with `resources: service 'x' is busy`.
 - **Retirement.** Re-saving or deleting the service, dropping its project, its definer being deleted or losing `RUN`,
   `idleTimeoutMs` (5 minutes) with no call, and shutting the server down all retire the instance. New calls go to a
   fresh instance at once, running the new source after a re-save. The calls the old instance is running get up to
@@ -625,7 +625,7 @@ that node, and `LIST_RESOURCES` describes the instance of the node that answered
 | `Error: resources: service 'x' stopped` | The instance was retired before the call finished |
 | `TypeError: resources: the arguments of x.f cannot be sent to the service` | An argument can't be converted to EJSON, such as a cycle |
 | `TypeError: the result cannot be sent back: ...` | The service's result can't be converted to EJSON |
-| `Error: resources is not available here` | A before trigger or a pipeline script |
+| `Error: resources is not available here` | A before trigger or a script operator |
 | `TypeError: resources.instantiate is available only in tests` | `instantiate` outside a `RUN_SCRIPT` |
 
 An error the service's own function throws keeps its name and message.
@@ -747,7 +747,7 @@ return db.transaction(() => {
 `fs` reads and writes the run's own [project files](files.md), as the user the run runs as: the same requests a client
 sends, with the same `READ`/`READ_WRITE` grants, quotas, versions and replication. `import fs from "fs"` (or
 `"node:fs"`) gives the Node-shaped module; `fs.promises` and `import fsp from "fs/promises"` are one object. A run with
-no project (an unscoped `RUN_SCRIPT`), a before trigger and a pipeline script get `Error: File access is not
+no project (an unscoped `RUN_SCRIPT`), a before trigger and a script operator get `Error: File access is not
 available here`, since the last two hold locks.
 
 ```js
@@ -763,16 +763,16 @@ return fs.readdirSync("/reports");
 | Function | Notes |
 |---|---|
 | `readFileSync(path, options)` | a `Buffer`, or a string when an `encoding` is given; flag `r` only |
-| `writeFileSync(path, data, options)`, `appendFileSync` | `data` a string, a `Buffer`, any typed array or a `DataView`; flags `w`, `wx`, `a`, `ax` (anything else is `EINVAL`); parent folders are not created |
+| `writeFileSync(path, data, options)`, `appendFileSync` | `data` a string, a `Buffer`, any typed array or a `DataView`; flags `w`, `wx`, `a`, `ax` (anything else is `EINVAL`); parent directories are not created |
 | `existsSync(path)` | `false` on any error, as in Node |
 | `statSync(path, options)`, `lstatSync` | a `Stats` with `isFile()`, `isDirectory()`, `size`, `mtimeMs`, `mtime` (and the `a`/`c`/`birth` twins), `mode` `0o100644` or `0o40755`; `throwIfNoEntry: false` answers `undefined` |
 | `readdirSync(path, options)` | names in the listing's order; `recursive` gives paths relative to `path`, `withFileTypes` gives `Dirent`s (`name`, `parentPath`, `isFile()`, `isDirectory()`) |
-| `mkdirSync(path, options)` | `recursive` returns the first folder it created, or `undefined` |
-| `rmSync(path, options)` | a folder needs `recursive`; `force` ignores a missing path |
-| `rmdirSync(path, options)`, `unlinkSync(path)` | a folder, a file |
+| `mkdirSync(path, options)` | `recursive` returns the first directory it created, or `undefined` |
+| `rmSync(path, options)` | a directory needs `recursive`; `force` ignores a missing path |
+| `rmdirSync(path, options)`, `unlinkSync(path)` | a directory, a file |
 | `renameSync(from, to)` | replaces an existing file at `to` |
 | `copyFileSync(src, dest, mode)` | a read and a write; `fs.constants.COPYFILE_EXCL` refuses an existing `dest` |
-| `accessSync(path, mode)` | `F_OK`, `R_OK`, `W_OK` check the path and the caller's grants; `X_OK` passes for folders only |
+| `accessSync(path, mode)` | `F_OK`, `R_OK`, `W_OK` check the path and the caller's grants; `X_OK` passes for directories only |
 
 Each also comes as `fs.promises.x` (a promise that is already settled when it returns) and as `fs.x(..., callback)`
 (the callback runs on a later turn of the event loop with `(err)` or `(null, value)`). Every call is one synchronous
@@ -899,7 +899,7 @@ Every socket belongs to its run: when the run ends, however it ends (returned, t
 it left open are closed. Nothing is pooled between runs, so each call opens its own connections, unless it goes
 through a [service](#services) that keeps a pool.
 
-`net` is available where `fetch` is. In a before trigger or a pipeline script `import net from "net"` still works,
+`net` is available where `fetch` is. In a before trigger or a script operator `import net from "net"` still works,
 so a shared library procedure loads there, but `net.connect` rejects with `net is not available here`.
 
 ### The `zlib` module
@@ -1068,8 +1068,8 @@ snapshots, coverage, reporters, `run()` and test concurrency. `assert.ok(value)`
 
 The jar can deploy a project and run its tests by itself, so a pipeline needs only the jar or the Docker image.
 
-`java -jar mpp.jar --push <mirror folder> --project <name> [--with-shared]` deploys a folder laid out like a VS Code
-mirror (`procedures/`, `resources/`, `collections/`, `files/`, `data/` and the rest), creating the project and its
+`java -jar mpp.jar --push <mirror directory> --project <name> [--with-shared]` deploys a directory laid out like a VS
+Code mirror (`procedures/`, `resources/`, `collections/`, `files/`, `data/` and the rest), creating the project and its
 collections when they are missing. Definitions go in dependency order: shared modules, procedures, then each service's
 `.js` and each resource's `.json`, so a service can import a procedure, then the triggers, schedules and the rest. A
 secret's value is never in the mirror, so set it with `SAVE_RESOURCE` before the first push that needs it. It writes over what is there and never deletes; `tests/` and `.mpp/` are never sent. A definition
@@ -1086,7 +1086,7 @@ XML report, one `testsuite` per file. With `GITHUB_ACTIONS=true` (GitHub sets it
 `::error file=...,line=...,title=...::` annotation, which GitHub shows on the pull request when the paths are relative
 to the repository.
 
-A GitHub job, with the mirror in the repository's `shop/` folder:
+A GitHub job, with the mirror in the repository's `shop/` directory:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -1498,15 +1498,15 @@ reject(204, null, {
 ```
 
 ```json
-{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"corsPreflight","phase":"INGRESS","order":-100,
+{"type":"SAVE_MIDDLEWARE","project":"shop","name":"corsPreflight","phase":"INGRESS","order":-100,
  "match":{"methods":["OPTIONS"],"targets":["ENTRYPOINT","UNROUTED"]},"procedureName":"corsPreflight"}
-{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"corsHeaders","phase":"EGRESS",
+{"type":"SAVE_MIDDLEWARE","project":"shop","name":"corsHeaders","phase":"EGRESS",
  "match":{"targets":["ENTRYPOINT","UNROUTED"]},"procedureName":"corsHeaders"}
 ```
 
 where `corsHeaders` is `next({headers: {"access-control-allow-origin": "https://app.example.com", "vary": "origin"}})`.
 
-A folder of static files only signed-in users may read, and a custom not-found page:
+A directory of static files only signed-in users may read, and a custom not-found page:
 
 ```js
 import db from "db";
@@ -1522,9 +1522,9 @@ if (session === null) {
 ```
 
 ```json
-{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"adminOnly","phase":"INGRESS",
+{"type":"SAVE_MIDDLEWARE","project":"shop","name":"adminOnly","phase":"INGRESS",
  "match":{"targets":["FILE"],"pathPrefix":"/admin"},"procedureName":"requireSession"}
-{"type":"SAVE_MIDDLEWARE","projectName":"shop","name":"notFoundPage","phase":"EGRESS",
+{"type":"SAVE_MIDDLEWARE","project":"shop","name":"notFoundPage","phase":"EGRESS",
  "match":{"targets":["UNROUTED"],"methods":["GET"]},"procedureName":"notFoundPage"}
 ```
 
@@ -1579,7 +1579,7 @@ events.addEventListener("end", () => events.close());
   run holds its script slot only until it returns. Every rule of the stream itself (events, ends, reconnects, limits) is
   in [protocol.md](protocol.md#live-entrypoints).
 
-### Pipeline scripts
+### Script operators
 
 An `AGGREGATE` can run a script in three places: a `SCRIPT` operator in a `FILTER`, a `SCRIPT` value in a `MAP`, and the
 `REDUCE` step. The formats are in [protocol.md](protocol.md#script-operators-simplejs-in-the-pipeline).
@@ -1591,11 +1591,11 @@ An `AGGREGATE` can run a script in three places: a `SCRIPT` operator in a `FILTE
 The callable is the module's `export default`, or its top-level `return`. An async or generator function is refused,
 since the call can't leave the thread holding the read locks.
 
-One interpreter serves the whole query, so `aggregationScriptInstructionBudget` and `aggregationScriptTimeoutMs` bound
+One interpreter serves the whole query, so `scriptOperatorInstructionBudget` and `scriptOperatorTimeoutMs` bound
 the query, not each row. A runaway predicate stops the query instead of getting a fresh budget per document. There is no
-`db`, no `fetch` and no console. A `MAP` script's value counts against `maxEntrySize` (`400-28`) and the pipeline's
+`db`, no `fetch` and no console. A `MAP` script's value counts against `maxDocumentSize` (`400-28`) and the pipeline's
 result budget (`400-36`) like any other field, and a `REDUCE` result against `scriptMaxResultBytes`. A `SCRIPT` filter
-never uses an index, so put it after an indexed `FILTER`. Running a pipeline script needs a script grant on the
+never uses an index, so put it after an indexed `FILTER`. Running a script operator needs a script grant on the
 project (`READ` is not enough), and a `LISTEN` can't contain one (`400-19`).
 
 ### Run history
@@ -1666,9 +1666,9 @@ TypeError: Cannot read properties of null (reading 'total')
     at main:4:1
 ```
 
-A running script can be listed with [`LIST_SCRIPTS`](protocol.md#list_scripts-admin-only) and stopped with
-[`CANCEL_SCRIPT`](protocol.md#cancel_script-admin-only). Cancelling is checked at the same points as the other limits,
-so a run blocked in a `db` call stops when that call returns. It answers `408-2`.
+A running script can be listed with [`LIST_SCRIPT_RUNS`](protocol.md#list_script_runs-admin-only) and stopped with
+[`CANCEL_SCRIPT_RUN`](protocol.md#cancel_script_run-admin-only). Cancelling is checked at the same points as the other
+limits, so a run blocked in a `db` call stops when that call returns. It answers `408-2`.
 
 ## Debugging
 
@@ -1753,8 +1753,8 @@ So every pause is bounded. One pause lasts at most `scriptDebugMaxPauseMs` (10 m
 and runs to its end. A session keeps at most `scriptDebugMaxPausedRunsPerSession` runs paused at once (8), and any
 other run reaching a breakpoint just runs on, so a breakpoint on a busy entrypoint pauses a few requests, not all of
 them. A paused run resumes when its session detaches, when the debugger's connection closes, when the server shuts
-down, and, in a cluster, when the debugger's node stops renewing the session. `CANCEL_SCRIPT` stops a paused run like
-any other.
+down, and, in a cluster, when the debugger's node stops renewing the session. `CANCEL_SCRIPT_RUN` stops a paused run
+like any other.
 
 ### Under clustering
 
@@ -1814,14 +1814,14 @@ How many scripts run at once is limited per user (`maxConcurrentScriptsPerUser`,
 at once, and the node-wide one waits up to `scriptQueueWaitMs`; both answer `503-6`, which is safe to retry because
 nothing ran. Triggers, schedules and entrypoints take the user and project slots as their definer: a trigger waits for a
 slot and is retried later without losing an attempt, a schedule skips that occurrence, and an entrypoint answers `503`.
-Before triggers, `TEST_TRIGGER` and pipeline scripts don't take slots, since a write refused for a slot would be a
+Before triggers, `TEST_TRIGGER` and script operators don't take slots, since a write refused for a slot would be a
 failed write. The worst case for script memory is `maxConcurrentScripts + triggerThreads + scheduleThreads` times
 `scriptMaxMemoryBytes`, on top of `maxMemory`.
 
 ### `fetch`
 
 Scripts can make HTTP requests with `fetch` from `RUN_SCRIPT`, procedures, triggers, schedules and entrypoints, but not
-from before triggers or pipeline scripts, which hold locks. It is on by default with `scriptFetchAllowlist=*`, which
+from before triggers or script operators, which hold locks. It is on by default with `scriptFetchAllowlist=*`, which
 means any public host. You should narrow it, and the server warns about it at every startup.
 
 - The allowlist takes exact hosts, `*.example.com` wildcards or `*`. An empty list denies everything.
@@ -1894,7 +1894,7 @@ These are the keys that shape scripting. What each one means and its default are
 | Before triggers | `beforeTriggerInstructionBudget`, `beforeTriggerTimeoutMs` |
 | Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `scheduleMaxPerProject`, `scheduleMaxTotalPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
-| Pipeline scripts | `aggregationScriptInstructionBudget`, `aggregationScriptTimeoutMs`, `aggregationScriptMaxSourceBytes` |
+| Script operators | `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs`, `scriptOperatorMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
 | Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
 | History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |

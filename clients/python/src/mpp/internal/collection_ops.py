@@ -105,7 +105,7 @@ class CollectionOps(Generic[T, R]):
             found = document_at(await self.context.channel.send("FIND_BY_ID", request), "object")
             return None if found is None else self.codec.decode(found)
 
-        return await empty_on(ErrorCode.ENTRY_NOT_FOUND, None, read)
+        return await empty_on(ErrorCode.DOCUMENT_NOT_FOUND, None, read)
 
     async def update_where(self, condition: Filter, patch: Document) -> int:
         reply = await self.context.channel.send(

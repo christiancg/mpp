@@ -1,8 +1,8 @@
 {
   "area": "debugging",
   "cases": [
-    {"name":"debugging.attach","request":{"type":"DEBUG_ATTACH","projectName":"shop","kinds":["CALL_PROCEDURE","ENTRYPOINT"],"pauseOnThrow":false}},
-    {"name":"debugging.attach_all","request":{"type":"DEBUG_ATTACH","projectName":"shop"}},
+    {"name":"debugging.attach","request":{"type":"DEBUG_ATTACH","project":"shop","kinds":["CALL_PROCEDURE","ENTRYPOINT"],"pauseOnThrow":false}},
+    {"name":"debugging.attach_all","request":{"type":"DEBUG_ATTACH","project":"shop"}},
     {"name":"debugging.configure","request":{"type":"DEBUG_CONFIGURE","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","kinds":["TRIGGER"],"pauseOnThrow":true}},
     {"name":"debugging.set_breakpoints","request":{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","procedureName":"getOrder","breakpoints":[{"line":12},{"line":20,"condition":"args.pathParams.id === 'o1'","hitCondition":">= 2"},{"line":31,"logMessage":"total is {order.total}"}]}},
     {"name":"debugging.clear_breakpoints","request":{"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f6c1e-7d3a-4c55-8e21-0f4b8a6d2c11","procedureName":"getOrder","breakpoints":[]}},

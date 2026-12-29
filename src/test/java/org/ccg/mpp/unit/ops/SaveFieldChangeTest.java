@@ -34,8 +34,8 @@ import org.junit.jupiter.api.Test;
 
 public class SaveFieldChangeTest {
     private static final int DOCUMENTS = 12;
-    private static final String COLLECTION = "'projectName':'" + TestGlobals.PROJECT + "','collectionName':'"
-            + TestGlobals.COLL + "'";
+    private static final String COLLECTION = "'project':'" + TestGlobals.PROJECT + "','collection':'" + TestGlobals.COLL
+            + "'";
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Configuration configuration = Configuration.getInstance();
 
@@ -51,7 +51,7 @@ public class SaveFieldChangeTest {
     @AfterEach
     void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxEntrySize", ConfigKey.MAX_ENTRY_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -124,7 +124,7 @@ public class SaveFieldChangeTest {
             final var response = save("'_id':'" + id + "'," + increment("n", 1));
 
             assertEquals(OperationStatus.NOT_FOUND, response.getStatus());
-            assertRefusedWhole(ErrorCode.ENTRY_NOT_FOUND, response);
+            assertRefusedWhole(ErrorCode.DOCUMENT_NOT_FOUND, response);
         }
         assertEquals(DOCUMENTS, ids("[{'type':'SKIP','skip':0}]").size());
     }
@@ -188,9 +188,9 @@ public class SaveFieldChangeTest {
     }
 
     @Test
-    public void test_max_entry_size_and_the_match_cap() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxEntrySize", "1Kb");
-        assertRefusedWhole(ErrorCode.ENTRY_TOO_LARGE,
+    public void test_max_document_size_and_the_match_cap() throws Exception {
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+        assertRefusedWhole(ErrorCode.DOCUMENT_TOO_LARGE,
                 save("'_id':'d1','set':[{'fieldName':'x','value':'" + "x".repeat(2048) + "'}]"));
 
         TestUtils.setPrivateField(configuration, "updateMaxMatches", "3");
@@ -215,8 +215,8 @@ public class SaveFieldChangeTest {
 
     @Test
     public void test_an_unregistered_collection_is_404_11() {
-        final var response = send("{'type':'SAVE','projectName':'" + TestGlobals.PROJECT
-                + "','collectionName':'neverCreated','_id':'a','unset':['b']}");
+        final var response = send("{'type':'SAVE','project':'" + TestGlobals.PROJECT
+                + "','collection':'neverCreated','_id':'a','unset':['b']}");
 
         assertEquals("404-11", response.getErrorCode());
     }

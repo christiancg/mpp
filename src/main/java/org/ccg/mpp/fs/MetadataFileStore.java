@@ -51,7 +51,7 @@ final class MetadataFileStore {
             return Arrays.asList(names).contains(file.getName());
         }
         if (folder.exists()) {
-            throw new IOException("Could not list the folder " + folder);
+            throw new IOException("Could not list the directory " + folder);
         }
         return false;
     }
@@ -63,7 +63,7 @@ final class MetadataFileStore {
         try {
             OwnerOnly.createDirectories(folder.toPath());
         } catch (IOException e) {
-            throw new IOException("Could not create the " + label + " folder for project " + projectName, e);
+            throw new IOException("Could not create the " + label + " directory for project " + projectName, e);
         }
     }
 
@@ -73,7 +73,7 @@ final class MetadataFileStore {
         }
         final var files = folder.listFiles();
         if (files == null) {
-            throw new IOException("Could not list the folder " + folder);
+            throw new IOException("Could not list the directory " + folder);
         }
         final var names = new ArrayList<String>();
         for (final var file : files) {

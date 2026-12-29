@@ -47,7 +47,7 @@ public class ForcerSeamTest {
     @Test
     public void noFileChannelForceOutsideTheForcer() {
         final var found = forcesOutsideTheSeam(JavaSources.under(JavaSources.MAIN));
-        assertTrue(found.isEmpty(), "these calls force a file or folder without going through SyncedWrites'"
+        assertTrue(found.isEmpty(), "these calls force a file or directory without going through SyncedWrites'"
                 + " Forcer, so the power-loss shadow never records them and an injected force failure never reaches"
                 + " them: " + found);
     }

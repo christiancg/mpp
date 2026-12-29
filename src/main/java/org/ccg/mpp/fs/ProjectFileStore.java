@@ -103,10 +103,10 @@ public class ProjectFileStore {
         try {
             final var listed = folder.isRoot() ? FileEntry.directory(0L) : manifest.get(folder);
             if (listed == null) {
-                throw new ProjectFileException(Reason.NOT_FOUND, "No folder at " + folder);
+                throw new ProjectFileException(Reason.NOT_FOUND, "No directory at " + folder);
             }
             if (!listed.isDirectory()) {
-                throw new ProjectFileException(Reason.KIND_MISMATCH, folder + " is a file, not a folder");
+                throw new ProjectFileException(Reason.KIND_MISMATCH, folder + " is a file, not a directory");
             }
             var subtree = manifest.subtree(folder);
             if (after != null && !after.isEmpty()) {
@@ -171,7 +171,7 @@ public class ProjectFileStore {
             throw new ProjectFileException(Reason.NOT_FOUND, "No file at " + path);
         }
         if (entry.isDirectory()) {
-            throw new ProjectFileException(Reason.KIND_MISMATCH, path + " is a folder, not a file");
+            throw new ProjectFileException(Reason.KIND_MISMATCH, path + " is a directory, not a file");
         }
         return entry;
     }

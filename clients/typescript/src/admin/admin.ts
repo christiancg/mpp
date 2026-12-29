@@ -83,12 +83,15 @@ export class Scripts {
     }
 
     async list(): Promise<ScriptRun[]> {
-        const reply = await this.#context.channel.send("LIST_SCRIPTS", this.#context.scripts.listScripts());
-        return documents(reply, "scripts").map(scriptRun);
+        const reply = await this.#context.channel.send("LIST_SCRIPT_RUNS", this.#context.scripts.listScriptRuns());
+        return documents(reply, "runs").map(scriptRun);
     }
 
     async cancel(runId: string): Promise<boolean> {
-        const reply = await this.#context.channel.send("CANCEL_SCRIPT", this.#context.scripts.cancelScript(runId));
+        const reply = await this.#context.channel.send(
+            "CANCEL_SCRIPT_RUN",
+            this.#context.scripts.cancelScriptRun(runId),
+        );
         return booleanOf(reply.cancelled, false);
     }
 

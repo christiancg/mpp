@@ -94,7 +94,7 @@ async def test_a_local_path_that_is_not_a_folder_sends_nothing(tmp_path: Path) -
     single = tmp_path / "file.txt"
     single.write_text("x")
     channel, _, files = _faked()
-    with pytest.raises(NotADirectoryError, match="is not a folder"):
+    with pytest.raises(NotADirectoryError, match="is not a directory"):
         await files.upload_directory(single, "/site")
     with pytest.raises(NotADirectoryError):
         await files.upload_directory(tmp_path / "missing", "/site")
@@ -174,7 +174,7 @@ async def test_a_link_to_a_file_is_uploaded_and_a_link_to_a_folder_is_skipped(tm
     outside = _tree(tmp_path / "outside", {"shared.txt": b"shared", "deep/inner.txt": b"inner"})
     local = _tree(tmp_path / "local", {"own.txt": b"own"})
     (local / "file-link.txt").symlink_to(outside / "shared.txt")
-    (local / "folder-link").symlink_to(outside / "deep", target_is_directory=True)
+    (local / "directory-link").symlink_to(outside / "deep", target_is_directory=True)
     (local / "loop").symlink_to(local, target_is_directory=True)
     (local / "dangling").symlink_to(tmp_path / "nowhere")
     _, fake, files = _faked()
@@ -190,7 +190,7 @@ def test_an_unreadable_folder_raises(tmp_path: Path) -> None:
     locked.chmod(0)
     try:
         if os.access(locked, os.R_OK):
-            pytest.skip("running with permissions that read any folder")
+            pytest.skip("running with permissions that read any directory")
         with pytest.raises(PermissionError):
             local_tree(tmp_path)
     finally:

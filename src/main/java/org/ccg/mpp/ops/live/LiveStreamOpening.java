@@ -164,8 +164,8 @@ public final class LiveStreamOpening {
     private String listenMessage(LiveDecision.LiveQuery query) {
         final var message = new JsonObject();
         message.add("type", new JsonString("LISTEN"));
-        message.add("projectName", new JsonString(projectName));
-        message.add("collectionName", new JsonString(query.collectionName()));
+        message.add("project", new JsonString(projectName));
+        message.add("collection", new JsonString(query.collectionName()));
         message.add("aggregationSteps", query.steps());
         return eJson.toJson(message);
     }

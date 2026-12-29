@@ -4,17 +4,17 @@ import java.util.List;
 import org.ccg.mpp.ops.OperationType;
 
 public class StartSnapshotRequest extends OperationRequest {
-    private List<String> collectionNames;
+    private List<String> collections;
 
     public StartSnapshotRequest(String projectName) {
         super(OperationType.START_SNAPSHOT, projectName, null);
     }
 
-    public List<String> getCollectionNames() {
-        return collectionNames;
+    public List<String> getCollections() {
+        return collections;
     }
 
-    public void setCollectionNames(List<String> collectionNames) {
-        this.collectionNames = collectionNames;
+    public void setCollections(List<String> collections) {
+        this.collections = collections;
     }
 }

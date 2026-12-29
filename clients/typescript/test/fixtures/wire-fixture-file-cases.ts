@@ -34,7 +34,7 @@ export function addFileCases(cases: Map<string, FixtureCall>): void {
         r.shop.mounts().save({
             name: "site",
             pathPrefix: "/",
-            folder: "/public",
+            directory: "/public",
             indexFile: "index.html",
             fallbackFile: "index.html",
             cacheControl: "no-cache",
@@ -45,7 +45,7 @@ export function addFileCases(cases: Map<string, FixtureCall>): void {
         }),
     );
     cases.set("files.save_static_mount_no_index", (r) =>
-        r.shop.mounts().save({ name: "downloads", pathPrefix: "/downloads", folder: "/files", indexFile: "" }),
+        r.shop.mounts().save({ name: "downloads", pathPrefix: "/downloads", directory: "/files", indexFile: "" }),
     );
     cases.set("files.delete_static_mount", (r) => r.shop.mounts().delete("site"));
     cases.set("files.list_static_mounts", (r) => r.shop.mounts().list());

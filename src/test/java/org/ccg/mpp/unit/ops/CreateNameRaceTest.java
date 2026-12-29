@@ -121,7 +121,7 @@ public class CreateNameRaceTest {
         assertEquals(ErrorCode.TRANSACTION_LOCK_TIMEOUT.getCode(), response.getErrorCode());
         assertNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, "timedout"));
         assertFalse(new File(TestGlobals.PATH + File.separator + TestGlobals.PROJECT + File.separator + "timedout")
-                .exists(), "a create that never got the registration lock must leave no folder behind");
+                .exists(), "a create that never got the registration lock must leave no directory behind");
     }
 
     @Test
@@ -150,7 +150,7 @@ public class CreateNameRaceTest {
         assertEquals(ErrorCode.TRANSACTION_LOCK_TIMEOUT.getCode(), response.getErrorCode());
         assertNull(cache.getAdminProjectEntry("timeoutdb"));
         assertFalse(new File(TestGlobals.PATH + File.separator + "timeoutdb").exists(),
-                "a create that never got the registration lock must leave no folder behind");
+                "a create that never got the registration lock must leave no directory behind");
     }
 
     @Test
@@ -170,7 +170,7 @@ public class CreateNameRaceTest {
         }
 
         assertFalse(createdDuringDrop.get(),
-                "a case-variant create landing between the unregistration and the page-row drop shares its folder");
+                "a case-variant create landing between the unregistration and the page-row drop shares its directory");
         assertEquals(OperationStatus.OK, create.get().get(10, TimeUnit.SECONDS).getStatus());
         assertNotNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, CASE_VARIANT));
         assertNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));

@@ -185,7 +185,7 @@ public final class TriggerRunLog {
             if (chunks == null) {
                 logger.warning("Trigger '" + descriptor.triggerName() + "' on " + descriptor.projectName() + "|"
                         + descriptor.collName()
-                        + " could not be logged durably: a document exceeds maxEntrySize. Running it without a"
+                        + " could not be logged durably: a document exceeds maxDocumentSize. Running it without a"
                         + " durable record, so it will be lost if this node dies before it completes.");
                 return null;
             }
@@ -423,6 +423,6 @@ public final class TriggerRunLog {
     }
 
     private static long chunkBudget() {
-        return Math.max(1L, configuration.getMaxEntrySize() - CHUNK_OVERHEAD_BYTES);
+        return Math.max(1L, configuration.getMaxDocumentSize() - CHUNK_OVERHEAD_BYTES);
     }
 }

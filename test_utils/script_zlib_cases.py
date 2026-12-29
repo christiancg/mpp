@@ -9,7 +9,7 @@ TEXT = ("MPP ☕ zlib " * 400).encode()
 
 
 def run(conn: bu.Conn, project: str, script: str, args=None) -> dict:
-    payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+    payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
     if args is not None:
         payload["args"] = args
     return conn.send(payload)

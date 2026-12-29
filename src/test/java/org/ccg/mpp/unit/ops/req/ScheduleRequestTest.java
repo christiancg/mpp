@@ -58,8 +58,8 @@ public class ScheduleRequestTest {
 
     @Test
     public void test_requests_parse_from_the_wire() {
-        final var save = (SaveScheduleRequest) RequestParser.parseRequest(
-                "{\"type\":\"SAVE_SCHEDULE\",\"projectName\":\"db\",\"name\":\"s\",\"procedureName\":\"p\","
+        final var save = (SaveScheduleRequest) RequestParser
+                .parseRequest("{\"type\":\"SAVE_SCHEDULE\",\"project\":\"db\",\"name\":\"s\",\"procedureName\":\"p\","
                         + "\"cron\":\"0 3 * * *\",\"args\":{\"days\":1},\"timeoutMs\":60000,\"ifVersion\":2}");
         assertEquals("s", save.getName());
         assertEquals("p", save.getProcedureName());
@@ -69,9 +69,9 @@ public class ScheduleRequestTest {
         assertEquals(1d, save.getArgs().get("days").asJsonNumber().getValue().doubleValue());
 
         assertInstanceOf(DeleteScheduleRequest.class,
-                RequestParser.parseRequest("{\"type\":\"DELETE_SCHEDULE\",\"projectName\":\"db\",\"name\":\"s\"}"));
+                RequestParser.parseRequest("{\"type\":\"DELETE_SCHEDULE\",\"project\":\"db\",\"name\":\"s\"}"));
         assertInstanceOf(ListSchedulesRequest.class,
-                RequestParser.parseRequest("{\"type\":\"LIST_SCHEDULES\",\"projectName\":\"db\"}"));
+                RequestParser.parseRequest("{\"type\":\"LIST_SCHEDULES\",\"project\":\"db\"}"));
     }
 
     @Test

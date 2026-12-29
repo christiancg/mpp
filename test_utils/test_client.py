@@ -67,7 +67,7 @@ def send(port: int, payload: dict) -> dict:
 
 
 def documents_of(conn: Conn, project: str, coll: str) -> list:
-    response = conn.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll, "aggregationSteps": []})
+    response = conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": []})
     return sorted(json.dumps(doc, sort_keys=True) for doc in response.get("results") or [])
 
 
@@ -79,28 +79,28 @@ def snapshot(port: int, skip_documents=()) -> dict:
         indexes = {(project["name"], coll["name"]): sorted(coll.get("indexes", [])) for project in stats
                    for coll in project.get("collections", [])}
         for project in projects:
-            listed = conn.send({"type": "LIST_COLLECTIONS", "projectName": project}).get("collections") or []
+            listed = conn.send({"type": "LIST_COLLECTIONS", "project": project}).get("collections") or []
             collections: list[str] = sorted(str(name) for name in listed)
             entry: dict[str, Any] = {"collections": collections, "documents": {}, "schemas": {}, "indexes": {}}
             for coll in collections:
                 if (project, coll) not in skip_documents and coll != "script_runs":
                     entry["documents"][coll] = documents_of(conn, project, coll)
-                entry["schemas"][coll] = conn.send({"type": "GET_SCHEMA", "projectName": project,
-                                                    "collectionName": coll}).get("schema")
+                entry["schemas"][coll] = conn.send({"type": "GET_SCHEMA", "project": project,
+                                                    "collection": coll}).get("schema")
                 entry["indexes"][coll] = indexes.get((project, coll), [])
-            procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": project, "includeSource": True})
+            procedures = conn.send({"type": "LIST_PROCEDURES", "project": project, "includeSource": True})
             entry["procedures"] = sorted((p["name"], p.get("source"), p.get("enabled"))
                                          for p in procedures.get("procedures") or [])
-            triggers = conn.send({"type": "LIST_TRIGGERS", "projectName": project}).get("triggers") or []
+            triggers = conn.send({"type": "LIST_TRIGGERS", "project": project}).get("triggers") or []
             entry["triggers"] = sorted(json.dumps({key: t.get(key) for key in (
-                "collectionName", "name", "events", "procedureName", "mode", "timing", "allowCascade", "timeoutMs",
+                "collection", "name", "events", "procedureName", "mode", "timing", "allowCascade", "timeoutMs",
                 "enabled")},
-                sort_keys=True) for t in triggers if t.get("collectionName") != "script_runs")
-            schedules = conn.send({"type": "LIST_SCHEDULES", "projectName": project, "includeArgs": True})
+                sort_keys=True) for t in triggers if t.get("collection") != "script_runs")
+            schedules = conn.send({"type": "LIST_SCHEDULES", "project": project, "includeArgs": True})
             entry["schedules"] = sorted(json.dumps({key: s.get(key) for key in (
                 "name", "procedureName", "cron", "intervalMs", "args", "timeoutMs", "enabled")}, sort_keys=True)
                 for s in schedules.get("schedules") or [])
-            entrypoints = conn.send({"type": "LIST_ENTRYPOINTS", "projectName": project}).get("entrypoints") or []
+            entrypoints = conn.send({"type": "LIST_ENTRYPOINTS", "project": project}).get("entrypoints") or []
             entry["entrypoints"] = sorted(json.dumps({key: e.get(key) for key in (
                 "name", "method", "path", "procedureName", "timeoutMs", "description", "enabled")}, sort_keys=True)
                 for e in entrypoints)
@@ -130,53 +130,53 @@ def seed_source():
     section("Seed the source server")
     with admin(SOURCE_PORT) as c:
         for project in (SHOP, CRM):
-            check_status(f"create {project}", c.send({"type": "CREATE_PROJECT", "projectName": project}), "OK")
+            check_status(f"create {project}", c.send({"type": "CREATE_PROJECT", "project": project}), "OK")
         for coll in (ORDERS, ITEMS, FIRED):
-            check_status(f"create {SHOP}.{coll}", c.send({"type": "CREATE_COLLECTION", "projectName": SHOP,
-                                                         "collectionName": coll}), "OK")
-        check_status("create crm.leads", c.send({"type": "CREATE_COLLECTION", "projectName": CRM,
-                                                 "collectionName": LEADS}), "OK")
+            check_status(f"create {SHOP}.{coll}", c.send({"type": "CREATE_COLLECTION", "project": SHOP,
+                                                         "collection": coll}), "OK")
+        check_status("create crm.leads", c.send({"type": "CREATE_COLLECTION", "project": CRM,
+                                                 "collection": LEADS}), "OK")
         for name, source in (("lib", LIB_SOURCE), ("normalizer", NORMALIZER_SOURCE), ("notifier", NOTIFIER_SOURCE),
                              ("rollup", ROLLUP_SOURCE)):
-            check_status(f"save procedure {name}", c.send({"type": "SAVE_PROCEDURE", "projectName": SHOP,
+            check_status(f"save procedure {name}", c.send({"type": "SAVE_PROCEDURE", "project": SHOP,
                                                           "name": name, "script": source}), "OK")
         check_status("install the before trigger", c.send({
-            "type": "SAVE_TRIGGER", "projectName": SHOP, "collectionName": ORDERS, "name": "normalize",
+            "type": "SAVE_TRIGGER", "project": SHOP, "collection": ORDERS, "name": "normalize",
             "events": ["CREATED", "UPDATED"], "procedureName": "normalizer", "timing": "before"}), "OK")
         for start in range(0, ORDER_COUNT, 500):
             check_status(f"save orders {start}..", c.send({
-                "type": "BULK_SAVE", "projectName": SHOP, "collectionName": ORDERS,
+                "type": "BULK_SAVE", "project": SHOP, "collection": ORDERS,
                 "objects": [order(i) for i in range(start, start + 500)]}), "OK")
-        check_status("save items", c.send({"type": "BULK_SAVE", "projectName": SHOP, "collectionName": ITEMS,
+        check_status("save items", c.send({"type": "BULK_SAVE", "project": SHOP, "collection": ITEMS,
                                            "objects": [{"_id": f"i{i}", "name": f"item {i}"} for i in range(5)]}),
                      "OK")
-        check_status("create crm.notes", c.send({"type": "CREATE_COLLECTION", "projectName": CRM,
-                                                 "collectionName": NOTES}), "OK")
+        check_status("create crm.notes", c.send({"type": "CREATE_COLLECTION", "project": CRM,
+                                                 "collection": NOTES}), "OK")
         for start in range(0, NOTE_COUNT, 400):
             check_status(f"save notes {start}..", c.send({
-                "type": "BULK_SAVE", "projectName": CRM, "collectionName": NOTES,
+                "type": "BULK_SAVE", "project": CRM, "collection": NOTES,
                 "objects": [{"_id": f"n{i:05d}", "body": f"{i}:" + "n" * 2000} for i in range(start, start + 400)]}),
                 "OK")
-        check_status("save leads", c.send({"type": "BULK_SAVE", "projectName": CRM, "collectionName": LEADS,
+        check_status("save leads", c.send({"type": "BULK_SAVE", "project": CRM, "collection": LEADS,
                                            "objects": [{"_id": f"l{i}", "score": i} for i in range(7)]}), "OK")
-        check_status("index orders.customer", c.send({"type": "CREATE_INDEX", "projectName": SHOP,
-                                                      "collectionName": ORDERS, "fieldName": "customer"}), "OK")
-        check_status("schema on orders", c.send({"type": "SAVE_SCHEMA", "projectName": SHOP,
-                                                 "collectionName": ORDERS,
+        check_status("index orders.customer", c.send({"type": "CREATE_INDEX", "project": SHOP,
+                                                      "collection": ORDERS, "fieldName": "customer"}), "OK")
+        check_status("schema on orders", c.send({"type": "SAVE_SCHEMA", "project": SHOP,
+                                                 "collection": ORDERS,
                                                  "schema": {"type": "object", "required": ["qty"]}}), "OK")
         check_status("install the after trigger, with its own run timeout", c.send({
-            "type": "SAVE_TRIGGER", "projectName": SHOP, "collectionName": ORDERS, "name": "notify",
+            "type": "SAVE_TRIGGER", "project": SHOP, "collection": ORDERS, "name": "notify",
             "events": ["CREATED"], "procedureName": "notifier", "timeoutMs": NOTIFY_TIMEOUT_MS}), "OK")
         check_status("install a schedule with args", c.send({
-            "type": "SAVE_SCHEDULE", "projectName": SHOP, "name": "nightly", "procedureName": "rollup",
+            "type": "SAVE_SCHEDULE", "project": SHOP, "name": "nightly", "procedureName": "rollup",
             "cron": "0 3 * * *", "args": {"limit": 7}}), "OK")
         check_status("expose the rollup over HTTP", c.send({
-            "type": "SAVE_ENTRYPOINT", "projectName": SHOP, "name": "rollupHttp", "method": "POST",
+            "type": "SAVE_ENTRYPOINT", "project": SHOP, "name": "rollupHttp", "method": "POST",
             "path": "/rollup/{day}", "procedureName": "rollup", "timeoutMs": 5000, "description": "manual"}), "OK")
-        check_status("one RUN_SCRIPT", c.send({"type": "RUN_SCRIPT", "projectName": SHOP, "script": "return 1;"}),
+        check_status("one RUN_SCRIPT", c.send({"type": "RUN_SCRIPT", "project": SHOP, "script": "return 1;"}),
                      "OK")
         check("script_runs exists on the source", bu.wait_until(lambda: "script_runs" in (c.send({
-            "type": "LIST_COLLECTIONS", "projectName": SHOP}).get("collections") or []), 15.0))
+            "type": "LIST_COLLECTIONS", "project": SHOP}).get("collections") or []), 15.0))
 
 
 def page_files(work_dir: str, project: str, coll: str) -> int:
@@ -195,7 +195,7 @@ def test_exec(cwd: str):
     piped = client(cwd, "--exec", stdin=b'{"type":"LIST_PROJECTS"}\n{"type":"LIST_PROJECTS"}\n')
     check("commands piped on stdin work", piped.returncode == 0 and len(piped.stdout.decode().splitlines()) == 2,
           piped.stderr.decode())
-    missing = client(cwd, "--exec", json.dumps({"type": "FIND_BY_ID", "projectName": SHOP, "collectionName": ORDERS,
+    missing = client(cwd, "--exec", json.dumps({"type": "FIND_BY_ID", "project": SHOP, "collection": ORDERS,
                                                 "_id": "nope"}))
     check("a failing command exits 1", missing.returncode == 1, missing.stdout.decode())
     check("a wrong password exits 3", client(cwd, "--exec", "{}", password="wrong").returncode == 3)
@@ -219,7 +219,7 @@ def test_health(cwd: str, log_path: str):
 
 def test_shell(cwd: str):
     section("--shell")
-    script = (json.dumps({"type": "CREATE_PROJECT", "projectName": "client_shell_project"}) + "\n"
+    script = (json.dumps({"type": "CREATE_PROJECT", "project": "client_shell_project"}) + "\n"
               + '{"type":"LIST_PROJECTS"}\nexit\n').encode()
     result = client(cwd, "--shell", stdin=script)
     out = result.stdout.decode()
@@ -227,7 +227,7 @@ def test_shell(cwd: str):
     check("replies are pretty-printed", '\n  "status": "OK"' in out, out[:300])
     projects = send(SOURCE_PORT, {"type": "LIST_PROJECTS"}).get("projects") or []
     check("the project exists afterwards", "client_shell_project" in projects)
-    send(SOURCE_PORT, {"type": "DROP_PROJECT", "projectName": "client_shell_project"})
+    send(SOURCE_PORT, {"type": "DROP_PROJECT", "project": "client_shell_project"})
 
 
 def test_round_trip(cwd: str, source_state: dict) -> bytes:
@@ -244,7 +244,7 @@ def test_round_trip(cwd: str, source_state: dict) -> bytes:
     check("and gunzips to the plain dump", gzip.decompress(compressed.stdout) == plain.stdout)
     lines = plain.stdout.decode().splitlines()
     check("every line is a request with a type", all("type" in json.loads(line) for line in lines))
-    check("script_runs is not dumped", all(json.loads(line).get("collectionName") != "script_runs" for line in lines))
+    check("script_runs is not dumped", all(json.loads(line).get("collection") != "script_runs" for line in lines))
 
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=compressed.stdout)
     check("--restore exits 0", restored.returncode == 0, restored.stderr.decode())
@@ -276,9 +276,9 @@ def test_restore_one_project(cwd: str):
     section("Restore one project")
     dumped = client(cwd, "--dump", "--projects", CRM)
     requests = [json.loads(line) for line in dumped.stdout.decode().splitlines()]
-    check("the subset dump holds only that project", {r["projectName"] for r in requests} == {CRM})
+    check("the subset dump holds only that project", {r["project"] for r in requests} == {CRM})
     shop_before = user_view(snapshot(TARGET_PORT, {(SHOP, FIRED)}))[SHOP]
-    check_status("drop it on the target", send(TARGET_PORT, {"type": "DROP_PROJECT", "projectName": CRM}), "OK")
+    check_status("drop it on the target", send(TARGET_PORT, {"type": "DROP_PROJECT", "project": CRM}), "OK")
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
     check("restoring the subset exits 0", restored.returncode == 0, restored.stderr.decode())
     check("the project matches the source", snapshot(TARGET_PORT)[CRM] == snapshot(SOURCE_PORT)[CRM])
@@ -289,13 +289,13 @@ def test_restore_one_collection_into_a_live_server(cwd: str):
     section("Restore one collection into a live server")
     with admin(TARGET_PORT) as c:
         for i in range(3):
-            c.send({"type": "SAVE", "projectName": SHOP, "collectionName": ORDERS,
+            c.send({"type": "SAVE", "project": SHOP, "collection": ORDERS,
                     "object": {**order(i), "qty": 1000 + i}})
         for i in (10, 11):
-            check_status(f"delete o{i} on the target", c.send({"type": "DELETE", "projectName": SHOP,
-                                                               "collectionName": ORDERS, "_id": f"o{i}"}), "OK")
+            check_status(f"delete o{i} on the target", c.send({"type": "DELETE", "project": SHOP,
+                                                               "collection": ORDERS, "_id": f"o{i}"}), "OK")
         check_status("add a document the source lacks", c.send({
-            "type": "SAVE", "projectName": SHOP, "collectionName": ORDERS, "object": {**order(99999)}}), "OK")
+            "type": "SAVE", "project": SHOP, "collection": ORDERS, "object": {**order(99999)}}), "OK")
     items_before = documents_of_port(TARGET_PORT, SHOP, ITEMS)
     schedules_before = snapshot(TARGET_PORT, {(SHOP, FIRED)})[SHOP]["schedules"]
 
@@ -311,7 +311,7 @@ def test_restore_one_collection_into_a_live_server(cwd: str):
           [r.get("timeoutMs") for r in requests if r["type"] == "SAVE_TRIGGER" and r["name"] == "notify"]
           == [NOTIFY_TIMEOUT_MS], str([r for r in requests if r["type"] == "SAVE_TRIGGER"]))
     check("no other collection and no schedule",
-          {r.get("collectionName") for r in requests if "collectionName" in r} == {ORDERS}
+          {r.get("collection") for r in requests if "collection" in r} == {ORDERS}
           and "SAVE_SCHEDULE" not in types)
 
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
@@ -345,7 +345,7 @@ def as_user(cwd: str, user: str, *args, port: int = SOURCE_PORT, stdin: bytes = 
 
 
 def project_names(dump: bytes) -> set:
-    return {json.loads(line).get("projectName") for line in dump.decode().splitlines()}
+    return {json.loads(line).get("project") for line in dump.decode().splitlines()}
 
 
 def dumped_types(dump: bytes) -> list:
@@ -353,7 +353,7 @@ def dumped_types(dump: bytes) -> list:
 
 
 def document_of(port: int, project: str, coll: str, doc_id: str) -> dict | None:
-    return send(port, {"type": "FIND_BY_ID", "projectName": project, "collectionName": coll,
+    return send(port, {"type": "FIND_BY_ID", "project": project, "collection": coll,
                        "_id": doc_id}).get("object")
 
 
@@ -362,7 +362,7 @@ def test_non_admin_dump_and_restore(cwd: str):
     for port in (SOURCE_PORT, TARGET_PORT):
         create_user(port, "client_owner", script_perms={CRM: "RUN"})
         check_status(f"client_owner owns {SHOP} on {port}", send(port, {
-            "type": "SET_PROJECT_OWNERS", "projectName": SHOP, "owners": ["client_owner"]}), "OK")
+            "type": "SET_PROJECT_OWNERS", "project": SHOP, "owners": ["client_owner"]}), "OK")
         create_user(port, "client_reader", project_perms={CRM: "READ"})
         create_user(port, "client_writer", project_perms={SHOP: "READ_WRITE"}, script_perms={SHOP: "MANAGE"})
     create_user(SOURCE_PORT, "client_nobody")
@@ -372,7 +372,7 @@ def test_non_admin_dump_and_restore(cwd: str):
     admin_dump = client(cwd, "--dump", "--projects", SHOP)
     check("and gets the same dump an admin gets", owner_dump.stdout == admin_dump.stdout)
     check_status("change an order on the target", send(TARGET_PORT, {
-        "type": "SAVE", "projectName": SHOP, "collectionName": ORDERS, "object": {**order(5), "qty": 777}}), "OK")
+        "type": "SAVE", "project": SHOP, "collection": ORDERS, "object": {**order(5), "qty": 777}}), "OK")
     owner_restore = as_user(cwd, "client_owner", "--restore", port=TARGET_PORT, stdin=owner_dump.stdout)
     check("the owner restores into their existing project", owner_restore.returncode == 0,
           owner_restore.stderr.decode()[-400:])
@@ -400,9 +400,9 @@ def test_non_admin_dump_and_restore(cwd: str):
     check("an admin re-saves the collection's definitions on the target", readmin.returncode == 0,
           readmin.stderr.decode()[-300:])
     check_status("change an order on the target", send(TARGET_PORT, {
-        "type": "SAVE", "projectName": SHOP, "collectionName": ORDERS, "object": {**order(6), "qty": 888}}), "OK")
+        "type": "SAVE", "project": SHOP, "collection": ORDERS, "object": {**order(6), "qty": 888}}), "OK")
     check_status("delete an order on the target", send(TARGET_PORT, {
-        "type": "DELETE", "projectName": SHOP, "collectionName": ORDERS, "_id": "o7"}), "OK")
+        "type": "DELETE", "project": SHOP, "collection": ORDERS, "_id": "o7"}), "OK")
     owner_orders_restore = as_user(cwd, "client_owner", "--restore", port=TARGET_PORT, stdin=owner_orders.stdout)
     check("the owner restores the collection over definitions the admin defined",
           owner_orders_restore.returncode == 0, owner_orders_restore.stderr.decode()[-400:])
@@ -412,9 +412,9 @@ def test_non_admin_dump_and_restore(cwd: str):
     check("the changed and deleted orders match the source again",
           all(document_of(TARGET_PORT, SHOP, ORDERS, doc_id) == document_of(SOURCE_PORT, SHOP, ORDERS, doc_id)
               for doc_id in ("o6", "o7")))
-    target_triggers = send(TARGET_PORT, {"type": "LIST_TRIGGERS", "projectName": SHOP}).get("triggers") or []
+    target_triggers = send(TARGET_PORT, {"type": "LIST_TRIGGERS", "project": SHOP}).get("triggers") or []
     check("and the collection's triggers are now defined by the owner",
-          sorted(t["definer"] for t in target_triggers if t.get("collectionName") == ORDERS)
+          sorted(t["definer"] for t in target_triggers if t.get("collection") == ORDERS)
           == ["client_owner", "client_owner"], str([(t["name"], t.get("definer")) for t in target_triggers]))
 
     reader_dump = as_user(cwd, "client_reader", "--dump", "--projects", CRM)
@@ -431,7 +431,7 @@ def test_non_admin_dump_and_restore(cwd: str):
           and "FORBIDDEN" in reader_restore.stderr.decode(), reader_restore.stderr.decode()[-300:])
 
     check_status("add an item the source lacks", send(TARGET_PORT, {
-        "type": "SAVE", "projectName": SHOP, "collectionName": ITEMS, "object": {"_id": "i_extra", "name": "x"}}),
+        "type": "SAVE", "project": SHOP, "collection": ITEMS, "object": {"_id": "i_extra", "name": "x"}}),
                  "OK")
     items_dump = as_user(cwd, "client_writer", "--dump", "--collections", f"{SHOP}.{ITEMS}")
     check("a READ_WRITE + MANAGE user dumps a collection", items_dump.returncode == 0, items_dump.stderr.decode())
@@ -477,17 +477,17 @@ def registered_indexes(port: int, project: str, coll: str, kind: str = "indexes"
 def test_dump_restore_keeps_unique_indexes(cwd: str):
     section("Dump and restore of a unique compound index and a text index")
     with admin(SOURCE_PORT) as c:
-        c.send({"type": "CREATE_PROJECT", "projectName": MULTI})
-        c.send({"type": "CREATE_COLLECTION", "projectName": MULTI, "collectionName": PRODUCTS})
-        c.send({"type": "SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
+        c.send({"type": "CREATE_PROJECT", "project": MULTI})
+        c.send({"type": "CREATE_COLLECTION", "project": MULTI, "collection": PRODUCTS})
+        c.send({"type": "SAVE", "project": MULTI, "collection": PRODUCTS,
                 "object": {"_id": "p1", "sku": "s1", "color": "red"}})
-        check_status("a plain index", c.send({"type": "CREATE_INDEX", "projectName": MULTI,
-                                              "collectionName": PRODUCTS, "fieldName": "color"}), "OK")
-        check_status("a unique compound index", c.send({"type": "CREATE_INDEX", "projectName": MULTI,
-                                                        "collectionName": PRODUCTS, "fieldName": "sku,color",
+        check_status("a plain index", c.send({"type": "CREATE_INDEX", "project": MULTI,
+                                              "collection": PRODUCTS, "fieldName": "color"}), "OK")
+        check_status("a unique compound index", c.send({"type": "CREATE_INDEX", "project": MULTI,
+                                                        "collection": PRODUCTS, "fieldName": "sku,color",
                                                         "unique": True}), "OK")
         check_status("a text index beside the plain one", c.send({
-            "type": "CREATE_INDEX", "projectName": MULTI, "collectionName": PRODUCTS, "fieldName": "color",
+            "type": "CREATE_INDEX", "project": MULTI, "collection": PRODUCTS, "fieldName": "color",
             "text": True}), "OK")
     dumped = client(cwd, "--dump", "--projects", MULTI)
     restored = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
@@ -498,30 +498,30 @@ def test_dump_restore_keeps_unique_indexes(cwd: str):
           registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "uniqueIndexes") == ["sku,color"])
     check("the text index came along on its own", registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")
           == ["color"], str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")))
-    found = send(TARGET_PORT, {"type": "AGGREGATE", "projectName": MULTI, "collectionName": PRODUCTS, "analyze": True,
+    found = send(TARGET_PORT, {"type": "AGGREGATE", "project": MULTI, "collection": PRODUCTS, "analyze": True,
                                "aggregationSteps": [{"type": "FILTER", "operator": {
                                    "fieldOperatorType": "TEXT", "field": "color", "value": "RED"}}]})
     check("and answers TEXT on the target", [r.get("_id") for r in found.get("results") or []] == ["p1"]
           and "color~text" in (found.get("analyzeResult") or {}).get("indexesUsed", []), str(found))
-    refused = send(TARGET_PORT, {"type": "SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
+    refused = send(TARGET_PORT, {"type": "SAVE", "project": MULTI, "collection": PRODUCTS,
                                  "object": {"_id": "p2", "sku": "S1", "color": "RED"}})
     check("and the target enforces it", refused.get("errorCode") == "409-26", str(refused))
     for port in (SOURCE_PORT, TARGET_PORT):
-        send(port, {"type": "DROP_PROJECT", "projectName": MULTI})
+        send(port, {"type": "DROP_PROJECT", "project": MULTI})
 
 
 def test_dump_restore_multi_field_index_round_trip(cwd: str):
     section("Dump and restore of several indexes as one CREATE_INDEX")
     with admin(SOURCE_PORT) as c:
-        check_status(f"create {MULTI}", c.send({"type": "CREATE_PROJECT", "projectName": MULTI}), "OK")
-        check_status(f"create {MULTI}.{PRODUCTS}", c.send({"type": "CREATE_COLLECTION", "projectName": MULTI,
-                                                           "collectionName": PRODUCTS}), "OK")
-        check_status("save products", c.send({"type": "BULK_SAVE", "projectName": MULTI, "collectionName": PRODUCTS,
+        check_status(f"create {MULTI}", c.send({"type": "CREATE_PROJECT", "project": MULTI}), "OK")
+        check_status(f"create {MULTI}.{PRODUCTS}", c.send({"type": "CREATE_COLLECTION", "project": MULTI,
+                                                           "collection": PRODUCTS}), "OK")
+        check_status("save products", c.send({"type": "BULK_SAVE", "project": MULTI, "collection": PRODUCTS,
                                               "objects": [{"_id": f"p{i}", "sku": f"s{i}", "color": f"c{i % 4}",
                                                            "price": i, "tags": [f"t{i % 3}"]} for i in range(300)]}),
                      "OK")
         check_status("index four fields with one request", c.send({
-            "type": "CREATE_INDEX", "projectName": MULTI, "collectionName": PRODUCTS,
+            "type": "CREATE_INDEX", "project": MULTI, "collection": PRODUCTS,
             "fieldNames": ["sku", "color", "price", "tags"]}), "OK")
     dumped = client(cwd, "--dump", "--projects", MULTI)
     check("--dump of the project exits 0", dumped.returncode == 0, dumped.stderr.decode())
@@ -536,7 +536,7 @@ def test_dump_restore_multi_field_index_round_trip(cwd: str):
           registered_indexes(TARGET_PORT, MULTI, PRODUCTS) == registered_indexes(SOURCE_PORT, MULTI, PRODUCTS)
           == ["color", "price", "sku", "tags"], str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS)))
     for field, value in (("color", "c2"), ("tags", ["t1"])):
-        query = {"type": "AGGREGATE", "projectName": MULTI, "collectionName": PRODUCTS,
+        query = {"type": "AGGREGATE", "project": MULTI, "collection": PRODUCTS,
                  "aggregationSteps": [bu.filter_step(field, "EQUALS", value)], "analyze": True}
         target = send(TARGET_PORT, query)
         check(f"the restored {field} index answers like the source",
@@ -546,20 +546,20 @@ def test_dump_restore_multi_field_index_round_trip(cwd: str):
     again = client(cwd, "--restore", port=TARGET_PORT, stdin=dumped.stdout)
     check("restoring it again is idempotent", again.returncode == 0, again.stderr.decode())
     for port in (SOURCE_PORT, TARGET_PORT):
-        send(port, {"type": "DROP_PROJECT", "projectName": MULTI})
+        send(port, {"type": "DROP_PROJECT", "project": MULTI})
 
 
 def test_exec_large_result_small_client_heap(cwd: str):
     section("--exec relays a large result through a small client heap")
     with admin(SOURCE_PORT) as c:
-        check_status(f"create {CRM}.{BIG}", c.send({"type": "CREATE_COLLECTION", "projectName": CRM,
-                                                    "collectionName": BIG}), "OK")
+        check_status(f"create {CRM}.{BIG}", c.send({"type": "CREATE_COLLECTION", "project": CRM,
+                                                    "collection": BIG}), "OK")
         for start in range(0, BIG_ROWS, 40):
             check_status(f"save big rows {start}..", c.send({
-                "type": "BULK_SAVE", "projectName": CRM, "collectionName": BIG,
+                "type": "BULK_SAVE", "project": CRM, "collection": BIG,
                 "objects": [{"_id": f"b{i:04d}", "body": f"{i}:" + "b" * BIG_ROW_BYTES}
                             for i in range(start, start + 40)]}), "OK")
-    request = json.dumps({"type": "AGGREGATE", "projectName": CRM, "collectionName": BIG, "aggregationSteps": []})
+    request = json.dumps({"type": "AGGREGATE", "project": CRM, "collection": BIG, "aggregationSteps": []})
     command = ["java", SMALL_CLIENT_HEAP, "-jar", bu.JAR_PATH, "--exec", request, "--port", str(SOURCE_PORT),
                "--password", bu.PASSWORD]
     result = subprocess.run(command, check=False, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)
@@ -570,18 +570,18 @@ def test_exec_large_result_small_client_heap(cwd: str):
     check(f"holding all {BIG_ROWS} rows (about {BIG_ROWS * BIG_ROW_BYTES // 1_000_000} MB)",
           reply.get("status") == "OK" and len(reply.get("results") or []) == BIG_ROWS,
           f"{len(result.stdout)} bytes")
-    send(SOURCE_PORT, {"type": "DROP_COLLECTION", "projectName": CRM, "collectionName": BIG})
+    send(SOURCE_PORT, {"type": "DROP_COLLECTION", "project": CRM, "collection": BIG})
 
 
 def test_dump_restore_of_multi_megabyte_lines(cwd: str):
     section("Dump and restore of multi-megabyte BULK_SAVE lines")
     with admin(SOURCE_PORT) as c:
-        check_status(f"create {WIDE}", c.send({"type": "CREATE_PROJECT", "projectName": WIDE}), "OK")
-        check_status(f"create {WIDE}.{BIG}", c.send({"type": "CREATE_COLLECTION", "projectName": WIDE,
-                                                     "collectionName": BIG}), "OK")
+        check_status(f"create {WIDE}", c.send({"type": "CREATE_PROJECT", "project": WIDE}), "OK")
+        check_status(f"create {WIDE}.{BIG}", c.send({"type": "CREATE_COLLECTION", "project": WIDE,
+                                                     "collection": BIG}), "OK")
         for start in range(0, WIDE_ROWS, 20):
             check_status(f"save wide rows {start}..", c.send({
-                "type": "BULK_SAVE", "projectName": WIDE, "collectionName": BIG,
+                "type": "BULK_SAVE", "project": WIDE, "collection": BIG,
                 "objects": [{"_id": f"w{i:04d}", "body": f"{i}:" + "w" * WIDE_ROW_BYTES, "n": i}
                             for i in range(start, start + 20)]}), "OK")
     dumped = client(cwd, "--dump", "--projects", WIDE)
@@ -594,23 +594,23 @@ def test_dump_restore_of_multi_megabyte_lines(cwd: str):
     check("every wide document is restored byte for byte",
           documents_of_port(TARGET_PORT, WIDE, BIG) == documents_of_port(SOURCE_PORT, WIDE, BIG)
           and len(documents_of_port(TARGET_PORT, WIDE, BIG)) == WIDE_ROWS)
-    update = {"type": "SAVE", "projectName": WIDE, "collectionName": BIG,
+    update = {"type": "SAVE", "project": WIDE, "collection": BIG,
               "object": {"_id": "w0007", "body": "rewritten", "n": 7}}
     check_status("the restored collection takes a write", send(TARGET_PORT, update), "OK")
     check("and reads it back", (document_of(TARGET_PORT, WIDE, BIG, "w0007") or {}).get("body") == "rewritten")
     for port in (SOURCE_PORT, TARGET_PORT):
-        send(port, {"type": "DROP_PROJECT", "projectName": WIDE})
+        send(port, {"type": "DROP_PROJECT", "project": WIDE})
 
 
 def test_dump_halves_a_page_past_the_reply_cap(cwd: str):
     section(f"--dump halves a page whose reply passes the client's cap ({HALVED_REPLY_CAP} bytes)")
     with admin(SOURCE_PORT) as c:
-        check_status(f"create {HALVED}", c.send({"type": "CREATE_PROJECT", "projectName": HALVED}), "OK")
-        check_status(f"create {HALVED}.{BIG}", c.send({"type": "CREATE_COLLECTION", "projectName": HALVED,
-                                                       "collectionName": BIG}), "OK")
+        check_status(f"create {HALVED}", c.send({"type": "CREATE_PROJECT", "project": HALVED}), "OK")
+        check_status(f"create {HALVED}.{BIG}", c.send({"type": "CREATE_COLLECTION", "project": HALVED,
+                                                       "collection": BIG}), "OK")
         for start in range(0, HALVED_ROWS, 5):
             check_status(f"save halved rows {start}..", c.send({
-                "type": "BULK_SAVE", "projectName": HALVED, "collectionName": BIG,
+                "type": "BULK_SAVE", "project": HALVED, "collection": BIG,
                 "objects": [{"_id": f"h{i:03d}", "body": "h" * HALVED_ROW_BYTES, "n": i}
                             for i in range(start, start + 5)]}), "OK")
     dumped = client(cwd, "--dump", "--projects", HALVED, "--max-reply-bytes", str(HALVED_REPLY_CAP))
@@ -626,7 +626,7 @@ def test_dump_halves_a_page_past_the_reply_cap(cwd: str):
     check("a document larger than the cap fails the dump and names where it was",
           too_small.returncode != 0 and "after the start" in too_small.stderr.decode(), too_small.stderr.decode())
     for port in (SOURCE_PORT, TARGET_PORT):
-        send(port, {"type": "DROP_PROJECT", "projectName": HALVED})
+        send(port, {"type": "DROP_PROJECT", "project": HALVED})
 
 
 def test_hygiene(cwd: str, plain_dump: bytes):

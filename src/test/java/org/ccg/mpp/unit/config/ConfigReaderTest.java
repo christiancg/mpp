@@ -68,7 +68,7 @@ public class ConfigReaderTest {
         expectedConfig.put("syncWrites", "true");
         expectedConfig.put("walCheckpointBytes", "8Mb");
         expectedConfig.put("walIdleCheckpointMs", "60000");
-        expectedConfig.put("maxEntrySize", "1Mb");
+        expectedConfig.put("maxDocumentSize", "1Mb");
         expectedConfig.put("schemaValidationBudget", "5000000");
         expectedConfig.put("schemaMaxPatternLength", "4096");
         expectedConfig.put("schemaMaxPatterns", "256");
@@ -250,9 +250,9 @@ public class ConfigReaderTest {
         expectedConfig.put("powerLossShadowPath", "");
         expectedConfig.put("scriptTextImportEnabled", "false");
         expectedConfig.put("scriptProcedureImportEnabled", "true");
-        expectedConfig.put("aggregationScriptInstructionBudget", "1000000");
-        expectedConfig.put("aggregationScriptTimeoutMs", "2000");
-        expectedConfig.put("aggregationScriptMaxSourceBytes", "16Kb");
+        expectedConfig.put("scriptOperatorInstructionBudget", "1000000");
+        expectedConfig.put("scriptOperatorTimeoutMs", "2000");
+        expectedConfig.put("scriptOperatorMaxSourceBytes", "16Kb");
     }
 
     @Test

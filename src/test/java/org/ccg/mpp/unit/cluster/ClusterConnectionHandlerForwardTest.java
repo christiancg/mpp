@@ -47,8 +47,8 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
     }
 
     private static String save(String db, String coll, String id) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + db + "\",\"collectionName\":\"" + coll
-                + "\",\"object\":{\"_id\":\"" + id + "\",\"v\":1}}";
+        return "{\"type\":\"SAVE\",\"project\":\"" + db + "\",\"collection\":\"" + coll + "\",\"object\":{\"_id\":\""
+                + id + "\",\"v\":1}}";
     }
 
     private OperationResponse forward(String body, String actingUser) throws Exception {
@@ -86,8 +86,8 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
 
     @Test
     public void aForwardedScriptRunsHistoryWriteWithoutAUserIsApplied() throws Exception {
-        final var create = forward("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"script_runs\"}", null);
+        final var create = forward("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"script_runs\"}", null);
         assertEquals(OperationStatus.OK, create.getStatus(), create.getMessage());
         final var saved = forward(save(TestGlobals.PROJECT, "script_runs", "run-1"), null);
         assertEquals(OperationStatus.OK, saved.getStatus(), saved.getMessage());
@@ -97,7 +97,7 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
     public void aReindexBroadcastWithABadNameIsRefused() throws Exception {
         final var message = envelope(ClusterMessageType.REINDEX_BROADCAST);
         message.setForwardBody(
-                "{\"type\":\"REINDEX\",\"projectName\":\"../x\",\"collectionName\":\"" + TestGlobals.COLL + "\"}");
+                "{\"type\":\"REINDEX\",\"project\":\"../x\",\"collection\":\"" + TestGlobals.COLL + "\"}");
         final var reply = send(message);
         assertEquals(ClusterMessageType.ERROR, reply.getType());
         assertTrue(reply.getErrorMessage().startsWith("Refused the index rebuild"), reply.getErrorMessage());

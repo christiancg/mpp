@@ -85,8 +85,8 @@ public class MessageProcessorTriggerDepthTest {
     public void test_client_supplied_trigger_depth_is_zeroed() throws Exception {
         final var responses = exchange(
                 "{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"" + PASSWORD + "\"}",
-                "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                        + TestGlobals.COLL + "\",\"triggerDepth\":99,\"object\":{\"_id\":\"spoofed\",\"v\":1}}");
+                "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                        + "\",\"triggerDepth\":99,\"object\":{\"_id\":\"spoofed\",\"v\":1}}");
         assertTrue(responses.get(1).contains("\"status\":\"OK\""), responses.get(1));
         final var events = settle();
         assertEquals(1, events.size());
@@ -96,8 +96,8 @@ public class MessageProcessorTriggerDepthTest {
     @Test
     public void test_an_ordinary_write_is_depth_zero() throws Exception {
         exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"" + PASSWORD + "\"}",
-                "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                        + TestGlobals.COLL + "\",\"object\":{\"_id\":\"plain\",\"v\":1}}");
+                "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                        + "\",\"object\":{\"_id\":\"plain\",\"v\":1}}");
         assertEquals(0, settle().getFirst().getDepth());
     }
 }

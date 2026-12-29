@@ -77,16 +77,16 @@ public class ConfigurationValidatorTest {
     @Test
     public void test_invalid_sizes(@TempDir Path tempDir) {
         assertHasError(tempDir, "maxPageSize", "nonsense", "maxPageSize");
-        assertHasError(tempDir, "maxEntrySize", "0", "maxEntrySize");
+        assertHasError(tempDir, "maxDocumentSize", "0", "maxDocumentSize");
     }
 
     @Test
     public void test_page_size_must_be_greater_than_entry_size(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
         config.put("maxPageSize", "1Mb");
-        config.put("maxEntrySize", "1Mb");
+        config.put("maxDocumentSize", "1Mb");
         final var errors = ConfigurationValidator.validate(config);
-        assertTrue(errors.stream().anyMatch(e -> e.contains("must be greater than maxEntrySize")));
+        assertTrue(errors.stream().anyMatch(e -> e.contains("must be greater than maxDocumentSize")));
     }
 
     @Test
@@ -316,12 +316,11 @@ public class ConfigurationValidatorTest {
 
     @Test
     public void test_invalid_aggregation_script_bounds(@TempDir Path tempDir) {
-        assertHasError(tempDir, "aggregationScriptInstructionBudget", "0", "aggregationScriptInstructionBudget");
-        assertHasError(tempDir, "aggregationScriptInstructionBudget", "not-a-number",
-                "aggregationScriptInstructionBudget");
-        assertHasError(tempDir, "aggregationScriptTimeoutMs", "0", "aggregationScriptTimeoutMs");
-        assertHasError(tempDir, "aggregationScriptMaxSourceBytes", "nonsense", "aggregationScriptMaxSourceBytes");
-        assertHasError(tempDir, "aggregationScriptMaxSourceBytes", "0", "aggregationScriptMaxSourceBytes");
+        assertHasError(tempDir, "scriptOperatorInstructionBudget", "0", "scriptOperatorInstructionBudget");
+        assertHasError(tempDir, "scriptOperatorInstructionBudget", "not-a-number", "scriptOperatorInstructionBudget");
+        assertHasError(tempDir, "scriptOperatorTimeoutMs", "0", "scriptOperatorTimeoutMs");
+        assertHasError(tempDir, "scriptOperatorMaxSourceBytes", "nonsense", "scriptOperatorMaxSourceBytes");
+        assertHasError(tempDir, "scriptOperatorMaxSourceBytes", "0", "scriptOperatorMaxSourceBytes");
     }
 
     @Test
@@ -434,12 +433,12 @@ public class ConfigurationValidatorTest {
     }
 
     @Test
-    public void test_max_request_size_must_not_be_below_max_entry_size(@TempDir Path tempDir) {
+    public void test_max_request_size_must_not_be_below_max_document_size(@TempDir Path tempDir) {
         final var config = baseValid(tempDir);
-        config.put("maxEntrySize", "1Mb");
+        config.put("maxDocumentSize", "1Mb");
         config.put("maxRequestSize", "512Kb");
         assertTrue(ConfigurationValidator.validate(config).stream()
-                .anyMatch(e -> e.contains("maxRequestSize") && e.contains("maxEntrySize")));
+                .anyMatch(e -> e.contains("maxRequestSize") && e.contains("maxDocumentSize")));
         config.put("maxRequestSize", "1Mb");
         assertTrue(ConfigurationValidator.validate(config).isEmpty());
     }

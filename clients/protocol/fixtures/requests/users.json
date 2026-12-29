@@ -10,6 +10,6 @@
     {"name":"users.set_password_admin","request":{"type":"SET_PASSWORD","username":"bob","newPassword":"Secret-5678"}},
     {"name":"users.list","request":{"type":"LIST_USERS"}},
     {"name":"users.list_filtered","request":{"type":"LIST_USERS","aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"admin","value":true}}]}},
-    {"name":"users.set_project_owners","request":{"type":"SET_PROJECT_OWNERS","projectName":"shop","owners":["alice","bob"]}}
+    {"name":"users.set_project_owners","request":{"type":"SET_PROJECT_OWNERS","project":"shop","owners":["alice","bob"]}}
   ]
 }

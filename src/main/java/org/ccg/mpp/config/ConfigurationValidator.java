@@ -47,23 +47,24 @@ public final class ConfigurationValidator {
 
     private static void validatePageAndEntrySize(Map<String, String> configs, List<String> errors) {
         final var maxPageSize = sizeOrNull(configs.get("maxPageSize"));
-        final var maxEntrySize = sizeOrNull(configs.get("maxEntrySize"));
-        if (maxPageSize != null && maxEntrySize != null && maxPageSize <= maxEntrySize) {
-            errors.add("maxPageSize (" + maxPageSize + ") must be greater than maxEntrySize (" + maxEntrySize + ")");
+        final var maxDocumentSize = sizeOrNull(configs.get("maxDocumentSize"));
+        if (maxPageSize != null && maxDocumentSize != null && maxPageSize <= maxDocumentSize) {
+            errors.add(
+                    "maxPageSize (" + maxPageSize + ") must be greater than maxDocumentSize (" + maxDocumentSize + ")");
         }
     }
 
     private static void validateRequestSize(Map<String, String> configs, List<String> errors) {
         final var maxRequestSize = sizeOrNull(
                 configs.getOrDefault(ConfigKey.MAX_REQUEST_SIZE.key(), ConfigKey.MAX_REQUEST_SIZE.defaultValue()));
-        final var maxEntrySize = sizeOrNull(
-                configs.getOrDefault(ConfigKey.MAX_ENTRY_SIZE.key(), ConfigKey.MAX_ENTRY_SIZE.defaultValue()));
+        final var maxDocumentSize = sizeOrNull(
+                configs.getOrDefault(ConfigKey.MAX_DOCUMENT_SIZE.key(), ConfigKey.MAX_DOCUMENT_SIZE.defaultValue()));
         if (maxRequestSize == null) {
             return;
         }
-        if (maxEntrySize != null && maxRequestSize < maxEntrySize) {
-            errors.add("maxRequestSize (" + maxRequestSize + ") must not be smaller than maxEntrySize (" + maxEntrySize
-                    + ")");
+        if (maxDocumentSize != null && maxRequestSize < maxDocumentSize) {
+            errors.add("maxRequestSize (" + maxRequestSize + ") must not be smaller than maxDocumentSize ("
+                    + maxDocumentSize + ")");
         }
         if (maxRequestSize > Globals.MAX_REQUEST_SIZE_CEILING) {
             errors.add("maxRequestSize (" + maxRequestSize + ") must not be greater than "

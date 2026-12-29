@@ -187,7 +187,10 @@ suite("Documents, indexes, files and server info from the tree", () => {
         assert.deepEqual(ids, ["o2", "o3"]);
     });
 
-    test("Rename or Move renames a file, asks before replacing, and moves a folder; the mirror follows", renameOrMove);
+    test(
+        "Rename or Move renames a file, asks before replacing, and moves a directory; the mirror follows",
+        renameOrMove,
+    );
 
     test("a connection shows its server's version and details, and Show Server Info prints them", async () => {
         const connection = { type: "connection", connection: world.options.connection } as const;
@@ -268,11 +271,11 @@ async function renameOrMove(): Promise<void> {
     assert.equal(await files.readText("/docs/a.txt"), "a");
     assert.ok(!existsSync(inMirror("files/a.txt")));
     assert.equal(readFileSync(inMirror("files/docs/a.txt"), "utf8"), "a");
-    const folder = { type: "folder", connection: world.options.connection, project: PROJECT, path: "/img" };
-    const seen = await run("mpp.moveFile", folder, ["/assets"]);
+    const directory = { type: "directory", connection: world.options.connection, project: PROJECT, path: "/img" };
+    const seen = await run("mpp.moveFile", directory, ["/assets"]);
     assert.equal(firstSelection(seen), "img");
     assert.equal(readFileSync(inMirror("files/assets/one.png"), "utf8"), "1");
     assert.ok(!existsSync(inMirror("files/img")));
     const refused = await run("mpp.moveFile", node("project"), []);
-    assert.match(refused.errors.join(), /pick a file or folder/);
+    assert.match(refused.errors.join(), /pick a file or directory/);
 }

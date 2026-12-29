@@ -82,7 +82,7 @@ public class LogWriterTest {
     @Test
     public void test_handles_failed_log_directory_creation(@TempDir Path tmp)
             throws IOException, NoSuchFieldException, IllegalAccessException {
-        final var notAFolder = Files.createFile(tmp.resolve("not-a-folder"));
+        final var notAFolder = Files.createFile(tmp.resolve("not-a-directory"));
         String testLogPath = notAFolder.resolve("cant").resolve("be-created").toString();
         Configuration config = Configuration.getInstance();
         TestUtils.setPrivateField(config, "logPath", testLogPath);
@@ -336,7 +336,7 @@ public class LogWriterTest {
             assertTrue(expired.createNewFile());
             assertTrue(nextDay.createNewFile());
             Files.setPosixFilePermissions(folder, PosixFilePermissions.fromString("r-x------"));
-            assumeTrue(!expired.delete(), "running as a user that ignores folder permissions");
+            assumeTrue(!expired.delete(), "running as a user that ignores directory permissions");
             System.setOut(new PrintStream(captured, true, StandardCharsets.UTF_8));
             setClock(firstDay.plusDays(1));
 

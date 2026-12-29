@@ -149,9 +149,8 @@ public class UserOperationHelperSetPasswordSessionTest {
                     .apply("{\"type\":\"AUTHENTICATE\",\"username\":\"tx_holder\",\"password\":\"" + PASSWORD + "\"}")
                     .contains("\"OK\""));
             assertTrue(send.apply("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-            assertTrue(send.apply("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                    + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}")
-                    .contains("\"OK\""));
+            assertTrue(send.apply("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                    + TestGlobals.COLL + "\",\"object\":{\"_id\":\"held\"}}").contains("\"OK\""));
 
             final var admin = connectAs("root_admin");
             assertEquals(OperationStatus.OK, UserOperationHelper

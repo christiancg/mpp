@@ -66,7 +66,7 @@ class DebugConn(bu.Conn):
         return None
 
     def attach(self, **extra) -> dict:
-        return self.send({"type": "DEBUG_ATTACH", "projectName": PROJECT, **extra})
+        return self.send({"type": "DEBUG_ATTACH", "project": PROJECT, **extra})
 
     def breakpoints(self, session: str, procedure: str, breakpoints: list) -> dict:
         return self.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "procedureName": procedure,
@@ -120,7 +120,7 @@ def call_in_background(name: str, n: int, username=None, password=None) -> Backg
     def work():
         conn = debug_conn(username, password)
         try:
-            return conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": name,
+            return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": name,
                               "args": {"n": n}})
         finally:
             conn.close()
@@ -138,13 +138,13 @@ def setup(admin) -> None:
     for name, source in (("dbglib", LIBRARY), ("dbgmain", TARGET), ("dbgentry", ENTRY), ("dbgtrigger", BEFORE_TRIGGER),
                          ("dbgafter", AFTER), ("dbgstatement", STATEMENT), ("dbgthrow", THROWER),
                          ("dbgspin", SPIN), ("dbgtx", TRANSACTIONAL)):
-        check_status(f"SAVE_PROCEDURE {name}", admin.send({"type": "SAVE_PROCEDURE", "projectName": PROJECT,
+        check_status(f"SAVE_PROCEDURE {name}", admin.send({"type": "SAVE_PROCEDURE", "project": PROJECT,
                                                            "name": name, "script": source}), "OK")
     check_status("CREATE_COLLECTION for the before triggers",
-                 admin.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DEBUG_COLL}),
+                 admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DEBUG_COLL}),
                  "OK")
     check_status("SAVE_ENTRYPOINT GET /dbg/{id}",
-                 admin.send({"type": "SAVE_ENTRYPOINT", "projectName": PROJECT, "name": "dbgentry",
+                 admin.send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "dbgentry",
                              "method": "GET", "path": "/dbg/{id}", "procedureName": "dbgentry",
                              "timeoutMs": 500}), "OK")
     check_status("CREATE_USER for a MANAGE developer who owns nothing",
@@ -161,7 +161,7 @@ def test_breakpoints_and_inspection() -> None:
         check_status("DEBUG_SET_BREAKPOINTS succeeds", placed, "OK")
         verified = [b.get("verified") for b in placed.get("breakpoints") or []]
         check("line 4 is verified and line 99 is not", verified == [True, False], f"got {placed!r}")
-        listing = debugger.send({"type": "LIST_PROCEDURES", "projectName": PROJECT})
+        listing = debugger.send({"type": "LIST_PROCEDURES", "project": PROJECT})
         hashes = {p.get("name"): p.get("sourceHash") for p in listing.get("procedures") or []}
         check("sourceHash matches LIST_PROCEDURES", placed.get("sourceHash") == hashes.get("dbgmain"),
               f"{placed.get('sourceHash')!r} vs {hashes.get('dbgmain')!r}")
@@ -207,7 +207,7 @@ def test_breakpoints_and_inspection() -> None:
 
 
 def run_script_in_background(script: str, n: int) -> Background:
-    return Background(lambda: send_once({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": script,
+    return Background(lambda: send_once({"type": "RUN_SCRIPT", "project": PROJECT, "script": script,
                                          "args": {"n": n}}))
 
 
@@ -283,11 +283,11 @@ def test_triggers_and_schedules() -> None:
         session = attached(debugger)
         debugger.breakpoints(session, "dbgtrigger", [{"line": 2}])
         debugger.breakpoints(session, "dbgafter", [{"line": 2}])
-        check_status("SAVE_TRIGGER before", admin.send({"type": "SAVE_TRIGGER", "projectName": PROJECT,
-                                                       "collectionName": DEBUG_COLL, "name": "dbgbefore",
+        check_status("SAVE_TRIGGER before", admin.send({"type": "SAVE_TRIGGER", "project": PROJECT,
+                                                       "collection": DEBUG_COLL, "name": "dbgbefore",
                                                        "events": ["CREATED"], "procedureName": "dbgtrigger",
                                                        "timing": "before"}), "OK")
-        save = Background(lambda: send_once({"type": "SAVE", "projectName": PROJECT, "collectionName": DEBUG_COLL,
+        save = Background(lambda: send_once({"type": "SAVE", "project": PROJECT, "collection": DEBUG_COLL,
                                              "object": {"_id": "h1", "qty": 2}}))
         stop = debugger.event("stopped") or {}
         check("the before trigger stops holding locks", stop.get("kind") == "BEFORE_TRIGGER"
@@ -295,28 +295,28 @@ def test_triggers_and_schedules() -> None:
         check("the SAVE waits while the before trigger is paused", save.join(0.5) is None)
         debugger.control(session, stop.get("runId"), "CONTINUE")
         check_status("the SAVE succeeds once the before trigger continues", save.join() or {}, "OK")
-        admin.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": DEBUG_COLL,
+        admin.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": DEBUG_COLL,
                     "name": "dbgbefore"})
 
-        check_status("SAVE_TRIGGER after", admin.send({"type": "SAVE_TRIGGER", "projectName": PROJECT,
-                                                      "collectionName": DEBUG_COLL, "name": "dbgafter",
+        check_status("SAVE_TRIGGER after", admin.send({"type": "SAVE_TRIGGER", "project": PROJECT,
+                                                      "collection": DEBUG_COLL, "name": "dbgafter",
                                                       "events": ["CREATED"], "procedureName": "dbgafter"}), "OK")
-        check_status("SAVE fires the after trigger", admin.send({"type": "SAVE", "projectName": PROJECT,
-                                                                "collectionName": DEBUG_COLL,
+        check_status("SAVE fires the after trigger", admin.send({"type": "SAVE", "project": PROJECT,
+                                                                "collection": DEBUG_COLL,
                                                                 "object": {"_id": "h2", "qty": 1}}), "OK")
         trigger = debugger.event("stopped") or {}
         check("the after trigger stops without holding locks", trigger.get("kind") == "TRIGGER"
               and trigger.get("holdsLocks") is False, f"got {trigger!r}")
         debugger.control(session, trigger.get("runId"), "CONTINUE")
-        admin.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": DEBUG_COLL,
+        admin.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": DEBUG_COLL,
                     "name": "dbgafter"})
 
-        check_status("SAVE_SCHEDULE on dbgafter", admin.send({"type": "SAVE_SCHEDULE", "projectName": PROJECT,
+        check_status("SAVE_SCHEDULE on dbgafter", admin.send({"type": "SAVE_SCHEDULE", "project": PROJECT,
                                                              "name": "dbgjob", "procedureName": "dbgafter",
                                                              "intervalMs": 300, "args": {"id": "s"}}), "OK")
         scheduled = debugger.event("stopped") or {}
         check("the scheduled run stops", scheduled.get("kind") == "SCHEDULE", f"got {scheduled!r}")
-        admin.send({"type": "DELETE_SCHEDULE", "projectName": PROJECT, "name": "dbgjob"})
+        admin.send({"type": "DELETE_SCHEDULE", "project": PROJECT, "name": "dbgjob"})
         debugger.control(session, scheduled.get("runId"), "CONTINUE")
         debugger.detach(session)
 
@@ -334,7 +334,7 @@ def test_transaction_locks() -> None:
         inside = debugger.event("stopped") or {}
         check("paused after the transaction wrote, locks held", inside.get("line") == 6
               and inside.get("holdsLocks") is True, f"got {inside!r}")
-        write = Background(lambda: send_once({"type": "SAVE", "projectName": PROJECT, "collectionName": DEBUG_COLL,
+        write = Background(lambda: send_once({"type": "SAVE", "project": PROJECT, "collection": DEBUG_COLL,
                                               "object": {"_id": "dbg-tx-other", "qty": 1}}))
         check("a write to that collection waits while the run is paused", write.join(0.5) is None)
         debugger.control(session, inside.get("runId"), "CONTINUE")
@@ -379,8 +379,8 @@ def test_release_paths(admin) -> None:
         debugger.breakpoints(session, "dbgmain", [{"line": 4}])
         call = call_in_background("dbgmain", 1)
         stopped = debugger.event("stopped") or {}
-        check("CANCEL_SCRIPT cancels the paused run",
-              admin.send({"type": "CANCEL_SCRIPT", "runId": stopped.get("runId")}).get("cancelled") is True)
+        check("CANCEL_SCRIPT_RUN cancels the paused run",
+              admin.send({"type": "CANCEL_SCRIPT_RUN", "runId": stopped.get("runId")}).get("cancelled") is True)
         check_code("the caller answers 408-2", call.join() or {}, "ERROR", "408-2")
 
         call = call_in_background("dbgmain", 1)
@@ -402,13 +402,13 @@ def test_release_paths(admin) -> None:
 def test_late_attach_and_session_pause(admin) -> None:
     section("Debugging — a session attached mid-run pauses it on request")
     call = call_in_background("dbgspin", 0)
-    bu.wait_until(lambda: bool(admin.send({"type": "LIST_SCRIPTS"}).get("scripts")), 15.0, 0.1)
+    bu.wait_until(lambda: bool(admin.send({"type": "LIST_SCRIPT_RUNS"}).get("runs")), 15.0, 0.1)
     with debug_conn() as debugger:
         session = attached(debugger)
         check_status("a session-wide PAUSE", debugger.control(session, None, "PAUSE"), "OK")
         stopped = debugger.event("stopped") or {}
         check("the running loop pauses", stopped.get("reason") == "pause", f"got {stopped!r}")
-        admin.send({"type": "CANCEL_SCRIPT", "runId": stopped.get("runId")})
+        admin.send({"type": "CANCEL_SCRIPT_RUN", "runId": stopped.get("runId")})
         check_code("the cancelled loop answers 408-2", call.join() or {}, "ERROR", "408-2")
 
 
@@ -434,7 +434,7 @@ def test_errors() -> None:
         check_code("a session from another connection answers 404-15", other.detach(session), "NOT_FOUND",
                    "404-15")
         check_code("an unknown project answers 404-4", other.send({"type": "DEBUG_ATTACH",
-                                                                  "projectName": "no_such_project"}),
+                                                                  "project": "no_such_project"}),
                    "NOT_FOUND", "404-4")
         check_code("a malformed runId answers 400-1",
                    first.run_op("DEBUG_SCOPES", session, "not-a-uuid", frameId=0), "ERROR", "400-1")

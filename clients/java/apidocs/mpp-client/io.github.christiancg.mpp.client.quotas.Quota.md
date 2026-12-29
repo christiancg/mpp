@@ -48,7 +48,7 @@ unlimited.
 
 ## FILE_ENTRIES
 
-`fileEntries`: how many files and folders the project may hold.
+`fileEntries`: how many files and directories the project may hold.
 
 ## SERVICES
 

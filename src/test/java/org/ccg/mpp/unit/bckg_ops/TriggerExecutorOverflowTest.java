@@ -46,7 +46,7 @@ public class TriggerExecutorOverflowTest {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerQueueSize", 1);
-        TestUtils.setPrivateField(configuration, "maxEntrySize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
         for (final var entry : TriggerRunLog.pending()) {
             TriggerDispatcher.consumeQuietly(entry.getRunId(), entry.getTriggerName());
         }

@@ -195,9 +195,9 @@ export function treeItemOf(node: TreeNode): vscode.TreeItem {
             });
         case "index":
             return indexTreeItem(node);
-        case "folder":
+        case "directory":
             return Object.assign(new vscode.TreeItem(node.path.split("/").pop() ?? node.path, collapsed), {
-                contextValue: "folder",
+                contextValue: "directory",
                 iconPath: vscode.ThemeIcon.Folder,
             });
         case "item":

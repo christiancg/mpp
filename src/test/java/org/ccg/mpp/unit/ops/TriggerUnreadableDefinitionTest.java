@@ -144,7 +144,7 @@ public class TriggerUnreadableDefinitionTest {
             TriggerDispatcher.dispatch(eventFor(runId));
 
             assertFalse(TriggerRunLog.recordIdsFor(runId).isEmpty(),
-                    "a folder listing that failed read as a deleted procedure, so the run was consumed");
+                    "a directory listing that failed read as a deleted procedure, so the run was consumed");
         } finally {
             Files.delete(folder.toPath());
             cache.removeProceduresForProject(TestGlobals.PROJECT);

@@ -14,13 +14,13 @@ public final class Scripts {
     }
 
     public List<ScriptRun> list() {
-        final var reply = context.channel().send(Operation.LIST_SCRIPTS, context.scripts().listScripts());
-        return ResponseDecoder.documents(reply, "scripts").stream().map(Descriptors::scriptRun).toList();
+        final var reply = context.channel().send(Operation.LIST_SCRIPT_RUNS, context.scripts().listScriptRuns());
+        return ResponseDecoder.documents(reply, "runs").stream().map(Descriptors::scriptRun).toList();
     }
 
     public boolean cancel(String runId) {
-        return context.channel().send(Operation.CANCEL_SCRIPT, context.scripts().cancelScript(runId)).path("cancelled")
-                .asBoolean(false);
+        return context.channel().send(Operation.CANCEL_SCRIPT_RUN, context.scripts().cancelScriptRun(runId))
+                .path("cancelled").asBoolean(false);
     }
 
     public long closeLiveStreams() {

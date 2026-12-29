@@ -5,7 +5,7 @@ namespace Mpp.Client.Files;
 public sealed record StaticMountInfo(
     string Name,
     string PathPrefix,
-    string Folder,
+    string Directory,
     string? IndexFile,
     string? FallbackFile,
     string CacheControl,

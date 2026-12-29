@@ -57,8 +57,8 @@ public class SnapshotLifecycleTest {
     public void test_start_captures_every_collection_and_release_deletes_its_images() {
         support.save("d0", 0);
         final var response = (StartSnapshotResponse) support
-                .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}");
-        assertEquals(List.of(SnapshotTestSupport.COLL, SnapshotTestSupport.OTHER), response.getCollectionNames());
+                .send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}");
+        assertEquals(List.of(SnapshotTestSupport.COLL, SnapshotTestSupport.OTHER), response.getCollections());
         support.save("d0", 1);
         assertTrue(snapshotFolder(response.getSnapshotId()).isDirectory());
 
@@ -84,10 +84,10 @@ public class SnapshotLifecycleTest {
     @Test
     public void test_named_collections_are_the_only_ones_captured() {
         final var response = (StartSnapshotResponse) support
-                .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT
-                        + "\",\"collectionNames\":[\"" + SnapshotTestSupport.COLL + "\",\"missing\"]}");
+                .send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT
+                        + "\",\"collections\":[\"" + SnapshotTestSupport.COLL + "\",\"missing\"]}");
 
-        assertEquals(List.of(SnapshotTestSupport.COLL), response.getCollectionNames());
+        assertEquals(List.of(SnapshotTestSupport.COLL), response.getCollections());
         final var outside = support.read(support.client, response.getSnapshotId(), SnapshotTestSupport.OTHER, null, 5);
         assertCode(ErrorCode.VALIDATION_ERROR, outside);
         assertTrue(outside.getMessage().contains("is not in snapshot"), outside.getMessage());
@@ -96,16 +96,15 @@ public class SnapshotLifecycleTest {
     @Test
     public void test_a_missing_project_is_not_found() {
         assertCode(ErrorCode.PROJECT_NOT_FOUND,
-                support.send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"noSuchProject\"}"));
+                support.send("{\"type\":\"START_SNAPSHOT\",\"project\":\"noSuchProject\"}"));
     }
 
     @Test
     public void test_a_read_naming_another_project_is_not_found() {
         final var snapshotId = support.start();
 
-        assertCode(ErrorCode.SNAPSHOT_NOT_FOUND,
-                support.send("{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"elsewhere\","
-                        + "\"collectionName\":\"coll\",\"snapshotId\":\"" + snapshotId + "\",\"limit\":5}"));
+        assertCode(ErrorCode.SNAPSHOT_NOT_FOUND, support.send("{\"type\":\"READ_SNAPSHOT\",\"project\":\"elsewhere\","
+                + "\"collection\":\"coll\",\"snapshotId\":\"" + snapshotId + "\",\"limit\":5}"));
     }
 
     @Test
@@ -118,17 +117,17 @@ public class SnapshotLifecycleTest {
         IocContainer.get(ClientTracker.class).setAuthenticatedUser(narrow, "narrow");
 
         final var response = (StartSnapshotResponse) support.send(narrow,
-                "{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}");
+                "{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}");
 
-        assertEquals(List.of(SnapshotTestSupport.COLL), response.getCollectionNames());
+        assertEquals(List.of(SnapshotTestSupport.COLL), response.getCollections());
     }
 
     @Test
     public void test_snapshot_operations_are_refused_inside_a_transaction() {
         support.ok("{\"type\":\"START_TRANSACTION\"}");
         try {
-            assertCode(ErrorCode.OPERATION_NOT_ALLOWED_IN_TRANSACTION, support
-                    .send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}"));
+            assertCode(ErrorCode.OPERATION_NOT_ALLOWED_IN_TRANSACTION,
+                    support.send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}"));
         } finally {
             support.ok("{\"type\":\"ROLLBACK_TRANSACTION\"}");
         }
@@ -155,8 +154,8 @@ public class SnapshotLifecycleTest {
     public void test_dropping_a_held_collection_aborts_the_snapshot() {
         final var snapshotId = support.start();
 
-        support.ok("{\"type\":\"DROP_COLLECTION\",\"projectName\":\"" + SnapshotTestSupport.PROJECT
-                + "\",\"collectionName\":\"" + SnapshotTestSupport.OTHER + "\"}");
+        support.ok("{\"type\":\"DROP_COLLECTION\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\",\"collection\":\""
+                + SnapshotTestSupport.OTHER + "\"}");
 
         final var read = support.read(support.client, snapshotId, SnapshotTestSupport.COLL, null, 5);
         assertCode(ErrorCode.SNAPSHOT_ABORTED, read);
@@ -168,7 +167,7 @@ public class SnapshotLifecycleTest {
         support.save("d0", 0);
         final var snapshotId = support.start();
 
-        support.ok("{\"type\":\"REINDEX\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\",\"collectionName\":\""
+        support.ok("{\"type\":\"REINDEX\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\",\"collection\":\""
                 + SnapshotTestSupport.COLL + "\",\"primaryKey\":true}");
 
         final var read = support.read(support.client, snapshotId, SnapshotTestSupport.COLL, null, 5);
@@ -182,7 +181,7 @@ public class SnapshotLifecycleTest {
         final var first = support.start();
 
         assertCode(ErrorCode.SNAPSHOT_LIMIT_REACHED,
-                support.send("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"" + SnapshotTestSupport.PROJECT + "\"}"));
+                support.send("{\"type\":\"START_SNAPSHOT\",\"project\":\"" + SnapshotTestSupport.PROJECT + "\"}"));
         support.release(support.client, first);
         support.start();
     }

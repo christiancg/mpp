@@ -1,15 +1,15 @@
 # Files
 
-The files of one project: a tree of folders and binary files beside its collections, addressed by absolute paths
+The files of one project: a tree of directories and binary files beside its collections, addressed by absolute paths
 such as `/public/index.html`.
 
-Obtained from `Project.files()`. Every file and folder carries a `version`, an opaque string that changes on every
+Obtained from `Project.files()`. Every file and directory carries a `version`, an opaque string that changes on every
 write. Reads may run inside a transaction; writes may not.
 
 ## write
 
 Writes a file. Bytes travel base64-encoded and a string as UTF-8. By default the write replaces the whole file
-atomically and creates missing parent folders.
+atomically and creates missing parent directories.
 
 @param path the file's path
 @param data the content: bytes, or text written as UTF-8
@@ -29,7 +29,7 @@ Appends to a file, creating it and its parents when missing.
 ## upload
 
 Writes a file of any size from a stream. The source is cut into 4 MB chunks written to a hidden sibling,
-`.{name}.upload-{8 random characters}` in the target's folder (the first chunk creates it, the rest append), which a
+`.{name}.upload-{8 random characters}` in the target's directory (the first chunk creates it, the rest append), which a
 final move then puts in place of the target, so readers see either the old file or the whole new one. When any step
 fails the sibling is deleted, on a best-effort basis, and the failure is rethrown.
 
@@ -39,21 +39,21 @@ fails the sibling is deleted, on a best-effort basis, and the failure is rethrow
 
 ## uploadDirectory
 
-Uploads a local folder and everything in it. The local folder is walked first, its folders and files sorted by their
+Uploads a local directory and everything in it. The local directory is walked first, its directories and files sorted by their
 path relative to it (joined with `/` on every OS, in plain string order); a symbolic link to a file is uploaded as that
-file and one to a folder is skipped. The remote folder and then every local folder are created, so empty folders exist
+file and one to a directory is skipped. The remote directory and then every local directory are created, so empty directories exist
 remotely too, and every file is uploaded through `upload`, one at a time in that order. The first failure stops the
 upload and is rethrown; the files already uploaded stay.
 
-With `deleteExtra`, the remote folder is then listed recursively and every file or folder in it that the local folder
-does not have is deleted; a folder is deleted with everything in it, so nothing under it is deleted separately.
+With `deleteExtra`, the remote directory is then listed recursively and every file or directory in it that the local directory
+does not have is deleted; a directory is deleted with everything in it, so nothing under it is deleted separately.
 
-A `local` that is not an existing folder is refused with a `TypeError` before any request is sent.
+A `local` that is not an existing directory is refused with a `TypeError` before any request is sent.
 
-@param local the local folder
-@param remote the remote folder, `/` for the project root; empty segments and `.` are dropped and `..` removes the
+@param local the local directory
+@param remote the remote directory, `/` for the project root; empty segments and `.` are dropped and `..` removes the
 segment before it
-@param options whether to delete what the remote folder holds beyond the local one
+@param options whether to delete what the remote directory holds beyond the local one
 @returns how many files were uploaded and how many remote entries were deleted
 
 ## read
@@ -91,42 +91,42 @@ Reads one window of a file as UTF-8 text.
 
 ## stat
 
-Describes one file or folder. A missing path is refused with `404-14`.
+Describes one file or directory. A missing path is refused with `404-14`.
 
 @param path the path
 @returns its kind, size, version and modification time
 
 ## list
 
-Lists a folder, fetching one page at a time as the iteration goes.
+Lists a directory, fetching one page at a time as the iteration goes.
 
-@param path the folder, `/` by default
-@param options whether to descend into subfolders, how many entries each page fetches (1000 by default, at most
+@param path the directory, `/` by default
+@param options whether to descend into subdirectories, how many entries each page fetches (1000 by default, at most
 10000), and a path to start after
 @returns the entries, in path order
 
 ## delete
 
-Deletes a file or a folder. Deleting a path that does not exist succeeds. A folder that is not empty is refused with
+Deletes a file or a directory. Deleting a path that does not exist succeeds. A directory that is not empty is refused with
 `409-22` unless `recursive` is set.
 
 @param path the path
-@param options whether to delete a folder with everything in it
-@returns how many files and folders were deleted
+@param options whether to delete a directory with everything in it
+@returns how many files and directories were deleted
 
 ## move
 
-Moves or renames a file or a folder.
+Moves or renames a file or a directory.
 
 @param from the current path
 @param to the new path
 @param options whether to replace what is at `to` (by default an existing target is refused with `409-20`), and
 whether to create missing parents (the default)
-@returns the new path, its version and how many files and folders moved
+@returns the new path, its version and how many files and directories moved
 
 ## makeDirectory
 
-Creates a folder and any missing parents. Creating one that exists succeeds.
+Creates a directory and any missing parents. Creating one that exists succeeds.
 
-@param path the folder's path
-@returns its path, version and how many folders were created
+@param path the directory's path
+@returns its path, version and how many directories were created

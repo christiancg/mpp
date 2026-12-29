@@ -142,7 +142,7 @@ public class MessageProcessorPreAuthTest {
     @Test
     public void test_an_unauthenticated_request_is_answered_401_without_validation() throws Exception {
         final var responses = run(
-                "{\"type\":\"SET_PROJECT_OWNERS\",\"projectName\":\"anyProject\",\"owners\":[\"nobodyHere\"]}");
+                "{\"type\":\"SET_PROJECT_OWNERS\",\"project\":\"anyProject\",\"owners\":[\"nobodyHere\"]}");
         assertEquals(1, responses.size(), responses.toString());
         assertTrue(responses.getFirst().contains("401-1"), responses.getFirst());
         assertFalse(responses.getFirst().contains("does not exist"), responses.getFirst());

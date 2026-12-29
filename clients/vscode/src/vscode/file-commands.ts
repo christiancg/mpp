@@ -13,9 +13,9 @@ import type { Output } from "./output.js";
 import type { TreeNode } from "./server-tree.js";
 import { pickProject } from "./targets.js";
 
-export type FileTarget = Extract<TreeNode, { type: "group" } | { type: "folder" }>;
+export type FileTarget = Extract<TreeNode, { type: "group" } | { type: "directory" }>;
 
-export type MoveTarget = Extract<TreeNode, { type: "folder" } | { type: "item" }>;
+export type MoveTarget = Extract<TreeNode, { type: "directory" } | { type: "item" }>;
 
 const FILE_EXISTS = "409-20";
 
@@ -24,7 +24,7 @@ function movable(argument: unknown): MoveTarget | undefined {
         return undefined;
     }
     const node = argument as TreeNode;
-    return node.type === "folder" || (node.type === "item" && node.item.kind === ItemKind.FILE) ? node : undefined;
+    return node.type === "directory" || (node.type === "item" && node.item.kind === ItemKind.FILE) ? node : undefined;
 }
 
 const REPLACE = "Replace";
@@ -33,7 +33,7 @@ const SKIP = "Skip";
 interface Destination {
     readonly connection: string;
     readonly project: string;
-    readonly folder: string;
+    readonly directory: string;
 }
 
 export class FileCommands {
@@ -56,14 +56,14 @@ export class FileCommands {
                 ? undefined
                 : await vscode.window.showOpenDialog({
                       canSelectMany: true,
-                      openLabel: `Upload to ${target.folder}`,
+                      openLabel: `Upload to ${target.directory}`,
                   });
         if (target === undefined || picked === undefined || picked.length === 0) {
             return false;
         }
         const wanted = picked.map((uri) => ({
             local: uri.fsPath,
-            path: filePathIn(target.folder, basename(uri.fsPath)),
+            path: filePathIn(target.directory, basename(uri.fsPath)),
         }));
         const present = await this.#namesIn(target);
         const clashes = wanted.filter((file) => present.has(basename(file.path).toLowerCase()));
@@ -94,9 +94,9 @@ export class FileCommands {
     async move(argument: unknown): Promise<boolean> {
         const node = movable(argument);
         if (node === undefined) {
-            throw new Error("pick a file or folder of a project's Files in the MPP Servers view to rename or move");
+            throw new Error("pick a file or directory of a project's Files in the MPP Servers view to rename or move");
         }
-        const from = node.type === "folder" ? node.path : node.item.name;
+        const from = node.type === "directory" ? node.path : node.item.name;
         const nameStart = from.lastIndexOf("/") + 1;
         const to = await vscode.window.showInputBox({
             prompt: `New path of ${from}`,
@@ -132,24 +132,24 @@ export class FileCommands {
         const mirror = this.#mirrors.of(node.connection, node.project);
         if (mirror !== undefined) {
             await this.#mirrors.pull(mirror, movedPaths(Object.keys(mirror.state.items), from, to));
-            if (node.type === "folder") {
-                await removeEmptyFolders(this.#mirrors.uriOf(mirror, `${FILES_FOLDER}${from}`).fsPath);
+            if (node.type === "directory") {
+                await removeEmptyDirectories(this.#mirrors.uriOf(mirror, `${FILES_FOLDER}${from}`).fsPath);
             }
         }
         return true;
     }
 
-    async newFolder(node: FileTarget | undefined): Promise<boolean> {
+    async newDirectory(node: FileTarget | undefined): Promise<boolean> {
         const target = await this.#destination(node);
-        const name = target === undefined ? undefined : await askFileName("folder");
+        const name = target === undefined ? undefined : await askFileName("directory");
         if (target === undefined || name === undefined) {
             return false;
         }
-        const path = filePathIn(target.folder, name);
+        const path = filePathIn(target.directory, name);
         await this.#connections.use(target.connection, (client) =>
             client.project(target.project).files().makeDirectory(path),
         );
-        this.#output.info(`created the folder ${path} on ${target.project}@${target.connection}`);
+        this.#output.info(`created the directory ${path} on ${target.project}@${target.connection}`);
         return true;
     }
 
@@ -159,7 +159,7 @@ export class FileCommands {
         if (mirror === undefined || name === undefined) {
             return;
         }
-        const path = `${FILES_FOLDER}${filePathIn(node?.type === "folder" ? node.path : "/", name)}`;
+        const path = `${FILES_FOLDER}${filePathIn(node?.type === "directory" ? node.path : "/", name)}`;
         const uri = this.#mirrors.uriOf(mirror, path);
         if (existsSync(uri.fsPath)) {
             await vscode.window.showTextDocument(uri);
@@ -175,17 +175,17 @@ export class FileCommands {
             return {
                 connection: node.connection,
                 project: node.project,
-                folder: node.type === "folder" ? node.path : "/",
+                directory: node.type === "directory" ? node.path : "/",
             };
         }
         const picked = await pickProject(this.#connections);
-        return picked === undefined ? undefined : { ...picked, folder: "/" };
+        return picked === undefined ? undefined : { ...picked, directory: "/" };
     }
 
     async #namesIn(target: Destination): Promise<Set<string>> {
         const names = new Set<string>();
         await this.#connections.use(target.connection, async (client) => {
-            for await (const stat of client.project(target.project).files().list(target.folder)) {
+            for await (const stat of client.project(target.project).files().list(target.directory)) {
                 names.add(basename(stat.path).toLowerCase());
             }
         });
@@ -200,10 +200,10 @@ function askFileName(what: string): Thenable<string | undefined> {
     });
 }
 
-async function removeEmptyFolders(folder: string): Promise<void> {
-    const entries = await readdir(folder, { withFileTypes: true }).catch(() => []);
+async function removeEmptyDirectories(directory: string): Promise<void> {
+    const entries = await readdir(directory, { withFileTypes: true }).catch(() => []);
     for (const entry of entries.filter((candidate) => candidate.isDirectory())) {
-        await removeEmptyFolders(join(folder, entry.name));
+        await removeEmptyDirectories(join(directory, entry.name));
     }
-    await rmdir(folder).catch(() => undefined);
+    await rmdir(directory).catch(() => undefined);
 }

@@ -11,11 +11,11 @@ public final class MountServingRules {
     private MountServingRules() {
     }
 
-    public static String problemWith(String pathPrefix, String folder, String indexFile, String fallbackFile,
+    public static String problemWith(String pathPrefix, String directory, String indexFile, String fallbackFile,
             String cacheControl) {
         try {
             MountPathPrefix.normalized(pathPrefix);
-            ProjectFilePath.parse(folder);
+            ProjectFilePath.parse(directory);
             requireRelativeFile(indexFile, "indexFile");
             requireRelativeFile(fallbackFile, "fallbackFile");
         } catch (IllegalArgumentException | InvalidFilePathException e) {
@@ -29,7 +29,7 @@ public final class MountServingRules {
             return;
         }
         if (ProjectFilePath.parse(file).isRoot()) {
-            throw new IllegalArgumentException(field + " must name a file inside the folder");
+            throw new IllegalArgumentException(field + " must name a file inside the directory");
         }
     }
 

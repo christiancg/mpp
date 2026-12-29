@@ -149,7 +149,7 @@ public class MppTemplate implements MppOperations {
             try {
                 store(type).delete(id);
             } catch (NotFoundException e) {
-                if (!e.hasCode(ErrorCode.ENTRY_NOT_FOUND)) {
+                if (!e.hasCode(ErrorCode.DOCUMENT_NOT_FOUND)) {
                     throw e;
                 }
             }

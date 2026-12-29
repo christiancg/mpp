@@ -58,8 +58,8 @@ public class TransactionBufferVersionTest extends VersionedReplaySupport {
     @Test
     public void test_a_write_refused_by_its_checks_buffers_no_op() throws Exception {
         final var config = Configuration.getInstance();
-        final var original = config.getMaxEntrySize();
-        TestUtils.setPrivateField(config, "maxEntrySize", 8L);
+        final var original = config.getMaxDocumentSize();
+        TestUtils.setPrivateField(config, "maxDocumentSize", 8L);
         try {
             final var transaction = newTransaction();
             final var response = TransactionOperationHelper.bufferSave(saveRequest(document("big", "too large")),
@@ -69,7 +69,7 @@ public class TransactionBufferVersionTest extends VersionedReplaySupport {
             assertTrue(transaction.getBufferedOpIds().isEmpty());
             assertEquals(0L, transaction.versionOf(collId, "big"));
         } finally {
-            TestUtils.setPrivateField(config, "maxEntrySize", original);
+            TestUtils.setPrivateField(config, "maxDocumentSize", original);
         }
     }
 

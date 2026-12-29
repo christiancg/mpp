@@ -126,7 +126,7 @@ public class PkIndexPointWriteTest {
     }
 
     private void assertNotFound(String id) {
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), find(id).getErrorCode(), id + " must be gone");
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), find(id).getErrorCode(), id + " must be gone");
     }
 
     @Test
@@ -163,7 +163,7 @@ public class PkIndexPointWriteTest {
         seed(10, 20);
         final var before = residentIndex();
 
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), delete("absent").getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), delete("absent").getErrorCode());
 
         assertEquals(before, residentIndex());
     }

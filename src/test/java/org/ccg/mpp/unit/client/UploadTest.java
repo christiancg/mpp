@@ -127,7 +127,7 @@ public class UploadTest {
     public void test_a_missing_local_folder_or_a_bad_target_fails() throws IOException {
         Files.delete(local);
         assertEquals(ClientException.FAILED, upload());
-        assertTrue(err().contains("needs a local folder"), err());
+        assertTrue(err().contains("needs a local directory"), err());
     }
 
     @Test

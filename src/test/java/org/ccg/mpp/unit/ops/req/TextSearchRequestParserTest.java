@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 public class TextSearchRequestParserTest {
     private static FieldOperator operatorOf(String operatorJson) {
         final var request = (AggregateRequest) RequestParser
-                .parseRequest("{\"type\":\"AGGREGATE\",\"projectName\":\"p1\",\"collectionName\":\"c1\","
+                .parseRequest("{\"type\":\"AGGREGATE\",\"project\":\"p1\",\"collection\":\"c1\","
                         + "\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":" + operatorJson + "}]}");
         return (FieldOperator) ((FilterAggregationStep) request.getAggregationSteps().getFirst()).getOperator();
     }

@@ -219,7 +219,7 @@ public class AuthorizationCheckerCollectionScopeTest {
     }
 
     private static <T extends OperationRequest> T namingTheCarvedCollection(T request) throws Exception {
-        final var field = OperationRequest.class.getDeclaredField("collectionName");
+        final var field = OperationRequest.class.getDeclaredField("collection");
         field.setAccessible(true);
         field.set(request, TestGlobals.COLL);
         return request;

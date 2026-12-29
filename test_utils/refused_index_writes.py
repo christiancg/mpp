@@ -27,8 +27,8 @@ def document(i: int, n, s) -> dict:
 
 
 def send(c: Conn, request: dict) -> dict:
-    request.setdefault("projectName", REFUSED_PROJECT)
-    request.setdefault("collectionName", REFUSED_COLL)
+    request.setdefault("project", REFUSED_PROJECT)
+    request.setdefault("collection", REFUSED_COLL)
     return c.send(request, timeout=300)
 
 
@@ -50,7 +50,7 @@ def mismatched(c: Conn) -> list:
 
 
 def load(c: Conn) -> bool:
-    check_status("create the refused project", c.send({"type": "CREATE_PROJECT", "projectName": REFUSED_PROJECT}), "OK")
+    check_status("create the refused project", c.send({"type": "CREATE_PROJECT", "project": REFUSED_PROJECT}), "OK")
     check_status("create the refused collection", send(c, {"type": "CREATE_COLLECTION"}), "OK")
     for start in range(0, REFUSED_DOCS, BULK):
         r = send(c, {"type": "BULK_SAVE", "objects": [document(i, i % 50, f"s{i % 40}")

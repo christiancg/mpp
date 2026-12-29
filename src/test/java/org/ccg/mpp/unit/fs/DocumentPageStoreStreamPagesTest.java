@@ -44,7 +44,7 @@ public class DocumentPageStoreStreamPagesTest extends FileSystemTestBase {
                     .forEach(entry -> emitted.add(entry.getData().get("page").asJsonNumber().getValue().longValue())));
         }
         assertEquals(List.of(0L, 1L, 2L, 10L), emitted,
-                "a folder scan must walk the pages numerically, like the page-metadata path does");
+                "a directory scan must walk the pages numerically, like the page-metadata path does");
     }
 
     @Test

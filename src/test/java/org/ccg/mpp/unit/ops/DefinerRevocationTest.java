@@ -229,7 +229,7 @@ public class DefinerRevocationTest {
         if (Files.exists(schedulesFolder)) {
             TestUtils.deleteFolder(schedulesFolder.toFile());
         }
-        Files.writeString(schedulesFolder, "not a folder");
+        Files.writeString(schedulesFolder, "not a directory");
         final var restamped = new RestampedRecords();
         try {
             DefinerRevocation.forDefiner(DEFINER, restamped);

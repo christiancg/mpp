@@ -47,7 +47,7 @@ def _read_local(root: str) -> dict:
 def read_remote(conn: Conn, project: str, path: str):
     content, offset = b"", 0
     while True:
-        reply = conn.send({"type": "READ_FILE", "projectName": project, "path": path, "offset": offset,
+        reply = conn.send({"type": "READ_FILE", "project": project, "path": path, "offset": offset,
                            "length": READ_WINDOW})
         if reply.get("status") != "OK":
             return None
@@ -59,7 +59,7 @@ def read_remote(conn: Conn, project: str, path: str):
 
 
 def listing(conn: Conn, project: str, path: str) -> dict:
-    reply = conn.send({"type": "LIST_FILES", "projectName": project, "path": path, "recursive": True})
+    reply = conn.send({"type": "LIST_FILES", "project": project, "path": path, "recursive": True})
     return {entry["path"]: entry["kind"] for entry in reply.get("entries") or []}
 
 
@@ -68,28 +68,28 @@ def _digest(content) -> str:
 
 
 def test_upload_and_download(cwd: str, client, port: int):
-    section("--upload and --download mirror a local folder")
+    section("--upload and --download mirror a local directory")
     files = _tree()
     local = tempfile.mkdtemp(prefix="mpp-upload-")
     downloaded = tempfile.mkdtemp(prefix="mpp-download-")
     try:
         _write_tree(local, files)
         with Conn.authenticated(port=port) as conn:
-            check_status(f"create {PROJECT}", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+            check_status(f"create {PROJECT}", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
             uploaded = client(cwd, "--upload", local, "--project", PROJECT, "--to", SITE)
             check("--upload exits 0", uploaded.returncode == 0, uploaded.stderr.decode())
             check("and prints one summary line", f"uploaded {len(files)} files" in uploaded.stderr.decode(),
                   uploaded.stderr.decode())
             remote = listing(conn, PROJECT, SITE)
-            check("every file and folder is there, the empty one too",
+            check("every file and directory is there, the empty one too",
                   all(f"{SITE}/{relative}" in remote for relative in files)
                   and remote.get(f"{SITE}/drafts/later") == "DIRECTORY", json.dumps(remote)[:400])
             check("no staging sibling is left behind", not any(".upload-" in path for path in remote), str(remote))
             remote_big = read_remote(conn, PROJECT, f"{SITE}/media/video/big.bin")
             check("the 9 MB file arrived byte for byte",
                   _digest(remote_big) == _digest(files["media/video/big.bin"]), _digest(remote_big))
-            check_status("add a remote file the folder doesn't have", conn.send({
-                "type": "WRITE_FILE", "projectName": PROJECT, "path": f"{SITE}/stale/old.txt", "content": "old",
+            check_status("add a remote file the directory doesn't have", conn.send({
+                "type": "WRITE_FILE", "project": PROJECT, "path": f"{SITE}/stale/old.txt", "content": "old",
                 "encoding": "utf8"}), "OK")
             kept = client(cwd, "--upload", local, "--project", PROJECT, "--to", SITE)
             check("a plain --upload leaves extra remote files alone", kept.returncode == 0
@@ -100,9 +100,9 @@ def test_upload_and_download(cwd: str, client, port: int):
 
             fetched = client(cwd, "--download", SITE, "--project", PROJECT, "--to", downloaded)
             check("--download exits 0", fetched.returncode == 0, fetched.stderr.decode())
-            check("into an empty folder, bytes equal", _read_local(downloaded) == files,
+            check("into an empty directory, bytes equal", _read_local(downloaded) == files,
                   str(sorted(_read_local(downloaded))))
-            check("with the empty folder too", os.path.isdir(os.path.join(downloaded, "drafts", "later")), "")
+            check("with the empty directory too", os.path.isdir(os.path.join(downloaded, "drafts", "later")), "")
             again = client(cwd, "--download", SITE, "--project", PROJECT, "--to", downloaded)
             check("a second --download refuses to overwrite", again.returncode == 1
                   and "pass --force" in again.stderr.decode(), again.stderr.decode())

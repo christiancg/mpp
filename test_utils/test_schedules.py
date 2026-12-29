@@ -32,28 +32,28 @@ REVOKED = "sched_revoked"
 
 class Conn(bu.Conn):
     def save_procedure(self, name, script, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "projectName": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
         payload.update(extra)
         return self.send(payload)
 
     def delete_procedure(self, name, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_PROCEDURE", "projectName": project, "name": name})
+        return self.send({"type": "DELETE_PROCEDURE", "project": project, "name": name})
 
     def save_schedule(self, name, procedure, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_SCHEDULE", "projectName": project, "name": name, "procedureName": procedure}
+        payload = {"type": "SAVE_SCHEDULE", "project": project, "name": name, "procedureName": procedure}
         payload.update(extra)
         return self.send(payload)
 
     def delete_schedule(self, name, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_SCHEDULE", "projectName": project, "name": name})
+        return self.send({"type": "DELETE_SCHEDULE", "project": project, "name": name})
 
     def list_schedules(self, project=PROJECT, **extra) -> dict:
-        payload = {"type": "LIST_SCHEDULES", "projectName": project}
+        payload = {"type": "LIST_SCHEDULES", "project": project}
         payload.update(extra)
         return self.send(payload)
 
     def find(self, doc_id, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": doc_id})
+        return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
 
 def admin_conn() -> Conn:
     return Conn.authenticated()
@@ -109,10 +109,10 @@ COUNTER_SOURCE = (
 
 def setup_data(conn: Conn):
     section("Setup")
-    conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
-    check_status("create project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    conn.send({"type": "DROP_PROJECT", "project": PROJECT})
+    check_status("create project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("create collection",
-                 conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL}), "OK")
+                 conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL}), "OK")
     check_status("store the counter procedure", conn.save_procedure("counter", COUNTER_SOURCE), "OK")
 
     check_status("create the MANAGE-level user", conn.send({
@@ -312,7 +312,7 @@ def test_failure_logs_a_stack(conn: Conn, log_path: str):
 
 
 def history_rows(conn: Conn, **filters) -> list:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "script_runs",
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
                           "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
@@ -500,8 +500,8 @@ def test_a_schedule_interval_below_the_minimum_is_refused(conn: Conn):
 def test_schedules_per_user_are_capped_across_projects(conn: Conn):
     section("One user defines at most scheduleMaxTotalPerUser schedules across every project")
     clear_schedules(conn)
-    conn.send({"type": "DROP_PROJECT", "projectName": OTHER_PROJECT})
-    check_status("create a second project", conn.send({"type": "CREATE_PROJECT", "projectName": OTHER_PROJECT}),
+    conn.send({"type": "DROP_PROJECT", "project": OTHER_PROJECT})
+    check_status("create a second project", conn.send({"type": "CREATE_PROJECT", "project": OTHER_PROJECT}),
                  "OK")
     check_status("store the counter procedure there",
                  conn.save_procedure("counter", COUNTER_SOURCE, project=OTHER_PROJECT),
@@ -517,7 +517,7 @@ def test_schedules_per_user_are_capped_across_projects(conn: Conn):
     check_status("replacing one of the user's own schedules takes no new slot",
                  conn.save_schedule("cap0", "counter", cron="0 4 * * *"), "OK")
     check_status("dropping a project frees its schedules' slots",
-                 conn.send({"type": "DROP_PROJECT", "projectName": OTHER_PROJECT}), "OK")
+                 conn.send({"type": "DROP_PROJECT", "project": OTHER_PROJECT}), "OK")
     clear_schedules(conn)
     check_status("so a new schedule fits again", conn.save_schedule("capAfter", "counter", cron="0 3 * * *"), "OK")
     conn.delete_schedule("capAfter")
@@ -595,10 +595,10 @@ def test_cascade_delete(conn: Conn, work_dir: str):
     check_status("save a schedule that keeps firing",
                  conn.save_schedule("doomed", "counter", intervalMs=500, args={"id": "doomed"}), "OK")
     check("the doomed schedule fired", await_counter(conn, "doomed", 1) >= 1, "counter never advanced")
-    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": PROJECT}), "OK")
-    check("the schedules folder is gone",
+    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": PROJECT}), "OK")
+    check("the schedules directory is gone",
           not os.path.isdir(os.path.join(work_dir, "db", PROJECT, ".schedules")),
-          "the .schedules folder survived the drop")
+          "the .schedules directory survived the drop")
     time.sleep(2.0)
     check_code("the dropped project no longer answers LIST_SCHEDULES", conn.list_schedules(),
                "NOT_FOUND", "404-4")
@@ -621,8 +621,8 @@ SLOW_MIN_INTERVAL_MS = 120_000
 
 def test_cron_faster_than_minimum_is_400_35(conn: Conn):
     section(f"A cron firing faster than scheduleMinIntervalMs={SLOW_MIN_INTERVAL_MS} is refused")
-    conn.send({"type": "DROP_PROJECT", "projectName": PROJECT})
-    check_status("create project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    conn.send({"type": "DROP_PROJECT", "project": PROJECT})
+    check_status("create project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("store the counter procedure", conn.save_procedure("counter", COUNTER_SOURCE), "OK")
     check_code("every minute -> 400-35", conn.save_schedule("everyMinute", "counter", cron="* * * * *"),
                "ERROR", "400-35")
@@ -632,7 +632,7 @@ def test_cron_faster_than_minimum_is_400_35(conn: Conn):
                  conn.save_schedule("everyFive", "counter", cron="*/5 * * * *", enabled=False), "OK")
     check_status("a weekly cron is accepted",
                  conn.save_schedule("weekly", "counter", cron="0 9 * * 1", enabled=False), "OK")
-    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": PROJECT}), "OK")
 
 
 def main():

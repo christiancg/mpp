@@ -33,7 +33,7 @@ public final class SnapshotOperationHelper {
             return new OperationResponse(OperationType.START_SNAPSHOT, "Project " + projectName + " not found",
                     ErrorCode.PROJECT_NOT_FOUND);
         }
-        final var collections = readableCollections(projectName, request.getCollectionNames(), actingUser);
+        final var collections = readableCollections(projectName, request.getCollections(), actingUser);
         final var lockIds = collections.stream().map(collName -> Cache.getCollectionIdentifier(projectName, collName))
                 .toList();
         return fencedWhenRefused(OperationLocks.withReadLocks(false, lockIds, OperationType.START_SNAPSHOT,

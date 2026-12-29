@@ -297,9 +297,10 @@ public class SchemaValidationHelperTest {
     @Test
     public void aClientSuppliedSchemaCheckIsIgnored() {
         installSchema();
-        final var parsed = eJson.fromJson("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{},"
-                + "\"schemaCheck\":{\"payload\":{},\"schema\":{},\"budget\":null}}", SaveRequest.class);
+        final var parsed = eJson.fromJson(
+                "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                        + "\",\"object\":{}," + "\"schemaCheck\":{\"payload\":{},\"schema\":{},\"budget\":null}}",
+                SaveRequest.class);
 
         assertNull(parsed.getSchemaCheck());
         assertNotNull(SchemaValidationHelper.check(parsed));

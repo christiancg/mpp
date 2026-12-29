@@ -44,7 +44,7 @@ public class LocalTreesTest {
         write(tmp.resolve("real").resolve("x.txt"), "x");
         try {
             Files.createSymbolicLink(tmp.resolve("file-link"), tmp.resolve("real").resolve("x.txt"));
-            Files.createSymbolicLink(tmp.resolve("folder-link"), tmp.resolve("real"));
+            Files.createSymbolicLink(tmp.resolve("directory-link"), tmp.resolve("real"));
             Files.createSymbolicLink(tmp.resolve("broken-link"), tmp.resolve("nowhere"));
         } catch (UnsupportedOperationException | IOException noLinks) {
             assumeTrue(false, "symbolic links are not available here");

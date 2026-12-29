@@ -141,7 +141,7 @@ describe("project files", () => {
         expect(names).toEqual(["/clash/target"]);
     });
 
-    test("a folder upload mirrors a local tree and deleteExtra removes what it lacks", async () => {
+    test("a directory upload mirrors a local tree and deleteExtra removes what it lacks", async () => {
         const local = await mkdtemp(join(tmpdir(), "mpp-it-upload-dir-"));
         try {
             const big = new Uint8Array(9 * MB + 777);
@@ -185,12 +185,17 @@ describe("project files", () => {
 
     test("static mounts are saved, listed with their url, refused on a taken prefix and deleted", async () => {
         await files.write("/site/index.html", "<h1>shop</h1>");
-        const saved = await mounts.save({ name: "site", pathPrefix: "/", folder: "/site", fallbackFile: "index.html" });
+        const saved = await mounts.save({
+            name: "site",
+            pathPrefix: "/",
+            directory: "/site",
+            fallbackFile: "index.html",
+        });
         expect(saved).toEqual({ version: 1 });
         const resaved = await mounts.save({
             name: "site",
             pathPrefix: "/",
-            folder: "/site",
+            directory: "/site",
             indexFile: "",
             description: "The storefront",
             ifVersion: 1,
@@ -201,7 +206,7 @@ describe("project files", () => {
         expect(site).toMatchObject({
             name: "site",
             pathPrefix: "/",
-            folder: "/site",
+            directory: "/site",
             url: "/files_it",
             indexFile: undefined,
             fallbackFile: undefined,
@@ -214,10 +219,10 @@ describe("project files", () => {
         });
         expect(site?.createdAt).toBeGreaterThan(0);
         expect(site?.updatedAt).toBeGreaterThanOrEqual(site?.createdAt ?? 0);
-        await expect(mounts.save({ name: "other", pathPrefix: "/", folder: "/site" })).rejects.toMatchObject({
+        await expect(mounts.save({ name: "other", pathPrefix: "/", directory: "/site" })).rejects.toMatchObject({
             rawCode: "409-24",
         });
-        await expect(mounts.save({ name: "bad", pathPrefix: "/x", folder: "../up" })).rejects.toMatchObject({
+        await expect(mounts.save({ name: "bad", pathPrefix: "/x", directory: "../up" })).rejects.toMatchObject({
             rawCode: "400-53",
         });
         await mounts.delete("site");

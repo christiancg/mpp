@@ -7,10 +7,10 @@
       "reference": "mpp://protocol/save-insert-or-update",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
+        "type": "object", "required": ["project", "collection"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "object": {"type": "object", "description": "The document; _id (1-64 chars of letters, digits, _ and -) is generated when missing. Required unless set or unset is given"},
           "condition": {"type": "object", "description": "A filter operator; when given, object is merged into every match, or set and unset change every match"},
           "_id": {"type": "string", "description": "With set or unset, the one document to change; give it or condition, not both"},
@@ -26,10 +26,10 @@
       "reference": "mpp://protocol/bulk_save",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "objects"],
+        "type": "object", "required": ["project", "collection", "objects"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "objects": {"type": "array", "items": {"type": "object"}},
           "failOnUpdate": {"type": "boolean", "description": "Refuse the whole batch instead of overwriting an existing _id"}
         }
@@ -41,10 +41,10 @@
       "reference": "mpp://protocol/find_by_id",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "_id"],
+        "type": "object", "required": ["project", "collection", "_id"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "_id": {"type": "string"},
           "dirtyRead": {"type": "boolean", "description": "Skip the collection read lock"}
         }
@@ -56,10 +56,10 @@
       "reference": "mpp://protocol/delete",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName"],
+        "type": "object", "required": ["project", "collection"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "_id": {"type": "string"},
           "condition": {"type": "object", "description": "A filter operator; every match is deleted"}
         }
@@ -71,10 +71,10 @@
       "reference": "mpp://protocol/aggregate",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "collectionName", "aggregationSteps"],
+        "type": "object", "required": ["project", "collection", "aggregationSteps"],
         "properties": {
-          "projectName": {"type": "string"},
-          "collectionName": {"type": "string"},
+          "project": {"type": "string"},
+          "collection": {"type": "string"},
           "aggregationSteps": {"type": "array", "items": {"type": "object"}, "description": "The steps in order; see the reference resource for each step's shape"},
           "analyze": {"type": "boolean", "description": "Also return how the query ran"},
           "dirtyRead": {"type": "boolean", "description": "Skip the collection read lock"}

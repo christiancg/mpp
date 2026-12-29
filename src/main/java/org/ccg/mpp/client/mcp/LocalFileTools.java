@@ -20,7 +20,7 @@ import org.ccg.mpp.utils.FilePathGrammar;
 final class LocalFileTools {
     private static final EJson eJson = IocContainer.get(EJson.class);
     private static final String LOCAL_PATH = "localPath";
-    private static final String PROJECT = "projectName";
+    private static final String PROJECT = "project";
     private static final String REMOTE_PATH = "remotePath";
     private static final String OVERWRITE = "overwrite";
 
@@ -35,8 +35,8 @@ final class LocalFileTools {
     JsonObject call(String name, JsonObject arguments) {
         try {
             return switch (name) {
-                case "upload_folder" -> uploadFolder(arguments);
-                case "download_folder" -> downloadFolder(arguments);
+                case "upload_directory" -> uploadDirectory(arguments);
+                case "download_directory" -> downloadDirectory(arguments);
                 case "upload_file" -> uploadFile(arguments);
                 case "download_file" -> downloadFile(arguments);
                 case "session_info" -> sessionInfo();
@@ -47,11 +47,11 @@ final class LocalFileTools {
         }
     }
 
-    private JsonObject uploadFolder(JsonObject arguments) {
+    private JsonObject uploadDirectory(JsonObject arguments) {
         final var shown = ToolArguments.string(arguments, LOCAL_PATH);
         final var local = root.resolve(shown);
         if (!LocalTrees.isFolder(local)) {
-            throw failure("'" + shown + "' is not a local folder");
+            throw failure("'" + shown + "' is not a local directory");
         }
         requireTreeInside(local);
         final var transfer = new ClientOptions.Transfer(local.toString(), ToolArguments.string(arguments, PROJECT),
@@ -59,7 +59,7 @@ final class LocalFileTools {
         return summarised(report -> session.run(connection -> new Upload(connection, transfer, report).run()));
     }
 
-    private JsonObject downloadFolder(JsonObject arguments) {
+    private JsonObject downloadDirectory(JsonObject arguments) {
         final var local = root.resolve(ToolArguments.string(arguments, LOCAL_PATH));
         final var transfer = new ClientOptions.Transfer(ToolArguments.string(arguments, REMOTE_PATH),
                 ToolArguments.string(arguments, PROJECT), local.toString(), false,
@@ -109,7 +109,7 @@ final class LocalFileTools {
         try {
             tree = LocalTrees.walk(local);
         } catch (IOException e) {
-            throw failure("cannot read the folder '" + local + "': " + e.getMessage());
+            throw failure("cannot read the directory '" + local + "': " + e.getMessage());
         }
         for (final var relative : tree.files()) {
             root.requireInside(LocalTrees.resolve(local, relative), relative);

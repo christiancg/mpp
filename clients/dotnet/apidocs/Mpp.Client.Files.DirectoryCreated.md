@@ -1,21 +1,21 @@
-What creating a folder answered.
+What creating a directory answered.
 
-@param Path the folder's normalized path
-@param Version the folder's version
-@param Created how many folders were created, the missing parents included; 0 when a recursive call found it already there
+@param Path the directory's normalized path
+@param Version the directory's version
+@param Created how many directories were created, the missing parents included; 0 when a recursive call found it already there
 
 ## DirectoryCreated(string, string, long)
 Creates the result.
 
-@param Path the folder's normalized path
-@param Version the folder's version
-@param Created how many folders were created, the missing parents included; 0 when a recursive call found it already there
+@param Path the directory's normalized path
+@param Version the directory's version
+@param Created how many directories were created, the missing parents included; 0 when a recursive call found it already there
 
 ## Created
-How many folders were created, the missing parents included; 0 when a recursive call found it already there.
+How many directories were created, the missing parents included; 0 when a recursive call found it already there.
 
 ## Path
-The folder's normalized path.
+The directory's normalized path.
 
 ## Version
-The folder's version.
+The directory's version.

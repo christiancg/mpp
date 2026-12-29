@@ -186,7 +186,7 @@ final class DurableShadow implements Forcer {
     private void writeAtomically(Path target, byte[] bytes) throws IOException {
         final var folder = target.getParent();
         if (folder == null) {
-            throw new IOException("a shadow record needs a folder: " + target);
+            throw new IOException("a shadow record needs a directory: " + target);
         }
         Files.createDirectories(folder);
         final var temp = Path.of(target + "." + temps.incrementAndGet() + TEMP_SUFFIX);

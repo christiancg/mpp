@@ -40,7 +40,7 @@ public class ScriptRunDirectory {
         final var self = membershipService.getSelf();
         for (final var member : membershipService.membershipView().peers(self)) {
             final var memberAddress = member.address().toString();
-            for (final var run : requestListScripts(member.address())) {
+            for (final var run : requestListScriptRuns(member.address())) {
                 rows.add(toJson(run, memberAddress, now));
             }
         }
@@ -80,28 +80,28 @@ public class ScriptRunDirectory {
         return row;
     }
 
-    private List<RunningScript> requestListScripts(NodeAddress address) {
-        final var message = PeerRequest.message(ClusterMessageType.LIST_SCRIPTS);
+    private List<RunningScript> requestListScriptRuns(NodeAddress address) {
+        final var message = PeerRequest.message(ClusterMessageType.LIST_SCRIPT_RUNS);
         try {
             final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            if (response.getType() == ClusterMessageType.LIST_SCRIPTS_ACK && response.getRunningScripts() != null) {
+            if (response.getType() == ClusterMessageType.LIST_SCRIPT_RUNS_ACK && response.getRunningScripts() != null) {
                 return response.getRunningScripts();
             }
             return List.of();
         } catch (Exception e) {
-            logger.warning("LIST_SCRIPTS request to " + address + " failed: " + e.getMessage());
+            logger.warning("LIST_SCRIPT_RUNS request to " + address + " failed: " + e.getMessage());
             return List.of();
         }
     }
 
     private boolean requestCancel(NodeAddress address, String runId) {
-        final var message = PeerRequest.message(ClusterMessageType.CANCEL_SCRIPT);
+        final var message = PeerRequest.message(ClusterMessageType.CANCEL_SCRIPT_RUN);
         message.setCancelRunId(runId);
         try {
             final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            return response.getType() == ClusterMessageType.CANCEL_SCRIPT_ACK && response.isCancelledRun();
+            return response.getType() == ClusterMessageType.CANCEL_SCRIPT_RUN_ACK && response.isCancelledRun();
         } catch (Exception e) {
-            logger.warning("CANCEL_SCRIPT request to " + address + " failed: " + e.getMessage());
+            logger.warning("CANCEL_SCRIPT_RUN request to " + address + " failed: " + e.getMessage());
             return false;
         }
     }

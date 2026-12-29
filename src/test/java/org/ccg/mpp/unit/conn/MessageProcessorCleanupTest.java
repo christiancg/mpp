@@ -71,8 +71,8 @@ public class MessageProcessorCleanupTest {
     private void runUntilItDies(Throwable toThrow) throws Exception {
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"" + USERNAME
                 + "\",\"password\":\"password123\"}\n" + "{\"type\":\"START_TRANSACTION\"}\n"
-                + "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"cleanup-1\"}}\n";
+                + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"cleanup-1\"}}\n";
         final var socket = TestUtils.clientSocket(new ByteArrayInputStream(messages.getBytes(StandardCharsets.UTF_8)),
                 new ThrowingAfterSave(toThrow));
         final var thread = new Thread(new MessageProcessor(socket));

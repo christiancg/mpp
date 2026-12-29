@@ -32,11 +32,11 @@ def delete_user(c, username: str) -> dict:
 
 
 def create_project(c, name=PROJECT) -> dict:
-    return c.send({"type": "CREATE_PROJECT", "projectName": name})
+    return c.send({"type": "CREATE_PROJECT", "project": name})
 
 
 def drop_project(c, name=PROJECT) -> dict:
-    return c.send({"type": "DROP_PROJECT", "projectName": name})
+    return c.send({"type": "DROP_PROJECT", "project": name})
 
 
 def list_projects(c) -> dict:
@@ -44,56 +44,56 @@ def list_projects(c) -> dict:
 
 
 def list_collections(c, project=PROJECT) -> dict:
-    return c.send({"type": "LIST_COLLECTIONS", "projectName": project})
+    return c.send({"type": "LIST_COLLECTIONS", "project": project})
 
 
 def create_coll(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+    return c.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
 
 
 def drop_coll(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "DROP_COLLECTION", "projectName": project, "collectionName": coll})
+    return c.send({"type": "DROP_COLLECTION", "project": project, "collection": coll})
 
 
 def save(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "object": obj})
 
 
 def bulk_save(c, coll, objs, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "objects": objs})
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "objects": objs})
 
 
 def find_by_id(c, coll, _id, project=PROJECT, dirty=False) -> dict:
-    payload = {"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": _id}
+    payload = {"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": _id}
     if dirty:
         payload["dirtyRead"] = True
     return c.send(payload)
 
 
 def delete(c, coll, _id, project=PROJECT) -> dict:
-    return c.send({"type": "DELETE", "projectName": project, "collectionName": coll, "_id": _id})
+    return c.send({"type": "DELETE", "project": project, "collection": coll, "_id": _id})
 
 
 def aggregate(c, coll, steps, project=PROJECT) -> dict:
-    return c.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll,
+    return c.send({"type": "AGGREGATE", "project": project, "collection": coll,
                        "aggregationSteps": steps})
 
 
 def analyze(c, coll, steps, project=PROJECT) -> dict:
-    return c.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll,
+    return c.send({"type": "AGGREGATE", "project": project, "collection": coll,
                        "aggregationSteps": steps, "analyze": True})
 
 
 def create_index(c, coll, field, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldName": field})
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
 
 
 def drop_index(c, coll, field, project=PROJECT) -> dict:
-    return c.send({"type": "DROP_INDEX", "projectName": project, "collectionName": coll, "fieldName": field})
+    return c.send({"type": "DROP_INDEX", "project": project, "collection": coll, "fieldName": field})
 
 
 def reindex(c, coll, fields=None, project=PROJECT) -> dict:
-    payload = {"type": "REINDEX", "projectName": project, "collectionName": coll}
+    payload = {"type": "REINDEX", "project": project, "collection": coll}
     if fields is not None:
         payload["fieldNames"] = fields
     return c.send(payload)
@@ -203,17 +203,17 @@ def test_project_quotas_cap_collections_and_data(c):
     project = "quota_api_project"
     drop_project(c, project)
     check_status("CREATE_PROJECT with collections=1 and dataBytes=1500",
-                 c.send({"type": "CREATE_PROJECT", "projectName": project,
+                 c.send({"type": "CREATE_PROJECT", "project": project,
                          "quotas": {"collections": 1, "dataBytes": 1500}}), "OK")
     check_code("CREATE_PROJECT with a fractional quota -> 400-63",
-               c.send({"type": "CREATE_PROJECT", "projectName": "quota_api_bad", "quotas": {"services": 1.5}}),
+               c.send({"type": "CREATE_PROJECT", "project": "quota_api_bad", "quotas": {"services": 1.5}}),
                "ERROR", "400-63")
     check_status("the first collection fits", create_coll(c, "first", project), "OK")
     refused = create_coll(c, "second", project)
     check_code("the second is past the collections quota -> 400-40", refused, "ERROR", "400-40")
     check("the refusal names the effective limit", refused.get("message", "").endswith("(1)"), str(refused))
     check_status("SET_PROJECT_QUOTAS collections=null puts it back to the default",
-                 c.send({"type": "SET_PROJECT_QUOTAS", "projectName": project, "quotas": {"collections": None}}),
+                 c.send({"type": "SET_PROJECT_QUOTAS", "project": project, "quotas": {"collections": None}}),
                  "OK")
     check_status("the second collection now fits", create_coll(c, "second", project), "OK")
 
@@ -247,15 +247,15 @@ def test_project_and_collection_ops(c):
                create_project(c, "ab"), "ERROR", "400-1")
     check_code("CREATE_PROJECT reserved name 'admin' -> 400-1",
                create_project(c, "admin"), "ERROR", "400-1")
-    check_code("CREATE_PROJECT reserved name 'cluster' (the node's cluster state folder) -> 400-1",
+    check_code("CREATE_PROJECT reserved name 'cluster' (the node's cluster state directory) -> 400-1",
                create_project(c, "cluster"), "ERROR", "400-1")
     check_code("CREATE_PROJECT Cluster -> 400-1 reserved in any case",
                create_project(c, "Cluster"), "ERROR", "400-1")
     check_code("CREATE_DATABASE is no longer an operation -> 400-43",
                c.send({"type": "CREATE_DATABASE", "databaseName": "old_style"}), "ERROR", "400-43")
-    old_field = c.send({"type": "CREATE_PROJECT", "databaseName": "old_style"})
-    check_code("CREATE_PROJECT naming databaseName instead of projectName -> 400-1", old_field, "ERROR", "400-1")
-    check("its message asks for projectName", old_field.get("message") == "projectName is required", str(old_field))
+    old_field = c.send({"type": "CREATE_PROJECT", "projectName": "old_style"})
+    check_code("CREATE_PROJECT naming projectName instead of project -> 400-1", old_field, "ERROR", "400-1")
+    check("its message asks for project", old_field.get("message") == "project is required", str(old_field))
     check("neither request created old_style", "old_style" not in (list_projects(c).get("projects") or []))
     check_code("CREATE_COLLECTION in a project that was never created -> 404-4",
                create_coll(c, "things", project="never_created_project"), "NOT_FOUND", "404-4")
@@ -335,7 +335,7 @@ def test_crud(c):
 
 
 def delete_where(c, coll, condition, project=PROJECT) -> dict:
-    return c.send({"type": "DELETE", "projectName": project, "collectionName": coll, "condition": condition})
+    return c.send({"type": "DELETE", "project": project, "collection": coll, "condition": condition})
 
 
 def field_condition(field, operator, value) -> dict:
@@ -370,12 +370,12 @@ def test_delete_by_condition(c):
     check_status("a condition matching nothing is OK", r, "OK")
     check_field("and deletes 0 documents", r, "deletedCount", 0)
 
-    both = c.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL_DELETE_WHERE, "_id": "w5",
+    both = c.send({"type": "DELETE", "project": PROJECT, "collection": COLL_DELETE_WHERE, "_id": "w5",
                    "condition": field_condition("status", "EQUALS", "active")})
     check_code("_id and condition together -> 400-1", both, "ERROR", "400-1")
     check_status("and w5 survives the refused request", find_by_id(c, COLL_DELETE_WHERE, "w5"), "OK")
     check_code("neither _id nor condition -> 400-1",
-               c.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL_DELETE_WHERE}), "ERROR",
+               c.send({"type": "DELETE", "project": PROJECT, "collection": COLL_DELETE_WHERE}), "ERROR",
                "400-1")
     check_code("a condition without an operator shape -> 400-43",
                delete_where(c, COLL_DELETE_WHERE, {"field": "status"}), "ERROR", "400-43")
@@ -396,7 +396,7 @@ def test_delete_by_condition(c):
 
 
 def save_where(c, coll, condition, patch, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "projectName": project, "collectionName": coll, "condition": condition,
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "condition": condition,
                    "object": patch})
 
 
@@ -438,7 +438,7 @@ def test_save_by_condition(c):
     check_status("a condition matching nothing is OK", r, "OK")
     check_field("and updates 0 documents", r, "updatedCount", 0)
 
-    both = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_SAVE_WHERE, "_id": "u5",
+    both = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_SAVE_WHERE, "_id": "u5",
                    "condition": field_condition("status", "EQUALS", "active"), "object": {"status": "x"}})
     check_code("_id and condition together -> 400-1", both, "ERROR", "400-1")
     check_code("_id inside the object beside a condition -> 400-1",
@@ -455,7 +455,7 @@ def test_save_by_condition(c):
                "NOT_FOUND", "404-11")
 
     check_status("attach a schema requiring a string status",
-                 c.send({"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": COLL_SAVE_WHERE,
+                 c.send({"type": "SAVE_SCHEMA", "project": PROJECT, "collection": COLL_SAVE_WHERE,
                          "schema": {"type": "object", "properties": {"status": {"type": "string"}}}}), "OK")
     check_code("a merge violating the schema -> 400-7",
                save_where(c, COLL_SAVE_WHERE, field_condition("status", "EQUALS", "active"), {"status": 5}),
@@ -464,7 +464,7 @@ def test_save_by_condition(c):
         c, COLL_SAVE_WHERE, [filter_step("status", "EQUALS", "active")])) == sorted(
         d["_id"] for d in docs if d["status"] == "active"))
     check_status("require total and status in the schema",
-                 c.send({"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": COLL_SAVE_WHERE,
+                 c.send({"type": "SAVE_SCHEMA", "project": PROJECT, "collection": COLL_SAVE_WHERE,
                          "schema": {"type": "object", "required": ["total", "status"],
                                     "properties": {"status": {"type": "string"}}}}), "OK")
     r = save_where(c, COLL_SAVE_WHERE, field_condition("_id", "EQUALS", "u5"), {"reviewed": True})
@@ -535,7 +535,7 @@ def test_save_set_and_unset_refusals(c):
     check_code("an unknown _id -> 404-2", missing, "NOT_FOUND", "404-2")
     check_status("and it was not created", find_by_id(c, COLL_FIELDS, "nobody"), "NOT_FOUND")
 
-    raw = {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_FIELDS}
+    raw = {"type": "SAVE", "project": PROJECT, "collection": COLL_FIELDS}
     for label, members in (
             ("no _id and no condition", {"set": plain}),
             ("_id and a condition", {"_id": "f5", "condition": everything, "set": plain}),
@@ -607,7 +607,7 @@ def test_concurrent_increments_and_guarded_decrements(c):
 
 
 def insert(c, coll, obj, project=PROJECT) -> dict:
-    return c.send({"type": "SAVE", "projectName": project, "collectionName": coll, "failOnUpdate": True, "object": obj})
+    return c.send({"type": "SAVE", "project": project, "collection": coll, "failOnUpdate": True, "object": obj})
 
 
 def test_save_fail_on_update(c):
@@ -625,11 +625,11 @@ def test_save_fail_on_update(c):
     check("the reply names the reason", r.get("message") == "A document with this _id already exists", f"r={r}")
     check_field("the stored document keeps its first body", find_by_id(c, COLL_INSERT, "n1"), "object.status", "first")
 
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_INSERT, "failOnUpdate": True,
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": True,
                 "_id": "n1", "object": {"status": "beside"}})
     check_code("the _id beside the object is checked too -> 409-18", r, "ERROR", "409-18")
 
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_INSERT, "failOnUpdate": False,
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": False,
                 "object": {"_id": "n1", "status": "updated"}})
     check_status("failOnUpdate false still updates", r, "OK")
     check_field("and reports an update", r, "inserted", False)
@@ -638,10 +638,10 @@ def test_save_fail_on_update(c):
     check_status("an insert without an _id", r, "OK")
     check("gets a generated _id", bool(r.get("_id")), f"r={r}")
 
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_INSERT, "failOnUpdate": True,
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": True,
                 "condition": field_condition("status", "EQUALS", "updated"), "object": {"status": "x"}})
     check_code("failOnUpdate beside a condition -> 400-1", r, "ERROR", "400-1")
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_INSERT, "failOnUpdate": "yes",
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_INSERT, "failOnUpdate": "yes",
                 "object": {"_id": "n9", "status": "x"}})
     check_code("a failOnUpdate that is not a boolean -> 400-43", r, "ERROR", "400-43")
 
@@ -656,7 +656,7 @@ def test_save_fail_on_update(c):
 
 
 def bulk_insert(c, coll, objs, project=PROJECT) -> dict:
-    return c.send({"type": "BULK_SAVE", "projectName": project, "collectionName": coll, "failOnUpdate": True,
+    return c.send({"type": "BULK_SAVE", "project": project, "collection": coll, "failOnUpdate": True,
                    "objects": objs})
 
 
@@ -712,11 +712,11 @@ def test_bulk_save_fail_on_update(c):
     check_code("a repeated _id in the batch is still 400-3",
                bulk_insert(c, coll, [{"_id": "twice"}, {"_id": "twice"}]), "ERROR", "400-3")
     for label, value in (("a string", "yes"), ("a number", 1)):
-        r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": value,
+        r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": value,
                     "objects": [{"_id": "typed"}]})
         check_code(f"a failOnUpdate that is {label} -> 400-43", r, "ERROR", "400-43")
         check_field("and the reply keeps its type", r, "type", "BULK_SAVE")
-    r = c.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": False,
+    r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": False,
                 "objects": [{"_id": "b1", "status": "updated"}]})
     check_field("failOnUpdate false still updates", r, "updated", ["b1"])
 
@@ -735,7 +735,7 @@ def test_top_level_id(c):
     section("SAVE with a top-level _id")
 
     check_status("seed the target document", save(c, COLL_CRUD, {"_id": "tl1", "name": "alpha"}), "OK")
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_CRUD,
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
                 "_id": "tl1", "object": {"name": "beta"}})
     check_status("SAVE with only a top-level _id", r, "OK")
     check("the response names the same document", r.get("_id") == "tl1", detail=f"got {r.get('_id')!r}")
@@ -744,13 +744,13 @@ def test_top_level_id(c):
     check_status("the target document still exists", found, "OK")
     check_field("and carries the new value", found, "object.name", "beta")
 
-    r = c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_CRUD,
+    r = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
                 "_id": "tl2", "object": {"name": "gamma"}})
     check_status("a top-level _id for a new document inserts under that id", r, "OK")
     check_field("the document is readable under that id", find_by_id(c, COLL_CRUD, "tl2"), "object.name", "gamma")
 
     check_status("a top-level _id alongside an object _id is accepted",
-                 c.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_CRUD,
+                 c.send({"type": "SAVE", "project": PROJECT, "collection": COLL_CRUD,
                          "_id": "outside", "object": {"_id": "inside", "name": "x"}}), "OK")
     check_field("the object's _id wins", find_by_id(c, COLL_CRUD, "inside"), "object.name", "x")
     check_code("no document is written under the discarded top-level _id",
@@ -791,8 +791,8 @@ def test_value_types(c):
                 find_by_id(c, COLL_TYPES, "t_datetime"), "object.v", "#datetime(2025-06-26T14:30:45)")
     check_field("Time round-trips", find_by_id(c, COLL_TYPES, "t_time"), "object.v", "#time(14:30:45)")
 
-    c.s.sendall((json.dumps({"type": "FIND_BY_ID", "projectName": PROJECT,
-                             "collectionName": COLL_TYPES, "_id": "t_int"}) + "\n").encode())
+    c.s.sendall((json.dumps({"type": "FIND_BY_ID", "project": PROJECT,
+                             "collection": COLL_TYPES, "_id": "t_int"}) + "\n").encode())
     raw = c.f.readline().decode()
     check("Integer is serialized without a trailing .0 on the wire",
                '"v":42' in raw and '"v":42.0' not in raw, detail=raw.strip())
@@ -847,24 +847,24 @@ def test_strings_with_every_escape_class_round_trip(c):
     section("A string with every escape class comes back byte for byte")
     create_coll(c, COLL_SHAPES)
     check_status("the escaped document is saved", c.send_raw(
-        '{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_SHAPES
+        '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_SHAPES
         + '","object":{"_id":"escapes","v":"' + ESCAPE_CLASSES_REQUEST_VALUE + '"}}'), "OK")
-    raw = raw_reply(c, {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL_SHAPES, "_id": "escapes"})
+    raw = raw_reply(c, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES, "_id": "escapes"})
     check("quotes, backslashes and control characters are escaped, DEL, U+2028/2029 and pairs stay raw, and a lone"
           " surrogate is spelled \\uXXXX", ESCAPE_CLASSES_WIRE_VALUE in raw, detail=repr(raw[:300]))
-    again = raw_reply(c, {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL_SHAPES,
+    again = raw_reply(c, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES,
                           "_id": "escapes"})
     check("a second read of the same document writes the same bytes", again == raw, detail=repr(again[:300]))
-    filtered = raw_reply(c, {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL_SHAPES,
+    filtered = raw_reply(c, {"type": "AGGREGATE", "project": PROJECT, "collection": COLL_SHAPES,
                              "aggregationSteps": [filter_step("_id", "EQUALS", "escapes")]})
     check("an AGGREGATE writes the same escaped value", ESCAPE_CLASSES_WIRE_VALUE in filtered,
           detail=repr(filtered[:300]))
     plain_value = "plain ascii ~ " * PLAIN_ASCII_REPEATS
     check_status("a long plain ASCII document is saved", c.send(
-        {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL_SHAPES,
+        {"type": "SAVE", "project": PROJECT, "collection": COLL_SHAPES,
          "object": {"_id": "plain", "v": plain_value}}), "OK")
     plain_wire = b'"v":"' + plain_value.encode() + b'"'
-    reads = [raw_reply(c, {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL_SHAPES, "_id": "plain"})
+    reads = [raw_reply(c, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES, "_id": "plain"})
              for _ in range(2)]
     check("a long plain ASCII value comes back byte for byte on every read", all(plain_wire in r for r in reads),
           detail=repr(reads[-1][:200]))
@@ -899,18 +899,18 @@ def test_long_ascii_strings_ending_in_escapes_and_non_ascii_round_trip(c):
         for name, request_tail, wire_tail in LONG_ASCII_TAILS:
             doc_id = f"long_{length}_{name.replace(' ', '_').replace('-', '_')}"
             for copy in ("a", "b"):
-                c.send_raw('{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_SHAPES
+                c.send_raw('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_SHAPES
                            + '","object":{"_id":"' + doc_id + copy + '","v":"' + prefix + request_tail + '"}}')
             expected[doc_id] = b'"v":"' + prefix.encode() + wire_tail + b'"'
     mismatched = []
     for doc_id, wire in expected.items():
-        c.s.sendall((json.dumps({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL_SHAPES,
+        c.s.sendall((json.dumps({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_SHAPES,
                                  "_id": doc_id + "a"}) + "\n").encode())
         if wire not in c.f.readline():
             mismatched.append(doc_id)
     check("FIND_BY_ID writes every long prefix and its escaped or raw tail exactly", not mismatched,
           detail=str(mismatched[:5]))
-    c.s.sendall((json.dumps({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL_SHAPES,
+    c.s.sendall((json.dumps({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_SHAPES,
                              "aggregationSteps": []}) + "\n").encode())
     scanned = c.f.readline()
     missing = [doc_id for doc_id, wire in expected.items() if scanned.count(wire) != 2]
@@ -960,7 +960,7 @@ def test_a_malformed_document_is_refused_as_a_client_error(c):
     for label, document in (("a doubled comma in an array", '{"_id":"mal1","v":[1,,2]}'),
                             ("a missing object value", '{"_id":"mal2","v":,"w":1}'),
                             ("a leading comma in an array", '{"_id":"mal3","v":[,1]}')):
-        line = ('{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_TYPES
+        line = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES
                 + '","object":' + document + '}')
         check_client_refusal(f"{label} is refused as an invalid command, not a server error", c.send_raw(line))
     for doc_id in ("mal1", "mal2", "mal3"):
@@ -970,7 +970,7 @@ def test_a_malformed_document_is_refused_as_a_client_error(c):
 
 def test_a_line_with_a_second_value_or_a_nan_point_is_refused(c):
     section("A request line with trailing JSON, or a geo point that is not finite, is refused as invalid")
-    save_prefix = '{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_TYPES + '","object":'
+    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":'
     for label, line, doc_id in (
             ("a second JSON value after the request", save_prefix + '{"_id":"trail1","v":1}}{"_id":"trail2"}',
              "trail1"),
@@ -990,12 +990,12 @@ def test_non_ascii_and_malformed_utf8_requests_round_trip(c):
     found = find_by_id(c, COLL_TYPES, "utf8_doc")
     check_field("a non-ASCII value reads back unchanged", found, "object.clé", "日本語😀")
     check_field("a nested non-ASCII key reads back unchanged", found, "object.ü.ñ", "ç")
-    matched = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL_TYPES,
+    matched = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_TYPES,
                       "aggregationSteps": [{"type": "FILTER", "operator": {
                           "fieldOperatorType": "EQUALS", "field": "clé", "value": "日本語😀"}}]})
     check("a filter on a non-ASCII key and value finds the document",
           [row.get("_id") for row in matched.get("results") or []] == ["utf8_doc"], str(matched))
-    prefix = ('{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_TYPES + '","object":').encode()
+    prefix = ('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":').encode()
     check_status("a string holding a malformed byte is accepted",
                  c.send_bytes(prefix + b'{"_id":"utf8_bad","v":"a\xffb"}}'), "OK")
     check_field("the malformed byte reads back as the replacement character",
@@ -1004,7 +1004,7 @@ def test_non_ascii_and_malformed_utf8_requests_round_trip(c):
                          c.send_bytes(prefix + b'{"_id":"utf8_bad2","v":\xff}}'))
     check("nothing was stored for utf8_bad2", find_by_id(c, COLL_TYPES, "utf8_bad2").get("status") != "OK")
     check_status("numbers past fifteen digits, negative zero and exponents are accepted",
-                 c.send_raw('{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_TYPES
+                 c.send_raw('{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES
                             + '","object":{"_id":"utf8_nums","a":1234567890123456,"b":-0,"c":2.5e3,"d":7}}'), "OK")
     numbers = find_by_id(c, COLL_TYPES, "utf8_nums")
     check_field("a sixteen-digit integer reads back exactly", numbers, "object.a", 1234567890123456)
@@ -1020,7 +1020,7 @@ def nested_value(depth: int) -> str:
 
 def test_deep_nesting_is_refused_not_dropped(c):
     section("A request nested past the limit is answered with a refusal and the connection stays open")
-    save_prefix = '{"type":"SAVE","projectName":"' + PROJECT + '","collectionName":"' + COLL_TYPES + '","object":'
+    save_prefix = '{"type":"SAVE","project":"' + PROJECT + '","collection":"' + COLL_TYPES + '","object":'
     for depth in (200, 5000):
         check_client_refusal(f"a document {depth} levels deep is refused as an invalid command",
                              c.send_raw(save_prefix + '{"_id":"deep_' + str(depth) + '","n":'
@@ -1376,7 +1376,7 @@ def test_every_aggregate_response_is_strict_json(c):
     }
     for label, operator in shapes.items():
         try:
-            response = c.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL_MATH,
+            response = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_MATH,
                                "aggregationSteps": [{"type": "MAP", "operators": [
                                    {"fieldName": "r", "operator": operator}]}]}, strict=True)
             ok, detail = not response.get(bu.UNPARSED), json.dumps(response)
@@ -1676,7 +1676,7 @@ def test_index_ops(c):
 
 
 def create_indexes(c, coll, fields, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldNames": fields})
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldNames": fields})
 
 
 def registered_indexes(c, coll, project=PROJECT) -> list:
@@ -1724,7 +1724,7 @@ def test_create_index_field_names(c):
 
 
 def create_unique_index(c, coll, name, project=PROJECT) -> dict:
-    return c.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldName": name,
+    return c.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": name,
                    "unique": True})
 
 
@@ -1772,7 +1772,7 @@ def test_unique_indexes(c):
     check_status("and is made unique once they are gone", create_unique_index(c, coll, "email"), "OK")
     check("the promoted index is unique", unique_indexes(c, coll) == ["email"], str(unique_indexes(c, coll)))
     check_code("unique with two index names -> 400-1", c.send({
-        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["a", "b"],
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldNames": ["a", "b"],
         "unique": True}), "ERROR", "400-1")
     drop_coll(c, coll)
 
@@ -1809,13 +1809,13 @@ def test_compound_indexes(c):
 
 
 def text_index_request(c, op, coll, field, project=PROJECT, **extra) -> dict:
-    payload = {"type": op, "projectName": project, "collectionName": coll, "fieldName": field, "text": True}
+    payload = {"type": op, "project": project, "collection": coll, "fieldName": field, "text": True}
     payload.update(extra)
     return c.send(payload)
 
 
 def reindex_fields(c, coll, *fields, project=PROJECT) -> dict:
-    return c.send({"type": "REINDEX", "projectName": project, "collectionName": coll, "fieldNames": list(fields)})
+    return c.send({"type": "REINDEX", "project": project, "collection": coll, "fieldNames": list(fields)})
 
 
 def collection_stats(c, coll, project=PROJECT) -> dict:
@@ -1883,8 +1883,8 @@ def test_text_index(c):
     stats = collection_stats(c, coll)
     check("and leaves the field index", stats.get("indexes") == ["title"] and stats.get("textIndexes") == [],
           detail=str(stats))
-    check_status("DROP_INDEX drops the field index", c.send({"type": "DROP_INDEX", "projectName": PROJECT,
-                                                              "collectionName": coll, "fieldName": "title"}), "OK")
+    check_status("DROP_INDEX drops the field index", c.send({"type": "DROP_INDEX", "project": PROJECT,
+                                                              "collection": coll, "fieldName": "title"}), "OK")
     missing = reindex_fields(c, coll, "title")
     check("REINDEX of a field without indexes -> 404-6 naming the field", missing.get("errorCode") == "404-6"
           and (missing.get("message") or "").endswith(": title"), detail=str(missing))
@@ -1893,7 +1893,7 @@ def test_text_index(c):
     check_code("text with unique -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "title", unique=True),
                "ERROR", "400-1")
     check_code("text on two fields -> 400-1", c.send({
-        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": coll, "fieldNames": ["a", "b"],
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": coll, "fieldNames": ["a", "b"],
         "text": True}), "ERROR", "400-1")
     check_code("text on a compound name -> 400-1", text_index_request(c, "CREATE_INDEX", coll, "a,b"),
                "ERROR", "400-1")
@@ -2009,7 +2009,7 @@ def test_server_info(c):
     check("syncWrites and tlsEnabled are booleans",
           isinstance(node.get("syncWrites"), bool) and isinstance(node.get("tlsEnabled"), bool), str(node))
     time.sleep(0.05)
-    second = c.send({"type": "SERVER_INFO", "projectName": "ignored"})
+    second = c.send({"type": "SERVER_INFO", "project": "ignored"})
     check_status("SERVER_INFO ignores fields it does not take", second, "OK")
     check("uptimeMs grows between two calls",
           second.get("server", {}).get("uptimeMs", 0) > server.get("uptimeMs", 0), str(second))
@@ -2074,11 +2074,11 @@ def test_name_case_collisions(c):
 
 
 def get_schema(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "GET_SCHEMA", "projectName": project, "collectionName": coll})
+    return c.send({"type": "GET_SCHEMA", "project": project, "collection": coll})
 
 
 def list_triggers(c, coll, project=PROJECT) -> dict:
-    return c.send({"type": "LIST_TRIGGERS", "projectName": project, "collectionName": coll})
+    return c.send({"type": "LIST_TRIGGERS", "project": project, "collection": coll})
 
 
 GHOST_ROUNDS = 200
@@ -2140,8 +2140,8 @@ def test_names_that_do_not_exist_answer_as_before(c):
     check_status("SAVE into it", save(c, reborn, {"_id": "a", "v": 1}), "OK")
     check_field("FIND_BY_ID reads the saved document", find_by_id(c, reborn, "a"), "object.v", 1)
     schema = {"type": "object", "required": ["_id"]}
-    check_status("SAVE_SCHEMA on it", c.send({"type": "SAVE_SCHEMA", "projectName": PROJECT,
-                                              "collectionName": reborn, "schema": schema}), "OK")
+    check_status("SAVE_SCHEMA on it", c.send({"type": "SAVE_SCHEMA", "project": PROJECT,
+                                              "collection": reborn, "schema": schema}), "OK")
     check_field("GET_SCHEMA returns the saved schema", get_schema(c, reborn), "schema", schema)
     trig = list_triggers(c, reborn)
     check("LIST_TRIGGERS of it -> OK, empty", trig.get("status") == "OK" and trig.get("triggers") == [], f"got {trig}")
@@ -2321,9 +2321,9 @@ def test_deletes_keep_a_large_collection_consistent(c):
 def test_a_request_pipelined_after_a_large_one_is_not_lost(c):
     section("A request pipelined behind a multi-megabyte line survives the reader dropping its grown buffer")
     check_status("a document to look up is saved", save(c, COLL_CRUD, {"_id": "pipelined", "v": 7}), "OK")
-    large = json.dumps({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL_CRUD,
+    large = json.dumps({"type": "AGGREGATE", "project": PROJECT, "collection": COLL_CRUD,
                         "aggregationSteps": [filter_step("name", "EQUALS", "x" * (3 << 20))]}).encode()
-    lookup = json.dumps({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL_CRUD,
+    lookup = json.dumps({"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL_CRUD,
                          "_id": "pipelined"}).encode()
     half = len(lookup) // 2
     c.s.sendall(large + b"\n" + lookup[:half])

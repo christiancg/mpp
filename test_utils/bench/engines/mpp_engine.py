@@ -28,9 +28,10 @@ class MppEngine(Engine):
 
     def connect(self) -> None:
         self.close()
-        self.sock = socket.create_connection((self.host, PORT), timeout=600)
-        self.sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        self.reader = self.sock.makefile("rb")
+        sock = socket.create_connection((self.host, PORT), timeout=600)
+        sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        self.sock = sock
+        self.reader = sock.makefile("rb")
         self._ok(self._send({"type": "AUTHENTICATE", "username": USERNAME, "password": PASSWORD}))
 
     def close(self) -> None:
@@ -41,6 +42,8 @@ class MppEngine(Engine):
         self.reader = None
 
     def _send(self, payload: dict) -> dict:
+        if self.sock is None or self.reader is None:
+            raise MppError("not connected")
         self.sock.sendall(json.dumps(payload, separators=(",", ":")).encode() + b"\n")
         line = self.reader.readline()
         if not line:
@@ -54,7 +57,7 @@ class MppEngine(Engine):
         return response
 
     def _request(self, kind: str, **fields) -> dict:
-        return self._send({"type": kind, "projectName": PROJECT, "collectionName": COLLECTION, **fields})
+        return self._send({"type": kind, "project": PROJECT, "collection": COLLECTION, **fields})
 
     def _aggregate(self, *steps: dict) -> list:
         response = self._ok(self._request("AGGREGATE", aggregationSteps=list(steps)), "NO_RESULTS")
@@ -65,7 +68,7 @@ class MppEngine(Engine):
         return int(rows[0]["count"]) if rows else 0
 
     def setup(self) -> None:
-        self._ok(self._send({"type": "CREATE_PROJECT", "projectName": PROJECT}))
+        self._ok(self._send({"type": "CREATE_PROJECT", "project": PROJECT}))
         self._ok(self._request("CREATE_COLLECTION"))
         for field in INDEXED_FIELDS:
             self._ok(self._request("CREATE_INDEX", fieldName=field))

@@ -2,12 +2,12 @@
   "area": "ddl",
   "cases": [
     {"name":"ddl.list_projects","request":{"type":"LIST_PROJECTS"}},
-    {"name":"ddl.create_project","request":{"type":"CREATE_PROJECT","projectName":"shop"}},
-    {"name":"ddl.create_project_with_quotas","request":{"type":"CREATE_PROJECT","projectName":"shop","quotas":{"services":4,"dataBytes":1073741824}}},
-    {"name":"ddl.set_project_quotas","request":{"type":"SET_PROJECT_QUOTAS","projectName":"shop","quotas":{"services":8,"dataBytes":null}}},
-    {"name":"ddl.drop_project","request":{"type":"DROP_PROJECT","projectName":"shop"}},
-    {"name":"ddl.list_collections","request":{"type":"LIST_COLLECTIONS","projectName":"shop"}},
-    {"name":"ddl.create_collection","request":{"type":"CREATE_COLLECTION","projectName":"shop","collectionName":"orders"}},
-    {"name":"ddl.drop_collection","request":{"type":"DROP_COLLECTION","projectName":"shop","collectionName":"orders"}}
+    {"name":"ddl.create_project","request":{"type":"CREATE_PROJECT","project":"shop"}},
+    {"name":"ddl.create_project_with_quotas","request":{"type":"CREATE_PROJECT","project":"shop","quotas":{"services":4,"dataBytes":1073741824}}},
+    {"name":"ddl.set_project_quotas","request":{"type":"SET_PROJECT_QUOTAS","project":"shop","quotas":{"services":8,"dataBytes":null}}},
+    {"name":"ddl.drop_project","request":{"type":"DROP_PROJECT","project":"shop"}},
+    {"name":"ddl.list_collections","request":{"type":"LIST_COLLECTIONS","project":"shop"}},
+    {"name":"ddl.create_collection","request":{"type":"CREATE_COLLECTION","project":"shop","collection":"orders"}},
+    {"name":"ddl.drop_collection","request":{"type":"DROP_COLLECTION","project":"shop","collection":"orders"}}
   ]
 }

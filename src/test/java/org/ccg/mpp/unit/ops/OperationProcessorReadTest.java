@@ -334,10 +334,10 @@ public class OperationProcessorReadTest {
     public void test_relocate_keeps_id_pending_until_both_events_processed() throws Exception {
         final var config = org.ccg.mpp.config.Configuration.getInstance();
         final var originalMaxPage = config.getMaxPageSize();
-        final var originalMaxEntry = config.getMaxEntrySize();
+        final var originalMaxEntry = config.getMaxDocumentSize();
         final var collName = "pendingRelocateColl";
         TestUtils.setPrivateField(config, "maxPageSize", 2000L);
-        TestUtils.setPrivateField(config, "maxEntrySize", 100_000L);
+        TestUtils.setPrivateField(config, "maxDocumentSize", 100_000L);
         // Swap in a fresh BackgroundTaskManager whose workers are never started so the relocation's
         // DELETED/CREATED events sit unprocessed in its queue. Otherwise, if another test class
         // (e.g. MainTest) has already started the shared IoC manager's workers, they would drain the
@@ -379,7 +379,7 @@ public class OperationProcessorReadTest {
         } finally {
             TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", originalTaskManager);
             TestUtils.setPrivateField(config, "maxPageSize", originalMaxPage);
-            TestUtils.setPrivateField(config, "maxEntrySize", originalMaxEntry);
+            TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxEntry);
             processor.processMessage(new DropCollectionRequest(TestGlobals.PROJECT, collName));
         }
     }

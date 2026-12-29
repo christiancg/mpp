@@ -31,28 +31,28 @@ TICK_MS = 200
 
 class Conn(bu.Conn):
     def run(self, script: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "RUN_SCRIPT", "projectName": project, "script": script}
+        payload = {"type": "RUN_SCRIPT", "project": project, "script": script}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
     def call(self, name: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "projectName": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
-    def list_scripts(self) -> dict:
-        return self.send({"type": "LIST_SCRIPTS"})
+    def list_script_runs(self) -> dict:
+        return self.send({"type": "LIST_SCRIPT_RUNS"})
 
     def cancel(self, run_id) -> dict:
-        payload = {"type": "CANCEL_SCRIPT"}
+        payload = {"type": "CANCEL_SCRIPT_RUN"}
         if run_id is not None:
             payload["runId"] = run_id
         return self.send(payload)
 
     def save_procedure(self, name: str, script: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "projectName": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
         payload.update(extra)
         return self.send(payload)
 
@@ -94,16 +94,16 @@ class BackgroundRun:
 
 def await_one_run(conn: Conn, timeout_s: float = 30.0) -> Optional[dict]:
     def _one():
-        response = conn.list_scripts()
+        response = conn.list_script_runs()
         if response.get("status") != "OK":
             return None
-        rows = response.get("scripts") or []
+        rows = response.get("runs") or []
         return rows[0] if len(rows) == 1 else None
     return bu.wait_until(_one, timeout_s, 0.1) or None
 
 
 def await_empty_listing(conn: Conn, timeout_s: float = 60.0) -> bool:
-    return bool(bu.wait_until(lambda: not (conn.list_scripts().get("scripts") or []), timeout_s, 0.1))
+    return bool(bu.wait_until(lambda: not (conn.list_script_runs().get("runs") or []), timeout_s, 0.1))
 
 
 def check_row_shape(label: str, row: Optional[dict], kind: str, name: Optional[str],
@@ -135,25 +135,25 @@ def write_config(work_dir: str, debug_enabled: bool = True):
 
 def setup_data(conn: Conn):
     section("Setup")
-    check_status("CREATE_PROJECT", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("CREATE_PROJECT", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     for coll in (COLL, OUT_COLL):
         check_status(f"CREATE_COLLECTION {coll}",
-                     conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
+                     conn.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": coll}), "OK")
     check_status("SAVE_PROCEDURE for a slow procedure", conn.save_procedure("slow", SLOW_SCRIPT), "OK")
 
 
 def test_listing_is_empty_at_rest(conn: Conn):
-    section("LIST_SCRIPTS — nothing running")
-    response = conn.list_scripts()
-    check_status("LIST_SCRIPTS succeeds", response, "OK")
-    check("no runs are reported", (response.get("scripts") or []) == [],
+    section("LIST_SCRIPT_RUNS — nothing running")
+    response = conn.list_script_runs()
+    check_status("LIST_SCRIPT_RUNS succeeds", response, "OK")
+    check("no runs are reported", (response.get("runs") or []) == [],
           f"got {response.get('scripts')!r}")
-    check("LIST_SCRIPTS is not itself a run", conn.stats().get("running") == 0,
+    check("LIST_SCRIPT_RUNS is not itself a run", conn.stats().get("running") == 0,
           f"running={conn.stats().get('running')!r}")
 
 
 def test_cancels_a_running_script(conn: Conn):
-    section("CANCEL_SCRIPT — an ad-hoc RUN_SCRIPT")
+    section("CANCEL_SCRIPT_RUN — an ad-hoc RUN_SCRIPT")
     cancelled_before = conn.stats().get("cancelled", 0)
     background = BackgroundRun(lambda c: c.run(SLOW_SCRIPT))
     row = await_one_run(conn)
@@ -162,8 +162,8 @@ def test_cancels_a_running_script(conn: Conn):
           f"running={conn.stats().get('running')!r}")
 
     response = conn.cancel(row["runId"]) if row else {}
-    check_status("CANCEL_SCRIPT succeeds", response, "OK")
-    check("CANCEL_SCRIPT reports the run as cancelled", response.get("cancelled") is True,
+    check_status("CANCEL_SCRIPT_RUN succeeds", response, "OK")
+    check("CANCEL_SCRIPT_RUN reports the run as cancelled", response.get("cancelled") is True,
           f"got {response!r}")
 
     check("the cancelled run returns to its caller", background.join(60.0))
@@ -179,12 +179,12 @@ def test_cancels_a_running_script(conn: Conn):
 
 
 def test_cancels_a_procedure_call(conn: Conn):
-    section("CANCEL_SCRIPT — a CALL_PROCEDURE")
+    section("CANCEL_SCRIPT_RUN — a CALL_PROCEDURE")
     background = BackgroundRun(lambda c: c.call("slow"))
     row = await_one_run(conn)
     check_row_shape("the call is listed with its procedure name", row, "CALL_PROCEDURE", "slow")
 
-    check("CANCEL_SCRIPT reports the call as cancelled",
+    check("CANCEL_SCRIPT_RUN reports the call as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the cancelled call returns to its caller", background.join(60.0))
     check_code("the caller receives 408-2", background.response or {}, "ERROR", "408-2")
@@ -195,18 +195,18 @@ def test_cancels_a_procedure_call(conn: Conn):
 
 
 def test_cancels_a_trigger_run(conn: Conn):
-    section("CANCEL_SCRIPT — a trigger run")
+    section("CANCEL_SCRIPT_RUN — a trigger run")
     check_status("SAVE_TRIGGER on the slow procedure",
-                 conn.send({"type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "SAVE_TRIGGER", "project": PROJECT, "collection": COLL,
                             "name": "slowTrigger", "events": ["CREATED", "UPDATED"],
                             "procedureName": "slow"}), "OK")
     check_status("SAVE fires the trigger",
-                 conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+                 conn.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                             "object": {"_id": "fires-trigger", "v": 1}}), "OK")
 
     row = await_one_run(conn)
     check_row_shape("the trigger run is listed with its trigger name", row, "TRIGGER", "slowTrigger")
-    check("CANCEL_SCRIPT reports the trigger run as cancelled",
+    check("CANCEL_SCRIPT_RUN reports the trigger run as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the trigger run leaves the listing", await_empty_listing(conn))
     consumed = bu.wait_until(lambda: conn.trigger_stats().get("pendingRuns") == 0, 30.0, 0.1)
@@ -214,21 +214,21 @@ def test_cancels_a_trigger_run(conn: Conn):
           f"triggers={conn.trigger_stats()!r}")
 
     check_status("DELETE_TRIGGER so nothing else fires it",
-                 conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
-                            "collectionName": COLL, "name": "slowTrigger"}), "OK")
+                 conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
+                            "collection": COLL, "name": "slowTrigger"}), "OK")
 
 
 def test_cancels_a_scheduled_run(conn: Conn):
-    section("CANCEL_SCRIPT — a scheduled run")
+    section("CANCEL_SCRIPT_RUN — a scheduled run")
     check_status("SAVE_SCHEDULE on the slow procedure",
-                 conn.send({"type": "SAVE_SCHEDULE", "projectName": PROJECT, "name": "slowJob",
+                 conn.send({"type": "SAVE_SCHEDULE", "project": PROJECT, "name": "slowJob",
                             "procedureName": "slow", "intervalMs": 500}), "OK")
     row = await_one_run(conn)
     check_row_shape("the scheduled run is listed with its schedule name", row, "SCHEDULE", "slowJob")
 
     check_status("DELETE_SCHEDULE stops it recurring",
-                 conn.send({"type": "DELETE_SCHEDULE", "projectName": PROJECT, "name": "slowJob"}), "OK")
-    check("CANCEL_SCRIPT reports the scheduled run as cancelled",
+                 conn.send({"type": "DELETE_SCHEDULE", "project": PROJECT, "name": "slowJob"}), "OK")
+    check("CANCEL_SCRIPT_RUN reports the scheduled run as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the scheduled run leaves the listing", await_empty_listing(conn))
 
@@ -246,7 +246,7 @@ def test_cancellation_is_not_catchable(conn: Conn):
     background = BackgroundRun(lambda c: c.run(script))
     row = await_one_run(conn)
     check("the run is listed", bool(row))
-    check("CANCEL_SCRIPT reports it as cancelled",
+    check("CANCEL_SCRIPT_RUN reports it as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the run returns to its caller", background.join(60.0))
 
@@ -254,8 +254,8 @@ def test_cancellation_is_not_catchable(conn: Conn):
     check_code("the script's own catch did not intercept it", response, "ERROR", "408-2")
     check("the result is not the caught value", response.get("result") is None,
           f"result={response.get('result')!r}")
-    found = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT,
-                       "collectionName": OUT_COLL, "_id": "finally-ran"})
+    found = conn.send({"type": "FIND_BY_ID", "project": PROJECT,
+                       "collection": OUT_COLL, "_id": "finally-ran"})
     check("the finally block did not run", found.get("status") != "OK",
           f"the finalizer's write is present: {found!r}")
     check("a cancelled run carries no stack", not response.get("stack"),
@@ -269,7 +269,7 @@ def test_a_parked_run_is_cancelled_promptly(conn: Conn):
     check("the parked run is listed", bool(row))
 
     started = time.time()
-    check("CANCEL_SCRIPT reports it as cancelled",
+    check("CANCEL_SCRIPT_RUN reports it as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     returned = background.join(30.0)
     elapsed = time.time() - started
@@ -286,7 +286,7 @@ def test_a_native_scan_is_cancelled_promptly(conn: Conn):
     check("the scanning run is listed", bool(row))
     time.sleep(0.5)
     started = time.time()
-    check("CANCEL_SCRIPT reports it as cancelled",
+    check("CANCEL_SCRIPT_RUN reports it as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     returned = background.join(30.0)
     elapsed = time.time() - started
@@ -304,30 +304,30 @@ def test_cancelling_a_transactional_script(conn: Conn):
     background = BackgroundRun(lambda c: c.run(script))
     row = await_one_run(conn)
     check("the transactional run is listed", bool(row))
-    check("CANCEL_SCRIPT reports it as cancelled",
+    check("CANCEL_SCRIPT_RUN reports it as cancelled",
           conn.cancel(row["runId"]).get("cancelled") is True if row else False)
     check("the run returns to its caller", background.join(60.0))
     check_code("the caller receives 408-2", background.response or {}, "ERROR", "408-2")
 
-    found = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT,
-                       "collectionName": OUT_COLL, "_id": "tx-cancelled"})
+    found = conn.send({"type": "FIND_BY_ID", "project": PROJECT,
+                       "collection": OUT_COLL, "_id": "tx-cancelled"})
     check("the buffered write was rolled back", found.get("status") != "OK", f"got {found!r}")
     check_status("the collection is writable again",
-                 conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": OUT_COLL,
+                 conn.send({"type": "SAVE", "project": PROJECT, "collection": OUT_COLL,
                             "object": {"_id": "after-rollback", "ok": True}}), "OK")
 
 
 def test_reports_several_concurrent_runs(conn: Conn):
-    section("LIST_SCRIPTS — several runs at once")
+    section("LIST_SCRIPT_RUNS — several runs at once")
     first = BackgroundRun(lambda c: c.run(SLOW_SCRIPT))
     second = BackgroundRun(lambda c: c.call("slow"))
 
     def _two():
-        listed = conn.list_scripts().get("scripts") or []
+        listed = conn.list_script_runs().get("runs") or []
         return listed if len(listed) == 2 else None
 
     rows = bu.wait_until(_two, 30.0, 0.1)
-    check("both runs are listed", bool(rows), f"got {conn.list_scripts().get('scripts')!r}")
+    check("both runs are listed", bool(rows), f"got {conn.list_script_runs().get('scripts')!r}")
     check("running counts both", conn.stats().get("running") == 2,
           f"running={conn.stats().get('running')!r}")
     if rows:
@@ -340,7 +340,7 @@ def test_reports_several_concurrent_runs(conn: Conn):
         check("cancelling one of them succeeds", conn.cancel(target["runId"]).get("cancelled") is True)
         check("that run returned", first.join(60.0))
         check_code("and it is the one that got 408-2", first.response or {}, "ERROR", "408-2")
-        remaining = conn.list_scripts().get("scripts") or []
+        remaining = conn.list_script_runs().get("runs") or []
         check("the other run is still listed",
               [r["runId"] for r in remaining] == [other["runId"]], f"got {remaining!r}")
         check("cancelling the other one succeeds", conn.cancel(other["runId"]).get("cancelled") is True)
@@ -349,7 +349,7 @@ def test_reports_several_concurrent_runs(conn: Conn):
 
 
 def test_cancel_answers_that_are_not_errors(conn: Conn):
-    section("CANCEL_SCRIPT — the answers that are not errors")
+    section("CANCEL_SCRIPT_RUN — the answers that are not errors")
     unknown = conn.cancel("00000000-0000-0000-0000-000000000000")
     check_status("an unknown runId is OK", unknown, "OK")
     check("an unknown runId reports cancelled:false", unknown.get("cancelled") is False,
@@ -366,7 +366,7 @@ def test_cancel_answers_that_are_not_errors(conn: Conn):
 
 
 def test_request_validation(conn: Conn):
-    section("CANCEL_SCRIPT — validation")
+    section("CANCEL_SCRIPT_RUN — validation")
     check_code("a missing runId is refused", conn.cancel(None), "ERROR", "400-1")
     check_code("a blank runId is refused", conn.cancel("   "), "ERROR", "400-1")
     check_code("a non-UUID runId is refused", conn.cancel("not-a-uuid"), "ERROR", "400-1")
@@ -381,22 +381,22 @@ def test_permissions(conn: Conn):
                             "globalPermissions": [], "projectPermissions": {PROJECT: "READ_WRITE"},
                             "collectionPermissions": {}, "scriptPermissions": {PROJECT: "MANAGE"}}), "OK")
     check_status("SET_PROJECT_OWNERS makes them the owner",
-                 conn.send({"type": "SET_PROJECT_OWNERS", "projectName": PROJECT,
+                 conn.send({"type": "SET_PROJECT_OWNERS", "project": PROJECT,
                             "owners": ["script_owner"]}), "OK")
 
     with Conn() as owner:
         check_status("the owner authenticates",
                      owner.authenticate("script_owner", "script_owner1234"), "OK")
         check_status("the owner may still run a script", owner.run("return 1;"), "OK")
-        check_code("but LIST_SCRIPTS is refused", owner.list_scripts(), "FORBIDDEN", "403-1")
-        check_code("and CANCEL_SCRIPT is refused",
+        check_code("but LIST_SCRIPT_RUNS is refused", owner.list_script_runs(), "FORBIDDEN", "403-1")
+        check_code("and CANCEL_SCRIPT_RUN is refused",
                    owner.cancel("00000000-0000-0000-0000-000000000000"), "FORBIDDEN", "403-1")
 
     with Conn() as anonymous:
-        check_code("LIST_SCRIPTS needs authentication", anonymous.list_scripts(),
+        check_code("LIST_SCRIPT_RUNS needs authentication", anonymous.list_script_runs(),
                    "UNAUTHENTICATED", "401-1")
     with Conn() as anonymous:
-        check_code("CANCEL_SCRIPT needs authentication",
+        check_code("CANCEL_SCRIPT_RUN needs authentication",
                    anonymous.cancel("00000000-0000-0000-0000-000000000000"),
                    "UNAUTHENTICATED", "401-1")
 
@@ -412,21 +412,21 @@ def test_the_run_id_is_logged(conn: Conn, log_path: str):
 
 def test_cancelled_trigger_run_is_not_replayed(conn: Conn):
     section("Phase 2 — a cancelled trigger run is not replayed after a restart")
-    check("nothing is running after the restart", (conn.list_scripts().get("scripts") or []) == [],
-          f"got {conn.list_scripts().get('scripts')!r}")
+    check("nothing is running after the restart", (conn.list_script_runs().get("runs") or []) == [],
+          f"got {conn.list_script_runs().get('scripts')!r}")
     stats = conn.stats()
     check("the cancellation counter starts fresh on the new process", stats.get("cancelled") == 0,
           f"cancelled={stats.get('cancelled')!r}")
     check("no pending trigger run survived the restart",
           conn.trigger_stats().get("pendingRuns") == 0, f"triggers={conn.trigger_stats()!r}")
-    still_quiet = bu.wait_until(lambda: (conn.list_scripts().get("scripts") or []) != [], 5.0, 0.1)
+    still_quiet = bu.wait_until(lambda: (conn.list_script_runs().get("runs") or []) != [], 5.0, 0.1)
     check("startup recovery did not re-queue the cancelled trigger run", not still_quiet,
-          f"a run appeared after the restart: {conn.list_scripts().get('scripts')!r}")
+          f"a run appeared after the restart: {conn.list_script_runs().get('scripts')!r}")
 
 
 def cleanup(conn: Conn):
     section("Cleanup")
-    check_status("DROP_PROJECT", conn.send({"type": "DROP_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("DROP_PROJECT", conn.send({"type": "DROP_PROJECT", "project": PROJECT}), "OK")
     check_status("DELETE_USER", conn.send({"type": "DELETE_USER", "username": "script_owner"}), "OK")
 
 

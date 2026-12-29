@@ -13,7 +13,7 @@ cd clients/dotnet
 dotnet pack src/Mpp.Client -c Release -o ~/mpp-packages
 ```
 
-Then add it to your project from that folder:
+Then add it to your project from that directory:
 
 ```bash
 dotnet nuget add source ~/mpp-packages --name mpp-local
@@ -343,15 +343,15 @@ await foreach (var entry in files.ListAsync("/media", new FileListOptions { Recu
 }
 ```
 
-A project also stores a tree of files and folders. `WriteAsync` and `WriteTextAsync` take `FileWriteOptions` (`Replace`,
-`Create` or `Append`, and an `IfVersion` check). `UploadAsync` sends a stream of any size in 4 MB chunks to a hidden
-sibling and moves it over the file once complete, and `ReadAsync` and `DownloadAsync` read window by window, starting
-over if the file changes in between. `ListAsync` pages through the folder as you enumerate it. `UploadDirectoryAsync`
-uploads a local folder file by file, in path order, creating every folder (empty ones included) and skipping symbolic
-links to folders and anything that is neither a file nor a folder; with `DeleteExtra` it then deletes the remote files
-and folders the local folder does not have.
+A project also stores a tree of files and directories. `WriteAsync` and `WriteTextAsync` take `FileWriteOptions`
+(`Replace`, `Create` or `Append`, and an `IfVersion` check). `UploadAsync` sends a stream of any size in 4 MB chunks to
+a hidden sibling and moves it over the file once complete, and `ReadAsync` and `DownloadAsync` read window by window,
+starting over if the file changes in between. `ListAsync` pages through the directory as you enumerate it.
+`UploadDirectoryAsync` uploads a local directory file by file, in path order, creating every directory (empty ones
+included) and skipping symbolic links to directories and anything that is neither a file nor a directory; with
+`DeleteExtra` it then deletes the remote files and directories the local directory does not have.
 
-A static mount serves a folder over the server's HTTP port, at `/{project}{pathPrefix}`:
+A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```csharp
 await shop.Mounts().SaveAsync(new StaticMountDefinition("site", "/", "/public") { FallbackFile = "index.html" });

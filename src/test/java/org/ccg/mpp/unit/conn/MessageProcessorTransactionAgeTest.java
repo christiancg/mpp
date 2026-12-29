@@ -50,8 +50,8 @@ public class MessageProcessorTransactionAgeTest {
         return free.get();
     }
 
-    private static final String FIND_AGED = "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-            + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"aged\"}";
+    private static final String FIND_AGED = "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"aged\"}";
 
     @Test
     @SuppressWarnings("BusyWait")
@@ -61,11 +61,8 @@ public class MessageProcessorTransactionAgeTest {
                 .exchange("{\"type\":\"AUTHENTICATE\",\"username\":\"" + ADMIN + "\",\"password\":\"password123\"}")
                 .contains("\"OK\""));
         assertTrue(connection.exchange("{\"type\":\"START_TRANSACTION\"}").contains("\"OK\""));
-        assertTrue(
-                connection
-                        .exchange("{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"aged\"}}")
-                        .contains("\"OK\""));
+        assertTrue(connection.exchange("{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"object\":{\"_id\":\"aged\"}}").contains("\"OK\""));
         assertFalse(collectionIsWritable());
 
         final var deadline = System.nanoTime() + 5_000_000_000L;

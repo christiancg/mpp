@@ -19,11 +19,11 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
         var frame = new JsonObject { ["type"] = type };
         if (project is not null)
         {
-            frame["projectName"] = project;
+            frame["project"] = project;
         }
         if (collection is not null)
         {
-            frame["collectionName"] = collection;
+            frame["collection"] = collection;
         }
         return frame;
     }

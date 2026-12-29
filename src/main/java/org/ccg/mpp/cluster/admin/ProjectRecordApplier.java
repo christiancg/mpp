@@ -55,7 +55,7 @@ final class ProjectRecordApplier {
             final var sibling = caseVariantOf(projectName);
             if (sibling != null) {
                 logger.warning("Skipping the install of project " + projectName + ": " + sibling.projectName()
-                        + " was registered under the same folder meanwhile. The next round settles the pair by"
+                        + " was registered under the same directory meanwhile. The next round settles the pair by"
                         + " version.");
                 return false;
             }

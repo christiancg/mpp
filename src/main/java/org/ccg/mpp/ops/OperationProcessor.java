@@ -21,7 +21,7 @@ import org.ccg.mpp.ops.req.AuthenticateRequest;
 import org.ccg.mpp.ops.req.AwaitFaultRequest;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CallProcedureRequest;
-import org.ccg.mpp.ops.req.CancelScriptRequest;
+import org.ccg.mpp.ops.req.CancelScriptRunRequest;
 import org.ccg.mpp.ops.req.ChangePermissionsRequest;
 import org.ccg.mpp.ops.req.CloseLiveStreamsRequest;
 import org.ccg.mpp.ops.req.CreateCollectionRequest;
@@ -166,8 +166,8 @@ public class OperationProcessor {
             case DEBUG_ATTACH, DEBUG_CONFIGURE, DEBUG_SET_BREAKPOINTS, DEBUG_CONTROL, DEBUG_STACK_TRACE, DEBUG_SCOPES,
                     DEBUG_VARIABLES, DEBUG_EVALUATE, DEBUG_SOURCE, DEBUG_DETACH ->
                 DebugOperationHelper.process(operationRequest, clientId, actingUser);
-            case LIST_SCRIPTS -> processListScripts();
-            case CANCEL_SCRIPT -> processCancelScript((CancelScriptRequest) operationRequest);
+            case LIST_SCRIPT_RUNS -> processListScriptRuns();
+            case CANCEL_SCRIPT_RUN -> processCancelScriptRun((CancelScriptRunRequest) operationRequest);
             case CLOSE_LIVE_STREAMS -> processCloseLiveStreams((CloseLiveStreamsRequest) operationRequest);
             case LIST_TRIGGER_RUNS -> processListTriggerRuns((ListTriggerRunsRequest) operationRequest);
             case RESOLVE_TRIGGER_RUN -> processResolveTriggerRun((ResolveTriggerRunRequest) operationRequest);
@@ -216,12 +216,12 @@ public class OperationProcessor {
         return ResourceOperationHelper.process(request, actingUser);
     }
 
-    private OperationResponse processListScripts() {
-        return RunDirectoryHelper.processListScripts();
+    private OperationResponse processListScriptRuns() {
+        return RunDirectoryHelper.processListScriptRuns();
     }
 
-    private OperationResponse processCancelScript(CancelScriptRequest request) {
-        return RunDirectoryHelper.processCancelScript(request);
+    private OperationResponse processCancelScriptRun(CancelScriptRunRequest request) {
+        return RunDirectoryHelper.processCancelScriptRun(request);
     }
 
     private OperationResponse processCloseLiveStreams(CloseLiveStreamsRequest request) {

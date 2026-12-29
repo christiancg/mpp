@@ -86,7 +86,7 @@
             },
             {
                 "command": "mpp.pullProject",
-                "title": "Pull Project into Folder...",
+                "title": "Pull Project into Directory...",
                 "category": "MPP",
                 "icon": "$(cloud-download)"
             },
@@ -183,8 +183,8 @@
                 "icon": "$(add)"
             },
             {
-                "command": "mpp.newFolder",
-                "title": "New Folder...",
+                "command": "mpp.newDirectory",
+                "title": "New Directory...",
                 "category": "MPP",
                 "icon": "$(new-folder)"
             },
@@ -280,7 +280,7 @@
                 "category": "MPP"
             },
             {
-                "command": "mpp.cancelScript",
+                "command": "mpp.cancelScriptRun",
                 "title": "Cancel Script",
                 "category": "MPP"
             },
@@ -536,22 +536,22 @@
                 },
                 {
                     "command": "mpp.uploadFiles",
-                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|directory)$/",
                     "group": "inline@0"
                 },
                 {
                     "command": "mpp.newFile",
-                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|directory)$/",
                     "group": "create@1"
                 },
                 {
                     "command": "mpp.uploadFiles",
-                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|directory)$/",
                     "group": "create@2"
                 },
                 {
-                    "command": "mpp.newFolder",
-                    "when": "view == mppServers && viewItem =~ /^(group\\.files|folder)$/",
+                    "command": "mpp.newDirectory",
+                    "when": "view == mppServers && viewItem =~ /^(group\\.files|directory)$/",
                     "group": "create@3"
                 },
                 {
@@ -659,7 +659,7 @@
                     "when": "view == mppServers && viewItem == item.procedure"
                 },
                 {
-                    "command": "mpp.cancelScript",
+                    "command": "mpp.cancelScriptRun",
                     "when": "view == mppActivity && viewItem == runningScript"
                 },
                 {
@@ -780,7 +780,7 @@
                 },
                 {
                     "command": "mpp.moveFile",
-                    "when": "view == mppServers && viewItem =~ /^(item\\.file|folder)$/",
+                    "when": "view == mppServers && viewItem =~ /^(item\\.file|directory)$/",
                     "group": "files@1"
                 },
                 {
@@ -872,7 +872,7 @@
                     "when": "false"
                 },
                 {
-                    "command": "mpp.cancelScript",
+                    "command": "mpp.cancelScriptRun",
                     "when": "false"
                 },
                 {
@@ -1035,7 +1035,7 @@
                             },
                             "root": {
                                 "type": "string",
-                                "description": "The mirror folder whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
+                                "description": "The mirror directory whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
                             },
                             "kinds": {
                                 "type": "array",
@@ -1072,7 +1072,7 @@
                             },
                             "root": {
                                 "type": "string",
-                                "description": "The mirror folder whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
+                                "description": "The mirror directory whose procedures/<name>.js files map to the server's procedures; defaults to the project's mirror"
                             },
                             "kinds": {
                                 "type": "array",

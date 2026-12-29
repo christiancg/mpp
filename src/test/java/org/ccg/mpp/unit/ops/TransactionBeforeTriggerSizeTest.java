@@ -36,14 +36,14 @@ public class TransactionBeforeTriggerSizeTest {
 
     @AfterAll
     static void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxEntrySize", DEFAULT_ENTRY_CAP);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", DEFAULT_ENTRY_CAP);
         BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
         BeforeTriggerTestSupport.reset();
-        TestUtils.setPrivateField(configuration, "maxEntrySize", SMALL_ENTRY_CAP);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", SMALL_ENTRY_CAP);
     }
 
     private static void installBlobStrippingTrigger() throws Exception {
@@ -112,8 +112,8 @@ public class TransactionBeforeTriggerSizeTest {
     public void test_an_oversized_document_without_a_trigger_is_refused_in_a_transaction() {
         final var client = transactionalClient();
         try {
-            assertEquals(ErrorCode.ENTRY_TOO_LARGE.getCode(), save("refused", client).getErrorCode());
-            assertEquals(ErrorCode.ENTRY_TOO_LARGE.getCode(), bulkSave(client, "refused-bulk").getErrorCode());
+            assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), save("refused", client).getErrorCode());
+            assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), bulkSave(client, "refused-bulk").getErrorCode());
         } finally {
             rollback(client);
         }

@@ -28,7 +28,7 @@ const CREATORS: Readonly<Record<string, string>> = {
     "group.mounts": "mpp.newMount",
     "group.schedules": "mpp.newSchedule",
     "group.files": "mpp.uploadFiles",
-    folder: "mpp.uploadFiles",
+    directory: "mpp.uploadFiles",
     triggers: "mpp.newTrigger",
     documents: "mpp.newDocument",
     indexes: "mpp.newIndex",
@@ -57,13 +57,13 @@ test.each(Object.entries(CREATORS))("%s offers %s inline and at the top of its c
     expect(manifest.contributes.commands.find((entry) => entry.command === command)?.icon).toBeDefined();
 });
 
-test("the files group and a folder also offer New File and New Folder in the context menu", () => {
-    for (const value of ["group.files", "folder"]) {
+test("the files group and a directory also offer New File and New Directory in the context menu", () => {
+    for (const value of ["group.files", "directory"]) {
         const commands = manifest.contributes.menus["view/item/context"]
             .filter((entry) => entry.group?.startsWith("create@") === true && shownOn(entry, value))
             .map((entry) => entry.command)
             .sort();
-        expect(commands).toEqual(["mpp.newFile", "mpp.newFolder", "mpp.uploadFiles"]);
+        expect(commands).toEqual(["mpp.newDirectory", "mpp.newFile", "mpp.uploadFiles"]);
     }
 });
 
@@ -87,9 +87,9 @@ test("an index offers Drop Index inline and in its menu", () => {
     expect(groups.sort()).toEqual(["index", "inline"]);
 });
 
-test("a file and a folder offer Rename or Move, a document or the files group does not", () => {
+test("a file and a directory offer Rename or Move, a document or the files group does not", () => {
     expect(contextCommands("item.file")).toContain("mpp.moveFile");
-    expect(contextCommands("folder")).toContain("mpp.moveFile");
+    expect(contextCommands("directory")).toContain("mpp.moveFile");
     expect(contextCommands("item.document")).not.toContain("mpp.moveFile");
     expect(contextCommands("group.files")).not.toContain("mpp.moveFile");
 });

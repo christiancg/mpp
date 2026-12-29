@@ -1,11 +1,14 @@
 import os
 import shutil
+import subprocess
 import tempfile
 import threading
 from typing import Callable
 
 import base_utils as bu
 from base_utils import check, check_status, section
+
+Recovery = Callable[[str], None]
 
 PROJECT = "tx_kill_project"
 COLL = "tx_kill"
@@ -39,12 +42,12 @@ def send(conn, payload: dict) -> dict:
 
 
 def save(conn, doc_id: str) -> dict:
-    return send(conn, {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"_id": doc_id,
+    return send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": {"_id": doc_id,
                                                                                                   "v": 1}})
 
 
 def find(conn, doc_id: str) -> dict:
-    return send(conn, {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL, "_id": doc_id})
+    return send(conn, {"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL, "_id": doc_id})
 
 
 def commit_in_background(conn):
@@ -56,26 +59,26 @@ def commit_in_background(conn):
 def _quietly(conn, payload: dict):
     try:
         conn.send(payload)
-    except Exception:
+    except (OSError, ValueError):
         pass
 
 
 def open_transaction_with_one_save(conn_factory, doc_id: str):
     conn = conn_factory()
-    tx_id = send(conn, {"type": "START_TRANSACTION"}).get("transactionId")
+    tx_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
     check_status(f"buffer {doc_id}", save(conn, doc_id), "OK")
     return conn, tx_id
 
 
-def plain_restart(work_dir: str) -> None:
+def plain_restart(_work_dir: str) -> None:
     return None
 
 
 def halt_and_restart(proc, work_dir: str, log_path: str,
-                     recover: Callable[[str], None] = plain_restart):
+                     recover: Recovery = plain_restart):
     try:
         returncode = proc.wait(timeout=30)
-    except Exception:
+    except subprocess.TimeoutExpired:
         proc.kill()
         returncode = None
     check("the server halted at the fault", returncode == FAULT_HALT_STATUS, f"returncode={returncode}")
@@ -84,7 +87,7 @@ def halt_and_restart(proc, work_dir: str, log_path: str,
 
 
 def test_a_commit_halted_at_its_begin_record_is_finished_at_startup(proc, conn_factory, work_dir, log_path,
-                                                                    recover=plain_restart):
+                                                                    recover: Recovery = plain_restart):
     section("A commit halted right after its begin record ([+ops, +|localcommit]) is finished at the next startup")
     conn, tx_id = open_transaction_with_one_save(conn_factory, "halted_at_begin")
     with conn_factory() as control:
@@ -101,7 +104,7 @@ def test_a_commit_halted_at_its_begin_record_is_finished_at_startup(proc, conn_f
 
 
 def test_a_commit_halted_at_its_finish_record_keeps_its_document(proc, conn_factory, work_dir, log_path,
-                                                                 recover=plain_restart):
+                                                                 recover: Recovery = plain_restart):
     section("A commit halted right after its finish record ([-|localcommit, -ops]) keeps its document and no record")
     conn, tx_id = open_transaction_with_one_save(conn_factory, "halted_at_finish")
     with conn_factory() as control:
@@ -122,7 +125,7 @@ def test_a_commit_halted_at_its_finish_record_keeps_its_document(proc, conn_fact
 
 
 def test_a_kill_after_a_buffered_save_leaves_nothing(proc, conn_factory, work_dir, log_path,
-                                                     recover=plain_restart):
+                                                     recover: Recovery = plain_restart):
     section("A SIGKILL after a buffered SAVE leaves nothing: buffered ops live in memory until the commit")
     conn, tx_id = open_transaction_with_one_save(conn_factory, "buffered_only")
     check("the buffered op never reached admin/transactions", records_of(work_dir, tx_id) == [],
@@ -155,15 +158,15 @@ def live_copies(work_dir: str, doc_id: str) -> int:
 
 def open_transaction_with_saves(conn_factory, doc_ids: list, value: int):
     conn = conn_factory()
-    tx_id = send(conn, {"type": "START_TRANSACTION"}).get("transactionId")
+    tx_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
     for doc_id in doc_ids:
-        check_status(f"buffer {doc_id}", send(conn, {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL,
+        check_status(f"buffer {doc_id}", send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL,
                                                       "object": {"_id": doc_id, "v": value}}), "OK")
     return conn, tx_id
 
 
 def test_a_grouped_commit_halted_before_its_force_is_finished_at_startup(proc, conn_factory, work_dir, log_path,
-                                                                         recover=plain_restart):
+                                                                         recover: Recovery = plain_restart):
     section("A commit whose writes share one log force, halted before that force, is finished at the next startup")
     doc_ids = ["grouped_before_a", "grouped_before_b", "grouped_before_c"]
     conn, tx_id = open_transaction_with_saves(conn_factory, doc_ids, 1)
@@ -182,8 +185,8 @@ def test_a_grouped_commit_halted_before_its_force_is_finished_at_startup(proc, c
     return proc
 
 
-def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document(proc, conn_factory, work_dir,
-                                                                                 log_path, recover=plain_restart):
+def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document(
+        proc, conn_factory, work_dir, log_path, recover: Recovery = plain_restart):
     section("A grouped commit halted after its force, before its blanks, keeps one copy of each document")
     doc_ids = ["grouped_after_a", "grouped_after_b"]
     with conn_factory() as seed:
@@ -209,7 +212,7 @@ def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document
     return proc
 
 
-def run(conn_factory, write_config: Callable[[str], None], recover: Callable[[str], None] = plain_restart):
+def run(conn_factory, write_config: Callable[[str], None], recover: Recovery = plain_restart):
     work_dir = tempfile.mkdtemp(prefix="mpp-txkill-")
     log_path = os.path.join(work_dir, "server.log")
     write_config(work_dir)
@@ -217,9 +220,9 @@ def run(conn_factory, write_config: Callable[[str], None], recover: Callable[[st
     proc = bu.start_server(work_dir, log_path)
     try:
         with conn_factory() as conn:
-            check_status("create the project", send(conn, {"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
-            check_status("create the collection", send(conn, {"type": "CREATE_COLLECTION", "projectName": PROJECT,
-                                                              "collectionName": COLL}), "OK")
+            check_status("create the project", send(conn, {"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
+            check_status("create the collection", send(conn, {"type": "CREATE_COLLECTION", "project": PROJECT,
+                                                              "collection": COLL}), "OK")
             synced = bu.server_syncs_writes(conn)
         tests = [test_a_commit_halted_at_its_begin_record_is_finished_at_startup,
                  test_a_commit_halted_at_its_finish_record_keeps_its_document,

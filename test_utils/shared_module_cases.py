@@ -21,7 +21,7 @@ def save_module(conn, name, script, projects=None, **extra) -> dict:
 def list_modules(conn, project=None, include_source=False) -> dict:
     payload: dict[str, object] = {"type": "LIST_SHARED_MODULES"}
     if project is not None:
-        payload["projectName"] = project
+        payload["project"] = project
     if include_source:
         payload["includeSource"] = True
     return conn.send(payload)
@@ -60,12 +60,12 @@ def test_admins_share_modules_with_projects(conn, project: str, other_project: s
     check_code("a procedure of another project cannot import a module not shared with it",
                conn.save_procedure("priced", "import { total } from 'shared/" + MODULE + "'; return 1;",
                                    project=other_project), "ERROR", "400-18")
-    ran = conn.send({"type": "RUN_SCRIPT", "projectName": other_project,
+    ran = conn.send({"type": "RUN_SCRIPT", "project": other_project,
                      "script": "try { await import('shared/" + MODULE + "'); return 'found'; }"
                                " catch (e) { return e.message; }"})
     check("at run time the other project gets Cannot find module",
           ran.get("result") == f"Cannot find module 'shared/{MODULE}'", f"got {ran}")
-    everywhere = conn.send({"type": "RUN_SCRIPT", "projectName": other_project,
+    everywhere = conn.send({"type": "RUN_SCRIPT", "project": other_project,
                             "script": "import { shout } from 'shared/" + EVERYWHERE + "'; return shout('ok');"})
     check("a module shared with every project reaches the other project", everywhere.get("result") == "OK",
           f"got {everywhere}")
@@ -132,7 +132,7 @@ def test_who_can_change_and_list(user_conn, project: str, runner: str, manager: 
 
 
 def call_result(conn, project: str, name: str):
-    return conn.send({"type": "CALL_PROCEDURE", "projectName": project, "procedureName": name}).get("result")
+    return conn.send({"type": "CALL_PROCEDURE", "project": project, "procedureName": name}).get("result")
 
 
 def install_show_total(conn, project: str):
@@ -155,7 +155,7 @@ def test_triggers_import_shared_modules(conn, await_doc, project: str, audit: st
                                      "db.save(db.name, '" + audit + "', { _id: stamp(args.id) }); return 'ok';"),
                  "OK")
     coll = "shared_stamped"
-    conn.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+    conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
     check_status("install the before trigger",
                  conn.save_trigger("stamp_before", ["CREATED"], "stamp_guard", coll=coll, timing="before"), "OK")
     check_status("install the trigger", conn.save_trigger("stamp_after", ["CREATED"], "stamp_trigger", coll=coll),
@@ -167,27 +167,27 @@ def test_triggers_import_shared_modules(conn, await_doc, project: str, audit: st
     row = await_doc(conn, "S-d1", coll=audit)
     check("the after trigger used the shared helper", row.get("status") == "OK", f"got {row}")
     for name in ("stamp_before", "stamp_after"):
-        conn.send({"type": "DELETE_TRIGGER", "projectName": project, "collectionName": coll, "name": name})
+        conn.send({"type": "DELETE_TRIGGER", "project": project, "collection": coll, "name": name})
 
 
 def test_dropping_a_project_unshares_it(conn, scratch_project: str):
     section("Shared modules - dropping a project takes it off every module")
-    conn.send({"type": "DROP_PROJECT", "projectName": scratch_project})
-    check_status("create a scratch project", conn.send({"type": "CREATE_PROJECT", "projectName": scratch_project}),
+    conn.send({"type": "DROP_PROJECT", "project": scratch_project})
+    check_status("create a scratch project", conn.send({"type": "CREATE_PROJECT", "project": scratch_project}),
                  "OK")
     check_status("share a module with it", save_module(conn, "scratch_only", "export const x = 1;",
                                                        [scratch_project]), "OK")
-    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": scratch_project}), "OK")
+    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": scratch_project}), "OK")
     module = listed(list_modules(conn)).get("scratch_only", {})
     check("the module no longer names the dropped project", module.get("projects") == [], f"got {module}")
-    check_status("re-create the project", conn.send({"type": "CREATE_PROJECT", "projectName": scratch_project}),
+    check_status("re-create the project", conn.send({"type": "CREATE_PROJECT", "project": scratch_project}),
                  "OK")
-    ran = conn.send({"type": "RUN_SCRIPT", "projectName": scratch_project,
+    ran = conn.send({"type": "RUN_SCRIPT", "project": scratch_project,
                      "script": "try { await import('shared/scratch_only'); return 'found'; }"
                                " catch (e) { return 'missing'; }"})
     check("the re-created project inherits nothing", ran.get("result") == "missing", f"got {ran}")
     delete_module(conn, "scratch_only")
-    conn.send({"type": "DROP_PROJECT", "projectName": scratch_project})
+    conn.send({"type": "DROP_PROJECT", "project": scratch_project})
 
 
 def test_the_module_count_is_capped(conn):
@@ -218,6 +218,6 @@ def test_shared_modules_survive_a_restart(conn, work_dir: str, project: str):
     check("the importing procedure still runs", called.get("result") == "N13", f"got {called}")
     folder = os.path.join(work_dir, "db", "admin", ".shared_modules")
     check("shared modules live in admin/.shared_modules", os.path.isfile(os.path.join(folder, MODULE + ".json")),
-          str(os.listdir(folder)) if os.path.isdir(folder) else "no folder")
+          str(os.listdir(folder)) if os.path.isdir(folder) else "no directory")
     if os.name == "posix" and os.path.isdir(folder):
-        check("the folder is owner-only", os.stat(folder).st_mode & 0o077 == 0, oct(os.stat(folder).st_mode))
+        check("the directory is owner-only", os.stat(folder).st_mode & 0o077 == 0, oct(os.stat(folder).st_mode))

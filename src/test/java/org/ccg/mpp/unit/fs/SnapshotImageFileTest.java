@@ -88,7 +88,7 @@ public class SnapshotImageFileTest extends FileSystemTestBase {
         assertTrue(fs.snapshotFiles().deleteSnapshotFolder(SNAPSHOT_ID));
 
         assertFalse(images().getParentFile().exists());
-        assertTrue(fs.snapshotFiles().deleteSnapshotFolder(SNAPSHOT_ID), "an absent folder is already deleted");
+        assertTrue(fs.snapshotFiles().deleteSnapshotFolder(SNAPSHOT_ID), "an absent directory is already deleted");
     }
 
     @Test

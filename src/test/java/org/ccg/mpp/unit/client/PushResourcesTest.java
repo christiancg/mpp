@@ -101,9 +101,9 @@ public class PushResourcesTest {
         assertEquals(List.of("LIST_PROJECTS", "LIST_RESOURCES", "LIST_PROCEDURES", "SAVE_PROCEDURE", "SAVE_RESOURCE",
                 "SAVE_RESOURCE", "CLOSE_CONNECTION"), server.types());
         assertEquals(List.of(
-                "{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
                         + "\"description\":\"pool\",\"source\":\"" + SOURCE + "\",\"options\":{\"maxPendingCalls\":8}}",
-                "{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"flags\",\"kind\":\"config\","
+                "{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"flags\",\"kind\":\"config\","
                         + "\"value\":{\"beta\":true}}"),
                 saved());
         assertTrue(
@@ -118,14 +118,14 @@ public class PushResourcesTest {
         write("resources/pgPool.js", SOURCE);
         stored(STORED_POOL);
         assertEquals(ClientException.OK, push());
-        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"pgPool\","
+        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\","
                 + "\"kind\":\"service\",\"description\":\"old\",\"enabled\":false,\"source\":\"" + SOURCE + "\","
                 + "\"options\":{\"callTimeoutMs\":100}}"), saved());
 
         Files.delete(mirror.resolve("resources/pgPool.js"));
         write("resources/pgPool.json", "{\"kind\":\"service\",\"enabled\":true}");
         assertEquals(ClientException.OK, push());
-        assertEquals("{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
+        assertEquals("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"pgPool\",\"kind\":\"service\","
                 + "\"enabled\":true,\"source\":\"export function old() {}\"}", saved().get(1));
     }
 
@@ -149,7 +149,7 @@ public class PushResourcesTest {
 
         assertEquals(ClientException.OK, push());
 
-        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"stripeKey\","
+        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"stripeKey\","
                 + "\"kind\":\"secret\",\"description\":\"live key\",\"enabled\":false}"), saved());
     }
 
@@ -223,7 +223,7 @@ public class PushResourcesTest {
 
         assertEquals(ClientException.OK, push());
 
-        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"projectName\":\"shop\",\"name\":\"flags\","
+        assertEquals(List.of("{\"type\":\"SAVE_RESOURCE\",\"project\":\"shop\",\"name\":\"flags\","
                 + "\"kind\":\"config\",\"value\":null}"), saved());
     }
 

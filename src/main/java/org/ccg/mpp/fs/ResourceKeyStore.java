@@ -29,7 +29,7 @@ public final class ResourceKeyStore {
         final var target = keyFile.toAbsolutePath();
         final var folder = target.getParent();
         if (folder == null) {
-            throw new IOException("the resource key path " + target + " names no file inside a folder");
+            throw new IOException("the resource key path " + target + " names no file inside a directory");
         }
         final var folderCreation = createFolder(folder, posix);
         if (ResourceKeyFile.exists(target)) {
@@ -50,7 +50,7 @@ public final class ResourceKeyStore {
         try {
             SyncedWrites.entries(folder);
         } catch (IOException failed) {
-            throw removed(target, "was written, but its folder could not be synced to the device", failed);
+            throw removed(target, "was written, but its directory could not be synced to the device", failed);
         }
         return folderCreation == Creation.DEFAULT_PERMISSIONS ? folderCreation : fileCreation;
     }
@@ -69,7 +69,7 @@ public final class ResourceKeyStore {
     }
 
     private static IOException removedFolders(List<Path> created, IOException failed) {
-        final var reported = new IOException("the folder " + created.getLast() + " of the resource key could not be"
+        final var reported = new IOException("the directory " + created.getLast() + " of the resource key could not be"
                 + " synced to the device, so it was removed and is created again at the next start: "
                 + failed.getMessage(), failed);
         for (final var level : created.reversed()) {

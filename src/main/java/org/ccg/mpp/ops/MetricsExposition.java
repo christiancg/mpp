@@ -219,7 +219,7 @@ public final class MetricsExposition {
     }
 
     private static void renderStorage(PrometheusText text) {
-        counter(text, "fsync_total", "Files and folders forced to the device.", ForceMetrics.count());
+        counter(text, "fsync_total", "Files and directories forced to the device.", ForceMetrics.count());
         counter(text, "fsync_failures_total", "Forces that failed.", ForceMetrics.failures());
         final var fsync = name("fsync_duration_seconds");
         text.family(fsync, PrometheusText.HISTOGRAM, "Seconds one force to the device took.").histogram(fsync,

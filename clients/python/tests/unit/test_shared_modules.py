@@ -111,7 +111,7 @@ async def test_shared_module_replies_carry_every_field() -> None:
 async def test_a_list_without_source_sends_no_flag() -> None:
     channel = RecordingChannel()
     await _modules(channel).list("shop")
-    assert channel.last() == {"type": "LIST_SHARED_MODULES", "projectName": "shop"}
+    assert channel.last() == {"type": "LIST_SHARED_MODULES", "project": "shop"}
 
 
 async def test_a_refused_save_raises_the_forbidden_error() -> None:
@@ -143,7 +143,7 @@ def test_the_sync_client_reaches_shared_modules() -> None:
             assert [module.name for module in modules.list("shop", include_source=True)] == ["pg"]
             modules.delete("pg")
         assert fake.requests_of_type("LIST_SHARED_MODULES") == [
-            {"type": "LIST_SHARED_MODULES", "projectName": "shop", "includeSource": True}
+            {"type": "LIST_SHARED_MODULES", "project": "shop", "includeSource": True}
         ]
         assert fake.requests_of_type("DELETE_SHARED_MODULE") == [{"type": "DELETE_SHARED_MODULE", "name": "pg"}]
     finally:

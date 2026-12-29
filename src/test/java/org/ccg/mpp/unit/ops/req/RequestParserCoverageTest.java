@@ -33,7 +33,7 @@ public class RequestParserCoverageTest {
     @Test
     public void test_parse_cast_to_json_custom() {
         final var json = """
-                {"type":"AGGREGATE","projectName":"testProject","collectionName":"testColl",
+                {"type":"AGGREGATE","project":"testProject","collection":"testColl",
                  "aggregationSteps":[{"type":"MAP","operators":[{"fieldName":"casted","condition":null,
                  "operator":{"type":"CAST","fieldName":"loc","toType":"JSON_CUSTOM","customTypeName":"Geo"}}]}]}""";
         final var result = RequestParser.parseRequest(json);
@@ -43,7 +43,7 @@ public class RequestParserCoverageTest {
     @Test
     public void test_parse_conjunction_with_malformed_nested_operator_throws() {
         final var json = """
-                {"type":"AGGREGATE","projectName":"testProject","collectionName":"testColl",
+                {"type":"AGGREGATE","project":"testProject","collection":"testColl",
                  "aggregationSteps":[{"type":"FILTER","operator":{"conjunctionType":"AND",
                  "operators":[{"garbage":true}]}}]}""";
         assertThrows(Exception.class, () -> RequestParser.parseRequest(json));

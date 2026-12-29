@@ -50,8 +50,8 @@ public class MppTemplateTest {
         final var saved = template.save(Widget.of(null, "bolt", 2));
         final var request = stack.next("SAVE");
         assertEquals(saved.code(), request.get("object").get("_id").asString());
-        assertEquals("shop", request.get("projectName").asString());
-        assertEquals("widgets", request.get("collectionName").asString());
+        assertEquals("shop", request.get("project").asString());
+        assertEquals("widgets", request.get("collection").asString());
         final var all = template.saveAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
         assertEquals(2, stack.next("BULK_SAVE").get("objects").size());
         assertEquals("a", all.get(0).code());

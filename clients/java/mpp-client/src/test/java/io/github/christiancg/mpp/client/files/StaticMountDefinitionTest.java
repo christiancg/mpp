@@ -12,7 +12,7 @@ public class StaticMountDefinitionTest {
         final var mount = StaticMountDefinition.builder("site", "/", "/public").build();
         assertEquals("site", mount.name());
         assertEquals("/", mount.pathPrefix());
-        assertEquals("/public", mount.folder());
+        assertEquals("/public", mount.directory());
         assertTrue(mount.indexFile().isEmpty());
         assertTrue(mount.fallbackFile().isEmpty());
         assertTrue(mount.cacheControl().isEmpty());

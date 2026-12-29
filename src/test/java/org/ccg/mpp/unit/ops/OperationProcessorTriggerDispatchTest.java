@@ -84,7 +84,7 @@ public class OperationProcessorTriggerDispatchTest {
         final var listed = (ListTriggersResponse) processor
                 .processMessage(new ListTriggersRequest(TestGlobals.PROJECT, null));
         assertEquals(1, listed.getTriggers().size());
-        assertEquals(TestGlobals.COLL, listed.getTriggers().getFirst().get("collectionName").asJsonString().getValue());
+        assertEquals(TestGlobals.COLL, listed.getTriggers().getFirst().get("collection").asJsonString().getValue());
     }
 
     @Test

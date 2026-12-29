@@ -50,7 +50,7 @@ const VALID: readonly Fixture[] = [
     {
         kind: "mount",
         label: "a mount",
-        value: { pathPrefix: "/", folder: "/public", indexFile: "", serveHidden: false },
+        value: { pathPrefix: "/", directory: "/public", indexFile: "", serveHidden: false },
     },
     { kind: "schedule", label: "a schedule", value: { procedureName: "p", cron: "0 3 * * *", args: { days: 1 } } },
     {
@@ -106,7 +106,7 @@ const INVALID: readonly Fixture[] = [
         label: "a middleware whose match is a list",
         value: { phase: "INGRESS", procedureName: "p", match: [] },
     },
-    { kind: "mount", label: "a mount missing its folder", value: { pathPrefix: "/" } },
+    { kind: "mount", label: "a mount missing its directory", value: { pathPrefix: "/" } },
     { kind: "schedule", label: "a schedule missing its procedure", value: { cron: "0 3 * * *" } },
     {
         kind: "schedule",

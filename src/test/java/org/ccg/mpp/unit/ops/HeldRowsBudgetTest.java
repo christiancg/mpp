@@ -78,8 +78,8 @@ public class HeldRowsBudgetTest {
     }
 
     private static String write(String type, String collection, String payload) {
-        return "{\"type\":\"" + type + "\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + collection + "\"," + payload + "}";
+        return "{\"type\":\"" + type + "\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + collection
+                + "\"," + payload + "}";
     }
 
     private static String aggregate(String collection, String steps) {
@@ -160,8 +160,8 @@ public class HeldRowsBudgetTest {
 
     @Test
     public void joinUnindexedRemoteKeepsOnlyMatchingRows() throws Exception {
-        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + REMOTE + "\"}"));
+        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                + REMOTE + "\"}"));
         final var remote = new StringBuilder(REMOTE_DOCUMENTS * 2_048);
         remote.append("{\"_id\":\"none\"},{\"_id\":\"nil\",\"key\":null},")
                 .append("{\"_id\":\"num\",\"key\":1},{\"_id\":\"twin\",\"key\":\"g1\"}");
@@ -194,8 +194,8 @@ public class HeldRowsBudgetTest {
 
     @Test
     public void joinIndexedRemoteChargesOnlyTheRowsItKeeps() throws Exception {
-        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + REMOTE + "\"}"));
+        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                + REMOTE + "\"}"));
         final var remote = new StringBuilder(CASE_VARIANTS * 2_048);
         remote.append("{\"_id\":\"exact\",\"key\":\"g1\"}");
         for (var i = 0; i < CASE_VARIANTS; i++) {
@@ -244,8 +244,8 @@ public class HeldRowsBudgetTest {
                 + "{\"_id\":\"m4\",\"v\":\"A\"},{\"_id\":\"m5\",\"v\":\"a\"},{\"_id\":\"m6\",\"v\":true},"
                 + "{\"_id\":\"m7\",\"v\":{\"x\":1}},{\"_id\":\"m8\",\"v\":{\"x\":1}},{\"_id\":\"m9\",\"v\":[1,2]},"
                 + "{\"_id\":\"m10\",\"v\":\"A\"}";
-        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + MIXED + "\"}"));
+        assertOk(run("{\"type\":\"CREATE_COLLECTION\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                + MIXED + "\"}"));
         assertOk(run(write("BULK_SAVE", MIXED, "\"objects\":[" + mixed + "]")));
         final var scanFirst = "{\"type\":\"SKIP\",\"skip\":0}," + groupBy("v");
         final var scanGroups = results(run(aggregate(MIXED, scanFirst))).size();

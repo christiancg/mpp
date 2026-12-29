@@ -1,12 +1,13 @@
 # MPP for VS Code
 
 Connect VS Code to an [MPP](https://github.com/christiancg/mpp) server and work on its projects from your editor: browse
-collections, documents, procedures, resources, triggers, schedules, entrypoints, middlewares, static mounts and project files, pull
-a project into a folder, edit it with the normal editor, push it back when you save, and see the result straight away by
-calling the procedure, sending a request to the entrypoint or opening the mount in a browser.
+collections, documents, procedures, resources, triggers, schedules, entrypoints, middlewares, static mounts and project
+files, pull a project into a directory, edit it with the normal editor, push it back when you save, and see the result
+straight away by calling the procedure, sending a request to the entrypoint or opening the mount in a browser.
 
 It speaks the wire protocol of the server built from the same commit (it is built on the TypeScript client in
-[`clients/typescript`](https://github.com/christiancg/mpp/blob/main/clients/typescript/README.md)). Each release's notes name the lowest server release it works with (see
+[`clients/typescript`](https://github.com/christiancg/mpp/blob/main/clients/typescript/README.md)). Each release's notes
+name the lowest server release it works with (see
 [compatibility](https://github.com/christiancg/mpp/blob/main/docs/compatibility.md#client-libraries)).
 
 ## Getting started
@@ -20,8 +21,8 @@ It speaks the wire protocol of the server built from the same commit (it is buil
    schedules, scripts, live streams and background work. **Show Project Stats** (on a project) writes the project's
    collections, indexes, pages, documents and size, its files and open live streams, and one line per collection with
    its document count, size and indexes.
-3. Right-click a project and choose **Pull Project into Folder...** (or use the cloud icon on its row, or the command
-   palette). The folder becomes a _mirror_ of the project and is added to the workspace.
+3. Right-click a project and choose **Pull Project into Directory...** (or use the cloud icon on its row, or the command
+   palette). The directory becomes a _mirror_ of the project and is added to the workspace.
 4. Edit any file in the mirror and save: it is pushed to the server. Above a procedure, **Call** runs it with the
    arguments you type; above an entrypoint, **Send Request** calls it over HTTP; above a static mount, **Open in
    Browser** opens it.
@@ -38,7 +39,7 @@ A mirror holds one project of one connection:
 | `resources/<name>.js`                           | a service's source (see [Resources](#resources))                                                |
 | `entrypoints/<name>.json`                       | an HTTP entrypoint (`method`, `path`, `procedureName`, `enabled`, `live`, ...)                  |
 | `middlewares/<name>.json`                       | a middleware (`phase`, `order`, `match`, `procedureName`, ...)                                  |
-| `mounts/<name>.json`                            | a static mount (`pathPrefix`, `folder`, `indexFile`, `fallbackFile`, `cacheControl`, ...)       |
+| `mounts/<name>.json`                            | a static mount (`pathPrefix`, `directory`, `indexFile`, `fallbackFile`, `cacheControl`, ...)    |
 | `schedules/<name>.json`                         | a schedule (`procedureName`, `cron` or `intervalMs`, `args`, ...)                               |
 | `collections/<collection>/schema.json`          | the collection's JSON Schema                                                                    |
 | `collections/<collection>/indexes.json`         | the collection's indexes, a sorted JSON array of field names such as `["email"]`                |
@@ -49,41 +50,41 @@ A mirror holds one project of one connection:
 | `.mpp/state.json`                               | what was last synced (ignored by git)                                                           |
 
 Definition files hold exactly the fields the definition takes, in a fixed order and starting with its `name`, so a
-mirror can be committed to git and its diffs stay readable. What the server owns (`version`, `definer`, `url`, ...) shows in the tree's hover instead.
-Entrypoints and middlewares always name their procedure with `procedureName`. A file outside this layout, such as a
-`scratch/` folder of scripts, is never pushed.
+mirror can be committed to git and its diffs stay readable. What the server owns (`version`, `definer`, `url`, ...)
+shows in the tree's hover instead. Entrypoints and middlewares always name their procedure with `procedureName`. A file
+outside this layout, such as a `scratch/` directory of scripts, is never pushed.
 
 The `procedureName` of a trigger, schedule, entrypoint or middleware is a link: Ctrl+click it (Cmd+click on macOS) or
 press F12 to open the procedure. The mirror's copy opens when it has one, otherwise the server's, and a name that is in
-neither is not a link. A definition opened from the **MPP Servers** tree links the same way. In the tree, **Go to Procedure** (the function icon on the row)
-opens the procedure of the definition it is on. A procedure that imports another one (`procedures/<name>`) already
-jumps to it through the mirror's `jsconfig.json`.
+neither is not a link. A definition opened from the **MPP Servers** tree links the same way. In the tree, **Go to
+Procedure** (the function icon on the row) opens the procedure of the definition it is on. A procedure that imports
+another one (`procedures/<name>`) already jumps to it through the mirror's `jsconfig.json`.
 
 Every definition file is checked against a JSON Schema as you type, in the mirror and when opened from the server:
 Ctrl+Space completes field names and the values a field allows (a trigger's `events`, an entrypoint's `method`, a
 middleware's `phase` and `match`, ...), hovering a field describes it, and an unknown field, a wrong type, a missing
-required field or a value the server refuses is underlined before you push. This covers entrypoints, middlewares,
-static mounts, schedules, triggers, resources and `indexes.json`; a collection's `schema.json` is checked against the
-JSON Schema meta-schema. The extension associates the schemas with each mirror's folder in the user-level
-`json.schemas` setting, so JSON files of other projects are left alone. The entries of a mirror whose folder was deleted go the next time the extension starts.
-Fields that take values from a fixed list also get lenses: **Add event** above a trigger's `events` picks one of the
-events not yet there, **Add method** and **Add target** do the same for a middleware's `match`, and **Remove ...** on
-each entry takes it out. The edit stays unsaved, so saving pushes it as usual.
+required field or a value the server refuses is underlined before you push. This covers entrypoints, middlewares, static
+mounts, schedules, triggers, resources and `indexes.json`; a collection's `schema.json` is checked against the JSON
+Schema meta-schema. The extension associates the schemas with each mirror's directory in the user-level `json.schemas`
+setting, so JSON files of other projects are left alone. The entries of a mirror whose directory was deleted go the next
+time the extension starts. Fields that take values from a fixed list also get lenses: **Add event** above a trigger's
+`events` picks one of the events not yet there, **Add method** and **Add target** do the same for a middleware's
+`match`, and **Remove ...** on each entry takes it out. The edit stays unsaved, so saving pushes it as usual.
 
 A mirror also gets a `jsconfig.json` (only when it has none) and the engine's type declarations in `.mpp/types/`, kept
-in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`,
-`args`, `script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`,
-`crypto`, `assert`, `assert/strict`, `test` (each also under its `node:` name), the `Buffer`, `Geo`, `Vector`, `DbDateTime` and `DbTime` globals, and
-the web globals. What the engine refuses, such as `fs.watch` or `path.win32`, is left out, so it is not offered. The
-generated `jsconfig.json` turns off automatic type acquisition (`"typeAcquisition": { "enable": false }`, `"types": []`):
-otherwise VS Code downloads `@types/node` and merges Node's `fs`, `crypto`, `zlib` and `net` into these modules,
-offering functions the engine does not have.
+in step with the extension. The editor then completes and checks everything a procedure can import or use: `db`, `args`,
+`script`, `middleware`, `net`, `zlib`, `fs`, `path`, `buffer`, `events`, `util`, `url`, `querystring`, `crypto`,
+`assert`, `assert/strict`, `test` (each also under its `node:` name), the `Buffer`, `Geo`, `Vector`, `DbDateTime` and
+`DbTime` globals, and the web globals. What the engine refuses, such as `fs.watch` or `path.win32`, is left out, so it
+is not offered. The generated `jsconfig.json` turns off automatic type acquisition
+(`"typeAcquisition": { "enable": false }`, `"types": []`): otherwise VS Code downloads `@types/node` and merges Node's
+`fs`, `crypto`, `zlib` and `net` into these modules, offering functions the engine does not have.
 
-Type checking is on in that `jsconfig.json` (`"checkJs": true`), so a wrong argument or an unknown field is underlined as
-you type. It isn't strict (`"strict": false`): plain JavaScript needs no annotations, and a value that may be `null` is
-not reported. The errors only show in the editor, and pushing never depends on them. Set `"checkJs": false` to turn them
-off, or put `// @ts-nocheck` on the first line of one file. A mirror that already has a `jsconfig.json` keeps it as it
-is: add the two options to it, or delete it and reload the window.
+Type checking is on in that `jsconfig.json` (`"checkJs": true`), so a wrong argument or an unknown field is underlined
+as you type. It isn't strict (`"strict": false`): plain JavaScript needs no annotations, and a value that may be `null`
+is not reported. The errors only show in the editor, and pushing never depends on them. Set `"checkJs": false` to turn
+them off, or put `// @ts-nocheck` on the first line of one file. A mirror that already has a `jsconfig.json` keeps it as
+it is: add the two options to it, or delete it and reload the window.
 
 TypeScript reports a top-level `return` as an error, although that is how a procedure returns its value. The extension
 includes a TypeScript server plugin that removes that error in mirrors and checks the returned expression.
@@ -134,16 +135,16 @@ menu: **New Collection...**, **New Procedure...**, **New Shared Module...**, **N
 **New Middleware...**, **New Static Mount...** and **New Schedule...**, and **New Trigger...** on a collection's
 **Triggers**. A definition is written as a template into the mirror of the project you right-clicked, even when
 another mirror is open, and opened: saving it pushes it. A project with no mirror offers **Pull Project into
-Folder...** first. **New Resource...** asks for the kind: a config or a service is written to the mirror (a service
+Directory...** first. **New Resource...** asks for the kind: a config or a service is written to the mirror (a service
 as its `.json` and its `.js`), and a secret goes to **Set Secret Value...**. A name already in the mirror opens that
 file instead. A collection is created on the server straight away.
 
-**Files** and every folder under it have **Upload Files...** (the upload icon), **New File...** and **New Folder...**.
-Uploads and folders go to the server directly, and the uploaded files are then pulled into the mirror if there is one;
-uploading over a name already in the folder asks whether to replace it. **New File...** creates an empty file under the
-mirror's `files/`, which is pushed when it is written. **Rename or Move...** (or F2) on a file or folder asks for its
-new path, with the name selected, moves it on the server (creating the folders it needs) and pulls both places into
-the mirror; moving onto an existing file asks whether to replace it.
+**Files** and every directory under it have **Upload Files...** (the upload icon), **New File...** and **New
+Directory...**. Uploads and directories go to the server directly, and the uploaded files are then pulled into the
+mirror if there is one; uploading over a name already in the directory asks whether to replace it. **New File...**
+creates an empty file under the mirror's `files/`, which is pushed when it is written. **Rename or Move...** (or F2) on
+a file or directory asks for its new path, with the name selected, moves it on the server (creating the directories it
+needs) and pulls both places into the mirror; moving onto an existing file asks whether to replace it.
 
 A collection's **Documents** has **New Document...**, which asks for the `_id`, writes `{"_id": ...}` to
 `data/<collection>/<id>.json` in the mirror and opens it; saving pushes it. An `_id` the server already holds opens
@@ -161,12 +162,13 @@ push never drops the new index. **Reindex...** is on **Indexes** too.
 
 ### Push, pull and conflicts
 
-- **Push on save** (`mpp.pushOnSave`, on by default) pushes the saved item only. **MPP: Push** pushes every local change.
+- **Push on save** (`mpp.pushOnSave`, on by default) pushes the saved item only. **MPP: Push** pushes every local
+  change.
 - Every push says which version it last saw (`ifVersion`). If someone changed the item on the server since, nothing is
   overwritten: you get **Compare**, **Overwrite Server** or **Take Server Version**.
-- Schemas, indexes and documents have no version on the server, so for them the extension reads the server's copy right before it
-  writes and compares it with the one it last synced. A change landing between that read and the write can still be
-  overwritten.
+- Schemas, indexes and documents have no version on the server, so for them the extension reads the server's copy right
+  before it writes and compares it with the one it last synced. A change landing between that read and the write can
+  still be overwritten.
 - A procedure the server cannot parse is refused, nothing is stored, and the error shows at its line in the editor.
 - A value that a unique index already holds, a route or path prefix another item serves, and a name that differs from
   another only by case are refused the same way, with the server's reason.
@@ -179,16 +181,16 @@ push never drops the new index. **Reindex...** is on **Indexes** too.
   one compound index, and a unique index is written as an object: `{"fieldName": "tenantId,email", "unique": true}`.
   Saving can make a plain index unique; making a unique one plain drops and recreates it, so it waits for **MPP: Push**.
 - **MPP: Pull** takes the server's changes. Items changed on both sides are left alone and reported as conflicts.
-- Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a service
-  may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run it. A
-  collection's indexes go before its triggers. Deletes go in the reverse order.
+- Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a
+  service may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run
+  it. A collection's indexes go before its triggers. Deletes go in the reverse order.
 - A push first creates every collection that its schemas, indexes, triggers and documents name and the project doesn't
   have yet, so a mirror committed to git deploys into an empty project. If a collection can't be created, for example
   because the user may only read, that collection's items are refused with the reason and the rest is pushed.
 - On macOS and Windows, server files whose paths differ only by case are not pulled, and the pull names them.
 
-The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's gutter
-shows changes against the server, and the Explorer badges changed files. Mirrors check the server every
+The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's
+gutter shows changes against the server, and the Explorer badges changed files. Mirrors check the server every
 `mpp.remotePollSeconds` (30 by default, `0` turns it off).
 
 ### Shared modules
@@ -204,7 +206,7 @@ projects or with every one; their scripts import it as `shared/<name>`, the way 
   deleted or are no longer shared. For anyone but an admin the files are read-only and the server owns them: a pull
   always overwrites the local copy, so they are never a conflict. For an admin they are writable and a pull leaves an
   unpushed local edit alone.
-- The generated `jsconfig.json` maps `shared/*` onto that folder, so an `import { connect } from "shared/postgres"`
+- The generated `jsconfig.json` maps `shared/*` onto that directory, so an `import { connect } from "shared/postgres"`
   type-checks, completes the module's exports and goes to their definition. While debugging, a frame in a shared module
   opens the mirrored file when it matches the server's copy.
 - An admin pushes them like any other item: a save keeps the module's description, enabled flag and the projects it is
@@ -220,8 +222,9 @@ A resource is a named object every script of the project reads with `import reso
 call).
 
 - The tree lists them under **Resources**. A config opens its `resources/<name>.json`, a service its source. A service
-  shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and its pending
-  calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never opens.
+  shows the state of its instance on the connected node (`stopped`, `starting`, `running`, `stopping` or `failed`, and
+  its pending calls); the hover adds its exports, who it runs as and its last error. A secret shows a lock and never
+  opens.
 - **New Resource...** (the `+` on **Resources**) creates a config, a service or a secret (see
   [Creating from the tree](#creating-from-the-tree)).
 - **Set Secret Value...** (on a secret, or on **Resources** to create one) asks for the value in a password box and
@@ -316,9 +319,9 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
 
 - **Call** (above a procedure, or on a procedure in the tree) runs it with JSON arguments and prints the value, the logs
   and the run id in the **MPP** output channel.
-- **Send Request** (above an entrypoint) asks for the path parameters and, for `POST`, `PUT`, `PATCH` and `QUERY`, a JSON
-  body, then shows the status and headers in the output and the body in a read-only editor. It uses the HTTP port the
-  server reports, so the server needs `httpPort` set.
+- **Send Request** (above an entrypoint) asks for the path parameters and, for `POST`, `PUT`, `PATCH` and `QUERY`, a
+  JSON body, then shows the status and headers in the output and the body in a read-only editor. It uses the HTTP port
+  the server reports, so the server needs `httpPort` set.
 - **Run as Script** runs the active editor's text, or its selection, as an ad-hoc script in the mirror's project.
 - **Run as Query** runs a JSON file of the form `{"collection": "orders", "pipeline": [ ... ]}` (the `AGGREGATE` steps,
   sent as written) and shows the rows; it needs `READ` on the collection. **Explain Query** runs it with
@@ -354,7 +357,7 @@ the file you set it in matches the server, since the lines would not line up. Co
 logpoints work, and the **Thrown errors** exception breakpoint pauses a run where it throws. A paused trigger or
 before trigger holds its collection's locks, and the Debug Console says so.
 
-`connection`, `project` and `root` (the mirror folder) default to the workspace mirror, so a `launch.json` can be as
+`connection`, `project` and `root` (the mirror directory) default to the workspace mirror, so a `launch.json` can be as
 short as this:
 
 ```json
@@ -388,8 +391,8 @@ run that stays paused longer than `scriptDebugMaxPauseMs`.
 
 A launch can run a test file instead of a procedure: give `testFile` (its path in the mirror) and, optionally,
 `testNamePatterns`. F5 in an open test file does the same, and so does the Test Explorer's **Debug** profile (see
-[Testing](#testing)). Such a launch stops only `RUN_SCRIPT` runs unless `kinds` says otherwise, prints the test report in
-the Debug Console and ends when the file has run.
+[Testing](#testing)). Such a launch stops only `RUN_SCRIPT` runs unless `kinds` says otherwise, prints the test report
+in the Debug Console and ends when the file has run.
 
 ```json
 { "type": "mpp", "request": "launch", "name": "Debug the pricing tests", "testFile": "tests/pricing.test.js" }
@@ -401,8 +404,8 @@ it; an edited, unsaved file no longer matches. Two test files with identical con
 
 ## Testing
 
-Tests live in the mirror's `tests/` folder, as `tests/**/*.test.js` files written with the engine's `test` and `assert`
-modules (Node's `node:test` and `node:assert` API):
+Tests live in the mirror's `tests/` directory, as `tests/**/*.test.js` files written with the engine's `test` and
+`assert` modules (Node's `node:test` and `node:assert` API):
 
 ```js
 import { describe, it } from "node:test";

@@ -2,15 +2,15 @@ What an operation addresses.
 
 ## PROJECT
 
-Needs `projectName`.
+Needs `project`.
 
 ## COLLECTION
 
-Needs `projectName` and `collectionName`.
+Needs `project` and `collection`.
 
 ## OPTIONAL_COLLECTION
 
-Needs `projectName`; `collectionName` narrows it.
+Needs `project`; `collection` narrows it.
 
 ## NONE
 

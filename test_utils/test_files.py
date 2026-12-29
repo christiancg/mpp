@@ -33,7 +33,7 @@ bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=bu.PASSWORD
 
 class Conn(bu.Conn):
     def write(self, path, data, project=PROJECT, **extra) -> dict:
-        payload = {"type": "WRITE_FILE", "projectName": project, "path": path}
+        payload = {"type": "WRITE_FILE", "project": project, "path": path}
         if isinstance(data, str):
             payload.update(content=data, encoding="utf8")
         else:
@@ -42,7 +42,7 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def read(self, path, project=PROJECT, **extra) -> dict:
-        payload = {"type": "READ_FILE", "projectName": project, "path": path}
+        payload = {"type": "READ_FILE", "project": project, "path": path}
         payload.update(extra)
         return self.send(payload)
 
@@ -51,23 +51,23 @@ class Conn(bu.Conn):
         return base64.b64decode(reply.get("content") or "")
 
     def stat(self, path, project=PROJECT) -> dict:
-        return self.send({"type": "STAT_FILE", "projectName": project, "path": path})
+        return self.send({"type": "STAT_FILE", "project": project, "path": path})
 
     def list_files(self, path="/", project=PROJECT, **extra) -> dict:
-        payload = {"type": "LIST_FILES", "projectName": project, "path": path}
+        payload = {"type": "LIST_FILES", "project": project, "path": path}
         payload.update(extra)
         return self.send(payload)
 
     def delete(self, path, recursive=False, project=PROJECT) -> dict:
-        return self.send({"type": "DELETE_FILE", "projectName": project, "path": path, "recursive": recursive})
+        return self.send({"type": "DELETE_FILE", "project": project, "path": path, "recursive": recursive})
 
     def move(self, source, target, **extra) -> dict:
-        payload = {"type": "MOVE_FILE", "projectName": PROJECT, "from": source, "to": target}
+        payload = {"type": "MOVE_FILE", "project": PROJECT, "from": source, "to": target}
         payload.update(extra)
         return self.send(payload)
 
     def mkdir(self, path, **extra) -> dict:
-        payload = {"type": "MAKE_DIRECTORY", "projectName": PROJECT, "path": path}
+        payload = {"type": "MAKE_DIRECTORY", "project": PROJECT, "path": path}
         payload.update(extra)
         return self.send(payload)
 
@@ -103,9 +103,9 @@ def every_byte() -> bytes:
 def setup_data(conn: Conn):
     section("Setup")
     for project in (PROJECT, OTHER_PROJECT):
-        check_status(f"create {project}", conn.send({"type": "CREATE_PROJECT", "projectName": project}), "OK")
+        check_status(f"create {project}", conn.send({"type": "CREATE_PROJECT", "project": project}), "OK")
     check_status("create a collection", conn.send(
-        {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL}), "OK")
+        {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL}), "OK")
 
 
 def test_round_trips(conn: Conn):
@@ -147,34 +147,34 @@ def test_modes_and_versions(conn: Conn):
 
 
 def test_folders_listing_moves_and_deletes(conn: Conn):
-    section("Folders, listing, moves and deletes")
+    section("Directories, listing, moves and deletes")
     made = conn.mkdir("/site/assets/img")
     check_field("MAKE_DIRECTORY creates the missing levels", made, "created", 3)
-    check_field("an existing folder creates nothing", conn.mkdir("/site/assets"), "created", 0)
-    check_code("without recursive an existing folder is refused", conn.mkdir("/site", recursive=False), "ERROR",
+    check_field("an existing directory creates nothing", conn.mkdir("/site/assets"), "created", 0)
+    check_code("without recursive an existing directory is refused", conn.mkdir("/site", recursive=False), "ERROR",
                "409-20")
     for name in ("index.html", "app.js", "style.css"):
         check_status(f"write {name}", conn.write(f"/site/{name}", f"<{name}>"), "OK")
     stat = conn.stat("/site")
-    check("STAT_FILE of a folder", stat.get("kind") == "DIRECTORY" and stat.get("modifiedAt", 0) > 0, f"got {stat}")
+    check("STAT_FILE of a directory", stat.get("kind") == "DIRECTORY" and stat.get("modifiedAt", 0) > 0, f"got {stat}")
     check_code("STAT_FILE of nothing", conn.stat("/nothing"), "NOT_FOUND", "404-14")
     first = conn.list_files("/site", limit=2)
     second = conn.list_files("/site", limit=2, after=first.get("next"))
     names = [entry["path"] for entry in first["entries"] + second["entries"]]
-    check("the folder lists in path order over pages", names == ["/site/app.js", "/site/assets",
+    check("the directory lists in path order over pages", names == ["/site/app.js", "/site/assets",
                                                                   "/site/index.html", "/site/style.css"],
           f"got {names}")
-    check("recursive listing reaches the deepest folder", "/site/assets/img" in conn.paths("/site"), "")
+    check("recursive listing reaches the deepest directory", "/site/assets/img" in conn.paths("/site"), "")
     check_code("listing a file is refused", conn.list_files("/site/app.js"), "ERROR", "409-21")
-    check_code("a file where a folder is", conn.write("/site/assets", "x"), "ERROR", "409-21")
+    check_code("a file where a directory is", conn.write("/site/assets", "x"), "ERROR", "409-21")
     check_code("a name differing only by case", conn.write("/SITE/x", "x"), "ERROR", "409-11")
     moved = conn.move("/site", "/www")
-    check_field("the folder moves with everything in it", moved, "moved", 6)
+    check_field("the directory moves with everything in it", moved, "moved", 6)
     check("the old path is gone", conn.stat("/site").get("errorCode") == "404-14", "")
     check_code("moving onto an existing file needs overwrite", conn.move("/log.txt", "/new.log"), "ERROR", "409-20")
     check_status("with overwrite it replaces it", conn.move("/log.txt", "/new.log", overwrite=True), "OK")
-    check_code("a folder can't move into itself", conn.move("/www", "/www/inner"), "ERROR", "400-51")
-    check_code("a non-empty folder needs recursive", conn.delete("/www"), "ERROR", "409-22")
+    check_code("a directory can't move into itself", conn.move("/www", "/www/inner"), "ERROR", "400-51")
+    check_code("a non-empty directory needs recursive", conn.delete("/www"), "ERROR", "409-22")
     check_field("recursive delete removes the subtree", conn.delete("/www", recursive=True), "deleted", 6)
     check_field("deleting nothing answers OK", conn.delete("/www", recursive=True), "deleted", 0)
 
@@ -183,7 +183,7 @@ def test_path_refusals(conn: Conn):
     section("Paths that never reach the disk")
     for path in ("/../escape", "/a%b", "/CON", "/name.", "/ space", "/café", "/a" * 33, "/" + "x" * 256):
         check_code(f"refuse {path[:40]!r}", conn.write(path, "x"), "ERROR", "400-51")
-    check_code("bad base64", conn.send({"type": "WRITE_FILE", "projectName": PROJECT, "path": "/b",
+    check_code("bad base64", conn.send({"type": "WRITE_FILE", "project": PROJECT, "path": "/b",
                                          "content": "@@@"}), "ERROR", "400-52")
     check_code("an unknown mode", conn.write("/b", "x", mode="TRUNCATE"), "ERROR", "400-52")
     check_code("the admin project has no files", conn.write("/x", "x", project="admin"), "ERROR", "400-1")
@@ -211,7 +211,7 @@ def file_quota(conn: Conn, name: str) -> dict:
 
 
 def set_file_quotas(conn: Conn, **quotas) -> dict:
-    return conn.send({"type": "SET_PROJECT_QUOTAS", "projectName": PROJECT, "quotas": quotas})
+    return conn.send({"type": "SET_PROJECT_QUOTAS", "project": PROJECT, "quotas": quotas})
 
 
 def test_project_file_quotas(conn: Conn):
@@ -278,7 +278,7 @@ def test_transactions(conn: Conn):
 def test_scripts_and_the_wire_share_the_tree(conn: Conn):
     section("A script's files and the wire's are the same tree")
     check_status("the wire writes one", conn.write("/shared/from-wire.txt", "wire"), "OK")
-    reply = conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": """
+    reply = conn.send({"type": "RUN_SCRIPT", "project": PROJECT, "script": """
         import fs from "fs";
         fs.writeFileSync("/shared/from-script.txt", "script");
         const wire = fs.statSync("/shared/from-wire.txt");
@@ -378,8 +378,8 @@ def test_a_replace_never_mixes_a_served_file(conn: Conn):
     section("Replacing a file a mount is streaming never mixes its two versions")
     old, new = os.urandom(SERVED_SIZE), os.urandom(SERVED_SIZE)
     check_status("upload the served file", upload(conn, "/served/blob.bin", old), "OK")
-    check_status("mount its folder", conn.send({"type": "SAVE_STATIC_MOUNT", "projectName": PROJECT,
-                                                 "name": "served", "pathPrefix": "/served", "folder": "/served"}),
+    check_status("mount its directory", conn.send({"type": "SAVE_STATIC_MOUNT", "project": PROJECT,
+                                                 "name": "served", "pathPrefix": "/served", "directory": "/served"}),
                  "OK")
     for offset in range(0, len(new), CHUNK):
         check_status(f"stage the new version at {offset}", conn.write(
@@ -403,7 +403,7 @@ def test_a_replace_never_mixes_a_served_file(conn: Conn):
     reply = conn.stat("/served/blob.bin")
     check("the file is the new version afterwards", reply.get("size") == SERVED_SIZE
           and hashlib.sha256(download(conn, "/served/blob.bin")).digest() == hashlib.sha256(new).digest(), "")
-    check_status("drop the mount", conn.send({"type": "DELETE_STATIC_MOUNT", "projectName": PROJECT,
+    check_status("drop the mount", conn.send({"type": "DELETE_STATIC_MOUNT", "project": PROJECT,
                                                "name": "served"}), "OK")
     check_status("clean up", conn.delete("/served", recursive=True), "OK")
 
@@ -427,7 +427,7 @@ def test_survives_restart(conn: Conn, big_hash: str):
     section("Files survive a graceful restart")
     check("the binary file", conn.read_bytes("/bin/all.bytes") == every_byte(), "")
     check("the large file", hashlib.sha256(download(conn, "/big/blob.bin")).hexdigest() == big_hash, "")
-    check("the folders", "/text" in conn.paths(), "")
+    check("the directories", "/text" in conn.paths(), "")
 
 
 def test_kill_during_appends(work_dir: str, log_path: str):
@@ -476,14 +476,14 @@ def test_adoption_and_drop(work_dir: str, log_path: str, proc):
         if os.name != "nt":
             check_code("the link is not", conn.stat("/link"), "NOT_FOUND", "404-14")
             os.remove(os.path.join(tree, "link"))
-        check("no document file in the files folder", not any(
+        check("no document file in the files directory", not any(
             name.endswith(".dat") for _, _, names in os.walk(os.path.join(work_dir, "files")) for name in names), "")
-        check("no project file in the data folder", not os.path.exists(os.path.join(work_dir, "db", PROJECT, "bin")),
+        check("no project file in the data directory", not os.path.exists(os.path.join(work_dir, "db", PROJECT, "bin")),
               "")
-        check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": PROJECT}), "OK")
+        check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": PROJECT}), "OK")
         check("its tree is gone", not os.path.exists(tree), "")
         check("its manifest is gone", not os.path.exists(os.path.join(work_dir, "files", ".mpp", PROJECT)), "")
-        check_status("create it again", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+        check_status("create it again", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
         check("the new project starts with no files", conn.paths() == [], f"got {conn.paths()}")
     return proc
 

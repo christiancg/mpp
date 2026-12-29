@@ -28,11 +28,11 @@ public final class LocalRoot {
         }
         if (configured == null && requested.getParent() == null) {
             return refused("the working directory " + requested + " is a filesystem root, so local files are off;"
-                    + " restart the MCP server with --local-root <folder>");
+                    + " restart the MCP server with --local-root <directory>");
         }
         if (!LocalTrees.isFolder(requested)) {
-            return refused("the local root " + requested + " is not a folder; restart the MCP server with"
-                    + " --local-root <folder>");
+            return refused("the local root " + requested + " is not a directory; restart the MCP server with"
+                    + " --local-root <directory>");
         }
         try {
             return new LocalRoot(LocalTrees.realPathOfNearestExisting(requested), null);

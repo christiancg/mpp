@@ -119,7 +119,7 @@ public final class UserRequestValidator {
         for (var entry : scriptPermissions.entrySet()) {
             final var projectName = entry.getKey();
             if (NameValidations.isReservedProjectName(projectName)) {
-                return ValidationResult.fail("projectName '" + projectName + "' is reserved");
+                return ValidationResult.fail("project '" + projectName + "' is reserved");
             }
             if (!projectName.matches(NameValidations.NAME_PATTERN)) {
                 return ValidationResult.fail(
@@ -145,7 +145,7 @@ public final class UserRequestValidator {
             for (var entry : projectPermissions.entrySet()) {
                 final var projectName = entry.getKey();
                 if (NameValidations.isReservedProjectName(projectName)) {
-                    return ValidationResult.fail("projectName '" + projectName + "' is reserved");
+                    return ValidationResult.fail("project '" + projectName + "' is reserved");
                 }
                 if (!projectName.matches(NameValidations.NAME_PATTERN)) {
                     return ValidationResult.fail(
@@ -168,7 +168,7 @@ public final class UserRequestValidator {
                 final var projectName = parts[0];
                 final var collName = parts[1];
                 if (NameValidations.isReservedProjectName(projectName)) {
-                    return ValidationResult.fail("projectName '" + projectName + "' is reserved");
+                    return ValidationResult.fail("project '" + projectName + "' is reserved");
                 }
                 if (!projectName.matches(NameValidations.NAME_PATTERN)) {
                     return ValidationResult.fail(

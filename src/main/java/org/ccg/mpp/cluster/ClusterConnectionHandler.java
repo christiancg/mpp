@@ -243,8 +243,8 @@ public class ClusterConnectionHandler implements Runnable {
             case ABORT_TX -> ClusterTxMessageHandler.handleAbortTx(request);
             case TX_STATUS -> ClusterTxMessageHandler.handleTxStatus(request);
             case LIST_TX -> ClusterTxMessageHandler.handleListTx();
-            case LIST_SCRIPTS -> handleListScripts();
-            case CANCEL_SCRIPT -> handleCancelScript(request);
+            case LIST_SCRIPT_RUNS -> handleListScriptRuns();
+            case CANCEL_SCRIPT_RUN -> handleCancelScriptRun(request);
             case LIVE_STREAM_COUNTS -> handleLiveStreamCounts();
             case CLOSE_LIVE_STREAMS -> handleCloseLiveStreams(request);
             case DEBUG_SYNC, DEBUG_EVENT, DEBUG_COMMAND -> DebugPeerHandler.handle(request);
@@ -268,8 +268,8 @@ public class ClusterConnectionHandler implements Runnable {
                 response -> response.setForwardBody(eJson.toJson(executeForwarded(request))));
     }
 
-    private ClusterMessage handleListScripts() {
-        return ClusterMessages.reply(ClusterMessageType.LIST_SCRIPTS_ACK, "Failed to list running scripts",
+    private ClusterMessage handleListScriptRuns() {
+        return ClusterMessages.reply(ClusterMessageType.LIST_SCRIPT_RUNS_ACK, "Failed to list running scripts",
                 response -> response.setRunningScripts(scriptRunDirectory.localRuns()));
     }
 
@@ -291,8 +291,8 @@ public class ClusterConnectionHandler implements Runnable {
                 });
     }
 
-    private ClusterMessage handleCancelScript(ClusterMessage request) {
-        return ClusterMessages.reply(ClusterMessageType.CANCEL_SCRIPT_ACK, "Failed to cancel the running script",
+    private ClusterMessage handleCancelScriptRun(ClusterMessage request) {
+        return ClusterMessages.reply(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK, "Failed to cancel the running script",
                 response -> response.setCancelledRun(scriptRunRegistry.cancel(request.getCancelRunId())));
     }
 

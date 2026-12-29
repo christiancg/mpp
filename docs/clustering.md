@@ -28,7 +28,7 @@ clusterExpectedSize=3
 - `clusterExpectedSize` is the number of nodes you plan to run. It must be at least 2, and it is the floor for the
   write majority (see [Write path and quorum](#write-path-and-quorum)).
 - `nodeId` can stay empty. The node then generates one on its first start and keeps it in `cluster/node.id` under its
-  data folder.
+  data directory.
 
 Every node also needs the same resource key file at `resourceKeyPath` (`certs/resources.key` by default), the key
 [secrets](simplejs.md#configs-and-secrets) are sealed with. A standalone server creates one on its first start, but a
@@ -215,8 +215,8 @@ writes.
 Every admin record has a version from the same clock as documents. The newer version wins, a delete leaves a permanent
 tombstone, and there is an admin anti-entropy next to the document one, so a node that was down while a project was
 created or a user changed catches up when it comes back. A node that finds out late that a project or collection was
-dropped doesn't delete it: it renames the folder aside (`<name>.quarantined-...`) and logs it. Check those folders and
-delete them yourself.
+dropped doesn't delete it: it renames the directory aside (`<name>.quarantined-...`) and logs it. Check those
+directories and delete them yourself.
 
 A coordinator that has just started, or just taken the role over, answers `503-5` until it has merged the admin records
 of a majority, so it can't create something that collides with a change it hasn't seen yet. Clients retry it.
@@ -252,8 +252,9 @@ Placement spreads the interpreter's CPU, it doesn't bring the script to its data
 routed to its collection's owner like any other request. Scripts inside a pipeline (`SCRIPT` operators and `REDUCE`)
 are different: they run on the collection's owner together with the `AGGREGATE`.
 
-`LIST_SCRIPTS` and `CANCEL_SCRIPT` cover every live node, and so do [debug sessions](#debug-sessions). A run on a node
-that can't be reached is missing from the list until that node is back. `GET_PROJECT_STATS` shows each node's placement counters under `scripts`.
+`LIST_SCRIPT_RUNS` and `CANCEL_SCRIPT_RUN` cover every live node, and so do [debug sessions](#debug-sessions). A run on
+a node that can't be reached is missing from the list until that node is back. `GET_PROJECT_STATS` shows each node's
+placement counters under `scripts`.
 
 ## Debug sessions
 
@@ -353,7 +354,7 @@ The owner commits a change locally, sends it to every live node and answers once
 `503-2`, `503-3` and `503-8` as a document write. A replica applies a change only when it is newer than what it has,
 and leaves one it can't apply (an `APPEND` on another version of the file, a move whose source differs) to
 anti-entropy. Every `antiEntropyIntervalMs` and on every membership change, each node compares a hash of each
-project's file index with its peers and pulls the newer files, folders and deletions, file content in 8 MB windows.
+project's file index with its peers and pulls the newer files, directories and deletions, file content in 8 MB windows.
 Deleted paths keep a tombstone for `tombstoneRetentionMs`, collected only in a round where every node answered.
 
 A project dropped and created again gets a new incarnation, recorded in the project's admin record. A node holding
@@ -461,9 +462,10 @@ new ones. Merging two nodes that both hold data is not supported.
 
 ### Adding a node
 
-Start it with seeds, an empty data folder and a copy of the cluster's resource key file. It gets the admin metadata and every document from the others through
-anti-entropy, some collections move to it, and it isn't picked for scripts until it has caught up. Update
-`clusterExpectedSize` in every node's configuration so the next restart uses the right majority.
+Start it with seeds, an empty data directory and a copy of the cluster's resource key file. It gets the admin metadata
+and every document from the others through anti-entropy, some collections move to it, and it isn't picked for scripts
+until it has caught up. Update `clusterExpectedSize` in every node's configuration so the next restart uses the right
+majority.
 
 ### Removing a node
 
@@ -476,12 +478,12 @@ remaining nodes.
 
 Nothing to do right away: the others take over its collections after `suspectTimeoutMs`. Restart it when you can and it
 catches up through anti-entropy. If it was down for longer than `tombstoneRetentionMs`, don't bring its old data back,
-or deleted documents come back with it: start it with an empty data folder instead, as a replacement.
+or deleted documents come back with it: start it with an empty data directory instead, as a replacement.
 
 ### Replacing a node
 
-Start the new node with an empty data folder and seeds, like adding one. The dead node still counts toward the size of
-the cluster until it is evicted, so for a day a three-node cluster counts four and needs three nodes up to accept
+Start the new node with an empty data directory and seeds, like adding one. The dead node still counts toward the size
+of the cluster until it is evicted, so for a day a three-node cluster counts four and needs three nodes up to accept
 writes.
 
 ### Upgrading
@@ -493,7 +495,7 @@ again. See [Upgrades](operations.md#upgrades) for the rest.
 
 `--dump` against any node reads a snapshot of what that node has applied, which can be a moment behind the owners. A
 snapshot never splits a transaction. A dump carries no secret values (see [Backups](operations.md#backups)), and a copy
-of a node's data folder needs the cluster's resource key to read them.
+of a node's data directory needs the cluster's resource key to read them.
 
 ### A transaction stuck in doubt
 

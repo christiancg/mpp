@@ -94,7 +94,7 @@ public final class CollectionOps<T> implements QueryTarget<T> {
                     context.encoder().findById(project, collection, Names.id(id), dirtyRead));
             return ResponseDecoder.document(reply, "object").map(codec::decode);
         } catch (NotFoundException e) {
-            if (e.hasCode(ErrorCode.ENTRY_NOT_FOUND)) {
+            if (e.hasCode(ErrorCode.DOCUMENT_NOT_FOUND)) {
                 return Optional.empty();
             }
             throw e;

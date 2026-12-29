@@ -134,7 +134,7 @@ public class PostWriteVacuumTest {
     @Test
     public void test_a_vacuum_failure_after_a_durable_update_is_logged_and_the_update_stands() throws Exception {
         update("b", LARGE, 0);
-        assertTrue(rf.fx.paths.vacuumFile(PROJECT, COLL, 0).mkdirs(), "a folder where the temp file goes");
+        assertTrue(rf.fx.paths.vacuumFile(PROJECT, COLL, 0).mkdirs(), "a directory where the temp file goes");
 
         final var updated = update("b", "small-b", 0);
 

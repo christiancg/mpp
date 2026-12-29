@@ -87,7 +87,7 @@ bu.configure(host=HOST, port=PORT, username=ADMIN_USERNAME, password=ADMIN_PASSW
 
 MAX_PAGE_SIZE = "4kb"
 MAX_PAGE_BYTES = 4096
-MAX_ENTRY_SIZE = "1kb"
+MAX_DOCUMENT_SIZE = "1kb"
 WAL_CHECKPOINT_BYTES = "16kb"
 SEEDED_DOCS = 40
 PAD = "p" * 300
@@ -112,19 +112,19 @@ NO_DOCUMENT_HAS_THIS = bu.filter_step("pad", "NOT_EQUALS", "__no_document_has_th
 
 class Conn(bu.Conn):
     def save(self, doc, project=PROJECT, coll=COLL) -> dict:
-        return self.send({"type": "SAVE", "projectName": project, "collectionName": coll, "object": doc})
+        return self.send({"type": "SAVE", "project": project, "collection": coll, "object": doc})
 
     def find(self, doc_id, project=PROJECT, coll=COLL) -> dict:
-        return self.send({"type": "FIND_BY_ID", "projectName": project, "collectionName": coll, "_id": doc_id})
+        return self.send({"type": "FIND_BY_ID", "project": project, "collection": coll, "_id": doc_id})
 
     def create_coll(self, coll, project=PROJECT) -> dict:
-        return self.send({"type": "CREATE_COLLECTION", "projectName": project, "collectionName": coll})
+        return self.send({"type": "CREATE_COLLECTION", "project": project, "collection": coll})
 
     def create_index(self, field, coll=COLL, project=PROJECT) -> dict:
-        return self.send({"type": "CREATE_INDEX", "projectName": project, "collectionName": coll, "fieldName": field})
+        return self.send({"type": "CREATE_INDEX", "project": project, "collection": coll, "fieldName": field})
 
     def aggregate(self, coll, steps, project=PROJECT, **extra) -> dict:
-        return self.send({"type": "AGGREGATE", "projectName": project, "collectionName": coll,
+        return self.send({"type": "AGGREGATE", "project": project, "collection": coll,
                           "aggregationSteps": steps, **extra})
 
     def ids(self, coll, steps, project=PROJECT) -> list:
@@ -140,7 +140,7 @@ class Conn(bu.Conn):
         return self.count(coll, [NO_DOCUMENT_HAS_THIS], project)
 
     def run(self, script: str, project=PROJECT) -> dict:
-        return self.send({"type": "RUN_SCRIPT", "projectName": project, "script": script})
+        return self.send({"type": "RUN_SCRIPT", "project": project, "script": script})
 
 
 admin_conn = Conn.authenticated
@@ -148,7 +148,7 @@ admin_conn = Conn.authenticated
 
 def write_config(work_dir: str, max_memory: str = "256mb", faults: bool = False):
     bu.write_config(work_dir, PORT, maxMemory=max_memory, maxPageSize=MAX_PAGE_SIZE,
-                    maxEntrySize=MAX_ENTRY_SIZE, scriptsEnabled=True, faultInjectionEnabled=faults, syncWrites=True,
+                    maxDocumentSize=MAX_DOCUMENT_SIZE, scriptsEnabled=True, faultInjectionEnabled=faults, syncWrites=True,
                     walCheckpointBytes=WAL_CHECKPOINT_BYTES, walIdleCheckpointMs=0 if faults else 60000,
                     triggersEnabled=faults)
 
@@ -169,14 +169,14 @@ def test_the_durability_warning_follows_sync_writes():
             try:
                 with admin_conn() as conn:
                     check_status(f"a write is acknowledged with syncWrites={synced}",
-                                 conn.send({"type": "CREATE_PROJECT", "projectName": f"synced{int(synced)}"}), "OK")
+                                 conn.send({"type": "CREATE_PROJECT", "project": f"synced{int(synced)}"}), "OK")
                     effective = bu.server_syncs_writes(conn)
             finally:
                 bu.stop_server(proc)
             logged = bu.read_log(log_path)[offset:]
             warned = DURABILITY_WARNING in logged
             if synced and not effective:
-                check("a platform that cannot sync a folder logs the fallback and runs unsynced",
+                check("a platform that cannot sync a directory logs the fallback and runs unsynced",
                       DEVICE_SYNC_FALLBACK in logged and warned, "SERVER_INFO reports syncWrites=false")
             else:
                 check(f"the durability warning is {'absent' if synced else 'logged'} with syncWrites={synced}",
@@ -265,14 +265,14 @@ def append_torn_pk_line(work_dir: str, project=PROJECT, coll=COLL) -> None:
 
 def seed(conn: Conn, work_dir: str):
     section("Seeding a collection that spans several pages")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("create the collection",
                  conn.create_coll(COLL), "OK")
     for i in range(SEEDED_DOCS):
         conn.save({"_id": f"id{i:03d}", "pad": PAD})
 
     check_status("create the drop/recreate project",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": RECREATE_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": RECREATE_PROJECT}), "OK")
     check_status("create its collection",
                  conn.create_coll(COLL, project=RECREATE_PROJECT), "OK")
     check_status("seed it", conn.save({"_id": "shared", "pad": "before"}, project=RECREATE_PROJECT), "OK")
@@ -280,13 +280,13 @@ def seed(conn: Conn, work_dir: str):
     check_status("create the schema-guarded collection",
                  conn.create_coll(SCHEMA_COLL), "OK")
     check_status("give it a schema", conn.send({
-        "type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": SCHEMA_COLL,
+        "type": "SAVE_SCHEMA", "project": PROJECT, "collection": SCHEMA_COLL,
         "schema": {"type": "object", "required": ["name"], "properties": {"name": {"type": "string"}}}}), "OK")
 
     check_status("create the collection whose PK index gets corrupted",
                  conn.create_coll(HEAL_COLL), "OK")
     for start in range(0, HEAL_SEEDED, 200):
-        conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": HEAL_COLL,
+        conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": HEAL_COLL,
                    "objects": [{"_id": f"seed{i:05d}", "pad": "x"}
                                for i in range(start, min(start + 200, HEAL_SEEDED))]})
     check("it holds every seeded document", conn.count_via_pk(coll=HEAL_COLL) == HEAL_SEEDED,
@@ -310,7 +310,7 @@ def admin_pages_collection_name(index: int) -> str:
 
 def seed_collections_spanning_several_admin_pages(conn: Conn, work_dir: str):
     section("Seeding enough collections that admin/collections spans several pages")
-    check_status("create their project", conn.send({"type": "CREATE_PROJECT", "projectName": ADMIN_PAGES_PROJECT}),
+    check_status("create their project", conn.send({"type": "CREATE_PROJECT", "project": ADMIN_PAGES_PROJECT}),
                  "OK")
     refused = [response for response in (
         conn.create_coll(admin_pages_collection_name(i),
@@ -386,7 +386,7 @@ def delete_every_document_of_a_paged_collection(conn: Conn, work_dir: str):
     filled = page_bytes(work_dir, EMPTIED_COLL)
     check("the collection spans several pages before the deletes", len(filled) > 2, f"got {filled}")
     refused = [i for i in range(EMPTIED_DOCS)
-               if conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": EMPTIED_COLL,
+               if conn.send({"type": "DELETE", "project": PROJECT, "collection": EMPTIED_COLL,
                              "_id": f"gone{i:03d}"}).get("status") != "OK"]
     check("every delete is acknowledged", not refused, f"refused: {refused}")
     emptied = page_bytes(work_dir, EMPTIED_COLL)
@@ -427,7 +427,7 @@ def test_scan_is_complete_after_the_first_write(conn: Conn):
 def test_page_cap_is_enforced_after_restart(conn: Conn, work_dir: str):
     section("Page cap after a restart")
     for i in range(0, SEEDED_DOCS, 3):
-        conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": f"id{i:03d}"})
+        conn.send({"type": "DELETE", "project": PROJECT, "collection": COLL, "_id": f"id{i:03d}"})
     for i in range(SEEDED_DOCS):
         conn.save({"_id": f"post{i:03d}", "pad": PAD})
     oversized = oversized_pages(work_dir, COLL, 4096 * 2)
@@ -486,7 +486,7 @@ def test_a_bulk_save_does_not_place_inserts_against_a_stale_page_size(conn: Conn
 
     grown = [{"_id": f"bg{i}", "pad": "g" * 350} for i in range(BULK_GROWTH_DOCS)]
     check_status("one BULK_SAVE grows every seeded document and inserts one more",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": BULK_GROWTH_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_GROWTH_COLL,
                             "objects": grown + [{"_id": "bg_fresh", "pad": "f" * 600}]}), "OK")
 
     rows = {row[0]: row for row in bu.read_pk_rows(pk_index_file(work_dir, PROJECT, BULK_GROWTH_COLL))}
@@ -509,13 +509,13 @@ def test_repeated_growing_bulk_updates_vacuum_without_losing_documents(conn: Con
     check_status("create the collection", conn.create_coll(BULK_VACUUM_COLL), "OK")
     ids = [f"bv{i:02d}" for i in range(BULK_VACUUM_DOCS)]
     check_status("seed the documents in one BULK_SAVE",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": BULK_VACUUM_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_VACUUM_COLL,
                             "objects": [{"_id": doc_id, "pad": "s" * 100} for doc_id in ids]}), "OK")
     refused = []
     for round_index, size in enumerate(BULK_VACUUM_PADS):
         objects = [{"_id": doc_id, "pad": chr(ord("a") + round_index) * size, "round": round_index}
                    for doc_id in ids]
-        response = conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": BULK_VACUUM_COLL,
+        response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_VACUUM_COLL,
                               "objects": objects})
         if response.get("status") != "OK":
             refused.append(response)
@@ -668,7 +668,7 @@ def test_a_restored_pk_index_serves_every_document(conn: Conn):
 
 
 def reindex_primary_key(conn: Conn, coll: str) -> dict:
-    return conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": coll, "primaryKey": True})
+    return conn.send({"type": "REINDEX", "project": PROJECT, "collection": coll, "primaryKey": True})
 
 
 def seed_collections_for_primary_key_rebuilds(conn: Conn):
@@ -884,7 +884,7 @@ def seed_drops_a_kill_will_interrupt(conn: Conn, work_dir: str):
                  conn.create_coll(KILLED_DROP_COLL), "OK")
     check_status("write into it", conn.save({"_id": "doomed", "pad": "s"}, coll=KILLED_DROP_COLL), "OK")
     check_status("create the project whose drop will be interrupted",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": KILLED_DROP_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": KILLED_DROP_PROJECT}), "OK")
     check_status("create a collection in it",
                  conn.create_coll(COLL, project=KILLED_DROP_PROJECT),
                  "OK")
@@ -898,8 +898,8 @@ def seed_drops_a_kill_will_interrupt(conn: Conn, work_dir: str):
     shutil.rmtree(copy, ignore_errors=True)
     shutil.copytree(leftover_rows_folder(work_dir), copy,
                     ignore=shutil.ignore_patterns("*.intents", "*.vacuum"))
-    check_status("drop it", conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT,
-                                       "collectionName": LEFTOVER_ROWS_COLL}), "OK")
+    check_status("drop it", conn.send({"type": "DROP_COLLECTION", "project": PROJECT,
+                                       "collection": LEFTOVER_ROWS_COLL}), "OK")
 
 
 def interrupt_the_drops(work_dir: str):
@@ -909,15 +909,15 @@ def interrupt_the_drops(work_dir: str):
 
 
 def collection_names(conn: Conn, project: str) -> list:
-    return conn.send({"type": "LIST_COLLECTIONS", "projectName": project}).get("collections") or []
+    return conn.send({"type": "LIST_COLLECTIONS", "project": project}).get("collections") or []
 
 
 def test_a_drop_interrupted_after_its_folder_was_deleted_can_be_retried(conn: Conn):
-    section("A drop a kill interrupted after its folder was deleted can be retried")
+    section("A drop a kill interrupted after its directory was deleted can be retried")
     check("the interrupted collection is still registered", KILLED_DROP_COLL in collection_names(conn, PROJECT),
           f"collections: {collection_names(conn, PROJECT)}")
     check_status("DROP_COLLECTION of it succeeds",
-                 conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT, "collectionName": KILLED_DROP_COLL}),
+                 conn.send({"type": "DROP_COLLECTION", "project": PROJECT, "collection": KILLED_DROP_COLL}),
                  "OK")
     check("it is no longer listed", KILLED_DROP_COLL not in collection_names(conn, PROJECT),
           f"collections: {collection_names(conn, PROJECT)}")
@@ -927,9 +927,9 @@ def test_a_drop_interrupted_after_its_folder_was_deleted_can_be_retried(conn: Co
     old = conn.find("doomed", coll=KILLED_DROP_COLL)
     check("the re-created collection is empty", old.get("status") != "OK", f"response: {old}")
     check_status("DROP_PROJECT of the interrupted project succeeds",
-                 conn.send({"type": "DROP_PROJECT", "projectName": KILLED_DROP_PROJECT}), "OK")
+                 conn.send({"type": "DROP_PROJECT", "project": KILLED_DROP_PROJECT}), "OK")
     check_status("CREATE_PROJECT of the name succeeds",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": KILLED_DROP_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": KILLED_DROP_PROJECT}), "OK")
 
 
 def test_a_recreated_collection_does_not_inherit_leftover_page_rows(conn: Conn, work_dir: str):
@@ -1012,7 +1012,7 @@ def test_a_half_built_index_is_answered_by_a_scan_until_rebuilt(conn: Conn, work
     check("FILTER EQUALS on the half-built field still finds every older document", found == expected,
           f"expected {expected} got {found}")
     check_status("REINDEX the half-built field",
-                 conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": HALF_BUILT_COLL,
+                 conn.send({"type": "REINDEX", "project": PROJECT, "collection": HALF_BUILT_COLL,
                             "fieldNames": [HALF_BUILT_FIELD]}), "OK")
     marker = os.path.join(work_dir, "db", PROJECT, HALF_BUILT_COLL, f"{HALF_BUILT_COLL}-{HALF_BUILT_FIELD}.building")
     check("REINDEX clears the half-built marker", not os.path.exists(marker), marker)
@@ -1037,7 +1037,7 @@ def tear_an_admin_page_tail(work_dir: str):
 
 def seed_a_collection_its_project_will_stop_listing(conn: Conn):
     section("Seed a collection whose project row a kill will leave without it")
-    check_status("create its project", conn.send({"type": "CREATE_PROJECT", "projectName": UNLISTED_PROJECT}), "OK")
+    check_status("create its project", conn.send({"type": "CREATE_PROJECT", "project": UNLISTED_PROJECT}), "OK")
     check_status("create the collection", conn.create_coll(UNLISTED_COLL, project=UNLISTED_PROJECT), "OK")
     check_status("write into it", conn.save({"_id": "kept"}, project=UNLISTED_PROJECT, coll=UNLISTED_COLL), "OK")
 
@@ -1079,8 +1079,8 @@ def test_an_unlisted_collection_is_relisted_at_startup(conn: Conn, work_dir: str
     check("the project row lists the collection again", any(f'"{UNLISTED_COLL}"'.encode("utf-8") in row
                                                               for row in rows), f"rows: {rows}")
     check_status("its document is still served", conn.find("kept", project=UNLISTED_PROJECT, coll=UNLISTED_COLL), "OK")
-    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": UNLISTED_PROJECT}), "OK")
-    check_status("re-create it", conn.send({"type": "CREATE_PROJECT", "projectName": UNLISTED_PROJECT}), "OK")
+    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": UNLISTED_PROJECT}), "OK")
+    check_status("re-create it", conn.send({"type": "CREATE_PROJECT", "project": UNLISTED_PROJECT}), "OK")
     leftover = collection_names(conn, UNLISTED_PROJECT)
     check("the re-created project inherits no collection from the dropped one", not leftover,
           f"collections: {leftover}")
@@ -1093,7 +1093,7 @@ def test_an_admin_write_after_a_torn_admin_tail_lands_on_its_own_line(conn: Conn
     check("every admin/projects page ends at a record boundary after the restart", not unterminated,
           f"torn: {unterminated}")
     check_status("CREATE_PROJECT after the restart",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": ADMIN_HEAL_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": ADMIN_HEAL_PROJECT}), "OK")
 
 
 def test_the_admin_write_after_the_tear_is_still_there(conn: Conn):
@@ -1254,10 +1254,10 @@ def test_page_metadata_follows_dropped_projects(conn: Conn, work_dir: str):
     refused = []
     for project_index in range(DROPPED_PROJECTS):
         project_name = f"dropped_project_{project_index:02d}"
-        refused.append(conn.send({"type": "CREATE_PROJECT", "projectName": project_name}))
+        refused.append(conn.send({"type": "CREATE_PROJECT", "project": project_name}))
         for coll_index in range(DROPPED_PROJECT_COLLECTIONS):
             refused.append(conn.create_coll(f"collection_with_a_long_name_{coll_index:02d}", project=project_name))
-        refused.append(conn.send({"type": "DROP_PROJECT", "projectName": project_name}))
+        refused.append(conn.send({"type": "DROP_PROJECT", "project": project_name}))
     refused = [response for response in refused if response.get("status") != "OK"]
     check(f"{DROPPED_PROJECTS} projects with collections were created and dropped", not refused,
           f"{len(refused)} requests failed; first: {refused[:1]}")
@@ -1270,8 +1270,8 @@ def test_page_metadata_follows_dropped_projects(conn: Conn, work_dir: str):
 def test_page_metadata_follows_collections_dropped_after_a_restart(conn: Conn, work_dir: str):
     section("Page occupancy for admin/collections after dropping collections registered before the restart")
     refused = [response for response in (
-        conn.send({"type": "DROP_COLLECTION", "projectName": ADMIN_PAGES_PROJECT,
-                   "collectionName": admin_pages_collection_name(i)}) for i in range(ADMIN_PAGES_COLLECTIONS))
+        conn.send({"type": "DROP_COLLECTION", "project": ADMIN_PAGES_PROJECT,
+                   "collection": admin_pages_collection_name(i)}) for i in range(ADMIN_PAGES_COLLECTIONS))
         if response.get("status") != "OK"]
     check(f"{ADMIN_PAGES_COLLECTIONS} collections loaded at startup were dropped", not refused,
           f"{len(refused)} requests failed; first: {refused[:1]}")
@@ -1293,10 +1293,10 @@ def rows_agree_with_pages(work_dir: str, project: str, coll: str) -> bool:
 
 
 def test_dropping_a_colliding_collection_keeps_the_others_page_rows(conn: Conn, work_dir: str):
-    section("Dropping a collection whose page-metadata folder another collection shares")
+    section("Dropping a collection whose page-metadata directory another collection shares")
     for project, coll in ((COLLIDING_PROJECT_LONG, COLLIDING_COLL_SHORT),
                           (COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG)):
-        conn.send({"type": "CREATE_PROJECT", "projectName": project})
+        conn.send({"type": "CREATE_PROJECT", "project": project})
         check_status(f"create {project}|{coll}",
                      conn.create_coll(coll, project=project), "OK")
     check_status("write the collection that is dropped",
@@ -1306,13 +1306,13 @@ def test_dropping_a_colliding_collection_keeps_the_others_page_rows(conn: Conn, 
         conn.save({"_id": f"kept{i:02d}", "pad": PAD}, project=COLLIDING_PROJECT_SHORT, coll=COLLIDING_COLL_LONG)
     bu.wait_until(lambda: rows_agree_with_pages(work_dir, COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG),
                   timeout_s=10, interval_s=0.1)
-    check("the surviving collection's rows reached the shared folder",
+    check("the surviving collection's rows reached the shared directory",
           rows_agree_with_pages(work_dir, COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG),
           f"recorded={recorded_pages(work_dir, COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG)}")
 
     check_status("drop the colliding collection",
-                 conn.send({"type": "DROP_COLLECTION", "projectName": COLLIDING_PROJECT_LONG,
-                            "collectionName": COLLIDING_COLL_SHORT}), "OK")
+                 conn.send({"type": "DROP_COLLECTION", "project": COLLIDING_PROJECT_LONG,
+                            "collection": COLLIDING_COLL_SHORT}), "OK")
     check("the surviving collection still has a row matching every page on disk",
           rows_agree_with_pages(work_dir, COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG),
           f"recorded={recorded_pages(work_dir, COLLIDING_PROJECT_SHORT, COLLIDING_COLL_LONG)} "
@@ -1330,7 +1330,7 @@ UNIQUE_ROUNDS = 20
 
 
 def duplicated_keys(conn: Conn) -> list:
-    rows = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": UNIQUE_COLL,
+    rows = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": UNIQUE_COLL,
                       "aggregationSteps": []}).get("results") or []
     keys = [(row["tenant"], row["email"].lower()) for row in rows]
     return sorted({key for key in keys if keys.count(key) > 1})
@@ -1340,7 +1340,7 @@ def test_writers_racing_for_one_unique_value_admit_exactly_one(conn: Conn):
     section(f"{UNIQUE_WRITERS} connections racing for one unique value")
     check_status("create the collection", conn.create_coll(UNIQUE_COLL), "OK")
     check_status("CREATE_INDEX tenant,email unique", conn.send({
-        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": UNIQUE_COLL, "fieldName": "tenant,email",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": UNIQUE_COLL, "fieldName": "tenant,email",
         "unique": True}), "OK")
     answers: list[list[dict]] = [[{} for _ in range(UNIQUE_WRITERS)] for _ in range(UNIQUE_ROUNDS)]
     gate = threading.Barrier(UNIQUE_WRITERS)
@@ -1388,7 +1388,7 @@ def test_a_unique_index_still_holds_after_a_kill(conn: Conn):
 
 def test_drop_project_does_not_strand_a_collection_lock(conn: Conn):
     section("DROP_PROJECT against concurrent writers")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": LOCK_PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": LOCK_PROJECT}), "OK")
     check_status("create the collection",
                  conn.create_coll(LOCK_COLL, project=LOCK_PROJECT),
                  "OK")
@@ -1410,7 +1410,7 @@ def test_drop_project_does_not_strand_a_collection_lock(conn: Conn):
     for thread in threads:
         thread.start()
     time.sleep(0.2)
-    conn.send({"type": "DROP_PROJECT", "projectName": LOCK_PROJECT})
+    conn.send({"type": "DROP_PROJECT", "project": LOCK_PROJECT})
     for thread in threads:
         thread.join(timeout=30)
 
@@ -1418,7 +1418,7 @@ def test_drop_project_does_not_strand_a_collection_lock(conn: Conn):
           len(finished) == len(threads), f"{len(finished)} of {len(threads)} finished; errors={errors}")
 
     check_status("the project can be created again",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": LOCK_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": LOCK_PROJECT}), "OK")
     check_status("and written to",
                  conn.create_coll(LOCK_COLL, project=LOCK_PROJECT),
                  "OK")
@@ -1430,8 +1430,8 @@ def test_drop_and_recreate_a_project_does_not_serve_stale_documents(conn: Conn):
     section("DROP_PROJECT then CREATE_PROJECT with the same ids")
     conn.count_via_pk(project=RECREATE_PROJECT)
 
-    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "projectName": RECREATE_PROJECT}), "OK")
-    check_status("create it again", conn.send({"type": "CREATE_PROJECT", "projectName": RECREATE_PROJECT}), "OK")
+    check_status("drop the project", conn.send({"type": "DROP_PROJECT", "project": RECREATE_PROJECT}), "OK")
+    check_status("create it again", conn.send({"type": "CREATE_PROJECT", "project": RECREATE_PROJECT}), "OK")
     check_status("create the collection again",
                  conn.create_coll(COLL, project=RECREATE_PROJECT), "OK")
     check_status("write the same id again", conn.save({"_id": "shared", "pad": "after"}, project=RECREATE_PROJECT),
@@ -1466,7 +1466,7 @@ def test_a_bulk_insert_leaves_no_document_the_pk_index_cannot_reach(conn: Conn):
     conn.create_coll(BULK_COLL)
     objects = [{"_id": f"bulk_{i:04d}", "pad": PAD} for i in range(60)]
     check_status("bulk insert across several pages",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": BULK_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_COLL,
                             "objects": objects}), "OK")
 
     scan_ids = conn.ids(BULK_COLL, [])
@@ -1488,7 +1488,7 @@ def test_a_bulk_update_of_many_entries_leaves_every_document_consistent(conn: Co
     section("bulk update of many entries: scan, FIND_BY_ID and the field index all agree")
     objects = [{"_id": f"bulk_{i:04d}", "pad": "updated-" + PAD} for i in range(60)]
     check_status("bulk update across several pages",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": BULK_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": BULK_COLL,
                             "objects": objects}), "OK")
 
     scan_by_id = {d.get("_id"): d.get("pad") for d in (conn.aggregate(BULK_COLL, []).get("results") or [])}
@@ -1528,7 +1528,7 @@ def arrange_a_killed_commit_with_repeated_ids(conn: Conn, work_dir: str):
         check_status(f"buffer r1 v={value}", conn.save({"_id": "r1", "v": value}, coll=REPLAY_COLL), "OK")
     check_status("buffer r2", conn.save({"_id": "r2", "v": 1}, coll=REPLAY_COLL), "OK")
     check_status("buffer the delete of r2", conn.send(
-        {"type": "DELETE", "projectName": PROJECT, "collectionName": REPLAY_COLL, "_id": "r2"}), "OK")
+        {"type": "DELETE", "project": PROJECT, "collection": REPLAY_COLL, "_id": "r2"}), "OK")
     check_status("buffer the op that will not apply", conn.save({"_id": "blocker", "v": 1}, coll=REPLAY_FENCE_COLL), "OK")
     bu.deny_access(replay_fence_folder(work_dir))
     check_code("the commit fences past its commit point",
@@ -1578,11 +1578,11 @@ def test_a_killed_commit_with_repeated_ids_replays_to_its_last_value(conn: Conn,
 def test_writes_to_an_unknown_collection_are_refused_cleanly(conn: Conn):
     section("writes naming a collection that does not exist")
     for op, request in (
-        ("SAVE", {"type": "SAVE", "projectName": PROJECT, "collectionName": "ghost",
+        ("SAVE", {"type": "SAVE", "project": PROJECT, "collection": "ghost",
                   "object": {"_id": "a", "pad": "x"}}),
-        ("BULK_SAVE", {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": "ghost",
+        ("BULK_SAVE", {"type": "BULK_SAVE", "project": PROJECT, "collection": "ghost",
                        "objects": [{"_id": "b", "pad": "x"}]}),
-        ("DELETE", {"type": "DELETE", "projectName": PROJECT, "collectionName": "ghost", "_id": "a"}),
+        ("DELETE", {"type": "DELETE", "project": PROJECT, "collection": "ghost", "_id": "a"}),
     ):
         bu.check_code(f"{op} answers 404-11 rather than leaking the I/O failure as a 5xx",
                       conn.send(request), "NOT_FOUND", "404-11")
@@ -1592,19 +1592,19 @@ def test_reads_of_an_unknown_collection_are_refused_cleanly(conn: Conn):
     section("reads naming a collection that does not exist")
     mis_cased = COLL.upper() if COLL != COLL.upper() else COLL.lower()
     for label, request in (
-        ("FIND_BY_ID", {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "ghost", "_id": "a"}),
-        ("AGGREGATE", {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": "ghost",
+        ("FIND_BY_ID", {"type": "FIND_BY_ID", "project": PROJECT, "collection": "ghost", "_id": "a"}),
+        ("AGGREGATE", {"type": "AGGREGATE", "project": PROJECT, "collection": "ghost",
                        "aggregationSteps": [{"type": "COUNT"}]}),
-        ("AGGREGATE with a JOIN into it", {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL,
+        ("AGGREGATE with a JOIN into it", {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
                                            "aggregationSteps": [{"type": "JOIN", "joinCollection": "ghost",
                                                                  "localField": "_id", "remoteField": "_id",
                                                                  "asField": "joined"}]}),
-        ("LISTEN", {"type": "LISTEN", "projectName": PROJECT, "collectionName": "ghost",
+        ("LISTEN", {"type": "LISTEN", "project": PROJECT, "collection": "ghost",
                     "aggregationSteps": [{"type": "COUNT"}]}),
         ("FIND_BY_ID under a spelling that differs only in case",
-         {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": mis_cased, "_id": "a"}),
+         {"type": "FIND_BY_ID", "project": PROJECT, "collection": mis_cased, "_id": "a"}),
         ("AGGREGATE under a spelling that differs only in case",
-         {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": mis_cased,
+         {"type": "AGGREGATE", "project": PROJECT, "collection": mis_cased,
           "aggregationSteps": [{"type": "COUNT"}]}),
     ):
         bu.check_code(f"{label} answers 404-11 instead of reading files no registered collection owns",
@@ -1626,7 +1626,7 @@ def test_blocking_steps_over_an_unwritten_collection_do_not_exhaust_descriptors(
         for _ in range(UNWRITTEN_SCANS):
             conn.aggregate(UNWRITTEN_COLL, steps)
         check(f"the server still answers after {UNWRITTEN_SCANS} {label} scans of an unwritten collection",
-              conn.send({"type": "LIST_COLLECTIONS", "projectName": PROJECT}).get("status") == "OK")
+              conn.send({"type": "LIST_COLLECTIONS", "project": PROJECT}).get("status") == "OK")
 
     with admin_conn() as fresh:
         check_status("a new connection is still accepted afterwards",
@@ -1645,7 +1645,7 @@ def test_index_operations_cannot_destroy_the_pk_index(conn: Conn, work_dir: str)
         conn.save({"_id": f"d{i}", "data": i}, coll=coll)
 
     bu.check_code("DROP_INDEX on _id is refused",
-                  conn.send({"type": "DROP_INDEX", "projectName": PROJECT, "collectionName": coll,
+                  conn.send({"type": "DROP_INDEX", "project": PROJECT, "collection": coll,
                              "fieldName": "_id"}), "ERROR", "400-1")
     bu.check_code("CREATE_INDEX on _id is refused",
                   conn.create_index("_id", coll=coll), "ERROR", "400-1")
@@ -1723,7 +1723,7 @@ def test_an_indexed_text_search_reads_its_own_writes(conn: Conn):
     for round_number in range(30):
         conn.save({"_id": f"t{round_number % 20}", "title": f"LOUD title {round_number}"}, coll=coll)
         if round_number % 7 == 6:
-            conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": coll,
+            conn.send({"type": "DELETE", "project": PROJECT, "collection": coll,
                        "_id": f"t{(round_number + 3) % 20}"})
         for step in (text, regex):
             indexed = conn.ids(coll, [step])
@@ -1759,14 +1759,14 @@ def test_a_text_index_reads_its_own_writes(conn: Conn):
     for i in range(20):
         conn.save({"_id": f"t{i}", "title": f"Quiet title {i}"}, coll=TEXT_INDEX_COLL)
     bu.check_status("create the text index", conn.send({
-        "type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": TEXT_INDEX_COLL, "fieldName": "title",
+        "type": "CREATE_INDEX", "project": PROJECT, "collection": TEXT_INDEX_COLL, "fieldName": "title",
         "text": True}), "OK")
     mismatches = []
     for round_number in range(30):
         title = f"LOUD title {round_number}" if round_number % 3 else ["loud", f"quiet title {round_number}"]
         conn.save({"_id": f"t{round_number % 20}", "title": title}, coll=TEXT_INDEX_COLL)
         if round_number % 7 == 6:
-            conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": TEXT_INDEX_COLL,
+            conn.send({"type": "DELETE", "project": PROJECT, "collection": TEXT_INDEX_COLL,
                        "_id": f"t{(round_number + 3) % 20}"})
         mismatches += [(round_number, *m) for m in text_index_mismatches(conn)]
     bu.check("every TEXT on the text index answered what the scan answered right after each write",
@@ -1916,7 +1916,7 @@ def kill_while_an_index_batch_is_half_flushed(conn: Conn, work_dir: str, proc) -
                  conn.send({"type": "ARM_FAULT", "point": "INDEX_BATCH_FLUSHED", "action": "PAUSE",
                             "match": f"{PROJECT}|{DIRTY_COLL}"}), "OK")
     check_status("write a batch the parked worker will be indexing",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": DIRTY_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": DIRTY_COLL,
                             "objects": [{"_id": f"d0000-{i:03d}", "n": i, "pad": PAD}
                                         for i in range(DIRTY_BATCH)]}), "OK")
     check_status("the worker reached the flush point and is parked there",
@@ -1965,7 +1965,7 @@ def test_bulk_insert_with_two_indexes_converges_quickly(conn: Conn, work_dir: st
         check_status(f"index {field}", conn.create_index(field, coll=CONVERGE_COLL), "OK")
     for start in range(0, CONVERGE_DOCS, CONVERGE_BULK):
         check_status(f"bulk insert {start}..{start + CONVERGE_BULK - 1}",
-                     conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": CONVERGE_COLL,
+                     conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CONVERGE_COLL,
                                 "objects": [{"_id": f"v{i:05d}", "cat": f"c{i % 20}", "email": f"u{i}@x.io"}
                                             for i in range(start, start + CONVERGE_BULK)]}), "OK")
     drained_after = wait_for_drained_markers(work_dir, CONVERGE_COLL, CONVERGE_DEADLINE_S)
@@ -2036,13 +2036,13 @@ def test_reindex_clears_the_marker_only_once_every_index_was_rebuilt(conn: Conn,
                  conn.create_index("pad", coll=DIRTY_COLL), "OK")
 
     check_status("rebuild only one of the two indexes",
-                 conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": DIRTY_COLL,
+                 conn.send({"type": "REINDEX", "project": PROJECT, "collection": DIRTY_COLL,
                             "fieldNames": ["n"]}), "OK")
     check("a partial rebuild leaves the marker in place", bool(dirty_markers(work_dir)),
           "the fields that run skipped were never re-derived, so the collection is still suspect")
 
     check_status("rebuild every index",
-                 conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": DIRTY_COLL}), "OK")
+                 conn.send({"type": "REINDEX", "project": PROJECT, "collection": DIRTY_COLL}), "OK")
     check("a whole-collection rebuild retires the marker", not dirty_markers(work_dir),
           "REINDEX is the remedy the startup warning names, so the warning must not outlive it")
 
@@ -2059,7 +2059,7 @@ def test_a_conjunction_counts_exactly_the_rows_it_returns(conn: Conn):
                  conn.create_coll(coll), "OK")
     docs = [{"_id": f"c{i}", "n": i, "tag": "even" if i % 2 == 0 else "odd"} for i in range(20)]
     check_status("load the conjunction corpus",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "objects": docs}),
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": docs}),
                  "OK")
     for field in ("n", "tag"):
         check_status(f"index {field}",
@@ -2210,7 +2210,7 @@ def test_a_self_heal_never_erases_a_committed_write(conn: Conn, work_dir: str, l
 
 
 def save_raw_number(conn: Conn, coll: str, doc_id: str, literal: str) -> dict:
-    return conn.send_raw('{"type":"SAVE","projectName":"%s","collectionName":"%s",'
+    return conn.send_raw('{"type":"SAVE","project":"%s","collection":"%s",'
                          '"object":{"_id":"%s","v":%s}}' % (PROJECT, coll, doc_id, literal), strict=True)
 
 
@@ -2252,7 +2252,7 @@ def test_non_finite_numbers_stay_refused_after_a_restart(conn: Conn):
              conn.find("refused", coll=coll).get("status") != "OK")
     assert_count_agrees_with_rows(conn, coll, "cold")
     bu.check_status("REINDEX the collection",
-                    conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": coll}), "OK")
+                    conn.send({"type": "REINDEX", "project": PROJECT, "collection": coll}), "OK")
     assert_count_agrees_with_rows(conn, coll, "after REINDEX")
 
 
@@ -2262,20 +2262,20 @@ REGISTRATION_DROPPED = "reg_b"
 
 
 def registration_collections(conn: Conn) -> list:
-    return sorted(conn.send({"type": "LIST_COLLECTIONS", "projectName": REGISTRATION_PROJECT}).get("collections") or [])
+    return sorted(conn.send({"type": "LIST_COLLECTIONS", "project": REGISTRATION_PROJECT}).get("collections") or [])
 
 
 def seed_a_project_with_a_dropped_collection(conn: Conn):
-    conn.send({"type": "DROP_PROJECT", "projectName": REGISTRATION_PROJECT})
+    conn.send({"type": "DROP_PROJECT", "project": REGISTRATION_PROJECT})
     check_status("create the registration project", conn.send(
-        {"type": "CREATE_PROJECT", "projectName": REGISTRATION_PROJECT}), "OK")
+        {"type": "CREATE_PROJECT", "project": REGISTRATION_PROJECT}), "OK")
     for coll in REGISTRATION_COLLS:
         check_status(f"create {coll}", conn.create_coll(coll, project=REGISTRATION_PROJECT), "OK")
         check_status(f"save into {coll}", conn.save({"_id": f"{coll}-1", "n": 1}, project=REGISTRATION_PROJECT,
                                                     coll=coll),
                      "OK")
     check_status(f"drop {REGISTRATION_DROPPED}", conn.send({
-        "type": "DROP_COLLECTION", "projectName": REGISTRATION_PROJECT, "collectionName": REGISTRATION_DROPPED}), "OK")
+        "type": "DROP_COLLECTION", "project": REGISTRATION_PROJECT, "collection": REGISTRATION_DROPPED}), "OK")
 
 
 def admin_collection_rows(work_dir: str) -> str:
@@ -2294,20 +2294,20 @@ def test_every_registered_collection_is_unregistered_when_its_project_is_dropped
     check("the project lists exactly the collections that were not dropped after the restart",
           registration_collections(conn) == expected, f"got {registration_collections(conn)}")
     project_folder = os.path.join(work_dir, "db", REGISTRATION_PROJECT)
-    check("the dropped collection's folder is gone",
+    check("the dropped collection's directory is gone",
           not os.path.exists(os.path.join(project_folder, REGISTRATION_DROPPED)))
-    check("the surviving collections' folders are still there",
+    check("the surviving collections' directories are still there",
           all(os.path.isdir(os.path.join(project_folder, c)) for c in expected))
-    check_status("DROP_PROJECT", conn.send({"type": "DROP_PROJECT", "projectName": REGISTRATION_PROJECT}), "OK")
-    check("the project folder is gone", not os.path.exists(project_folder))
+    check_status("DROP_PROJECT", conn.send({"type": "DROP_PROJECT", "project": REGISTRATION_PROJECT}), "OK")
+    check("the project directory is gone", not os.path.exists(project_folder))
     check("no collection row of the dropped project is left in admin metadata",
           f"{REGISTRATION_PROJECT}|" not in admin_collection_rows(work_dir),
           "a registered collection was never unregistered")
     check_status("re-create the project", conn.send(
-        {"type": "CREATE_PROJECT", "projectName": REGISTRATION_PROJECT}), "OK")
+        {"type": "CREATE_PROJECT", "project": REGISTRATION_PROJECT}), "OK")
     check("the re-created project lists no collection", registration_collections(conn) == [],
           f"got {registration_collections(conn)}")
-    conn.send({"type": "DROP_PROJECT", "projectName": REGISTRATION_PROJECT})
+    conn.send({"type": "DROP_PROJECT", "project": REGISTRATION_PROJECT})
 
 
 LARGE_COLL = "large_update_docs"
@@ -2330,7 +2330,7 @@ def sized_doc(prefix: str, i: int, value: int) -> dict:
 def bulk_insert(conn: Conn, coll: str, prefix: str, count: int) -> bool:
     for start in range(0, count, LARGE_BATCH):
         objects = [sized_doc(prefix, i, 0) for i in range(start, min(start + LARGE_BATCH, count))]
-        response = conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "objects": objects})
+        response = conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "objects": objects})
         if response.get("status") != "OK":
             return check_status(f"bulk insert {coll} from {start}", response, "OK")
     return True
@@ -2484,8 +2484,8 @@ def test_updates_by_id_join_a_write_group(conn: Conn):
     stored = {f"u{i}": (conn.find(f"u{i}", coll=GROUP_UPDATE_COLL).get("object") or {}).get("n") for i in range(4)}
     check("u0 took both increments and the others one each", stored == {"u0": 2, "u1": 1, "u2": 1, "u3": 1},
           f"got {stored}")
-    check_status("drop the update collection", conn.send({"type": "DROP_COLLECTION", "projectName": PROJECT,
-                                                          "collectionName": GROUP_UPDATE_COLL}), "OK")
+    check_status("drop the update collection", conn.send({"type": "DROP_COLLECTION", "project": PROJECT,
+                                                          "collection": GROUP_UPDATE_COLL}), "OK")
 
 
 def test_updates_on_a_large_collection_stay_fast(conn: Conn):
@@ -2532,7 +2532,7 @@ def test_a_low_cardinality_index_stays_exact_under_churn(conn: Conn) -> dict:
         objects = [{"_id": f"lc_{i:05d}", "flag": i % 2 == 0} for i in range(start, min(start + LARGE_BATCH,
                                                                                           CHURN_DOCS))]
         check_status(f"bulk insert {CHURN_COLL} from {start}",
-                     conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": CHURN_COLL,
+                     conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": CHURN_COLL,
                                 "objects": objects}), "OK")
         flags.update({obj["_id"]: obj["flag"] for obj in objects})
     refused = []
@@ -2574,7 +2574,7 @@ def rewrite_a_pk_index_from_memory(conn: Conn) -> tuple:
             response = conn.save(doc, coll=MEMORY_PK_COLL)
             expected[target] = doc["v"]
         elif op % 10 < 9:
-            response = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": MEMORY_PK_COLL,
+            response = conn.send({"type": "DELETE", "project": PROJECT, "collection": MEMORY_PK_COLL,
                                   "_id": target})
             live.remove(target)
             del expected[target]
@@ -2603,7 +2603,7 @@ def churn_relocations_deletes_and_inserts(conn: Conn) -> tuple:
             response = conn.save({"_id": target, "v": op + 1, "pad": GROWTH_PAD}, coll=PK_ORDER_COLL)
             expected[target] = op + 1
         elif op % 3 == 1 and target in expected:
-            response = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": PK_ORDER_COLL,
+            response = conn.send({"type": "DELETE", "project": PROJECT, "collection": PK_ORDER_COLL,
                                   "_id": target})
             del expected[target]
             deleted.append(target)
@@ -2699,8 +2699,8 @@ def test_every_acknowledged_write_is_indexed_after_a_stop_with_a_client_still_co
 
 
 def seed_a_project_whose_collection_will_be_a_symlink(conn: Conn):
-    check_status("create the project whose collection folder becomes a symlink",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": SYMLINK_PROJECT}), "OK")
+    check_status("create the project whose collection directory becomes a symlink",
+                 conn.send({"type": "CREATE_PROJECT", "project": SYMLINK_PROJECT}), "OK")
     check_status("create the collection that will be linked", conn.create_coll(SYMLINK_COLL, project=SYMLINK_PROJECT),
                  "OK")
     check_status("write a document into it",
@@ -2726,15 +2726,15 @@ def link_the_collection_folder_elsewhere(work_dir: str) -> bool:
 
 
 def test_drop_project_does_not_follow_a_symlink(conn: Conn, work_dir: str, linked: bool):
-    section("DROP_PROJECT unlinks a symlinked collection folder and keeps its target")
+    section("DROP_PROJECT unlinks a symlinked collection directory and keeps its target")
     if not linked:
         bu.warn("symbolic links are not available on this host; skipped")
         return
     check_status("the collection is served through the link",
                  conn.find("linked", project=SYMLINK_PROJECT, coll=SYMLINK_COLL), "OK")
-    check_status("DROP_PROJECT over a symlinked collection folder",
-                 conn.send({"type": "DROP_PROJECT", "projectName": SYMLINK_PROJECT}), "OK")
-    check("the project folder is gone", not os.path.lexists(os.path.join(work_dir, "db", SYMLINK_PROJECT)))
+    check_status("DROP_PROJECT over a symlinked collection directory",
+                 conn.send({"type": "DROP_PROJECT", "project": SYMLINK_PROJECT}), "OK")
+    check("the project directory is gone", not os.path.lexists(os.path.join(work_dir, "db", SYMLINK_PROJECT)))
     check("the file in the link's target survived the drop",
           os.path.isfile(os.path.join(symlink_target(work_dir), SYMLINK_PRECIOUS)))
     check("the link's target still holds the collection's page files",
@@ -2750,7 +2750,7 @@ BACKLOG_WAIT_MS = 200
 
 def test_backlog_full_write_is_503_16(conn: Conn):
     section("A write that finds the background queue full waits, then is refused with nothing written")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": BACKLOG_PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": BACKLOG_PROJECT}), "OK")
     for coll in (BACKLOG_PARKED_COLL, BACKLOG_COLL):
         check_status(f"create {coll}", conn.create_coll(coll, project=BACKLOG_PROJECT), "OK")
     check_status("index the collection whose batch will park the only worker",
@@ -2817,7 +2817,7 @@ def shutdown_coll(index: int) -> str:
 
 def dirty_every_collection(conn: Conn):
     check_status("the project for the shutdown budget is created",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": SHUTDOWN_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": SHUTDOWN_PROJECT}), "OK")
     failed = []
     for index in range(SHUTDOWN_COLLECTIONS):
         coll = shutdown_coll(index)
@@ -2901,10 +2901,10 @@ def index_markers(work_dir: str) -> list:
 
 def test_a_reindex_killed_between_fields_scans_until_rebuilt(conn: Conn, work_dir: str, proc):
     section("A REINDEX killed after its first field landed answers both fields by a scan until rebuilt")
-    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "projectName": PROJECT}), "OK")
+    check_status("create the project", conn.send({"type": "CREATE_PROJECT", "project": PROJECT}), "OK")
     check_status("create the collection", conn.create_coll(REINDEX_KILL_COLL), "OK")
     check_status("write its documents",
-                 conn.send({"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": REINDEX_KILL_COLL,
+                 conn.send({"type": "BULK_SAVE", "project": PROJECT, "collection": REINDEX_KILL_COLL,
                             "objects": [{"_id": f"r{i:04d}", "first": i % 7, "second": i % 9}
                                         for i in range(REINDEX_KILL_DOCS)]}), "OK")
     for field in REINDEX_KILL_FIELDS:
@@ -2913,7 +2913,7 @@ def test_a_reindex_killed_between_fields_scans_until_rebuilt(conn: Conn, work_di
     check_status("halt the server once the REINDEX wrote its first field",
                  conn.send({"type": "ARM_FAULT", "point": "INDEX_BUILD_FIELD_WRITTEN", "action": "HALT",
                             "match": f"{PROJECT}|{REINDEX_KILL_COLL}"}), "OK")
-    conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": REINDEX_KILL_COLL,
+    conn.send({"type": "REINDEX", "project": PROJECT, "collection": REINDEX_KILL_COLL,
                "fieldNames": list(REINDEX_KILL_FIELDS)}, timeout=30)
     check("the server halted inside the REINDEX", proc.wait(timeout=30) is not None)
     check("both fields are still marked unfinished", len(index_markers(work_dir)) == len(REINDEX_KILL_FIELDS),
@@ -2924,7 +2924,7 @@ def test_the_killed_reindex_is_repaired_by_the_next_one(conn: Conn, work_dir: st
     mismatched = reindex_kill_probes(conn)
     check("after the restart both unfinished fields answer exactly like a scan", not mismatched, str(mismatched))
     check_status("REINDEX both fields",
-                 conn.send({"type": "REINDEX", "projectName": PROJECT, "collectionName": REINDEX_KILL_COLL,
+                 conn.send({"type": "REINDEX", "project": PROJECT, "collection": REINDEX_KILL_COLL,
                             "fieldNames": list(REINDEX_KILL_FIELDS)}), "OK")
     check("the REINDEX clears both markers", not index_markers(work_dir), str(index_markers(work_dir)))
     mismatched = reindex_kill_probes(conn)
@@ -2991,13 +2991,13 @@ def test_restart_after_pending_frame_is_clean(work_dir: str, log_path: str):
     try:
         with admin_conn() as conn:
             check_status("the pending-frame project is created",
-                         conn.send({"type": "CREATE_PROJECT", "projectName": PENDING_PROJECT}), "OK")
+                         conn.send({"type": "CREATE_PROJECT", "project": PENDING_PROJECT}), "OK")
             check_status("its collection is created", conn.create_coll(PENDING_COLL, project=PENDING_PROJECT), "OK")
             check_status("its collection is indexed", conn.create_index("cat", coll=PENDING_COLL,
                                                                         project=PENDING_PROJECT), "OK")
             objects = [{"_id": f"p{i}", "cat": f"c{i % PENDING_CATEGORIES}"} for i in range(PENDING_DOCS)]
             check_status("one BULK_SAVE fills the log past twice its checkpoint size",
-                         conn.send({"type": "BULK_SAVE", "projectName": PENDING_PROJECT, "collectionName": PENDING_COLL,
+                         conn.send({"type": "BULK_SAVE", "project": PENDING_PROJECT, "collection": PENDING_COLL,
                                     "objects": objects}), "OK")
             check("the checkpoint after the BULK_SAVE logged its still-pending ids", pending_frames(work_dir) == 1,
                   f"{pending_frames(work_dir)} frame(s)")
@@ -3056,7 +3056,7 @@ def checkpoint_with_pending_ids_then_kill(work_dir: str, log_path: str):
     try:
         with admin_conn() as conn:
             check_status("the stale-frame project is created",
-                         conn.send({"type": "CREATE_PROJECT", "projectName": STALE_PROJECT}), "OK")
+                         conn.send({"type": "CREATE_PROJECT", "project": STALE_PROJECT}), "OK")
             check_status("its collection is created", conn.create_coll(STALE_COLL, project=STALE_PROJECT), "OK")
             check_status("its collection is indexed", conn.create_index("cat", coll=STALE_COLL, project=STALE_PROJECT),
                          "OK")
@@ -3068,8 +3068,8 @@ def checkpoint_with_pending_ids_then_kill(work_dir: str, log_path: str):
 
             def bulk():
                 with admin_conn() as writer:
-                    outcome["response"] = writer.send({"type": "BULK_SAVE", "projectName": STALE_PROJECT,
-                                                       "collectionName": STALE_COLL, "objects": objects})
+                    outcome["response"] = writer.send({"type": "BULK_SAVE", "project": STALE_PROJECT,
+                                                       "collection": STALE_COLL, "objects": objects})
 
             writer_thread = threading.Thread(target=bulk, daemon=True)
             writer_thread.start()
@@ -3145,7 +3145,7 @@ def logs_with_records(work_dir: str, project: str) -> list:
 def test_shutdown_checkpoints_every_log_of_many_collections(conn: Conn, proc, work_dir: str, log_path: str):
     section(f"a graceful stop checkpoints the logs of {SHUTDOWN_COLLECTIONS} collections")
     check_status("the checkpoint project is created",
-                 conn.send({"type": "CREATE_PROJECT", "projectName": CHECKPOINT_PROJECT}), "OK")
+                 conn.send({"type": "CREATE_PROJECT", "project": CHECKPOINT_PROJECT}), "OK")
     failed = []
     for index in range(SHUTDOWN_COLLECTIONS):
         coll = shutdown_coll(index)
@@ -3207,7 +3207,7 @@ def fold_log_file(work_dir: str) -> str:
 
 def save_fold_round(conn: Conn, round_number: int) -> dict:
     objects = [{"_id": f"f{i}", "n": round_number * FOLD_ROUND_STRIDE + i} for i in range(FOLD_DOCS)]
-    return conn.send({"type": "BULK_SAVE", "projectName": FOLD_PROJECT, "collectionName": FOLD_COLL,
+    return conn.send({"type": "BULK_SAVE", "project": FOLD_PROJECT, "collection": FOLD_COLL,
                       "objects": objects})
 
 
@@ -3224,7 +3224,7 @@ def fold_index_equals_scan(conn: Conn, round_number: int) -> bool:
 
 def test_a_resident_index_folds_once_writes_go_quiet(conn: Conn, work_dir: str):
     section("A resident index's log folds once its writes go quiet, not on every batch")
-    check_status("create the fold project", conn.send({"type": "CREATE_PROJECT", "projectName": FOLD_PROJECT}), "OK")
+    check_status("create the fold project", conn.send({"type": "CREATE_PROJECT", "project": FOLD_PROJECT}), "OK")
     check_status("create the fold collection", conn.create_coll(FOLD_COLL, project=FOLD_PROJECT), "OK")
     check_status("seed the fold collection", save_fold_round(conn, 0), "OK")
     check_status("index n", conn.create_index("n", coll=FOLD_COLL, project=FOLD_PROJECT), "OK")
@@ -3312,7 +3312,7 @@ def test_large_document_updates_keep_every_page_within_max_page_size(conn: Conn,
     section(f"{PLACEMENT_LARGE_UPDATES} updates of {PLACEMENT_LARGE_DOCS} documents of {PLACEMENT_LARGE_PAD_BYTES // 1000} KB keep every page file"
             f" within maxPageSize")
     check_status("create the placement project", conn.send({"type": "CREATE_PROJECT",
-                                                              "projectName": PLACEMENT_PROJECT}), "OK")
+                                                              "project": PLACEMENT_PROJECT}), "OK")
     check_status("create the large-document collection", conn.create_coll(PLACEMENT_LARGE_COLL,
                                                                           project=PLACEMENT_PROJECT), "OK")
     expected = {}
@@ -3355,7 +3355,7 @@ def test_a_small_hot_collection_converges_on_disk(conn: Conn, work_dir: str) -> 
     check_placement_reads(conn, SMALL_COLL, expected, "small hot collection")
     deleted = [f"d{i}" for i in range(SMALL_KEPT, SMALL_DOCS)]
     refused = [doc_id for doc_id in deleted if conn.send({
-        "type": "DELETE", "projectName": PLACEMENT_PROJECT, "collectionName": SMALL_COLL, "_id": doc_id
+        "type": "DELETE", "project": PLACEMENT_PROJECT, "collection": SMALL_COLL, "_id": doc_id
     }).get("status") != "OK"]
     check(f"deleting {len(deleted)} of {SMALL_DOCS} documents is acknowledged", not refused, f"refused: {refused}")
     kept = {doc_id: version for doc_id, version in expected.items() if doc_id not in deleted}
@@ -3403,8 +3403,8 @@ def churn_many_page_relocations(conn: Conn, expected: dict, first_op: int) -> li
         index = (op * 7919 + 13) % (RELOCATION_DOCS + first_op)
         target = f"rel_{index:05d}"
         if op % 5 == 4 and target in expected:
-            response = conn.send({"type": "DELETE", "projectName": RELOCATION_PROJECT,
-                                  "collectionName": RELOCATION_COLL, "_id": target})
+            response = conn.send({"type": "DELETE", "project": RELOCATION_PROJECT,
+                                  "collection": RELOCATION_COLL, "_id": target})
             del expected[target]
         else:
             doc = relocation_doc(index if op % 5 else RELOCATION_DOCS + op, op + 1)
@@ -3444,20 +3444,20 @@ def run_many_page_relocation_kill_phase():
     work_dir = tempfile.mkdtemp(prefix="mpp-relocation-")
     log_path = os.path.join(work_dir, "server.log")
     bu.write_config(work_dir, PORT, syncWrites=True, maxMemory="256mb", maxPageSize="4kb",
-                    maxEntrySize=MAX_ENTRY_SIZE)
+                    maxDocumentSize=MAX_DOCUMENT_SIZE)
     proc = bu.start_server(work_dir, log_path)
     expected = {}
     try:
         with admin_conn() as conn:
             section("Relocation churn over many pages, then a kill -9 and a restart")
             check_status("create the project", conn.send({"type": "CREATE_PROJECT",
-                                                           "projectName": RELOCATION_PROJECT}), "OK")
+                                                           "project": RELOCATION_PROJECT}), "OK")
             check_status("create the collection", conn.create_coll(RELOCATION_COLL, project=RELOCATION_PROJECT), "OK")
             check_status("index cat", conn.create_index("cat", coll=RELOCATION_COLL, project=RELOCATION_PROJECT), "OK")
             for start in range(0, RELOCATION_DOCS, 500):
                 objects = [relocation_doc(i, 0) for i in range(start, min(start + 500, RELOCATION_DOCS))]
                 check_status(f"bulk insert from {start}", conn.send({
-                    "type": "BULK_SAVE", "projectName": RELOCATION_PROJECT, "collectionName": RELOCATION_COLL,
+                    "type": "BULK_SAVE", "project": RELOCATION_PROJECT, "collection": RELOCATION_COLL,
                     "objects": objects}), "OK")
             expected.update({f"rel_{i:05d}": 0 for i in range(RELOCATION_DOCS)})
             refused = churn_many_page_relocations(conn, expected, 0)
@@ -3496,8 +3496,8 @@ def stream_bulk_saves_until_killed(proc) -> int:
             with admin_conn() as writer:
                 start = 0
                 while not stop.is_set():
-                    response = writer.send({"type": "BULK_SAVE", "projectName": REPAIR_PROJECT,
-                                            "collectionName": REPAIR_COLL,
+                    response = writer.send({"type": "BULK_SAVE", "project": REPAIR_PROJECT,
+                                            "collection": REPAIR_COLL,
                                             "objects": [{"_id": f"b{i:07d}", "cat": f"c{i % 37}", "n": i % 101}
                                                         for i in range(start, start + REPAIR_BULK)]})
                     if response.get("status") != "OK":
@@ -3567,7 +3567,7 @@ def run_kill_during_bulk_repair_phase():
     try:
         with admin_conn() as conn:
             check_status("create the repair project",
-                         conn.send({"type": "CREATE_PROJECT", "projectName": REPAIR_PROJECT}), "OK")
+                         conn.send({"type": "CREATE_PROJECT", "project": REPAIR_PROJECT}), "OK")
             check_status("create the repair collection", conn.create_coll(REPAIR_COLL, project=REPAIR_PROJECT), "OK")
             for field in REPAIR_FIELDS:
                 check_status(f"index {field}", conn.create_index(field, coll=REPAIR_COLL, project=REPAIR_PROJECT), "OK")

@@ -186,7 +186,7 @@ public sealed class ProjectFiles
         var slash = path.LastIndexOf('/');
         var name = path[(slash + 1)..];
         return name.Length == 0
-            ? throw new ArgumentException("an upload needs a file name, not a folder path", nameof(path))
+            ? throw new ArgumentException("an upload needs a file name, not a directory path", nameof(path))
             : $"{path[..(slash + 1)]}.{name}.upload-{RandomNumberGenerator.GetString(StagingAlphabet, 8)}";
     }
 

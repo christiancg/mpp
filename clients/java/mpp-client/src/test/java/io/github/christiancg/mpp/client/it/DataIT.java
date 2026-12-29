@@ -177,7 +177,7 @@ public class DataIT extends ServerIT {
         assertFalse(updated.has("reservedBy"));
         final var error = assertThrows(NotFoundException.class,
                 () -> orders.updateById("ub-gone", Update.create().increment("views", 1)));
-        assertTrue(error.hasCode(ErrorCode.ENTRY_NOT_FOUND));
+        assertTrue(error.hasCode(ErrorCode.DOCUMENT_NOT_FOUND));
         assertTrue(orders.findById("ub-gone").isEmpty());
     }
 

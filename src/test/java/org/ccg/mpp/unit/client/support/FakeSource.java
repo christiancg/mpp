@@ -139,13 +139,13 @@ public final class FakeSource {
         final var project = project(request);
         final var existing = collections.getOrDefault(project, List.of());
         final var captured = new ArrayList<String>();
-        for (final var name : request.get("collectionNames").asJsonArray()) {
+        for (final var name : request.get("collections").asJsonArray()) {
             if (existing.contains(name.asJsonString().getValue())) {
                 captured.add(name.asJsonString().getValue());
             }
         }
         return FakeLineServer.ok("START_SNAPSHOT",
-                "\"snapshotId\":\"" + SNAPSHOT_ID + "\",\"collectionNames\":" + strings(captured));
+                "\"snapshotId\":\"" + SNAPSHOT_ID + "\",\"collections\":" + strings(captured));
     }
 
     public String page(JsonObject request) {
@@ -215,10 +215,10 @@ public final class FakeSource {
     }
 
     private static String project(JsonObject request) {
-        return Connection.stringOf(request, "projectName");
+        return Connection.stringOf(request, "project");
     }
 
     private static String collection(JsonObject request) {
-        return Connection.stringOf(request, "collectionName");
+        return Connection.stringOf(request, "collection");
     }
 }

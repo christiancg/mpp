@@ -53,7 +53,7 @@ public class BulkSaveCommittedPartTest {
             Set.copyOf(COMMITTED_INSERTS), EventType.UPDATED, Set.copyOf(COMMITTED_UPDATES));
 
     private final StagedTriggerRuns staged = mock(StagedTriggerRuns.class);
-    private final BulkSaveResponse committed = new BulkSaveResponse("Partially saved entries", COMMITTED_INSERTS,
+    private final BulkSaveResponse committed = new BulkSaveResponse("Partially saved documents", COMMITTED_INSERTS,
             COMMITTED_UPDATES);
 
     @BeforeEach

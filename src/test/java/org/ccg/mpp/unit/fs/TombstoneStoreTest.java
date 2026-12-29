@@ -296,7 +296,7 @@ public class TombstoneStoreTest extends FileSystemTestBase {
         java.nio.file.Files.setLastModifiedTime(tombstoneFile().toPath(), stamp);
 
         assertEquals(0L, fs.tombstones().versionOf(TestGlobals.PROJECT, TestGlobals.COLL, "x"),
-                "a file of the same length and time in a re-created folder is not the quarantined one");
+                "a file of the same length and time in a re-created directory is not the quarantined one");
         assertEquals(5L, fs.tombstones().versionOf(TestGlobals.PROJECT, TestGlobals.COLL, "y"));
     }
 

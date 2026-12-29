@@ -80,7 +80,7 @@ internal static class FileRequestEncoder
         var frame = Request("SAVE_STATIC_MOUNT", project);
         frame["name"] = mount.Name;
         frame["pathPrefix"] = mount.PathPrefix;
-        frame["folder"] = mount.Folder;
+        frame["directory"] = mount.Directory;
         Optional(frame, "indexFile", mount.IndexFile);
         Optional(frame, "fallbackFile", mount.FallbackFile);
         Optional(frame, "cacheControl", mount.CacheControl);

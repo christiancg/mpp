@@ -90,49 +90,49 @@ def _names(reply: dict, field: str) -> set:
 
 
 def _versions(conn: Conn) -> dict:
-    procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": False})
+    procedures = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": False})
     return {entry.get("name"): entry.get("version") for entry in procedures.get("procedures") or []}
 
 
 def _read_file(conn: Conn, path: str):
-    reply = conn.send({"type": "READ_FILE", "projectName": PROJECT, "path": path, "offset": 0, "length": 65536})
+    reply = conn.send({"type": "READ_FILE", "project": PROJECT, "path": path, "offset": 0, "length": 65536})
     return base64.b64decode(reply.get("content") or "") if reply.get("status") == "OK" else None
 
 
 def _check_pushed(conn: Conn):
-    procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": PROJECT, "includeSource": True})
+    procedures = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT, "includeSource": True})
     sources = {entry.get("name"): entry.get("source") for entry in procedures.get("procedures") or []}
     check("every procedure is there with its source",
           sources == {name: MIRROR[f"procedures/{name}.js"] for name in ("lib", "pricing", "handler", "audit")},
           json.dumps(sources)[:400])
-    shared = conn.send({"type": "LIST_SHARED_MODULES", "projectName": PROJECT})
+    shared = conn.send({"type": "LIST_SHARED_MODULES", "project": PROJECT})
     check("both shared modules are shared with the project", _names(shared, "sharedModules") >= {"fmt", "tags"},
           json.dumps(shared)[:400])
-    entrypoints = conn.send({"type": "LIST_ENTRYPOINTS", "projectName": PROJECT})
+    entrypoints = conn.send({"type": "LIST_ENTRYPOINTS", "project": PROJECT})
     check("each entrypoint took its name from the file",
           _names(entrypoints, "entrypoints") == {"get-quote", "quote-live"}, json.dumps(entrypoints)[:300])
     live = {entry.get("name"): entry.get("live") for entry in entrypoints.get("entrypoints") or []}
     check("live came through the push", live == {"get-quote": False, "quote-live": True}, json.dumps(live))
-    schedules = conn.send({"type": "LIST_SCHEDULES", "projectName": PROJECT})
+    schedules = conn.send({"type": "LIST_SCHEDULES", "project": PROJECT})
     nightly = next(iter(schedules.get("schedules") or []), {})
     check("the schedule is there, disabled as written",
           nightly.get("name") == "nightly" and nightly.get("enabled") is False, json.dumps(schedules)[:300])
-    schema = conn.send({"type": "GET_SCHEMA", "projectName": PROJECT, "collectionName": "orders"})
+    schema = conn.send({"type": "GET_SCHEMA", "project": PROJECT, "collection": "orders"})
     written = json.loads(MIRROR["collections/orders/schema.json"])
     check("the schema is the file's object", schema.get("schema") == written, json.dumps(schema)[:300])
-    triggers = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": "orders"})
+    triggers = conn.send({"type": "LIST_TRIGGERS", "project": PROJECT, "collection": "orders"})
     check("the trigger is on its collection", _names(triggers, "triggers") == {"audit"}, json.dumps(triggers)[:300])
     check("the files arrived byte for byte",
           _read_file(conn, "/site/index.html") == b"<h1>shop</h1>"
           and _read_file(conn, "/site/css/app.css") == b"body { color: red }", "")
-    home = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "places", "_id": "home"})
+    home = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "places", "_id": "home"})
     where = (home.get("object") or {}).get("where")
     check("the document took its _id from the file and kept its geo value", str(where).startswith("#geo(40.4"),
           json.dumps(home)[:300])
 
 
 def _push_fixture(cwd: str, port: int, mirror: str):
-    section("--push deploys a mirror folder")
+    section("--push deploys a mirror directory")
     _write(mirror, MIRROR)
     _write(mirror, {"tests/pricing.test.js": PASSING_TEST, ".mpp/state.json": "{}"})
     pushed = _run(cwd, port, "--push", mirror, "--project", PROJECT, "--with-shared")
@@ -189,7 +189,7 @@ def _push_trigger_timeout(cwd: str, port: int):
         pushed = _run(cwd, port, "--push", mirror, "--project", PLAIN_PROJECT)
         check("--push of a trigger with timeoutMs exits 0", pushed.returncode == 0, pushed.stderr.decode())
         with Conn.authenticated(port=port) as conn:
-            listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PLAIN_PROJECT, "collectionName": "receipts"})
+            listed = conn.send({"type": "LIST_TRIGGERS", "project": PLAIN_PROJECT, "collection": "receipts"})
             timeouts = {entry.get("name"): entry.get("timeoutMs") for entry in listed.get("triggers") or []}
             check("the trigger keeps its timeoutMs", timeouts == {"notify": 15000}, json.dumps(listed)[:300])
         _write(mirror, {"collections/receipts/triggers/notify.json": json.dumps(
@@ -226,7 +226,7 @@ def _push_refusals(cwd: str, port: int):
         empty = tempfile.mkdtemp(prefix="mpp-push-empty-")
         nothing = _run(cwd, port, "--push", empty, "--project", PLAIN_PROJECT)
         shutil.rmtree(empty, ignore_errors=True)
-        check("a folder with no layout item is a usage error", nothing.returncode == 2, nothing.stderr.decode())
+        check("a directory with no layout item is a usage error", nothing.returncode == 2, nothing.stderr.decode())
     finally:
         shutil.rmtree(mirror, ignore_errors=True)
 
@@ -263,7 +263,7 @@ def _push_indexes(cwd: str, port: int):
             unique = _run(cwd, port, "--push", mirror, "--project", INDEXES_PROJECT)
             check("--push creates a unique compound index", unique.returncode == 0
                   and "tenantId,email" in _indexes_of(conn, INDEXES_PROJECT, "orders"), unique.stderr.decode())
-            saved = [conn.send({"type": "SAVE", "projectName": INDEXES_PROJECT, "collectionName": "orders",
+            saved = [conn.send({"type": "SAVE", "project": INDEXES_PROJECT, "collection": "orders",
                                 "object": {"_id": doc_id, "tenantId": "t", "email": "x"}}) for doc_id in ("a", "b")]
             check("and the server enforces it", saved[0].get("status") == "OK"
                   and saved[1].get("errorCode") == "409-26", str(saved))
@@ -281,7 +281,7 @@ def _push_indexes(cwd: str, port: int):
             check("--push refuses a non-array indexes.json before sending anything", refused.returncode == 1
                   and f"nothing was pushed: {indexes}: must be a JSON array of field names" in refused.stderr.decode(),
                   refused.stderr.decode())
-            procedures = conn.send({"type": "LIST_PROCEDURES", "projectName": INDEXES_PROJECT})
+            procedures = conn.send({"type": "LIST_PROCEDURES", "project": INDEXES_PROJECT})
             check("and the procedure next to it was not saved", "marker" not in _names(procedures, "procedures"),
                   json.dumps(procedures)[:300])
     finally:
@@ -334,7 +334,7 @@ def test_test_runner(cwd: str, port: int, mirror: str):
     empty = tempfile.mkdtemp(prefix="mpp-test-empty-")
     nothing = _run(cwd, port, "--test", empty, "--project", PROJECT)
     shutil.rmtree(empty, ignore_errors=True)
-    check("an empty folder exits 1", nothing.returncode == 1, nothing.stderr.decode())
+    check("an empty directory exits 1", nothing.returncode == 1, nothing.stderr.decode())
 
 
 def test_push_and_test(cwd: str, port: int):

@@ -251,8 +251,7 @@ public class TriggerOperationHelperTest {
         final var response = (ListTriggersResponse) TriggerOperationHelper
                 .executeList(new ListTriggersRequest(TestGlobals.PROJECT, TestGlobals.COLL));
         assertEquals(1, response.getTriggers().size());
-        assertEquals(TestGlobals.COLL,
-                response.getTriggers().getFirst().get("collectionName").asJsonString().getValue());
+        assertEquals(TestGlobals.COLL, response.getTriggers().getFirst().get("collection").asJsonString().getValue());
     }
 
     @Test

@@ -76,7 +76,7 @@ def procedure(row: Document) -> ProcedureInfo:
 def trigger(row: Document) -> TriggerInfo:
     return TriggerInfo(
         name=_text(row, "name"),
-        collection=_optional_text(row, "collectionName"),
+        collection=_optional_text(row, "collection"),
         events=_list(row, "events"),
         procedure_name=_text(row, "procedureName"),
         timing=_optional_text(row, "timing") or "after",
@@ -180,7 +180,7 @@ def static_mount(row: Document) -> StaticMountInfo:
     return StaticMountInfo(
         name=_text(row, "name"),
         path_prefix=_text(row, "pathPrefix"),
-        folder=_text(row, "folder"),
+        directory=_text(row, "directory"),
         index_file=_optional_text(row, "indexFile"),
         fallback_file=_optional_text(row, "fallbackFile"),
         cache_control=_text(row, "cacheControl"),

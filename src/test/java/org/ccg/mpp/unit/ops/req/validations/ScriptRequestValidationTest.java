@@ -281,7 +281,7 @@ public class ScriptRequestValidationTest {
     }
 
     private static SaveMiddlewareRequest parsedMiddleware(String phase) {
-        return (SaveMiddlewareRequest) RequestParser.parseRequest("{\"type\":\"SAVE_MIDDLEWARE\",\"projectName\":"
+        return (SaveMiddlewareRequest) RequestParser.parseRequest("{\"type\":\"SAVE_MIDDLEWARE\",\"project\":"
                 + "\"myProject\",\"name\":\"auth\",\"phase\":\"" + phase + "\",\"procedureName\":\"myProc\"}");
     }
 

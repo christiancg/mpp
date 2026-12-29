@@ -77,11 +77,11 @@ public class QuotaChangesTest {
     @Test
     public void test_requests_hand_out_typed_changes_with_resets_and_no_json() {
         final var set = (SetProjectQuotasRequest) RequestParser.parseRequest(
-                "{\"type\":\"SET_PROJECT_QUOTAS\",\"projectName\":\"shop\",\"quotas\":{\"services\":4,\"dataBytes\":null}}");
+                "{\"type\":\"SET_PROJECT_QUOTAS\",\"project\":\"shop\",\"quotas\":{\"services\":4,\"dataBytes\":null}}");
         assertEquals(List.of(new QuotaChanges.Change(ProjectQuota.SERVICES, 4L),
                 new QuotaChanges.Change(ProjectQuota.DATA_BYTES, null)), set.getQuotaChanges());
         final var create = (CreateProjectRequest) RequestParser
-                .parseRequest("{\"type\":\"CREATE_PROJECT\",\"projectName\":\"shop\"}");
+                .parseRequest("{\"type\":\"CREATE_PROJECT\",\"project\":\"shop\"}");
         assertTrue(create.getQuotaChanges().isEmpty());
     }
 

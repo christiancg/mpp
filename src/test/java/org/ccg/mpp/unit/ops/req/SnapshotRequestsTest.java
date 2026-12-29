@@ -23,16 +23,16 @@ public class SnapshotRequestsTest {
     }
 
     private static String readOf(String extra) {
-        return "{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"shop\",\"collectionName\":\"orders\",\"snapshotId\":\""
+        return "{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\",\"snapshotId\":\""
                 + SNAPSHOT_ID + "\"" + extra + "}";
     }
 
     @Test
     public void test_the_three_requests_parse_into_their_classes() {
-        final var start = assertInstanceOf(StartSnapshotRequest.class, RequestParser.parseRequest(
-                "{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\",\"collectionNames\":[\"orders\"]}"));
+        final var start = assertInstanceOf(StartSnapshotRequest.class, RequestParser
+                .parseRequest("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\",\"collections\":[\"orders\"]}"));
         assertEquals(OperationType.START_SNAPSHOT, start.getType());
-        assertEquals(List.of("orders"), start.getCollectionNames());
+        assertEquals(List.of("orders"), start.getCollections());
 
         final var read = assertInstanceOf(ReadSnapshotRequest.class,
                 RequestParser.parseRequest(readOf(",\"afterId\":\"o-9\",\"limit\":50")));
@@ -42,20 +42,18 @@ public class SnapshotRequestsTest {
         assertEquals(50, read.getLimit());
 
         final var release = assertInstanceOf(ReleaseSnapshotRequest.class, RequestParser.parseRequest(
-                "{\"type\":\"RELEASE_SNAPSHOT\",\"projectName\":\"shop\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
+                "{\"type\":\"RELEASE_SNAPSHOT\",\"project\":\"shop\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
         assertEquals(SNAPSHOT_ID, release.getSnapshotId());
     }
 
     @Test
     public void test_start_validation() {
-        assertTrue(valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\"}"));
-        assertTrue(
-                valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\",\"collectionNames\":[\"a_1\",\"b-2\"]}"));
-        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"admin\"}"));
-        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\",\"collectionNames\":[]}"));
-        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\",\"collectionNames\":[\"a/b\"]}"));
-        assertFalse(
-                valid("{\"type\":\"START_SNAPSHOT\",\"projectName\":\"shop\",\"collectionNames\":[\"abc\",\"abc\"]}"));
+        assertTrue(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\"}"));
+        assertTrue(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\",\"collections\":[\"a_1\",\"b-2\"]}"));
+        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"admin\"}"));
+        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\",\"collections\":[]}"));
+        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\",\"collections\":[\"a/b\"]}"));
+        assertFalse(valid("{\"type\":\"START_SNAPSHOT\",\"project\":\"shop\",\"collections\":[\"abc\",\"abc\"]}"));
     }
 
     @Test
@@ -65,21 +63,19 @@ public class SnapshotRequestsTest {
         assertFalse(valid(readOf(",\"limit\":0")));
         assertFalse(valid(readOf(",\"limit\":100001")));
         assertFalse(valid(readOf(",\"afterId\":\"no spaces\",\"limit\":5")));
-        assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"shop\",\"collectionName\":\"orders\","
+        assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\","
                 + "\"snapshotId\":\"not-a-uuid\",\"limit\":5}"));
-        assertFalse(valid(
-                "{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"shop\",\"collectionName\":\"orders\",\"limit\":5}"));
-        assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"projectName\":\"admin\",\"collectionName\":\"orders\","
+        assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"project\":\"shop\",\"collection\":\"orders\",\"limit\":5}"));
+        assertFalse(valid("{\"type\":\"READ_SNAPSHOT\",\"project\":\"admin\",\"collection\":\"orders\","
                 + "\"snapshotId\":\"" + SNAPSHOT_ID + "\",\"limit\":5}"));
     }
 
     @Test
     public void test_release_validation() {
-        assertTrue(valid(
-                "{\"type\":\"RELEASE_SNAPSHOT\",\"projectName\":\"shop\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
-        assertFalse(valid("{\"type\":\"RELEASE_SNAPSHOT\",\"projectName\":\"shop\"}"));
-        assertFalse(
-                valid("{\"type\":\"RELEASE_SNAPSHOT\",\"projectName\":\"x\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
+        assertTrue(
+                valid("{\"type\":\"RELEASE_SNAPSHOT\",\"project\":\"shop\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
+        assertFalse(valid("{\"type\":\"RELEASE_SNAPSHOT\",\"project\":\"shop\"}"));
+        assertFalse(valid("{\"type\":\"RELEASE_SNAPSHOT\",\"project\":\"x\",\"snapshotId\":\"" + SNAPSHOT_ID + "\"}"));
         assertNull(new ReleaseSnapshotRequest("shop").getSnapshotId());
     }
 }

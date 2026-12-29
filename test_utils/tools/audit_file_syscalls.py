@@ -143,7 +143,7 @@ def kind_of(path: str) -> str:
     for suffix in (".idxlog", "-pk.idx", ".wal", ".dat", ".intents", ".dirty", ".tmp", ".vacuum"):
         if suffix in path:
             return admin + suffix
-    return admin + "folder " + path.split("/")[-1]
+    return admin + "directory " + path.split("/")[-1]
 
 
 @dataclasses.dataclass
@@ -225,8 +225,8 @@ class Audit:
         def worker(share: list[dict]) -> None:
             try:
                 with b.Conn.authenticated(timeout=600) as own:
-                    for request in share:
-                        ok(own, request)
+                    for assigned in share:
+                        ok(own, assigned)
             except BaseException as e:
                 failures.append(e)
 
@@ -255,7 +255,7 @@ class Audit:
         unit = "document" if name.startswith("bulk") else "op"
         print(f"\n{name}: {total:.1f} file syscalls per {unit}, {units / elapsed:.0f} {unit}s/s traced, "
               f"{trace.wal_checkpoints()} wal checkpoint(s)")
-        for kind, calls in sorted(by_kind.items(), key=lambda item: -sum(item[1].values())):
+        for kind, calls in sorted(by_kind.items(), key=lambda item: -item[1].total()):
             share = sum(calls.values()) / units
             if share >= 0.05:
                 print(f"  {share:6.2f}  {kind:20s} "
@@ -268,35 +268,35 @@ class Audit:
 
     def run(self) -> None:
         with b.Conn.authenticated(timeout=600) as conn:
-            ok(conn, {"type": "CREATE_PROJECT", "projectName": PROJECT})
-            ok(conn, {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COLL})
+            ok(conn, {"type": "CREATE_PROJECT", "project": PROJECT})
+            ok(conn, {"type": "CREATE_COLLECTION", "project": PROJECT, "collection": COLL})
             for field in ("cat", "price"):
-                ok(conn, {"type": "CREATE_INDEX", "projectName": PROJECT, "collectionName": COLL, "fieldName": field})
+                ok(conn, {"type": "CREATE_INDEX", "project": PROJECT, "collection": COLL, "fieldName": field})
             for start in range(0, SEED_DOCS, BULK_BATCH):
                 ok(conn, bulk(start, 0))
             time.sleep(6)
             n = self.ops
             self.phase(conn, "insert", n, [save(document(20000 + i)) for i in range(n)])
             self.phase(conn, "update", n, [save(document(i, 1)) for i in range(n)])
-            self.phase(conn, "delete", n, [{"type": "DELETE", "projectName": PROJECT, "collectionName": COLL,
+            self.phase(conn, "delete", n, [{"type": "DELETE", "project": PROJECT, "collection": COLL,
                                             "_id": f"d{20000 + i}"} for i in range(n)])
             self.phase(conn, "bulk_insert", BULK_DOCS, [bulk(30000 + start, 0)
                                                         for start in range(0, BULK_DOCS, BULK_BATCH)])
             self.phase(conn, "bulk_update", BULK_DOCS, [bulk(1000 + start, 2)
                                                         for start in range(0, BULK_DOCS, BULK_BATCH)])
-            self.phase(conn, "find_by_id", n, [{"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": COLL,
+            self.phase(conn, "find_by_id", n, [{"type": "FIND_BY_ID", "project": PROJECT, "collection": COLL,
                                                 "_id": f"d{5000 + i}"} for i in range(n)])
             self.phase(conn, "find_eq_indexed", n // 4, [
-                {"type": "AGGREGATE", "projectName": PROJECT, "collectionName": COLL,
+                {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
                  "aggregationSteps": [b.filter_step("cat", "EQUALS", f"c{i % 50}")]} for i in range(n // 4)])
 
 
 def save(obj: dict) -> dict:
-    return {"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": obj}
+    return {"type": "SAVE", "project": PROJECT, "collection": COLL, "object": obj}
 
 
 def bulk(start: int, version: int) -> dict:
-    return {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
+    return {"type": "BULK_SAVE", "project": PROJECT, "collection": COLL,
             "objects": [document(start + i, version) for i in range(BULK_BATCH)]}
 
 

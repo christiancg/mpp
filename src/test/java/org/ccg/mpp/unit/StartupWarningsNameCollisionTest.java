@@ -95,7 +95,7 @@ public class StartupWarningsNameCollisionTest {
         plantProject("cluster");
         try (var logWriter = mockStatic(LogWriter.class)) {
             StartupWarnings.warnIfProjectSharesTheClusterFolder();
-            assertLogged(logWriter, "Project 'cluster' is stored in the folder this node keeps its cluster state");
+            assertLogged(logWriter, "Project 'cluster' is stored in the directory this node keeps its cluster state");
         }
     }
 

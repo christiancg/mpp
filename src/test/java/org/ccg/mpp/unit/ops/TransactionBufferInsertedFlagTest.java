@@ -128,7 +128,7 @@ public class TransactionBufferInsertedFlagTest {
     }
 
     private static JsonObject documentJustUnderTheCap(int headroom) {
-        final var max = (int) Configuration.getInstance().getMaxEntrySize();
+        final var max = (int) Configuration.getInstance().getMaxDocumentSize();
         final var object = new JsonObject();
         object.addProperty("pad", "x".repeat(max - PAD_OVERHEAD - headroom));
         return object;
@@ -138,7 +138,7 @@ public class TransactionBufferInsertedFlagTest {
     public void test_document_just_under_the_cap_without_an_id_is_refused_at_buffer_time() {
         final var measured = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, documentJustUnderTheCap(10))
                 .byteSize();
-        assertTrue(measured > Configuration.getInstance().getMaxEntrySize(),
+        assertTrue(measured > Configuration.getInstance().getMaxDocumentSize(),
                 "precondition: with a generated _id the document must exceed the cap");
 
         final var object = documentJustUnderTheCap(10);

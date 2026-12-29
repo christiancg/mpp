@@ -41,7 +41,7 @@ public class WireToolCallTest {
     @Test
     public void test_request_is_arguments_plus_operation_type() {
         final var tool = catalogue.byName("find_by_id").orElseThrow();
-        final var arguments = eJson.fromJson("{\"projectName\":\"shop\",\"collectionName\":\"orders\",\"_id\":\"o-1\"}",
+        final var arguments = eJson.fromJson("{\"project\":\"shop\",\"collection\":\"orders\",\"_id\":\"o-1\"}",
                 JsonObject.class);
         final var request = WireToolCall.requestFor(tool, arguments);
         assertEquals("FIND_BY_ID", Connection.stringOf(request, "type"));
@@ -61,13 +61,13 @@ public class WireToolCallTest {
     @Test
     public void test_ok_reply_is_relayed_as_is() {
         mcp.server.reply("CREATE_PROJECT", FakeLineServer.ok("CREATE_PROJECT"));
-        final var reply = mcp.single(call(1, "create_project", "{\"projectName\":\"shop\"}"));
+        final var reply = mcp.single(call(1, "create_project", "{\"project\":\"shop\"}"));
         assertFalse(isError(reply));
         assertEquals(FakeLineServer.ok("CREATE_PROJECT"), text(reply));
         final var sent = mcp.server.requests().stream()
                 .filter(request -> "CREATE_PROJECT".equals(Connection.stringOf(request, "type"))).findFirst()
                 .orElseThrow();
-        assertEquals("shop", Connection.stringOf(sent, "projectName"));
+        assertEquals("shop", Connection.stringOf(sent, "project"));
     }
 
     @Test
@@ -83,8 +83,8 @@ public class WireToolCallTest {
     public void test_client_failure_becomes_error_result() {
         mcp.withArgs("--max-reply-bytes", "512");
         mcp.server.reply("AGGREGATE", FakeLineServer.ok("AGGREGATE", "\"results\":\"" + "x".repeat(2_000) + "\""));
-        final var reply = mcp.single(call(1, "aggregate",
-                "{\"projectName\":\"shop\",\"collectionName\":\"orders\",\"aggregationSteps\":[]}"));
+        final var reply = mcp.single(
+                call(1, "aggregate", "{\"project\":\"shop\",\"collection\":\"orders\",\"aggregationSteps\":[]}"));
         assertTrue(isError(reply));
         assertTrue(text(reply).contains("longer than 512 bytes"));
     }

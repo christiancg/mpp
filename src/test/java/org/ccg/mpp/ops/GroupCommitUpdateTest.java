@@ -100,7 +100,7 @@ public class GroupCommitUpdateTest {
         final var responses = fixture.runQueued(List.of(() -> fixture.delete("counter"), () -> add("counter", 1)));
 
         assertEquals(OperationStatus.OK, responses.get(0).getStatus());
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), responses.get(1).getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), responses.get(1).getErrorCode());
     }
 
     @Test
@@ -132,7 +132,7 @@ public class GroupCommitUpdateTest {
     public void test_an_update_of_a_missing_id_alone_answers_not_found_and_forces_nothing() {
         recorder.clear();
 
-        assertEquals(ErrorCode.ENTRY_NOT_FOUND.getCode(), add("absent", 1).getErrorCode());
+        assertEquals(ErrorCode.DOCUMENT_NOT_FOUND.getCode(), add("absent", 1).getErrorCode());
         assertEquals(0L, fixture.walForces());
     }
 }

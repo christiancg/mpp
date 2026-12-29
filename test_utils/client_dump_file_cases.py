@@ -23,7 +23,7 @@ def test_files_ride_the_dump(cwd: str, client, source_port: int, target_port: in
               all(read_remote(source, PROJECT, path) == read_remote(target, PROJECT, path) for path in files),
               f"{len(files)} files")
         check_status("change a file on the target", target.send({
-            "type": "WRITE_FILE", "projectName": PROJECT, "path": f"{SITE}/index.html", "content": "changed",
+            "type": "WRITE_FILE", "project": PROJECT, "path": f"{SITE}/index.html", "content": "changed",
             "encoding": "utf8"}), "OK")
         again = client(cwd, "--restore", port=target_port, stdin=dumped.stdout)
         check("restoring into the live project replaces it", again.returncode == 0

@@ -26,7 +26,7 @@ _READS = frozenset(
         Operation.LIST_SCHEDULES,
         Operation.LIST_ENTRYPOINTS,
         Operation.LIST_MIDDLEWARES,
-        Operation.LIST_SCRIPTS,
+        Operation.LIST_SCRIPT_RUNS,
         Operation.LIST_TRIGGER_RUNS,
         Operation.READ_FILE,
         Operation.STAT_FILE,

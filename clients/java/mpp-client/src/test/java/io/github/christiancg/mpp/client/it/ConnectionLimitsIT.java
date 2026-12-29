@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 public class ConnectionLimitsIT extends ServerIT {
     @Override
     protected Map<String, String> config() {
-        return Map.of("maxRequestSize", "128Kb", "maxEntrySize", "64Kb");
+        return Map.of("maxRequestSize", "128Kb", "maxDocumentSize", "64Kb");
     }
 
     @Test

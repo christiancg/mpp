@@ -135,7 +135,7 @@ public class MiddlewareChainsTest {
         save("auth", MiddlewarePhase.INGRESS, 0, true, null);
         fs.metadataFiles().deleteMiddleware(TestGlobals.PROJECT, "auth");
         Files.delete(middlewaresFolder());
-        Files.writeString(middlewaresFolder(), "not a folder");
+        Files.writeString(middlewaresFolder(), "not a directory");
         chains.reload(TestGlobals.PROJECT);
 
         assertEquals(List.of("auth"), names(chains.chainFor(TestGlobals.PROJECT, GET_ORDER).ingress()));
@@ -143,7 +143,7 @@ public class MiddlewareChainsTest {
 
     @Test
     public void test_an_unlistable_folder_without_a_previous_chain_fails_closed() throws Exception {
-        Files.writeString(middlewaresFolder(), "not a folder");
+        Files.writeString(middlewaresFolder(), "not a directory");
         chains.forgetProject(TestGlobals.PROJECT);
         chains.reload(TestGlobals.PROJECT);
 

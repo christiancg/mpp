@@ -6,7 +6,7 @@ NBSP = " "
 
 
 def run(conn: bu.Conn, project: str, script: str) -> dict:
-    return conn.send({"type": "RUN_SCRIPT", "projectName": project, "script": script})
+    return conn.send({"type": "RUN_SCRIPT", "project": project, "script": script})
 
 
 def test_intl(conn: bu.Conn, project: str):

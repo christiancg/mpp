@@ -64,7 +64,7 @@ public final class NameValidations {
         }
         if (rejectReserved && isReservedCollectionName(request.getCollectionName())) {
             return ValidationResult
-                    .fail("collectionName '" + request.getCollectionName() + "' is reserved and cannot be modified");
+                    .fail("collection '" + request.getCollectionName() + "' is reserved and cannot be modified");
         }
         return ValidationResult.ok();
     }
@@ -152,24 +152,23 @@ public final class NameValidations {
 
     static ValidationResult validateProjectName(String projectName, boolean rejectAdmin) {
         if (projectName == null || projectName.isBlank()) {
-            return ValidationResult.fail("projectName is required");
+            return ValidationResult.fail("project is required");
         }
         if (!isName(projectName)) {
-            return ValidationResult.fail("projectName must be 3-64 alphanumeric characters, underscores, or hyphens");
+            return ValidationResult.fail("project must be 3-64 alphanumeric characters, underscores, or hyphens");
         }
         if (rejectAdmin && isReservedProjectName(projectName)) {
-            return ValidationResult.fail("projectName '" + projectName + "' is reserved");
+            return ValidationResult.fail("project '" + projectName + "' is reserved");
         }
         return ValidationResult.ok();
     }
 
     static ValidationResult validateCollectionName(String collectionName) {
         if (collectionName == null || collectionName.isBlank()) {
-            return ValidationResult.fail("collectionName is required");
+            return ValidationResult.fail("collection is required");
         }
         if (!isName(collectionName)) {
-            return ValidationResult
-                    .fail("collectionName must be 3-64 alphanumeric characters, underscores, or hyphens");
+            return ValidationResult.fail("collection must be 3-64 alphanumeric characters, underscores, or hyphens");
         }
         return ValidationResult.ok();
     }

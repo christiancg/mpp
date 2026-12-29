@@ -95,10 +95,10 @@ public final class StartupWarnings {
     }
 
     public static void warnIfStorageIsReadableByOthers() {
-        warnIfAccessibleByOthers(Path.of(config.getFilePath()), "data folder (filePath)", "chmod 700");
-        warnIfAccessibleByOthers(Path.of(config.getLogPath()), "log folder (logPath)", "chmod 700");
-        warnIfAccessibleByOthers(Path.of(config.stringValue(ConfigKey.FILES_PATH)), "project files folder (filesPath)",
-                "chmod 700");
+        warnIfAccessibleByOthers(Path.of(config.getFilePath()), "data directory (filePath)", "chmod 700");
+        warnIfAccessibleByOthers(Path.of(config.getLogPath()), "log directory (logPath)", "chmod 700");
+        warnIfAccessibleByOthers(Path.of(config.stringValue(ConfigKey.FILES_PATH)),
+                "project files directory (filesPath)", "chmod 700");
         if (usesKeystore()) {
             warnIfAccessibleByOthers(Path.of(config.getTlsKeystorePath()), "TLS keystore (tlsKeystorePath)",
                     "chmod 600");
@@ -153,7 +153,7 @@ public final class StartupWarnings {
                     + "over the wire. It is for testing and debugging only; turn it off in mpp.cfg.");
             if (!config.getPowerLossShadowPath().isBlank()) {
                 logger.warning("POWER-LOSS SHADOW: powerLossShadowPath=" + config.getPowerLossShadowPath()
-                        + ", so every force also copies the forced file, or the forced folder's listing, into it."
+                        + ", so every force also copies the forced file, or the forced directory's listing, into it."
                         + " It is for the power-loss harness only and slows every synced write.");
             }
         }
@@ -342,7 +342,8 @@ public final class StartupWarnings {
 
     public static void warnIfProjectSharesTheClusterFolder() {
         for (final var projectName : OnDiskNameRegistry.registeredProjectsInTheClusterFolder()) {
-            logger.warning("Project '" + projectName + "' is stored in the folder this node keeps its cluster state in"
+            logger.warning("Project '" + projectName
+                    + "' is stored in the directory this node keeps its cluster state in"
                     + " (node id and admin tombstones). Writes to it are refused because the name is reserved; copy"
                     + " its data out with AGGREGATE into another project before enabling clustering.");
         }

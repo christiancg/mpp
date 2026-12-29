@@ -27,7 +27,7 @@ public final class AuthorizationChecker {
     private static final Set<OperationType> ADMIN_ONLY_OPERATIONS = Set.of(OperationType.CREATE_USER,
             OperationType.DELETE_USER, OperationType.CHANGE_PERMISSIONS, OperationType.SET_PROJECT_OWNERS,
             OperationType.LIST_USERS, OperationType.RESOLVE_TRANSACTION, OperationType.LIST_TRANSACTIONS,
-            OperationType.LIST_SCRIPTS, OperationType.CANCEL_SCRIPT, OperationType.LIST_TRIGGER_RUNS,
+            OperationType.LIST_SCRIPT_RUNS, OperationType.CANCEL_SCRIPT_RUN, OperationType.LIST_TRIGGER_RUNS,
             OperationType.RESOLVE_TRIGGER_RUN, OperationType.ARM_FAULT, OperationType.AWAIT_FAULT,
             OperationType.RELEASE_FAULT, OperationType.SAVE_SHARED_MODULE, OperationType.DELETE_SHARED_MODULE);
     private static final Set<OperationType> ALWAYS_ALLOWED_OPERATIONS = Set.of(OperationType.LIST_PROJECTS,

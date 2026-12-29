@@ -176,14 +176,14 @@ public class OperationProcessorDdlTest {
     }
 
     // A replicated CREATE_PROJECT returns early on an entry this node already has, so a node can hold the
-    // admin entry without the folder. createCollectionFile only mkdirs one level, so the collection would be
+    // admin entry without the directory. createCollectionFile only mkdirs one level, so the collection would be
     // left unwritable here while the write quorum, met by the other nodes, still answered the client OK.
     @Test
     public void test_create_collection_restores_a_missing_project_folder() {
         processor.processMessage(new CreateProjectRequest("folderRepairProject"));
         final var projectFolder = new File(TestGlobals.PATH + File.separator + "folderRepairProject");
-        assertTrue(projectFolder.delete(), "the freshly created project folder is empty and must delete");
-        assertNotNull(cache.getAdminProjectEntry("folderRepairProject"), "the admin entry must outlive the folder");
+        assertTrue(projectFolder.delete(), "the freshly created project directory is empty and must delete");
+        assertNotNull(cache.getAdminProjectEntry("folderRepairProject"), "the admin entry must outlive the directory");
 
         final var response = processor
                 .processMessage(new CreateCollectionRequest("folderRepairProject", "repairedColl"));
@@ -328,8 +328,8 @@ public class OperationProcessorDdlTest {
         final var locks = IocContainer.get(ResourceLocking.class);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
-            final var json = "{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-                    + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"missing\",\"dirtyRead\":true}";
+            final var json = "{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
+                    + TestGlobals.COLL + "\",\"_id\":\"missing\",\"dirtyRead\":true}";
             final var request = RequestParser.parseRequest(json);
             assertTrue(request.isDirtyRead());
 
@@ -405,7 +405,7 @@ public class OperationProcessorDdlTest {
         worker.start();
         try {
             assertFalse(finished.await(300, TimeUnit.MILLISECONDS),
-                    "CREATE_COLLECTION must hold the collection lock, or a concurrent DROP lands between the folder"
+                    "CREATE_COLLECTION must hold the collection lock, or a concurrent DROP lands between the directory"
                             + " creation and the registration and leaves an admin entry with no directory");
         } finally {
             locks.release(TestGlobals.PROJECT, collName);

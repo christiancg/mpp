@@ -293,8 +293,8 @@ def _middlewares(cases: dict[str, FixtureCall]) -> None:
 
 
 def _admin_scripts(cases: dict[str, FixtureCall]) -> None:
-    cases["scripting.list_scripts"] = lambda r: r.admin.scripts().list()
-    cases["scripting.cancel_script"] = lambda r: r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83")
+    cases["scripting.list_script_runs"] = lambda r: r.admin.scripts().list()
+    cases["scripting.cancel_script_run"] = lambda r: r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83")
     cases["scripting.list_trigger_runs"] = lambda r: r.admin.trigger_runs().list()
     cases["scripting.list_trigger_runs_dead"] = lambda r: r.admin.trigger_runs().list(TriggerRunStatus.DEAD)
     cases["scripting.resolve_trigger_run_replay"] = lambda r: r.admin.trigger_runs().resolve(

@@ -71,7 +71,7 @@ public final class StaticMountOperationHelper {
                 ? StaticMountDefinition.DEFAULT_CACHE_CONTROL
                 : request.getCacheControl();
         return new StaticMountDefinition.Serving(MountPathPrefix.normalized(request.getPathPrefix()),
-                ProjectFilePath.parse(request.getFolder()).toString(), indexFile,
+                ProjectFilePath.parse(request.getDirectory()).toString(), indexFile,
                 blankToNull(request.getFallbackFile()), cacheControl, request.isServeHidden());
     }
 

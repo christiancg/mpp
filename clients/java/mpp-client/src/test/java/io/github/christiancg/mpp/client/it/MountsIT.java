@@ -47,7 +47,7 @@ public class MountsIT extends ServerIT {
         assertEquals(List.of("site"), listed.stream().map(StaticMountInfo::name).toList());
         final var site = listed.get(0);
         assertEquals("/site", site.pathPrefix());
-        assertEquals("/public", site.folder());
+        assertEquals("/public", site.directory());
         assertEquals("index.html", site.indexFile().orElseThrow());
         assertEquals("index.html", site.fallbackFile().orElseThrow());
         assertEquals("max-age=60", site.cacheControl());

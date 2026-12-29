@@ -72,8 +72,8 @@ public class DumpSnapshotTest {
 
         final var starts = requestsOf("START_SNAPSHOT");
         assertEquals(1, starts.size());
-        assertEquals(List.of("orders", "leads"), starts.getFirst().get("collectionNames").asJsonArray().asList()
-                .stream().map(name -> name.asJsonString().getValue()).toList());
+        assertEquals(List.of("orders", "leads"), starts.getFirst().get("collections").asJsonArray().asList().stream()
+                .map(name -> name.asJsonString().getValue()).toList());
         final var release = requestsOf("RELEASE_SNAPSHOT").getFirst();
         assertEquals(FakeSource.SNAPSHOT_ID, Connection.stringOf(release, "snapshotId"));
         final var types = types();
@@ -130,14 +130,14 @@ public class DumpSnapshotTest {
     @Test
     public void test_a_collection_the_snapshot_did_not_capture_is_noted_and_left_out() throws IOException {
         server.respond("START_SNAPSHOT", ignored -> FakeLineServer.ok("START_SNAPSHOT",
-                "\"snapshotId\":\"" + FakeSource.SNAPSHOT_ID + "\",\"collectionNames\":[\"orders\"]"));
+                "\"snapshotId\":\"" + FakeSource.SNAPSHOT_ID + "\",\"collections\":[\"orders\"]"));
 
         assertEquals(ClientException.OK, dump());
 
         assertTrue(err().contains("note: shop.leads was not dumped"), err());
-        assertFalse(emitted().contains("\"collectionName\":\"leads\""), emitted());
+        assertFalse(emitted().contains("\"collection\":\"leads\""), emitted());
         assertTrue(requestsOf("GET_SCHEMA").stream()
-                .noneMatch(request -> "leads".equals(Connection.stringOf(request, "collectionName"))));
+                .noneMatch(request -> "leads".equals(Connection.stringOf(request, "collection"))));
     }
 
     @Test
@@ -172,6 +172,6 @@ public class DumpSnapshotTest {
         assertEquals(ClientException.OK, dump());
 
         assertTrue(requestsOf("START_SNAPSHOT").isEmpty());
-        assertTrue(emitted().contains("\"type\":\"CREATE_PROJECT\",\"projectName\":\"empty_project\""), emitted());
+        assertTrue(emitted().contains("\"type\":\"CREATE_PROJECT\",\"project\":\"empty_project\""), emitted());
     }
 }

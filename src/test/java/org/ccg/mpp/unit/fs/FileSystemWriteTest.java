@@ -36,7 +36,7 @@ public class FileSystemWriteTest extends FileSystemTestBase {
 
     @Test
     public void test_create_base_db_path_invalid_path(@TempDir Path tmp) throws Exception {
-        final var notAFolder = Files.createFile(tmp.resolve("not-a-folder"));
+        final var notAFolder = Files.createFile(tmp.resolve("not-a-directory"));
         FileSystem fs = new FileSystem();
         Configuration config = Configuration.getInstance();
         TestUtils.setPrivateField(config, "filePath", notAFolder.resolve("cannot").resolve("be-created").toString());

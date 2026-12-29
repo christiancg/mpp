@@ -15,7 +15,7 @@ public class StaticMountDefinition extends StoredDefinition {
     public static final String DEFAULT_INDEX_FILE = "index.html";
     public static final String DEFAULT_CACHE_CONTROL = "no-cache";
     private static final String PATH_PREFIX_FIELD = "pathPrefix";
-    private static final String FOLDER_FIELD = "folder";
+    private static final String DIRECTORY_FIELD = "directory";
     private static final String INDEX_FILE_FIELD = "indexFile";
     private static final String FALLBACK_FILE_FIELD = "fallbackFile";
     private static final String CACHE_CONTROL_FIELD = "cacheControl";
@@ -23,8 +23,8 @@ public class StaticMountDefinition extends StoredDefinition {
     private static final String DEFINER_FIELD = "definer";
     private static final String DESCRIPTION_FIELD = "description";
 
-    public record Serving(String pathPrefix, String folder, String indexFile, String fallbackFile, String cacheControl,
-            boolean serveHidden) {
+    public record Serving(String pathPrefix, String directory, String indexFile, String fallbackFile,
+            String cacheControl, boolean serveHidden) {
     }
 
     private Serving serving;
@@ -49,7 +49,7 @@ public class StaticMountDefinition extends StoredDefinition {
                 ? stringOrNull(object, INDEX_FILE_FIELD)
                 : DEFAULT_INDEX_FILE;
         final var cacheControl = stringOrNull(object, CACHE_CONTROL_FIELD);
-        result.serving = new Serving(stringOrNull(object, PATH_PREFIX_FIELD), stringOrNull(object, FOLDER_FIELD),
+        result.serving = new Serving(stringOrNull(object, PATH_PREFIX_FIELD), stringOrNull(object, DIRECTORY_FIELD),
                 indexFile, stringOrNull(object, FALLBACK_FILE_FIELD),
                 cacheControl == null ? DEFAULT_CACHE_CONTROL : cacheControl,
                 booleanOrDefault(object, SERVE_HIDDEN_FIELD, false));
@@ -62,7 +62,7 @@ public class StaticMountDefinition extends StoredDefinition {
         final var json = new JsonObject();
         json.add(NAME_FIELD, new JsonString(getName()));
         json.add(PATH_PREFIX_FIELD, new JsonString(serving.pathPrefix()));
-        json.add(FOLDER_FIELD, new JsonString(serving.folder()));
+        json.add(DIRECTORY_FIELD, new JsonString(serving.directory()));
         json.add(INDEX_FILE_FIELD, stringOrJsonNull(serving.indexFile()));
         json.add(FALLBACK_FILE_FIELD, stringOrJsonNull(serving.fallbackFile()));
         json.add(CACHE_CONTROL_FIELD, new JsonString(serving.cacheControl()));
@@ -129,8 +129,8 @@ public class StaticMountDefinition extends StoredDefinition {
 
     @Override
     public String toString() {
-        return "StaticMountDefinition(name=" + getName() + ", pathPrefix=" + serving.pathPrefix() + ", folder="
-                + serving.folder() + ", enabled=" + isEnabled() + ", definer=" + definer + ", version=" + getVersion()
-                + ")";
+        return "StaticMountDefinition(name=" + getName() + ", pathPrefix=" + serving.pathPrefix() + ", directory="
+                + serving.directory() + ", enabled=" + isEnabled() + ", definer=" + definer + ", version="
+                + getVersion() + ")";
     }
 }

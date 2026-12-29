@@ -52,7 +52,7 @@ public class TriggerRetryTest {
         TestUtils.setPrivateField(configuration, "triggerRetryMaxBackoffMs", 60_000L);
         TestUtils.setPrivateField(configuration, "triggerRunRetentionMs", 86_400_000L);
         TestUtils.setPrivateField(configuration, "triggerDeadLetterRetentionMs", 604_800_000L);
-        TestUtils.setPrivateField(configuration, "maxEntrySize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
         TriggerTestSupport.consumeAllPendingRuns();
     }
 

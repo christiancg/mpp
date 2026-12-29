@@ -46,8 +46,8 @@ public class CollectionIncarnationTest {
     }
 
     private static CreateCollectionRequest forgedCreate(long incarnation) {
-        return (CreateCollectionRequest) RequestParser.parseRequest("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\""
-                + TestGlobals.PROJECT + "\",\"collectionName\":\"" + FORGED_TARGET + "\",\"incarnation\":" + incarnation
+        return (CreateCollectionRequest) RequestParser.parseRequest("{\"type\":\"CREATE_COLLECTION\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + FORGED_TARGET + "\",\"incarnation\":" + incarnation
                 + ",\"incarnationText\":\"" + incarnation + "\"}");
     }
 

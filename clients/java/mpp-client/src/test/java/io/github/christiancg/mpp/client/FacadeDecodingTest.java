@@ -155,7 +155,7 @@ public class FacadeDecodingTest {
                 .replyWith(request -> request.objectNode().put("status", "NOT_FOUND").put("errorCode", "404-2"));
         final var error = assertThrows(NotFoundException.class,
                 () -> recorder.orders.updateById("gone", Update.create().set("a", 1)));
-        assertTrue(error.hasCode(ErrorCode.ENTRY_NOT_FOUND));
+        assertTrue(error.hasCode(ErrorCode.DOCUMENT_NOT_FOUND));
     }
 
     @Test
@@ -222,7 +222,7 @@ public class FacadeDecodingTest {
         assertEquals(12, recorder.shop.entrypoints().closeLiveStreams("orderLive"));
         assertEquals("orderLive", recorder.channel.last().get("entrypointName").asString());
         assertEquals(12, recorder.shop.entrypoints().closeLiveStreams());
-        assertEquals("shop", recorder.channel.last().get("projectName").asString());
+        assertEquals("shop", recorder.channel.last().get("project").asString());
         assertFalse(recorder.channel.last().has("entrypointName"));
     }
 
@@ -316,7 +316,7 @@ public class FacadeDecodingTest {
         final var mount = recorder.shop.mounts().list().get(0);
         assertEquals("site", mount.name());
         assertEquals("/", mount.pathPrefix());
-        assertEquals("/public", mount.folder());
+        assertEquals("/public", mount.directory());
         assertEquals("index.html", mount.indexFile().orElseThrow());
         assertTrue(mount.fallbackFile().isEmpty());
         assertEquals("no-cache", mount.cacheControl());
@@ -335,7 +335,7 @@ public class FacadeDecodingTest {
     @Test
     public void test_a_static_mount_row_decodes_every_field_and_defaults_the_missing_ones() {
         final var row = Document.parse("""
-                {"name":"docs","pathPrefix":"/docs","folder":"/site","indexFile":null,"fallbackFile":"404.html",
+                {"name":"docs","pathPrefix":"/docs","directory":"/site","indexFile":null,"fallbackFile":"404.html",
                 "cacheControl":"max-age=60","serveHidden":true,"enabled":false,"definer":"alice","description":"d",
                 "version":4,"createdAt":1000,"updatedAt":2000,"updatedBy":"bob","disabledReason":"definer deleted",
                 "url":"/shop/docs"}""");
@@ -409,9 +409,9 @@ public class FacadeDecodingTest {
     public void test_list_shared_module_variants_send_their_fields() {
         recorder.sharedModules.list(true);
         assertTrue(recorder.channel.last().get("includeSource").asBoolean());
-        assertFalse(recorder.channel.last().has("projectName"));
+        assertFalse(recorder.channel.last().has("project"));
         recorder.sharedModules.listFor("shop");
-        assertEquals("shop", recorder.channel.last().get("projectName").asString());
+        assertEquals("shop", recorder.channel.last().get("project").asString());
         assertFalse(recorder.channel.last().has("includeSource"));
     }
 
@@ -422,7 +422,7 @@ public class FacadeDecodingTest {
         assertTrue(recorder.admin.scripts().cancel("r"));
         assertEquals(12, recorder.admin.scripts().closeLiveStreams());
         assertEquals("CLOSE_LIVE_STREAMS", recorder.channel.last().get("type").asString());
-        assertFalse(recorder.channel.last().has("projectName"));
+        assertFalse(recorder.channel.last().has("project"));
         final var runs = recorder.admin.triggerRuns().list(TriggerRunStatus.DEAD);
         assertEquals("DEAD", runs.get(0).status());
         assertTrue(recorder.admin.triggerRuns().resolve("r",

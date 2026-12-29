@@ -49,7 +49,7 @@ describe("resource saves", () => {
         expect(await resources.save({ name: "flags", kind: "config", value: null })).toEqual({ version: 0 });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
-            projectName: "shop",
+            project: "shop",
             name: "flags",
             kind: "config",
             value: null,
@@ -57,7 +57,7 @@ describe("resource saves", () => {
         await resources.save({ name: "stripeKey", kind: "secret", description: "rotated", enabled: false });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
-            projectName: "shop",
+            project: "shop",
             name: "stripeKey",
             kind: "secret",
             description: "rotated",
@@ -66,7 +66,7 @@ describe("resource saves", () => {
         await resources.save({ name: "pgPool", kind: "service", source: "export const one = 1;" });
         expect(channel.last()).toEqual({
             type: "SAVE_RESOURCE",
-            projectName: "shop",
+            project: "shop",
             name: "pgPool",
             kind: "service",
             source: "export const one = 1;",
@@ -167,7 +167,7 @@ describe("resource listings", () => {
         const listed: ResourceInfo[] = await resources.list({ names: ["flags", "pgPool"], includeValues: true });
         expect(channel.last()).toEqual({
             type: "LIST_RESOURCES",
-            projectName: "shop",
+            project: "shop",
             names: ["flags", "pgPool"],
             includeValues: true,
         });
@@ -262,9 +262,9 @@ describe("resource deletes and refusals", () => {
     test("a delete names the resource and an empty list answers nothing", async () => {
         const { resources, channel } = setup();
         await resources.delete("pgPool");
-        expect(channel.last()).toEqual({ type: "DELETE_RESOURCE", projectName: "shop", name: "pgPool" });
+        expect(channel.last()).toEqual({ type: "DELETE_RESOURCE", project: "shop", name: "pgPool" });
         expect(await resources.list()).toEqual([]);
-        expect(channel.last()).toEqual({ type: "LIST_RESOURCES", projectName: "shop" });
+        expect(channel.last()).toEqual({ type: "LIST_RESOURCES", project: "shop" });
         expect(channel.operations).toEqual(["DELETE_RESOURCE", "LIST_RESOURCES"]);
     });
 

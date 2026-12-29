@@ -59,9 +59,9 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "middleware.match":
         "The requests it wraps, by targets, methods, pathPrefix and entrypoints. Missing or empty wraps every entrypoint.",
     "mount.pathPrefix": "The path prefix it serves, literal segments only. / is the project's root.",
-    "mount.folder": "The folder of the project's file tree it serves. It does not need to exist yet.",
+    "mount.directory": "The directory of the project's file tree it serves. It does not need to exist yet.",
     "mount.indexFile":
-        'What a request for a folder serves, relative to folder. Defaults to index.html; "" turns it off.',
+        'What a request for a directory serves, relative to directory. Defaults to index.html; "" turns it off.',
     "mount.fallbackFile":
         "Served with 200 for any path under the prefix that names no file, as a single-page app needs.",
     "mount.cacheControl": "Sent as Cache-Control with every file. Defaults to no-cache.",

@@ -72,11 +72,11 @@ def client(cwd: str, *args) -> subprocess.CompletedProcess:
 
 
 def save_resource(conn: bu.Conn, name: str, kind: str, value) -> dict:
-    return conn.send({"type": "SAVE_RESOURCE", "projectName": PROJECT, "name": name, "kind": kind, "value": value})
+    return conn.send({"type": "SAVE_RESOURCE", "project": PROJECT, "name": name, "kind": kind, "value": value})
 
 
 def count(conn: bu.Conn, collection: str, field: str, value) -> int:
-    response = conn.send({"type": "AGGREGATE", "projectName": PROJECT, "collectionName": collection,
+    response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": collection,
                           "aggregationSteps": [{"type": "FILTER", "operator": {
                               "fieldOperatorType": "EQUALS", "field": field, "value": value}}]})
     return len(response.get("results") or [])
@@ -94,7 +94,7 @@ def test_push_and_configure(conn: bu.Conn, work_dir: str, provider: OidcProvider
     section("examples/auth pushes as is and takes its endpoints and secrets from resources")
     pushed = client(work_dir, "--push", EXAMPLE, "--project", PROJECT)
     check("--push of examples/auth exits 0", pushed.returncode == 0, pushed.stderr.decode() + pushed.stdout.decode())
-    collections = conn.send({"type": "LIST_COLLECTIONS", "projectName": PROJECT}).get("collections") or []
+    collections = conn.send({"type": "LIST_COLLECTIONS", "project": PROJECT}).get("collections") or []
     check("every collection exists after the push", set(collections) == {
         "emails", "login_attempts", "oauth_states", "outbox", "password_resets", "sessions", "users"}, f"{collections}")
     callback = urllib.parse.urlunsplit(("http", f"{HOST}:{HTTP_PORT}", f"{BASE}/auth/google/callback", "", ""))
@@ -124,7 +124,7 @@ def test_signup_sessions_and_logout(conn: bu.Conn):
     cookie = created.headers.get("set-cookie", "")
     check("the session cookie is HttpOnly, Secure and SameSite=Lax",
           all(flag in cookie for flag in ("HttpOnly", "Secure", "SameSite=Lax")), cookie)
-    stored = conn.send({"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": "users",
+    stored = conn.send({"type": "FIND_BY_ID", "project": PROJECT, "collection": "users",
                         "_id": created.json().get("userId")})
     check("only a scrypt hash of the password is stored",
           (stored.get("object") or {}).get("passwordHash", "").startswith("scrypt$")
@@ -177,8 +177,8 @@ def test_login_throttling(conn: bu.Conn):
           and int(locked.headers.get("retry-after", "0")) > 0, f"{locked.status} {locked.headers}")
     unknown = login(browser, "nobody@example.com", "whatever password")
     check("an unknown email is 401 too", unknown.status == 401, f"{unknown.status}")
-    check_status("clear the lock", conn.send({"type": "DELETE", "projectName": PROJECT,
-                                              "collectionName": "login_attempts",
+    check_status("clear the lock", conn.send({"type": "DELETE", "project": PROJECT,
+                                              "collection": "login_attempts",
                                               "condition": {"fieldOperatorType": "SMALLER_THAN", "field": "until",
                                                             "value": 10 ** 15}}), "OK")
     check("login works once the lock is gone", login(browser, "ann@example.com").status == 200, "")
@@ -269,7 +269,7 @@ def test_google_sign_in(conn: bu.Conn, provider: OidcProvider):
 
 def test_purge(conn: bu.Conn):
     section("The purge schedule's procedure deletes what expired")
-    purged = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "purgeExpired",
+    purged = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "purgeExpired",
                         "args": {}})
     check("purgeExpired reports a count per collection",
           set((purged.get("result") or {}).keys()) == {"sessions", "resets", "attempts", "oauthStates"},

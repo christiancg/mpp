@@ -30,7 +30,7 @@ public class SetProjectOwnersRequestTest {
 
     @Test
     public void test_parser_parses_set_project_owners() {
-        final var msg = "{\"type\":\"SET_PROJECT_OWNERS\",\"projectName\":\"mydb\",\"owners\":[\"Alice\",\"bob\"]}";
+        final var msg = "{\"type\":\"SET_PROJECT_OWNERS\",\"project\":\"mydb\",\"owners\":[\"Alice\",\"bob\"]}";
         final var req = (SetProjectOwnersRequest) org.ccg.mpp.ops.req.RequestParser.parseRequest(msg);
         assertEquals(OperationType.SET_PROJECT_OWNERS, req.getType());
         assertEquals("mydb", req.getProjectName());

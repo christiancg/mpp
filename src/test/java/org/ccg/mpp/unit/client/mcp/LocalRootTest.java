@@ -93,7 +93,7 @@ public class LocalRootTest {
     @Test
     public void test_missing_root_refuses_local_tools() {
         final var missing = LocalRoot.of(root.resolve("missing").toString());
-        assertTrue(missing.describe().contains("is not a folder"));
+        assertTrue(missing.describe().contains("is not a directory"));
         assertThrows(ClientException.class, () -> missing.resolve("x"));
     }
 

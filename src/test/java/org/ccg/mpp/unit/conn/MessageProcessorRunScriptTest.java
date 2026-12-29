@@ -83,8 +83,7 @@ public class MessageProcessorRunScriptTest {
     }
 
     private static String runScript(String script) {
-        return "{\"type\":\"RUN_SCRIPT\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"script\":\"" + script
-                + "\"}";
+        return "{\"type\":\"RUN_SCRIPT\",\"project\":\"" + TestGlobals.PROJECT + "\",\"script\":\"" + script + "\"}";
     }
 
     @Test

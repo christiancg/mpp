@@ -343,7 +343,7 @@ public class RecordReplacerTest {
     public void aVacuumFailureAfterADurableDeleteIsLoggedAndTheDeleteStands() throws Exception {
         withMaxPageSize(rf.fx.page(0).length() + 3, () -> {
             final var old = rf.fx.indexed("a");
-            assertTrue(rf.fx.paths.vacuumFile(PROJECT, COLL, 0).mkdirs(), "a folder where the temp file goes");
+            assertTrue(rf.fx.paths.vacuumFile(PROJECT, COLL, 0).mkdirs(), "a directory where the temp file goes");
 
             deleteTracked("a");
 

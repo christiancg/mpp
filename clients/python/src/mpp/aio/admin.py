@@ -76,11 +76,11 @@ class AsyncScripts:
         self._context = context
 
     async def list(self) -> builtins.list[ScriptRun]:
-        reply = await self._context.channel.send("LIST_SCRIPTS", self._context.scripts.list_scripts())
-        return [script_run(row) for row in documents(reply, "scripts")]
+        reply = await self._context.channel.send("LIST_SCRIPT_RUNS", self._context.scripts.list_script_runs())
+        return [script_run(row) for row in documents(reply, "runs")]
 
     async def cancel(self, run_id: str) -> bool:
-        reply = await self._context.channel.send("CANCEL_SCRIPT", self._context.scripts.cancel_script(run_id))
+        reply = await self._context.channel.send("CANCEL_SCRIPT_RUN", self._context.scripts.cancel_script_run(run_id))
         return boolean_of(reply.get("cancelled"), fallback=False)
 
     async def close_live_streams(self) -> int:

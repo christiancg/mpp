@@ -220,16 +220,16 @@ export class ScriptRequestEncoder {
         return request("LIST_MIDDLEWARES", project);
     }
 
-    listScripts(): JsonObject {
-        return request("LIST_SCRIPTS");
+    listScriptRuns(): JsonObject {
+        return request("LIST_SCRIPT_RUNS");
     }
 
     closeLiveStreams(project: string | undefined, entrypointName: string | undefined): JsonObject {
         return { ...request("CLOSE_LIVE_STREAMS", project), ...optional("entrypointName", entrypointName) };
     }
 
-    cancelScript(runId: string): JsonObject {
-        return { ...request("CANCEL_SCRIPT"), runId };
+    cancelScriptRun(runId: string): JsonObject {
+        return { ...request("CANCEL_SCRIPT_RUN"), runId };
     }
 
     listTriggerRuns(status: TriggerRunStatus | undefined): JsonObject {

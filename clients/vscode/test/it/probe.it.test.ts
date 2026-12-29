@@ -54,7 +54,7 @@ describe("seeing a pushed change over HTTP", () => {
 
     test("a pushed file is served by a pushed mount", async () => {
         await mirror.write("files/static/app.txt", "served");
-        await mirror.write("mounts/static.json", JSON.stringify({ pathPrefix: "/static", folder: "/static" }));
+        await mirror.write("mounts/static.json", JSON.stringify({ pathPrefix: "/static", directory: "/static" }));
         const outcomes = (await mirror.push()).outcomes;
         expect(outcomes.map((outcome) => [outcome.path, outcome.kind])).toEqual([
             ["mounts/static.json", "pushed"],

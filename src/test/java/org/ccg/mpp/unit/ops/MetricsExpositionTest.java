@@ -118,7 +118,7 @@ public class MetricsExpositionTest {
 
         assertEquals(totals.get("projectCount").asJsonNumber().getValue().doubleValue(), gauge(text, "projects"));
         assertEquals(totals.get("collectionCount").asJsonNumber().getValue().doubleValue(), gauge(text, "collections"));
-        assertEquals(totals.get("entryCount").asJsonNumber().getValue().doubleValue(), gauge(text, "documents"));
+        assertEquals(totals.get("documentCount").asJsonNumber().getValue().doubleValue(), gauge(text, "documents"));
         assertEquals(totals.get("sizeBytes").asJsonNumber().getValue().doubleValue(), gauge(text, "live_bytes"));
         assertTrue(gauge(text, "documents") >= 3, text);
     }

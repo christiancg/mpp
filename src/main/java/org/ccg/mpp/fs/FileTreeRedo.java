@@ -170,7 +170,7 @@ final class FileTreeRedo {
             return false;
         }
         if (attributes.isSymbolicLink() || attributes.isOther()) {
-            logger.warning("Left " + physical + " out of the project's files: it is not a plain file or folder");
+            logger.warning("Left " + physical + " out of the project's files: it is not a plain file or directory");
             return false;
         }
         final var stored = path.toString();
@@ -180,7 +180,7 @@ final class FileTreeRedo {
         final var sibling = manifest.siblingWithFoldedName(path);
         if (sibling != null && !sibling.equals(path.name())) {
             logger.warning("Left " + physical + " out of the project's files: '" + sibling
-                    + "' already exists in its folder under the same name in another letter case");
+                    + "' already exists in its directory under the same name in another letter case");
             return false;
         }
         final var adopted = attributes.isDirectory()

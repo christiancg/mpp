@@ -77,9 +77,9 @@ describe("definitions", () => {
         const decoded = decodeDefinition(
             "mount",
             { kind: ItemKind.MOUNT, name: "site" },
-            '{"pathPrefix":"/","folder":"/www"}',
+            '{"pathPrefix":"/","directory":"/www"}',
         );
-        expect(decoded).toEqual({ name: "site", pathPrefix: "/", folder: "/www" });
+        expect(decoded).toEqual({ name: "site", pathPrefix: "/", directory: "/www" });
     });
 
     test("a name that differs from the file name is refused", () => {

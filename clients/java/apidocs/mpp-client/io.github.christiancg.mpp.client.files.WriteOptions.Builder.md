@@ -7,7 +7,7 @@ Builds `WriteOptions`.
 
 ## createParents(boolean)
 
-@param createParents whether missing parent folders are created, `true` by default
+@param createParents whether missing parent directories are created, `true` by default
 @return this builder
 
 ## ifVersion(String)

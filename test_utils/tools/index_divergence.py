@@ -5,6 +5,7 @@ import pathlib
 import re
 import sys
 from dataclasses import dataclass, field
+from typing import Any
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
 
@@ -22,7 +23,7 @@ CONSISTENT = "index and page agree"
 
 @dataclass
 class Sighting:
-    page_value: object = None
+    page_value: Any = None
     on_page: bool = False
     index_keys: list = field(default_factory=list)
     in_wal: bool = False
@@ -154,9 +155,9 @@ def classify(points: dict, project: str, coll: str, field_name: str, ids: list) 
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="classify the ids an O3 divergence names, from kept db folders")
-    parser.add_argument("--at-power-loss", required=True, help="the db folder as the power loss left it")
-    parser.add_argument("--after-recovery", default="", help="the db folder after the first restart")
+    parser = argparse.ArgumentParser(description="classify the ids an O3 divergence names, from kept db directories")
+    parser.add_argument("--at-power-loss", required=True, help="the db directory as the power loss left it")
+    parser.add_argument("--after-recovery", default="", help="the db directory after the first restart")
     parser.add_argument("--project", default="durability_project")
     parser.add_argument("--collection", required=True)
     parser.add_argument("--field", required=True)

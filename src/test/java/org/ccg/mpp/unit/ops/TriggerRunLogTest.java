@@ -128,15 +128,15 @@ public class TriggerRunLogTest {
         var total = 0;
         for (final var record : TriggerRunLog.pending()) {
             total += record.getIds().size();
-            assertTrue(record.byteSize() <= configuration.getMaxEntrySize(),
-                    "every chunk must fit within maxEntrySize");
+            assertTrue(record.byteSize() <= configuration.getMaxDocumentSize(),
+                    "every chunk must fit within maxDocumentSize");
         }
         assertEquals(entries.size(), total, "chunking must not drop ids");
     }
 
     @Test
     public void test_oversized_deleted_document_falls_back_to_non_durable() {
-        final var huge = entry("huge", (int) configuration.getMaxEntrySize());
+        final var huge = entry("huge", (int) configuration.getMaxDocumentSize());
 
         final var runId = TriggerRunLog.record(descriptor(EventType.DELETED, List.of(huge)));
 

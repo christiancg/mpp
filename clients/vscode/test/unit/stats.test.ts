@@ -6,7 +6,7 @@ const SHOP = {
     collectionCount: 2,
     indexCount: 4,
     pageCount: 3,
-    entryCount: 1201,
+    documentCount: 1201,
     sizeBytes: 2560,
     collections: [
         {
@@ -16,10 +16,10 @@ const SHOP = {
             uniqueIndexes: ["sku"],
             textIndexes: ["note"],
             pageCount: 2,
-            entryCount: 1200,
+            documentCount: 1200,
             sizeBytes: 2048,
         },
-        { name: "tags", indexCount: 0, indexes: [], pageCount: 1, entryCount: 1, sizeBytes: 512 },
+        { name: "tags", indexCount: 0, indexes: [], pageCount: 1, documentCount: 1, sizeBytes: 512 },
     ],
     files: { entries: 1, bytes: 12 },
     liveStreams: { open: 2, entrypoints: [{ name: "orderStatus", open: 2 }] },
@@ -40,7 +40,7 @@ const NODE = {
     scripts: { running: 2, capacity: 64, rejected: 0, waited: 7 },
     background: { pending: 3, maintenance: 0 },
     liveStreams: { open: 40, capacity: 10_000, refused: 0 },
-    totals: { userCount: 4, projectCount: 1, collectionCount: 2, indexCount: 4, entryCount: 1201, sizeBytes: 2560 },
+    totals: { userCount: 4, projectCount: 1, collectionCount: 2, indexCount: 4, documentCount: 1201, sizeBytes: 2560 },
 };
 
 describe("byte sizes", () => {
@@ -69,7 +69,7 @@ describe("project stats", () => {
     });
 
     test("sections the caller may not see are left out, and singular counts read singular", () => {
-        const bare = { name: "solo", collectionCount: 1, indexCount: 1, pageCount: 1, entryCount: 1, sizeBytes: 1 };
+        const bare = { name: "solo", collectionCount: 1, indexCount: 1, pageCount: 1, documentCount: 1, sizeBytes: 1 };
         expect(projectStatsLines({ projects: [bare] }, "solo")).toEqual([
             "1 collection, 1 index, 1 page, 1 document, 1 B",
         ]);
@@ -103,7 +103,7 @@ describe("node stats", () => {
     });
 
     test("anyone else reads only the totals of what they can see, without the user count", () => {
-        const visible = { projectCount: 1, collectionCount: 2, indexCount: 4, entryCount: 1201, sizeBytes: 2560 };
+        const visible = { projectCount: 1, collectionCount: 2, indexCount: 4, documentCount: 1201, sizeBytes: 2560 };
         expect(nodeStatsLines({ totals: visible, projects: [SHOP] })).toEqual([
             "Totals: 1 project, 2 collections, 4 indexes, 1,201 documents, 2.5 KB",
         ]);

@@ -27,7 +27,7 @@ public sealed class ProjectFilesTests
         Assert.Equal(new FileWritten("/public/index.html", "117673399272407040", 11), written);
         var request = _recorder.Channel.Last;
         Assert.Equal(Operation.WriteFile, _recorder.Channel.Operations[^1]);
-        Assert.Equal(("shop", "/bin/all.dat", "base64"), (Text(request, "projectName"), Text(request, "path"), Text(request, "encoding")));
+        Assert.Equal(("shop", "/bin/all.dat", "base64"), (Text(request, "project"), Text(request, "path"), Text(request, "encoding")));
         Assert.Equal(bytes, Convert.FromBase64String(Text(request, "content")));
         Assert.Equal(("REPLACE", true), (Text(request, "mode"), request["createParents"]!.GetValue<bool>()));
         Assert.Null(request["ifVersion"]);

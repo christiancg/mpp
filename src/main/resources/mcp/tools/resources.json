@@ -7,9 +7,9 @@
       "reference": "mpp://protocol/save_resource",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name", "kind"],
+        "type": "object", "required": ["project", "name", "kind"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "name": {"type": "string", "description": "3 to 64 letters, digits, _ or -"},
           "kind": {"type": "string", "enum": ["config", "secret", "service"]},
           "value": {"description": "A config's JSON value, or a secret's string or JSON value; optional when updating a secret"},
@@ -34,8 +34,8 @@
       "reference": "mpp://protocol/delete_resource",
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName", "name"],
-        "properties": {"projectName": {"type": "string"}, "name": {"type": "string"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}}
       }
     },
     {
@@ -44,9 +44,9 @@
       "reference": "mpp://protocol/list_resources",
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["projectName"],
+        "type": "object", "required": ["project"],
         "properties": {
-          "projectName": {"type": "string"},
+          "project": {"type": "string"},
           "names": {"type": "array", "items": {"type": "string"}, "description": "Only these resources"},
           "includeValues": {"type": "boolean"}
         }

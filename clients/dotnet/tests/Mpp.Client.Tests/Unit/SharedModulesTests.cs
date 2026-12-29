@@ -72,7 +72,7 @@ public sealed class SharedModulesTests
         Assert.Equal(Operation.ListSharedModules, _recorder.Channel.Operations[^1]);
         Assert.Equal("""{"type":"LIST_SHARED_MODULES"}""", _recorder.Channel.Last.ToJsonString());
         await Modules.ListAsync("shop");
-        Assert.Equal("""{"type":"LIST_SHARED_MODULES","projectName":"shop"}""", _recorder.Channel.Last.ToJsonString());
+        Assert.Equal("""{"type":"LIST_SHARED_MODULES","project":"shop"}""", _recorder.Channel.Last.ToJsonString());
         await Modules.ListAsync(includeSource: true);
         Assert.Equal("""{"type":"LIST_SHARED_MODULES","includeSource":true}""", _recorder.Channel.Last.ToJsonString());
         var sent = _recorder.Channel.Requests.Count;

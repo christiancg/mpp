@@ -89,14 +89,14 @@ public final class Push {
             }
         } catch (InvalidPathException ignored) {
         }
-        throw ClientOptions.usage("--push needs a mirror folder, and '" + options.folder() + "' is not one");
+        throw ClientOptions.usage("--push needs a mirror directory, and '" + options.folder() + "' is not one");
     }
 
     private static List<MirrorItem> scan(Path root) {
         try {
             return MirrorLayout.scan(root);
         } catch (IOException | RuntimeException e) {
-            throw new ClientException("cannot read the folder '" + root + "': " + e.getMessage(),
+            throw new ClientException("cannot read the directory '" + root + "': " + e.getMessage(),
                     ClientException.FAILED, e);
         }
     }

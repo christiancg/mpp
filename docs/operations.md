@@ -29,8 +29,8 @@ guide describes what the server does today, not a promise that it is ready for d
 |---|---|---|
 | Runtime | JDK 27 or newer, or the Docker image | The build requires it |
 | Admin password | `defaultAdminPassword` for the first start, then a second admin with [`CREATE_USER`](protocol.md#create_user-admin-only) | The server won't start without one, and a lost admin password can't be reset ([Bootstrap](#bootstrap), [Recovery](#a-lost-admin-password)) |
-| Data folder | `filePath` on a local disk that honours `fsync`, with `syncWrites=true` | Otherwise a power loss can lose acknowledged writes ([Durability](#durability)) |
-| Files folder | `filesPath` on its own volume (`/app/files` in Docker), on a disk that honours `fsync` | Uploaded files never share space or I/O with the documents, and a full files volume doesn't stop document writes ([files.md](files.md)) |
+| Data directory | `filePath` on a local disk that honours `fsync`, with `syncWrites=true` | Otherwise a power loss can lose acknowledged writes ([Durability](#durability)) |
+| Files directory | `filesPath` on its own volume (`/app/files` in Docker), on a disk that honours `fsync` | Uploaded files never share space or I/O with the documents, and a full files volume doesn't stop document writes ([files.md](files.md)) |
 | File modes | `chmod 700` on `filePath`, `filesPath` and `logPath`, `chmod 600` on `mpp.cfg`, the keystore and the resource key | They hold password hashes, data and secrets ([File permissions](#file-permissions)) |
 | Resource key | `resourceKeyPath` on a volume that outlives the container (mount `/app/certs` in Docker), backed up with the data, and the same file copied to every node of a cluster before it starts | Every [secret](simplejs.md#configs-and-secrets) is sealed with it: without the file no secret can be read, so a server whose projects hold a secret, and every cluster node, refuses to start without it ([Backups](#backups)) |
 | Network | `bindAddress` set to the interface clients use | Blank binds every interface |
@@ -72,7 +72,7 @@ docker run -p 8989:8989 -p 8990:8990 -v ./db:/app/db -v ./files:/app/files -v ./
 Port `8990` is the [HTTP entrypoint](protocol.md#http-entrypoints) listener. Leave out `-p 8990:8990` if you don't use
 entrypoints.
 
-The image runs as the unprivileged `mpp` user, so a host folder mounted over `/app/db`, `/app/logs` or `/app/certs`
+The image runs as the unprivileged `mpp` user, so a host directory mounted over `/app/db`, `/app/logs` or `/app/certs`
 must be writable by its uid, and so must one over `/app/files`, the projects' files (`docker run --rm --entrypoint id mpp` prints it). It also has a `HEALTHCHECK`, see
 [Health checks](#health-checks).
 
@@ -85,13 +85,13 @@ is back.
 ### On Windows
 
 The jar runs unchanged on Windows with a JDK 27 for its architecture (Temurin for x64, Zulu or Liberica for ARM64). Start
-it from PowerShell with the same command. The data folder and dumps use line feeds everywhere, so they move between
+it from PowerShell with the same command. The data directory and dumps use line feeds everywhere, so they move between
 Windows, Linux and macOS as they are. What differs:
 
-- Java can't sync a folder to disk on Windows, so the server logs a `DURABILITY WARNING` and runs with
+- Java can't sync a directory to disk on Windows, so the server logs a `DURABILITY WARNING` and runs with
   `syncWrites=false` ([Durability](#durability)). Set `syncWrites=false` yourself to silence it.
 - The owner-only file modes are POSIX only. On NTFS put `filePath`, `logPath`, the keystore and the resource key under
-  a folder only the server's account can read.
+  a directory only the server's account can read.
 - Windows Defender Firewall blocks `java.exe` until you allow it:
   `New-NetFirewallRule -DisplayName mpp -Direction Inbound -Protocol TCP -LocalPort 8989 -Action Allow`.
 - Ctrl+C in the server's console runs the normal shutdown. `Stop-Process` or Task Manager is a hard kill, and the next
@@ -188,9 +188,9 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `filePath` | `db` | Data folder, created `0700` if missing |
-| `maxPageSize` | `2Mb` | Size of a page file, larger than `maxEntrySize` |
-| `maxEntrySize` | `1Mb` | Largest document |
+| `filePath` | `db` | Data directory, created `0700` if missing |
+| `maxPageSize` | `2Mb` | Size of a page file, larger than `maxDocumentSize` |
+| `maxDocumentSize` | `1Mb` | Largest document |
 | `syncWrites` | `true` | Force every write to disk before answering, see [Durability](#durability) |
 | `walCheckpointBytes` | `8Mb` | Write-ahead log size that starts a checkpoint. Bigger means fewer checkpoints and a longer replay after a crash |
 | `walIdleCheckpointMs` | `60000` | Checkpoint a log that has been idle this long. `0` turns it off |
@@ -200,7 +200,7 @@ shutdownTimeoutMs=8000
 
 | Key | Default | What it does |
 |---|---|---|
-| `logPath` | `logs` | Log folder, created `0700` if missing. Only expired `yyyy-MM-dd.log` files are ever deleted from it |
+| `logPath` | `logs` | Log directory, created `0700` if missing. Only expired `yyyy-MM-dd.log` files are ever deleted from it |
 | `logLevel` | `INFO` | Lowest severity written: `FATAL`, `ERROR`, `WARNING` or `INFO` |
 | `maxLogFiles` | `7` | Days of logs kept |
 | `maxLogFileSize` | `100Mb` | Size at which the day's file rolls over to `yyyy-MM-dd.1.log` |
@@ -302,9 +302,9 @@ What scripts can do is in [simplejs.md](simplejs.md).
 | `scriptProcedureImportEnabled` | `true` | Allow importing a procedure of the same project as a module |
 | `scriptTimeZone` | `UTC` | Time zone scripts see, so every node answers the same |
 | `scriptLocale` | `en-US` | Locale scripts format and compare with |
-| `aggregationScriptInstructionBudget` | `1000000` | Instructions all script operators of one pipeline may run, then `400-11` |
-| `aggregationScriptTimeoutMs` | `2000` | Time for the same, then `408-1` |
-| `aggregationScriptMaxSourceBytes` | `16Kb` | Largest script operator, then `400-10` |
+| `scriptOperatorInstructionBudget` | `1000000` | Instructions all script operators of one pipeline may run, then `400-11` |
+| `scriptOperatorTimeoutMs` | `2000` | Time for the same, then `408-1` |
+| `scriptOperatorMaxSourceBytes` | `16Kb` | Largest script operator, then `400-10` |
 | `maxConcurrentScripts` | `64` | Client script runs at once on the node, then `503-6` |
 | `maxConcurrentScriptsPerUser` | `32` | Script runs at once per user, triggers, schedules and entrypoints included |
 | `maxConcurrentScriptsPerProject` | `48` | Script runs at once per project. The last slot is kept for owners and admins |
@@ -423,11 +423,11 @@ What project files are and how they behave is in [files.md](files.md).
 
 | Key | Default | What it does |
 |---|---|---|
-| `filesPath` | `files` | Folder of the projects' files, created `0700` if missing. It must neither equal, contain nor sit inside `filePath` or `logPath`; in Docker it is its own volume, `/app/files` |
+| `filesPath` | `files` | Directory of the projects' files, created `0700` if missing. It must neither equal, contain nor sit inside `filePath` or `logPath`; in Docker it is its own volume, `/app/files` |
 | `filesMaxFileSize` | `64Mb` | Largest file, then `413-2` |
 | `filesMaxReadBytes` | `16Mb` | Most bytes one `READ_FILE` answers; a client reads a larger file window by window |
 | `filesMaxBytesPerProject` | `0` | Most bytes of files one project holds, then `413-3`. `0` means no cap |
-| `filesMaxEntriesPerProject` | `100000` | Most files and folders one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
+| `filesMaxEntriesPerProject` | `100000` | Most files and directories one project holds, then `413-3`. A project's file index stays in memory once used, about 200 bytes per entry |
 | `dataMaxBytesPerProject` | `0` | Default `dataBytes` [project quota](#project-quotas): bytes of stored documents one project holds, then `413-4` on the next save. `0` means no cap |
 
 ### Project resources
@@ -440,7 +440,7 @@ default below, within the `serviceMax*` ceilings.
 
 | Key | Default | What it does |
 |---|---|---|
-| `resourceKeyPath` | `certs/resources.key` | The key every secret is sealed with: 32 random bytes in Base64 on one line, relative to the working directory. A standalone server creates it owner-only when it is missing and no project holds a secret yet, forced to the device with its folder before it is used (a failed force removes it and stops the start, and the next start creates it again), and never rewrites it. Back it up with the data ([Backups](#backups)): a new key can't read what the old one sealed, so once some project holds a secret a missing file stops the start instead. A cluster node never creates one: without the file it refuses to start, and every node must hold the same file. A file that can't be read stops the start when some project holds a secret, and is a warning otherwise |
+| `resourceKeyPath` | `certs/resources.key` | The key every secret is sealed with: 32 random bytes in Base64 on one line, relative to the working directory. A standalone server creates it owner-only when it is missing and no project holds a secret yet, forced to the device with its directory before it is used (a failed force removes it and stops the start, and the next start creates it again), and never rewrites it. Back it up with the data ([Backups](#backups)): a new key can't read what the old one sealed, so once some project holds a secret a missing file stops the start instead. A cluster node never creates one: without the file it refuses to start, and every node must hold the same file. A file that can't be read stops the start when some project holds a secret, and is a warning otherwise |
 | `maxResourcesPerProject` | `256` | Resources per project, then `400-59` |
 | `resourceMaxValueBytes` | `64Kb` | Largest config or secret value, serialized as JSON, then `400-58` |
 | `servicesEnabled` | `true` | Whether this node starts service instances. With `false`, a script's `resources.get` of a service throws, while services can still be saved |
@@ -496,7 +496,7 @@ How a cluster behaves is in [clustering.md](clustering.md).
 | Key | Default | What it does |
 |---|---|---|
 | `faultInjectionEnabled` | `false` | Lets an admin pause or halt the node over the wire. Never in production |
-| `powerLossShadowPath` | blank | Folder for the power-loss test harness. Needs `faultInjectionEnabled`, outside `filePath` |
+| `powerLossShadowPath` | blank | Directory for the power-loss test harness. Needs `faultInjectionEnabled`, outside `filePath` |
 
 ## Sizing
 
@@ -647,7 +647,7 @@ clean startup log:
 | `SECURITY WARNING: tlsEnabled=false, so client connections are plaintext` | `tlsEnabled=true` and a CA-issued keystore ([TLS](#tls--secure-connections)) |
 | `SECURITY WARNING: tlsKeystorePassword is still the shipped value` | Your own `tlsKeystorePassword` |
 | `SECURITY WARNING: these limits are set to 0, which turns them off` | A positive value for each key it names, unless something in front of the server enforces it |
-| `SECURITY WARNING: the data folder (filePath) at ... is accessible by group or other users` (also the log folder, the keystore, the resource key and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
+| `SECURITY WARNING: the data directory (filePath) at ... is accessible by group or other users` (also the log directory, the keystore, the resource key and `mpp.cfg`) | The `chmod` the line prints ([File permissions](#file-permissions)) |
 | `SECURITY WARNING: the metrics endpoint on port ... without a metricsToken` | `metricsToken`, or `metricsBindAddress=127.0.0.1` |
 | `SECURITY WARNING: clusterTlsEnabled=false` | `clusterTlsEnabled=true` with one keystore shared by every node |
 | `SECURITY WARNING: scriptFetchAllowlist names ... exactly` | Removing that internal host from `scriptFetchAllowlist`, unless scripts must reach it |
@@ -673,7 +673,7 @@ Beyond that:
 - Grant script `RUN` only to people you would hand the project's [secrets](simplejs.md#configs-and-secrets): any script
   of the project can read every secret. Masking keeps them out of logs, errors and run history by accident, not from a
   script written to return them. Save services as a user with only the grants they need, since they run as that user.
-- Anyone holding both the resource key and a copy of the data folder can unseal every secret, so don't keep the key's
+- Anyone holding both the resource key and a copy of the data directory can unseal every secret, so don't keep the key's
   backup next to the data's.
 - Remove the admin password from `mpp.cfg` once the first admin exists.
 
@@ -694,11 +694,11 @@ Without TLS, passwords and documents cross the network in plaintext, so keep suc
 
 ### File permissions
 
-On POSIX filesystems every folder the server creates (data, logs, the keystore's and the resource key's folders) is
-`0700`, and a generated keystore or resource key is `0600`. The server never changes the mode of something that already
-exists. Instead it warns about the data folder, the log folder, the keystore, the resource key and `mpp.cfg` (which
-holds the admin, keystore and cluster secrets) when group or other users can read them, and prints the `chmod` that
-fixes it. A Docker volume is often created `0755`, so expect
+On POSIX filesystems every directory the server creates (data, logs, the keystore's and the resource key's directories)
+is `0700`, and a generated keystore or resource key is `0600`. The server never changes the mode of something that
+already exists. Instead it warns about the data directory, the log directory, the keystore, the resource key and
+`mpp.cfg` (which holds the admin, keystore and cluster secrets) when group or other users can read them, and prints the
+`chmod` that fixes it. A Docker volume is often created `0755`, so expect
 that warning until you tighten it.
 
 Log cleanup only deletes old `yyyy-MM-dd.log` files, never anything else in `logPath`, and dropping a project or
@@ -810,7 +810,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 |---|---|
 | `Configuration validation failed, the application will not start:` | Every invalid key follows, separated by a literal `\n`. Fix `mpp.cfg` ([Configuration](#configuration)). This includes `httpPort (...) must be different from port`, `metricsPort` or `clusterPort` |
 | `Insecure configuration, the application will not start:` | A weak or missing `defaultAdminPassword` ([Bootstrap](#bootstrap)), or script fetch outside the jar. The line says which |
-| `The server will not start: .../format.json says this folder holds storage format` | The data folder belongs to another release. The line says which one to run ([compatibility.md](compatibility.md#the-format-stamp)) |
+| `The server will not start: .../format.json says this directory holds storage format` | The data directory belongs to another release. The line says which one to run ([compatibility.md](compatibility.md#the-format-stamp)) |
 | `The server will not start: could not bind the HTTP entrypoint listener to port` | `httpPort` is taken, or can't be bound on `httpBindAddress`. Pick a free port, or `httpPort=0` to turn the listener off |
 | `The server will not start: the resource key ... does not exist. Every node of a cluster` | A cluster node never generates the key. Copy `resourceKeyPath` from a running node and start again ([clustering.md](clustering.md#project-resources)) |
 | `The server will not start: the resource key ... does not exist (resourceKeyPath), and the projects hold secrets` | The key file is gone (a container recreated without `/app/certs`, a lost volume) and a new key couldn't read the stored secrets, so the server doesn't make one. Restore the file from the backup and start again. To give those secrets up, write a new key there yourself (32 random bytes in Base64 on one line), start, and save or delete each secret again |
@@ -834,7 +834,7 @@ Every refusal is one `FATAL` line and exit status `1`. Nothing on disk changes, 
 | `JVM -Xmx (...) is more than 2x the configured maxMemory` | Raise `maxMemory` towards half the heap, or use `auto` |
 | `The primary-key index of ... needs at least` | That collection's keys don't fit in `maxMemory`, so keyed access reads from disk. Raise `maxMemory` |
 | `These names share one on-disk path and collide on a case-insensitive filesystem` | Two names differ only in case on a filesystem that ignores case. Move the data to a case-sensitive one |
-| `Project '...' is stored in the folder this node keeps its cluster state in` | Copy that project's data elsewhere before enabling clustering |
+| `Project '...' is stored in the directory this node keeps its cluster state in` | Copy that project's data elsewhere before enabling clustering |
 | `the resource key ... cannot be read (...). No project holds a secret yet` | The server started, but saving a secret answers `500-48` until `resourceKeyPath` holds 32 bytes in Base64. Restore or delete the file and restart |
 | `Created the resource key ...` | Nothing: no project held a secret, so nothing was sealed with an earlier key. Back the file up with the data |
 | `RESOURCE KEY WARNING: ... secret(s) were sealed with another resource key than the loaded` | `resourceKeyPath` holds a different key from the one those secrets were sealed with (the line names each, with its key id), so a script reading one fails. Restore the key file they were sealed with and restart, or save each of them again |
@@ -868,8 +868,8 @@ A dump holds projects only. Users and [shared modules](simplejs.md#shared-module
 script that recreates them next to the dumps, and run it before `--restore`: a restored procedure that imports a
 shared module the server doesn't have is refused with `400-18`.
 
-The resource key (`resourceKeyPath`) is not in a dump or in the data folder either. A dump doesn't need it, since it
-carries no secret values, but a copy of the data folder does: back the key up once, when the server creates it, and
+The resource key (`resourceKeyPath`) is not in a dump or in the data directory either. A dump doesn't need it, since it
+carries no secret values, but a copy of the data directory does: back the key up once, when the server creates it, and
 keep it apart from the data's backups.
 
 ### A scheduled dump
@@ -914,13 +914,13 @@ the user who ran the restore, like the other definitions.
 
 Project files are dumped with their project (not with `--collections`, and not with `--no-files`), read one file at
 a time after the documents, so unlike the documents they are not one point in time across the project. To back them up
-as one cut instead, copy the files folder (`filesPath`, `/app/files` in Docker) while the server is stopped, or snapshot
-the volume; a copy taken while files change is still loadable, because the server rebuilds each project's file index
-from what it finds at startup (see [files.md](files.md#recovery)).
+as one cut instead, copy the files directory (`filesPath`, `/app/files` in Docker) while the server is stopped, or
+snapshot the volume; a copy taken while files change is still loadable, because the server rebuilds each project's file
+index from what it finds at startup (see [files.md](files.md#recovery)).
 
 ### A restore drill
 
-A backup is only as good as its last restore. Restore into a scratch server on another port and folder, then compare:
+A backup is only as good as its last restore. Restore into a scratch server on another port and directory, then compare:
 
 ```sh
 mkdir -p /tmp/drill && cd /tmp/drill
@@ -931,13 +931,13 @@ MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --restore --port 9899 
 MPP_PASSWORD="$DRILL_PASSWORD" java -jar /opt/mpp/mpp.jar --exec '{"type":"GET_PROJECT_STATS"}' --port 9899
 ```
 
-Compare each collection's `entryCount` with production at the time of the dump, then stop the scratch server and
+Compare each collection's `documentCount` with production at the time of the dump, then stop the scratch server and
 delete `/tmp/drill`. A restore merges into what the server already has. To replace a collection, drop it first.
 
-### Copying the data folder
+### Copying the data directory
 
 A copy of `filePath` is only a valid backup when the server is stopped, and only as a whole: the `.wal` files,
-`format.json` and everything under `admin/` belong to it. Copying a running server's folder isn't supported. Restore
+`format.json` and everything under `admin/` belong to it. Copying a running server's directory isn't supported. Restore
 such a copy only into the same release, with the resource key it was running with, or its secrets can't be read.
 
 ## Shutdown and restart
@@ -986,8 +986,8 @@ write cache don't.
 
 The rules are in [compatibility.md](compatibility.md): compare the new release's `storageFormatVersion` with what
 [`SERVER_INFO`](protocol.md#server_info) reports. If it's the same, stop the server, replace the jar or image and start
-it on the same folder. If it's different, [dump](#backups), start the new release on an empty folder, recreate the users and restore, then set the
-secrets again.
+it on the same directory. If it's different, [dump](#backups), start the new release on an empty directory, recreate the
+users and restore, then set the secrets again.
 
 ## Recovery runbook
 
@@ -1036,7 +1036,7 @@ When the startup log names collections with index work outstanding, or a query t
 scan finds, rebuild the indexes from the documents:
 
 ```json
-{"type":"REINDEX","projectName":"shop","collectionName":"orders"}
+{"type":"REINDEX","project":"shop","collection":"orders"}
 ```
 
 `fieldNames` limits it to some fields, and `"text": true` rebuilds those fields' text indexes
@@ -1048,7 +1048,7 @@ When every request to one collection fails with an error about its `pk.idx`, or 
 by id, rebuild it from the page files:
 
 ```json
-{"type":"REINDEX","projectName":"shop","collectionName":"orders","primaryKey":true}
+{"type":"REINDEX","project":"shop","collection":"orders","primaryKey":true}
 ```
 
 If it answers `409-15`, restart the server and run it again.
@@ -1076,7 +1076,7 @@ See [The server refused to start](#the-server-refused-to-start).
 
 There is no reset. The server only reads `defaultAdminPassword` while no admin exists. Another admin can set a new one
 with [`SET_PASSWORD`](protocol.md#set_password), which is why the [checklist](#deployment-checklist) asks for a second
-admin. Without one, dump the data as any user who can read it, start a new server on an empty folder with a new
+admin. Without one, dump the data as any user who can read it, start a new server on an empty directory with a new
 `defaultAdminPassword` and restore.
 
 ## Running a cluster

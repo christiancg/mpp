@@ -39,8 +39,8 @@ public class MessageProcessorNestingDepthTest {
     }
 
     private static String saveOf(String id, String object) {
-        return "{\"type\":\"SAVE\",\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
-                + TestGlobals.COLL + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + object + "}}\n";
+        return "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
+                + "\",\"object\":{\"_id\":\"" + id + "\",\"n\":" + object + "}}\n";
     }
 
     private static List<String> converse(String messages) throws Exception {

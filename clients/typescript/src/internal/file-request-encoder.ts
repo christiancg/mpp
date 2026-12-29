@@ -91,7 +91,7 @@ export function saveStaticMount(project: string, mount: StaticMountDefinition): 
         ...request("SAVE_STATIC_MOUNT", project),
         name: mount.name,
         pathPrefix: mount.pathPrefix,
-        folder: mount.folder,
+        directory: mount.directory,
         ...optional("indexFile", mount.indexFile),
         ...optional("fallbackFile", mount.fallbackFile),
         ...optional("cacheControl", mount.cacheControl),

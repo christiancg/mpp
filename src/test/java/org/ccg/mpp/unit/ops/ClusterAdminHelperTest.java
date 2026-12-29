@@ -180,7 +180,7 @@ public class ClusterAdminHelperTest {
         final var standalone = ok(OperationType.CREATE_COLLECTION);
         assertSame(standalone, ClusterAdminHelper.afterAdminOp(adminOp(), standalone, new RestampedRecords()));
         enable(1, true);
-        final var failed = new OperationResponse(OperationType.CREATE_COLLECTION, ErrorCode.ENTRY_NOT_FOUND);
+        final var failed = new OperationResponse(OperationType.CREATE_COLLECTION, ErrorCode.DOCUMENT_NOT_FOUND);
         assertSame(failed, ClusterAdminHelper.afterAdminOp(adminOp(), failed, new RestampedRecords()));
         verify(replicator, never()).broadcastAdmin(any());
     }

@@ -18,14 +18,14 @@ public sealed class Scripts
 
     public async Task<IReadOnlyList<ScriptRun>> ListAsync(CancellationToken ct = default)
     {
-        var reply = await _context.Channel.SendAsync(Operation.ListScripts, RequestEncoder.Request("LIST_SCRIPTS"), ct)
+        var reply = await _context.Channel.SendAsync(Operation.ListScriptRuns, RequestEncoder.Request("LIST_SCRIPT_RUNS"), ct)
             .ConfigureAwait(false);
-        return [.. ResponseDecoder.Documents(reply, "scripts").Select(Descriptors.ScriptRun)];
+        return [.. ResponseDecoder.Documents(reply, "runs").Select(Descriptors.ScriptRun)];
     }
 
     public async Task<bool> CancelAsync(string runId, CancellationToken ct = default)
     {
-        var reply = await _context.Channel.SendAsync(Operation.CancelScript, ScriptRequestEncoder.CancelScript(runId), ct)
+        var reply = await _context.Channel.SendAsync(Operation.CancelScriptRun, ScriptRequestEncoder.CancelScriptRun(runId), ct)
             .ConfigureAwait(false);
         return ResponseDecoder.BooleanOf(reply["cancelled"], false);
     }

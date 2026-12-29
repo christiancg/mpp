@@ -56,8 +56,8 @@ public class ForwardedRequestGateTest {
     }
 
     private static OperationRequest save(String db, String coll) {
-        return RequestParser.parseRequest("{\"type\":\"SAVE\",\"projectName\":\"" + db + "\",\"collectionName\":\""
-                + coll + "\",\"object\":{\"_id\":\"g1\",\"v\":1}}");
+        return RequestParser.parseRequest("{\"type\":\"SAVE\",\"project\":\"" + db + "\",\"collection\":\"" + coll
+                + "\",\"object\":{\"_id\":\"g1\",\"v\":1}}");
     }
 
     private static OperationRequest parse(String json) {
@@ -76,10 +76,8 @@ public class ForwardedRequestGateTest {
 
     @Test
     public void aReservedProjectIsRefused() {
-        assertRefused(ErrorCode.VALIDATION_ERROR,
-                ForwardedRequestGate.check(parse(
-                        "{\"type\":\"CREATE_COLLECTION\",\"projectName\":\"admin\",\"collectionName\":\"users2\"}"),
-                        ADMIN));
+        assertRefused(ErrorCode.VALIDATION_ERROR, ForwardedRequestGate.check(
+                parse("{\"type\":\"CREATE_COLLECTION\",\"project\":\"admin\",\"collection\":\"users2\"}"), ADMIN));
     }
 
     @Test
@@ -116,8 +114,8 @@ public class ForwardedRequestGateTest {
     @Test
     public void aUserWithPermissionPasses() {
         assertNull(ForwardedRequestGate.check(save(TestGlobals.PROJECT, TestGlobals.COLL), WRITER));
-        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"FIND_BY_ID\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"" + TestGlobals.COLL + "\",\"_id\":\"g1\"}"), READER));
+        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"FIND_BY_ID\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"_id\":\"g1\"}"), READER));
     }
 
     @Test
@@ -129,12 +127,12 @@ public class ForwardedRequestGateTest {
     @Test
     public void aScriptRunsHistorySaveWithANullUserPasses() {
         assertNull(ForwardedRequestGate.check(save(TestGlobals.PROJECT, "script_runs"), null));
-        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"CREATE_COLLECTION\",\"projectName\":\""
-                + TestGlobals.PROJECT + "\",\"collectionName\":\"script_runs\"}"), null));
-        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"DELETE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"script_runs\",\"_id\":\"r1\"}"), READER));
-        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"BULK_SAVE\",\"projectName\":\"" + TestGlobals.PROJECT
-                + "\",\"collectionName\":\"script_runs\",\"objects\":[{\"_id\":\"r1\"}]}"), null));
+        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"CREATE_COLLECTION\",\"project\":\""
+                + TestGlobals.PROJECT + "\",\"collection\":\"script_runs\"}"), null));
+        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"DELETE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"script_runs\",\"_id\":\"r1\"}"), READER));
+        assertNull(ForwardedRequestGate.check(parse("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
+                + "\",\"collection\":\"script_runs\",\"objects\":[{\"_id\":\"r1\"}]}"), null));
     }
 
     @Test
@@ -146,7 +144,7 @@ public class ForwardedRequestGateTest {
     @Test
     public void aNonHistoryWriteToScriptRunsIsRefusedLikeAClient() {
         assertRefused(ErrorCode.VALIDATION_ERROR, ForwardedRequestGate.check(parse("{\"type\":\"DROP_COLLECTION\","
-                + "\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\"script_runs\"}"), ADMIN));
+                + "\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"script_runs\"}"), ADMIN));
         assertRefused(ErrorCode.VALIDATION_ERROR,
                 ForwardedRequestGate.check(save(TestGlobals.PROJECT, "Script_Runs"), null));
     }
