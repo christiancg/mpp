@@ -69,8 +69,8 @@ def test_a_fresh_folder_is_stamped(work_dir: str, port: int) -> bytes:
           f"stamp={stamp}, server={info}")
     check("it names the release that wrote it", stamp.get("writtenBy") == info.get("version"),
           f"stamp={stamp}, server={info}")
-    check("SERVER_INFO speaks protocol 2 and storage format 2",
-          info.get("protocolVersion") == 2 and info.get("storageFormatVersion") == 2, f"server={info}")
+    check("SERVER_INFO speaks protocol 2 and storage format 3",
+          info.get("protocolVersion") == 2 and info.get("storageFormatVersion") == 3, f"server={info}")
     check("the admin metadata keeps its projects in admin/projects",
           os.path.isdir(os.path.join(work_dir, "db", "admin", "projects"))
           and not os.path.exists(os.path.join(work_dir, "db", "admin", "databases")))
@@ -101,7 +101,7 @@ def test_an_older_format_refuses_to_start(work_dir: str, port: int, original: di
     section("A directory stamped by an older storage format refuses to start")
     older = {"formatVersion": original["formatVersion"] - 1, "writtenBy": "0.1.0"}
     _write_stamp(work_dir, json.dumps(older).encode())
-    _refused("older format", work_dir, port, ["storage format 1", "0.1.0", "--dump"])
+    _refused("older format", work_dir, port, [f"storage format {older['formatVersion']}", "0.1.0", "--dump"])
 
 
 def test_an_unstamped_folder_refuses_to_start(work_dir: str, port: int):

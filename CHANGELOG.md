@@ -10,7 +10,7 @@ storage format means a dump and restore, never just a jar swap. The client libra
 
 ## [Unreleased]
 
-Protocol version 2, storage format version 2: both moved.
+Protocol version 2, storage format version 3: both moved.
 
 ### Added
 
@@ -296,8 +296,9 @@ Protocol version 2, storage format version 2: both moved.
   says **New Directory...** and **Pull Project into Directory...**.
 - The rows an admin reads in `admin/collection_usage` and `admin/trigger_runs` name their target `project` and
   `collection` (they were `projectName` and `collName`), and those in `admin/transactions` `targetProject` and
-  `targetCollection` (it was `targetColl`). A data directory written by an earlier build of this unreleased version
-  has to be recreated.
+  `targetCollection` (it was `targetColl`). This is what raises the storage format to 3, so a server refuses
+  to start on a data directory written by an earlier build instead of misreading those rows: dump it with the build
+  that wrote it and restore it on an empty `filePath`.
 - A trigger run that used up its attempts is called dead-lettered everywhere, no longer also a dead run or a dead
   letter. Its `DEAD` status, the `triggerDeadLetter...` keys and the metric keep their names. The VS Code extension
   lists them under **Dead-lettered trigger runs**, and its **Cancel Script** is now **Cancel Script Run**.

@@ -2722,14 +2722,14 @@ How much comes back depends on who asks:
   port the server listens on, so a proxy or a container's port mapping in front of it can move it.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
-    "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "protocolVersion":2,"storageFormatVersion":3,"startedAtMs":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tls":false}}}
   ```
 - An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
-    "protocolVersion":2,"storageFormatVersion":2,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "protocolVersion":2,"storageFormatVersion":3,"startedAtMs":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tls":false},
     "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```

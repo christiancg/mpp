@@ -96,7 +96,7 @@ public final class Globals {
     public static final String NEWLINE = "\n";
     public static final String CLOSE_CONNECTION_MESSAGE = "Bye!";
     public static final int PROTOCOL_VERSION = 2;
-    public static final int STORAGE_FORMAT_VERSION = 2;
+    public static final int STORAGE_FORMAT_VERSION = 3;
     public static final int UNSTAMPED_STORAGE_FORMAT_VERSION = 1;
     public static final String CUSTOM_JSON_REGEX = "^#[a-zA-Z0-9]{3,20}\\(.*\\)$";
     public static final double EARTH_RADIUS_METERS = 6371000.0;
