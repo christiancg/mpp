@@ -181,9 +181,10 @@ push never drops the new index. **Reindex...** is on **Indexes** too.
   one compound index, and a unique index is written as an object: `{"fieldName": "tenantId,email", "unique": true}`.
   Saving can make a plain index unique; making a unique one plain drops and recreates it, so it waits for **MPP: Push**.
 - **MPP: Pull** takes the server's changes. Items changed on both sides are left alone and reported as conflicts.
-- Pushes go in dependency order: a library before the procedures that import it, procedures before the resources (a
-  service may import a procedure), and a procedure before the triggers, schedules, entrypoints and middlewares that run
-  it. A collection's indexes go before its triggers. Deletes go in the reverse order.
+- Pushes go in dependency order: shared modules first, a library before the procedures that import it, procedures
+  before the resources (a service may import a procedure), and a procedure before the triggers, schedules, entrypoints
+  and middlewares that run it. A collection's indexes go before its triggers. Deletes go in the reverse order.
+- An item that can't be pushed is refused with its file name and the reason, and the rest is pushed.
 - A push first creates every collection that its schemas, indexes, triggers and documents name and the project doesn't
   have yet, so a mirror committed to git deploys into an empty project. If a collection can't be created, for example
   because the user may only read, that collection's items are refused with the reason and the rest is pushed.

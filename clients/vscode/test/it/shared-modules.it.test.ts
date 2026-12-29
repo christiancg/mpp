@@ -98,4 +98,42 @@ describe("shared modules in a mirror", () => {
         ]);
         expect((await gateway.listing([])).forbidden.has(ItemKind.SHARED_MODULE)).toBe(true);
     });
+
+    test("an admin's first push of new modules and their importers lands at once, and names an invalid definition", async () => {
+        const project = it.client.project("shared_fresh");
+        await project.create();
+        await project.collection("orders").create();
+        const fresh = new MirrorHarness(it.client, "shared_fresh");
+        try {
+            await fresh.write(
+                "shared/a-rates.js",
+                'import { base } from "shared/z-base";\nexport const rate = base * 2;\n',
+            );
+            await fresh.write("shared/z-base.js", "export const base = 21;\n");
+            await fresh.write("procedures/rate.js", 'import { rate } from "shared/a-rates";\nreturn rate;\n');
+            await fresh.write(
+                "collections/orders/triggers/rated.json",
+                '{"procedureName":"rate","events":["CREATED"]}',
+            );
+            await fresh.write("collections/orders/triggers/silent.json", '{"procedureName":"rate","events":[]}');
+            await fresh.write("schedules/never.json", '{"procedureName":"rate"}');
+            await fresh.write("schedules/nightly.json", '{"procedureName":"rate","cron":"0 3 * * *"}');
+            const pushed = await fresh.push(false, true);
+            expect(pushed.outcomes.map((outcome) => [outcome.path, outcome.kind])).toEqual([
+                ["shared/z-base.js", "pushed"],
+                ["shared/a-rates.js", "pushed"],
+                ["procedures/rate.js", "pushed"],
+                ["collections/orders/triggers/rated.json", "pushed"],
+                ["collections/orders/triggers/silent.json", "refused"],
+                ["schedules/never.json", "refused"],
+                ["schedules/nightly.json", "pushed"],
+            ]);
+            expect(pushed.outcomes[5]).toMatchObject({
+                message: "a schedule takes exactly one of cron and intervalMs",
+            });
+            expect((await project.procedures().call("rate")).value).toBe(42);
+        } finally {
+            fresh.dispose();
+        }
+    });
 });

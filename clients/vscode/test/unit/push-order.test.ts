@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { ItemKind, type MirrorItem } from "../../src/core/layout.js";
-import { importsOf, procedureOrder, sortForDelete, sortForWrite } from "../../src/core/push-order.js";
+import { importOrder, importsOf, sortForDelete, sortForWrite } from "../../src/core/push-order.js";
 
 function names(entries: readonly { item: MirrorItem }[]): string[] {
     return entries.map(
@@ -8,20 +8,36 @@ function names(entries: readonly { item: MirrorItem }[]): string[] {
     );
 }
 
-describe("procedureOrder", () => {
+describe("importOrder", () => {
     test("finds the imports", () => {
         expect([
-            ...importsOf(`import a from "procedures/lib";\nimport b from 'procedures/other';\nimport db from "db";`),
+            ...importsOf(
+                `import a from "procedures/lib";\nimport b from 'procedures/other';\nimport db from "db";`,
+                "procedures",
+            ),
         ]).toEqual(["lib", "other"]);
+        expect([...importsOf('import a from "procedures/lib"; import m from "shared/money";', "shared")]).toEqual([
+            "money",
+        ]);
+    });
+
+    test("a shared module goes before the shared module that imports it", () => {
+        const sources = new Map([
+            ["app", 'import { b } from "shared/base"; import l from "procedures/zlib";'],
+            ["base", ""],
+            ["zlib", ""],
+        ]);
+        expect(importOrder(sources, "shared")).toEqual(["base", "app", "zlib"]);
     });
 
     test("a library goes before its importer", () => {
         expect(
-            procedureOrder(
+            importOrder(
                 new Map([
                     ["app", 'import l from "procedures/lib";'],
                     ["lib", "export default 1;"],
                 ]),
+                "procedures",
             ),
         ).toEqual(["lib", "app"]);
     });
@@ -32,7 +48,7 @@ describe("procedureOrder", () => {
             ["b", 'import c from "procedures/c";'],
             ["c", ""],
         ]);
-        expect(procedureOrder(sources)).toEqual(["c", "b", "a"]);
+        expect(importOrder(sources, "procedures")).toEqual(["c", "b", "a"]);
     });
 
     test("a cycle keeps name order and imports of absent or self procedures do not block", () => {
@@ -40,15 +56,21 @@ describe("procedureOrder", () => {
             ["x", 'import y from "procedures/y";'],
             ["y", 'import x from "procedures/x";'],
         ]);
-        expect(procedureOrder(cycle)).toEqual(["x", "y"]);
+        expect(importOrder(cycle, "procedures")).toEqual(["x", "y"]);
         expect(
-            procedureOrder(new Map([["s", 'import s from "procedures/s"; import g from "procedures/gone";']])),
+            importOrder(
+                new Map([["s", 'import s from "procedures/s"; import g from "procedures/gone";']]),
+                "procedures",
+            ),
         ).toEqual(["s"]);
     });
 });
 
 describe("sortForWrite and sortForDelete", () => {
+    const orders = { procedures: ["lib", "app"], sharedModules: ["base", "addons"] };
     const entries = [
+        { item: { kind: ItemKind.SHARED_MODULE, name: "addons" } },
+        { item: { kind: ItemKind.SHARED_MODULE, name: "base" } },
         { item: { kind: ItemKind.DOCUMENT, name: "d1", collection: "orders" } },
         { item: { kind: ItemKind.FILE, name: "/b" } },
         { item: { kind: ItemKind.FILE, name: "/a" } },
@@ -68,8 +90,10 @@ describe("sortForWrite and sortForDelete", () => {
         { item: { kind: ItemKind.RESOURCE, name: "flags" } },
     ];
 
-    test("procedures in import order first, then a service's source before its definition, then the definitions that bind them, then files and documents", () => {
-        expect(names(sortForWrite(entries, ["lib", "app"]))).toEqual([
+    test("shared modules and then procedures in import order first, then a service's source before its definition, then the definitions that bind them, then files and documents", () => {
+        expect(names(sortForWrite(entries, orders))).toEqual([
+            "sharedModule:base",
+            "sharedModule:addons",
             "procedure:lib",
             "procedure:app",
             "serviceSource:pool",
@@ -91,13 +115,15 @@ describe("sortForWrite and sortForDelete", () => {
     });
 
     test("deletes run in the reverse order", () => {
-        expect(names(sortForDelete(entries, ["lib", "app"]))[0]).toBe("document:orders/d1");
-        expect(names(sortForDelete(entries, ["lib", "app"])).slice(-5)).toEqual([
+        expect(names(sortForDelete(entries, orders))[0]).toBe("document:orders/d1");
+        expect(names(sortForDelete(entries, orders)).slice(-7)).toEqual([
             "resource:pool",
             "resource:flags",
             "serviceSource:pool",
             "procedure:app",
             "procedure:lib",
+            "sharedModule:addons",
+            "sharedModule:base",
         ]);
     });
 });

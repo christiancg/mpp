@@ -206,6 +206,28 @@ describe("push", () => {
         });
     });
 
+    test.each([
+        new TypeError("a schedule takes exactly one of cron and intervalMs"),
+        new RangeError("a trigger needs at least one event"),
+    ])("a definition the client library rejects is refused by file and the rest is pushed: %s", async (failure) => {
+        await edit("procedures/lib.js", "export default 3;");
+        await edit("procedures/app.js", "return 4;");
+        remote.failNextWrite = failure;
+        const outcomes = (await pushAll()).outcomes;
+        expect(outcomes).toHaveLength(2);
+        expect(outcomes[0]).toMatchObject({ kind: "refused", code: undefined, message: failure.message });
+        expect(outcomes[1]).toMatchObject({ kind: "pushed" });
+    });
+
+    test("a procedure that is not valid UTF-8 is refused by file and the rest is pushed", async () => {
+        await writeLocal(root, "procedures/broken.js", new Uint8Array([0xff, 0xfe]));
+        await edit("procedures/lib.js", "export default 3;");
+        expect((await pushAll()).outcomes).toEqual([
+            expect.objectContaining({ path: "procedures/broken.js", kind: "refused", message: "is not valid UTF-8" }),
+            expect.objectContaining({ path: "procedures/lib.js", kind: "pushed" }),
+        ]);
+    });
+
     test("a connection failure stops the push but keeps what landed", async () => {
         await edit("procedures/lib.js", "export default 3;");
         await edit("procedures/app.js", "return 4;");
