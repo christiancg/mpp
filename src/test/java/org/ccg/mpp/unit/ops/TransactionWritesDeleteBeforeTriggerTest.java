@@ -28,8 +28,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class TransactionWritesDeleteHookTest {
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+public class TransactionWritesDeleteBeforeTriggerTest {
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private static final Configuration configuration = Configuration.getInstance();
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
@@ -42,9 +42,9 @@ public class TransactionWritesDeleteHookTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
-        BeforeHookTestSupport.installHook("guard", "allow", "export default (d) => {};", EventType.DELETED);
-        client = BeforeHookTestSupport.newClient();
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
+        BeforeTriggerTestSupport.installBeforeTrigger("guard", "allow", "export default (d) => {};", EventType.DELETED);
+        client = BeforeTriggerTestSupport.newClient();
     }
 
     @AfterEach
@@ -53,8 +53,8 @@ public class TransactionWritesDeleteHookTest {
         clientTracker.removeById(client);
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
-                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs",
+                ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -92,16 +92,16 @@ public class TransactionWritesDeleteHookTest {
         final var response = bufferDelete("victim");
 
         assertEquals(ErrorCode.ERROR_DELETING.getCode(), response.getErrorCode(),
-                "a veto hook that never ran must refuse the delete, as the standalone path does");
+                "a veto trigger that never ran must refuse the delete, as the standalone path does");
     }
 
     @Test
-    public void test_a_missing_document_runs_no_hook() {
+    public void test_a_missing_document_runs_no_trigger() {
         assertNotEquals(ErrorCode.ERROR_DELETING.getCode(), bufferDelete("never-saved").getErrorCode());
     }
 
     @Test
-    public void test_a_readable_document_still_runs_the_hook_and_buffers() {
+    public void test_a_readable_document_still_runs_the_trigger_and_buffers() {
         saveCommitted("kept");
 
         final var response = bufferDelete("kept");

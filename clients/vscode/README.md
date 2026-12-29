@@ -90,14 +90,14 @@ includes a TypeScript server plugin that removes that error in mirrors and check
 
 `args` is typed by what calls the procedure, read from the mirror's definition files:
 
-| The procedure is the `procedureName` of      | `args` is                                                                                                        |
-| -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| an entrypoint                                | `HttpArgs`: `path`, `pathParams`, `query`, `headers`, `body`, `remoteAddress`, ...                               |
-| a middleware                                 | `MiddlewareArgs`: the request plus `middleware`, `target`, `locals` and, on egress, `response`                   |
-| an after trigger                             | `TriggerArgs`: `event`, `collection`, `id`, `document`, `actingUser`, ...                                        |
-| a schedule                                   | the shape of that schedule's own `args`                                                                          |
-| several of these                             | all of their fields together, and any other field too                                                            |
-| nothing (a before hook's procedure included) | every field of the three shapes, and any other field too, since `CALL_PROCEDURE` and `RUN_SCRIPT` pass their own |
+| The procedure is the `procedureName` of         | `args` is                                                                                                        |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| an entrypoint                                   | `HttpArgs`: `path`, `pathParams`, `query`, `headers`, `body`, `remoteAddress`, ...                               |
+| a middleware                                    | `MiddlewareArgs`: the request plus `middleware`, `target`, `locals` and, on egress, `response`                   |
+| an after trigger                                | `TriggerArgs`: `event`, `collection`, `id`, `document`, `actingUser`, ...                                        |
+| a schedule                                      | the shape of that schedule's own `args`                                                                          |
+| several of these                                | all of their fields together, and any other field too                                                            |
+| nothing (a before trigger's procedure included) | every field of the three shapes, and any other field too, since `CALL_PROCEDURE` and `RUN_SCRIPT` pass their own |
 
 The plugin resolves `import args from "args"` in `procedures/<name>.js` to `.mpp/types/args/<name>.d.ts`, which the
 extension rewrites whenever a procedure or a definition file changes, so saving an entrypoint updates the hints of its
@@ -340,7 +340,7 @@ The extension is a debugger for the project's SimpleJS scripts. Set breakpoints 
 files and start one of two configurations of type `mpp`:
 
 - **Attach** stops every run of the project's scripts that runs as your user (any run, for a project owner or an admin):
-  procedures called by any client, entrypoints, middlewares, triggers, before-write hooks, schedules and the procedures
+  procedures called by any client, entrypoints, middlewares, triggers, schedules and the procedures
   they import. **Attach Debugger** on a project in the tree starts one.
 - **Launch** attaches, applies the breakpoints, calls one procedure with the arguments you give and prints its result in
   the Debug Console; the session ends when the call returns. **Debug Procedure** in a procedure's editor title or
@@ -352,7 +352,7 @@ opens that file; any other frame, such as an imported procedure you changed loca
 read-only. A breakpoint stays unverified, with _the local file differs from the server's version; push it first_, until
 the file you set it in matches the server, since the lines would not line up. Conditional breakpoints, hit counts and
 logpoints work, and the **Thrown errors** exception breakpoint pauses a run where it throws. A paused trigger or
-before-write hook holds its collection's locks, and the Debug Console says so.
+before trigger holds its collection's locks, and the Debug Console says so.
 
 `connection`, `project` and `root` (the mirror folder) default to the workspace mirror, so a `launch.json` can be as
 short as this:
@@ -382,7 +382,7 @@ short as this:
 }
 ```
 
-`kinds` limits which runs stop (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_HOOK`, `ENTRYPOINT`,
+`kinds` limits which runs stop (`RUN_SCRIPT`, `CALL_PROCEDURE`, `TRIGGER`, `SCHEDULE`, `BEFORE_TRIGGER`, `ENTRYPOINT`,
 `MIDDLEWARE`; all of them when omitted). The server must have `scriptDebugEnabled` on (the default), and it releases a
 run that stays paused longer than `scriptDebugMaxPauseMs`.
 

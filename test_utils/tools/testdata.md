@@ -3280,7 +3280,7 @@ Procedures
 
 A named script, stored with its project and called by name. Installing one needs admin, project
 ownership, or `scriptPermissions` of `MANAGE` on that project; calling one needs `RUN`. Changing one
-that another user's trigger, before hook or schedule runs is refused with `403-4` (see Triggers). The source is
+that another user's trigger or schedule runs is refused with `403-4` (see Triggers). The source is
 parsed at save time, so a broken body is refused here rather than on somebody else's first call.
 
 ```json
@@ -3405,7 +3405,7 @@ A trigger runs a procedure after a committed write. It fires asynchronously, so 
 reject or modify the write — use a collection schema for that — and it runs with the authority of
 whoever installed it (`definer`), not the writer's. Installing, deleting or testing one needs admin,
 ownership, or `MANAGE` together with `READ_WRITE` on the collection. Triggers fire by default; set
-`triggersEnabled=false` in `mpp.cfg` to stop them (and before hooks). The DDL below works either way.
+`triggersEnabled=false` in `mpp.cfg` to stop them (and before triggers). The DDL below works either way.
 
 The procedure a trigger will call — its `args` carry the event, the document and who wrote it
 
@@ -3455,7 +3455,7 @@ capped by `triggerMaxTimeoutMs` (300000), and `LIST_TRIGGERS` shows it
 ```
 
 A negative `timeoutMs`, one above `triggerMaxTimeoutMs`, or any `timeoutMs` on a before trigger (it runs within
-`beforeHookTimeoutMs`) → `400-14`
+`beforeTriggerTimeoutMs`) → `400-14`
 
 ```json
 {"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "negativeTimeout", "events": ["CREATED"], "procedureName": "auditWrite", "timeoutMs": -1}
@@ -3483,17 +3483,17 @@ A **before** trigger runs synchronously, before the write, and may veto it or re
 {"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "normalizeOrder", "events": ["CREATED", "UPDATED"], "procedureName": "normalizeOrder", "timing": "before"}
 ```
 
-The stored document carries the computed field — no polling, the hook ran before the commit
+The stored document carries the computed field — no polling, the before trigger ran before the commit
 
 ```json
-{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "object": {"_id": "beforeHooked", "qty": 3}}
+{"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "object": {"_id": "beforeTriggered", "qty": 3}}
 ```
 
 ```json
-{"type": "FIND_BY_ID", "projectName": "test", "collectionName": "testCollection", "_id": "beforeHooked"}
+{"type": "FIND_BY_ID", "projectName": "test", "collectionName": "testCollection", "_id": "beforeTriggered"}
 ```
 
-A document the hook throws on is refused → `400-21`, and nothing is written
+A document the before trigger throws on is refused → `400-21`, and nothing is written
 
 ```json
 {"type": "SAVE", "projectName": "test", "collectionName": "testCollection", "object": {"_id": "beforeRejected", "qty": -1}}
@@ -3576,7 +3576,7 @@ with `READ_WRITE` on the project, one with no data grant at all
 
 `auditWrites` was installed by `admin`, so overwriting, disabling or deleting the procedure it runs as
 `admin` is refused for anyone but `admin`, a project owner or another admin → `403-4`. The same holds
-for any procedure `auditWrite` imports, and for a procedure a before hook or a schedule names
+for any procedure `auditWrite` imports, and for a procedure a before trigger or a schedule names
 
 ```json
 {"type": "SAVE_PROCEDURE", "projectName": "test", "name": "auditWrite", "script": "return 1;"}
@@ -3604,7 +3604,7 @@ trigger there → `403-1`; `DELETE_TRIGGER` and `TEST_TRIGGER` answer the same
 ```
 
 ```json
-{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "sneakyHook", "events": ["CREATED"], "procedureName": "auditWrite", "timing": "before"}
+{"type": "SAVE_TRIGGER", "projectName": "test", "collectionName": "testCollection", "name": "sneakyTrigger", "events": ["CREATED"], "procedureName": "auditWrite", "timing": "before"}
 ```
 
 ```json
@@ -4425,7 +4425,7 @@ reads are forwarded to the collection's owner, admin operations to the admin coo
   `{"type":"SAVE","status":"FORBIDDEN","message":"Action is forbidden, no permissions","errorCode":"403-1"}`.
   Retry; the grant reaches every node within one admin replication or anti-entropy round.
 - `421-1` — the node stopped owning the collection while the write waited for its lock (or, for a `DELETE`,
-  while its before-hook ran; the document is left untouched), or an admin operation reached a node that is no
+  while its before trigger ran; the document is left untouched), or an admin operation reached a node that is no
   longer the coordinator. Retry, and it is routed to the new one.
 
 Fault injection (testing and debugging only)

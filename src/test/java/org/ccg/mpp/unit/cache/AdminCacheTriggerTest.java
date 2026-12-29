@@ -90,7 +90,7 @@ public class AdminCacheTriggerTest {
         assertThrows(org.ccg.mpp.ex.MetadataReadException.class,
                 () -> cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL),
                 "a file that exists but cannot be turned into definitions is a read failure, not an absence:"
-                        + " answering with an empty list silently skips every before-write hook and lets the"
+                        + " answering with an empty list silently skips every before trigger and lets the"
                         + " next SAVE_TRIGGER rewrite the file from what it could not read");
     }
 

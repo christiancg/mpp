@@ -86,7 +86,7 @@ public class ScriptRunHistoryTest {
         assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.SCHEDULE)));
         assertTrue(ScriptRunHistory.records(succeeded(ScriptRunKind.CALL_PROCEDURE)));
         assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.RUN_SCRIPT)));
-        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.BEFORE_HOOK)));
+        assertFalse(ScriptRunHistory.records(succeeded(ScriptRunKind.BEFORE_TRIGGER)));
         assertFalse(ScriptRunHistory.records(succeeded(null)));
     }
 

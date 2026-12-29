@@ -296,16 +296,16 @@ public class DefinerRevocationTest {
     }
 
     @Test
-    public void test_a_before_hook_is_never_disabled_by_a_revocation() {
-        final var hook = new TriggerDefinition("hook", new LinkedHashSet<>(Set.of(EventType.CREATED)), "job",
+    public void test_a_before_trigger_is_never_disabled_by_a_revocation() {
+        final var trigger = new TriggerDefinition("trigger", new LinkedHashSet<>(Set.of(EventType.CREATED)), "job",
                 TriggerDefinition.MODE_DOCUMENT, TriggerDefinition.TIMING_BEFORE, false, true, DEFINER, 1L, 1L, 1L,
                 DEFINER);
-        installTriggers(hook);
+        installTriggers(trigger);
         final var restamped = new RestampedRecords();
 
         UserOperationHelper.processChangePermissions(withoutScriptRun(DEFINER), restamped);
 
-        assertTrue(storedTrigger("hook").isEnabled(), "before hooks are not re-checked against their definer");
+        assertTrue(storedTrigger("trigger").isEnabled(), "before triggers are not re-checked against their definer");
         assertTrue(restamped.keys().isEmpty());
     }
 

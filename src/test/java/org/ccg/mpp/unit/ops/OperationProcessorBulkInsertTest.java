@@ -41,7 +41,7 @@ public class OperationProcessorBulkInsertTest {
     private static final String TARGET = "\"projectName\":\"" + TestGlobals.PROJECT + "\",\"collectionName\":\""
             + TestGlobals.COLL + "\"";
     private static final String EXISTS = ErrorCode.DOCUMENT_ALREADY_EXISTS.getCode();
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private static final long WAIT_MS = 10_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -52,9 +52,9 @@ public class OperationProcessorBulkInsertTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
-        BeforeHookTestSupport.reset();
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
+        BeforeTriggerTestSupport.setUpAll();
+        BeforeTriggerTestSupport.reset();
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         triggerExecutor.start(dispatched::add);
@@ -66,7 +66,7 @@ public class OperationProcessorBulkInsertTest {
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     private OperationResponse send(String json) {
@@ -136,13 +136,13 @@ public class OperationProcessorBulkInsertTest {
     }
 
     @Test
-    public void test_a_refused_batch_runs_no_before_hook() throws Exception {
-        BeforeHookTestSupport.installHook("veto", "veto", "export default (d) => { throw new Error('hooked'); };",
-                EventType.CREATED, EventType.UPDATED);
+    public void test_a_refused_batch_runs_no_before_trigger() throws Exception {
+        BeforeTriggerTestSupport.installBeforeTrigger("veto", "veto",
+                "export default (d) => { throw new Error('triggered'); };", EventType.CREATED, EventType.UPDATED);
 
         assertEquals(EXISTS, bulk(true, "{\"_id\":\"b1\"},{\"_id\":\"stored\"}").getErrorCode());
-        final var hooked = bulk(true, "{\"_id\":\"b1\"}");
-        assertTrue(hooked.getMessage().contains("hooked"), hooked.getMessage());
+        final var triggered = bulk(true, "{\"_id\":\"b1\"}");
+        assertTrue(triggered.getMessage().contains("triggered"), triggered.getMessage());
     }
 
     @Test

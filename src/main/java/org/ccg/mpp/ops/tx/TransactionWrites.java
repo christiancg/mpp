@@ -15,8 +15,8 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.validate.SchemaBudget;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
-import org.ccg.mpp.ops.BeforeHookContext;
-import org.ccg.mpp.ops.BeforeHookOutcome;
+import org.ccg.mpp.ops.BeforeTriggerContext;
+import org.ccg.mpp.ops.BeforeTriggerOutcome;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.TriggerHelper;
@@ -41,21 +41,21 @@ public final class TransactionWrites {
         return id;
     }
 
-    // Hooks run once the session holds the collection lock, so they see the same serialization a
+    // Before triggers run once the session holds the collection lock, so they see the same serialization a
     // non-transactional write does.
-    public static BeforeHookOutcome runBeforeHooks(String projectName, String collName, EventType event,
+    public static BeforeTriggerOutcome runBeforeTriggers(String projectName, String collName, EventType event,
             String actingUser, JsonObject object, String id, OperationType type, SchemaBudget schemaBudget) {
-        if (!BeforeHookContext.hasHooksFor(projectName, collName, event)) {
-            return BeforeHookOutcome.accepted(object);
+        if (!BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, event)) {
+            return BeforeTriggerOutcome.accepted(object);
         }
-        try (var hooks = BeforeHookContext.open(projectName, collName, event, actingUser, schemaBudget)) {
-            return hooks.apply(object, id, type);
+        try (var triggers = BeforeTriggerContext.open(projectName, collName, event, actingUser, schemaBudget)) {
+            return triggers.apply(object, id, type);
         }
     }
 
-    public static OperationResponse runDeleteBeforeHooks(Transaction transaction, String collId, String projectName,
+    public static OperationResponse runDeleteBeforeTriggers(Transaction transaction, String collId, String projectName,
             String collName, String id) {
-        if (!BeforeHookContext.hasHooksFor(projectName, collName, EventType.DELETED)) {
+        if (!BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, EventType.DELETED)) {
             return null;
         }
         final JsonObject document;
@@ -68,9 +68,9 @@ public final class TransactionWrites {
         if (document == null) {
             return null;
         }
-        try (var hooks = BeforeHookContext.open(projectName, collName, EventType.DELETED,
+        try (var triggers = BeforeTriggerContext.open(projectName, collName, EventType.DELETED,
                 clientTracker.getAuthenticatedUsername(transaction.getClientId()))) {
-            final var outcome = hooks.apply(document, id, OperationType.DELETE);
+            final var outcome = triggers.apply(document, id, OperationType.DELETE);
             return outcome.isRejected() ? outcome.rejection() : null;
         }
     }

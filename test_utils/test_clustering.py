@@ -446,8 +446,8 @@ class Node:
             "maxConcurrentScriptsPerUser": 0,
             "maxConcurrentScriptsPerProject": 0,
             "triggersEnabled": True,
-            "beforeHookInstructionBudget": 200000,
-            "beforeHookTimeoutMs": 2000,
+            "beforeTriggerInstructionBudget": 200000,
+            "beforeTriggerTimeoutMs": 2000,
             "schedulesEnabled": True,
             "scheduleTickMs": 200,
             "scheduleRefreshMs": 2000,
@@ -4020,72 +4020,73 @@ def test_a_revoked_definer_is_disabled_on_every_node():
     op(port, {"type": "DELETE_USER", "username": definer})
 
 
-def test_before_hook_runs_on_the_owner():
-    section("Before hooks — a write forwarded to the owner still runs the hook")
+def test_before_trigger_runs_on_the_owner():
+    section("Before triggers — a write forwarded to the owner still runs the before trigger")
 
-    check_status("CREATE_COLLECTION for the hooked data", create_coll(nodes[0].client_port, PROJECT, "hooked"), "OK")
-    check("the hooked collection reached every node", collection_on_every_node(PROJECT, "hooked"))
+    check_status("CREATE_COLLECTION for its data", create_coll(nodes[0].client_port, PROJECT, "triggered"), "OK")
+    check("the triggered collection reached every node", collection_on_every_node(PROJECT, "triggered"))
 
     conn = authed(nodes[0].client_port)
     try:
-        check_status("install the hook procedure", conn.send({
-            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "hookcalc",
-            "script": "export default (doc) => ({ ...doc, v: doc.v * 2, hooked: true });"}), "OK")
+        check_status("install the before trigger procedure", conn.send({
+            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "triggercalc",
+            "script": "export default (doc) => ({ ...doc, v: doc.v * 2, triggered: true });"}), "OK")
         check_status("install the before trigger", conn.send({
-            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "hooked", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "hookcalc", "timing": "before"}), "OK")
+            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "triggered", "name": "double",
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggercalc", "timing": "before"}), "OK")
     finally:
         conn.close()
 
     for i in range(NODE_COUNT):
         _id = f"h{i}"
-        r = save(nodes[i].client_port, PROJECT, "hooked", {"_id": _id, "v": 5})
+        r = save(nodes[i].client_port, PROJECT, "triggered", {"_id": _id, "v": 5})
         check_status(f"SAVE via node-{i} commits", r, "OK")
-        check(f"the hook ran for a write entering at node-{i}",
-                   all_nodes_see(PROJECT, "hooked", _id, 10),
-                   detail=f"_id={_id} should have been doubled by the owner's before hook")
+        check(f"the before trigger ran for a write entering at node-{i}",
+                   all_nodes_see(PROJECT, "triggered", _id, 10),
+                   detail=f"_id={_id} should have been doubled by the owner's before trigger")
 
     conn = authed(nodes[0].client_port)
     try:
-        check_status("install a vetoing hook", conn.send({
-            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "hookveto",
+        check_status("install a vetoing before trigger", conn.send({
+            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "triggerveto",
             "script": "export default (doc) => { throw new Error('refused by the owner'); };"}), "OK")
         check_status("point the trigger at it", conn.send({
-            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "hooked", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "hookveto", "timing": "before"}), "OK")
+            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "triggered", "name": "double",
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggerveto", "timing": "before"}), "OK")
     finally:
         conn.close()
 
     for i in range(NODE_COUNT):
-        r = save(nodes[i].client_port, PROJECT, "hooked", {"_id": f"hv{i}", "v": 1})
+        r = save(nodes[i].client_port, PROJECT, "triggered", {"_id": f"hv{i}", "v": 1})
         check(f"a veto reaches the client that wrote via node-{i}",
                    r.get("errorCode") == "400-21",
                    detail=f"got {r}")
 
     conn = authed(nodes[0].client_port)
     try:
-        check_status("install a hook that stamps the acting user", conn.send({
-            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "hookwho",
+        check_status("install a before trigger that stamps the acting user", conn.send({
+            "type": "SAVE_PROCEDURE", "projectName": PROJECT, "name": "triggerwho",
             "script": "export default (doc, ctx) => ({ ...doc, by: ctx.actingUser });"}), "OK")
         check_status("point the trigger at it", conn.send({
-            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "hooked", "name": "double",
-            "events": ["CREATED", "UPDATED"], "procedureName": "hookwho", "timing": "before"}), "OK")
+            "type": "SAVE_TRIGGER", "projectName": PROJECT, "collectionName": "triggered", "name": "double",
+            "events": ["CREATED", "UPDATED"], "procedureName": "triggerwho", "timing": "before"}), "OK")
     finally:
         conn.close()
 
     for i in range(NODE_COUNT):
         _id = f"hw{i}"
-        check_status(f"SAVE via node-{i} commits", save(nodes[i].client_port, PROJECT, "hooked", {"_id": _id, "v": 1}),
+        check_status(f"SAVE via node-{i} commits", save(nodes[i].client_port, PROJECT, "triggered",
+                                                             {"_id": _id, "v": 1}),
                      "OK")
-        check(f"the owner's hook saw the real acting user for a write entering at node-{i}",
-              all_nodes_see(PROJECT, "hooked", _id, ADMIN_USERNAME, field="by"),
+        check(f"the owner's before trigger saw the real acting user for a write entering at node-{i}",
+              all_nodes_see(PROJECT, "triggered", _id, ADMIN_USERNAME, field="by"),
               detail=f"_id={_id} should carry the authenticated username, not the empty string a "
                      f"forward used to leave behind")
 
     conn = authed(nodes[0].client_port)
     try:
         conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT,
-                              "collectionName": "hooked", "name": "double"})
+                              "collectionName": "triggered", "name": "double"})
     finally:
         conn.close()
 
@@ -5278,7 +5279,7 @@ GROUPS = {
         test_script_placement_prefers_the_collection_owner,
         test_script_placement_locality_weight_zero_is_load_only,
         test_script_placement_falls_back_when_the_target_dies,
-        test_before_hook_runs_on_the_owner,
+        test_before_trigger_runs_on_the_owner,
         test_a_script_writes_project_files_through_any_node,
         test_script_control_is_cluster_wide,
         test_a_debug_session_on_one_node_pauses_a_run_on_another,

@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 public class GroupCommitSideEffectsTest {
     private static final String ACTOR = "alice";
     private static final String RUNS_WAL = "trigger_runs.wal";
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private static final String SUBJECT = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
     private final Cache cache = IocContainer.get(Cache.class);
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
@@ -47,7 +47,7 @@ public class GroupCommitSideEffectsTest {
     private final Configuration configuration = Configuration.getInstance();
     private final List<TriggerEvent> dispatched = new CopyOnWriteArrayList<>();
     private RecordingForcer recorder;
-    private long hookTimeout;
+    private long triggerTimeout;
     private GroupCommitFixture fixture;
 
     @BeforeEach
@@ -56,8 +56,8 @@ public class GroupCommitSideEffectsTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
-        hookTimeout = configuration.getBeforeHookTimeoutMs();
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
+        triggerTimeout = configuration.getBeforeTriggerTimeoutMs();
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
         triggerExecutor.stop();
         TriggerTestSupport.consumeAllPendingRuns();
         triggerExecutor.start(dispatched::add);
@@ -75,7 +75,7 @@ public class GroupCommitSideEffectsTest {
         TriggerTestSupport.consumeAllPendingRuns();
         TriggerTestSupport.clearTriggersAndProcedures();
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", hookTimeout);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", triggerTimeout);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -90,8 +90,8 @@ public class GroupCommitSideEffectsTest {
         cache.putTriggers(TestGlobals.PROJECT, TestGlobals.COLL, existing);
     }
 
-    private void installHook(String source) throws Exception {
-        install("hook", TriggerDefinition.TIMING_BEFORE, source);
+    private void installBeforeTrigger(String source) throws Exception {
+        install("trigger", TriggerDefinition.TIMING_BEFORE, source);
         final var warm = fixture.save("warm", "v");
         assertEquals(OperationStatus.OK, warm.getStatus(), warm.getMessage());
     }
@@ -140,8 +140,8 @@ public class GroupCommitSideEffectsTest {
     }
 
     @Test
-    public void test_hooked_writes_share_one_force() throws Exception {
-        installHook("export default (doc) => undefined;");
+    public void test_before_triggered_writes_share_one_force() throws Exception {
+        installBeforeTrigger("export default (doc) => undefined;");
 
         final var responses = fixture.runQueued(saves(fixture, "a", "b", "c", "d", "seed"));
 
@@ -152,7 +152,7 @@ public class GroupCommitSideEffectsTest {
 
     @Test
     public void test_a_side_effecting_write_on_an_id_already_in_the_batch_ends_the_batch() throws Exception {
-        installHook("export default (doc) => undefined;");
+        installBeforeTrigger("export default (doc) => undefined;");
 
         final var responses = fixture.runQueued(List.of(() -> fixture.save("a", "first"), () -> fixture.save("b", "v"),
                 () -> fixture.save("a", "second"), () -> fixture.save("c", "v")));
@@ -175,8 +175,8 @@ public class GroupCommitSideEffectsTest {
     }
 
     @Test
-    public void test_a_write_refused_by_its_hook_discards_only_its_runs() throws Exception {
-        installHook("export default (doc) => doc.v === 'v-refused' ? false : undefined;");
+    public void test_a_write_refused_by_its_trigger_discards_only_its_runs() throws Exception {
+        installBeforeTrigger("export default (doc) => doc.v === 'v-refused' ? false : undefined;");
         installAfterTrigger();
 
         final var responses = fixture.runQueued(saves(fixture, "a", "refused", "b"));

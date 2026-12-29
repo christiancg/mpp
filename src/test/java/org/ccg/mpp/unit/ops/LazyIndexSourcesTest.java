@@ -338,7 +338,7 @@ public class LazyIndexSourcesTest {
 
     @Test
     public void aTransactionOverlayKeepsTheCurrentPath() {
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         try {
             assertEquals(OperationStatus.OK,
                     processor.processMessage(new StartTransactionRequest(), client).getStatus());

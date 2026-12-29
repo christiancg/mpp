@@ -36,17 +36,17 @@ public class TransactionFailOnUpdateTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
     }
 
     private static SaveRequest request(String id, String name, boolean failOnUpdate) {
@@ -71,7 +71,7 @@ public class TransactionFailOnUpdateTest {
     }
 
     private UUID begin() {
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         assertEquals(OperationStatus.OK, processor.processMessage(new StartTransactionRequest(), client).getStatus());
         return client;
     }
@@ -125,10 +125,10 @@ public class TransactionFailOnUpdateTest {
     }
 
     @Test
-    public void test_a_refused_insert_runs_no_before_hook() throws Exception {
+    public void test_a_refused_insert_runs_no_before_trigger() throws Exception {
         assertEquals(OperationStatus.OK, processor.processMessage(request("tx-h", "stored", false)).getStatus());
-        BeforeHookTestSupport.installHook("veto", "veto", "export default (d) => { throw new Error('hooked'); };",
-                EventType.CREATED, EventType.UPDATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("veto", "veto",
+                "export default (d) => { throw new Error('triggered'); };", EventType.CREATED, EventType.UPDATED);
         final var client = begin();
 
         assertEquals(EXISTS, insert("tx-h", "x", client).getErrorCode());

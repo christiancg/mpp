@@ -26,14 +26,14 @@ import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 
-final class BeforeHookTestSupport {
+final class BeforeTriggerTestSupport {
     static final String ACTOR = "alice";
     private static final Configuration configuration = Configuration.getInstance();
     private static final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private static final Cache cache = IocContainer.get(Cache.class);
     private static final FileSystem fs = IocContainer.get(FileSystem.class);
 
-    private BeforeHookTestSupport() {
+    private BeforeTriggerTestSupport() {
     }
 
     static void setUpAll() throws Exception {
@@ -44,10 +44,10 @@ final class BeforeHookTestSupport {
     static void tearDownAll() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget",
-                ConfigKey.BEFORE_HOOK_INSTRUCTION_BUDGET.defaultValue());
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
-                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget",
+                ConfigKey.BEFORE_TRIGGER_INSTRUCTION_BUDGET.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs",
+                ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -55,8 +55,8 @@ final class BeforeHookTestSupport {
     static void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget", 200_000L);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", 2_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget", 200_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", 2_000L);
         TestUtils.resetClients();
         fs.metadataFiles().deleteTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -67,7 +67,8 @@ final class BeforeHookTestSupport {
         IocContainer.get(CompiledProcedureCache.class).invalidateProject(TestGlobals.PROJECT);
     }
 
-    static void installHook(String name, String procedure, String source, EventType... events) throws Exception {
+    static void installBeforeTrigger(String name, String procedure, String source, EventType... events)
+            throws Exception {
         ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, procedure, source), ACTOR);
         final var existing = new ArrayList<>(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL));
         existing.add(new TriggerDefinition(name, new LinkedHashSet<>(Set.of(events)), procedure,

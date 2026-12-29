@@ -20,7 +20,7 @@ LIBRARY = "export function double(x) {\n    const y = x * 2;\n    return y;\n}\n
 TARGET = ('import { double } from "procedures/dbglib";\nimport args from "args";\nconst start = args.n;\n'
           "const value = double(start);\nreturn value + 1;\n")
 ENTRY = 'import args from "args";\nconst id = args.pathParams.id;\nreturn { status: 200, body: { id } };\n'
-HOOK = ("export default function (document, context) {\n    const total = document.qty * 2;\n"
+BEFORE_TRIGGER = ("export default function (document, context) {\n    const total = document.qty * 2;\n"
         "    return { ...document, total };\n}\n")
 AFTER = 'import args from "args";\nconst seen = args.id;\nconsole.log("after " + seen);\n'
 STATEMENT = "const a = 2;\ndebugger;\nreturn a;\n"
@@ -135,12 +135,12 @@ def attached(conn: DebugConn, **extra) -> str:
 
 def setup(admin) -> None:
     section("Debugging — setup")
-    for name, source in (("dbglib", LIBRARY), ("dbgmain", TARGET), ("dbgentry", ENTRY), ("dbghook", HOOK),
+    for name, source in (("dbglib", LIBRARY), ("dbgmain", TARGET), ("dbgentry", ENTRY), ("dbgtrigger", BEFORE_TRIGGER),
                          ("dbgafter", AFTER), ("dbgstatement", STATEMENT), ("dbgthrow", THROWER),
                          ("dbgspin", SPIN), ("dbgtx", TRANSACTIONAL)):
         check_status(f"SAVE_PROCEDURE {name}", admin.send({"type": "SAVE_PROCEDURE", "projectName": PROJECT,
                                                            "name": name, "script": source}), "OK")
-    check_status("CREATE_COLLECTION for the hooks",
+    check_status("CREATE_COLLECTION for the before triggers",
                  admin.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": DEBUG_COLL}),
                  "OK")
     check_status("SAVE_ENTRYPOINT GET /dbg/{id}",
@@ -277,24 +277,24 @@ def test_entrypoint_pause_outlives_its_timeout() -> None:
         check("the HTTP request still answers 200", request.join() == 200, f"got {request.result!r}")
 
 
-def test_hooks_triggers_and_schedules() -> None:
-    section("Debugging — before hooks, after triggers and schedules pause too")
+def test_triggers_and_schedules() -> None:
+    section("Debugging — before triggers, after triggers and schedules pause too")
     with debug_conn() as admin, debug_conn() as debugger:
         session = attached(debugger)
-        debugger.breakpoints(session, "dbghook", [{"line": 2}])
+        debugger.breakpoints(session, "dbgtrigger", [{"line": 2}])
         debugger.breakpoints(session, "dbgafter", [{"line": 2}])
         check_status("SAVE_TRIGGER before", admin.send({"type": "SAVE_TRIGGER", "projectName": PROJECT,
                                                        "collectionName": DEBUG_COLL, "name": "dbgbefore",
-                                                       "events": ["CREATED"], "procedureName": "dbghook",
+                                                       "events": ["CREATED"], "procedureName": "dbgtrigger",
                                                        "timing": "before"}), "OK")
         save = Background(lambda: send_once({"type": "SAVE", "projectName": PROJECT, "collectionName": DEBUG_COLL,
                                              "object": {"_id": "h1", "qty": 2}}))
-        hook = debugger.event("stopped") or {}
-        check("the before hook stops holding locks", hook.get("kind") == "BEFORE_HOOK"
-              and hook.get("holdsLocks") is True, f"got {hook!r}")
-        check("the SAVE waits while the hook is paused", save.join(0.5) is None)
-        debugger.control(session, hook.get("runId"), "CONTINUE")
-        check_status("the SAVE succeeds once the hook continues", save.join() or {}, "OK")
+        stop = debugger.event("stopped") or {}
+        check("the before trigger stops holding locks", stop.get("kind") == "BEFORE_TRIGGER"
+              and stop.get("holdsLocks") is True, f"got {stop!r}")
+        check("the SAVE waits while the before trigger is paused", save.join(0.5) is None)
+        debugger.control(session, stop.get("runId"), "CONTINUE")
+        check_status("the SAVE succeeds once the before trigger continues", save.join() or {}, "OK")
         admin.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": DEBUG_COLL,
                     "name": "dbgbefore"})
 
@@ -469,7 +469,7 @@ def run_all(admin) -> None:
     test_breakpoints_and_inspection()
     test_script_breakpoints()
     test_entrypoint_pause_outlives_its_timeout()
-    test_hooks_triggers_and_schedules()
+    test_triggers_and_schedules()
     test_transaction_locks()
     test_statements_conditions_logpoints_and_throws()
     test_release_paths(admin)

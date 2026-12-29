@@ -48,7 +48,7 @@ The 1-based column.
 
 ## holdsLocks
 
-Whether the run holds collection locks while it is paused, as a trigger or a before-write hook does.
+Whether the run holds collection locks while it is paused, as a before trigger does.
 
 ## exceptionName
 

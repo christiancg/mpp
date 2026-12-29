@@ -62,8 +62,8 @@ Code `400-19` (`SCRIPT_NOT_ALLOWED_IN_LISTEN`). A SCRIPT operator is not allowed
 ## ScriptResultPending
 Code `400-20` (`SCRIPT_RESULT_PENDING`). The script's result promise never settled.
 
-## BeforeHookRejected
-Code `400-21` (`BEFORE_HOOK_REJECTED`). A before trigger rejected this write.
+## BeforeTriggerRejected
+Code `400-21` (`BEFORE_TRIGGER_REJECTED`). A before trigger rejected this write.
 
 ## RequestTooLarge
 Code `400-22` (`REQUEST_TOO_LARGE`). The request exceeds the maximum allowed size.

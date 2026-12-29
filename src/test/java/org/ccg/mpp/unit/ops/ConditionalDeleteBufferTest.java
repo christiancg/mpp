@@ -167,7 +167,7 @@ public class ConditionalDeleteBufferTest {
     }
 
     @Test
-    public void test_a_hook_rejection_buffers_nothing() throws Exception {
+    public void test_a_trigger_rejection_buffers_nothing() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, "guard",
                 "export default (d) => { if (d.n === 2) { throw new Error('keep'); } };"), WRITER);
@@ -178,7 +178,7 @@ public class ConditionalDeleteBufferTest {
 
         final var response = inTransaction(deleteWhereNBelow(4));
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
         assertEquals(0, clientTracker.getActiveTransaction(clientId).getPendingOps().size());
     }
 }

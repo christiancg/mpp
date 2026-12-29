@@ -38,7 +38,7 @@ REVOKE_COLL = "revoke_source"
 DROPPED_RUNS_COLL = "dropped_runs"
 FIRST_RUN_COLL = "first_run"
 FIRST_RUN_BLOCK_COLL = "first_run_block"
-GROUPED_COLL = "grouped_hooked"
+GROUPED_COLL = "grouped_triggered"
 GROUPED_AUDIT = "grouped_audit"
 GROUPED_WRITERS = 16
 GROUPED_SAVES_EACH = 10
@@ -79,8 +79,8 @@ MAX_MEMORY_BYTES = 4 * 1024 * 1024
 MAX_RESULT_BYTES = 64 * 1024
 TRIGGER_MAX_DEPTH = 2
 TRIGGER_TIMEOUT_MS = 4_000
-BEFORE_HOOK_BUDGET = 200_000
-BEFORE_HOOK_TIMEOUT_MS = 500
+BEFORE_TRIGGER_BUDGET = 200_000
+BEFORE_TRIGGER_TIMEOUT_MS = 500
 
 SHUTDOWN_BUDGET_MS = 15_000
 TRIGGER_MAX_PER_COLLECTION = 12
@@ -178,8 +178,8 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | 
                     triggerMaxPerCollection=TRIGGER_MAX_PER_COLLECTION,
                     triggerMaxDepth=TRIGGER_MAX_DEPTH,
                     triggerTimeoutMs=trigger_timeout_ms,
-                    beforeHookInstructionBudget=BEFORE_HOOK_BUDGET,
-                    beforeHookTimeoutMs=BEFORE_HOOK_TIMEOUT_MS,
+                    beforeTriggerInstructionBudget=BEFORE_TRIGGER_BUDGET,
+                    beforeTriggerTimeoutMs=BEFORE_TRIGGER_TIMEOUT_MS,
                     scriptRunHistoryEnabled=history_enabled,
                     scriptRunHistoryKinds=history_kinds,
                     scriptRunHistoryRetentionMs=history_retention_ms,
@@ -570,7 +570,7 @@ def check_the_privileged_may_overwrite(manager: Conn):
         {"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": COLL, "name": "guard_trigger"}), "OK")
 
 
-def check_schedule_and_hook_bindings(manager: Conn, intruder: Conn):
+def check_schedule_and_trigger_bindings(manager: Conn, intruder: Conn):
     check_status("MANAGER installs a scheduled procedure", manager.save_procedure("sched_guarded", "return 1;"), "OK")
     check_status("and schedules it hourly", manager.send(
         {"type": "SAVE_SCHEDULE", "projectName": PROJECT, "name": "guard_schedule", "procedureName": "sched_guarded",
@@ -579,10 +579,10 @@ def check_schedule_and_hook_bindings(manager: Conn, intruder: Conn):
     check_status("drop the schedule", manager.send(
         {"type": "DELETE_SCHEDULE", "projectName": PROJECT, "name": "guard_schedule"}), "OK")
 
-    check_status("MANAGER installs a before hook",
-                 install_hook(manager, "guard_hook", "guarded_hook", "return null;", ["CREATED"]), "OK")
-    check_bound("a before hook binding protects its procedure", intruder.save_procedure("guarded_hook", "return 1;"))
-    drop_hook(manager, "guard_hook")
+    check_status("MANAGER installs a before trigger",
+                 install_before(manager, "guard_trigger", "guarded_trigger", "return null;", ["CREATED"]), "OK")
+    check_bound("a before trigger protects its procedure", intruder.save_procedure("guarded_trigger", "return 1;"))
+    drop_before(manager, "guard_trigger")
 
 
 def check_import_bindings(manager: Conn, intruder: Conn):
@@ -610,7 +610,7 @@ def test_a_procedure_bound_by_another_definer_is_protected():
     with user_conn(MANAGER) as manager, user_conn(MANAGER_TWO) as intruder:
         check_the_direct_binding_is_protected(manager, intruder)
         check_the_privileged_may_overwrite(manager)
-        check_schedule_and_hook_bindings(manager, intruder)
+        check_schedule_and_trigger_bindings(manager, intruder)
         check_import_bindings(manager, intruder)
         check_status("MANAGER installs an unbound procedure", manager.save_procedure("guard_free", "return 1;"), "OK")
         check_status("another MANAGE user may overwrite an unbound one",
@@ -937,7 +937,7 @@ def test_updated_trigger_fires_per_document_of_a_conditional_save(conn: Conn):
 
 
 def test_a_refused_insert_fires_nothing(conn: Conn):
-    section("A SAVE with failOnUpdate refused for an existing _id runs no hook and fires no trigger")
+    section("A SAVE with failOnUpdate refused for an existing _id runs no trigger")
     check_status("create a collection for it", conn.send(
         {"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": INSERT_COLL}), "OK")
     check_status("write the document the insert collides with",
@@ -948,14 +948,14 @@ def test_a_refused_insert_fires_nothing(conn: Conn):
                  " return 'ok';"), "OK")
     check_status("watch its writes", conn.save_trigger("insert_watch", ["CREATED", "UPDATED"],
                                                        "insert_update_recorder", coll=INSERT_COLL), "OK")
-    check_status("hook its writes with a veto of every overwrite", install_hook(
-        conn, "insert_hook", "insert_overwrite_veto",
+    check_status("guard its writes with a veto of every overwrite", install_before(
+        conn, "insert_trigger", "insert_overwrite_veto",
         "export default (d) => { if (d.kind === 'overwrite') { throw new Error('vetoed'); } return d; };",
         ["CREATED", "UPDATED"], coll=INSERT_COLL), "OK")
 
     reply = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": INSERT_COLL, "failOnUpdate": True,
                        "object": {"_id": "taken", "kind": "overwrite"}})
-    check_code("the insert of an existing id -> 409-18, not the hook's 400-21", reply, "ERROR", "409-18")
+    check_code("the insert of an existing id -> 409-18, not the before trigger's 400-21", reply, "ERROR", "409-18")
     check("no after trigger fired for it", await_absent(conn, "insert-after-taken").get("status") != "OK")
     check_field("the document is unchanged", conn.send(
         {"type": "FIND_BY_ID", "projectName": PROJECT, "collectionName": INSERT_COLL, "_id": "taken"}),
@@ -965,7 +965,7 @@ def test_a_refused_insert_fires_nothing(conn: Conn):
         {"type": "SAVE", "projectName": PROJECT, "collectionName": INSERT_COLL, "failOnUpdate": True,
          "object": {"_id": "fresh", "kind": "new"}}), "OK")
     check("its after trigger fired", await_doc(conn, "insert-after-fresh").get("status") == "OK")
-    for name in ("insert_watch", "insert_hook"):
+    for name in ("insert_watch", "insert_trigger"):
         conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": INSERT_COLL, "name": name})
 
 
@@ -997,19 +997,19 @@ def test_cascade(conn: Conn):
                             "name": "cascade_test"}), "OK")
 
 
-def install_hook(conn: Conn, name, procedure, source, events, coll=COLL):
+def install_before(conn: Conn, name, procedure, source, events, coll=COLL):
     check_status(f"install the {procedure} procedure", conn.save_procedure(procedure, source), "OK")
     return conn.save_trigger(name, events, procedure, coll=coll, timing="before")
 
 
-def drop_hook(conn: Conn, name, coll=COLL):
+def drop_before(conn: Conn, name, coll=COLL):
     conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll, "name": name})
 
 
-def test_before_hooks(conn: Conn):
-    section("Before hooks - the happy path")
-    check_status("install a normalizing before hook",
-                 install_hook(conn, "normalize", "normalizer",
+def test_before_triggers(conn: Conn):
+    section("Before triggers - the happy path")
+    check_status("install a normalizing before trigger",
+                 install_before(conn, "normalize", "normalizer",
                               "export default (doc) => ({ ...doc, total: doc.qty * doc.price });",
                               ["CREATED", "UPDATED"]), "OK")
     listed = conn.send({"type": "LIST_TRIGGERS", "projectName": PROJECT, "collectionName": COLL})
@@ -1022,28 +1022,30 @@ def test_before_hooks(conn: Conn):
     check("the stored document carries the computed field",
           (stored.get("object") or {}).get("total") == 20, f"got {stored}")
 
-    check_status("a hook returning nothing accepts unchanged",
-                 install_hook(conn, "noop_hook", "noophook", "export default (doc) => { };", ["CREATED", "UPDATED"]),
+    check_status("a before trigger returning nothing accepts unchanged",
+                 install_before(conn, "noop_trigger", "nooptrigger", "export default (doc) => { };",
+                              ["CREATED", "UPDATED"]),
                  "OK")
-    drop_hook(conn, "normalize")
+    drop_before(conn, "normalize")
     check_status("write again", conn.save_doc({"_id": "h2", "qty": 3, "price": 4}), "OK")
     unchanged = conn.find("h2")
     check("the document is untouched", "total" not in (unchanged.get("object") or {}), f"got {unchanged}")
-    drop_hook(conn, "noop_hook")
+    drop_before(conn, "noop_trigger")
 
 
 CUSTOM_SPELLINGS = {"loc": "#geo(45,-122)", "at": "#datetime(2024-01-01T10:00:00)",
                     "time": "#time(10:00:00)", "vec": "#vector(1,2)"}
 
 
-def test_before_hook_preserves_custom_spelling(conn: Conn):
-    section("Before hooks - a custom value the hook never touched keeps its spelling")
-    check_status("install a hook that rebuilds the document",
-                 install_hook(conn, "spread_hook", "spreader", "export default (doc) => ({ ...doc, touched: true });",
+def test_before_trigger_preserves_custom_spelling(conn: Conn):
+    section("Before triggers - a custom value the before trigger never touched keeps its spelling")
+    check_status("install a before trigger that rebuilds the document",
+                 install_before(conn, "spread_trigger", "spreader",
+                              "export default (doc) => ({ ...doc, touched: true });",
                               ["CREATED", "UPDATED"]), "OK")
-    check_status("write custom values through the hook", conn.save_doc({"_id": "spell1", **CUSTOM_SPELLINGS}), "OK")
+    check_status("write custom values through it", conn.save_doc({"_id": "spell1", **CUSTOM_SPELLINGS}), "OK")
     stored = conn.find("spell1").get("object") or {}
-    check("the hook ran", stored.get("touched") is True, f"got {stored}")
+    check("the before trigger ran", stored.get("touched") is True, f"got {stored}")
     for field, spelling in CUSTOM_SPELLINGS.items():
         check(f"the {field} value is stored exactly as written", stored.get(field) == spelling,
               f"expected {spelling!r}, got {stored.get(field)!r}")
@@ -1052,19 +1054,19 @@ def test_before_hook_preserves_custom_spelling(conn: Conn):
         {"type": "DISTINCT", "fieldName": "loc"}]})
     check("DISTINCT yields the written spelling",
           [row.get("loc") for row in distinct.get("results") or []] == [CUSTOM_SPELLINGS["loc"]], f"got {distinct}")
-    drop_hook(conn, "spread_hook")
+    drop_before(conn, "spread_trigger")
 
 
-def test_a_before_hook_getter_is_stored_like_db_save_stores_it(conn: Conn):
-    section("Before hooks - a getter on the replacement is read, as db.save reads it")
-    check_status("install a hook whose replacement computes a field through a getter",
-                 install_hook(conn, "getter_hook", "gettered",
+def test_a_before_trigger_getter_is_stored_like_db_save_stores_it(conn: Conn):
+    section("Before triggers - a getter on the replacement is read, as db.save reads it")
+    check_status("install a before trigger whose replacement computes a field through a getter",
+                 install_before(conn, "getter_trigger", "gettered",
                               "export default (doc) => ({ ...doc, get total() { return doc.qty * doc.price; } });",
                               ["CREATED", "UPDATED"]), "OK")
-    check_status("write through the hook", conn.save_doc({"_id": "getter1", "qty": 2, "price": 10}), "OK")
-    hooked = conn.find("getter1").get("object") or {}
-    check("the hook's getter value is stored", hooked.get("total") == 20, f"got {hooked}")
-    drop_hook(conn, "getter_hook")
+    check_status("write through the before trigger", conn.save_doc({"_id": "getter1", "qty": 2, "price": 10}), "OK")
+    triggered = conn.find("getter1").get("object") or {}
+    check("the before trigger's getter value is stored", triggered.get("total") == 20, f"got {triggered}")
+    drop_before(conn, "getter_trigger")
     check_status("install a procedure that saves the same shape with db.save",
                  conn.save_procedure("getter_saver", "import db from 'db';"
                                      "const doc = { _id: 'getter2', qty: 2, price: 10 };"
@@ -1072,14 +1074,14 @@ def test_a_before_hook_getter_is_stored_like_db_save_stores_it(conn: Conn):
                                      "return 'saved';"), "OK")
     check_status("run it", conn.call("getter_saver"), "OK")
     saved = conn.find("getter2", coll=AUDIT).get("object") or {}
-    check("db.save stores the same getter value", saved.get("total") == hooked.get("total"),
-          f"hook stored {hooked.get('total')!r}, db.save stored {saved.get('total')!r}")
+    check("db.save stores the same getter value", saved.get("total") == triggered.get("total"),
+          f"before trigger stored {triggered.get('total')!r}, db.save stored {saved.get('total')!r}")
 
 
-def test_before_hook_veto(conn: Conn):
-    section("Before hooks - veto")
-    check_status("install a vetoing hook",
-                 install_hook(conn, "require_customer", "requirecustomer",
+def test_before_trigger_veto(conn: Conn):
+    section("Before triggers - veto")
+    check_status("install a vetoing before trigger",
+                 install_before(conn, "require_customer", "requirecustomer",
                               "export default (doc) => { if (!doc.customerId) {"
                               " throw new Error('customerId is required'); } };",
                               ["CREATED", "UPDATED"]), "OK")
@@ -1091,11 +1093,11 @@ def test_before_hook_veto(conn: Conn):
     check_status("a compliant write still succeeds",
                  conn.save_doc({"_id": "v2", "qty": 1, "customerId": "c1"}), "OK")
     check("it is stored", conn.find("v2").get("status") == "OK")
-    drop_hook(conn, "require_customer")
+    drop_before(conn, "require_customer")
 
 
-def test_before_hook_contract(conn: Conn):
-    section("Before hooks - the return contract")
+def test_before_trigger_contract(conn: Conn):
+    section("Before triggers - the return contract")
     cases = [
         ("returns a number", "export default (doc) => 42;"),
         ("returns a string", "export default (doc) => 'nope';"),
@@ -1104,77 +1106,77 @@ def test_before_hook_contract(conn: Conn):
         ("changes _id", "export default (doc) => ({ ...doc, _id: 'somewhere-else' });"),
     ]
     for index, (label, source) in enumerate(cases):
-        check_status(f"install a hook that {label}",
-                     install_hook(conn, "contract", f"contract{index}", source, ["CREATED", "UPDATED"]), "OK")
-        check_code(f"a hook that {label} refuses the write",
+        check_status(f"install a before trigger that {label}",
+                     install_before(conn, "contract", f"contract{index}", source, ["CREATED", "UPDATED"]), "OK")
+        check_code(f"a before trigger that {label} refuses the write",
                    conn.save_doc({"_id": f"c{index}", "qty": 1}), "ERROR", "400-21")
         check(f"and nothing was written for {label}", conn.find(f"c{index}").get("status") != "OK")
-    drop_hook(conn, "contract")
+    drop_before(conn, "contract")
 
     check_status("seed a document to delete", conn.save_doc({"_id": "cd1", "qty": 1}), "OK")
-    check_status("install a DELETED hook that returns a document",
-                 install_hook(conn, "del_returns", "delreturns", "export default (doc) => ({ ...doc });",
+    check_status("install a DELETED before trigger that returns a document",
+                 install_before(conn, "del_returns", "delreturns", "export default (doc) => ({ ...doc });",
                               ["DELETED"]), "OK")
     refused = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "cd1"})
     check_code("returning a document on DELETED is refused", refused, "ERROR", "400-21")
     check("the document survives", conn.find("cd1").get("status") == "OK")
-    drop_hook(conn, "del_returns")
+    drop_before(conn, "del_returns")
 
 
-def test_before_hook_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn):
-    section("Before hooks - an id-less write hands the hook its generated _id either way")
-    check_status("install a hook that records the _id it saw",
-                 install_hook(conn, "id_seer", "idseer", "export default (doc) => ({ ...doc, seenId: doc._id });",
+def test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn: Conn):
+    section("Before triggers - an id-less write hands the before trigger its generated _id either way")
+    check_status("install a before trigger that records the _id it saw",
+                 install_before(conn, "id_seer", "idseer", "export default (doc) => ({ ...doc, seenId: doc._id });",
                               ["CREATED"]), "OK")
     saved = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}})
     check_status("an id-less save outside a transaction succeeds", saved, "OK")
     stored = conn.find(saved.get("_id")).get("object") or {}
-    check("the hook saw the _id the document is stored under", stored.get("seenId") == saved.get("_id"),
+    check("the before trigger saw the _id the document is stored under", stored.get("seenId") == saved.get("_id"),
           f"saved={saved.get('_id')!r} seen={stored.get('seenId')!r}")
-    drop_hook(conn, "id_seer")
+    drop_before(conn, "id_seer")
 
-    check_status("install a hook that returns a fresh document with no _id",
-                 install_hook(conn, "id_dropper", "iddropper", "export default () => ({ fresh: true });",
+    check_status("install a before trigger that returns a fresh document with no _id",
+                 install_before(conn, "id_dropper", "iddropper", "export default () => ({ fresh: true });",
                               ["CREATED"]), "OK")
-    check_code("outside a transaction the hook's dropped _id is refused",
+    check_code("outside a transaction the before trigger's dropped _id is refused",
                conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
-    check_code("inside a transaction the same hook is refused the same way",
+    check_code("inside a transaction the same before trigger is refused the same way",
                conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "object": {"qty": 1}}),
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
-    drop_hook(conn, "id_dropper")
+    drop_before(conn, "id_dropper")
 
 
-def test_before_hook_schema_recheck(conn: Conn):
-    section("Before hooks - a replacement is re-validated")
+def test_before_trigger_schema_recheck(conn: Conn):
+    section("Before triggers - a replacement is re-validated")
     schema = {"type": "object", "properties": {"qty": {"type": "number"}}, "required": ["qty"],
               "additionalProperties": False}
     check_status("install a schema", conn.send(
-        {"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": "hooked", "schema": schema}),
+        {"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": "triggered", "schema": schema}),
                  "OK")         if False else None
     check_status("create a schema-guarded collection",
                  conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": "guarded"}), "OK")
     check_status("save the schema", conn.send(
         {"type": "SAVE_SCHEMA", "projectName": PROJECT, "collectionName": "guarded", "schema": schema}), "OK")
-    check_status("install a hook that adds a forbidden field",
-                 install_hook(conn, "sneak", "sneaky", "export default (doc) => ({ ...doc, extra: 1 });",
+    check_status("install a before trigger that adds a forbidden field",
+                 install_before(conn, "sneak", "sneaky", "export default (doc) => ({ ...doc, extra: 1 });",
                               ["CREATED", "UPDATED"], coll="guarded"), "OK")
     rejected = conn.save_doc({"_id": "g1", "qty": 1}, coll="guarded")
     check_code("a replacement failing the schema is refused", rejected, "ERROR", "400-21")
     check("and nothing was written", conn.find("g1", coll="guarded").get("status") != "OK")
-    drop_hook(conn, "sneak", coll="guarded")
+    drop_before(conn, "sneak", coll="guarded")
 
 
-DEEP_REPLACEMENT_HOOK = ("export default (doc) => { let o = {}; for (let i = 0; i < 200; i++) { o = { a: o }; }"
+DEEP_REPLACEMENT_TRIGGER = ("export default (doc) => { let o = {}; for (let i = 0; i < 200; i++) { o = { a: o }; }"
                          " return { ...doc, deep: o }; };")
 
 
-def test_before_hook_replacement_depth(conn: Conn):
-    section("Before hooks - a replacement is held to the request nesting cap")
-    check_status("install a hook that nests its replacement 200 levels deep",
-                 install_hook(conn, "nester", "nesting", DEEP_REPLACEMENT_HOOK, ["CREATED", "UPDATED"]), "OK")
+def test_before_trigger_replacement_depth(conn: Conn):
+    section("Before triggers - a replacement is held to the request nesting cap")
+    check_status("install a before trigger that nests its replacement 200 levels deep",
+                 install_before(conn, "nester", "nesting", DEEP_REPLACEMENT_TRIGGER, ["CREATED", "UPDATED"]), "OK")
     check_code("a plain save is refused", conn.save_doc({"_id": "deep1", "qty": 1}), "ERROR", "400-21")
     check("and nothing was written", conn.find("deep1").get("status") != "OK")
     check_code("a bulk save is refused", conn.send(
@@ -1188,15 +1190,15 @@ def test_before_hook_replacement_depth(conn: Conn):
                "ERROR", "400-21")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
     check("and nothing was written", conn.find("deep4").get("status") != "OK")
-    drop_hook(conn, "nester")
+    drop_before(conn, "nester")
 
 
-def test_before_hook_on_delete(conn: Conn):
-    section("Before hooks - delete")
+def test_before_trigger_on_delete(conn: Conn):
+    section("Before triggers - delete")
     check_status("seed a locked document", conn.save_doc({"_id": "d1", "qty": 1, "locked": True}), "OK")
     check_status("seed an unlocked one", conn.save_doc({"_id": "d2", "qty": 1, "locked": False}), "OK")
     check_status("install a delete guard",
-                 install_hook(conn, "guard_delete", "guarddelete",
+                 install_before(conn, "guard_delete", "guarddelete",
                               "export default (doc) => { if (doc.locked) { throw new Error('locked'); } };",
                               ["DELETED"]), "OK")
     refused = conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "d1"})
@@ -1209,17 +1211,17 @@ def test_before_hook_on_delete(conn: Conn):
     check_status("deleting an unlocked one succeeds",
                  conn.send({"type": "DELETE", "projectName": PROJECT, "collectionName": COLL, "_id": "d2"}), "OK")
     check("it is gone", conn.find("d2").get("status") != "OK")
-    drop_hook(conn, "guard_delete")
+    drop_before(conn, "guard_delete")
 
 
-def test_before_hook_on_conditional_save(conn: Conn):
-    section("Before hooks - SAVE with a condition")
+def test_before_trigger_on_conditional_save(conn: Conn):
+    section("Before triggers - SAVE with a condition")
     check_status("seed two documents to update", conn.send(
         {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
          "objects": [{"_id": "cs1", "batch": "cs", "qty": 2, "price": 5},
                      {"_id": "cs2", "batch": "cs", "qty": 3, "price": 5}]}), "OK")
-    check_status("install a recomputing, guarding update hook",
-                 install_hook(conn, "cs_guard", "csguard",
+    check_status("install a recomputing, guarding update before trigger",
+                 install_before(conn, "cs_guard", "csguard",
                               "export default (doc) => { if (doc.price < 0) { throw new Error('negative'); }"
                               " return { ...doc, total: doc.qty * doc.price }; };",
                               ["UPDATED"]), "OK")
@@ -1229,27 +1231,29 @@ def test_before_hook_on_conditional_save(conn: Conn):
     check_field("both documents are updated", reply, "updatedCount", 2)
     for doc_id, total in (("cs1", 20), ("cs2", 30)):
         body = conn.find(doc_id).get("object") or {}
-        check(f"the hook saw {doc_id} merged and recomputed its total", body.get("total") == total, f"got {body}")
+        check(f"the before trigger saw {doc_id} merged and recomputed its total",
+              body.get("total") == total, f"got {body}")
     refused = conn.send({"type": "SAVE", "projectName": PROJECT, "collectionName": COLL, "condition": batch,
                          "object": {"price": -1}})
-    check_code("a merge the hook rejects is refused whole", refused, "ERROR", "400-21")
+    check_code("a merge the before trigger rejects is refused whole", refused, "ERROR", "400-21")
     check("and no document took the refused price",
           all((conn.find(i).get("object") or {}).get("price") == 10 for i in ("cs1", "cs2")))
-    check_field("a set by _id reaches the hook with the computed price",
+    check_field("a set by _id reaches the before trigger with the computed price",
                 bu.change_fields(conn, PROJECT, COLL, "cs1", [bu.increment("price", 1)]), "updatedCount", 1)
     body = conn.find("cs1").get("object") or {}
-    check("the hook recomputed the total from it", body.get("price") == 11 and body.get("total") == 22, f"got {body}")
-    check_code("a computed price the hook rejects is refused whole",
+    check("the trigger recomputed the total from it", body.get("price") == 11 and body.get("total") == 22,
+          f"got {body}")
+    check_code("a computed price the before trigger rejects is refused whole",
                bu.change_fields(conn, PROJECT, COLL, batch, [bu.increment("price", -100)]), "ERROR", "400-21")
     check("and both documents keep their price",
           [(conn.find(i).get("object") or {}).get("price") for i in ("cs1", "cs2")] == [11, 10])
-    drop_hook(conn, "cs_guard")
+    drop_before(conn, "cs_guard")
 
 
-def test_before_hook_bulk_save(conn: Conn):
-    section("Before hooks - bulk save")
-    check_status("install a counting hook",
-                 install_hook(conn, "bulk_calc", "bulkcalc",
+def test_before_trigger_bulk_save(conn: Conn):
+    section("Before triggers - bulk save")
+    check_status("install a counting before trigger",
+                 install_before(conn, "bulk_calc", "bulkcalc",
                               "let opened = 0; opened++;"
                               " export default (doc) => ({ ...doc, total: doc.qty * 2, opened: opened });",
                               ["CREATED", "UPDATED"]), "OK")
@@ -1262,10 +1266,10 @@ def test_before_hook_bulk_save(conn: Conn):
           f"got {first} / {last}")
     check("the module body evaluated once for the whole batch",
           first.get("opened") == 1 and last.get("opened") == 1, f"got {first} / {last}")
-    drop_hook(conn, "bulk_calc")
+    drop_before(conn, "bulk_calc")
 
-    check_status("install a hook that vetoes the fourth document",
-                 install_hook(conn, "bulk_veto", "bulkveto",
+    check_status("install a before trigger that vetoes the fourth document",
+                 install_before(conn, "bulk_veto", "bulkveto",
                               "export default (doc) => { if (doc.qty === 3) { throw new Error('no'); } };",
                               ["CREATED", "UPDATED"]), "OK")
     batch = [{"_id": f"bv{i}", "qty": i} for i in range(10)]
@@ -1273,41 +1277,41 @@ def test_before_hook_bulk_save(conn: Conn):
         {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": batch}), "ERROR", "400-21")
     stored = [i for i in range(10) if conn.find(f"bv{i}").get("status") == "OK"]
     check("not one document from the batch was stored", stored == [], f"stored {stored}")
-    drop_hook(conn, "bulk_veto")
+    drop_before(conn, "bulk_veto")
 
     check_status("seed the document a colliding _id would redirect onto",
                  conn.save_doc({"_id": "BB", "qty": 1, "owner": "untouched"}), "OK")
     check_status("seed the document the client is updating", conn.save_doc({"_id": "Aa", "qty": 1}), "OK")
-    check_status("install a hook that swaps _id for one sharing its hash code",
-                 install_hook(conn, "bulk_collide", "bulkcollide",
+    check_status("install a before trigger that swaps _id for one sharing its hash code",
+                 install_before(conn, "bulk_collide", "bulkcollide",
                               "export default (doc) => ({ ...doc, _id: doc._id === 'Aa' ? 'BB' : doc._id,"
-                              " owner: 'hook' });",
+                              " owner: 'trigger' });",
                               ["CREATED", "UPDATED"]), "OK")
-    check_code("a bulk entry whose _id the hook changed is refused", conn.send(
+    check_code("a bulk entry whose _id the before trigger changed is refused", conn.send(
         {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL, "objects": [{"_id": "Aa", "qty": 2}]}),
         "ERROR", "400-21")
     check_code("the same swap is refused on a single save", conn.save_doc({"_id": "Aa", "qty": 3}), "ERROR",
                "400-21")
     victim = conn.find("BB").get("object") or {}
     check("the unrelated document is unchanged", victim.get("owner") == "untouched", f"got {victim}")
-    drop_hook(conn, "bulk_collide")
+    drop_before(conn, "bulk_collide")
 
 
-def test_refused_bulk_insert_runs_no_hook_and_no_trigger(conn: Conn):
-    section("A refused bulk insert runs no hook and fires no trigger")
+def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
+    section("A refused bulk insert runs no trigger")
     coll = "bulk_insert"
     check_status("create the collection",
                  conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": coll}), "OK")
     check_status("seed a document", conn.save_doc({"_id": "taken", "qty": 1}, coll=coll), "OK")
-    check_status("install a hook that vetoes everything",
-                 install_hook(conn, "insert_veto", "insertveto", "export default () => { throw new Error('ran'); };",
+    check_status("install a before trigger that vetoes everything",
+                 install_before(conn, "insert_veto", "insertveto", "export default () => { throw new Error('ran'); };",
                               ["CREATED", "UPDATED"], coll=coll), "OK")
     batch = {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": coll, "failOnUpdate": True}
-    check_code("the existing id is reported, so the hook never ran", conn.send(
+    check_code("the existing id is reported, so the before trigger never ran", conn.send(
         {**batch, "objects": [{"_id": "fresh"}, {"_id": "taken"}]}), "ERROR", "409-18")
-    check_code("a batch without one does reach the hook", conn.send(
+    check_code("a batch without one does reach the before trigger", conn.send(
         {**batch, "objects": [{"_id": "fresh"}]}), "ERROR", "400-21")
-    drop_hook(conn, "insert_veto", coll=coll)
+    drop_before(conn, "insert_veto", coll=coll)
 
     check_status("save a marking procedure", conn.save_procedure(
         "insertmark", "import args from 'args'; import db from 'db';"
@@ -1339,17 +1343,17 @@ def test_refused_bulk_insert_runs_no_hook_and_no_trigger(conn: Conn):
 
 
 COUNTED_COLL = "bulk_counted"
-COUNTING_HOOK = "let calls = 0; export default (doc) => ({ ...doc, call: ++calls });"
+COUNTING_TRIGGER = "let calls = 0; export default (doc) => ({ ...doc, call: ++calls });"
 
 
 def calls_of(conn: Conn, ids, coll=COLL):
     return [(conn.find(doc_id, coll=coll).get("object") or {}).get("call") for doc_id in ids]
 
 
-def test_before_hook_bulk_save_in_a_transaction(conn: Conn):
-    section("Before hooks - a bulk save shares one context inside a transaction and a trigger too")
-    check_status("install a hook counting its calls",
-                 install_hook(conn, "bulk_count", "bulkcount", COUNTING_HOOK, ["CREATED", "UPDATED"]), "OK")
+def test_before_trigger_bulk_save_in_a_transaction(conn: Conn):
+    section("Before triggers - a bulk save shares one context inside a transaction and a trigger too")
+    check_status("install a before trigger counting its calls",
+                 install_before(conn, "bulk_count", "bulkcount", COUNTING_TRIGGER, ["CREATED", "UPDATED"]), "OK")
     check_status("bulk save three documents outside a transaction", conn.send(
         {"type": "BULK_SAVE", "projectName": PROJECT, "collectionName": COLL,
          "objects": [{"_id": f"bo{i}", "qty": i} for i in range(3)]}), "OK")
@@ -1363,12 +1367,12 @@ def test_before_hook_bulk_save_in_a_transaction(conn: Conn):
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("inside a transaction the calls are numbered 1..3 as well",
           calls_of(conn, ["bt0", "bt1", "bt2"]) == [1, 2, 3], f"got {calls_of(conn, ['bt0', 'bt1', 'bt2'])}")
-    drop_hook(conn, "bulk_count")
+    drop_before(conn, "bulk_count")
 
     check_status("create the collection a trigger bulk-saves into",
                  conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT, "collectionName": COUNTED_COLL}), "OK")
-    check_status("install the counting hook on it",
-                 install_hook(conn, "bulk_count_target", "bulkcounttarget", COUNTING_HOOK, ["CREATED", "UPDATED"],
+    check_status("install the counting before trigger on it",
+                 install_before(conn, "bulk_count_target", "bulkcounttarget", COUNTING_TRIGGER, ["CREATED", "UPDATED"],
                               coll=COUNTED_COLL), "OK")
     fan_out = ("import db from 'db'; import args from 'args';"
                " if (args.id === 'fanout') { db.bulkSave(db.name, '" + COUNTED_COLL + "',"
@@ -1382,82 +1386,83 @@ def test_before_hook_bulk_save_in_a_transaction(conn: Conn):
     check("a bulk save from a trigger numbers its calls 1..3 too",
           calls_of(conn, ["tg0", "tg1", "tg2"], coll=COUNTED_COLL) == [1, 2, 3],
           f"got {calls_of(conn, ['tg0', 'tg1', 'tg2'], coll=COUNTED_COLL)}")
-    drop_hook(conn, "fan_out")
-    drop_hook(conn, "bulk_count_target", coll=COUNTED_COLL)
+    drop_before(conn, "fan_out")
+    drop_before(conn, "bulk_count_target", coll=COUNTED_COLL)
 
 
-def test_before_hook_chaining(conn: Conn):
-    section("Before hooks - chaining in name order")
-    check_status("install the first hook",
-                 install_hook(conn, "a_stamp", "astamp", "export default (doc) => ({ ...doc, trail: 'a' });",
+def test_before_trigger_chaining(conn: Conn):
+    section("Before triggers - chaining in name order")
+    check_status("install the first before trigger",
+                 install_before(conn, "a_stamp", "astamp", "export default (doc) => ({ ...doc, trail: 'a' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("install the second",
-                 install_hook(conn, "b_double", "bdouble",
+                 install_before(conn, "b_double", "bdouble",
                               "export default (doc) => ({ ...doc, trail: doc.trail + 'b' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write", conn.save_doc({"_id": "ch1", "qty": 1}), "OK")
-    check("the second hook saw the first hook's output",
+    check("the second before trigger saw the first before trigger's output",
           (conn.find("ch1").get("object") or {}).get("trail") == "ab", f"got {conn.find('ch1')}")
-    drop_hook(conn, "a_stamp")
-    drop_hook(conn, "b_double")
+    drop_before(conn, "a_stamp")
+    drop_before(conn, "b_double")
 
     check_status("install them again with the order flipped",
-                 install_hook(conn, "a_double", "adouble",
+                 install_before(conn, "a_double", "adouble",
                               "export default (doc) => ({ ...doc, trail: (doc.trail || '') + 'b' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("and the stamper second",
-                 install_hook(conn, "b_stamp", "bstamp", "export default (doc) => ({ ...doc, trail: 'a' });",
+                 install_before(conn, "b_stamp", "bstamp", "export default (doc) => ({ ...doc, trail: 'a' });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("write again", conn.save_doc({"_id": "ch2", "qty": 1}), "OK")
     check("name order decided the chain, not install order",
           (conn.find("ch2").get("object") or {}).get("trail") == "a", f"got {conn.find('ch2')}")
-    drop_hook(conn, "a_double")
-    drop_hook(conn, "b_stamp")
+    drop_before(conn, "a_double")
+    drop_before(conn, "b_stamp")
 
 
-def test_before_hook_sandbox(conn: Conn):
-    section("Before hooks - fail-closed")
-    check_status("install a hook that never returns",
-                 install_hook(conn, "spin", "spinner", "export default (doc) => { while (true) { } };",
+def test_before_trigger_sandbox(conn: Conn):
+    section("Before triggers - fail-closed")
+    check_status("install a before trigger that never returns",
+                 install_before(conn, "spin", "spinner", "export default (doc) => { while (true) { } };",
                               ["CREATED", "UPDATED"]), "OK")
     started = time.time()
     timed_out = conn.save_doc({"_id": "to1", "qty": 1})
     elapsed = time.time() - started
-    check("a hook that never finishes refuses the write",
+    check("a before trigger that never finishes refuses the write",
           timed_out.get("status") == "ERROR" and timed_out.get("errorCode") in ("408-1", "400-11"),
           f"got {timed_out}")
     check("and nothing was written", conn.find("to1").get("status") != "OK")
     check("it gave up near the configured budget", elapsed < 10, f"took {elapsed:.1f}s")
-    drop_hook(conn, "spin")
+    drop_before(conn, "spin")
 
 
-def test_before_hook_no_db(conn: Conn):
-    section("Before hooks - the capability boundary")
-    check_status("install a hook that reaches for db",
-                 install_hook(conn, "needs_project", "needsdb",
+def test_before_trigger_no_db(conn: Conn):
+    section("Before triggers - the capability boundary")
+    check_status("install a before trigger that reaches for db",
+                 install_before(conn, "needs_project", "needsdb",
                               "import db from 'db'; export default (doc) => doc;", ["CREATED", "UPDATED"]), "OK")
     refused = conn.save_doc({"_id": "nd1", "qty": 1})
-    check_code("a hook with no db binding refuses the write", refused, "ERROR", "400-21")
+    check_code("a before trigger with no db binding refuses the write", refused, "ERROR", "400-21")
     check("the message says project access is unavailable",
           "Project access is not available" in (refused.get("message") or ""), f"got {refused}")
-    drop_hook(conn, "needs_project")
+    drop_before(conn, "needs_project")
 
     check_status("install a shared library procedure",
-                 conn.save_procedure("hooklib", "export function tag(d) { return { ...d, via: 'lib' }; }"), "OK")
-    check_status("install a hook that imports it",
-                 install_hook(conn, "uses_lib", "useslib",
-                              "import { tag } from 'procedures/hooklib';"
+                 conn.save_procedure("triggerlib", "export function tag(d) { return { ...d, via: 'lib' }; }"), "OK")
+    check_status("install a before trigger that imports it",
+                 install_before(conn, "uses_lib", "useslib",
+                              "import { tag } from 'procedures/triggerlib';"
                               " export default (doc) => tag(doc);", ["CREATED", "UPDATED"]), "OK")
     check_status("the write succeeds", conn.save_doc({"_id": "nd2", "qty": 1}), "OK")
     check("the imported library ran", (conn.find("nd2").get("object") or {}).get("via") == "lib",
           f"got {conn.find('nd2')}")
-    drop_hook(conn, "uses_lib")
+    drop_before(conn, "uses_lib")
 
 
-def test_a_before_hook_does_not_change_the_scripts_suppressed_error(conn: Conn):
-    section("Before hooks - a hook's realm never leaks into the script that triggered it")
-    check_status("install a pass-through before hook",
-                 install_hook(conn, "realm_hook", "realmhook", "export default (doc) => doc;", ["CREATED", "UPDATED"]),
+def test_a_before_trigger_does_not_change_the_scripts_suppressed_error(conn: Conn):
+    section("Before triggers - a before trigger's realm never leaks into the script that triggered it")
+    check_status("install a pass-through before trigger",
+                 install_before(conn, "realm_trigger", "realmtrigger", "export default (doc) => doc;",
+                              ["CREATED", "UPDATED"]),
                  "OK")
     script = ("import db from 'db';"
               f" db.save('{PROJECT}', '{COLL}', {{ _id: 'realm1', qty: 1 }});"
@@ -1467,41 +1472,41 @@ def test_a_before_hook_does_not_change_the_scripts_suppressed_error(conn: Conn):
               " return 'no error';")
     check_result("the script's SuppressedError is still its own realm's",
                  conn.send({"type": "RUN_SCRIPT", "projectName": PROJECT, "script": script}), True)
-    drop_hook(conn, "realm_hook")
+    drop_before(conn, "realm_trigger")
 
 
-def test_before_hook_in_transaction(conn: Conn):
-    section("Before hooks - inside a transaction")
-    check_status("install a normalizing hook",
-                 install_hook(conn, "tx_calc", "txcalc",
+def test_before_trigger_in_transaction(conn: Conn):
+    section("Before triggers - inside a transaction")
+    check_status("install a normalizing before trigger",
+                 install_before(conn, "tx_calc", "txcalc",
                               "export default (doc) => ({ ...doc, total: doc.qty * 5 });",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("buffer a save", conn.save_doc({"_id": "tx1", "qty": 3}), "OK")
     check_status("commit", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
-    check("the committed document is the hook's output",
+    check("the committed document is the before trigger's output",
           (conn.find("tx1").get("object") or {}).get("total") == 15, f"got {conn.find('tx1')}")
-    drop_hook(conn, "tx_calc")
+    drop_before(conn, "tx_calc")
 
-    check_status("install a vetoing hook",
-                 install_hook(conn, "tx_veto", "txveto", "export default (doc) => { throw new Error('nope'); };",
+    check_status("install a vetoing before trigger",
+                 install_before(conn, "tx_veto", "txveto", "export default (doc) => { throw new Error('nope'); };",
                               ["CREATED", "UPDATED"]), "OK")
     check_status("start another transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_code("the buffered save is refused at buffer time", conn.save_doc({"_id": "tx2", "qty": 1}),
                "ERROR", "400-21")
     check_status("commit the empty transaction", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     check("nothing was written", conn.find("tx2").get("status") != "OK")
-    drop_hook(conn, "tx_veto")
+    drop_before(conn, "tx_veto")
 
 
-def test_before_hook_that_shrinks_an_oversized_document(conn: Conn):
-    section("Before hooks - a hook that shrinks an oversized document is accepted in and out of a transaction")
-    check_status("install a blob-stripping hook",
-                 install_hook(conn, "strip_blob", "stripblob",
+def test_before_trigger_that_shrinks_an_oversized_document(conn: Conn):
+    section("Before triggers - one that shrinks an oversized document is accepted in and out of a transaction")
+    check_status("install a blob-stripping before trigger",
+                 install_before(conn, "strip_blob", "stripblob",
                               "export default (doc) => { const { blob, ...rest } = doc; return rest; };",
                               ["CREATED", "UPDATED"]), "OK")
     blob = "x" * (1024 * 1024 + 100)
-    check_status("an oversized standalone save is accepted once the hook shrinks it",
+    check_status("an oversized standalone save is accepted once the before trigger shrinks it",
                  conn.save_doc({"_id": "shrunk_standalone", "blob": blob}), "OK")
     check_status("start a transaction", conn.send({"type": "START_TRANSACTION"}), "OK")
     check_status("the same save is accepted at buffer time inside a transaction",
@@ -1511,47 +1516,48 @@ def test_before_hook_that_shrinks_an_oversized_document(conn: Conn):
         stored = conn.find(doc_id).get("object") or {}
         check(f"{doc_id} was stored without the blob", stored.get("_id") == doc_id and "blob" not in stored,
               f"got keys {sorted(stored)}")
-    drop_hook(conn, "strip_blob")
-    check_status("start a transaction without the hook", conn.send({"type": "START_TRANSACTION"}), "OK")
-    check_code("with no hook the oversized document is still refused", conn.save_doc({"_id": "too_big", "blob": blob}),
+    drop_before(conn, "strip_blob")
+    check_status("start a transaction without the before trigger", conn.send({"type": "START_TRANSACTION"}), "OK")
+    check_code("without it the oversized document is still refused", conn.save_doc({"_id": "too_big", "blob": blob}),
                "ERROR", "400-2")
     check_status("roll back", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
 
 
-def test_before_hook_validation(conn: Conn):
-    section("Before hooks - validation")
-    check_status("install a procedure to point at", conn.save_procedure("hookproc", "export default (d) => d;"), "OK")
+def test_before_trigger_validation(conn: Conn):
+    section("Before triggers - validation")
+    check_status("install a procedure to point at", conn.save_procedure("triggerproc",
+                                                                          "export default (d) => d;"), "OK")
     check_code("an unknown timing is refused",
-               conn.save_trigger("bad_timing", ["CREATED"], "hookproc", timing="sideways"), "ERROR", "400-14")
+               conn.save_trigger("bad_timing", ["CREATED"], "triggerproc", timing="sideways"), "ERROR", "400-14")
     check_code("batch mode on a before trigger is refused",
-               conn.save_trigger("bad_batch", ["CREATED"], "hookproc", timing="before", mode="batch"),
+               conn.save_trigger("bad_batch", ["CREATED"], "triggerproc", timing="before", mode="batch"),
                "ERROR", "400-14")
     check_code("allowCascade on a before trigger is refused",
-               conn.save_trigger("bad_cascade", ["CREATED"], "hookproc", timing="before", allowCascade=True),
+               conn.save_trigger("bad_cascade", ["CREATED"], "triggerproc", timing="before", allowCascade=True),
                "ERROR", "400-14")
     check_code("a before trigger naming a missing procedure is refused",
                conn.save_trigger("bad_proc", ["CREATED"], "no_such_procedure", timing="before"), "NOT_FOUND", "404-8")
 
 
-def test_before_hook_definer_is_not_enforced(conn: Conn):
-    section("Before hooks - the definer divergence")
+def test_before_trigger_definer_is_not_enforced(conn: Conn):
+    section("Before triggers - the definer divergence")
     check_status("create a throwaway installer", conn.send({
-        "type": "CREATE_USER", "username": "hook_installer", "password": USER_PASSWORD, "admin": False,
+        "type": "CREATE_USER", "username": "trigger_installer", "password": USER_PASSWORD, "admin": False,
         "projectPermissions": {PROJECT: "READ_WRITE"}, "scriptPermissions": {PROJECT: "MANAGE"}}), "OK")
-    with user_conn("hook_installer") as installer:
-        check_status("they install a before hook",
-                     install_hook(installer, "by_installer", "byinstaller",
+    with user_conn("trigger_installer") as installer:
+        check_status("they install a before trigger",
+                     install_before(installer, "by_installer", "byinstaller",
                                   "export default (doc) => ({ ...doc, stamped: true });",
                                   ["CREATED", "UPDATED"]), "OK")
     check_status("delete the installer",
-                 conn.send({"type": "DELETE_USER", "username": "hook_installer"}), "OK")
+                 conn.send({"type": "DELETE_USER", "username": "trigger_installer"}), "OK")
     check_status("a write still succeeds", conn.save_doc({"_id": "df1", "qty": 1}), "OK")
-    check("the hook still ran despite the definer being gone",
+    check("the before trigger still ran despite the definer being gone",
           (conn.find("df1").get("object") or {}).get("stamped") is True, f"got {conn.find('df1')}")
-    drop_hook(conn, "by_installer")
+    drop_before(conn, "by_installer")
 
-    check_status("leave a vetoing hook installed for phase 2",
-                 install_hook(conn, "off_hook", "offhook",
+    check_status("leave a vetoing before trigger installed for phase 2",
+                 install_before(conn, "off_trigger", "offtrigger",
                               "export default (doc) => { throw new Error('always refuses'); };",
                               ["CREATED", "UPDATED"]), "OK")
     check_code("it refuses while the switches are on", conn.save_doc({"_id": "off0", "qty": 1}), "ERROR", "400-21")
@@ -1559,8 +1565,8 @@ def test_before_hook_definer_is_not_enforced(conn: Conn):
 
 def test_dry_run(conn: Conn):
     section("TEST_TRIGGER - the dry run")
-    check_status("install a hook that logs and computes",
-                 install_hook(conn, "dry", "dryrun",
+    check_status("install a before trigger that logs and computes",
+                 install_before(conn, "dry", "dryrun",
                               "export default (doc) => { console.log('checking ' + doc._id);"
                               " if (doc.qty < 0) { throw new Error('qty must not be negative'); }"
                               " if (doc.qty === 0) { return; }"
@@ -1601,7 +1607,7 @@ def test_dry_run(conn: Conn):
     check_status("install an after trigger", conn.save_trigger("after_only", ["CREATED"], "dryrun"), "OK")
     check_code("an after trigger cannot be tested", conn.test_trigger("after_only", "CREATED", {"_id": "x"}),
                "ERROR", "400-14")
-    drop_hook(conn, "after_only")
+    drop_before(conn, "after_only")
 
     with user_conn(RUNNER) as runner:
         check_code("a RUN-level user may not test a trigger",
@@ -1609,7 +1615,7 @@ def test_dry_run(conn: Conn):
     with user_conn(MANAGER) as manager:
         check_status("a MANAGE-level user may",
                      manager.test_trigger("dry", "CREATED", {"_id": "dr5", "qty": 1}), "OK")
-    drop_hook(conn, "dry")
+    drop_before(conn, "dry")
 
 
 def history_rows(conn: Conn, **filters) -> list:
@@ -1933,15 +1939,16 @@ def test_a_run_left_pending_standalone_is_replayed_once_clustered(conn: Conn):
         check("every configured attempt was spent", dead[0].get("attempts") == 3, f"entry={dead[0]!r}")
 
 
-def test_concurrent_hooked_and_triggered_saves_fire_once_each(conn: Conn):
-    section(f"{GROUPED_WRITERS} writers save concurrently through a before hook and an after trigger")
+def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
+    section(f"{GROUPED_WRITERS} writers save concurrently through a before trigger and an after trigger")
     for coll in (GROUPED_COLL, GROUPED_AUDIT):
         check_status(f"create {coll}", conn.send({"type": "CREATE_COLLECTION", "projectName": PROJECT,
                                                   "collectionName": coll}), "OK")
-    check_status("install the pass-through hook procedure",
-                 conn.save_procedure("grouped_hook", "export default (doc) => undefined;"), "OK")
-    check_status("install the hook", conn.save_trigger("grouped_hook", ["CREATED", "UPDATED"], "grouped_hook",
-                                                       coll=GROUPED_COLL, timing="before"), "OK")
+    check_status("install the pass-through before trigger procedure",
+                 conn.save_procedure("grouped_trigger", "export default (doc) => undefined;"), "OK")
+    check_status("install the before trigger", conn.save_trigger("grouped_trigger", ["CREATED", "UPDATED"],
+                                                                    "grouped_trigger", coll=GROUPED_COLL,
+                                                                    timing="before"), "OK")
     check_status("install the audit procedure", conn.save_procedure(
         "grouped_auditor", "import db from 'db'; import args from 'args';"
                            " db.save(db.name, '" + GROUPED_AUDIT + "', { doc: args.id, event: args.event });"
@@ -1982,7 +1989,7 @@ def test_concurrent_hooked_and_triggered_saves_fire_once_each(conn: Conn):
                   timeout_s=30, interval_s=0.25)
     left = [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"]
     check("no trigger run is left behind", not left, f"left {left!r}")
-    for name in ("grouped_audit", "grouped_hook"):
+    for name in ("grouped_audit", "grouped_trigger"):
         conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": GROUPED_COLL, "name": name})
 
 
@@ -2003,7 +2010,7 @@ def await_dead_letters(conn: Conn, trigger_name: str) -> list:
 
 def arrange_failing_trigger(conn: Conn, trigger: str, procedure: str, procedure_label: str, source: str,
                             events: list, doc_id: str, coll=COLL):
-    drop_hook(conn, "off_hook")
+    drop_before(conn, "off_trigger")
     check_status(procedure_label, conn.save_procedure(procedure, source), "OK")
     check_status("point a trigger at it", conn.save_trigger(trigger, events, procedure, coll=coll), "OK")
     check_status("write a document so it fires", conn.save_doc({"_id": doc_id, "n": 1}, coll=coll), "OK")
@@ -2012,8 +2019,8 @@ def arrange_failing_trigger(conn: Conn, trigger: str, procedure: str, procedure_
 def remove_failing_trigger(conn: Conn, trigger: str, label: str, coll=COLL):
     check_status(label, conn.send({"type": "DELETE_TRIGGER", "projectName": PROJECT, "collectionName": coll,
                                    "name": trigger}), "OK")
-    check_status("restore the vetoing hook for the next phase",
-                 install_hook(conn, "off_hook", "offhook",
+    check_status("restore the vetoing before trigger for the next phase",
+                 install_before(conn, "off_trigger", "offtrigger",
                               "export default (doc) => { throw new Error('always refuses'); };",
                               ["CREATED", "UPDATED"]), "OK")
 
@@ -2228,7 +2235,7 @@ def test_stats(conn: Conn):
     check("and at least one has fired", (triggers.get("fired") or 0) > 0, f"got {triggers}")
     check("retries and dead letters are counted",
           "retried" in triggers and "deadLettered" in triggers, f"got {triggers}")
-    check("before hooks are counted too",
+    check("before triggers are counted too",
           (triggers.get("beforeReplaced") or 0) > 0 and (triggers.get("beforeRejected") or 0) > 0,
           f"got {triggers}")
 
@@ -2690,7 +2697,7 @@ def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
     check_status("an auditing procedure", conn.save_procedure(
         "default_audit", "import db from 'db'; import args from 'args';\n"
                          "db.save(db.name, '" + AUDIT + "', { _id: 'default-' + args.id }); return 'ok';"), "OK")
-    check_status("a stamping hook", conn.save_procedure(
+    check_status("a stamping before trigger", conn.save_procedure(
         "default_stamp", "export default (doc) => ({ ...doc, stamped: true });"), "OK")
     check_status("an after trigger", conn.save_trigger("default_after", ["CREATED"], "default_audit",
                                                        coll=DEFAULTS_COLL), "OK")
@@ -2698,7 +2705,7 @@ def test_triggers_fire_with_the_shipped_defaults(conn: Conn):
                                                        coll=DEFAULTS_COLL, timing="before"), "OK")
     check_status("a write", conn.save_doc({"_id": "d1"}, coll=DEFAULTS_COLL), "OK")
     stored = conn.find("d1", coll=DEFAULTS_COLL).get("object") or {}
-    check("the before hook ran", stored.get("stamped") is True, f"got {stored}")
+    check("the before trigger ran", stored.get("stamped") is True, f"got {stored}")
     check("the after trigger fired", await_doc(conn, "default-d1") is not None, "no audit row")
     triggers = ((conn.send({"type": "GET_PROJECT_STATS"}).get("stats") or {}).get("triggers") or {})
     check("stats report triggers as enabled", triggers.get("enabled") is True, f"got {triggers}")
@@ -2770,15 +2777,15 @@ def test_switches_off(conn: Conn):
     check_status("a write still succeeds", conn.save_doc({"_id": "quiet", "n": 1}), "OK")
     quiet = await_absent(conn, "UPDATED-quiet")
     check("triggersEnabled=false fires nothing", quiet.get("status") != "OK", f"got {quiet}")
-    check_status("a write guarded by a vetoing before hook still succeeds",
+    check_status("a write guarded by a vetoing before trigger still succeeds",
                  conn.save_doc({"_id": "off1", "qty": 1}), "OK")
     check("the write landed", conn.find("off1").get("status") == "OK")
     check_code("TEST_TRIGGER is refused with scripts off",
-               conn.test_trigger("off_hook", "CREATED", {"_id": "x"}), "FORBIDDEN", "403-2")
+               conn.test_trigger("off_trigger", "CREATED", {"_id": "x"}), "FORBIDDEN", "403-2")
     stats = conn.send({"type": "GET_PROJECT_STATS"})
     triggers = (stats.get("stats") or {}).get("triggers") or {}
     check("stats report triggers as disabled", triggers.get("enabled") is False, f"got {triggers}")
-    check("stats report the before-hook counters",
+    check("stats report the before trigger counters",
           "beforeApplied" in triggers and "beforeRejected" in triggers, f"got {triggers}")
 
 
@@ -2787,7 +2794,7 @@ def test_shared_modules(conn: Conn):
     shared.test_shared_module_rules(conn, PROJECT)
     shared.install_show_total(conn, PROJECT)
     shared.test_who_can_change_and_list(user_conn, PROJECT, RUNNER, MANAGER, WRITER)
-    shared.test_triggers_and_hooks_import_shared_modules(conn, await_doc, PROJECT, AUDIT)
+    shared.test_triggers_import_shared_modules(conn, await_doc, PROJECT, AUDIT)
     shared.test_dropping_a_project_unshares_it(conn, "proc_shared_scratch")
     shared.test_deleting_a_module_breaks_its_importers(conn)
     shared.test_the_module_count_is_capped(conn)
@@ -2837,27 +2844,27 @@ def main():
             test_a_transaction_reports_only_its_net_effect(conn)
             install_the_trigger_whose_file_will_break(conn)
             test_trigger_validation(conn)
-            test_before_hooks(conn)
-            test_before_hook_preserves_custom_spelling(conn)
-            test_a_before_hook_getter_is_stored_like_db_save_stores_it(conn)
-            test_before_hook_veto(conn)
-            test_before_hook_contract(conn)
-            test_before_hook_sees_the_same_id_in_and_out_of_a_transaction(conn)
-            test_before_hook_schema_recheck(conn)
-            test_before_hook_replacement_depth(conn)
-            test_before_hook_on_delete(conn)
-            test_before_hook_on_conditional_save(conn)
-            test_before_hook_bulk_save(conn)
-            test_refused_bulk_insert_runs_no_hook_and_no_trigger(conn)
-            test_before_hook_bulk_save_in_a_transaction(conn)
-            test_before_hook_chaining(conn)
-            test_before_hook_sandbox(conn)
-            test_before_hook_no_db(conn)
-            test_a_before_hook_does_not_change_the_scripts_suppressed_error(conn)
-            test_before_hook_in_transaction(conn)
-            test_before_hook_that_shrinks_an_oversized_document(conn)
-            test_before_hook_validation(conn)
-            test_concurrent_hooked_and_triggered_saves_fire_once_each(conn)
+            test_before_triggers(conn)
+            test_before_trigger_preserves_custom_spelling(conn)
+            test_a_before_trigger_getter_is_stored_like_db_save_stores_it(conn)
+            test_before_trigger_veto(conn)
+            test_before_trigger_contract(conn)
+            test_before_trigger_sees_the_same_id_in_and_out_of_a_transaction(conn)
+            test_before_trigger_schema_recheck(conn)
+            test_before_trigger_replacement_depth(conn)
+            test_before_trigger_on_delete(conn)
+            test_before_trigger_on_conditional_save(conn)
+            test_before_trigger_bulk_save(conn)
+            test_refused_bulk_insert_runs_no_trigger(conn)
+            test_before_trigger_bulk_save_in_a_transaction(conn)
+            test_before_trigger_chaining(conn)
+            test_before_trigger_sandbox(conn)
+            test_before_trigger_no_db(conn)
+            test_a_before_trigger_does_not_change_the_scripts_suppressed_error(conn)
+            test_before_trigger_in_transaction(conn)
+            test_before_trigger_that_shrinks_an_oversized_document(conn)
+            test_before_trigger_validation(conn)
+            test_concurrent_triggered_saves_fire_once_each(conn)
             test_dry_run(conn)
             test_result_cap(conn)
         test_definer_rights()
@@ -2888,7 +2895,7 @@ def main():
             test_a_read_only_trigger_consumes_its_run(conn)
             test_storage_placement(work_dir)
             test_cascade_deletes(conn, work_dir)
-            test_before_hook_definer_is_not_enforced(conn)
+            test_before_trigger_definer_is_not_enforced(conn)
             test_shared_modules(conn)
 
         bu.stop_server(proc)

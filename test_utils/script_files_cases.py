@@ -163,20 +163,20 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
         }
         return joined.toString("hex");
     """), "0102feff")
-    check_status("a procedure for the hook", conn.send({
-        "type": "SAVE_PROCEDURE", "projectName": project, "name": "fs_encode_hook",
+    check_status("a procedure for the before trigger", conn.send({
+        "type": "SAVE_PROCEDURE", "projectName": project, "name": "fs_encode_trigger",
         "script": "export default function (document) {"
                   " return { ...document, encoded: Buffer.from(document.text).toString('base64') }; }"}), "OK")
-    check_status("a before-write hook that uses Buffer", conn.send({
+    check_status("a before trigger that uses Buffer", conn.send({
         "type": "SAVE_TRIGGER", "projectName": project, "collectionName": collection, "name": "fs_encode",
-        "events": ["CREATED", "UPDATED"], "procedureName": "fs_encode_hook", "timing": "before"}), "OK")
-    check_status("save through the hook", conn.send({
+        "events": ["CREATED", "UPDATED"], "procedureName": "fs_encode_trigger", "timing": "before"}), "OK")
+    check_status("save through the before trigger", conn.send({
         "type": "SAVE", "projectName": project, "collectionName": collection,
         "object": {"_id": "buf1", "text": "hi there"}}), "OK")
-    check_field("the hook encoded it", conn.send({"type": "FIND_BY_ID", "projectName": project,
+    check_field("the before trigger encoded it", conn.send({"type": "FIND_BY_ID", "projectName": project,
                                                   "collectionName": collection, "_id": "buf1"}),
                 "object.encoded", "aGkgdGhlcmU=")
-    check_status("drop the hook", conn.send({"type": "DELETE_TRIGGER", "projectName": project,
+    check_status("drop the before trigger", conn.send({"type": "DELETE_TRIGGER", "projectName": project,
                                              "collectionName": collection, "name": "fs_encode"}), "OK")
 
 

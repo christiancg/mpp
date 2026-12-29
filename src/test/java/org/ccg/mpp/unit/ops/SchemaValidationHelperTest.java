@@ -269,7 +269,7 @@ public class SchemaValidationHelperTest {
         assertNull(SchemaValidationHelper.check(request));
 
         request.setObject(doc(null));
-        assertNotNull(SchemaValidationHelper.check(request), "a before hook's replacement is a new document");
+        assertNotNull(SchemaValidationHelper.check(request), "a before trigger's replacement is a new document");
 
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var documents = new ArrayList<>(List.of(doc("Alice")));

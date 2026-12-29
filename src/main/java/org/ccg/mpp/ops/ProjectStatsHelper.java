@@ -100,10 +100,10 @@ public final class ProjectStatsHelper {
         triggers.addProperty("retried", triggerExecutor.getRetried());
         triggers.addProperty("deadLettered", triggerExecutor.getDeadLettered());
         triggers.addProperty("runLogEnabled", configuration.isTriggerRunLogEnabled());
-        triggers.addProperty("beforeApplied", BeforeHookContext.getApplied());
-        triggers.addProperty("beforeReplaced", BeforeHookContext.getReplaced());
-        triggers.addProperty("beforeRejected", BeforeHookContext.getRejected());
-        triggers.addProperty("beforeFailed", BeforeHookContext.getFailed());
+        triggers.addProperty("beforeApplied", BeforeTriggerContext.getApplied());
+        triggers.addProperty("beforeReplaced", BeforeTriggerContext.getReplaced());
+        triggers.addProperty("beforeRejected", BeforeTriggerContext.getRejected());
+        triggers.addProperty("beforeFailed", BeforeTriggerContext.getFailed());
         triggers.addProperty("pendingRuns", (long) TriggerRunLog.pendingRecordCount());
         return triggers;
     }

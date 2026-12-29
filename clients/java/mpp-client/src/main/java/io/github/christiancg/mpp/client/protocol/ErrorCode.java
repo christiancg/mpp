@@ -28,7 +28,7 @@ public enum ErrorCode {
     PROCEDURE_IMPORT_NOT_FOUND("400-18", Status.ERROR, false, "The source imports a procedure or shared module that does not exist"),
     SCRIPT_NOT_ALLOWED_IN_LISTEN("400-19", Status.ERROR, false, "A SCRIPT operator is not allowed in a LISTEN pipeline"),
     SCRIPT_RESULT_PENDING("400-20", Status.ERROR, false, "The script's result promise never settled"),
-    BEFORE_HOOK_REJECTED("400-21", Status.ERROR, false, "A before trigger rejected this write"),
+    BEFORE_TRIGGER_REJECTED("400-21", Status.ERROR, false, "A before trigger rejected this write"),
     REQUEST_TOO_LARGE("400-22", Status.ERROR, false, "The request exceeds the maximum allowed size"),
     SCHEMA_VALIDATION_BUDGET_EXCEEDED("400-23", Status.ERROR, false, "Schema validation exceeded its evaluation budget"),
     SCHEMA_TOO_COMPLEX("400-24", Status.ERROR, false, "The schema expands past the complexity limit"),

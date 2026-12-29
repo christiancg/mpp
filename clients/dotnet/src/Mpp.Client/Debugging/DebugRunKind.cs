@@ -6,7 +6,7 @@ public enum DebugRunKind
     CallProcedure,
     Trigger,
     Schedule,
-    BeforeHook,
+    BeforeTrigger,
     Entrypoint,
     Middleware,
 }

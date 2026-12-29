@@ -592,10 +592,10 @@ org/ccg/mpp/unit/ops/AggregationSortViaIndexTest.java	0.283
 org/ccg/mpp/unit/ops/AggregationStreamLifetimeTest.java	0.239
 org/ccg/mpp/unit/ops/AnalyzeGoldenTest.java	0.018
 org/ccg/mpp/unit/ops/AnalyzeHelperTest.java	0.002
-org/ccg/mpp/unit/ops/BeforeHookContextTest.java	0.081
-org/ccg/mpp/unit/ops/BeforeHookReplacementDepthTest.java	0.014
+org/ccg/mpp/unit/ops/BeforeTriggerContextTest.java	0.081
+org/ccg/mpp/unit/ops/BeforeTriggerReplacementDepthTest.java	0.014
 org/ccg/mpp/unit/ops/BoundedCollectionLockTest.java	5.031
-org/ccg/mpp/unit/ops/BulkBeforeHooksTest.java	0.051
+org/ccg/mpp/unit/ops/BulkBeforeTriggersTest.java	0.051
 org/ccg/mpp/unit/ops/BulkSaveCommittedPartTest.java	0.231
 org/ccg/mpp/unit/ops/BulkSavePartialFailureTest.java	0.051
 org/ccg/mpp/unit/ops/BulkSavePkIndexTest.java	0.065
@@ -686,7 +686,7 @@ org/ccg/mpp/unit/ops/MetadataDeleteFailureTest.java	0.041
 org/ccg/mpp/unit/ops/MetadataLimitsTest.java	0.016
 org/ccg/mpp/unit/ops/OnDiskNameRegistryTest.java	0.094
 org/ccg/mpp/unit/ops/OperationProcessorAdminTest.java	0.017
-org/ccg/mpp/unit/ops/OperationProcessorBeforeHookTest.java	0.074
+org/ccg/mpp/unit/ops/OperationProcessorBeforeTriggerTest.java	0.074
 org/ccg/mpp/unit/ops/OperationProcessorCatchTest.java	0.086
 org/ccg/mpp/unit/ops/OperationProcessorClusterWriteTest.java	0.036
 org/ccg/mpp/unit/ops/OperationProcessorDdlTest.java	0.338
@@ -771,13 +771,13 @@ org/ccg/mpp/unit/ops/SliceStateMachineTest.java	0.144
 org/ccg/mpp/unit/ops/SortOperatorHelperTest.java	0.246
 org/ccg/mpp/unit/ops/TestTriggerOperationTest.java	0.064
 org/ccg/mpp/unit/ops/TransactionAbandonSessionTest.java	0.170
-org/ccg/mpp/unit/ops/TransactionBeforeHookSizeTest.java	0.015
-org/ccg/mpp/unit/ops/TransactionBeforeHookTest.java	0.038
+org/ccg/mpp/unit/ops/TransactionBeforeTriggerSizeTest.java	0.015
+org/ccg/mpp/unit/ops/TransactionBeforeTriggerTest.java	0.038
 org/ccg/mpp/unit/ops/TransactionBudgetTest.java	0.092
 org/ccg/mpp/unit/ops/TransactionBufferCopyTest.java	0.017
 org/ccg/mpp/unit/ops/TransactionBufferInsertedFlagTest.java	0.054
 org/ccg/mpp/unit/ops/TransactionBufferVersionTest.java	0.010
-org/ccg/mpp/unit/ops/TransactionBulkBeforeHookTest.java	0.056
+org/ccg/mpp/unit/ops/TransactionBulkBeforeTriggerTest.java	0.056
 org/ccg/mpp/unit/ops/TransactionClusteringTest.java	0.226
 org/ccg/mpp/unit/ops/TransactionCrashAtomicityTest.java	0.019
 org/ccg/mpp/unit/ops/TransactionCustomTypeOverlayTest.java	0.037
@@ -794,7 +794,7 @@ org/ccg/mpp/unit/ops/TransactionRecoveryCompletenessTest.java	0.061
 org/ccg/mpp/unit/ops/TransactionTombstoneTest.java	0.064
 org/ccg/mpp/unit/ops/TransactionTriggerStagingTest.java	0.051
 org/ccg/mpp/unit/ops/TransactionTriggerTest.java	0.872
-org/ccg/mpp/unit/ops/TransactionWritesDeleteHookTest.java	0.021
+org/ccg/mpp/unit/ops/TransactionWritesDeleteBeforeTriggerTest.java	0.021
 org/ccg/mpp/unit/ops/TriggerAdmissionExemptionTest.java	0.027
 org/ccg/mpp/unit/ops/TriggerAdmissionWaitTest.java	0.148
 org/ccg/mpp/unit/ops/TriggerClusterRetryTest.java	0.116
@@ -823,7 +823,7 @@ org/ccg/mpp/unit/ops/TriggerRunRecoveryTest.java	1.785
 org/ccg/mpp/unit/ops/TriggerRunResolutionTest.java	0.423
 org/ccg/mpp/unit/ops/TriggerStartupReplayTest.java	0.261
 org/ccg/mpp/unit/ops/TriggerUnreadableDefinitionTest.java	0.010
-org/ccg/mpp/unit/ops/TriggeredBulkSaveHookTest.java	0.015
+org/ccg/mpp/unit/ops/TriggeredBulkSaveBeforeTriggerTest.java	0.015
 org/ccg/mpp/unit/ops/TriggersOnReplicationTimeoutTest.java	0.365
 org/ccg/mpp/unit/ops/TwoPhaseParticipantFencingTest.java	0.210
 org/ccg/mpp/unit/ops/Tx2pcLogTest.java	0.101

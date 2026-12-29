@@ -435,12 +435,12 @@ public final class Configuration {
         return longValue(ConfigKey.TRIGGER_RUN_RETENTION_MS);
     }
 
-    public long getBeforeHookInstructionBudget() {
-        return longValue(ConfigKey.BEFORE_HOOK_INSTRUCTION_BUDGET);
+    public long getBeforeTriggerInstructionBudget() {
+        return longValue(ConfigKey.BEFORE_TRIGGER_INSTRUCTION_BUDGET);
     }
 
-    public long getBeforeHookTimeoutMs() {
-        return longValue(ConfigKey.BEFORE_HOOK_TIMEOUT_MS);
+    public long getBeforeTriggerTimeoutMs() {
+        return longValue(ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS);
     }
 
     public boolean isSchedulesEnabled() {

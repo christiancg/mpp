@@ -56,8 +56,8 @@ public class TestTriggerOperationTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget", 200_000L);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", 2_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget", 200_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", 2_000L);
         fs.metadataFiles().deleteTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         for (final var name : fs.metadataFiles().listProcedureNames(TestGlobals.PROJECT)) {
@@ -150,8 +150,8 @@ public class TestTriggerOperationTest {
 
     @Test
     public void test_a_sandbox_abort_is_an_error_not_a_decision() throws Exception {
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget", 5_000_000_000L);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", 50L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget", 5_000_000_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", 50L);
         install("spin", "export default (d) => { while (true) { } };", TriggerDefinition.TIMING_BEFORE);
         final var response = test("v", "CREATED", document("x7"));
         assertEquals(ErrorCode.SCRIPT_TIMEOUT.getCode(), response.getErrorCode());

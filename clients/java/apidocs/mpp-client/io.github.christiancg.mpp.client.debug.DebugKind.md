@@ -16,7 +16,7 @@ A trigger's procedure, after the write.
 
 A scheduled procedure.
 
-## BEFORE_HOOK
+## BEFORE_TRIGGER
 
 A before trigger's procedure, inside the write.
 

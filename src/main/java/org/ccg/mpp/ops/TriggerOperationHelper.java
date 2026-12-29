@@ -150,7 +150,7 @@ public final class TriggerOperationHelper {
             return invalidTrigger("a before trigger cannot allow cascade, because it performs no writes");
         }
         if (timeoutMs > 0) {
-            return invalidTrigger("a before trigger runs within beforeHookTimeoutMs and takes no timeoutMs");
+            return invalidTrigger("a before trigger runs within beforeTriggerTimeoutMs and takes no timeoutMs");
         }
         return null;
     }
@@ -223,19 +223,19 @@ public final class TriggerOperationHelper {
         final var id = document.has(Globals.PK_FIELD) && document.get(Globals.PK_FIELD).isJsonString()
                 ? document.get(Globals.PK_FIELD).asJsonString().getValue()
                 : null;
-        try (var hooks = BeforeHookContext.openForTest(request.getProjectName(), request.getCollectionName(), event,
-                actingUser, trigger)) {
-            final var outcome = hooks.apply(document, id, OperationType.TEST_TRIGGER);
+        try (var triggers = BeforeTriggerContext.openForTest(request.getProjectName(), request.getCollectionName(),
+                event, actingUser, trigger)) {
+            final var outcome = triggers.apply(document, id, OperationType.TEST_TRIGGER);
             if (!outcome.isRejected()) {
                 final var replaced = outcome.document() != document;
                 return new TestTriggerResponse("Trigger tested successfully",
                         replaced ? TestTriggerResponse.DECISION_REPLACE : TestTriggerResponse.DECISION_ACCEPT,
-                        outcome.document(), null, hooks.logs(), false, null);
+                        outcome.document(), null, triggers.logs(), false, null);
             }
             final var rejection = outcome.rejection();
-            if (ErrorCode.BEFORE_HOOK_REJECTED.getCode().equals(rejection.getErrorCode())) {
+            if (ErrorCode.BEFORE_TRIGGER_REJECTED.getCode().equals(rejection.getErrorCode())) {
                 return new TestTriggerResponse("Trigger tested successfully", TestTriggerResponse.DECISION_REJECT, null,
-                        rejection.getMessage(), hooks.logs(), false, hooks.lastStack());
+                        rejection.getMessage(), triggers.logs(), false, triggers.lastStack());
             }
             return rejection;
         }

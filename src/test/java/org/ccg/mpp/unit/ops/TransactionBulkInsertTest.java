@@ -29,24 +29,24 @@ import org.junit.jupiter.api.Test;
 
 public class TransactionBulkInsertTest {
     private static final String EXISTS = ErrorCode.DOCUMENT_ALREADY_EXISTS.getCode();
-    private static final long COLD_HOOK_TIMEOUT_MS = 30_000L;
+    private static final long COLD_TRIGGER_TIMEOUT_MS = 30_000L;
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final Configuration configuration = Configuration.getInstance();
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", COLD_HOOK_TIMEOUT_MS);
+        BeforeTriggerTestSupport.reset();
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", COLD_TRIGGER_TIMEOUT_MS);
     }
 
     private static BulkSaveRequest batch(boolean failOnUpdate, String name, String... ids) {
@@ -72,7 +72,7 @@ public class TransactionBulkInsertTest {
     }
 
     private UUID begin() {
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         assertEquals(OperationStatus.OK, processor.processMessage(new StartTransactionRequest(), client).getStatus());
         return client;
     }
@@ -132,15 +132,15 @@ public class TransactionBulkInsertTest {
     }
 
     @Test
-    public void test_a_refused_batch_runs_no_before_hook() throws Exception {
+    public void test_a_refused_batch_runs_no_before_trigger() throws Exception {
         store("bt-h");
-        BeforeHookTestSupport.installHook("veto", "veto", "export default (d) => { throw new Error('hooked'); };",
-                EventType.CREATED, EventType.UPDATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("veto", "veto",
+                "export default (d) => { throw new Error('triggered'); };", EventType.CREATED, EventType.UPDATED);
         final var client = begin();
 
         assertEquals(EXISTS, insertAll(client, "bt-first", "bt-h").getErrorCode());
-        final var hooked = insertAll(client, "bt-first");
-        assertTrue(hooked.getMessage().contains("hooked"), hooked.getMessage());
+        final var triggered = insertAll(client, "bt-first");
+        assertTrue(triggered.getMessage().contains("triggered"), triggered.getMessage());
         commit(client);
     }
 }

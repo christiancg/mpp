@@ -42,7 +42,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class OperationProcessorBeforeHookTest {
+public class OperationProcessorBeforeTriggerTest {
     private static final String ACTOR = "alice";
     private static final Configuration configuration = Configuration.getInstance();
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
@@ -59,10 +59,10 @@ public class OperationProcessorBeforeHookTest {
     static void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget",
-                ConfigKey.BEFORE_HOOK_INSTRUCTION_BUDGET.defaultValue());
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs",
-                ConfigKey.BEFORE_HOOK_TIMEOUT_MS.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget",
+                ConfigKey.BEFORE_TRIGGER_INSTRUCTION_BUDGET.defaultValue());
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs",
+                ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -71,8 +71,8 @@ public class OperationProcessorBeforeHookTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget", 200_000L);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", 2_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget", 200_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", 2_000L);
         fs.metadataFiles().deleteTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         for (final var name : fs.metadataFiles().listProcedureNames(TestGlobals.PROJECT)) {
@@ -82,7 +82,8 @@ public class OperationProcessorBeforeHookTest {
         IocContainer.get(CompiledProcedureCache.class).invalidateProject(TestGlobals.PROJECT);
     }
 
-    private void installHook(String name, String procedure, String source, EventType... events) throws Exception {
+    private void installBeforeTrigger(String name, String procedure, String source, EventType... events)
+            throws Exception {
         ProcedureOperationHelper.executeSave(new SaveProcedureRequest(TestGlobals.PROJECT, procedure, source), ACTOR);
         final var existing = new ArrayList<>(cache.getTriggersFor(TestGlobals.PROJECT, TestGlobals.COLL));
         existing.add(new TriggerDefinition(name, new LinkedHashSet<>(Set.of(events)), procedure,
@@ -114,8 +115,8 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_save_with_an_explicit_id_for_a_new_document_fires_the_created_hook() throws Exception {
-        installHook("created", "createdOnly", "export default (d) => ({ ...d, stamped: 'created' });",
+    public void test_save_with_an_explicit_id_for_a_new_document_fires_the_created_trigger() throws Exception {
+        installBeforeTrigger("created", "createdOnly", "export default (d) => ({ ...d, stamped: 'created' });",
                 EventType.CREATED);
 
         assertEquals(OperationStatus.OK, save("brand-new").getStatus());
@@ -123,41 +124,41 @@ public class OperationProcessorBeforeHookTest {
         final var stored = find("brand-new");
         assertNotNull(stored);
         assertTrue(stored.has("stamped"),
-                "a SAVE carrying an _id for a document that does not exist is an insert and must run the CREATED hook");
+                "a SAVE carrying an _id for a document that does not exist is an insert and must run the CREATED trigger");
         assertEquals("created", stored.get("stamped").asJsonString().getValue());
     }
 
     @Test
-    public void test_save_with_an_explicit_id_for_an_existing_document_fires_the_updated_hook() throws Exception {
+    public void test_save_with_an_explicit_id_for_an_existing_document_fires_the_updated_trigger() throws Exception {
         assertEquals(OperationStatus.OK, save("existing").getStatus());
-        installHook("updated", "updatedOnly", "export default (d) => ({ ...d, stamped: 'updated' });",
+        installBeforeTrigger("updated", "updatedOnly", "export default (d) => ({ ...d, stamped: 'updated' });",
                 EventType.UPDATED);
 
         assertEquals(OperationStatus.OK, save("existing").getStatus());
 
         final var stored = find("existing");
         assertNotNull(stored);
-        assertTrue(stored.has("stamped"), "a SAVE over an existing _id must run the UPDATED hook");
+        assertTrue(stored.has("stamped"), "a SAVE over an existing _id must run the UPDATED trigger");
         assertEquals("updated", stored.get("stamped").asJsonString().getValue());
     }
 
     @Test
-    public void test_a_created_hook_does_not_run_on_an_update() throws Exception {
+    public void test_a_created_trigger_does_not_run_on_an_update() throws Exception {
         assertEquals(OperationStatus.OK, save("already-there").getStatus());
-        installHook("created", "createdOnly", "export default (d) => ({ ...d, stamped: 'created' });",
+        installBeforeTrigger("created", "createdOnly", "export default (d) => ({ ...d, stamped: 'created' });",
                 EventType.CREATED);
 
         assertEquals(OperationStatus.OK, save("already-there").getStatus());
 
         final var stored = find("already-there");
         assertNotNull(stored);
-        assertFalse(stored.has("stamped"), "the CREATED hook must not run on a write over an existing document");
+        assertFalse(stored.has("stamped"), "the CREATED trigger must not run on a write over an existing document");
     }
 
     @Test
     public void test_save_writes_the_replacement_document() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.CREATED, EventType.UPDATED);
         assertEquals(OperationStatus.OK, save("s1").getStatus());
         final var stored = find("s1");
         assertNotNull(stored);
@@ -165,20 +166,20 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_save_rejected_by_the_hook_writes_nothing() throws Exception {
-        installHook("veto", "veto", "export default (d) => { throw new Error('customerId is required'); };",
+    public void test_save_rejected_by_the_trigger_writes_nothing() throws Exception {
+        installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('customerId is required'); };",
                 EventType.CREATED, EventType.UPDATED);
         final var response = save("s2");
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
         assertTrue(response.getMessage().contains("customerId is required"));
         assertNull(find("s2"));
     }
 
     @Test
-    public void test_an_insert_refused_for_an_existing_id_runs_no_hook() throws Exception {
+    public void test_an_insert_refused_for_an_existing_id_runs_no_trigger() throws Exception {
         assertEquals(OperationStatus.OK, save("taken").getStatus());
-        installHook("veto", "veto", "export default (d) => { throw new Error('hooked'); };", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('triggered'); };",
+                EventType.CREATED, EventType.UPDATED);
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObject(document("taken"));
         request.set_id("taken");
@@ -189,9 +190,10 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_a_compliant_write_still_succeeds_after_a_rejection() throws Exception {
-        installHook("veto", "veto", "export default (d) => { if (d.qty > 1) { throw new Error('too many'); } };",
-                EventType.CREATED, EventType.UPDATED);
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), save("s3").getErrorCode());
+        installBeforeTrigger("veto", "veto",
+                "export default (d) => { if (d.qty > 1) { throw new Error('too many'); } };", EventType.CREATED,
+                EventType.UPDATED);
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), save("s3").getErrorCode());
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var object = document("s4");
         object.add("qty", new JsonNumber(1));
@@ -203,9 +205,9 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_a_timeout_rejects_the_write() throws Exception {
-        TestUtils.setPrivateField(configuration, "beforeHookInstructionBudget", 5_000_000_000L);
-        TestUtils.setPrivateField(configuration, "beforeHookTimeoutMs", 50L);
-        installHook("spin", "spin", "export default (d) => { while (true) { } };", EventType.CREATED,
+        TestUtils.setPrivateField(configuration, "beforeTriggerInstructionBudget", 5_000_000_000L);
+        TestUtils.setPrivateField(configuration, "beforeTriggerTimeoutMs", 50L);
+        installBeforeTrigger("spin", "spin", "export default (d) => { while (true) { } };", EventType.CREATED,
                 EventType.UPDATED);
         assertEquals(ErrorCode.SCRIPT_TIMEOUT.getCode(), save("s5").getErrorCode());
         assertNull(find("s5"));
@@ -213,8 +215,8 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_bulk_save_applies_the_replacement_to_every_document() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.CREATED,
-                EventType.UPDATED);
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.CREATED, EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(document("b1"), document("b2")));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
@@ -224,11 +226,12 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_bulk_save_rejects_the_whole_request_on_the_first_veto() throws Exception {
-        installHook("veto", "veto", "export default (d) => { if (d._id === 'b4') { throw new Error('no'); } };",
-                EventType.CREATED, EventType.UPDATED);
+        installBeforeTrigger("veto", "veto",
+                "export default (d) => { if (d._id === 'b4') { throw new Error('no'); } };", EventType.CREATED,
+                EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(document("b3"), document("b4"), document("b5")));
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
         assertNull(find("b3"));
         assertNull(find("b4"));
         assertNull(find("b5"));
@@ -236,8 +239,9 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_bulk_save_evaluates_the_module_body_once() throws Exception {
-        installHook("counter", "counter", "let opened = 0; opened++; export default (d) => ({ ...d, opened: opened });",
-                EventType.CREATED, EventType.UPDATED);
+        installBeforeTrigger("counter", "counter",
+                "let opened = 0; opened++; export default (d) => ({ ...d, opened: opened });", EventType.CREATED,
+                EventType.UPDATED);
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(document("c1"), document("c2"), document("c3")));
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
@@ -246,21 +250,21 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_delete_vetoed_by_the_hook_leaves_the_document() throws Exception {
+    public void test_delete_vetoed_by_the_trigger_leaves_the_document() throws Exception {
         assertEquals(OperationStatus.OK, save("d1").getStatus());
-        installHook("lock", "lock", "export default (d) => { if (d.price === 10) { throw new Error('locked'); } };",
-                EventType.DELETED);
+        installBeforeTrigger("lock", "lock",
+                "export default (d) => { if (d.price === 10) { throw new Error('locked'); } };", EventType.DELETED);
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("d1");
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
         assertNotNull(find("d1"));
     }
 
     @Test
-    public void test_delete_hook_receives_the_stored_document() throws Exception {
+    public void test_delete_trigger_receives_the_stored_document() throws Exception {
         assertEquals(OperationStatus.OK, save("d2").getStatus());
-        installHook("lock", "lock", "export default (d) => { if (d.qty !== 2) { throw new Error('unexpected'); } };",
-                EventType.DELETED);
+        installBeforeTrigger("lock", "lock",
+                "export default (d) => { if (d.qty !== 2) { throw new Error('unexpected'); } };", EventType.DELETED);
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("d2");
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
@@ -274,14 +278,14 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_a_hook_rejecting_one_match_rejects_the_whole_conditional_delete() throws Exception {
+    public void test_a_trigger_rejecting_one_match_rejects_the_whole_conditional_delete() throws Exception {
         for (final var id : List.of("w1", "w2", "w3")) {
             assertEquals(OperationStatus.OK, save(id).getStatus());
         }
-        installHook("lock", "lock", "export default (d) => { if (d._id === 'w2') { throw new Error('locked'); } };",
-                EventType.DELETED);
+        installBeforeTrigger("lock", "lock",
+                "export default (d) => { if (d._id === 'w2') { throw new Error('locked'); } };", EventType.DELETED);
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), deleteWhereQtyIsTwo().getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), deleteWhereQtyIsTwo().getErrorCode());
 
         for (final var id : List.of("w1", "w2", "w3")) {
             assertNotNull(find(id), id + " must survive a rejected conditional delete");
@@ -289,12 +293,12 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_hooks_see_every_matched_document_of_a_conditional_delete() throws Exception {
+    public void test_triggers_see_every_matched_document_of_a_conditional_delete() throws Exception {
         for (final var id : List.of("v1", "v2")) {
             assertEquals(OperationStatus.OK, save(id).getStatus());
         }
-        installHook("check", "check", "export default (d) => { if (d.price !== 10) { throw new Error('bad'); } };",
-                EventType.DELETED);
+        installBeforeTrigger("check", "check",
+                "export default (d) => { if (d.price !== 10) { throw new Error('bad'); } };", EventType.DELETED);
 
         final var response = deleteWhereQtyIsTwo();
 
@@ -312,11 +316,12 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_hooks_see_and_rewrite_the_merged_documents_of_a_conditional_save() throws Exception {
+    public void test_triggers_see_and_rewrite_the_merged_documents_of_a_conditional_save() throws Exception {
         for (final var id : List.of("m1", "m2")) {
             assertEquals(OperationStatus.OK, save(id).getStatus());
         }
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.UPDATED);
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.UPDATED);
         final var patch = new JsonObject();
         patch.add("price", new JsonNumber(5));
 
@@ -331,18 +336,18 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_a_hook_rejecting_one_match_rejects_the_whole_conditional_save() throws Exception {
+    public void test_a_trigger_rejecting_one_match_rejects_the_whole_conditional_save() throws Exception {
         for (final var id : List.of("r1", "r2", "r3")) {
             assertEquals(OperationStatus.OK, save(id).getStatus());
         }
-        installHook("lock", "lock", "export default (d) => { if (d._id === 'r2') { throw new Error('locked'); } };",
-                EventType.UPDATED);
+        installBeforeTrigger("lock", "lock",
+                "export default (d) => { if (d._id === 'r2') { throw new Error('locked'); } };", EventType.UPDATED);
         final var patch = new JsonObject();
         patch.add("price", new JsonNumber(7));
 
         final var response = saveWhereQtyIsTwo(patch);
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
         assertEquals(org.ccg.mpp.ops.OperationType.SAVE, response.getType());
         for (final var id : List.of("r1", "r2", "r3")) {
             final var document = find(id);
@@ -352,17 +357,18 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_delete_of_an_absent_document_runs_no_hook() throws Exception {
-        installHook("lock", "lock", "export default (d) => { throw new Error('should not run'); };", EventType.DELETED);
+    public void test_delete_of_an_absent_document_runs_no_trigger() throws Exception {
+        installBeforeTrigger("lock", "lock", "export default (d) => { throw new Error('should not run'); };",
+                EventType.DELETED);
         final var request = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.set_id("never-existed");
-        assertNotEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
+        assertNotEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
     }
 
-    // A replica applies the document the owner already transformed, so the hook must not run again.
+    // A replica applies the document the owner already transformed, so the trigger must not run again.
     @Test
-    public void test_before_hook_does_not_fire_on_a_replicated_apply() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: 999 });", EventType.CREATED,
+    public void test_before_trigger_does_not_fire_on_a_replicated_apply() throws Exception {
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: 999 });", EventType.CREATED,
                 EventType.UPDATED);
         final var payload = new ReplicationPayload(TestGlobals.PROJECT, TestGlobals.COLL, ReplicationOp.UPSERT,
                 List.of(document("r1")), List.of(), List.of("1"));
@@ -373,20 +379,20 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_triggers_disabled_runs_no_hook() throws Exception {
-        installHook("veto", "veto", "export default (d) => { throw new Error('no'); };", EventType.CREATED,
+    public void test_triggers_disabled_runs_no_trigger() throws Exception {
+        installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('no'); };", EventType.CREATED,
                 EventType.UPDATED);
         TestUtils.setPrivateField(configuration, "triggersEnabled", false);
         assertEquals(OperationStatus.OK, save("s6").getStatus());
         assertNotNull(find("s6"));
     }
 
-    // The common bulk-insert shape: no _id at all, so the hook must still see each document and its
+    // The common bulk-insert shape: no _id at all, so the trigger must still see each document and its
     // replacement must survive the id being assigned by the write path.
     @Test
-    public void test_bulk_save_without_ids_still_runs_the_hook() throws Exception {
-        installHook("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });", EventType.CREATED,
-                EventType.UPDATED);
+    public void test_bulk_save_without_ids_still_runs_the_trigger() throws Exception {
+        installBeforeTrigger("calc", "calc", "export default (d) => ({ ...d, total: d.qty * d.price });",
+                EventType.CREATED, EventType.UPDATED);
         final var first = document("ignored1");
         final var second = document("ignored2");
         first.remove("_id");
@@ -404,13 +410,13 @@ public class OperationProcessorBeforeHookTest {
 
     @Test
     public void test_bulk_save_without_ids_can_be_vetoed() throws Exception {
-        installHook("veto", "veto", "export default (d) => { throw new Error('no'); };", EventType.CREATED,
+        installBeforeTrigger("veto", "veto", "export default (d) => { throw new Error('no'); };", EventType.CREATED,
                 EventType.UPDATED);
         final var object = document("ignored");
         object.remove("_id");
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setObjects(List.of(object));
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), processor.processMessage(request).getErrorCode());
     }
 
     private org.ccg.mpp.ops.resp.OperationResponse saveWithoutAnId() {
@@ -422,28 +428,29 @@ public class OperationProcessorBeforeHookTest {
     }
 
     @Test
-    public void test_an_idless_save_hands_the_hook_its_generated_id() throws Exception {
-        installHook("seer", "seer", "export default (d) => ({ ...d, seenId: d._id });", EventType.CREATED);
+    public void test_an_idless_save_hands_the_trigger_its_generated_id() throws Exception {
+        installBeforeTrigger("seer", "seer", "export default (d) => ({ ...d, seenId: d._id });", EventType.CREATED);
 
         final var response = saveWithoutAnId();
 
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         final var id = ((org.ccg.mpp.ops.resp.SaveResponse) response).get_id();
         assertEquals(id, Objects.requireNonNull(find(id)).get("seenId").asJsonString().getValue(),
-                "a hook must see the same _id the document is stored under, as it does inside a transaction");
+                "a trigger must see the same _id the document is stored under, as it does inside a transaction");
     }
 
     @Test
-    public void test_an_idless_save_whose_hook_drops_the_id_is_refused() throws Exception {
-        installHook("fresh", "fresh", "export default () => ({ fresh: true });", EventType.CREATED);
+    public void test_an_idless_save_whose_trigger_drops_the_id_is_refused() throws Exception {
+        installBeforeTrigger("fresh", "fresh", "export default () => ({ fresh: true });", EventType.CREATED);
 
-        assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), saveWithoutAnId().getErrorCode(),
+        assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), saveWithoutAnId().getErrorCode(),
                 "the standalone path must refuse what the transactional path refuses");
     }
 
     @Test
-    public void test_an_idless_bulk_save_hands_the_hook_its_generated_id() throws Exception {
-        installHook("bulkSeer", "bulkSeer", "export default (d) => ({ ...d, seenId: d._id });", EventType.CREATED);
+    public void test_an_idless_bulk_save_hands_the_trigger_its_generated_id() throws Exception {
+        installBeforeTrigger("bulkSeer", "bulkSeer", "export default (d) => ({ ...d, seenId: d._id });",
+                EventType.CREATED);
         final var object = new JsonObject();
         object.add("qty", new JsonNumber(1));
         final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);

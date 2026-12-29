@@ -25,7 +25,7 @@ public enum ErrorCode {
             OperationStatus.ERROR),
     SCRIPT_NOT_ALLOWED_IN_LISTEN("400-19", "A SCRIPT operator is not allowed in a LISTEN pipeline", OperationStatus.ERROR),
     SCRIPT_RESULT_PENDING("400-20", "The script's result promise never settled", OperationStatus.ERROR),
-    BEFORE_HOOK_REJECTED("400-21", "A before trigger rejected this write", OperationStatus.ERROR),
+    BEFORE_TRIGGER_REJECTED("400-21", "A before trigger rejected this write", OperationStatus.ERROR),
     REQUEST_TOO_LARGE("400-22", "The request exceeds the maximum allowed size", OperationStatus.ERROR),
     SCHEMA_VALIDATION_BUDGET_EXCEEDED("400-23", "Schema validation exceeded its evaluation budget", OperationStatus.ERROR),
     SCHEMA_TOO_COMPLEX("400-24", "The schema expands past the complexity limit", OperationStatus.ERROR),

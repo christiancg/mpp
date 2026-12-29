@@ -125,7 +125,7 @@ public class HeldRowsBudgetTest {
 
     @Test
     public void groupByInsideATransactionUsesTheSameBudget() throws Exception {
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         try {
             assertOk(processor.processMessage(new StartTransactionRequest(), client));
             assertOk(processor.processMessage(

@@ -14,8 +14,8 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.simplejs.builtins.InterpreterOps;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.BulkSaveOutcome;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
 import org.ccg.mpp.simplejs.host.PipelineHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
 import org.ccg.mpp.simplejs.host.ResourceLimits;
@@ -63,7 +63,7 @@ public class ProjectHostBindingsTest {
         final var cap = Configuration.getInstance().intValue(ConfigKey.SCRIPT_MAX_ARRAY_LENGTH);
         assertEquals(16_777_216, cap);
         assertEquals(cap, ProjectHostBindings.limitsFromConfiguration().maxArrayLength());
-        assertEquals(cap, HookHostBindings.limitsFromConfiguration().maxArrayLength());
+        assertEquals(cap, BeforeTriggerHostBindings.limitsFromConfiguration().maxArrayLength());
         assertEquals(cap, PipelineHostBindings.limitsFromConfiguration().maxArrayLength());
         assertEquals(ResourceLimits.UNLIMITED_ARRAY_LENGTH, ResourceLimits.unlimited().maxArrayLength());
     }

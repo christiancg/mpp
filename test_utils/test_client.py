@@ -39,13 +39,13 @@ NOTIFIER_SOURCE = ("import db from 'db'; import args from 'args';"
 ROLLUP_SOURCE = "import args from 'args'; return args.limit;"
 
 
-COLD_RUNNER_HOOK_TIMEOUT_MS = 5000
+COLD_RUNNER_TRIGGER_TIMEOUT_MS = 5000
 NOTIFY_TIMEOUT_MS = 15000
 
 
 def write_config(work_dir: str, port: int, **extra):
     bu.write_config(work_dir, port, scriptsEnabled=True, triggersEnabled=True, schedulesEnabled=True,
-                    beforeHookTimeoutMs=COLD_RUNNER_HOOK_TIMEOUT_MS,
+                    beforeTriggerTimeoutMs=COLD_RUNNER_TRIGGER_TIMEOUT_MS,
                     scriptRunHistoryKinds="RUN_SCRIPT,CALL_PROCEDURE,TRIGGER,SCHEDULE", **extra)
 
 
@@ -140,7 +140,7 @@ def seed_source():
                              ("rollup", ROLLUP_SOURCE)):
             check_status(f"save procedure {name}", c.send({"type": "SAVE_PROCEDURE", "projectName": SHOP,
                                                           "name": name, "script": source}), "OK")
-        check_status("install the before hook", c.send({
+        check_status("install the before trigger", c.send({
             "type": "SAVE_TRIGGER", "projectName": SHOP, "collectionName": ORDERS, "name": "normalize",
             "events": ["CREATED", "UPDATED"], "procedureName": "normalizer", "timing": "before"}), "OK")
         for start in range(0, ORDER_COUNT, 500):

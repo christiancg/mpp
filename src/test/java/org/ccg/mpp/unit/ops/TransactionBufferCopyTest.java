@@ -94,10 +94,10 @@ public class TransactionBufferCopyTest {
     }
 
     @Test
-    public void test_a_delete_hook_leaves_the_buffered_document_unchanged() throws Exception {
+    public void test_a_delete_trigger_leaves_the_buffered_document_unchanged() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
-        BeforeHookTestSupport.installHook("scribbler", "scribble",
+        BeforeTriggerTestSupport.installBeforeTrigger("scribbler", "scribble",
                 "export default (d) => { d.pad = 'scribbled'; d.extra = 1; };", EventType.DELETED);
         assertEquals(OperationStatus.OK, bufferSave(document("victim", "original")).getStatus());
         final var payload = transaction().getPendingOps().getFirst().getPayload();
@@ -107,7 +107,7 @@ public class TransactionBufferCopyTest {
         assertEquals(OperationStatus.OK, TransactionOperationHelper.bufferDelete(delete, transaction()).getStatus());
 
         assertEquals("original", payload.get("pad").asJsonString().getValue(),
-                "the hook works on its own copy of the buffered document");
+                "the trigger works on its own copy of the buffered document");
         assertFalse(payload.has("extra"));
         assertTrue(Transaction.isTombstone(buffered("victim")));
     }

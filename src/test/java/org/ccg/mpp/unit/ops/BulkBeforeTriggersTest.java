@@ -15,9 +15,9 @@ import java.util.List;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.ops.BeforeHookContext;
-import org.ccg.mpp.ops.BeforeHookHelper;
-import org.ccg.mpp.ops.BulkBeforeHooks;
+import org.ccg.mpp.ops.BeforeTriggerContext;
+import org.ccg.mpp.ops.BeforeTriggerHelper;
+import org.ccg.mpp.ops.BulkBeforeTriggers;
 import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
@@ -31,31 +31,31 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-public class BulkBeforeHooksTest {
+public class BulkBeforeTriggersTest {
     private final ScriptRunRegistry runRegistry = IocContainer.get(ScriptRunRegistry.class);
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
     }
 
     @Test
-    public void test_no_hooks_accepts_the_document_unchanged() {
-        final var document = BeforeHookTestSupport.document("h1");
-        try (var hooks = BulkBeforeHooks.open(TestGlobals.PROJECT, TestGlobals.COLL, BeforeHookTestSupport.ACTOR,
-                SchemaValidationHelper.newBudget())) {
-            final var created = hooks.apply(false, document, "h1", OperationType.BULK_SAVE);
-            final var updated = hooks.apply(true, document, "h1", OperationType.BULK_SAVE);
+    public void test_no_triggers_accepts_the_document_unchanged() {
+        final var document = BeforeTriggerTestSupport.document("h1");
+        try (var triggers = BulkBeforeTriggers.open(TestGlobals.PROJECT, TestGlobals.COLL,
+                BeforeTriggerTestSupport.ACTOR, SchemaValidationHelper.newBudget())) {
+            final var created = triggers.apply(false, document, "h1", OperationType.BULK_SAVE);
+            final var updated = triggers.apply(true, document, "h1", OperationType.BULK_SAVE);
             assertFalse(created.isRejected());
             assertSame(document, created.document());
             assertSame(document, updated.document());
@@ -64,36 +64,38 @@ public class BulkBeforeHooksTest {
 
     @Test
     public void test_apply_routes_by_insert_or_update() throws Exception {
-        BeforeHookTestSupport.installHook("onCreate", "oncreate", "export default (d) => ({ ...d, via: 'create' });",
-                EventType.CREATED);
-        BeforeHookTestSupport.installHook("onUpdate", "onupdate", "export default (d) => ({ ...d, via: 'update' });",
-                EventType.UPDATED);
-        try (var hooks = BulkBeforeHooks.open(TestGlobals.PROJECT, TestGlobals.COLL, BeforeHookTestSupport.ACTOR,
-                SchemaValidationHelper.newBudget())) {
-            final var created = hooks.apply(false, BeforeHookTestSupport.document("h2"), "h2", OperationType.BULK_SAVE);
-            final var updated = hooks.apply(true, BeforeHookTestSupport.document("h3"), "h3", OperationType.BULK_SAVE);
+        BeforeTriggerTestSupport.installBeforeTrigger("onCreate", "oncreate",
+                "export default (d) => ({ ...d, via: 'create' });", EventType.CREATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("onUpdate", "onupdate",
+                "export default (d) => ({ ...d, via: 'update' });", EventType.UPDATED);
+        try (var triggers = BulkBeforeTriggers.open(TestGlobals.PROJECT, TestGlobals.COLL,
+                BeforeTriggerTestSupport.ACTOR, SchemaValidationHelper.newBudget())) {
+            final var created = triggers.apply(false, BeforeTriggerTestSupport.document("h2"), "h2",
+                    OperationType.BULK_SAVE);
+            final var updated = triggers.apply(true, BeforeTriggerTestSupport.document("h3"), "h3",
+                    OperationType.BULK_SAVE);
             assertEquals("create", created.document().get("via").asJsonString().getValue());
             assertEquals("update", updated.document().get("via").asJsonString().getValue());
         }
     }
 
     @Test
-    public void test_bulk_save_routes_stored_ids_to_update_hooks_and_new_ids_to_create_hooks() throws Exception {
+    public void test_bulk_save_routes_stored_ids_to_update_triggers_and_new_ids_to_create_triggers() throws Exception {
         final var seed = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         seed.set_id("stored");
-        seed.setObject(BeforeHookTestSupport.document("stored"));
+        seed.setObject(BeforeTriggerTestSupport.document("stored"));
         assertEquals(OperationStatus.OK, IocContainer.get(OperationProcessor.class).processMessage(seed).getStatus());
-        BeforeHookTestSupport.installHook("onCreate", "oncreate", "export default (d) => ({ ...d, via: 'create' });",
-                EventType.CREATED);
-        BeforeHookTestSupport.installHook("onUpdate", "onupdate", "export default (d) => ({ ...d, via: 'update' });",
-                EventType.UPDATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("onCreate", "oncreate",
+                "export default (d) => ({ ...d, via: 'create' });", EventType.CREATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("onUpdate", "onupdate",
+                "export default (d) => ({ ...d, via: 'update' });", EventType.UPDATED);
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        bulk.setObjects(List.of(BeforeHookTestSupport.document("fresh-a"), BeforeHookTestSupport.document("stored"),
-                BeforeHookTestSupport.document("fresh-z")));
+        bulk.setObjects(List.of(BeforeTriggerTestSupport.document("fresh-a"),
+                BeforeTriggerTestSupport.document("stored"), BeforeTriggerTestSupport.document("fresh-z")));
         final var locks = IocContainer.get(ResourceLocking.class);
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
-            assertNull(BeforeHookHelper.beforeBulkSave(bulk, BeforeHookTestSupport.ACTOR));
+            assertNull(BeforeTriggerHelper.beforeBulkSave(bulk, BeforeTriggerTestSupport.ACTOR));
         } finally {
             locks.release(TestGlobals.PROJECT, TestGlobals.COLL);
         }
@@ -104,14 +106,14 @@ public class BulkBeforeHooksTest {
 
     @Test
     public void test_close_unregisters_both_runs() throws Exception {
-        BeforeHookTestSupport.installHook("both", "both", "export default (d) => d;", EventType.CREATED,
+        BeforeTriggerTestSupport.installBeforeTrigger("both", "both", "export default (d) => d;", EventType.CREATED,
                 EventType.UPDATED);
         final var before = runRegistry.size();
-        final var hooks = BulkBeforeHooks.open(TestGlobals.PROJECT, TestGlobals.COLL, BeforeHookTestSupport.ACTOR,
-                SchemaValidationHelper.newBudget());
+        final var triggers = BulkBeforeTriggers.open(TestGlobals.PROJECT, TestGlobals.COLL,
+                BeforeTriggerTestSupport.ACTOR, SchemaValidationHelper.newBudget());
         assertEquals(before + 2, runRegistry.size());
 
-        hooks.close();
+        triggers.close();
 
         assertEquals(before, runRegistry.size());
     }
@@ -119,15 +121,16 @@ public class BulkBeforeHooksTest {
     @Test
     @SuppressWarnings("resource")
     public void test_a_failed_open_closes_the_context_it_already_opened() throws Exception {
-        BeforeHookTestSupport.installHook("both", "both", "export default (d) => d;", EventType.CREATED,
+        BeforeTriggerTestSupport.installBeforeTrigger("both", "both", "export default (d) => d;", EventType.CREATED,
                 EventType.UPDATED);
         final var before = runRegistry.size();
-        try (var contexts = mockStatic(BeforeHookContext.class, CALLS_REAL_METHODS)) {
-            contexts.when(() -> BeforeHookContext.open(anyString(), anyString(), eq(EventType.UPDATED), any(), any()))
+        try (var contexts = mockStatic(BeforeTriggerContext.class, CALLS_REAL_METHODS)) {
+            contexts.when(
+                    () -> BeforeTriggerContext.open(anyString(), anyString(), eq(EventType.UPDATED), any(), any()))
                     .thenThrow(new IllegalStateException("unreadable triggers"));
 
-            assertThrows(IllegalStateException.class, () -> BulkBeforeHooks.open(TestGlobals.PROJECT, TestGlobals.COLL,
-                    BeforeHookTestSupport.ACTOR, SchemaValidationHelper.newBudget()));
+            assertThrows(IllegalStateException.class, () -> BulkBeforeTriggers.open(TestGlobals.PROJECT,
+                    TestGlobals.COLL, BeforeTriggerTestSupport.ACTOR, SchemaValidationHelper.newBudget()));
         }
         assertEquals(before, runRegistry.size());
     }

@@ -235,8 +235,8 @@ public class ConfigReaderTest {
         expectedConfig.put("triggerRetryMaxBackoffMs", "60000");
         expectedConfig.put("triggerDeadLetterRetentionMs", "604800000");
         expectedConfig.put("triggerDeadLetterMaxRuns", "10000");
-        expectedConfig.put("beforeHookInstructionBudget", "200000");
-        expectedConfig.put("beforeHookTimeoutMs", "200");
+        expectedConfig.put("beforeTriggerInstructionBudget", "200000");
+        expectedConfig.put("beforeTriggerTimeoutMs", "200");
         expectedConfig.put("schedulesEnabled", "true");
         expectedConfig.put("scheduleThreads", "2");
         expectedConfig.put("scheduleQueueSize", "100");

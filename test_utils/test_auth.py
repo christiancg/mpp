@@ -533,18 +533,18 @@ def test_a_collection_carve_out_bounds_trigger_installation(c):
     check_status("AUTHENTICATE as 'carve_manager'", c.authenticate("carve_manager", "carve_manager1234"), "OK")
 
     check_code("SAVE_TRIGGER on the carved collection (FORBIDDEN)",
-               save_trigger_on(c, "carved", "carved_hook"), "FORBIDDEN", "403-1")
+               save_trigger_on(c, "carved", "carved_trigger"), "FORBIDDEN", "403-1")
 
     check_code("DELETE_TRIGGER on the carved collection (FORBIDDEN)",
                c.send({"type": "DELETE_TRIGGER", "projectName": "auth_project", "collectionName": "carved",
-                       "name": "admin_hook"}),
+                       "name": "admin_trigger"}),
                "FORBIDDEN", "403-1")
 
     check_code("SAVE_TRIGGER on a collection with no entry of its own and no project grant (FORBIDDEN)",
-               save_trigger_on(c, "allowed", "allowed_hook"), "FORBIDDEN", "403-1")
+               save_trigger_on(c, "allowed", "allowed_trigger"), "FORBIDDEN", "403-1")
 
     check_status("SAVE_TRIGGER on a collection granted READ_WRITE (OK)",
-                 save_trigger_on(c, "forbidden", "granted_hook"), "OK")
+                 save_trigger_on(c, "forbidden", "granted_trigger"), "OK")
 
     check_status("SAVE_PROCEDURE is not bounded by any collection entry (OK)",
                  c.send({"type": "SAVE_PROCEDURE", "projectName": "auth_project", "name": "carve_proc_two",
@@ -576,16 +576,16 @@ def trigger_request(op_type: str, coll: str, name: str) -> dict:
 
 def check_trigger_management_refused(c, username: str, coll: str):
     check_code(f"SAVE_TRIGGER by '{username}' on '{coll}' (FORBIDDEN)",
-               save_trigger_on(c, coll, "scripts_hook"), "FORBIDDEN", "403-1")
+               save_trigger_on(c, coll, "scripts_trigger"), "FORBIDDEN", "403-1")
     for op_type in ("DELETE_TRIGGER", "TEST_TRIGGER"):
         check_code(f"{op_type} by '{username}' on '{coll}' (FORBIDDEN)",
-                   c.send(trigger_request(op_type, coll, "admin_hook")), "FORBIDDEN", "403-1")
+                   c.send(trigger_request(op_type, coll, "admin_trigger")), "FORBIDDEN", "403-1")
 
 
 def check_trigger_installed_and_removed(c, label: str, coll: str):
-    check_status(f"SAVE_TRIGGER by {label} on '{coll}' (OK)", save_trigger_on(c, coll, "scripts_hook"), "OK")
+    check_status(f"SAVE_TRIGGER by {label} on '{coll}' (OK)", save_trigger_on(c, coll, "scripts_trigger"), "OK")
     check_status(f"DELETE_TRIGGER by {label} on '{coll}' (OK)",
-                 c.send(trigger_request("DELETE_TRIGGER", coll, "scripts_hook")), "OK")
+                 c.send(trigger_request("DELETE_TRIGGER", coll, "scripts_trigger")), "OK")
 
 
 def test_script_management_needs_data_access_to_install_triggers(c):
@@ -599,7 +599,7 @@ def test_script_management_needs_data_access_to_install_triggers(c):
         check_status(f"AUTHENTICATE as '{username}'", c.authenticate(username, username + "1234"), "OK")
         check_trigger_installed_and_removed(c, f"'{username}'", "allowed")
     check_code("SAVE_TRIGGER by 'scripts_coll_writer' on another collection (FORBIDDEN)",
-               save_trigger_on(c, "forbidden", "scripts_hook"), "FORBIDDEN", "403-1")
+               save_trigger_on(c, "forbidden", "scripts_trigger"), "FORBIDDEN", "403-1")
 
     check_status("AUTHENTICATE as 'scripts_only'", c.authenticate("scripts_only", "scripts_only1234"), "OK")
     check_status("SAVE_PROCEDURE by 'scripts_only' is not bounded by data access (OK)",
@@ -1308,7 +1308,7 @@ def main():
                     global_perms=["CREATE_PROJECT"])
         c.send({"type": "SAVE_PROCEDURE", "projectName": "auth_project", "name": "carve_proc", "script": "return 1;"})
         c.send({"type": "SAVE_TRIGGER", "projectName": "auth_project", "collectionName": "carved",
-                "name": "admin_hook", "events": ["CREATED"], "procedureName": "carve_proc"})
+                "name": "admin_trigger", "events": ["CREATED"], "procedureName": "carve_proc"})
         c.send({"type": "CREATE_USER", "username": "carve_manager", "password": "carve_manager1234",
                 "admin": False, "globalPermissions": [], "projectPermissions": {},
                 "collectionPermissions": {"auth_project|carved": "READ", "auth_project|forbidden": "READ_WRITE"},

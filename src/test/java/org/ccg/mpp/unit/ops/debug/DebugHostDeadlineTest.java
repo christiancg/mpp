@@ -20,7 +20,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 public class DebugHostDeadlineTest {
-    private static final String HOOK = """
+    private static final String BEFORE_TRIGGER = """
             export default function (document, context) {
                 const total = document.qty * 2;
                 return { ...document, total };
@@ -31,9 +31,9 @@ public class DebugHostDeadlineTest {
     static void setUp() throws Exception {
         setUpServer();
         final var admin = client(ADMIN);
-        send(admin, new SaveProcedureRequest(TestGlobals.PROJECT, "dbghook", HOOK));
+        send(admin, new SaveProcedureRequest(TestGlobals.PROJECT, "dbgtrigger", BEFORE_TRIGGER));
         final var trigger = new SaveTriggerRequest(TestGlobals.PROJECT, TestGlobals.COLL, "dbgbefore",
-                List.of("CREATED", "UPDATED"), "dbghook");
+                List.of("CREATED", "UPDATED"), "dbgtrigger");
         trigger.setTiming("before");
         assertEquals(OperationStatus.OK, send(admin, trigger).getStatus());
     }
@@ -47,12 +47,12 @@ public class DebugHostDeadlineTest {
     }
 
     @Test
-    public void test_a_before_hook_paused_past_its_timeout_still_accepts_the_write() throws Exception {
-        CONFIGURATION.override(ConfigKey.BEFORE_HOOK_TIMEOUT_MS, "300");
+    public void test_a_before_trigger_paused_past_its_timeout_still_accepts_the_write() throws Exception {
+        CONFIGURATION.override(ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS, "300");
         CONFIGURATION.override(ConfigKey.TRIGGERS_ENABLED, "true");
         final var debugger = client(ADMIN);
         final var sessionId = attach(debugger);
-        breakAt(debugger, sessionId, "dbghook", 2);
+        breakAt(debugger, sessionId, "dbgtrigger", 2);
         final var writer = client(ADMIN);
         final var save = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final var document = new JsonObject();
@@ -63,7 +63,7 @@ public class DebugHostDeadlineTest {
         final var write = CompletableFuture.supplyAsync(() -> send(writer, save));
         final var stopped = debugger.frames().nextEvent("stopped");
         final var runId = runIdOf(stopped);
-        assertEquals("BEFORE_HOOK", stopped.get("kind").asJsonString().getValue());
+        assertEquals("BEFORE_TRIGGER", stopped.get("kind").asJsonString().getValue());
         assertTrue(stopped.get("holdsLocks").asJsonBoolean().getValue());
         Thread.sleep(700);
         control(debugger, sessionId, runId, "CONTINUE");

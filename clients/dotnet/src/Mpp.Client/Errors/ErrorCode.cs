@@ -28,7 +28,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode ProcedureImportNotFound = new("400-18", "PROCEDURE_IMPORT_NOT_FOUND", Status.Error, false, "The source imports a procedure or shared module that does not exist");
     public static readonly ErrorCode ScriptNotAllowedInListen = new("400-19", "SCRIPT_NOT_ALLOWED_IN_LISTEN", Status.Error, false, "A SCRIPT operator is not allowed in a LISTEN pipeline");
     public static readonly ErrorCode ScriptResultPending = new("400-20", "SCRIPT_RESULT_PENDING", Status.Error, false, "The script's result promise never settled");
-    public static readonly ErrorCode BeforeHookRejected = new("400-21", "BEFORE_HOOK_REJECTED", Status.Error, false, "A before trigger rejected this write");
+    public static readonly ErrorCode BeforeTriggerRejected = new("400-21", "BEFORE_TRIGGER_REJECTED", Status.Error, false, "A before trigger rejected this write");
     public static readonly ErrorCode RequestTooLarge = new("400-22", "REQUEST_TOO_LARGE", Status.Error, false, "The request exceeds the maximum allowed size");
     public static readonly ErrorCode SchemaValidationBudgetExceeded = new("400-23", "SCHEMA_VALIDATION_BUDGET_EXCEEDED", Status.Error, false, "Schema validation exceeded its evaluation budget");
     public static readonly ErrorCode SchemaTooComplex = new("400-24", "SCHEMA_TOO_COMPLEX", Status.Error, false, "The schema expands past the complexity limit");

@@ -99,7 +99,7 @@ public final class SchemaValidationHelper {
         return null;
     }
 
-    // Also re-validates a before-hook's replacement document: the checks above run at the edge, before the hook.
+    // Also re-validates a before trigger's replacement document: the checks above run at the edge, before the trigger.
     public static String schemaErrors(String projectName, String collName, JsonObject object, SchemaBudget budget) {
         final var schema = governingSchema(projectName, collName);
         return schema == null ? null : errorsAgainst(schema, object, budget);

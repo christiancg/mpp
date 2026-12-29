@@ -30,7 +30,7 @@ function typeIn(declaration: string): string {
 }
 
 describe("procedure args bindings", () => {
-    test("an after trigger binds TriggerArgs and a before hook binds nothing", () => {
+    test("an after trigger binds TriggerArgs and a before trigger binds nothing", () => {
         expect(bindingOf("trigger", { procedureName: "p" })).toEqual({ kind: "trigger" });
         expect(bindingOf("trigger", { procedureName: "p", timing: "after" })).toEqual({ kind: "trigger" });
         expect(bindingOf("trigger", { procedureName: "p", timing: "before" })).toBeUndefined();

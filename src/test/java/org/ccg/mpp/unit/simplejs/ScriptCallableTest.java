@@ -383,7 +383,7 @@ public class ScriptCallableTest {
     }
 
     @Test
-    public void test_a_hook_result_of_infinity_is_still_refused() {
+    public void test_a_trigger_result_of_infinity_is_still_refused() {
         try (var callable = open("export default () => Infinity;")) {
             assertThrows(ScriptCallableException.class, () -> callable.applyWithContext(document(1), new JsonObject()));
         }
@@ -399,7 +399,7 @@ public class ScriptCallableTest {
     private static final String DEEPLY_NESTED_RESULT = "let nested = {}; for (let i = 0; i < 200000; i++) { nested = { inner: nested }; } return nested;";
 
     @Test
-    public void test_before_hook_returning_a_deeply_nested_document_reports_a_script_error() {
+    public void test_before_trigger_returning_a_deeply_nested_document_reports_a_script_error() {
         try (var callable = open("export default (doc, ctx) => { " + DEEPLY_NESTED_RESULT + " };")) {
             assertThrows(ScriptCallableException.class, () -> callable.applyWithContext(document(1), new JsonObject()));
         }

@@ -322,7 +322,7 @@ public class OperationProcessor {
         return TriggerOperationHelper.executeList(request);
     }
 
-    // No lock: the hook runs against the caller's own document and touches nothing on disk.
+    // No lock: the trigger runs against the caller's own document and touches nothing on disk.
     private OperationResponse processTestTrigger(TestTriggerRequest request, String actingUser) {
         return TriggerOperationHelper.executeTest(request, actingUser);
     }
@@ -457,9 +457,9 @@ public class OperationProcessor {
                     // Read before the delete: afterWrite needs the document that is about to disappear.
                     final var deleted = TriggerHelper.captureForDelete(projectName, collName, deleteRequest.get_id(),
                             deleteRequest.getTriggerDepth());
-                    final var hookError = BeforeHookHelper.beforeDelete(deleteRequest, actingUser);
-                    if (hookError != null) {
-                        return GroupCommit.answered(hookError);
+                    final var triggerError = BeforeTriggerHelper.beforeDelete(deleteRequest, actingUser);
+                    if (triggerError != null) {
+                        return GroupCommit.answered(triggerError);
                     }
                     final var staged = TriggerHelper.stageDelete(deleteRequest, deleted, actingUser, effects);
                     return () -> {

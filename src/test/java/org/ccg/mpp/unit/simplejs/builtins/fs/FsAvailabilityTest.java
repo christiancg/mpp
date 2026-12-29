@@ -30,11 +30,11 @@ import org.ccg.mpp.ops.req.RunScriptRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.resp.RunScriptResponse;
 import org.ccg.mpp.simplejs.SimpleJs;
+import org.ccg.mpp.simplejs.host.BeforeTriggerHostBindings;
 import org.ccg.mpp.simplejs.host.CapturingHostBindings;
 import org.ccg.mpp.simplejs.host.ConsoleCapture;
 import org.ccg.mpp.simplejs.host.DecidingHostBindings;
 import org.ccg.mpp.simplejs.host.EnforcingProjectAccess;
-import org.ccg.mpp.simplejs.host.HookHostBindings;
 import org.ccg.mpp.simplejs.host.MiddlewareDecision;
 import org.ccg.mpp.simplejs.host.PipelineHostBindings;
 import org.ccg.mpp.simplejs.host.ProjectHostBindings;
@@ -88,9 +88,9 @@ public class FsAvailabilityTest {
     }
 
     @Test
-    public void test_a_before_hook_and_a_pipeline_script_have_no_fs() {
-        assertUnavailable(
-                simpleJs.run(IMPORT_FS, HookHostBindings.live(TestGlobals.PROJECT, FsTestSupport.limits(), null)));
+    public void test_a_before_trigger_and_a_pipeline_script_have_no_fs() {
+        assertUnavailable(simpleJs.run(IMPORT_FS,
+                BeforeTriggerHostBindings.live(TestGlobals.PROJECT, FsTestSupport.limits(), null)));
         assertUnavailable(simpleJs.run("import fs from 'node:fs/promises'; return 1;",
                 PipelineHostBindings.of(FsTestSupport.limits())));
     }

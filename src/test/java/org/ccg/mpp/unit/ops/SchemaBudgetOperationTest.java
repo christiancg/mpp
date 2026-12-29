@@ -17,7 +17,7 @@ import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
-import org.ccg.mpp.ops.BeforeHookContext;
+import org.ccg.mpp.ops.BeforeTriggerContext;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationStatus;
@@ -48,17 +48,17 @@ public class SchemaBudgetOperationTest {
 
     @BeforeAll
     static void setUp() throws Exception {
-        BeforeHookTestSupport.setUpAll();
+        BeforeTriggerTestSupport.setUpAll();
     }
 
     @AfterAll
     static void tearDown() throws Exception {
-        BeforeHookTestSupport.tearDownAll();
+        BeforeTriggerTestSupport.tearDownAll();
     }
 
     @BeforeEach
     void reset() throws Exception {
-        BeforeHookTestSupport.reset();
+        BeforeTriggerTestSupport.reset();
         processor.processMessage(new DeleteSchemaRequest(TestGlobals.PROJECT, TestGlobals.COLL));
     }
 
@@ -156,25 +156,26 @@ public class SchemaBudgetOperationTest {
     }
 
     @Test
-    public void test_a_hooked_bulk_save_rechecks_replacements_against_the_request_budget() throws Exception {
+    public void test_a_triggered_bulk_save_rechecks_replacements_against_the_request_budget() throws Exception {
         processor.processMessage(saveSchema("{\"properties\":{\"tags\":{\"items\":{\"type\":\"string\"}}}}"));
-        BeforeHookTestSupport.installHook("tagger", "tagger", "export default (d) => ({ ...d, hooked: true });",
-                EventType.CREATED);
+        BeforeTriggerTestSupport.installBeforeTrigger("tagger", "tagger",
+                "export default (d) => ({ ...d, triggered: true });", EventType.CREATED);
         TestUtils.setPrivateField(configuration, "schemaValidationBudget", 1000);
         try {
             final var tagged = new ArrayList<JsonObject>();
             for (var i = 0; i < 2; i++) {
-                tagged.add(eJson.fromJson("{\"_id\":\"hooked" + i + "\",\"tags\":[" + "\"t\",".repeat(299) + "\"t\"]}",
-                        JsonObject.class));
+                tagged.add(
+                        eJson.fromJson("{\"_id\":\"triggered" + i + "\",\"tags\":[" + "\"t\",".repeat(299) + "\"t\"]}",
+                                JsonObject.class));
             }
             final var request = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
             request.setObjects(tagged);
 
             final var response = processor.processMessage(request);
 
-            assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), response.getErrorCode());
+            assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), response.getErrorCode());
             assertTrue(response.getMessage().contains("exceeds the schema validation budget"), response.getMessage());
-            assertNull(find("hooked0"));
+            assertNull(find("triggered0"));
         } finally {
             TestUtils.setPrivateField(configuration, "schemaValidationBudget",
                     ConfigKey.SCHEMA_VALIDATION_BUDGET.defaultValue());
@@ -187,7 +188,7 @@ public class SchemaBudgetOperationTest {
 
         assertInstanceOf(SaveSchemaResponse.class, response);
         assertEquals(OperationStatus.OK, response.getStatus());
-        final var stored = BeforeHookTestSupport.document("diamond");
+        final var stored = BeforeTriggerTestSupport.document("diamond");
         assertEquals(OperationStatus.OK, processor.processMessage(save(stored)).getStatus());
         assertNotNull(find("diamond"));
     }
@@ -208,7 +209,7 @@ public class SchemaBudgetOperationTest {
     @Test
     public void test_transactional_save_answers_400_23_and_the_transaction_stays_usable() {
         processor.processMessage(saveSchema(DiamondSchemas.redosPatternSchema()));
-        final var client = BeforeHookTestSupport.newClient();
+        final var client = BeforeTriggerTestSupport.newClient();
         processor.processMessage(new StartTransactionRequest(), client);
 
         final var refused = processor.processMessage(save(named("tx-bad", DiamondSchemas.hostileName())), client);
@@ -223,17 +224,18 @@ public class SchemaBudgetOperationTest {
     }
 
     @Test
-    public void test_hook_replacement_over_budget_is_rejected_not_thrown() throws Exception {
+    public void test_trigger_replacement_over_budget_is_rejected_not_thrown() throws Exception {
         processor.processMessage(saveSchema(DiamondSchemas.redosPatternSchema()));
-        BeforeHookTestSupport.installHook("redos", "redos",
+        BeforeTriggerTestSupport.installBeforeTrigger("redos", "redos",
                 "export default (d) => ({ ...d, name: 'x'.repeat(800) + '!' });", EventType.CREATED);
 
-        try (var hooks = BeforeHookContext.open(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                BeforeHookTestSupport.ACTOR)) {
-            final var outcome = hooks.apply(BeforeHookTestSupport.document("hooked"), "hooked", OperationType.SAVE);
+        try (var triggers = BeforeTriggerContext.open(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
+                BeforeTriggerTestSupport.ACTOR)) {
+            final var outcome = triggers.apply(BeforeTriggerTestSupport.document("triggered"), "triggered",
+                    OperationType.SAVE);
 
             assertTrue(outcome.isRejected());
-            assertEquals(ErrorCode.BEFORE_HOOK_REJECTED.getCode(), outcome.rejection().getErrorCode());
+            assertEquals(ErrorCode.BEFORE_TRIGGER_REJECTED.getCode(), outcome.rejection().getErrorCode());
             assertTrue(outcome.rejection().getMessage().contains("exceeds the schema validation budget"),
                     outcome.rejection().getMessage());
         }

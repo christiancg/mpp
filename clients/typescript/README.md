@@ -233,7 +233,7 @@ await session.detach();
 ```
 
 `project.debug` attaches a debugger to every run of the project's scripts that runs as your user (any run, for a
-project owner or an admin): procedures, entrypoints, middlewares, triggers, before-write hooks, schedules and
+project owner or an admin): procedures, entrypoints, middlewares, triggers, schedules and
 the procedures they import. A run stops at a breakpoint and pushes a `stopped` event; `stackTrace`, `scopes`,
 `variables`, `evaluate` and `source` inspect it while it is paused, and `control` resumes or steps it (`CONTINUE`,
 `STEP_OVER`, `STEP_INTO`, `STEP_OUT`, `PAUSE`, `RELEASE`). `pause()` stops the next run that reaches a statement. A
@@ -241,7 +241,7 @@ breakpoint with a `logMessage` sends an `output` event instead of stopping. `set
 ad-hoc script, keyed by its source: any `runScript` of exactly that text stops at them, and its frames report the
 module `main` with the source's hash as `sourceHash`. The session has its own connection, which
 keeps the process alive until `detach`; the server ends the session, releasing its paused runs, when that connection
-closes. A paused before-write hook, or a run whose `db.transaction` has written, holds collection locks, which the
+closes. A paused before trigger, or a run whose `db.transaction` has written, holds collection locks, which the
 `stopped` event's `holdsLocks` tells you.
 
 ## Project files

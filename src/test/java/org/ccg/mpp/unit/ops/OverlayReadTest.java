@@ -64,7 +64,7 @@ public class OverlayReadTest {
         }
         assertEquals(OperationStatus.OK, processor
                 .processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "grp")).getStatus());
-        client = BeforeHookTestSupport.newClient();
+        client = BeforeTriggerTestSupport.newClient();
     }
 
     @AfterEach
