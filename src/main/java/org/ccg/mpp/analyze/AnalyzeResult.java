@@ -3,45 +3,45 @@ package org.ccg.mpp.analyze;
 import java.util.List;
 
 public class AnalyzeResult {
-    private long startTime;
-    private long endTime;
-    private long durationMillis;
+    private long startedAt;
+    private long endedAt;
+    private long durationMs;
     private boolean indexUsed;
     private List<String> indexesUsed;
     private long documentsScanned;
     private List<String> locksAcquired;
     private long scriptInvocations;
-    private long scriptMillis;
+    private long scriptMs;
     private List<String> suggestions;
 
     public void recordTiming(long start, long end) {
-        startTime = start;
-        endTime = end;
-        durationMillis = end - start;
+        startedAt = start;
+        endedAt = end;
+        durationMs = end - start;
     }
 
-    public long getStartTime() {
-        return startTime;
+    public long getStartedAt() {
+        return startedAt;
     }
 
-    public void setStartTime(long startTime) {
-        this.startTime = startTime;
+    public void setStartedAt(long startedAt) {
+        this.startedAt = startedAt;
     }
 
-    public long getEndTime() {
-        return endTime;
+    public long getEndedAt() {
+        return endedAt;
     }
 
-    public void setEndTime(long endTime) {
-        this.endTime = endTime;
+    public void setEndedAt(long endedAt) {
+        this.endedAt = endedAt;
     }
 
-    public long getDurationMillis() {
-        return durationMillis;
+    public long getDurationMs() {
+        return durationMs;
     }
 
-    public void setDurationMillis(long durationMillis) {
-        this.durationMillis = durationMillis;
+    public void setDurationMs(long durationMs) {
+        this.durationMs = durationMs;
     }
 
     public boolean isIndexUsed() {
@@ -84,12 +84,12 @@ public class AnalyzeResult {
         this.scriptInvocations = scriptInvocations;
     }
 
-    public long getScriptMillis() {
-        return scriptMillis;
+    public long getScriptMs() {
+        return scriptMs;
     }
 
-    public void setScriptMillis(long scriptMillis) {
-        this.scriptMillis = scriptMillis;
+    public void setScriptMs(long scriptMs) {
+        this.scriptMs = scriptMs;
     }
 
     public List<String> getSuggestions() {

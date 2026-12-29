@@ -29,6 +29,7 @@ public final class ScriptRequestEncoder {
     private static final String DESCRIPTION = "description";
     private static final String PROCEDURE = "procedureName";
     private static final String SCRIPT = "script";
+    private static final String SOURCE = "source";
     private static final String TIMEOUT = "timeoutMs";
 
     private final PipelineEncoder pipeline;
@@ -46,8 +47,8 @@ public final class ScriptRequestEncoder {
     }
 
     public ObjectNode saveProcedure(String project, ProcedureDefinition procedure) {
-        final var request = RequestEncoder.of(Operation.SAVE_PROCEDURE, project).put(NAME, procedure.name()).put(SCRIPT,
-                procedure.script());
+        final var request = RequestEncoder.of(Operation.SAVE_PROCEDURE, project).put(NAME, procedure.name()).put(SOURCE,
+                procedure.source());
         procedure.description().ifPresent(description -> request.put(DESCRIPTION, description));
         procedure.enabled().ifPresent(enabled -> request.put(ENABLED, enabled));
         procedure.ifVersion().ifPresent(version -> request.put(IF_VERSION, version));
@@ -67,7 +68,7 @@ public final class ScriptRequestEncoder {
     }
 
     public ObjectNode callProcedure(String project, String name) {
-        return RequestEncoder.of(Operation.CALL_PROCEDURE, project).put(PROCEDURE, name);
+        return RequestEncoder.of(Operation.CALL_PROCEDURE, project).put(NAME, name);
     }
 
     public ObjectNode callProcedure(String project, String name, Document args) {
@@ -262,8 +263,8 @@ public final class ScriptRequestEncoder {
     }
 
     private static ObjectNode inlineProcedure(ProcedureDefinition procedure) {
-        final var inline = RequestEncoder.NODES.objectNode().put(NAME, procedure.name()).put(SCRIPT,
-                procedure.script());
+        final var inline = RequestEncoder.NODES.objectNode().put(NAME, procedure.name()).put(SOURCE,
+                procedure.source());
         procedure.description().ifPresent(description -> inline.put(DESCRIPTION, description));
         procedure.enabled().ifPresent(enabled -> inline.put(ENABLED, enabled));
         procedure.ifVersion().ifPresent(version -> inline.put(IF_VERSION, version));

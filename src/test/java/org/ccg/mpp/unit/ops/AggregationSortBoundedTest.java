@@ -64,7 +64,7 @@ public class AggregationSortBoundedTest {
 
     private List<String> run(BaseAggregationStep... steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(o -> o.get(Globals.PK_FIELD).asJsonString().getValue()).toList();
     }

@@ -7,7 +7,7 @@ async function sentFilter(filter: Filter) {
     const collection = new Project(recordingContext(channel), "shop").collection("orders");
     channel.replies = () => ({ status: "OK", results: [] });
     await collection.query().filter(filter).toArray();
-    return channel.last().aggregationSteps;
+    return channel.last().pipeline;
 }
 
 describe("regex", () => {

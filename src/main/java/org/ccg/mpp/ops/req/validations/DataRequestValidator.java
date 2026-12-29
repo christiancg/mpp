@@ -146,10 +146,10 @@ public final class DataRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        if (request.getAggregationSteps() == null) {
-            return ValidationResult.fail("AGGREGATE request requires an aggregationSteps array");
+        if (request.getPipeline() == null) {
+            return ValidationResult.fail("AGGREGATE request requires an pipeline array");
         }
-        return validateAggregationSteps(request.getAggregationSteps());
+        return validateAggregationSteps(request.getPipeline());
     }
 
     static ValidationResult validateAggregationSteps(List<BaseAggregationStep> steps) {

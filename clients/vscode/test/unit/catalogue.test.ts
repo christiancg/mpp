@@ -1,4 +1,4 @@
-import { ConflictError, ForbiddenError, MppError } from "mpp-client";
+import { ConflictError, ForbiddenError, MppError, NotFoundError } from "mpp-client";
 import { beforeEach, describe, expect, test } from "vitest";
 import { ClientGateway, UPLOAD_THRESHOLD_BYTES } from "../../src/core/catalogue.js";
 import { bytesOf, CodecError } from "../../src/core/codecs.js";
@@ -171,7 +171,7 @@ describe("write", () => {
         expect(version).toBe(5);
         expect(remote.procedures$.saved.at(-1)).toMatchObject({
             name: "getOrder",
-            script: "return 2;",
+            source: "return 2;",
             ifVersion: 4,
             description: "orders",
             enabled: false,
@@ -247,6 +247,15 @@ describe("write", () => {
                 undefined,
             ),
         ).rejects.toBeInstanceOf(RemoteChangedError);
+    });
+
+    test("a document of a missing collection is absent, and a missing project is still a failure", async () => {
+        const item = { kind: ItemKind.DOCUMENT, name: "i1", collection: "invoices" };
+        expect(await gateway.read(item)).toBeUndefined();
+        expect((await gateway.listing([item])).entries.has("data/invoices/i1.json")).toBe(false);
+        const missing = new NotFoundError("Project not found", { code: "404-4" });
+        remote.collection = () => ({ findById: () => Promise.reject(missing) });
+        await expect(gateway.read(item)).rejects.toBe(missing);
     });
 
     test("a document deleted right after its write has an empty version", async () => {

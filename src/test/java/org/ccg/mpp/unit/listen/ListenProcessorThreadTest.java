@@ -85,7 +85,7 @@ public class ListenProcessorThreadTest {
         final var clientId = authenticatedClient();
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         final var hash = ResultHasher.hash(List.of(), false);
         final var listenId = registerDelivered(manager, clientId, dirtyReq, hash);
@@ -108,7 +108,7 @@ public class ListenProcessorThreadTest {
         final var clientId = authenticatedClient();
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         final var listenId = registerDelivered(manager, clientId, dirtyReq, "stale-hash-that-will-not-match");
 
@@ -151,7 +151,7 @@ public class ListenProcessorThreadTest {
             private int calls;
 
             @Override
-            public List<BaseAggregationStep> getAggregationSteps() {
+            public List<BaseAggregationStep> getPipeline() {
                 // ListenManager.register() reads this 3 times; only a later call, made from processAggregation,
                 // should fail, so the query re-run inside processListen throws instead of register() itself.
                 calls++;
@@ -208,7 +208,7 @@ public class ListenProcessorThreadTest {
     public void writerLockNull_registrationIsUnregistered() throws Exception {
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         final var listenId = registerDelivered(manager, UUID.randomUUID(), dirtyReq, "stale-hash-for-lock-null-test");
 
@@ -254,7 +254,7 @@ public class ListenProcessorThreadTest {
     public void hashChanged_pushesUpdateToWriter() throws Exception {
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         final var clientTracker = IocContainer.get(ClientTracker.class);
         final var clientId = clientTracker.registerForwardedClient(LISTENER);
@@ -287,7 +287,7 @@ public class ListenProcessorThreadTest {
     public void writeFails_unregistersAndReleasesLock() throws Exception {
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         final var clientTracker = IocContainer.get(ClientTracker.class);
         final var clientId = clientTracker.registerForwardedClient(LISTENER);
@@ -396,7 +396,7 @@ public class ListenProcessorThreadTest {
     private ListenManager registerUnchanged(UUID clientId) {
         final var manager = new ListenManager();
         final var dirtyReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        dirtyReq.setAggregationSteps(List.of());
+        dirtyReq.setPipeline(List.of());
         dirtyReq.setDirtyRead(true);
         lastListenId = registerDelivered(manager, clientId, dirtyReq, ResultHasher.hash(List.of(), false));
         return manager;

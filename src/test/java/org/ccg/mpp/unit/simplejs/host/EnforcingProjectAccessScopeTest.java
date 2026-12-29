@@ -33,7 +33,7 @@ import org.junit.jupiter.api.Test;
 
 public class EnforcingProjectAccessScopeTest {
     private static final String ADMIN = "scopedadmin";
-    private static final String UNPARSEABLE = "The command is not valid";
+    private static final String UNPARSEABLE = "The request is not valid";
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
 
     @BeforeAll

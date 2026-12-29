@@ -76,7 +76,7 @@ def caching_disabled(c) -> bool:
 
 def agg(c, coll, steps) -> dict:
     return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                       "aggregationSteps": steps})
+                       "pipeline": steps})
 
 
 def agg_ids(c, coll, steps) -> list:
@@ -102,7 +102,7 @@ def timed_once(c: Conn, coll, steps):
 
 
 def index_used(c, coll, steps):
-    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": steps,
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": steps,
                 "analyze": True})
     return bool((r.get("analyzeResult") or {}).get("indexUsed"))
 
@@ -322,7 +322,7 @@ MANY_MATCHES_DOCS = int(os.environ.get("INDEX_TEST_MANY_MATCHES", "10000"))
 
 
 def documents_scanned(c, coll, steps) -> int | None:
-    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": steps,
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": steps,
                 "analyze": True})
     return (r.get("analyzeResult") or {}).get("documentsScanned")
 
@@ -680,7 +680,7 @@ def probe_drop_burst_no_background_errors(c):
                     "object": {"_id": f"k{j}", "k": f"v{j}"}})
     wait_for_background()
     r = c.send({"type": "AGGREGATE", "project": burst_project, "collection": "keep",
-                    "aggregationSteps": [{"type": "COUNT"}]})
+                    "pipeline": [{"type": "COUNT"}]})
     count = bu.count_of(r)
     c.send({"type": "DROP_PROJECT", "project": burst_project})
     check("drop burst keeps survivors intact (no stale-position corruption)", count == 5,
@@ -845,7 +845,7 @@ GEO_POLY_MID = ["#geo(40.04,-74.01)", "#geo(40.04,-73.99)", "#geo(40.06,-73.99)"
 
 def agg_analyze(c, coll, steps) -> dict:
     return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                       "analyze": True, "aggregationSteps": steps})
+                       "analyze": True, "pipeline": steps})
 
 
 def setup_geo(c):
@@ -1094,7 +1094,7 @@ def probe_analyze_never_suggests_an_index_that_exists(c):
     section("analyze says when it didn't use an existing index")
     steps = [bu.filter_step("tags", "CONTAINS", 5)]
     reply = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": AGREE_CONTAINS_NUM,
-                    "aggregationSteps": steps, "analyze": True})
+                    "pipeline": steps, "analyze": True})
     suggestions = (reply.get("analyzeResult") or {}).get("suggestions") or []
     check("a CONTAINS over an indexed array names the index it didn't use",
           suggestions == ["No index was used for this query. It didn't use the existing index on: tags."],
@@ -1495,7 +1495,7 @@ def probe_regex_and_text_agree_with_scan(c):
 
 
 def text_index_used(c, coll, steps) -> bool:
-    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": steps,
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": steps,
                 "analyze": True})
     return "title~text" in ((r.get("analyzeResult") or {}).get("indexesUsed") or [])
 
@@ -2268,7 +2268,7 @@ def limits_suite(c):
     refused = c.send({"type": "SAVE", "project": PROJECT, "collection": COLL,
                       "object": {"_id": "vec-over", "embedding": over}})
     check("A vector past maxVectorDimensions is not a valid command",
-          refused.get("status") == "ERROR" and refused.get("message") == "The command is not valid"
+          refused.get("status") == "ERROR" and refused.get("message") == "The request is not valid"
           and refused.get("errorCode") == "400-43",
           f"got={str(refused)[:200]}")
     check_status("It was never stored",
@@ -2346,7 +2346,7 @@ def join_cap_suite(c):
 def test_a_bounded_range_and_reads_only_its_documents(c):
     section("An AND of two bounds on one indexed field reads only the documents inside the range")
     r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                "aggregationSteps": RANGE_AND_STEPS, "analyze": True})
+                "pipeline": RANGE_AND_STEPS, "analyze": True})
     check_status("the bounded range query answers", r, "OK")
     analysis = r.get("analyzeResult") or {}
     check("followed by SORT on its field and LIMIT 10, it reads only the ten documents it returns",
@@ -2354,12 +2354,12 @@ def test_a_bounded_range_and_reads_only_its_documents(c):
     check("the rows match the same query on the scan path, in order",
           agree_ordered_ids(r) == agree_ordered_ids(agg(c, COLL, forced_scan(RANGE_AND_STEPS))))
     filtered = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                       "aggregationSteps": [RANGE_AND_FILTER], "analyze": True})
+                       "pipeline": [RANGE_AND_FILTER], "analyze": True})
     check("on its own it reads exactly the documents inside the range, not each bound's half of the collection",
           (filtered.get("analyzeResult") or {}).get("documentsScanned") == RANGE_WIDTH,
           str(filtered.get("analyzeResult")))
     counted = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                      "aggregationSteps": [RANGE_AND_FILTER, {"type": "COUNT"}], "analyze": True})
+                      "pipeline": [RANGE_AND_FILTER, {"type": "COUNT"}], "analyze": True})
     check("COUNT of the range is answered from the index alone",
           (counted.get("analyzeResult") or {}).get("documentsScanned") == 0, str(counted.get("analyzeResult")))
     check("COUNT of the range equals its width", agg_count(c, COLL, [RANGE_AND_FILTER]) == RANGE_WIDTH,
@@ -2377,7 +2377,7 @@ def range_top_k_disagreements(c, coll, queries):
 
 
 def analyzed(c, coll, steps) -> dict:
-    return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": steps,
+    return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": steps,
                    "analyze": True})
 
 
@@ -2548,7 +2548,7 @@ def test_range_top_k_agrees_with_the_scan(c):
     check(f"{len(queries)} spans, directions, limits and bounds agree with the scan, rows in order", not wrong,
           f"first disagreement: {wrong[0]!r}" if wrong else "")
     r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": COLL, "analyze": True,
-                "aggregationSteps": range_top_k_steps(NUM_DOCS // 8, 500, True, 10)})
+                "pipeline": range_top_k_steps(NUM_DOCS // 8, 500, True, 10)})
     check("a span-500 range with LIMIT 10 reads only ten documents",
           (r.get("analyzeResult") or {}).get("documentsScanned") == 10, str(r.get("analyzeResult")))
 
@@ -2604,7 +2604,7 @@ def test_wide_and_conjunction_stays_within_memory(c):
     leaves.append({"fieldOperatorType": "GREATER_THAN_EQUALS", "field": "n", "value": 999})
     steps = [{"type": "FILTER", "operator": {"conjunctionType": "AND", "operators": leaves}}, {"type": "COUNT"}]
 
-    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": WIDE_AND, "aggregationSteps": steps},
+    r = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": WIDE_AND, "pipeline": steps},
                timeout=300.0)
     check_status(f"AND of {WIDE_AND_CHILDREN} children over {WIDE_AND_DOCS} docs (OK)", r, "OK")
     check("the AND keeps only the documents every child matched", bu.count_of(r) == WIDE_AND_DOCS // 1000,

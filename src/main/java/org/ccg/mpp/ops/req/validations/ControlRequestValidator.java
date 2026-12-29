@@ -96,15 +96,15 @@ public final class ControlRequestValidator {
         if (!base.isValid()) {
             return base;
         }
-        if (request.getAggregationSteps() == null) {
-            return ValidationResult.fail("LISTEN request requires an aggregationSteps array");
+        if (request.getPipeline() == null) {
+            return ValidationResult.fail("LISTEN request requires an pipeline array");
         }
         // A LISTEN pipeline re-runs on every matching change, so a script in it would run per write.
-        if (AggregationStepValidator.containsScript(request.getAggregationSteps())) {
+        if (AggregationStepValidator.containsScript(request.getPipeline())) {
             return ValidationResult.fail(ErrorCode.SCRIPT_NOT_ALLOWED_IN_LISTEN,
                     ErrorCode.SCRIPT_NOT_ALLOWED_IN_LISTEN.getDefaultMessage());
         }
-        return DataRequestValidator.validateAggregationSteps(request.getAggregationSteps());
+        return DataRequestValidator.validateAggregationSteps(request.getPipeline());
     }
 
     static ValidationResult validateStopListen(StopListenRequest request) {

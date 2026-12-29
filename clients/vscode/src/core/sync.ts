@@ -1,12 +1,12 @@
 import { ErrorCode, MppError } from "mpp-client";
 import { SHARED_MODULE_REFUSAL } from "./classify.js";
-import { CodecError, textOf } from "./codecs.js";
+import { CodecError } from "./codecs.js";
 import { RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { syncedHash } from "./indexes.js";
 import { companionOf, ItemKind, itemOf, pathOf, type MirrorItem } from "./layout.js";
 import { localPaths, readLocal, readLocalIfPresent, removeLocal, scanLocal, writeLocal } from "./local.js";
 import { statusesOf, type Entry, type PullPlan, type PushPlan } from "./plans.js";
-import { procedureOrder, sortForDelete, sortForWrite } from "./push-order.js";
+import { importOrder, sortForDelete, sortForWrite, type ImportOrders } from "./push-order.js";
 import { sha256, updateState, type BaseEntry, type MirrorState } from "./state.js";
 
 export type PushOutcome =
@@ -36,7 +36,7 @@ export interface PushResult {
 const PARSE_POSITION = /at line: (\d+), column: (\d+)/;
 const CLIENT_ERROR_PREFIX = "4";
 const CHANGED_ON_SERVER: ReadonlySet<string | undefined> = new Set([
-    ErrorCode.PROCEDURE_VERSION_CONFLICT,
+    ErrorCode.DEFINITION_VERSION_CONFLICT,
     ErrorCode.DOCUMENT_ALREADY_EXISTS,
     ErrorCode.FILE_VERSION_CONFLICT,
 ]);
@@ -84,8 +84,8 @@ function refusal(path: string, failure: unknown): PushOutcome | undefined {
     if (changedOnServer(failure)) {
         return { path, kind: "conflict", message: failure.message };
     }
-    if (failure instanceof CodecError) {
-        const message = failure.path === path ? failure.problem : failure.message;
+    if (failure instanceof CodecError || failure instanceof TypeError || failure instanceof RangeError) {
+        const message = failure instanceof CodecError && failure.path === path ? failure.problem : failure.message;
         return { path, kind: "refused", message, code: undefined, line: undefined, column: undefined };
     }
     if (failure instanceof MppError && failure.rawCode?.startsWith(CLIENT_ERROR_PREFIX) === true) {
@@ -171,13 +171,25 @@ export async function pull(
     return { state, pulled, removed };
 }
 
-async function procedureSources(root: string, entries: readonly Entry[], local: boolean): Promise<Map<string, string>> {
+async function sourcesOf(
+    root: string,
+    entries: readonly Entry[],
+    kind: ItemKind,
+    local: boolean,
+): Promise<Map<string, string>> {
     const sources = new Map<string, string>();
-    for (const entry of entries.filter((candidate) => candidate.item.kind === ItemKind.PROCEDURE)) {
+    for (const entry of entries.filter((candidate) => candidate.item.kind === kind)) {
         const content = local ? await readLocal(root, entry.path) : entry.remote?.content;
-        sources.set(entry.item.name, content === undefined ? "" : textOf(entry.path, content));
+        sources.set(entry.item.name, new TextDecoder().decode(content));
     }
     return sources;
+}
+
+async function importOrders(root: string, entries: readonly Entry[], local: boolean): Promise<ImportOrders> {
+    return {
+        procedures: importOrder(await sourcesOf(root, entries, ItemKind.PROCEDURE, local), "procedures"),
+        sharedModules: importOrder(await sourcesOf(root, entries, ItemKind.SHARED_MODULE, local), "shared"),
+    };
 }
 
 async function trackCompanion(
@@ -299,7 +311,7 @@ export async function push(
         column: undefined,
     }));
     try {
-        const writeOrder = procedureOrder(await procedureSources(root, plan.writes, true));
+        const writeOrder = await importOrders(root, plan.writes, true);
         const uncreated = await createMissingCollections(gateway, plan.writes);
         for (const entry of sortForWrite(plan.writes, writeOrder)) {
             const written = session.changed(entry.path);
@@ -322,7 +334,7 @@ export async function push(
                       ),
             );
         }
-        const deleteOrder = procedureOrder(await procedureSources(root, plan.deletes, false));
+        const deleteOrder = await importOrders(root, plan.deletes, false);
         for (const entry of sortForDelete(plan.deletes, deleteOrder)) {
             outcomes.push(await deleteOne(session, gateway, entry));
         }

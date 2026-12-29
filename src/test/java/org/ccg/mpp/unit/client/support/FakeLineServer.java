@@ -125,7 +125,7 @@ public final class FakeLineServer implements Closeable {
         try {
             request = eJson.fromJson(line, JsonObject.class);
         } catch (RuntimeException e) {
-            return "The command is not valid";
+            return "The request is not valid";
         }
         final var type = Connection.stringOf(request, "type");
         final var responder = responders.get(type);

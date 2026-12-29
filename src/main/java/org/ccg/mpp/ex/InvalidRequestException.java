@@ -3,15 +3,15 @@ package org.ccg.mpp.ex;
 import org.ccg.mpp.ops.ErrorCode;
 import org.ccg.mpp.ops.OperationType;
 
-public class InvalidCommandException extends RuntimeException {
+public class InvalidRequestException extends RuntimeException {
     private final OperationType requestType;
 
-    public InvalidCommandException(Exception exception) {
+    public InvalidRequestException(Exception exception) {
         this(null, exception);
     }
 
-    public InvalidCommandException(OperationType requestType, Exception exception) {
-        super(ErrorCode.INVALID_COMMAND.getDefaultMessage(), exception);
+    public InvalidRequestException(OperationType requestType, Exception exception) {
+        super(ErrorCode.INVALID_REQUEST.getDefaultMessage(), exception);
         this.requestType = requestType;
     }
 

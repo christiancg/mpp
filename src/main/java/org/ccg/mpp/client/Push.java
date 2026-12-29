@@ -143,7 +143,7 @@ public final class Push {
             if (entry.item().kind() == kind) {
                 final var module = new JsonObject();
                 module.add(Requests.NAME, new JsonString(entry.item().name()));
-                module.add(SOURCE, entry.request().get(PushDefinitions.SCRIPT));
+                module.add(SOURCE, entry.request().get(PushDefinitions.SOURCE));
                 listed.add(module);
                 paths.put(entry.item().name(), entry.item().relativePath());
             }

@@ -63,7 +63,7 @@ public final class ProcedureOperationHelper {
     }
 
     static OperationResponse refusalBeforeSave(OperationType type, SaveProcedureRequest request) {
-        final var compilation = SourceCompilation.compile(type, request.getScript());
+        final var compilation = SourceCompilation.compile(type, request.getSource());
         if (compilation.refusal() != null) {
             return compilation.refusal();
         }
@@ -126,7 +126,7 @@ public final class ProcedureOperationHelper {
     }
 
     private static OperationResponse versionConflict(OperationType type, String name, ProcedureDefinition existing) {
-        return new OperationResponse(type, ErrorCode.PROCEDURE_VERSION_CONFLICT, "procedure '" + name + "' "
+        return new OperationResponse(type, ErrorCode.DEFINITION_VERSION_CONFLICT, "procedure '" + name + "' "
                 + (existing == null ? "doesn't exist" : "is at version " + existing.getVersion()));
     }
 
@@ -169,7 +169,7 @@ public final class ProcedureOperationHelper {
         final var version = existing == null ? 1L : existing.getVersion() + 1;
         final var updatedAt = System.currentTimeMillis();
         final var createdAt = existing == null ? updatedAt : existing.getCreatedAt();
-        return new ProcedureDefinition(request.getName(), request.getScript(), version, request.getDescription(),
+        return new ProcedureDefinition(request.getName(), request.getSource(), version, request.getDescription(),
                 request.isEnabled(), createdAt, updatedAt, actingUser);
     }
 

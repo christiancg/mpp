@@ -90,7 +90,7 @@ public class ListenEndedTest {
 
     private static AggregateRequest request(String db, List<BaseAggregationStep> steps) {
         final var request = new AggregateRequest(db, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         request.setDirtyRead(true);
         return request;
     }

@@ -14,12 +14,12 @@ Four numbers describe a deployment:
 | `storageFormatVersion` | `SERVER_INFO`, for any authenticated user, and `{filePath}/format.json` | Every file the server writes under `filePath` |
 | Client library versions | Maven Central, npm, NuGet, PyPI | Each client's own API. A client speaks one `protocolVersion` |
 
-`protocolVersion` is `2` and `storageFormatVersion` is `3` today. They move independently of the release, and most
-releases change neither.
+Both `protocolVersion` and `storageFormatVersion` are `1` today, and stay `1` until the first release. From then on they
+move independently of the release, and most releases change neither.
 
 ## What may change in 0.x
 
-Anything may change in a 0.x release, the wire and the files included, but never silently:
+Anything may change in a 0.x release, the wire and the files included, but from the first release on never silently:
 
 - a change to the wire raises `protocolVersion`;
 - a change to what any file under `filePath` looks like raises `storageFormatVersion`.
@@ -32,7 +32,7 @@ and says when either one moved.
 The server records the storage format in `{filePath}/format.json`:
 
 ```json
-{"formatVersion":3,"writtenBy":"0.2.0"}
+{"formatVersion":1,"writtenBy":"0.1.0"}
 ```
 
 `writtenBy` is the release that created the stamp. The stamp is never rewritten, so it keeps naming that release. At
@@ -41,20 +41,20 @@ startup, before it writes or deletes anything, the server reads it:
 | The directory holds | What the server does |
 |---|---|
 | Nothing yet | Starts and stamps it with its own format |
-| Data but no stamp (written before the stamp existed) | Reads it as format `1`, so it refuses to start |
+| Data but no stamp (written before the stamp existed) | Reads it as format `1`, starts and stamps it |
 | A stamp with its own format | Starts |
 | A stamp with a newer or older format | Refuses to start |
 | A stamp it can't read or parse | Refuses to start, and never treats the directory as empty |
 
 A refusal is one `FATAL` line and exit status `1`, and the directory is left exactly as it was. The line names the stamp
-file and says what to do:
+file and says what to do, for example on a release that reads format 2:
 
 ```
-/data/db/format.json says this directory holds storage format 4 (written by mpp 0.3.0), but this release (0.2.0)
-reads only format 3. Run mpp 0.3.0 or newer on this directory.
+/data/db/format.json says this directory holds storage format 3 (written by mpp 0.3.0), but this release (0.2.0)
+reads only format 2. Run mpp 0.3.0 or newer on this directory.
 
 /data/db/format.json says this directory holds storage format 1 (written by mpp 0.1.0), but this release (0.2.0)
-reads only format 3. Dump it with mpp 0.1.0 (java -jar mpp.jar --dump ... > backup.jsonl), then start this
+reads only format 2. Dump it with mpp 0.1.0 (java -jar mpp.jar --dump ... > backup.jsonl), then start this
 release on an empty filePath and restore it (--restore < backup.jsonl).
 ```
 

@@ -69,7 +69,7 @@ public class AuthorizationCheckerScriptOperatorTest {
 
     private static AggregateRequest aggregate(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return request;
     }
 

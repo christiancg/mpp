@@ -104,7 +104,7 @@ public abstract class FilterResolutionSupport {
 
     protected static List<JsonObject> rows(BaseAggregationStep... steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return AggregationOperationHelper.processAggregation(request);
     }
 

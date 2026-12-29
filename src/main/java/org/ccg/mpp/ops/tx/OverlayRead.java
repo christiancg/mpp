@@ -35,7 +35,7 @@ public final class OverlayRead {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final var overlay = transaction.overlayFor(Cache.getCollectionIdentifier(projectName, collName));
-        final var steps = request.getAggregationSteps();
+        final var steps = request.getPipeline();
         final var first = steps == null || steps.isEmpty() ? null : steps.getFirst();
         if (first instanceof FilterAggregationStep filter && !OperatorPredicate.holdsRanking(filter.getOperator())) {
             final var operator = filter.getOperator();
@@ -109,7 +109,7 @@ public final class OverlayRead {
     }
 
     private static boolean startsWithReduce(AggregateRequest request) {
-        final var steps = request.getAggregationSteps();
+        final var steps = request.getPipeline();
         return steps != null && !steps.isEmpty() && steps.getFirst().getType() == AggregationStepType.REDUCE;
     }
 

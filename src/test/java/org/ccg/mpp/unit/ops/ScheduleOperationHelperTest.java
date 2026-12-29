@@ -57,7 +57,7 @@ public class ScheduleOperationHelperTest {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 100);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 100);
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
         for (final var name : fs.metadataFiles().listScheduleNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteSchedule(TestGlobals.PROJECT, name);
@@ -211,7 +211,7 @@ public class ScheduleOperationHelperTest {
 
     @Test
     public void test_save_rejects_past_the_project_cap() throws Exception {
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 1);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 1);
         save(intervalRequest("one"));
         final var response = ScheduleOperationHelper.executeSave(intervalRequest("two"), ACTOR);
         assertEquals(ErrorCode.TOO_MANY_SCHEDULES.getCode(), response.getErrorCode());
@@ -223,7 +223,7 @@ public class ScheduleOperationHelperTest {
         save(intervalRequest("s"));
         final var stale = intervalRequest("s");
         stale.setIfVersion(5L);
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(),
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(),
                 ScheduleOperationHelper.executeSave(stale, ACTOR).getErrorCode());
         final var current = intervalRequest("s");
         current.setIfVersion(1L);

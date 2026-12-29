@@ -56,7 +56,7 @@ public class AggregationGroupingStepTest {
     public void test_process_group_by_operation_with_valid_field() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         GroupByAggregationStep groupByStep = new GroupByAggregationStep("groupField");
-        request.setAggregationSteps(List.of(groupByStep));
+        request.setPipeline(List.of(groupByStep));
 
         JsonObject jsonObject1 = new JsonObject();
         jsonObject1.addProperty("groupField", "value1");
@@ -89,7 +89,7 @@ public class AggregationGroupingStepTest {
         insertEntry(cache, "g3", "A");
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new GroupByAggregationStep("type")));
+        request.setPipeline(List.of(new GroupByAggregationStep("type")));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -118,7 +118,7 @@ public class AggregationGroupingStepTest {
         addDoc(cache, "g3", "type", new JsonString("A"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("type")));
+        req.setPipeline(List.of(new GroupByAggregationStep("type")));
         final var scan = AggregationOperationHelper.processAggregation(req);
 
         enableIndex(cache, "type");
@@ -150,7 +150,7 @@ public class AggregationGroupingStepTest {
             addDoc(cache, id, "type", new JsonString("A"));
         }
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("type")));
+        req.setPipeline(List.of(new GroupByAggregationStep("type")));
 
         final var scanned = idsOfTheOnlyGroup(AggregationOperationHelper.processAggregation(req));
         enableIndex(cache, "type");
@@ -171,7 +171,7 @@ public class AggregationGroupingStepTest {
         enableIndex(cache, "type");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "type", new JsonString("A"))),
                 new GroupByAggregationStep("type")));
         final var result = AggregationOperationHelper.processAggregation(req);
@@ -193,7 +193,7 @@ public class AggregationGroupingStepTest {
         enableIndex(cache, "meta");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("meta")));
+        req.setPipeline(List.of(new GroupByAggregationStep("meta")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         final var allDocIds = new java.util.HashSet<String>();
@@ -225,7 +225,7 @@ public class AggregationGroupingStepTest {
         saveDoc("n2", JsonNull.INSTANCE);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("kind")));
+        req.setPipeline(List.of(new GroupByAggregationStep("kind")));
         final var scan = AggregationOperationHelper.processAggregation(req);
 
         enableIndex(IocContainer.get(Cache.class), "kind");
@@ -245,7 +245,7 @@ public class AggregationGroupingStepTest {
     @Test
     public void test_a_filter_with_an_and_conjunction_after_group_by() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new GroupByAggregationStep("category"),
+        request.setPipeline(List.of(new GroupByAggregationStep("category"),
                 new FilterAggregationStep(new ConjunctionOperator(ConjunctionOperatorType.AND, List.of(
                         new FieldOperator(FieldOperatorType.EQUALS, "category", new JsonString("books")),
                         new FieldOperator(FieldOperatorType.NOT_EQUALS, "category", new JsonString("music")))))));
@@ -306,7 +306,7 @@ public class AggregationGroupingStepTest {
                 RequestParser.parseRequest("{\"type\":\"BULK_SAVE\",\"project\":\"" + TestGlobals.PROJECT
                         + "\",\"collection\":\"" + TestGlobals.JOIN_COLL + "\",\"objects\":[" + remote + "]}"));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "k", "k", "joined")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "k", "k", "joined")));
         final var left = categorised("left", "books");
         left.addProperty("k", "v1");
         try (var expired = PipelineContext.of(1L, Long.MAX_VALUE, null)) {

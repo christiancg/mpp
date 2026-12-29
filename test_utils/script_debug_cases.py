@@ -120,7 +120,7 @@ def call_in_background(name: str, n: int, username=None, password=None) -> Backg
     def work():
         conn = debug_conn(username, password)
         try:
-            return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": name,
+            return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": name,
                               "args": {"n": n}})
         finally:
             conn.close()
@@ -139,7 +139,7 @@ def setup(admin) -> None:
                          ("dbgafter", AFTER), ("dbgstatement", STATEMENT), ("dbgthrow", THROWER),
                          ("dbgspin", SPIN), ("dbgtx", TRANSACTIONAL)):
         check_status(f"SAVE_PROCEDURE {name}", admin.send({"type": "SAVE_PROCEDURE", "project": PROJECT,
-                                                           "name": name, "script": source}), "OK")
+                                                           "name": name, "source": source}), "OK")
     check_status("CREATE_COLLECTION for the before triggers",
                  admin.send({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": DEBUG_COLL}),
                  "OK")

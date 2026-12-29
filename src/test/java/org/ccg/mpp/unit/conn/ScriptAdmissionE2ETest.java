@@ -201,8 +201,8 @@ public class ScriptAdmissionE2ETest {
         assertTrue(admission.tryAcquire());
         try (var client = new Client()) {
             client.authenticate();
-            final var response = client.send("{\"type\":\"CALL_PROCEDURE\",\"project\":\"" + TestGlobals.PROJECT
-                    + "\",\"procedureName\":\"e2eslow\"}");
+            final var response = client.send(
+                    "{\"type\":\"CALL_PROCEDURE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"name\":\"e2eslow\"}");
             assertTrue(response.contains("\"type\":\"CALL_PROCEDURE\""), response);
             assertTrue(response.contains("\"errorCode\":\"" + ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode() + "\""),
                     response);

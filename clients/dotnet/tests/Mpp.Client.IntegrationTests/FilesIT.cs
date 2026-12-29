@@ -180,7 +180,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         var taken = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("other", "/downloads", "/site")));
         Assert.True(taken.HasCode(ErrorCode.StaticMountPrefixTaken));
         var stale = await Assert.ThrowsAsync<ConflictException>(() => mounts.SaveAsync(new StaticMountDefinition("site", "/", "/site") { IfVersion = 5 }));
-        Assert.True(stale.HasCode(ErrorCode.ProcedureVersionConflict));
+        Assert.True(stale.HasCode(ErrorCode.DefinitionVersionConflict));
         var invalid = await Assert.ThrowsAsync<MppException>(() => mounts.SaveAsync(new StaticMountDefinition("bad", "/{id}", "/site")));
         Assert.True(invalid.HasCode(ErrorCode.InvalidStaticMount));
         await mounts.DeleteAsync("site");

@@ -14,7 +14,7 @@ beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
     await project.collection("orders").create();
-    await project.procedures().save({ name: "secret", script: "return 1;" });
+    await project.procedures().save({ name: "secret", source: "return 1;" });
     await project.files().write("/readme.txt", "hello");
     await it.client
         .admin()

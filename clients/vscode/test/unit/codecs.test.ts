@@ -253,6 +253,12 @@ describe("documents and schemas", () => {
     test("the _id must match the file name, and a missing one is filled in", () => {
         expect(decodeDocument(item, '{"total":3}')).toEqual({ _id: "o-1", total: 3 });
         expect(() => decodeDocument(item, '{"_id":"o-2"}')).toThrow(/"_id" is "o-2"/);
+        expect(() => decodeDocument(item, '{"at":"#geo(200,0)"}')).toThrow(
+            new CodecError(
+                "data/orders/o-1.json",
+                "holds an invalid value (latitude must be between -90 and 90, was 200)",
+            ),
+        );
     });
 
     test("a schema is any JSON object", () => {

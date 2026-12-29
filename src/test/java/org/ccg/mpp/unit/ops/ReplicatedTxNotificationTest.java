@@ -64,7 +64,7 @@ public class ReplicatedTxNotificationTest {
 
     private UUID listenOn(String collName) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, collName);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return listenManager.getRegistration(listenManager.register(UUID.randomUUID(), request, "hash")).groupId();
     }

@@ -79,7 +79,7 @@ def evict_collection_cache(c):
 def run_query(c, value):
     return c.send({
         "type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-        "aggregationSteps": [
+        "pipeline": [
             {"type": "FILTER",
              "operator": {"fieldOperatorType": "EQUALS",
                           "field": "category", "value": value}},

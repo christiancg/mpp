@@ -24,7 +24,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.Client;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ex.RequestTooLargeException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.Logger;
@@ -315,12 +315,12 @@ public class MessageProcessor implements Runnable {
                 response = handled.response();
                 deliveredListen = handled.deliveredListen();
                 close = handled.close();
-            } catch (InvalidCommandException exception) {
+            } catch (InvalidRequestException exception) {
                 ConnectionLog.warn(logger,
                         "Refused an unparseable request from " + remoteAddress() + ": " + causeMessageOf(exception));
                 requestType = exception.getRequestType();
                 response = ResponseFrames.encode(requestType,
-                        new OperationResponse(requestType, ErrorCode.INVALID_COMMAND));
+                        new OperationResponse(requestType, ErrorCode.INVALID_REQUEST));
             } catch (RuntimeException exception) {
                 logger.error("Request handling failed unexpectedly", exception);
                 response = ResponseFrames.encode(requestType,
@@ -445,7 +445,7 @@ public class MessageProcessor implements Runnable {
                 && type != OperationType.CLOSE_CONNECTION;
     }
 
-    private static String causeMessageOf(InvalidCommandException exception) {
+    private static String causeMessageOf(InvalidRequestException exception) {
         final var cause = exception.getCause();
         return cause == null ? exception.getMessage() : cause.getClass().getSimpleName() + ": " + cause.getMessage();
     }

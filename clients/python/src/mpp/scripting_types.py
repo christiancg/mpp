@@ -47,7 +47,7 @@ class MiddlewareTarget(StrEnum):
 @dataclass(frozen=True, slots=True)
 class ProcedureDefinition:
     name: str
-    script: str
+    source: str
     description: str | None = None
     enabled: bool | None = None
     if_version: int | None = None

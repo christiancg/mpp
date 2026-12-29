@@ -1252,7 +1252,7 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
 - A cancelled run is dropped, not retried.
 - An unreadable trigger definition keeps the run pending and retries it, rather than treating it as deleted.
 - Writes a trigger makes fire nothing unless `allowCascade` is on, and then only down to `triggerMaxDepth`.
-- A collection holds at most `triggerMaxPerCollection` triggers (`400-32`).
+- A collection holds at most `maxTriggersPerCollection` triggers (`400-32`).
 - A run gets `triggerTimeoutMs` (5 s by default). A trigger that needs longer, say for a slow `fetch`, sets its own
   `timeoutMs`, up to `triggerMaxTimeoutMs`.
 - Dropping a collection or project discards its pending and dead-lettered runs.
@@ -1341,7 +1341,7 @@ daily schedule fires once across a daylight saving change. Like a trigger it run
 - A run is skipped (and recorded as `SKIPPED`) when its definer or project is at its concurrency limit, and when the
   schedule was changed or deleted while the run was queued.
 - `intervalMs` can't be below `scheduleMinIntervalMs` (`400-35`), and one user can have at most
-  `scheduleMaxTotalPerUser` schedules across every project (`400-33`).
+  `maxSchedulesPerUser` schedules across every project (`400-33`).
 
 ### HTTP entrypoints
 
@@ -1563,7 +1563,7 @@ events.addEventListener("end", () => events.close());
 
 - `stream(queries, options)` takes one query, `{collection, steps, project}`, whose results arrive as unnamed
   `message` events, or an object of named queries whose results arrive as events of each name. `steps` are
-  `aggregationSteps` as in `db.aggregate`. Like every request a procedure makes, a query reads only the entrypoint's
+  `pipeline` as in `db.aggregate`. Like every request a procedure makes, a query reads only the entrypoint's
   own project: `project` may name it and nothing else, and a query naming another one, or one `db.aggregate` would
   refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefused`.
 - `options.headers` adds response headers, with the rules of an envelope's `headers`; `content-type` and
@@ -1890,9 +1890,9 @@ These are the keys that shape scripting. What each one means and its default are
 | Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |
 | Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |
 | Locale | `scriptTimeZone`, `scriptLocale` |
-| Triggers | `triggerThreads`, `triggerQueueSize`, `triggerQueueMaxBytes`, `triggerMaxPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `triggerDeadLetterMaxRuns` |
+| Triggers | `triggerThreads`, `triggerQueueSize`, `triggerQueueMaxBytes`, `maxTriggersPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `triggerDeadLetterMaxRuns` |
 | Before triggers | `beforeTriggerInstructionBudget`, `beforeTriggerTimeoutMs` |
-| Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `scheduleMaxPerProject`, `scheduleMaxTotalPerUser`, `scheduleMinIntervalMs` |
+| Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `maxSchedulesPerProject`, `maxSchedulesPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Script operators | `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs`, `scriptOperatorMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 public class RequestParserScriptOperatorTest {
     private static final String HEAD = "{\"type\":\"AGGREGATE\",\"project\":\"testProject\","
-            + "\"collection\":\"testCollection\",\"aggregationSteps\":[";
+            + "\"collection\":\"testCollection\",\"pipeline\":[";
 
     private static AggregateRequest parse(String steps) {
         return (AggregateRequest) RequestParser.parseRequest(HEAD + steps + "]}");
@@ -28,7 +28,7 @@ public class RequestParserScriptOperatorTest {
     public void test_parses_a_script_filter_operator() {
         final var request = parse(
                 "{\"type\":\"FILTER\",\"operator\":" + "{\"script\":\"export default (doc) => doc.price > 10;\"}}");
-        final var step = (FilterAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (FilterAggregationStep) request.getPipeline().getFirst();
         assertEquals(OperatorType.SCRIPT, step.getOperator().getType());
         assertEquals("export default (doc) => doc.price > 10;", ((ScriptOperator) step.getOperator()).getSource());
     }
@@ -37,7 +37,7 @@ public class RequestParserScriptOperatorTest {
     public void test_parses_a_script_mid_operator() {
         final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"total\","
                 + "\"operator\":{\"type\":\"SCRIPT\",\"script\":\"export default (doc) => doc.price;\"}}]}");
-        final var step = (MapAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (MapAggregationStep) request.getPipeline().getFirst();
         final var operator = ((AddFieldMapOperator) step.getOperators().getFirst()).getOperator();
         assertEquals(MidOperationType.SCRIPT, operator.getType());
         assertEquals("export default (doc) => doc.price;", ((ScriptMidOperator) operator).getSource());
@@ -47,7 +47,7 @@ public class RequestParserScriptOperatorTest {
     public void test_parses_a_reduce_step() {
         final var request = parse("{\"type\":\"REDUCE\",\"resultField\":\"total\",\"initialValue\":0,"
                 + "\"script\":\"export default (acc, doc) => acc + doc.price;\"}");
-        final var step = (ReduceAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (ReduceAggregationStep) request.getPipeline().getFirst();
         assertEquals(AggregationStepType.REDUCE, step.getType());
         assertEquals("total", step.getResultField());
         assertEquals(0d, step.getInitialValue().asJsonNumber().getValue().doubleValue());
@@ -56,7 +56,7 @@ public class RequestParserScriptOperatorTest {
     @Test
     public void test_reduce_step_without_initial_value_or_result_field() {
         final var request = parse("{\"type\":\"REDUCE\",\"script\":\"export default (acc, doc) => doc;\"}");
-        final var step = (ReduceAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (ReduceAggregationStep) request.getPipeline().getFirst();
         assertEquals("value", step.getResultField());
         assertNull(step.getInitialValue());
     }
@@ -65,7 +65,7 @@ public class RequestParserScriptOperatorTest {
     public void test_reduce_step_with_object_initial_value() {
         final var request = parse("{\"type\":\"REDUCE\",\"initialValue\":{\"n\":0},"
                 + "\"script\":\"export default (acc, doc) => acc;\"}");
-        final var step = (ReduceAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (ReduceAggregationStep) request.getPipeline().getFirst();
         assertEquals(0d, step.getInitialValue().asJsonObject().get("n").asJsonNumber().getValue().doubleValue());
     }
 
@@ -76,7 +76,7 @@ public class RequestParserScriptOperatorTest {
         final var request = parse("{\"type\":\"FILTER\",\"operator\":{\"conjunctionType\":\"AND\",\"operators\":["
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"a\",\"value\":1},"
                 + "{\"script\":\"export default (doc) => true;\"}]}}");
-        final var step = (FilterAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (FilterAggregationStep) request.getPipeline().getFirst();
         final var conjunction = (ConjunctionOperator) step.getOperator();
         assertEquals(OperatorType.SCRIPT, conjunction.getOperators().get(1).getType());
     }
@@ -86,7 +86,7 @@ public class RequestParserScriptOperatorTest {
         final var request = parse("{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"total\","
                 + "\"condition\":{\"script\":\"export default (doc) => true;\"},"
                 + "\"operator\":{\"type\":\"SCRIPT\",\"script\":\"export default (doc) => 1;\"}}]}");
-        final var step = (MapAggregationStep) request.getAggregationSteps().getFirst();
+        final var step = (MapAggregationStep) request.getPipeline().getFirst();
         assertEquals(OperatorType.SCRIPT, step.getOperators().getFirst().getCondition().getType());
     }
 }

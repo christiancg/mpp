@@ -69,7 +69,7 @@ public class AggregationPipelineTest {
         steps.add(new MapAggregationStep(mapOps));
 
         steps.add(new GroupByAggregationStep("newField2"));
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
 
         var result = AggregationOperationHelper.processAggregation(request);
 
@@ -91,7 +91,7 @@ public class AggregationPipelineTest {
                 new JoinAggregationStep("joinCollection", "localField", "remoteField", "asField"),
                 new CountAggregationStep(), new DistinctAggregationStep("fieldName"), new LimitAggregationStep(10),
                 new SkipAggregationStep(5), new SortAggregationStep("fieldName", true));
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -101,7 +101,7 @@ public class AggregationPipelineTest {
     @Test
     public void test_process_aggregation_with_no_steps() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(Collections.emptyList());
+        request.setPipeline(Collections.emptyList());
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -117,7 +117,7 @@ public class AggregationPipelineTest {
         SortAggregationStep sortStep = new SortAggregationStep("invalidField", true);
         JoinAggregationStep joinStep = new JoinAggregationStep("joinCollection", "invalidLocalField",
                 "invalidRemoteField", "asField");
-        request.setAggregationSteps(List.of(groupByStep, sortStep, joinStep));
+        request.setPipeline(List.of(groupByStep, sortStep, joinStep));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -128,7 +128,7 @@ public class AggregationPipelineTest {
     public void test_process_map_with_empty_operator_list() throws IOException {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         MapAggregationStep mapStep = new MapAggregationStep(Collections.emptyList());
-        request.setAggregationSteps(List.of(mapStep));
+        request.setPipeline(List.of(mapStep));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -157,7 +157,7 @@ public class AggregationPipelineTest {
         insertEntry(cache, "sk3", "n", 3);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("n", true), new SkipAggregationStep(2)));
+        request.setPipeline(List.of(new SortAggregationStep("n", true), new SkipAggregationStep(2)));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -173,7 +173,7 @@ public class AggregationPipelineTest {
         insertEntry(cache, "lim3", "n", 3);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SortAggregationStep("n", true), new LimitAggregationStep(2)));
+        request.setPipeline(List.of(new SortAggregationStep("n", true), new LimitAggregationStep(2)));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -205,7 +205,7 @@ public class AggregationPipelineTest {
                 "total", null, sumOp);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new MapAggregationStep(List.of(mapOp))));
+        request.setPipeline(List.of(new MapAggregationStep(List.of(mapOp))));
         return request;
     }
 
@@ -215,7 +215,7 @@ public class AggregationPipelineTest {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         List<BaseAggregationStep> steps = new ArrayList<>();
         steps.add(new GroupByAggregationStep("nonExistentField"));
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -231,7 +231,7 @@ public class AggregationPipelineTest {
         second.add(Globals.PK_FIELD, new JsonString("s2"));
         final var source = Stream.of(first, second).onClose(() -> closed.set(true));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
 
         final var results = AggregationOperationHelper.processAggregation(request, source);
 
@@ -249,7 +249,7 @@ public class AggregationPipelineTest {
         document.add("n", new JsonNumber(1));
         final var source = Stream.of(document).onClose(() -> closed.set(true));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new LimitAggregationStep(10)));
+        request.setPipeline(List.of(new LimitAggregationStep(10)));
 
         AggregationOperationHelper.processAggregation(request, source);
 
@@ -271,7 +271,7 @@ public class AggregationPipelineTest {
     private List<JsonObject> runOnCustomDocument(List<BaseAggregationStep> steps) throws IOException {
         IocContainer.get(EJson.class);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         return AggregationOperationHelper.processAggregation(request, Stream.of(documentWithCustomFields()));
     }
 

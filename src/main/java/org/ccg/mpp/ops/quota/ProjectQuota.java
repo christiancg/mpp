@@ -10,7 +10,7 @@ public enum ProjectQuota {
     // @formatter:off
     COLLECTIONS("collections", ConfigKey.MAX_COLLECTIONS_PER_PROJECT, false),
     PROCEDURES("procedures", ConfigKey.MAX_PROCEDURES_PER_PROJECT, false),
-    SCHEDULES("schedules", ConfigKey.SCHEDULE_MAX_PER_PROJECT, false),
+    SCHEDULES("schedules", ConfigKey.MAX_SCHEDULES_PER_PROJECT, false),
     ENTRYPOINTS("entrypoints", ConfigKey.MAX_ENTRYPOINTS_PER_PROJECT, false),
     MIDDLEWARES("middlewares", ConfigKey.MAX_MIDDLEWARES_PER_PROJECT, false),
     STATIC_MOUNTS("staticMounts", ConfigKey.MAX_STATIC_MOUNTS_PER_PROJECT, false),

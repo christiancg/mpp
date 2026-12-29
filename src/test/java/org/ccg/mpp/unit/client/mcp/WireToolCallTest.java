@@ -83,8 +83,8 @@ public class WireToolCallTest {
     public void test_client_failure_becomes_error_result() {
         mcp.withArgs("--max-reply-bytes", "512");
         mcp.server.reply("AGGREGATE", FakeLineServer.ok("AGGREGATE", "\"results\":\"" + "x".repeat(2_000) + "\""));
-        final var reply = mcp.single(
-                call(1, "aggregate", "{\"project\":\"shop\",\"collection\":\"orders\",\"aggregationSteps\":[]}"));
+        final var reply = mcp
+                .single(call(1, "aggregate", "{\"project\":\"shop\",\"collection\":\"orders\",\"pipeline\":[]}"));
         assertTrue(isError(reply));
         assertTrue(text(reply).contains("longer than 512 bytes"));
     }

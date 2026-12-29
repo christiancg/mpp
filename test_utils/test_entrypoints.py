@@ -37,7 +37,7 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def expose(self, name, method, path, script, **extra) -> dict:
-        return self.save_entrypoint(name, method, path, procedure={"name": name, "script": script}, **extra)
+        return self.save_entrypoint(name, method, path, procedure={"name": name, "source": script}, **extra)
 
     def delete_entrypoint(self, name, project=PROJECT) -> dict:
         return self.send({"type": "DELETE_ENTRYPOINT", "project": project, "name": name})
@@ -200,7 +200,7 @@ def run_row(conn: Conn, run_id: str):
 
 def entrypoint_rows(conn: Conn, name: str) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "aggregationSteps": [{"type": "FILTER", "operator": {
+                          "pipeline": [{"type": "FILTER", "operator": {
                               "fieldOperatorType": "EQUALS", "field": "name", "value": name}}]})
     return response.get("results") or []
 
@@ -262,7 +262,7 @@ def test_inline_procedure_and_references(conn: Conn):
     check_status("expose with an inline procedure", conn.expose("shared", "GET", "/shared", "return 41 + 1;"), "OK")
     listed = conn.send({"type": "LIST_PROCEDURES", "project": PROJECT}).get("procedures") or []
     check("it is listed as a procedure", any(entry.get("name") == "shared" for entry in listed), f"got {listed}")
-    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "shared"})
+    called = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "shared"})
     check("CALL_PROCEDURE runs it", called.get("result") == 42, f"got {called}")
     check_status("a second entrypoint reuses it by name",
                  conn.save_entrypoint("sharedToo", "GET", "/shared/too", procedureName="shared"), "OK")
@@ -271,7 +271,7 @@ def test_inline_procedure_and_references(conn: Conn):
     check_status("deleting the entrypoints", conn.delete_entrypoint("shared"), "OK")
     check_status("deleting the other entrypoint", conn.delete_entrypoint("sharedToo"), "OK")
     check("the procedure stays", conn.send({"type": "CALL_PROCEDURE", "project": PROJECT,
-                                            "procedureName": "shared"}).get("result") == 42, "")
+                                            "name": "shared"}).get("result") == 42, "")
     check("the route is gone", request("GET", f"{BASE}/shared").status == 404, "")
     entry = conn.entrypoint("echo")
     check("a listing carries the url", entry.get("url") == f"/{PROJECT}/echo/{{id}}", f"got {entry}")
@@ -281,14 +281,14 @@ def test_inline_procedure_version(conn: Conn):
     section("An inline procedure's own ifVersion guards the saved procedure")
 
     def call():
-        return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "versioned"}).get("result")
+        return conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "versioned"}).get("result")
 
     def expose(script, **procedure):
         return conn.save_entrypoint("versioned", "GET", "/versioned", ifVersion=0,
-                                    procedure={"name": "versioned", "script": script, **procedure})
+                                    procedure={"name": "versioned", "source": script, **procedure})
 
     check_status("an unrelated procedure with the name exists", conn.send(
-        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versioned", "script": "return 'old';"}), "OK")
+        {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "versioned", "source": "return 'old';"}), "OK")
     refused = expose("return 'new';", ifVersion=0)
     check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
     check("the message names the procedure and its version",
@@ -301,7 +301,7 @@ def test_inline_procedure_version(conn: Conn):
           f"got {saved}")
     check_status("delete the entrypoint", conn.delete_entrypoint("versioned"), "OK")
     missing = conn.save_entrypoint("versioned", "GET", "/versioned",
-                                   procedure={"name": "neverSaved", "script": "return 1;", "ifVersion": 4})
+                                   procedure={"name": "neverSaved", "source": "return 1;", "ifVersion": 4})
     check_code("a version of a procedure that doesn't exist -> 409-8", missing, "ERROR", "409-8")
 
 
@@ -432,7 +432,7 @@ def test_history_rows_when_kind_enabled(conn: Conn):
 
     def rows():
         response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                              "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                              "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
         return [row for row in (response.get("results") or []) if row.get("kind") == "ENTRYPOINT"]
 
     found = bu.wait_until(rows, 20, 0.3) or []

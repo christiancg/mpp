@@ -217,7 +217,7 @@ public class ConfigReaderTest {
         expectedConfig.put("triggerThreads", "2");
         expectedConfig.put("triggerQueueSize", "10000");
         expectedConfig.put("triggerQueueMaxBytes", "64Mb");
-        expectedConfig.put("triggerMaxPerCollection", "50");
+        expectedConfig.put("maxTriggersPerCollection", "50");
         expectedConfig.put("triggerMaxDepth", "3");
         expectedConfig.put("triggerTimeoutMs", "5000");
         expectedConfig.put("triggerMaxTimeoutMs", "300000");
@@ -243,8 +243,8 @@ public class ConfigReaderTest {
         expectedConfig.put("scheduleTickMs", "1000");
         expectedConfig.put("scheduleRefreshMs", "60000");
         expectedConfig.put("scheduleTimeoutMs", "30000");
-        expectedConfig.put("scheduleMaxPerProject", "100");
-        expectedConfig.put("scheduleMaxTotalPerUser", "500");
+        expectedConfig.put("maxSchedulesPerProject", "100");
+        expectedConfig.put("maxSchedulesPerUser", "500");
         expectedConfig.put("scheduleMinIntervalMs", "1000");
         expectedConfig.put("faultInjectionEnabled", "false");
         expectedConfig.put("powerLossShadowPath", "");

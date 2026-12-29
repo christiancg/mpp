@@ -170,7 +170,7 @@ public class VectorSimilarityIndexHelperTest {
         args.add("k", new JsonNumber(NEIGHBOURS));
         args.add("exact", JsonBoolean.of(exact));
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(
+        request.setPipeline(
                 List.of(new FilterAggregationStep(new CustomOperator("nearest", "embedding", query, args))));
         return AggregationOperationHelper.processAggregation(request).stream()
                 .map(row -> row.get(Globals.PK_FIELD).asJsonString().getValue()).toList();

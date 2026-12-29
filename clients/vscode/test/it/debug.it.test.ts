@@ -70,8 +70,8 @@ let opened: MppClient[];
 beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
-    await project.procedures().save({ name: "pricing", script: LIBRARY });
-    await project.procedures().save({ name: "quote", script: QUOTE });
+    await project.procedures().save({ name: "pricing", source: LIBRARY });
+    await project.procedures().save({ name: "quote", source: QUOTE });
     root = mkdtempSync(join(tmpdir(), "mpp-vscode-debug-"));
     await writeLocal(root, "procedures/quote.js", new TextEncoder().encode(QUOTE));
     opened = [];

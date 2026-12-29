@@ -105,7 +105,7 @@ public class AggregationStreamLifetimeTest {
 
     private void aggregate(List<BaseAggregationStep> steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         final var response = processor.processMessage(request);
         assertTrue(response.getStatus() == OperationStatus.OK || response.getStatus() == OperationStatus.NOT_FOUND,
                 "the pipeline must really run, or the descriptor count proves nothing: " + response.getStatus() + " "

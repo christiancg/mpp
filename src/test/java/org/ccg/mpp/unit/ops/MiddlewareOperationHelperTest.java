@@ -153,7 +153,7 @@ public class MiddlewareOperationHelperTest {
 
         assertEquals(2, second.getVersion());
         assertEquals(MiddlewarePhase.EGRESS, cache.getMiddleware(TestGlobals.PROJECT, "auth").getPhase());
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), save(conflicting, DEFINER).getErrorCode());
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), save(conflicting, DEFINER).getErrorCode());
     }
 
     @Test
@@ -415,7 +415,7 @@ public class MiddlewareOperationHelperTest {
     public void test_inline_if_version_guards_the_procedure_of_a_middleware() {
         final var refused = save(inlineAt(0L), DEFINER);
 
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), refused.getErrorCode());
         assertTrue(refused.getMessage().endsWith("procedure '" + PROCEDURE + "' is at version 1"));
         assertEquals("return 1;", cache.getProcedure(TestGlobals.PROJECT, PROCEDURE).getSource());
         assertNull(cache.getMiddleware(TestGlobals.PROJECT, "guard"));

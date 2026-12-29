@@ -388,7 +388,7 @@ async def test_static_mount_replies_carry_every_field() -> None:
         "url": "/shop/docs",
     }
     channel = RecordingChannel()
-    channel.replies = lambda request: ok(request, mounts=[row, {"name": "bare"}])
+    channel.replies = lambda request: ok(request, staticMounts=[row, {"name": "bare"}])
     mounts = _shop(channel).mounts()
     assert (await mounts.save(StaticMountDefinition("docs", "/docs", "/site/docs"))).version == 0
     assert channel.last() == {
@@ -445,7 +445,7 @@ async def test_entrypoint_definitions_are_validated() -> None:
     await entrypoints.save(
         EntrypointDefinition("a", EntrypointMethod.GET, "/a", procedure=ProcedureDefinition("a", "", if_version=0))
     )
-    assert channel.requests[-1]["procedure"] == {"name": "a", "script": "", "ifVersion": 0}
+    assert channel.requests[-1]["procedure"] == {"name": "a", "source": "", "ifVersion": 0}
     assert "ifVersion" not in channel.requests[-1]
 
 
@@ -461,7 +461,7 @@ async def test_middleware_definitions_are_validated() -> None:
     await middlewares.save(
         MiddlewareDefinition("a", MiddlewarePhase.EGRESS, procedure=ProcedureDefinition("a", "", if_version=1))
     )
-    assert channel.requests[-1]["procedure"] == {"name": "a", "script": "", "ifVersion": 1}
+    assert channel.requests[-1]["procedure"] == {"name": "a", "source": "", "ifVersion": 1}
 
 
 async def test_admin_replies() -> None:

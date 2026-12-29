@@ -1,13 +1,13 @@
 A procedure to save.
 
 @param Name the procedure's name
-@param Script the SimpleJS module source
+@param Source the SimpleJS module source
 
 ## ProcedureDefinition(string, string)
 Creates a definition.
 
 @param Name the procedure's name
-@param Script the SimpleJS module source
+@param Source the SimpleJS module source
 
 ## Description
 Free text describing the procedure, or null.
@@ -21,5 +21,5 @@ The version the stored definition must have, or the save is refused with `409-8`
 ## Name
 The procedure's name.
 
-## Script
+## Source
 The SimpleJS module source.

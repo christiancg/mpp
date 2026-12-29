@@ -34,7 +34,7 @@ final class ListenGroups {
             var group = existing;
             if (group == null) {
                 group = new ListenGroup(key, request, collectionKeys,
-                        ResultHasher.ordersResults(request.getAggregationSteps()));
+                        ResultHasher.ordersResults(request.getPipeline()));
                 byId.put(group.id(), group);
             }
             group.members().add(listenId);

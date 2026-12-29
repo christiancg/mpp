@@ -165,7 +165,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         Assert.Null(listed[1].Match);
         var stale = await Assert.ThrowsAsync<ConflictException>(() => middlewares.SaveAsync(
             new MiddlewareDefinition("auth", MiddlewarePhase.Ingress) { ProcedureName = "pass_through", IfVersion = 5 }));
-        Assert.True(stale.HasCode(ErrorCode.ProcedureVersionConflict));
+        Assert.True(stale.HasCode(ErrorCode.DefinitionVersionConflict));
         await middlewares.DeleteAsync("auth");
         await middlewares.DeleteAsync("cors");
         Assert.Empty(await middlewares.ListAsync());

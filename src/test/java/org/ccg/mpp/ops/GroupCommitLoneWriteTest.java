@@ -73,7 +73,7 @@ public class GroupCommitLoneWriteTest {
 
     private static AggregateRequest scanAll() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         return request;
     }
 

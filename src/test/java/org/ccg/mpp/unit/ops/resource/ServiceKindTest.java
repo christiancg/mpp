@@ -69,7 +69,7 @@ public class ServiceKindTest {
     public void test_a_source_that_does_not_parse_is_refused_with_its_position() {
         final var refused = save(service("pgPool", "export function query( {"), DEFINER);
 
-        assertRefused(ErrorCode.INVALID_PROCEDURE, refused);
+        assertRefused(ErrorCode.INVALID_SOURCE, refused);
         assertTrue(refused.getMessage().matches(".*\\d+.*"), refused.getMessage());
     }
 

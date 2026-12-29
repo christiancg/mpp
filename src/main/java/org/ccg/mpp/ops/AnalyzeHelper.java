@@ -39,14 +39,14 @@ public final class AnalyzeHelper {
         result.setDocumentsScanned(context.getDocumentsScanned());
         result.setLocksAcquired(new ArrayList<>(context.getLocksAcquired()));
         result.setScriptInvocations(context.getScriptInvocations());
-        result.setScriptMillis(context.getScriptMillis());
+        result.setScriptMs(context.getScriptMs());
         result.setSuggestions(buildSuggestions(request, indexUsed));
         return result;
     }
 
     private static List<String> buildSuggestions(AggregateRequest request, boolean indexUsed) {
         final var suggestions = new ArrayList<String>();
-        final var steps = request.getAggregationSteps();
+        final var steps = request.getPipeline();
         if (steps == null) {
             return suggestions;
         }

@@ -87,7 +87,7 @@ public class MetadataDeleteFailureTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 100);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 100);
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
         for (final var name : fs.metadataFiles().listProcedureNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteProcedure(TestGlobals.PROJECT, name);

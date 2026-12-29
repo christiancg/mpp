@@ -157,7 +157,7 @@ public class DefinitionsTest {
         final var procedure = ProcedureDefinition.builder("p", "return 1;").description("d").enabled(false).ifVersion(9)
                 .build();
         assertEquals("p", procedure.name());
-        assertEquals("return 1;", procedure.script());
+        assertEquals("return 1;", procedure.source());
         assertEquals("d", procedure.description().orElseThrow());
         assertEquals(false, procedure.enabled().orElseThrow());
         assertEquals(OptionalLong.of(9), procedure.ifVersion());

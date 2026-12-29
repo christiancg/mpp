@@ -267,5 +267,8 @@ public class AdminTriggerRunEntryTest {
         final var data = entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).getData();
         assertEquals("myProject", data.get("project").asJsonString().getValue());
         assertEquals("myColl", data.get("collection").asJsonString().getValue());
+        assertEquals("audit", data.get("trigger").asJsonString().getValue());
+        assertEquals("recalc", data.get("procedure").asJsonString().getValue());
+        assertEquals("CREATED", data.get("event").asJsonString().getValue());
     }
 }

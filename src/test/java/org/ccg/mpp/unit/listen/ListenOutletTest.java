@@ -67,7 +67,7 @@ public class ListenOutletTest {
 
     private UUID listenThrough(UUID outlet) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         assertNull(manager.reserveOutletBytes(BYTES));
         return manager.registerForOutlet(outlet, DEFINER, request, ResultHasher.hash(List.of(), false), BYTES);

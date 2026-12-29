@@ -69,7 +69,7 @@ public final class DebugOperationHelper {
             return refusal;
         }
         if (!(request instanceof DebugRunRequest runRequest)) {
-            return new OperationResponse(type, ErrorCode.INVALID_COMMAND);
+            return new OperationResponse(type, ErrorCode.INVALID_REQUEST);
         }
         final var session = sessions.mirror(runRequest.getSessionId());
         if (session == null || !session.username().equals(actingUser)) {
@@ -160,7 +160,7 @@ public final class DebugOperationHelper {
                 yield OperationResponse.ok(OperationType.DEBUG_CONTROL, "Pause requested");
             }
             case DebugRunRequest run -> onRun(run, session);
-            default -> new OperationResponse(request.getType(), ErrorCode.INVALID_COMMAND);
+            default -> new OperationResponse(request.getType(), ErrorCode.INVALID_REQUEST);
         };
     }
 
@@ -190,7 +190,7 @@ public final class DebugOperationHelper {
             case DebugVariablesRequest variables -> inspect(type, view -> DebugViews.variables(view, variables));
             case DebugEvaluateRequest evaluate -> inspect(type, view -> DebugViews.evaluate(view, evaluate));
             case DebugSourceRequest source -> inspect(type, view -> DebugViews.source(view, project, source));
-            default -> inspect(type, _ -> new OperationResponse(type, ErrorCode.INVALID_COMMAND));
+            default -> inspect(type, _ -> new OperationResponse(type, ErrorCode.INVALID_REQUEST));
         };
     }
 

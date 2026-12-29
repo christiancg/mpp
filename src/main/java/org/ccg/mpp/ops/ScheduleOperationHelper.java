@@ -83,7 +83,7 @@ public final class ScheduleOperationHelper {
             }
             final var existing = cache.getSchedule(projectName, request.getName());
             if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-                return new OperationResponse(OperationType.SAVE_SCHEDULE, ErrorCode.PROCEDURE_VERSION_CONFLICT);
+                return new OperationResponse(OperationType.SAVE_SCHEDULE, ErrorCode.DEFINITION_VERSION_CONFLICT);
             }
             final var foreign = existing == null
                     ? null
@@ -133,7 +133,7 @@ public final class ScheduleOperationHelper {
     }
 
     private static int maxSchedulesPerUser() {
-        return configuration.intValue(ConfigKey.SCHEDULE_MAX_TOTAL_PER_USER);
+        return configuration.intValue(ConfigKey.MAX_SCHEDULES_PER_USER);
     }
 
     private static OperationResponse procedureNotFound(SaveScheduleRequest request) {

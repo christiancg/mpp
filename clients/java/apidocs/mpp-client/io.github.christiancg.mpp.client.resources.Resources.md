@@ -23,7 +23,7 @@ Creates the resource, or replaces the one with the same name. A resource never c
 @return its new version
 @throws io.github.christiancg.mpp.client.error.MppException with `INVALID_RESOURCE` when the definition is not valid
 or names an existing resource of another kind, or `TOO_MANY_RESOURCES` when the project is full
-@throws io.github.christiancg.mpp.client.error.ConflictException with `PROCEDURE_VERSION_CONFLICT` when `ifVersion`
+@throws io.github.christiancg.mpp.client.error.ConflictException with `DEFINITION_VERSION_CONFLICT` when `ifVersion`
 does not match the stored version
 @throws io.github.christiancg.mpp.client.error.ForbiddenException with `DEFINITION_OWNED_BY_OTHER_DEFINER` when the
 service was saved by someone else and the user is neither an owner nor an admin

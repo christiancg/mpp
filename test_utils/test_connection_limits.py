@@ -190,8 +190,8 @@ def test_a_flat_array_over_the_token_budget_is_refused_and_the_connection_surviv
     line = prefix + ",1" * ((100_000 - len(prefix) - 2) // 2) + "]}"
     with Conn.authenticated() as conn:
         refused = conn.send_raw(line)
-        check("A 100 000-byte flat array -> The command is not valid",
-              refused.get("status") == "ERROR" and refused.get("message") == "The command is not valid"
+        check("A 100 000-byte flat array -> The request is not valid",
+              refused.get("status") == "ERROR" and refused.get("message") == "The request is not valid"
               and refused.get("errorCode") == "400-43" and "type" in refused and refused["type"] is None,
               f"got={str(refused)[:200]}")
         check_status("The next LIST_PROJECTS on the same connection", conn.send({"type": "LIST_PROJECTS"}), "OK")
@@ -253,7 +253,7 @@ def test_a_listen_connection_survives_the_idle_timeout():
     with Conn.authenticated() as listener, Conn.authenticated() as writer:
         steps = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "late"}}]
         registered = listener.send({"type": "LISTEN", "project": PROJECT, "collection": COLL,
-                                    "aggregationSteps": steps})
+                                    "pipeline": steps})
         check_status("LISTEN registered", registered, "OK")
         time.sleep(3.0)
         check_status("A matching write from another connection",
@@ -268,7 +268,7 @@ def test_a_listen_connection_survives_the_idle_timeout():
 def padded_listen(tag: str) -> dict:
     steps = [{"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "pad",
                                              "value": tag + "p" * LISTEN_PAD_CHARS}}]
-    return {"type": "LISTEN", "project": PROJECT, "collection": COLL, "aggregationSteps": steps}
+    return {"type": "LISTEN", "project": PROJECT, "collection": COLL, "pipeline": steps}
 
 
 def test_listen_retained_budget_503_15():
@@ -420,7 +420,7 @@ def test_an_update_condition_past_update_max_matches_is_refused_whole():
         check_code(f"A condition matching {UPDATE_MAX_MATCHES + 1} documents -> 400-45",
                    conn.send({"type": "SAVE", "project": PROJECT, "collection": coll, "condition": old,
                               "object": {"bumped": True}}), "ERROR", "400-45")
-        bumped = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "aggregationSteps": [
+        bumped = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll, "pipeline": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "bumped", "value": True}}]})
         check_code("No document carries the patch after the refusal", bumped, "NOT_FOUND", "404-3")
         check_status("Retiring one old document by id",
@@ -448,7 +448,7 @@ def test_a_delete_condition_past_delete_max_matches_is_refused_whole():
                    conn.send({"type": "DELETE", "project": PROJECT, "collection": PURGE_COLL,
                               "condition": stale}), "ERROR", "400-44")
         remaining = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": PURGE_COLL,
-                               "aggregationSteps": [{"type": "COUNT"}]})
+                               "pipeline": [{"type": "COUNT"}]})
         check_field("Every document survives the refusal", remaining, "results.0.count", DELETE_MAX_MATCHES + 3)
         check_status("Deleting one stale document by id fits",
                      conn.send({"type": "DELETE", "project": PROJECT, "collection": PURGE_COLL,
@@ -508,7 +508,7 @@ def test_an_idle_transaction_is_reaped_while_its_client_is_not_reading():
         check_status("SAVE held-unread inside the transaction", holder.send(save("held-unread")), "OK")
         for _ in range(6):
             bu.send_without_reading(holder, {"type": "AGGREGATE", "project": PROJECT, "collection": COLL,
-                                             "aggregationSteps": []})
+                                             "pipeline": []})
         with Conn.authenticated() as writer:
             send_only(writer, save("standalone-unread"))
             unblocked = writer.recv(timeout=IDLE_TIMEOUT_S + 10)
@@ -538,7 +538,7 @@ def test_outbound_cap_counts_utf8_bytes(log_path: str):
     try:
         for _ in range(CJK_UNREAD_AGGREGATES):
             bu.send_without_reading(reader, {"type": "AGGREGATE", "project": PROJECT, "collection": CJK_COLL,
-                                             "aggregationSteps": []})
+                                             "pipeline": []})
         deadline = time.time() + 30.0
         while bu.read_log(log_path).count(OVERFLOW_LOG) == overflows_before and time.time() < deadline:
             time.sleep(0.2)
@@ -572,7 +572,7 @@ def write_budget_config(work_dir: str):
 
 
 def budget_aggregate() -> dict:
-    return {"type": "AGGREGATE", "project": PROJECT, "collection": BUDGET_COLL, "aggregationSteps": []}
+    return {"type": "AGGREGATE", "project": PROJECT, "collection": BUDGET_COLL, "pipeline": []}
 
 
 def setup_budget_collection():

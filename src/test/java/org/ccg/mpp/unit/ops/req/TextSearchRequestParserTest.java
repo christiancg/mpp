@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
@@ -21,8 +21,8 @@ public class TextSearchRequestParserTest {
     private static FieldOperator operatorOf(String operatorJson) {
         final var request = (AggregateRequest) RequestParser
                 .parseRequest("{\"type\":\"AGGREGATE\",\"project\":\"p1\",\"collection\":\"c1\","
-                        + "\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":" + operatorJson + "}]}");
-        return (FieldOperator) ((FilterAggregationStep) request.getAggregationSteps().getFirst()).getOperator();
+                        + "\"pipeline\":[{\"type\":\"FILTER\",\"operator\":" + operatorJson + "}]}");
+        return (FieldOperator) ((FilterAggregationStep) request.getPipeline().getFirst()).getOperator();
     }
 
     @Test
@@ -71,11 +71,11 @@ public class TextSearchRequestParserTest {
 
     @Test
     public void test_malformed_options_are_invalid_commands() {
-        assertThrows(InvalidCommandException.class, () -> operatorOf(
+        assertThrows(InvalidRequestException.class, () -> operatorOf(
                 "{\"fieldOperatorType\":\"TEXT\",\"field\":\"t\",\"value\":\"a\",\"match\":\"SOME\"}"));
-        assertThrows(InvalidCommandException.class, () -> operatorOf(
+        assertThrows(InvalidRequestException.class, () -> operatorOf(
                 "{\"fieldOperatorType\":\"TEXT\",\"field\":\"t\",\"value\":\"a\",\"prefix\":\"yes\"}"));
-        assertThrows(InvalidCommandException.class,
+        assertThrows(InvalidRequestException.class,
                 () -> operatorOf("{\"fieldOperatorType\":\"REGEX\",\"field\":\"t\",\"value\":\"a\",\"flags\":1}"));
     }
 }

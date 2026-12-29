@@ -1,7 +1,7 @@
 {
   "area": "errors",
   "cases": [
-    {"name":"errors.400_43_untyped","frame":{"type":null,"status":"ERROR","message":"The command is not valid","errorCode":"400-43"},"expect":"error:400-43"},
+    {"name":"errors.400_43_untyped","frame":{"type":null,"status":"ERROR","message":"The request is not valid","errorCode":"400-43"},"expect":"error:400-43"},
     {"name":"errors.401_3","frame":{"type":"AUTHENTICATE","status":"ERROR","message":"refused","errorCode":"401-3"},"expect":"error:401-3"},
     {"name":"errors.401_1","frame":{"type":"SAVE","status":"UNAUTHENTICATED","message":"refused","errorCode":"401-1"},"expect":"error:401-1"},
     {"name":"errors.403_1","frame":{"type":"SAVE","status":"FORBIDDEN","message":"refused","errorCode":"403-1"},"expect":"error:403-1"},

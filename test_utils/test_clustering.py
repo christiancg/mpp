@@ -126,7 +126,7 @@ def delete(port, project, coll, _id):
 
 def aggregate(port, project, coll, steps):
     return op(port, {"type": "AGGREGATE", "project": project, "collection": coll,
-                     "aggregationSteps": steps})
+                     "pipeline": steps})
 
 
 def create_index(port, project, coll, field):
@@ -291,8 +291,16 @@ def stored_documents(node, project, coll) -> dict:
     return result
 
 
+OWNER_BATCHES = 4
+
+
 def owned_by_every_node(prefix):
-    owners = collections_by_owner(nodes[0].client_port, PROJECT, prefix)
+    owners = {}
+    for batch in range(OWNER_BATCHES):
+        for index, names in collections_by_owner(nodes[0].client_port, PROJECT, prefix, batch * 24).items():
+            owners.setdefault(index, []).extend(names)
+        if all(i in owners for i in range(NODE_COUNT)):
+            break
     if not check("found a collection owned by each node", all(i in owners for i in range(NODE_COUNT)),
                  f"owners={owners}"):
         return None
@@ -346,8 +354,8 @@ def owner_of(port, project, coll, attempts=20):
     return None
 
 
-def collections_by_owner(port, project, prefix, count=24) -> dict:
-    names = [f"{prefix}{i}" for i in range(count)]
+def collections_by_owner(port, project, prefix, first=0, count=24) -> dict:
+    names = [f"{prefix}{i}" for i in range(first, first + count)]
 
     def _created():
         return all(create_coll(port, project, coll_name).get("status") == "OK" for coll_name in names)
@@ -1003,7 +1011,7 @@ def test_a_text_index_replicates_reindexes_and_drops():
     def _answers(expected):
         return all(ids_of(aggregate(p, PROJECT, coll, query)) == expected
                    and "title~text" in (bu.dig(op(p, {"type": "AGGREGATE", "project": PROJECT,
-                                                      "collection": coll, "aggregationSteps": query,
+                                                      "collection": coll, "pipeline": query,
                                                       "analyze": True}), "analyzeResult.indexesUsed") or [])
                    for p in all_ports())
 
@@ -1118,7 +1126,7 @@ def test_user_and_permission_replication():
                                 "object": {"_id": "nope", "v": 0}})
             check_code(f"read-only user SAVE via node-{i} is forbidden (403-1)", w, "FORBIDDEN", "403-1")
             rd = c.send({"type": "AGGREGATE", "project": PROJECT, "collection": "routed",
-                                 "aggregationSteps": [{"type": "COUNT"}]})
+                                 "pipeline": [{"type": "COUNT"}]})
             check_status(f"read-only user can still read via node-{i}", rd, "OK")
         finally:
             c.close()
@@ -1294,7 +1302,7 @@ def test_a_forged_stamp_is_ignored_and_a_real_one_still_replicates():
         "type": "CREATE_USER", "username": manager, "password": password, "admin": False,
         "projectPermissions": {stamp_project: "READ_WRITE"}, "scriptPermissions": {stamp_project: "MANAGE"}}), "OK")
     check_status("SAVE_PROCEDURE", op_with_retry(lambda: op(port, {
-        "type": "SAVE_PROCEDURE", "project": stamp_project, "name": "noop", "script": "return 1;"})), "OK")
+        "type": "SAVE_PROCEDURE", "project": stamp_project, "name": "noop", "source": "return 1;"})), "OK")
 
     def as_manager(p, payload):
         return as_user(p, manager, password, payload)
@@ -1645,7 +1653,7 @@ def test_a_transactional_join_sees_a_participants_buffered_writes():
         check_status("buffer the delete of the committed join row", conn.send({
             "type": "DELETE", "project": PROJECT, "collection": remote, "_id": "b_old"}), "OK")
         inside = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": local,
-                            "aggregationSteps": join})
+                            "pipeline": join})
         check("the join lists the buffered row and not the buffered delete",
               _joined_ids(inside) == ["b_new"], f"got {inside}")
         check_status("ROLLBACK_TRANSACTION", conn.send({"type": "ROLLBACK_TRANSACTION"}), "OK")
@@ -1674,7 +1682,7 @@ def test_a_transactional_join_across_two_written_nodes_is_refused():
             "type": "SAVE", "project": PROJECT, "collection": remote,
             "object": {"_id": "b2", "k": 2, "v": 2}}), "OK")
         refused = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": local,
-                             "aggregationSteps": join})
+                             "pipeline": join})
         check_code("the join is refused with 421-3", refused, "ERROR", "421-3")
         check_status("the transaction still commits", conn.send({"type": "COMMIT_TRANSACTION"}), "OK")
     finally:
@@ -1705,7 +1713,7 @@ def test_a_replica_listener_never_sees_a_partial_transaction():
         steps = [{"type": "FILTER",
                   "operator": {"fieldOperatorType": "EQUALS", "field": "kind", "value": "repl-txn"}}]
         registered = listener.send({"type": "LISTEN", "project": PROJECT, "collection": coll,
-                                    "aggregationSteps": steps})
+                                    "pipeline": steps})
         check_status("LISTEN registered on a replica", registered, "OK")
 
         expected = {f"repl-{i}" for i in range(1, 6)}
@@ -1826,7 +1834,7 @@ def test_script_run_history_still_reaches_the_collection_owner():
     port = nodes[0].client_port
     fresh_project(port, hist_project, seed_value=None)
     check_status("SAVE_PROCEDURE", op_with_retry(lambda: op(port, {
-        "type": "SAVE_PROCEDURE", "project": hist_project, "name": "histproc", "script": "return 1;"})), "OK")
+        "type": "SAVE_PROCEDURE", "project": hist_project, "name": "histproc", "source": "return 1;"})), "OK")
 
     calls = []
 
@@ -1834,7 +1842,7 @@ def test_script_run_history_still_reaches_the_collection_owner():
         batch_conn = authed(port)
         try:
             batch = [batch_conn.send({"type": "CALL_PROCEDURE", "project": hist_project,
-                                      "procedureName": "histproc"})
+                                      "name": "histproc"})
                      for _ in range(20)]
         finally:
             batch_conn.close()
@@ -1843,7 +1851,7 @@ def test_script_run_history_still_reaches_the_collection_owner():
 
     def history_rows():
         reply = op(port, {"type": "AGGREGATE", "project": hist_project, "collection": "script_runs",
-                          "aggregationSteps": [filter_step("name", "EQUALS", "histproc")]})
+                          "pipeline": [filter_step("name", "EQUALS", "histproc")]})
         return reply.get("results") or []
 
     def runners():
@@ -1865,7 +1873,7 @@ def test_script_run_history_still_reaches_the_collection_owner():
     burst_before = len(history_rows())
     conn = authed(port)
     try:
-        replies = [conn.send({"type": "CALL_PROCEDURE", "project": hist_project, "procedureName": "histproc"})
+        replies = [conn.send({"type": "CALL_PROCEDURE", "project": hist_project, "name": "histproc"})
                    for _ in range(200)]
     finally:
         conn.close()
@@ -2110,7 +2118,7 @@ def _debugger(port: int) -> "debug_cases.DebugConn":
 def _debug_procedure_everywhere() -> bool:
     check_status("SAVE_PROCEDURE for the debugged procedure", op(nodes[0].client_port, {
         "type": "SAVE_PROCEDURE", "project": PROJECT, "name": DEBUG_PROCEDURE,
-        "script": 'import args from "args";\nconst v = args.n;\nreturn v * 3;\n'}), "OK")
+        "source": 'import args from "args";\nconst v = args.n;\nreturn v * 3;\n'}), "OK")
 
     def _everywhere():
         return all(any(p.get("name") == DEBUG_PROCEDURE for p in op(port, {
@@ -2132,7 +2140,7 @@ def test_a_debug_session_on_one_node_pauses_a_run_on_another():
                                 "procedureName": DEBUG_PROCEDURE, "breakpoints": [{"line": 3}]})
         check("the breakpoint reached node-2 too", runner in (placed.get("nodes") or []), detail=f"got {placed!r}")
         call = BackgroundOp(nodes[2].client_port, {"type": "CALL_PROCEDURE", "project": PROJECT,
-                                                   "procedureName": DEBUG_PROCEDURE, "args": {"n": 7}})
+                                                   "name": DEBUG_PROCEDURE, "args": {"n": 7}})
         stopped = debugger.event("stopped", timeout_s=30.0) or {}
         run = stopped.get("runId", "")
         check("node-0 receives the stop of a run on node-2", stopped.get("node") == runner, detail=f"got {stopped!r}")
@@ -2161,7 +2169,7 @@ def test_a_dead_origin_releases_paused_runs_within_the_lease():
         debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "procedureName": DEBUG_PROCEDURE,
                        "breakpoints": [{"line": 3}]})
         call = BackgroundOp(nodes[2].client_port, {"type": "CALL_PROCEDURE", "project": PROJECT,
-                                                   "procedureName": DEBUG_PROCEDURE, "args": {"n": 2}})
+                                                   "name": DEBUG_PROCEDURE, "args": {"n": 2}})
         stopped = debugger.event("stopped", timeout_s=30.0)
         check("the run on node-2 paused", stopped is not None)
     finally:
@@ -2408,7 +2416,7 @@ def arrange_admin_changes_for_a_downed_node():
     check_status("CREATE_INDEX", _admin({"type": "CREATE_INDEX", "project": PROJECT, "collection": DOWN_COLL,
                                           "fieldName": "f"}), "OK")
     check_status("SAVE_PROCEDURE", _admin({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": DOWN_PROC,
-                                            "script": "return 1;"}), "OK")
+                                            "source": "return 1;"}), "OK")
     _admin({"type": "DELETE_USER", "username": DOWN_USER})
     check_status("CREATE_USER", _admin({"type": "CREATE_USER", "username": DOWN_USER,
                                          "password": "before_the_outage1", "admin": False, "globalPermissions": [],
@@ -2449,7 +2457,7 @@ def make_admin_changes_while_a_node_is_down():
                  _admin({"type": "CREATE_COLLECTION", "project": PROJECT, "collection": STALE_GRANT_COLL}),
                  "OK")
     check_status("SAVE_SHARED_MODULE", _admin({"type": "SAVE_SHARED_MODULE", "name": DOWN_SHARED,
-                                               "script": "export const during = 'the outage';",
+                                               "source": "export const during = 'the outage';",
                                                "projects": [PROJECT]}), "OK")
 
 
@@ -2491,7 +2499,7 @@ def test_a_shared_module_replicates_and_runs_on_every_node():
     name = "cluster_shared"
     script = "import { greet } from 'shared/cluster_shared'; return greet('node');"
     check_status("save the module through node-1", op_with_retry(lambda: op(nodes[1].client_port, {
-        "type": "SAVE_SHARED_MODULE", "name": name, "script": "export const greet = (s) => 'hello ' + s;",
+        "type": "SAVE_SHARED_MODULE", "name": name, "source": "export const greet = (s) => 'hello ' + s;",
         "projects": [PROJECT]})), "OK")
     check("every node lists it", wait_until(
         lambda: all(name in _shared_module_names(n.client_port) for n in nodes if n.alive), timeout_s=30.0),
@@ -3324,7 +3332,7 @@ def install_marking_trigger(host, watched, marks, name, procedure_label, trigger
     try:
         check_status(procedure_label, conn.send({
             "type": "SAVE_PROCEDURE", "project": PROJECT, "name": f"{name}_mark",
-            "script": "import db from 'db'; import args from 'args';"
+            "source": "import db from 'db'; import args from 'args';"
                       f" db.save(db.name, '{marks}', {{ _id: crypto.randomUUID(), src: args.id }});"
                       " return 1;"}), "OK")
         trigger_result = {}
@@ -3611,7 +3619,7 @@ def test_a_triggers_writes_to_another_owner_keep_the_cascade_depth():
             ("depthhop_cascade", record, target, ["UPDATED", "DELETED"], True),
             ("depthhop_write", hop, watched, ["CREATED"], False)):
         check_status(f"store the procedure {name}", op_with_retry(lambda n=name, s=script: op(
-            host.client_port, {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": n, "script": s})), "OK")
+            host.client_port, {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": n, "source": s})), "OK")
         check_status(f"install the trigger {name}", op_with_retry(lambda n=name, c=coll, e=events, a=cascades: op(
             host.client_port, {"type": "SAVE_TRIGGER", "project": PROJECT, "collection": c, "name": n,
                                "events": e, "procedureName": n, "allowCascade": a})), "OK")
@@ -3737,17 +3745,17 @@ def test_a_procedure_bound_by_another_definer_is_protected_through_any_node():
 
     check_status("the definer saves the procedure through an edge node", as_user(edges[0].client_port, definer,
                  password, {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "bound_proc",
-                            "script": "return 1;"}), "OK")
+                            "source": "return 1;"}), "OK")
     check_status("and binds a trigger to it through an edge node", as_user(edges[0].client_port, definer, password, {
         "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "docs", "name": "bound_trigger",
         "events": ["CREATED"], "procedureName": "bound_proc"}), "OK")
-    overwrite = {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "bound_proc", "script": "return 666;"}
+    overwrite = {"type": "SAVE_PROCEDURE", "project": PROJECT, "name": "bound_proc", "source": "return 666;"}
     for label, node in (("a non-coordinator node", edges[1]), ("the admin coordinator", coordinator)):
         check_code(f"the foreign overwrite through {label} is refused",
                    as_user(node.client_port, intruder, password, overwrite), "FORBIDDEN", "403-4")
 
     saved = as_user(edges[1].client_port, definer, password, {
-        "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "bound_proc", "script": "return 2;"})
+        "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "bound_proc", "source": "return 2;"})
     check_status("the definer's overwrite through a non-coordinator node succeeds", saved, "OK")
     expected = (saved.get("version"), "return 2;")
     check("and replicates to every node", wait_until(
@@ -3803,7 +3811,7 @@ def test_entrypoint_replicates_and_every_node_serves_it():
     check_status("save an inline entrypoint via node-0", op(nodes[0].client_port, {
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "clusterEcho", "method": "GET",
         "path": "/cluster/{id}",
-        "procedure": {"name": "clusterEcho", "script": 'import args from "args";\nreturn args.pathParams;'}}), "OK")
+        "procedure": {"name": "clusterEcho", "source": 'import args from "args";\nreturn args.pathParams;'}}), "OK")
     check("every node serves it", wait_until(lambda: entrypoint_answers_everywhere(path, 200), timeout_s=20.0),
           detail=str([http_status(node.http_port, path) for node in nodes if node.alive]))
     check("the inline procedure is on every node",
@@ -3832,7 +3840,7 @@ def test_live_streams_span_the_cluster():
               f'stream({{collection: "{coll}", steps: [{{type: "SORT", fieldName: "_id", ascending: true}}]}});')
     check_status("save a live entrypoint via node-0", op(nodes[0].client_port, {
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "clusterLive", "method": "GET", "path": "/live",
-        "live": True, "procedure": {"name": "clusterLive", "script": script}}), "OK")
+        "live": True, "procedure": {"name": "clusterLive", "source": script}}), "OK")
     path = f"/{PROJECT}/live"
     alive = [node for node in nodes if node.alive]
     check("every node knows it", wait_until(lambda: all(
@@ -3882,14 +3890,14 @@ def test_middleware_replicates_and_every_node_applies_it():
     path = f"/{PROJECT}/guarded/x"
     check_status("save a target via node-0", op(nodes[0].client_port, {
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "clusterGuarded", "method": "GET",
-        "path": "/guarded/{id}", "procedure": {"name": "clusterGuarded", "script": "return 1;"}}), "OK")
+        "path": "/guarded/{id}", "procedure": {"name": "clusterGuarded", "source": "return 1;"}}), "OK")
     check("every node serves it", wait_until(lambda: entrypoint_answers_everywhere(path, 200), timeout_s=20.0),
           detail=str([http_status(node.http_port, path) for node in nodes if node.alive]))
     edge = next(node for node in nodes if node.alive and node is not admin_coordinator_node())
     check_status("save an inline auth middleware via a non-coordinator node", op_with_retry(lambda: op(
         edge.client_port, {
             "type": "SAVE_MIDDLEWARE", "project": PROJECT, "name": "clusterAuth", "phase": "INGRESS",
-            "match": {"pathPrefix": "/guarded"}, "procedure": {"name": "clusterAuth", "script": (
+            "match": {"pathPrefix": "/guarded"}, "procedure": {"name": "clusterAuth", "source": (
                 'import { reject } from "middleware";\nreject(401, {error: "unauthorized"});')}})), "OK")
     holders = [node.index for node in nodes if node.alive and "clusterAuth" in middleware_names(node.client_port)]
     check("the acknowledged save is already on a majority", len(holders) * 2 > len(nodes), detail=str(holders))
@@ -3976,7 +3984,7 @@ def test_a_revoked_definer_is_disabled_on_every_node():
         as_user(n.client_port, definer, password).get("status") == "OK" for n in nodes), timeout_s=15.0))
     check_status("the definer saves an auditing procedure", as_user(port, definer, password, {
         "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "revoke_audit_proc",
-        "script": "import db from 'db'; import args from 'args';"
+        "source": "import db from 'db'; import args from 'args';"
                   " db.save(db.name, 'revoke_audit', { _id: 'audit-' + args.id }); return 1;"}), "OK")
     check_status("and binds it to a collection the coordinator does not own", as_user(port, definer, password, {
         "type": "SAVE_TRIGGER", "project": PROJECT, "collection": source, "name": "revocable",
@@ -4030,7 +4038,7 @@ def test_before_trigger_runs_on_the_owner():
     try:
         check_status("install the before trigger procedure", conn.send({
             "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "triggercalc",
-            "script": "export default (doc) => ({ ...doc, v: doc.v * 2, triggered: true });"}), "OK")
+            "source": "export default (doc) => ({ ...doc, v: doc.v * 2, triggered: true });"}), "OK")
         check_status("install the before trigger", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
             "events": ["CREATED", "UPDATED"], "procedureName": "triggercalc", "timing": "before"}), "OK")
@@ -4049,7 +4057,7 @@ def test_before_trigger_runs_on_the_owner():
     try:
         check_status("install a vetoing before trigger", conn.send({
             "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "triggerveto",
-            "script": "export default (doc) => { throw new Error('refused by the owner'); };"}), "OK")
+            "source": "export default (doc) => { throw new Error('refused by the owner'); };"}), "OK")
         check_status("point the trigger at it", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
             "events": ["CREATED", "UPDATED"], "procedureName": "triggerveto", "timing": "before"}), "OK")
@@ -4066,7 +4074,7 @@ def test_before_trigger_runs_on_the_owner():
     try:
         check_status("install a before trigger that stamps the acting user", conn.send({
             "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "triggerwho",
-            "script": "export default (doc, ctx) => ({ ...doc, by: ctx.actingUser });"}), "OK")
+            "source": "export default (doc, ctx) => ({ ...doc, by: ctx.actingUser });"}), "OK")
         check_status("point the trigger at it", conn.send({
             "type": "SAVE_TRIGGER", "project": PROJECT, "collection": "triggered", "name": "double",
             "events": ["CREATED", "UPDATED"], "procedureName": "triggerwho", "timing": "before"}), "OK")
@@ -4099,7 +4107,7 @@ def test_admin_ops_replicate_in_commit_order():
         for i in range(5):
             check_status(f"SAVE_PROCEDURE burst #{i}", conn.send({
                 "type": "SAVE_PROCEDURE", "project": PROJECT, "name": "burst",
-                "script": f"export default () => {i};"}), "OK")
+                "source": f"export default () => {i};"}), "OK")
     finally:
         conn.close()
 
@@ -4131,7 +4139,7 @@ def test_an_unreadable_definition_is_not_deleted_on_peers():
 
     name = "unreadable_probe"
     check_status("SAVE_PROCEDURE", op_with_retry(lambda: op(nodes[0].client_port, {
-        "type": "SAVE_PROCEDURE", "project": PROJECT, "name": name, "script": "return 1;"})), "OK")
+        "type": "SAVE_PROCEDURE", "project": PROJECT, "name": name, "source": "return 1;"})), "OK")
     alive = [node for node in nodes if node.alive]
     check("the procedure reaches every node",
           wait_until(lambda: all(os.path.isfile(procedure_file(node, name)) for node in alive), timeout_s=30.0))
@@ -4163,7 +4171,7 @@ def test_schedule_replication_and_single_firing():
 
     check_status("store the marker procedure", op(nodes[0].client_port, {
         "type": "SAVE_PROCEDURE", "project": SCHEDULE_PROJECT, "name": SCHEDULE_PROC,
-        "script": SCHEDULE_SOURCE}), "OK")
+        "source": SCHEDULE_SOURCE}), "OK")
     create_coll(nodes[0].client_port, SCHEDULE_PROJECT, "sched_marks")
     check_status("save a schedule via node-0", save_schedule(nodes[0].client_port, "clustered", "sched_marks"), "OK")
 

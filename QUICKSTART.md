@@ -72,7 +72,7 @@ java -jar mpp.jar \
   --exec '{"type":"CREATE_PROJECT","project":"my_project"}' \
   --exec '{"type":"CREATE_COLLECTION","project":"my_project","collection":"people"}' \
   --exec '{"type":"SAVE","project":"my_project","collection":"people","object":{"_id":"user-1","name":"Alice","age":31}}' \
-  --exec '{"type":"AGGREGATE","project":"my_project","collection":"people","aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"GREATER_THAN","field":"age","value":30}}]}'
+  --exec '{"type":"AGGREGATE","project":"my_project","collection":"people","pipeline":[{"type":"FILTER","operator":{"fieldOperatorType":"GREATER_THAN","field":"age","value":30}}]}'
 ```
 
 With Docker the client is already in the container, so replace `java -jar mpp.jar` with

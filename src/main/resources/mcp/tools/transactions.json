@@ -31,7 +31,7 @@
     },
     {
       "name": "resolve_transaction", "operation": "RESOLVE_TRANSACTION", "title": "Resolve a distributed transaction",
-      "description": "Commits or aborts a stuck distributed transaction by its dtxId. Admin only.",
+      "description": "Commits or aborts an in-doubt distributed transaction by its dtxId. Admin only.",
       "reference": "mpp://protocol/transactions", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {

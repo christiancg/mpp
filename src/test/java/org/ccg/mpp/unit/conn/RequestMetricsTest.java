@@ -66,7 +66,7 @@ public class RequestMetricsTest {
     @Test
     public void test_an_unparsed_request_and_a_forwarded_answer_have_their_own_labels() {
         final var metrics = new RequestMetrics();
-        final var invalid = ErrorCode.INVALID_COMMAND;
+        final var invalid = ErrorCode.INVALID_REQUEST;
 
         metrics.record(null, invalid.getStatus(), invalid.getCode(), ONE_MILLISECOND);
         metrics.record(OperationType.SAVE, null, null, ONE_MILLISECOND);

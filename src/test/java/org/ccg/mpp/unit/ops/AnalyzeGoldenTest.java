@@ -83,7 +83,7 @@ public class AnalyzeGoldenTest {
     private static String analyzed(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, COLL);
         request.setAnalyze(true);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var result = ((AggregateAnalyzeResponse) processor.processMessage(request)).getAnalyzeResult();
         return "scanned=" + result.getDocumentsScanned() + " indexes="
                 + result.getIndexesUsed().stream().sorted().toList() + " locks="

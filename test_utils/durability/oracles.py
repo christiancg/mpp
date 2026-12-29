@@ -105,7 +105,7 @@ def settled_drift(work_dir: str, project: str, coll: str, entries: bool = True, 
 
 
 def _aggregate(conn, project: str, coll: str, steps: list) -> dict:
-    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": steps})
+    return conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "pipeline": steps})
 
 
 def observed_state(conn, schema: WorkloadSchema) -> dict:
@@ -411,8 +411,8 @@ def _probe_requests(project: str, coll: str, seed: int) -> list:
     return [
         ("SAVE", on({"type": "SAVE", "object": probe})),
         ("FIND_BY_ID", on({"type": "FIND_BY_ID", "_id": O7_PROBE_ID})),
-        ("index-only COUNT", on({"type": "AGGREGATE", "aggregationSteps": [{"type": "COUNT"}]})),
-        ("scanned COUNT", on({"type": "AGGREGATE", "aggregationSteps": FULL_SCAN + [{"type": "COUNT"}]})),
+        ("index-only COUNT", on({"type": "AGGREGATE", "pipeline": [{"type": "COUNT"}]})),
+        ("scanned COUNT", on({"type": "AGGREGATE", "pipeline": FULL_SCAN + [{"type": "COUNT"}]})),
         ("START_TRANSACTION", {"type": "START_TRANSACTION"}),
         ("transactional SAVE", on({"type": "SAVE", "object": {**probe, "tx": True}})),
         ("COMMIT_TRANSACTION", {"type": "COMMIT_TRANSACTION"}),

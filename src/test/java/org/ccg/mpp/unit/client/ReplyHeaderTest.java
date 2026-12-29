@@ -32,7 +32,7 @@ public class ReplyHeaderTest {
 
     @Test
     public void test_a_reply_that_is_not_an_object_has_no_status() {
-        final var header = ReplyHeader.of("The command is not valid {\"status\":\"OK\"}");
+        final var header = ReplyHeader.of("The request is not valid {\"status\":\"OK\"}");
 
         assertFalse(header.isOk());
         assertNull(header.status());

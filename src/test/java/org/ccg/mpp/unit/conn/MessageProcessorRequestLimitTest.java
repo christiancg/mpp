@@ -100,7 +100,7 @@ public class MessageProcessorRequestLimitTest {
         final var refused = connection.exchange(flatArrayListProjects(100_000));
 
         assertTrue(refused.contains("\"status\":\"ERROR\""), refused);
-        assertTrue(refused.contains("\"message\":\"The command is not valid\""), refused);
+        assertTrue(refused.contains("\"message\":\"The request is not valid\""), refused);
         assertTrue(refused.contains("\"errorCode\":\"400-43\""), refused);
         assertTrue(connection.exchange(LIST_PROJECTS).contains("\"OK\""));
         assertTrue(connection.exchange(flatArrayListProjects(1_000)).contains("\"OK\""),

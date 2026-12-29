@@ -20,7 +20,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode ScriptTooLarge = new("400-10", "SCRIPT_TOO_LARGE", Status.Error, false, "Script exceeds the maximum allowed size");
     public static readonly ErrorCode ScriptLimitExceeded = new("400-11", "SCRIPT_LIMIT_EXCEEDED", Status.Error, false, "Script exceeded a sandbox limit");
     public static readonly ErrorCode ScriptMemoryExceeded = new("400-12", "SCRIPT_MEMORY_EXCEEDED", Status.Error, false, "Script exceeded its memory budget");
-    public static readonly ErrorCode InvalidProcedure = new("400-13", "INVALID_PROCEDURE", Status.Error, false, "The script source could not be parsed");
+    public static readonly ErrorCode InvalidSource = new("400-13", "INVALID_SOURCE", Status.Error, false, "The script source could not be parsed");
     public static readonly ErrorCode InvalidTrigger = new("400-14", "INVALID_TRIGGER", Status.Error, false, "The trigger definition is not valid");
     public static readonly ErrorCode ScriptResultTooLarge = new("400-15", "SCRIPT_RESULT_TOO_LARGE", Status.Error, false, "Script result exceeds the maximum allowed size");
     public static readonly ErrorCode InvalidSchedule = new("400-16", "INVALID_SCHEDULE", Status.Error, false, "The schedule definition is not valid");
@@ -50,7 +50,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TooManyCollectionsForProject = new("400-40", "TOO_MANY_COLLECTIONS_FOR_PROJECT", Status.Error, false, "The project has the maximum number of collections");
     public static readonly ErrorCode TooManyProjects = new("400-41", "TOO_MANY_PROJECTS", Status.Error, false, "The server has the maximum number of projects");
     public static readonly ErrorCode TooManyIndexesForCollection = new("400-42", "TOO_MANY_INDEXES_FOR_COLLECTION", Status.Error, false, "The collection has the maximum number of indexes");
-    public static readonly ErrorCode InvalidCommand = new("400-43", "INVALID_COMMAND", Status.Error, false, "The command is not valid");
+    public static readonly ErrorCode InvalidRequest = new("400-43", "INVALID_REQUEST", Status.Error, false, "The request is not valid");
     public static readonly ErrorCode DeleteMatchesTooMany = new("400-44", "DELETE_MATCHES_TOO_MANY", Status.Error, false, "The delete condition matches more documents than allowed");
     public static readonly ErrorCode UpdateMatchesTooMany = new("400-45", "UPDATE_MATCHES_TOO_MANY", Status.Error, false, "The update condition matches more documents than allowed");
     public static readonly ErrorCode InvalidEntrypoint = new("400-46", "INVALID_ENTRYPOINT", Status.Error, false, "The entrypoint definition is not valid");
@@ -111,7 +111,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode TransactionLockTimeout = new("409-5", "TRANSACTION_LOCK_TIMEOUT", Status.Error, false, "Could not acquire the collection lock in time; transaction aborted");
     public static readonly ErrorCode OperationNotAllowedInTransaction = new("409-6", "OPERATION_NOT_ALLOWED_IN_TRANSACTION", Status.Error, false, "Operation not allowed while a transaction is open");
     public static readonly ErrorCode TransactionAborted = new("409-7", "TRANSACTION_ABORTED", Status.Error, false, "Transaction aborted: a participant could not prepare");
-    public static readonly ErrorCode ProcedureVersionConflict = new("409-8", "PROCEDURE_VERSION_CONFLICT", Status.Error, false, "The definition was modified by someone else");
+    public static readonly ErrorCode DefinitionVersionConflict = new("409-8", "DEFINITION_VERSION_CONFLICT", Status.Error, false, "The definition was modified by someone else");
     public static readonly ErrorCode TransactionNotUsable = new("409-9", "TRANSACTION_NOT_USABLE", Status.Error, false, "The transaction was aborted and must be rolled back before continuing");
     public static readonly ErrorCode TransactionIndeterminate = new("409-10", "TRANSACTION_INDETERMINATE", Status.Error, false, "The transaction's outcome is indeterminate: part of it did not apply and recovery will re-drive it");
     public static readonly ErrorCode NameCollidesOnDisk = new("409-11", "NAME_COLLIDES_ON_DISK", Status.Error, false, "A name that differs only by case already exists and would share storage with it");

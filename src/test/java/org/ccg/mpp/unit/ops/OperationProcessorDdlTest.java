@@ -148,7 +148,7 @@ public class OperationProcessorDdlTest {
         final var aggregateRequest = new AggregateRequest(TestGlobals.PROJECT, coll);
         aggregateRequest.setAnalyze(true);
         aggregateRequest.setDirtyRead(true);
-        aggregateRequest.setAggregationSteps(List.of(new FilterAggregationStep(
+        aggregateRequest.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")))));
 
         final var response = (AggregateAnalyzeResponse) processor.processMessage(aggregateRequest);
@@ -354,7 +354,7 @@ public class OperationProcessorDdlTest {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         final List<BaseAggregationStep> steps = new ArrayList<>();
         steps.add(new JoinAggregationStep(TestGlobals.JOIN_COLL, "_id", "_id", "joined"));
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         processor.processMessage(request);
 
         final var locks = IocContainer.get(ResourceLocking.class);

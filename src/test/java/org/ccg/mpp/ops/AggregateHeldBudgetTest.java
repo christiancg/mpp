@@ -56,7 +56,7 @@ public class AggregateHeldBudgetTest {
 
     private OperationResponse groupBy() {
         return run("{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\""
-                + TestGlobals.COLL + "\",\"aggregationSteps\":[{\"type\":\"GROUP_BY\",\"fieldName\":\"k\"}]}");
+                + TestGlobals.COLL + "\",\"pipeline\":[{\"type\":\"GROUP_BY\",\"fieldName\":\"k\"}]}");
     }
 
     private static JsonObject deferredRow() {

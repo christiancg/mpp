@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 public class ListenGroupTest {
     private static ListenGroup group() {
         final var request = new AggregateRequest("db", "coll");
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         return new ListenGroup("key", request, Set.of("db|coll"), false);
     }
 
@@ -45,11 +45,11 @@ public class ListenGroupTest {
     @Test
     public void identicalRegistrationsShareAKeyAndDistinctOnesDoNot() {
         final var request = new AggregateRequest("db", "coll");
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         final var same = new AggregateRequest("db", "coll");
-        same.setAggregationSteps(List.of());
+        same.setPipeline(List.of());
         final var other = new AggregateRequest("db", "other");
-        other.setAggregationSteps(List.of());
+        other.setPipeline(List.of());
 
         assertEquals(ListenGroups.keyOf("u", request), ListenGroups.keyOf("u", same));
         assertNotEquals(ListenGroups.keyOf("u", request), ListenGroups.keyOf("v", request));
@@ -60,7 +60,7 @@ public class ListenGroupTest {
     public void theLastMemberLeavingDropsTheGroupAndALaterJoinStartsAFreshOne() {
         final var groups = new ListenGroups();
         final var request = new AggregateRequest("db", "coll");
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         final var first = UUID.randomUUID();
         final var group = groups.join("k", request, Set.of("db|coll"), first);
 

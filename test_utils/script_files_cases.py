@@ -165,7 +165,7 @@ def test_buffer_and_path(conn: bu.Conn, project: str, collection: str):
     """), "0102feff")
     check_status("a procedure for the before trigger", conn.send({
         "type": "SAVE_PROCEDURE", "project": project, "name": "fs_encode_trigger",
-        "script": "export default function (document) {"
+        "source": "export default function (document) {"
                   " return { ...document, encoded: Buffer.from(document.text).toString('base64') }; }"}), "OK")
     check_status("a before trigger that uses Buffer", conn.send({
         "type": "SAVE_TRIGGER", "project": project, "collection": collection, "name": "fs_encode",

@@ -49,7 +49,7 @@ public class AggregationJoinStepTest {
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         JoinAggregationStep joinStep = new JoinAggregationStep("joinCollection", "localField", "remoteField",
                 "asField");
-        request.setAggregationSteps(List.of(joinStep));
+        request.setPipeline(List.of(joinStep));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -77,7 +77,7 @@ public class AggregationJoinStepTest {
         TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.JOIN_COLL, joinEntry);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -98,7 +98,7 @@ public class AggregationJoinStepTest {
         cache.updatePageSizeInMemory(TestGlobals.PROJECT, TestGlobals.COLL, 0, 100);
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(
+        request.setPipeline(
                 List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "missingField", "refKey", "joined")));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
@@ -138,7 +138,7 @@ public class AggregationJoinStepTest {
             addJoinDoc(cache, id, 42, "label-" + id);
         }
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        req.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
 
         final var scanned = joinedIdsOf(AggregationOperationHelper.processAggregation(req));
         IndexHelper.createIndex(TestGlobals.PROJECT, TestGlobals.JOIN_COLL, "refKey");
@@ -166,7 +166,7 @@ public class AggregationJoinStepTest {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.JOIN_COLL).setIndexes(Set.of("refKey"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        req.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(1, result.size());
@@ -192,7 +192,7 @@ public class AggregationJoinStepTest {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.JOIN_COLL).setIndexes(Set.of("refKey"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        req.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(1, result.size());
@@ -215,7 +215,7 @@ public class AggregationJoinStepTest {
         addJoinDoc(cache, "j2", 9, "no-match");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        req.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
         final var result = AggregationOperationHelper.processAggregation(req);
 
         assertEquals(1, result.size());
@@ -236,7 +236,7 @@ public class AggregationJoinStepTest {
 
     private List<JsonObject> join() throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "key", "key", "cfg")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "key", "key", "cfg")));
         return AggregationOperationHelper.processAggregation(request);
     }
 
@@ -289,7 +289,7 @@ public class AggregationJoinStepTest {
 
     private static List<JsonObject> joinOn(String remoteField) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", remoteField, "j")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", remoteField, "j")));
         return AggregationOperationHelper.processAggregation(request);
     }
 
@@ -336,7 +336,7 @@ public class AggregationJoinStepTest {
     private static AnalyzeContext analyzedJoinOn(String remoteField) throws IOException {
         final var analyze = new AnalyzeContext();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", remoteField, "j")));
+        request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", remoteField, "j")));
         AggregationOperationHelper.processAggregation(request, null, null, PipelineContext.fromConfiguration(analyze));
         return analyze;
     }
@@ -371,8 +371,7 @@ public class AggregationJoinStepTest {
             save.set_id("buffered");
             TransactionOperationHelper.bufferSave(save, transaction);
             final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-            request.setAggregationSteps(
-                    List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", Globals.PK_FIELD, "j")));
+            request.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", Globals.PK_FIELD, "j")));
 
             final var rows = AggregationOperationHelper.processAggregation(request, null, transaction);
 

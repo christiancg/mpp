@@ -285,8 +285,8 @@
                 "category": "MPP"
             },
             {
-                "command": "mpp.retryTriggerRun",
-                "title": "Retry Trigger Run",
+                "command": "mpp.replayTriggerRun",
+                "title": "Replay Trigger Run",
                 "category": "MPP"
             },
             {
@@ -663,7 +663,7 @@
                     "when": "view == mppActivity && viewItem == runningScript"
                 },
                 {
-                    "command": "mpp.retryTriggerRun",
+                    "command": "mpp.replayTriggerRun",
                     "when": "view == mppActivity && viewItem == deadTriggerRun"
                 },
                 {
@@ -727,11 +727,11 @@
                 },
                 {
                     "command": "mpp.commitTransaction",
-                    "when": "view == mppActivity && viewItem == stuckTransaction"
+                    "when": "view == mppActivity && viewItem == inDoubtTransaction"
                 },
                 {
                     "command": "mpp.abortTransaction",
-                    "when": "view == mppActivity && viewItem == stuckTransaction"
+                    "when": "view == mppActivity && viewItem == inDoubtTransaction"
                 },
                 {
                     "command": "mpp.newDocument",
@@ -876,7 +876,7 @@
                     "when": "false"
                 },
                 {
-                    "command": "mpp.retryTriggerRun",
+                    "command": "mpp.replayTriggerRun",
                     "when": "false"
                 },
                 {

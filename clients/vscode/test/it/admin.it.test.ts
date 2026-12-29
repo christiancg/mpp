@@ -145,7 +145,7 @@ describe("projects and collections", () => {
         const project = it.client.project(PROJECT);
         await project.procedures().save({
             name: "require_total",
-            script:
+            source:
                 "export default function (document) {\n" +
                 '  if (document.total == null) { throw new Error("total missing"); }\n  return true;\n}',
         });
@@ -164,7 +164,7 @@ describe("projects and collections", () => {
         }
     });
 
-    test("a single node has no stuck distributed transactions", async () => {
+    test("a single node has no in-doubt distributed transactions", async () => {
         expect(await it.client.admin().transactions().list()).toEqual([]);
     });
 

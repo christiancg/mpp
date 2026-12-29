@@ -12,7 +12,7 @@ public final class SharedModuleRequestEncoder {
     }
 
     public static ObjectNode save(SharedModuleDefinition module) {
-        final var request = RequestEncoder.of(Operation.SAVE_SHARED_MODULE).put(NAME, module.name()).put("script",
+        final var request = RequestEncoder.of(Operation.SAVE_SHARED_MODULE).put(NAME, module.name()).put("source",
                 module.source());
         if (module.allProjects()) {
             request.put("allProjects", true);

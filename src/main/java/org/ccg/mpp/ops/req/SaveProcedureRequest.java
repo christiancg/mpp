@@ -4,17 +4,17 @@ import org.ccg.mpp.ops.OperationType;
 
 public class SaveProcedureRequest extends VersionedDefinitionRequest {
     private String name;
-    private String script;
+    private String source;
     private String description;
 
     public SaveProcedureRequest() {
         super(OperationType.SAVE_PROCEDURE, null, null);
     }
 
-    public SaveProcedureRequest(String projectName, String name, String script) {
+    public SaveProcedureRequest(String projectName, String name, String source) {
         super(OperationType.SAVE_PROCEDURE, projectName, null);
         this.name = name;
-        this.script = script;
+        this.source = source;
     }
 
     public String getName() {
@@ -25,12 +25,12 @@ public class SaveProcedureRequest extends VersionedDefinitionRequest {
         this.name = name;
     }
 
-    public String getScript() {
-        return script;
+    public String getSource() {
+        return source;
     }
 
-    public void setScript(String script) {
-        this.script = script;
+    public void setSource(String source) {
+        this.source = source;
     }
 
     public String getDescription() {

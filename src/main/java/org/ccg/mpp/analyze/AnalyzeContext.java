@@ -39,7 +39,7 @@ public final class AnalyzeContext {
         return scriptInvocations;
     }
 
-    public long getScriptMillis() {
+    public long getScriptMs() {
         return scriptNanos / 1_000_000L;
     }
 

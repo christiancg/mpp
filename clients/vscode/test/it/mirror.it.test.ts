@@ -32,10 +32,10 @@ beforeAll(async () => {
         .collection("orders")
         .schema()
         .save({ type: "object", properties: { total: { type: "number" } } });
-    await project.procedures().save({ name: "lib", script: "export default 2;" });
+    await project.procedures().save({ name: "lib", source: "export default 2;" });
     await project.procedures().save({
         name: "getOrder",
-        script: 'import two from "procedures/lib";\nimport args from "args";\nreturn { id: args.id, two };',
+        source: 'import two from "procedures/lib";\nimport args from "args";\nreturn { id: args.id, two };',
         description: "reads an order",
     });
     await project
@@ -113,7 +113,7 @@ describe("a mirror of a real project", () => {
         await it.client
             .project(PROJECT)
             .procedures()
-            .save({ name: "getOrder", script: "return 'theirs';", description: "reads an order" });
+            .save({ name: "getOrder", source: "return 'theirs';", description: "reads an order" });
         const conflicted = await mirror.push();
         expect(conflicted.outcomes).toEqual([]);
         expect(conflicted.conflicts).toEqual(["procedures/getOrder.js"]);

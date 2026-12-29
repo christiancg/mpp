@@ -13,7 +13,7 @@ public record RequestEncoder(PipelineEncoder pipeline) {
     static final JsonNodeFactory NODES = JsonNodeFactory.instance;
     static final String PROJECT = "project";
     static final String COLLECTION = "collection";
-    static final String STEPS = "aggregationSteps";
+    static final String STEPS = "pipeline";
     private static final String ID = "_id";
     private static final String QUOTAS = "quotas";
 

@@ -55,7 +55,7 @@ public class OperationProcessorScheduleTest {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 100);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 100);
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
         for (final var name : fs.metadataFiles().listScheduleNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteSchedule(TestGlobals.PROJECT, name);

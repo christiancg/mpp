@@ -21,11 +21,11 @@
       "reference": "mpp://protocol/save_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["project", "name", "script"],
+        "type": "object", "required": ["project", "name", "source"],
         "properties": {
           "project": {"type": "string"},
           "name": {"type": "string"},
-          "script": {"type": "string", "description": "SimpleJS source"},
+          "source": {"type": "string", "description": "SimpleJS source"},
           "description": {"type": "string"},
           "enabled": {"type": "boolean"},
           "ifVersion": {"type": "integer", "description": "Only replace while the procedure is at this version"}
@@ -58,8 +58,8 @@
       "reference": "mpp://protocol/call_procedure",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["project", "procedureName"],
-        "properties": {"project": {"type": "string"}, "procedureName": {"type": "string"}, "args": {"type": "object"}}
+        "type": "object", "required": ["project", "name"],
+        "properties": {"project": {"type": "string"}, "name": {"type": "string"}, "args": {"type": "object"}}
       }
     },
     {
@@ -68,10 +68,10 @@
       "reference": "mpp://protocol/save_shared_module-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {
-        "type": "object", "required": ["name", "script"],
+        "type": "object", "required": ["name", "source"],
         "properties": {
           "name": {"type": "string"},
-          "script": {"type": "string", "description": "SimpleJS module source"},
+          "source": {"type": "string", "description": "SimpleJS module source"},
           "description": {"type": "string"},
           "projects": {"type": "array", "items": {"type": "string"}, "description": "The projects that may import it; leave out with allProjects"},
           "allProjects": {"type": "boolean", "description": "Share it with every project instead of a list"},

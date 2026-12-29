@@ -336,7 +336,7 @@ public sealed class FacadeTests
             Procedure = new Scripting.ProcedureDefinition("p", "return 1;"),
         });
         Assert.Equal(new Scripting.EntrypointSaved(0, 0), saved);
-        Assert.Equal("""{"name":"p","script":"return 1;"}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Equal("""{"name":"p","source":"return 1;"}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
         Assert.Null(_recorder.Channel.Last["procedureName"]);
     }
 
@@ -357,7 +357,7 @@ public sealed class FacadeTests
         {
             Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 0 },
         });
-        Assert.Equal("""{"name":"p","script":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Equal("""{"name":"p","source":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
         Assert.Null(_recorder.Channel.Last["ifVersion"]);
     }
 
@@ -415,7 +415,7 @@ public sealed class FacadeTests
             Match = new Scripting.MiddlewareMatch { Exclude = [new Scripting.MiddlewareCriteria { Methods = [Scripting.EntrypointMethod.Get], PathPrefix = "/public" }] },
         });
         Assert.Equal(new Scripting.MiddlewareSaved(0, 0), saved);
-        Assert.Equal("""{"name":"m","script":"return 1;"}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Equal("""{"name":"m","source":"return 1;"}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
         Assert.Equal("""{"exclude":[{"methods":["GET"],"pathPrefix":"/public"}]}""", _recorder.Channel.Last["match"]!.ToJsonString());
         Assert.Null(_recorder.Channel.Last["procedureName"]);
     }
@@ -438,7 +438,7 @@ public sealed class FacadeTests
         {
             Procedure = new Scripting.ProcedureDefinition("p", "return 1;") { IfVersion = 0 },
         });
-        Assert.Equal("""{"name":"p","script":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
+        Assert.Equal("""{"name":"p","source":"return 1;","ifVersion":0}""", _recorder.Channel.Last["procedure"]!.ToJsonString());
         Assert.Null(_recorder.Channel.Last["ifVersion"]);
     }
 

@@ -60,7 +60,7 @@ public class ListenOperationTest {
 
     private String registerListener(UUID clientId) {
         final var request = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         return ((ListenResponse) processor.processMessage(request, clientId)).getListenId();
     }
 
@@ -106,7 +106,7 @@ public class ListenOperationTest {
     @Test
     public void processListen_existingCollection_returnsListenResponse() {
         final var req = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
 
         final var resp = processor.processMessage(req, client());
 
@@ -127,7 +127,7 @@ public class ListenOperationTest {
         processor.processMessage(saveReq);
 
         final var req = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
 
         final var resp = (ListenResponse) processor.processMessage(req, client());
 
@@ -139,7 +139,7 @@ public class ListenOperationTest {
     public void processStopListen_validId_returnsStopListenResponse() {
         final var clientId = client();
         final var listenReq = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        listenReq.setAggregationSteps(List.of());
+        listenReq.setPipeline(List.of());
         final var listenResp = (ListenResponse) processor.processMessage(listenReq, clientId);
 
         final var stopReq = new StopListenRequest();
@@ -166,7 +166,7 @@ public class ListenOperationTest {
     public void processStopListen_alreadyUnregistered_returns404() {
         final var clientId = client();
         final var listenReq = new ListenRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        listenReq.setAggregationSteps(List.of());
+        listenReq.setPipeline(List.of());
         final var listenResp = (ListenResponse) processor.processMessage(listenReq, clientId);
 
         final var stopReq = new StopListenRequest();
@@ -184,7 +184,7 @@ public class ListenOperationTest {
 
         final var clientId = client();
         final var listenReq = new ListenRequest(TestGlobals.PROJECT, dropColl);
-        listenReq.setAggregationSteps(List.of());
+        listenReq.setPipeline(List.of());
         final var listenResp = (ListenResponse) processor.processMessage(listenReq, clientId);
         final var listenId = listenResp.getListenId();
 
@@ -206,11 +206,11 @@ public class ListenOperationTest {
 
         final var clientId = client();
         final var listenReq1 = new ListenRequest(dropProject, "coll1");
-        listenReq1.setAggregationSteps(List.of());
+        listenReq1.setPipeline(List.of());
         final var listenId1 = ((ListenResponse) processor.processMessage(listenReq1, clientId)).getListenId();
 
         final var listenReq2 = new ListenRequest(dropProject, "coll2");
-        listenReq2.setAggregationSteps(List.of());
+        listenReq2.setPipeline(List.of());
         final var listenId2 = ((ListenResponse) processor.processMessage(listenReq2, clientId)).getListenId();
 
         processor.processMessage(new DropProjectRequest(dropProject));

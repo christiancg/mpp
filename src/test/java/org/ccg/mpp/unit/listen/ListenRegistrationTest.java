@@ -19,7 +19,7 @@ public class ListenRegistrationTest {
         final var listenId = UUID.randomUUID();
         final var clientId = UUID.randomUUID();
         final var request = new AggregateRequest("db", "coll");
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         final var keys = Set.of("db|coll");
         final var lastHash = new AtomicReference<>("initialHash");
         final var groupId = UUID.randomUUID();
@@ -53,7 +53,7 @@ public class ListenRegistrationTest {
     public void register_startsUndelivered() {
         final var manager = new ListenManager();
         final var request = new AggregateRequest("db", "coll");
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
 
         final var listenId = manager.register(UUID.randomUUID(), request, "hash");
 
@@ -64,9 +64,9 @@ public class ListenRegistrationTest {
     public void identicalRegistrationsShareOneParsedRequest() {
         final var manager = new ListenManager();
         final var first = new AggregateRequest("db", "coll");
-        first.setAggregationSteps(List.of());
+        first.setPipeline(List.of());
         final var second = new AggregateRequest("db", "coll");
-        second.setAggregationSteps(List.of());
+        second.setPipeline(List.of());
 
         final var a = manager.getRegistration(manager.register(UUID.randomUUID(), "u", first, "hash", 1L));
         final var b = manager.getRegistration(manager.register(UUID.randomUUID(), "u", second, "hash", 1L));

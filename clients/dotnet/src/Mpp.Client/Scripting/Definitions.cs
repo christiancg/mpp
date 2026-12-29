@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Mpp.Client.Scripting;
 
-public sealed record ProcedureDefinition(string Name, string Script)
+public sealed record ProcedureDefinition(string Name, string Source)
 {
     public string? Description { get; init; }
 

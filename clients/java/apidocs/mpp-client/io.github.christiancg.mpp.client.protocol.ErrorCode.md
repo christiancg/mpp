@@ -49,7 +49,7 @@ unavailable) and the number is sequential.
 
 `400-12`: Script exceeded its memory budget.
 
-## INVALID_PROCEDURE
+## INVALID_SOURCE
 
 `400-13`: The script source could not be parsed.
 
@@ -169,9 +169,9 @@ unavailable) and the number is sequential.
 
 `400-42`: The collection has the maximum number of indexes.
 
-## INVALID_COMMAND
+## INVALID_REQUEST
 
-`400-43`: The command is not valid.
+`400-43`: The request is not valid.
 
 ## DELETE_MATCHES_TOO_MANY
 
@@ -413,7 +413,7 @@ unavailable) and the number is sequential.
 
 `409-7`: Transaction aborted: a participant could not prepare.
 
-## PROCEDURE_VERSION_CONFLICT
+## DEFINITION_VERSION_CONFLICT
 
 `409-8`: The definition was modified by someone else.
 

@@ -32,7 +32,7 @@ REVOKED = "sched_revoked"
 
 class Conn(bu.Conn):
     def save_procedure(self, name, script, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "source": script}
         payload.update(extra)
         return self.send(payload)
 
@@ -90,8 +90,8 @@ def write_config(work_dir: str, scripts_enabled: bool, schedules_enabled: bool,
                     scriptLocale="en-US", procedureCacheSize=16, triggersEnabled=False,
                     schedulesEnabled=schedules_enabled, scheduleThreads=2, scheduleQueueSize=100,
                     scheduleTickMs=TICK_MS, scheduleRefreshMs=1000, scheduleTimeoutMs=SCHEDULE_TIMEOUT_MS,
-                    scheduleMaxPerProject=MAX_PER_PROJECT, scheduleCacheMaxBytes="8Mb",
-                    scheduleMinIntervalMs=min_interval_ms, scheduleMaxTotalPerUser=MAX_TOTAL_PER_USER,
+                    maxSchedulesPerProject=MAX_PER_PROJECT, scheduleCacheMaxBytes="8Mb",
+                    scheduleMinIntervalMs=min_interval_ms, maxSchedulesPerUser=MAX_TOTAL_PER_USER,
                     scriptRunHistoryEnabled=True, scriptRunHistoryKinds="CALL_PROCEDURE,TRIGGER,SCHEDULE",
                     scriptRunHistoryRetentionMs=604800000, scriptRunHistoryIncludeLogs=False,
                     scriptRunHistoryMaxErrorChars=2000)
@@ -313,7 +313,7 @@ def test_failure_logs_a_stack(conn: Conn, log_path: str):
 
 def history_rows(conn: Conn, **filters) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": "script_runs",
-                          "aggregationSteps": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
+                          "pipeline": [{"type": "SORT", "fieldName": "startedAt", "ascending": False}]})
     rows = response.get("results") or []
     for field, value in filters.items():
         rows = [row for row in rows if row.get(field) == value]
@@ -498,7 +498,7 @@ def test_a_schedule_interval_below_the_minimum_is_refused(conn: Conn):
 
 
 def test_schedules_per_user_are_capped_across_projects(conn: Conn):
-    section("One user defines at most scheduleMaxTotalPerUser schedules across every project")
+    section("One user defines at most maxSchedulesPerUser schedules across every project")
     clear_schedules(conn)
     conn.send({"type": "DROP_PROJECT", "project": OTHER_PROJECT})
     check_status("create a second project", conn.send({"type": "CREATE_PROJECT", "project": OTHER_PROJECT}),

@@ -54,7 +54,7 @@ describe("static mounts", () => {
             updatedAt: 1795553577765,
             updatedBy: undefined,
             disabledReason: undefined,
-            raw: (frame.mounts as JsonObject[])[0],
+            raw: (frame.staticMounts as JsonObject[])[0],
         });
     });
 
@@ -78,7 +78,7 @@ describe("static mounts", () => {
             url: "/shop/docs",
         };
         const sparse = { name: "bare" };
-        const { mounts } = setup(() => ({ mounts: [full, sparse, "ignored"] }));
+        const { mounts } = setup(() => ({ staticMounts: [full, sparse, "ignored"] }));
         const [decoded, empty, third] = await mounts.list();
         expect(decoded).toMatchObject({
             indexFile: undefined,

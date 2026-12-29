@@ -147,7 +147,7 @@ public class ReindexPendingWritesTest {
 
     private int countActive() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(
+        request.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, FIELD, new JsonString("active")))));
         final var response = (AggregateResponse) processor.processMessage(request);
         return response.getResults() == null ? 0 : response.getResults().size();

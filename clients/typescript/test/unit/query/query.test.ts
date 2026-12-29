@@ -54,7 +54,7 @@ describe("Query", () => {
         const collection = orders(channel);
         channel.replies = (request) => ({ status: "OK", type: request.type ?? null, results: [{ _id: "x" }] });
         expect(await collection.query().first()).toEqual({ _id: "x" });
-        expect(channel.last().aggregationSteps).toEqual([{ type: "LIMIT", limit: 1 }]);
+        expect(channel.last().pipeline).toEqual([{ type: "LIMIT", limit: 1 }]);
         channel.replies = () => ({ status: "OK", results: [{ count: 7 }] });
         expect(await collection.query().count()).toBe(7);
         channel.replies = () => ({ status: "OK", results: [{ count: "7" }] });
@@ -88,7 +88,7 @@ describe("Query", () => {
             operator: { fieldOperatorType: "EQUALS", field: "at", value: GeoPoint.of(1, 2) },
         };
         await orders(channel).query().filter(field("status").eq("active")).raw(sort, where).limit(2).toArray();
-        expect(channel.last().aggregationSteps).toEqual([
+        expect(channel.last().pipeline).toEqual([
             { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "status", value: "active" } },
             sort,
             { type: "FILTER", operator: { fieldOperatorType: "EQUALS", field: "at", value: "#geo(1,2)" } },
@@ -104,9 +104,9 @@ describe("Query", () => {
     test("reduce with a null seed sends a null initialValue", async () => {
         const channel = new RecordingChannel();
         await orders(channel).query().reduce("s", null).toArray();
-        expect(channel.last().aggregationSteps).toEqual([{ type: "REDUCE", script: "s", initialValue: null }]);
+        expect(channel.last().pipeline).toEqual([{ type: "REDUCE", script: "s", initialValue: null }]);
         await orders(channel).query().reduce("s", undefined).toArray();
-        expect(channel.last().aggregationSteps).toEqual([{ type: "REDUCE", script: "s", initialValue: null }]);
+        expect(channel.last().pipeline).toEqual([{ type: "REDUCE", script: "s", initialValue: null }]);
     });
 });
 

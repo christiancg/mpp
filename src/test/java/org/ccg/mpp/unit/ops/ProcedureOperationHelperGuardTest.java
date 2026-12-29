@@ -95,7 +95,7 @@ public class ProcedureOperationHelperGuardTest {
         stale.setIfVersion(7L);
 
         assertEquals(REFUSAL, ProcedureOperationHelper.executeSave(stale, INTRUDER).getErrorCode());
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(),
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(),
                 ProcedureOperationHelper.executeSave(stale, DEFINER).getErrorCode());
     }
 

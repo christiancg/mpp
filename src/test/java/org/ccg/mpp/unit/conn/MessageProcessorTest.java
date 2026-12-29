@@ -252,7 +252,7 @@ public class MessageProcessorTest {
                 + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
                 + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
                 + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"analyze\":true,\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
+                + "\",\"analyze\":true,\"pipeline\":[{\"type\":\"FILTER\",\"operator\":"
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\",\"value\":{\"$string\":\"active\"}}}]}\n";
 
         final var response = runMessages(messages);
@@ -264,9 +264,9 @@ public class MessageProcessorTest {
         // The timing trio is the one part of analyzeResult MessageProcessor fills in rather than
         // AnalyzeHelper, so its values are asserted here and not in AnalyzeHelperTest.
         final var analyze = analyzeResultOf(response);
-        assertTrue(analyze.getStartTime() > 0, "startTime should be a wall-clock instant");
-        assertTrue(analyze.getEndTime() >= analyze.getStartTime(), "endTime should not precede startTime");
-        assertEquals(analyze.getEndTime() - analyze.getStartTime(), analyze.getDurationMillis());
+        assertTrue(analyze.getStartedAt() > 0, "startedAt should be a wall-clock instant");
+        assertTrue(analyze.getEndedAt() >= analyze.getStartedAt(), "endedAt should not precede startedAt");
+        assertEquals(analyze.getEndedAt() - analyze.getStartedAt(), analyze.getDurationMs());
     }
 
     private AnalyzeResult analyzeResultOf(String response) {
@@ -287,7 +287,7 @@ public class MessageProcessorTest {
                 + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
                 + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
                 + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"aggregationSteps\":[{\"type\":\"FILTER\",\"operator\":"
+                + "\",\"pipeline\":[{\"type\":\"FILTER\",\"operator\":"
                 + "{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\",\"value\":{\"$string\":\"active\"}}}]}\n";
 
         final var response = runMessages(messages);
@@ -301,8 +301,7 @@ public class MessageProcessorTest {
         final var messages = "{\"type\":\"AUTHENTICATE\",\"username\":\"analyze_admin3\",\"password\":\"password123\"}\n"
                 + "{\"type\":\"SAVE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
                 + "\",\"object\":{\"_id\":\"int1\",\"status\":\"active\"}}\n" + "{\"type\":\"AGGREGATE\",\"project\":\""
-                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL
-                + "\",\"analyze\":true,\"aggregationSteps\":["
+                + TestGlobals.PROJECT + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"analyze\":true,\"pipeline\":["
                 + "{\"type\":\"SORT\",\"fieldName\":\"status\",\"ascending\":true},"
                 + "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"status\","
                 + "\"value\":{\"$string\":\"active\"}}}]}\n";

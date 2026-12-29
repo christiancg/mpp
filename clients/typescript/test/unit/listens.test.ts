@@ -88,7 +88,7 @@ describe("listens", () => {
         const orders = (await start()).project("shop").collection("orders");
         const { handler, updates } = recorder();
         const subscription = await orders.listen(orders.query().filter(field("status").eq("pending")), handler);
-        expect(server?.requestsOfType("LISTEN")[0]?.aggregationSteps).toHaveLength(1);
+        expect(server?.requestsOfType("LISTEN")[0]?.pipeline).toHaveLength(1);
         const session = server?.sessions.at(-1);
         session?.send(push(subscription.listenId, "a"));
         session?.send(push(subscription.listenId, "b"));

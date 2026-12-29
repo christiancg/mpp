@@ -273,7 +273,7 @@ def install_audit_trigger(conn, coll: str):
                                                           "collection": audit_coll(coll)}), "OK")
     check_status(f"install the audit procedure of {coll}",
                  conn.send({"type": "SAVE_PROCEDURE", "project": PROJECT, "name": f"{coll}_auditor",
-                            "script": AUDIT_SOURCE.format(audit=audit_coll(coll))}), "OK")
+                            "source": AUDIT_SOURCE.format(audit=audit_coll(coll))}), "OK")
     check_status(f"install the after trigger on {coll}",
                  conn.send({"type": "SAVE_TRIGGER", "project": PROJECT, "collection": coll, "name": "audit",
                             "events": ["CREATED", "UPDATED"], "procedureName": f"{coll}_auditor"}), "OK")
@@ -365,17 +365,17 @@ def values_by_id(conn, coll: str, ids: list) -> dict:
 
 def scanned_ids(conn, coll: str) -> list:
     return bu.ids_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                                "aggregationSteps": FULL_SCAN}))
+                                "pipeline": FULL_SCAN}))
 
 
 def pk_count(conn, coll: str):
     return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                                  "aggregationSteps": [{"type": "COUNT"}]}))
+                                  "pipeline": [{"type": "COUNT"}]}))
 
 
 def indexed_count(conn, coll: str, value: str):
     return bu.count_of(conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                                  "aggregationSteps": [bu.filter_step("v", "EQUALS", value), {"type": "COUNT"}]}))
+                                  "pipeline": [bu.filter_step("v", "EQUALS", value), {"type": "COUNT"}]}))
 
 
 def index_agrees(conn, coll: str, found: dict, allowed: dict) -> bool:
@@ -406,7 +406,7 @@ def test_a_killed_group_recovers_whole_documents(conn, case: KillCase):
 
 def audited_docs(conn, coll: str) -> list:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": audit_coll(coll),
-                          "aggregationSteps": FULL_SCAN})
+                          "pipeline": FULL_SCAN})
     return sorted((row.get("doc") for row in response.get("results") or []), key=str)
 
 

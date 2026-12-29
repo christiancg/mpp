@@ -110,7 +110,7 @@ public class PushTest {
                 "CLOSE_CONNECTION"), server.types());
         assertEquals(List.of("customers", "orders"), sentNames("CREATE_COLLECTION", "collection"));
         assertEquals(List.of("b", "a"), sentNames("SAVE_PROCEDURE", "name"));
-        assertEquals("export const b = 1;", Connection.stringOf(sent("SAVE_PROCEDURE").getFirst(), "script"));
+        assertEquals("export const b = 1;", Connection.stringOf(sent("SAVE_PROCEDURE").getFirst(), "source"));
         final var trigger = sent("SAVE_TRIGGER").getFirst();
         assertEquals("audit", Connection.stringOf(trigger, "name"));
         assertEquals("orders", Connection.stringOf(trigger, "collection"));

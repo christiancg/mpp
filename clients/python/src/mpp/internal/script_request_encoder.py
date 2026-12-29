@@ -44,7 +44,7 @@ def _text(value: str | None) -> str | None:
 def _inline_procedure(procedure: ProcedureDefinition) -> JsonObject:
     return {
         "name": procedure.name,
-        "script": procedure.script,
+        "source": procedure.source,
         **_optional(description=procedure.description, enabled=procedure.enabled, ifVersion=procedure.if_version),
     }
 
@@ -91,7 +91,7 @@ class ScriptRequestEncoder:
         return {
             **request("SAVE_PROCEDURE", project),
             "name": procedure.name,
-            "script": procedure.script,
+            "source": procedure.source,
             **_optional(description=procedure.description, enabled=procedure.enabled, ifVersion=procedure.if_version),
         }
 
@@ -104,7 +104,7 @@ class ScriptRequestEncoder:
         return {**request("LIST_PROCEDURES", project), **_optional(includeSource=include_source)}
 
     def call_procedure(self, project: str, name: str, args: object) -> JsonObject:
-        return {**request("CALL_PROCEDURE", project), "procedureName": name, **self._args(args)}
+        return {**request("CALL_PROCEDURE", project), "name": name, **self._args(args)}
 
     @staticmethod
     def save_trigger(project: str, collection: str, trigger: TriggerDefinition) -> JsonObject:
@@ -279,7 +279,7 @@ class ScriptRequestEncoder:
     def list_users(self, steps: Sequence[PipelineStep]) -> JsonObject:
         if not steps:
             return request("LIST_USERS")
-        return {**request("LIST_USERS"), "aggregationSteps": self._encoder.pipeline.steps(steps)}
+        return {**request("LIST_USERS"), "pipeline": self._encoder.pipeline.steps(steps)}
 
     def _args(self, args: object) -> JsonObject:
         if args is None:

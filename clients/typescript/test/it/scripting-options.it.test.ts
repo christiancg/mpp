@@ -13,7 +13,7 @@ beforeAll(async () => {
 
 describe("scripting options", () => {
     test("a trigger timeout is saved, listed and capped", async () => {
-        await shop.procedures().save({ name: "slow_audit", script: "return true;" });
+        await shop.procedures().save({ name: "slow_audit", source: "return true;" });
         const triggers = shop.collection("invoices").triggers();
         const created = [TriggerEvent.CREATED];
         await triggers.save({ name: "notify", procedureName: "slow_audit", events: created, timeoutMs: 15000 });
@@ -33,7 +33,7 @@ describe("scripting options", () => {
     test("middleware targets are saved and listed", async () => {
         await shop
             .procedures()
-            .save({ name: "require_session", script: 'import { next } from "middleware";\nnext({});' });
+            .save({ name: "require_session", source: 'import { next } from "middleware";\nnext({});' });
         const match = {
             targets: [MiddlewareTarget.FILE],
             pathPrefix: "/admin",

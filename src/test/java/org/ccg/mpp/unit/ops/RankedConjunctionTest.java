@@ -88,7 +88,7 @@ public class RankedConjunctionTest {
         bulk.setObjects(new ArrayList<>(rows()));
         processor.processMessage(bulk);
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(step));
+        request.setPipeline(List.of(step));
         final var response = processor.processMessage(request);
         assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         return sortedIds(((AggregateResponse) response).getResults());
@@ -116,7 +116,7 @@ public class RankedConjunctionTest {
     @Test
     public void test_a_pipeline_can_resume_from_a_later_step_over_a_given_source() throws Exception {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new SkipAggregationStep(100), new LimitAggregationStep(2)));
+        request.setPipeline(List.of(new SkipAggregationStep(100), new LimitAggregationStep(2)));
         try (var context = PipelineContext.of(0L, Long.MAX_VALUE, null)) {
             final var resumed = AggregationOperationHelper.processAggregation(request, rows().stream(), 1, null,
                     context);

@@ -98,7 +98,7 @@ abstract class BoundDefinitionSave<T extends StoredDefinition> {
 
     private OperationResponse refusalUnderLock(String projectName, T existing, String actingUser) throws IOException {
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return new OperationResponse(kind.type(), ErrorCode.PROCEDURE_VERSION_CONFLICT);
+            return new OperationResponse(kind.type(), ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         final var foreign = existing == null
                 ? null

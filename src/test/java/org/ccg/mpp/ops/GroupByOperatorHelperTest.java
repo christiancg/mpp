@@ -104,7 +104,7 @@ public class GroupByOperatorHelperTest {
 
     private static List<JsonObject> run(String coll, BaseAggregationStep... steps) throws Exception {
         final var request = new AggregateRequest(TestGlobals.PROJECT, coll);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         return AggregationOperationHelper.processAggregation(request);
     }
 

@@ -96,11 +96,11 @@ class RequestEncoder:
         dirty_read: bool,
         analyze: bool,
     ) -> JsonObject:
-        frame = {**request("AGGREGATE", project, collection), "aggregationSteps": self.pipeline.steps(steps)}
+        frame = {**request("AGGREGATE", project, collection), "pipeline": self.pipeline.steps(steps)}
         return _dirty({**frame, "analyze": True} if analyze else frame, dirty_read)
 
     def listen(self, project: str, collection: str, steps: Sequence[PipelineStep]) -> JsonObject:
-        return {**request("LISTEN", project, collection), "aggregationSteps": self.pipeline.steps(steps)}
+        return {**request("LISTEN", project, collection), "pipeline": self.pipeline.steps(steps)}
 
     @staticmethod
     def stop_listen(listen_id: str) -> JsonObject:

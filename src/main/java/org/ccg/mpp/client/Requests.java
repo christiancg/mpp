@@ -192,11 +192,7 @@ public final class Requests {
 
     public static JsonObject saveProcedureFrom(String project, JsonObject listed) {
         final var request = onProject("SAVE_PROCEDURE", project);
-        copy(listed, request, NAME);
-        if (listed.has("source")) {
-            request.add("script", listed.get("source"));
-        }
-        copy(listed, request, DESCRIPTION, ENABLED);
+        copy(listed, request, NAME, "source", DESCRIPTION, ENABLED);
         return request;
     }
 

@@ -103,7 +103,7 @@ public class ProcedureOperationHelperTest {
     @Test
     public void test_save_rejects_unparseable_source() throws Exception {
         final var response = ProcedureOperationHelper.executeSave(saveRequest("return (;"), ACTOR);
-        assertEquals(ErrorCode.INVALID_PROCEDURE.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.INVALID_SOURCE.getCode(), response.getErrorCode());
         assertTrue(response.getMessage().contains("line"), response.getMessage());
         assertNull(cache.getProcedure(TestGlobals.PROJECT, "p"));
     }
@@ -136,7 +136,7 @@ public class ProcedureOperationHelperTest {
         final var request = saveRequest("return 2;");
         request.setIfVersion(99L);
         final var response = ProcedureOperationHelper.executeSave(request, ACTOR);
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(), response.getErrorCode());
         assertEquals("return 1;", cache.getProcedure(TestGlobals.PROJECT, "p").getSource());
     }
 
@@ -156,7 +156,7 @@ public class ProcedureOperationHelperTest {
         assertInstanceOf(SaveProcedureResponse.class, ProcedureOperationHelper.executeSave(create, ACTOR));
         final var again = saveRequest("return 2;");
         again.setIfVersion(0L);
-        assertEquals(ErrorCode.PROCEDURE_VERSION_CONFLICT.getCode(),
+        assertEquals(ErrorCode.DEFINITION_VERSION_CONFLICT.getCode(),
                 ProcedureOperationHelper.executeSave(again, ACTOR).getErrorCode());
     }
 
@@ -230,7 +230,7 @@ public class ProcedureOperationHelperTest {
     public void test_a_version_conflict_names_the_procedure_and_its_version() throws Exception {
         final var request = saveRequest("return 2;");
         request.setIfVersion(4L);
-        final var conflict = ErrorCode.PROCEDURE_VERSION_CONFLICT.getDefaultMessage();
+        final var conflict = ErrorCode.DEFINITION_VERSION_CONFLICT.getDefaultMessage();
 
         assertEquals(conflict + ": procedure 'p' doesn't exist",
                 ProcedureOperationHelper.executeSave(request, ACTOR).getMessage());

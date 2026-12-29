@@ -29,11 +29,11 @@ public class ProcedureAndTriggerRequestTest {
         final var request = new SaveProcedureRequest();
         assertEquals(OperationType.SAVE_PROCEDURE, request.getType());
         request.setName("p");
-        request.setScript("return 1;");
+        request.setSource("return 1;");
         request.setDescription("does a thing");
         request.setIfVersion(4L);
         assertEquals("p", request.getName());
-        assertEquals("return 1;", request.getScript());
+        assertEquals("return 1;", request.getSource());
         assertEquals("does a thing", request.getDescription());
         assertEquals(4L, request.getIfVersion());
         assertTrue(request.isEnabled());
@@ -60,11 +60,11 @@ public class ProcedureAndTriggerRequestTest {
         final var request = new CallProcedureRequest();
         assertEquals(OperationType.CALL_PROCEDURE, request.getType());
         assertTrue(request.getArgs().entrySet().isEmpty());
-        request.setProcedureName("p");
+        request.setName("p");
         final var args = new JsonObject();
         args.add("k", new JsonString("v"));
         request.setArgs(args);
-        assertEquals("p", request.getProcedureName());
+        assertEquals("p", request.getName());
         assertEquals("v", request.getArgs().get("k").asJsonString().getValue());
     }
 
@@ -104,15 +104,15 @@ public class ProcedureAndTriggerRequestTest {
     @Test
     public void test_requests_parse_from_the_wire() {
         final var save = (SaveProcedureRequest) RequestParser
-                .parseRequest("{\"type\":\"SAVE_PROCEDURE\",\"project\":\"db\",\"name\":\"p\",\"script\":\"return 1;\","
+                .parseRequest("{\"type\":\"SAVE_PROCEDURE\",\"project\":\"db\",\"name\":\"p\",\"source\":\"return 1;\","
                         + "\"ifVersion\":3,\"enabled\":false}");
         assertEquals("p", save.getName());
         assertEquals(3L, save.getIfVersion());
         assertFalse(save.isEnabled());
 
-        final var call = (CallProcedureRequest) RequestParser.parseRequest(
-                "{\"type\":\"CALL_PROCEDURE\",\"project\":\"db\",\"procedureName\":\"p\",\"args\":{\"n\":1}}");
-        assertEquals("p", call.getProcedureName());
+        final var call = (CallProcedureRequest) RequestParser
+                .parseRequest("{\"type\":\"CALL_PROCEDURE\",\"project\":\"db\",\"name\":\"p\",\"args\":{\"n\":1}}");
+        assertEquals("p", call.getName());
         assertEquals(1d, call.getArgs().get("n").asJsonNumber().getValue().doubleValue());
 
         final var trigger = (SaveTriggerRequest) RequestParser

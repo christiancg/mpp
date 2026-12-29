@@ -58,7 +58,7 @@ public class CreateIndexIdempotencyTest {
 
     private int countMatching(FieldOperatorType type) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new FilterAggregationStep(
+        request.setPipeline(List.of(new FilterAggregationStep(
                 new FieldOperator(type, "status", new org.ccg.mpp.ejson.elements.JsonString("active")))));
         final var response = (AggregateResponse) processor.processMessage(request);
         return response.getResults() == null ? 0 : response.getResults().size();
@@ -123,9 +123,9 @@ public class CreateIndexIdempotencyTest {
         final var filter = new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "address.city",
                 new org.ccg.mpp.ejson.elements.JsonString("lisbon")));
         final var indexed = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        indexed.setAggregationSteps(List.of(filter));
+        indexed.setPipeline(List.of(filter));
         final var scanned = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        scanned.setAggregationSteps(List.of(new org.ccg.mpp.ops.req.agg.step.SkipAggregationStep(0), filter));
+        scanned.setPipeline(List.of(new org.ccg.mpp.ops.req.agg.step.SkipAggregationStep(0), filter));
 
         final var viaIndex = (AggregateResponse) processor.processMessage(indexed);
         final var viaScan = (AggregateResponse) processor.processMessage(scanned);

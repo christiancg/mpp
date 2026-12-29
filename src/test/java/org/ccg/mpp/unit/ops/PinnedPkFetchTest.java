@@ -93,7 +93,7 @@ public class PinnedPkFetchTest {
 
     private List<JsonObject> aggregate(BaseAggregationStep... steps) {
         final var request = new AggregateRequest(PROJECT, COLL);
-        request.setAggregationSteps(List.of(steps));
+        request.setPipeline(List.of(steps));
         final var response = IocContainer.get(OperationProcessor.class).processMessage(request);
         return assertInstanceOf(AggregateResponse.class, response, response.getMessage()).getResults();
     }

@@ -155,7 +155,7 @@ public class MessageProcessorTimeoutTest {
         connection.start();
         assertTrue(connection.exchange(authenticate()).contains("\"OK\""));
         final var listen = connection.exchange("{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"pipeline\":[]}");
         assertTrue(listen.contains("listenId"), listen);
 
         Thread.sleep(SHORT_TIMEOUT_MS * 3);

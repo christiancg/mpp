@@ -31,7 +31,7 @@ describe("shared modules", () => {
         expect(channel.last()).toEqual({
             type: "SAVE_SHARED_MODULE",
             name: "pg",
-            script: "export const one = 1;",
+            source: "export const one = 1;",
             projects: ["shop"],
         });
     });

@@ -82,7 +82,7 @@ public class FilterMembershipNullOperandTest {
 
     private Set<String> idsOf(List<BaseAggregationStep> steps) {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         final var answer = processor.processMessage(request);
         if (!(answer instanceof AggregateResponse response)) {
             assertEquals(ErrorCode.NO_RESULTS.getCode(), answer.getErrorCode());

@@ -175,7 +175,7 @@ def test_net_echo_round_trip(conn: bu.Conn, project: str, fixture: NetFixture):
 def test_net_from_a_procedure_and_a_trigger(conn: bu.Conn, project: str, fixture: NetFixture):
     section("net: a library procedure used by CALL_PROCEDURE and by an after trigger")
     check_status("save the netlib library", conn.send({
-        "type": "SAVE_PROCEDURE", "project": project, "name": "netlib", "script": f"""
+        "type": "SAVE_PROCEDURE", "project": project, "name": "netlib", "source": f"""
             import net from "net";
             export async function send(text) {{
                 const conn = await net.connect({{ host: "127.0.0.1", port: {fixture.echo_port} }});
@@ -194,15 +194,15 @@ def test_net_from_a_procedure_and_a_trigger(conn: bu.Conn, project: str, fixture
             """}), "OK")
     check_status("save a caller", conn.send({
         "type": "SAVE_PROCEDURE", "project": project, "name": "net_caller",
-        "script": 'import { send } from "procedures/netlib";\nreturn await send("from a procedure");'}), "OK")
-    called = conn.send({"type": "CALL_PROCEDURE", "project": project, "procedureName": "net_caller"})
+        "source": 'import { send } from "procedures/netlib";\nreturn await send("from a procedure");'}), "OK")
+    called = conn.send({"type": "CALL_PROCEDURE", "project": project, "name": "net_caller"})
     check("CALL_PROCEDURE reaches the echo server", called.get("result") == "from a procedure", f"got {called}")
 
     check_status("create the trigger collection",
                  conn.send({"type": "CREATE_COLLECTION", "project": project, "collection": NET_COLL}), "OK")
     check_status("save the trigger procedure", conn.send({
         "type": "SAVE_PROCEDURE", "project": project, "name": "net_notify",
-        "script": 'import args from "args";\nimport { send } from "procedures/netlib";\n'
+        "source": 'import args from "args";\nimport { send } from "procedures/netlib";\n'
                   'await send("saved:" + args.id);'}), "OK")
     check_status("install the after trigger", conn.send({
         "type": "SAVE_TRIGGER", "project": project, "collection": NET_COLL, "name": "net_after",
@@ -219,7 +219,7 @@ def test_net_refused_in_a_before_trigger(conn: bu.Conn, project: str, fixture: N
     section("net: a before trigger loads the library but cannot connect")
     check_status("save the before trigger procedure", conn.send({
         "type": "SAVE_PROCEDURE", "project": project, "name": "net_trigger",
-        "script": 'import { available, send } from "procedures/netlib";\n'
+        "source": 'import { available, send } from "procedures/netlib";\n'
                   'export default (doc) => { send("from a before trigger").catch(() => null);'
                   ' return { ...doc, netImport: available() }; };'}), "OK")
     check_status("install the before trigger", conn.send({

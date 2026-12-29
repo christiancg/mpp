@@ -84,7 +84,7 @@ public class IndexConsistencyPipelineTest {
 
     private long countWith(FilterAggregationStep filter) throws IOException {
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(filter, new CountAggregationStep()));
+        req.setPipeline(List.of(filter, new CountAggregationStep()));
         final var result = AggregationOperationHelper.processAggregation(req);
         return result.getFirst().get("count").asJsonNumber().getValue().longValue();
     }
@@ -134,7 +134,7 @@ public class IndexConsistencyPipelineTest {
             processor.processMessage(save);
         }
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new CountAggregationStep()));
+        req.setPipeline(List.of(new CountAggregationStep()));
         final var result = AggregationOperationHelper.processAggregation(req);
         assertEquals(3L, result.getFirst().get("count").asJsonNumber().getValue().longValue());
     }
@@ -147,7 +147,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.COLL, "3", "color", new JsonString("green"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var values = AggregationOperationHelper.processAggregation(req).stream()
                 .map(o -> o.get("color").asJsonString().getValue()).collect(Collectors.toSet());
         assertEquals(Set.of("red", "blue", "green"), values);
@@ -160,7 +160,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.COLL, "1", "color", new JsonString("blue"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new DistinctAggregationStep("color")));
+        req.setPipeline(List.of(new DistinctAggregationStep("color")));
         final var values = AggregationOperationHelper.processAggregation(req).stream()
                 .map(o -> o.get("color").asJsonString().getValue()).collect(Collectors.toSet());
         assertEquals(Set.of("blue"), values);
@@ -174,7 +174,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.COLL, "3", "type", new JsonString("B"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("type")));
+        req.setPipeline(List.of(new GroupByAggregationStep("type")));
         final var groups = AggregationOperationHelper.processAggregation(req);
         final var sizesByType = groups.stream().collect(Collectors.toMap(o -> o.get("type").asJsonString().getValue(),
                 o -> o.get("group").asJsonArray().size()));
@@ -191,7 +191,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.COLL, "2", "type", objValue);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new GroupByAggregationStep("type")));
+        req.setPipeline(List.of(new GroupByAggregationStep("type")));
         final var groups = AggregationOperationHelper.processAggregation(req);
         assertEquals(2, groups.size());
     }
@@ -204,7 +204,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.COLL, "high", "num", new JsonNumber(3));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new SortAggregationStep("num", true)));
+        req.setPipeline(List.of(new SortAggregationStep("num", true)));
         final var ordered = AggregationOperationHelper.processAggregation(req).stream()
                 .map(o -> o.get(Globals.PK_FIELD).asJsonString().getValue()).toList();
         assertEquals(List.of("low", "mid", "high"), ordered);
@@ -224,7 +224,7 @@ public class IndexConsistencyPipelineTest {
         addPendingDoc(TestGlobals.JOIN_COLL, "j1", "refKey", new JsonNumber(42));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
+        req.setPipeline(List.of(new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined")));
         final var result = AggregationOperationHelper.processAggregation(req);
         assertEquals(1, result.size());
         assertEquals(1, result.getFirst().get("joined").asJsonArray().size());
@@ -278,7 +278,7 @@ public class IndexConsistencyPipelineTest {
         assertTrue(filterIds(new JsonString("gone")).isEmpty());
 
         final var countReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        countReq.setAggregationSteps(List.of(
+        countReq.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("gone"))),
                 new CountAggregationStep()));
@@ -286,7 +286,7 @@ public class IndexConsistencyPipelineTest {
                 .getValue().longValue());
 
         final var distinctReq = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        distinctReq.setAggregationSteps(List.of(new DistinctAggregationStep("status")));
+        distinctReq.setPipeline(List.of(new DistinctAggregationStep("status")));
         final var values = AggregationOperationHelper.processAggregation(distinctReq).stream()
                 .map(o -> o.get("status").asJsonString().getValue()).collect(Collectors.toSet());
         assertEquals(Set.of("stay"), values);

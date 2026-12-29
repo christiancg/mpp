@@ -40,13 +40,13 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def call(self, name: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "name": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
 
     def save_procedure(self, name: str, script: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "source": script}
         payload.update(extra)
         return self.send(payload)
 
@@ -224,7 +224,7 @@ def test_burst_is_capped(conn: Conn):
 
 def test_call_procedure_is_capped(conn: Conn):
     section("CALL_PROCEDURE is capped by the same pool")
-    burst = fire_burst({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "slow"})
+    burst = fire_burst({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "slow"})
     check("every response is either OK or the capacity rejection", not burst.other,
           f"unexpected responses: {burst.other}")
     check("at most the capacity succeeded", 1 <= len(burst.ok) <= CAPACITY,

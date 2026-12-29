@@ -45,7 +45,7 @@ function transactionItem(transaction: TransactionInfo): vscode.TreeItem {
     return Object.assign(new vscode.TreeItem(transaction.dtxId), {
         description: `${coordinator}${reachable} · ${Math.round(transaction.ageMs / 1000)} s`,
         tooltip: `participants: ${transaction.participants.join(", ")}`,
-        contextValue: "stuckTransaction",
+        contextValue: "inDoubtTransaction",
         iconPath: new vscode.ThemeIcon("warning"),
     });
 }
@@ -185,7 +185,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                         : [
                               {
                                   type: "section",
-                                  label: `Stuck transactions (${stuck.length})`,
+                                  label: `In-doubt transactions (${stuck.length})`,
                                   nodes: stuck.map((transaction) => ({ type: "transaction", transaction }) as const),
                               },
                           ];

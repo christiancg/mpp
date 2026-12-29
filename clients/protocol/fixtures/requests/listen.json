@@ -1,8 +1,8 @@
 {
   "area": "listen",
   "cases": [
-    {"name":"listen.filter","request":{"type":"LISTEN","project":"shop","collection":"orders","aggregationSteps":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"pending"}}]}},
-    {"name":"listen.all","request":{"type":"LISTEN","project":"shop","collection":"orders","aggregationSteps":[]}},
+    {"name":"listen.filter","request":{"type":"LISTEN","project":"shop","collection":"orders","pipeline":[{"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"pending"}}]}},
+    {"name":"listen.all","request":{"type":"LISTEN","project":"shop","collection":"orders","pipeline":[]}},
     {"name":"listen.stop","request":{"type":"STOP_LISTEN","listenId":"550e8400-e29b-41d4-a716-446655440000"}}
   ]
 }

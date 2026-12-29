@@ -47,7 +47,7 @@ describe("scripting", () => {
     test("procedures are saved, listed, called and deleted", async () => {
         const version = await shop.procedures().save({
             name: "double_it",
-            script: 'import args from "args";\nreturn args.n * 2;',
+            source: 'import args from "args";\nreturn args.n * 2;',
             description: "doubles",
         });
         expect(version).toBeGreaterThan(0);
@@ -56,7 +56,7 @@ describe("scripting", () => {
         expect(withSource?.source).toBeDefined();
         expect((await shop.procedures().call("double_it", { n: 21 })).value).toBe(42);
         await expect(
-            shop.procedures().save({ name: "double_it", script: "return 0;", ifVersion: version + 10 }),
+            shop.procedures().save({ name: "double_it", source: "return 0;", ifVersion: version + 10 }),
         ).rejects.toBeInstanceOf(MppError);
         await shop.procedures().delete("double_it");
         await expect(shop.procedures().call("double_it")).rejects.toBeInstanceOf(MppError);
@@ -65,13 +65,13 @@ describe("scripting", () => {
     test("triggers fire, test, reject and list", async () => {
         await shop.procedures().save({
             name: "audit_write",
-            script:
+            source:
                 'import db from "db";\nimport args from "args";\n' +
                 'db.save(db.name, "audit", { _id: args.id, event: args.event });\nreturn true;',
         });
         await shop.procedures().save({
             name: "require_total",
-            script:
+            source:
                 "export default function (document) {\n" +
                 '  if (document.total == null) { throw new Error("total missing"); }\n  return true;\n}',
         });
@@ -108,7 +108,7 @@ describe("scripting", () => {
     });
 
     test("dead-lettered trigger runs are listed and resolved", async () => {
-        await shop.procedures().save({ name: "always_fails", script: 'throw new Error("boom");' });
+        await shop.procedures().save({ name: "always_fails", source: 'throw new Error("boom");' });
         const notes = shop.collection("notes");
         await notes.create();
         await notes.triggers().save({ name: "failing", procedureName: "always_fails", events: [TriggerEvent.CREATED] });
@@ -124,7 +124,7 @@ describe("scripting", () => {
     });
 
     test("schedules are saved, listed and deleted", async () => {
-        await shop.procedures().save({ name: "noop", script: "return 0;" });
+        await shop.procedures().save({ name: "noop", source: "return 0;" });
         expect(
             await shop.schedules().save({ name: "hourly", procedureName: "noop", cron: "0 * * * *", args: { a: 1 } }),
         ).toBeGreaterThan(0);
@@ -137,7 +137,7 @@ describe("scripting", () => {
     });
 
     test("entrypoints are saved by name and inline, listed, refused on a route conflict and deleted", async () => {
-        await shop.procedures().save({ name: "noop", script: "return 0;" });
+        await shop.procedures().save({ name: "noop", source: "return 0;" });
         const entrypoints = shop.entrypoints();
         const ping = await entrypoints.save({
             name: "ping",
@@ -150,7 +150,7 @@ describe("scripting", () => {
             name: "echo",
             method: EntrypointMethod.POST,
             path: "/echo",
-            procedure: { name: "echo_proc", script: 'import args from "args";\nreturn { body: args.body };' },
+            procedure: { name: "echo_proc", source: 'import args from "args";\nreturn { body: args.body };' },
         });
         expect(echo.procedureVersion).toBe(1);
         expect((await shop.procedures().list()).some((procedure) => procedure.name === "echo_proc")).toBe(true);
@@ -160,7 +160,7 @@ describe("scripting", () => {
             name: "echo_two",
             method: EntrypointMethod.POST,
             path: "/echo-two",
-            procedure: { name: "echo_proc", script: "return 0;", ifVersion: 0 },
+            procedure: { name: "echo_proc", source: "return 0;", ifVersion: 0 },
         });
         await expect(taken).rejects.toMatchObject({ rawCode: "409-8" });
         await expect(taken).rejects.toThrow(/echo_proc/);
@@ -186,11 +186,11 @@ describe("scripting", () => {
             phase: MiddlewarePhase.EGRESS,
             procedure: {
                 name: "cors_proc",
-                script: 'import { next } from "middleware";\nnext({headers: {"access-control-allow-origin": "*"}});',
+                source: 'import { next } from "middleware";\nnext({headers: {"access-control-allow-origin": "*"}});',
             },
         });
         expect(cors).toEqual({ version: 1, procedureVersion: 1 });
-        await shop.procedures().save({ name: "check_token", script: 'import { next } from "middleware";\nnext({});' });
+        await shop.procedures().save({ name: "check_token", source: 'import { next } from "middleware";\nnext({});' });
         await middlewares.save({
             name: "auth",
             phase: MiddlewarePhase.INGRESS,
@@ -243,7 +243,7 @@ describe("live entrypoints", () => {
             path: "/orders/live",
             procedure: {
                 name: "orders_live_proc",
-                script: 'import { stream } from "live";\nstream({ collection: "orders", steps: [] });',
+                source: 'import { stream } from "live";\nstream({ collection: "orders", steps: [] });',
             },
             live: true,
         });

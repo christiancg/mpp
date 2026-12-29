@@ -106,9 +106,9 @@ public class ResponseBytesTest {
 
     private static AnalyzeResult analyzeResult() {
         final var result = new AnalyzeResult();
-        result.setStartTime(1);
-        result.setEndTime(5);
-        result.setDurationMillis(4);
+        result.setStartedAt(1);
+        result.setEndedAt(5);
+        result.setDurationMs(4);
         result.setIndexesUsed(List.of("name"));
         result.setLocksAcquired(List.of("db|coll"));
         result.setSuggestions(List.of("index 界"));

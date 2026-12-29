@@ -25,7 +25,7 @@ def save_shared_module(module: SharedModuleDefinition) -> JsonObject:
     return {
         **request("SAVE_SHARED_MODULE"),
         "name": module.name,
-        "script": module.source,
+        "source": module.source,
         **_optional(description=module.description),
         **_audience(module),
         **_optional(enabled=module.enabled, ifVersion=module.if_version),

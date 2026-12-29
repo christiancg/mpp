@@ -130,7 +130,7 @@ public final class FakeSource {
         server.respond("LIST_MIDDLEWARES", request -> FakeLineServer.ok("LIST_MIDDLEWARES",
                 "\"middlewares\":[" + String.join(",", middlewares.getOrDefault(project(request), List.of())) + "]"));
         server.respond("LIST_STATIC_MOUNTS", request -> FakeLineServer.ok("LIST_STATIC_MOUNTS",
-                "\"mounts\":[" + String.join(",", mounts.getOrDefault(project(request), List.of())) + "]"));
+                "\"staticMounts\":[" + String.join(",", mounts.getOrDefault(project(request), List.of())) + "]"));
         server.respond("LIST_RESOURCES", request -> FakeLineServer.ok("LIST_RESOURCES",
                 "\"resources\":[" + String.join(",", resources.getOrDefault(project(request), List.of())) + "]"));
     }

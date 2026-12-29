@@ -137,7 +137,7 @@ public class WorkerErrorSurvivalTest {
         final var queue = new LinkedBlockingQueue<UUID>();
         for (final var collection : List.of("first_coll", "second_coll")) {
             final var request = new AggregateRequest("db", collection);
-            request.setAggregationSteps(List.of());
+            request.setPipeline(List.of());
             final var registration = manager.getRegistration(manager.register(UUID.randomUUID(), request, "hash"));
             assertNotNull(registration);
             queue.offer(registration.groupId());

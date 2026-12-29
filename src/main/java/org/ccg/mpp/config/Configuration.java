@@ -467,8 +467,8 @@ public final class Configuration {
         return longValue(ConfigKey.SCHEDULE_TIMEOUT_MS);
     }
 
-    public int getScheduleMaxPerProject() {
-        return intValue(ConfigKey.SCHEDULE_MAX_PER_PROJECT);
+    public int getMaxSchedulesPerProject() {
+        return intValue(ConfigKey.MAX_SCHEDULES_PER_PROJECT);
     }
 
     public int getSchemaValidationBudget() {

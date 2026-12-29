@@ -69,7 +69,7 @@ def assert_cache_respects_cap(label: str, snapshot: dict):
 
 def agg(c, coll, steps) -> dict:
     return c.send({"type": "AGGREGATE", "project": PROJECT, "collection": coll,
-                       "aggregationSteps": steps})
+                       "pipeline": steps})
 
 
 def field_filter(field, op, value):

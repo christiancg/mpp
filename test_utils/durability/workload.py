@@ -314,7 +314,7 @@ class Workload:
 
     def _save_where(self, conn, schema, rng, coll, ids, client) -> HistoryEntry:
         found = conn.send({"type": "AGGREGATE", "project": schema.project, "collection": coll,
-                           "aggregationSteps": [{"type": "FILTER", "operator": _ids_in(ids)}]})
+                           "pipeline": [{"type": "FILTER", "operator": _ids_in(ids)}]})
         present = sorted(row["_id"] for row in found.get("results") or [])
         if not present:
             return self._save(conn, schema, rng, coll, ids[0], client)

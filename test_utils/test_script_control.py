@@ -37,7 +37,7 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def call(self, name: str, args=None, project=PROJECT) -> dict:
-        payload = {"type": "CALL_PROCEDURE", "project": project, "procedureName": name}
+        payload = {"type": "CALL_PROCEDURE", "project": project, "name": name}
         if args is not None:
             payload["args"] = args
         return self.send(payload)
@@ -52,7 +52,7 @@ class Conn(bu.Conn):
         return self.send(payload)
 
     def save_procedure(self, name: str, script: str, project=PROJECT, **extra) -> dict:
-        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "script": script}
+        payload = {"type": "SAVE_PROCEDURE", "project": project, "name": name, "source": script}
         payload.update(extra)
         return self.send(payload)
 

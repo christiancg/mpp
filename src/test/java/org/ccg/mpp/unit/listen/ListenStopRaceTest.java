@@ -75,7 +75,7 @@ public class ListenStopRaceTest {
         clientTracker.registerOutbound(clientId, TestUtils.inlineOutbound(written));
         final var manager = new StoppedDuringRerun();
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         final var listenId = manager.register(clientId, request, "a-hash-the-rerun-will-not-match");
         manager.markDelivered(listenId);

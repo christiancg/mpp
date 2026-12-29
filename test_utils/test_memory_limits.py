@@ -186,15 +186,15 @@ def test_hot_collection_remains_warm(c: Conn):
     for _ in range(200):
         c.send({"type": "AGGREGATE", "project": "mem_project",
                     "collection": HOT_COLL,
-                    "aggregationSteps": [{"type": "COUNT"}]})
+                    "pipeline": [{"type": "COUNT"}]})
     c.send({"type": "AGGREGATE", "project": "mem_project",
                 "collection": COLD_COLL,
-                "aggregationSteps": [{"type": "COUNT"}]})
+                "pipeline": [{"type": "COUNT"}]})
 
     t0 = time.perf_counter()
     r = c.send({"type": "AGGREGATE", "project": "mem_project",
                     "collection": HOT_COLL,
-                    "aggregationSteps": [{"type": "COUNT"}]})
+                    "pipeline": [{"type": "COUNT"}]})
     dt_ms = (time.perf_counter() - t0) * 1000.0
     check_status("AGGREGATE COUNT on hot collection (OK)", r, "OK")
     check(
@@ -210,7 +210,7 @@ def test_repeated_full_scan(c):
     for _ in range(5):
         r = c.send({"type": "AGGREGATE", "project": "mem_project",
                         "collection": HOT_COLL,
-                        "aggregationSteps": [{"type": "COUNT"}]})
+                        "pipeline": [{"type": "COUNT"}]})
         if r.get("status") != "OK":
             check_status("AGGREGATE COUNT during scans", r, "OK")
             return
@@ -267,7 +267,7 @@ def test_resident_index_does_not_slow_unrelated_saves(c: Conn):
                          "fieldName": "k"}, timeout=300), "OK")
     check_status("an index-backed FILTER loads the index into the cache",
                  c.send({"type": "AGGREGATE", "project": "mem_project", "collection": RESIDENT_INDEX_COLL,
-                         "aggregationSteps": [bu.filter_step("k", "EQUALS", "key-12345")]}, timeout=120), "OK")
+                         "pipeline": [bu.filter_step("k", "EQUALS", "key-12345")]}, timeout=120), "OK")
     resident_bytes = float(stats(c).get("stats", {}).get("memory", {}).get("userCacheBytes", 0))
     check(f"the {RESIDENT_INDEX_DOCS}-entry index is resident ({resident_bytes / (1024 * 1024):.1f} MB cached)",
           resident_bytes >= RESIDENT_INDEX_DOCS * 50, "the index was not admitted, so nothing below is measured")
@@ -339,7 +339,7 @@ def test_index_admission_evicts_documents_under_a_full_cache():
             c.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD)
             for _ in range(3):
                 c.send({"type": "AGGREGATE", "project": ADMISSION_PROJECT, "collection": ADMISSION_FILLER,
-                        "aggregationSteps": [bu.filter_step("payload", "NOT_EQUALS", "none")]}, timeout=120)
+                        "pipeline": [bu.filter_step("payload", "NOT_EQUALS", "none")]}, timeout=120)
             mem = stats(c).get("stats", {}).get("memory", {})
             filled = mem.get("userCacheBytes", 0) / max(mem.get("maxMemoryBytes", 1), 1)
             print(f"  [stats] the filler scans left the cache {filled * 100:.0f}% full of documents")
@@ -376,7 +376,7 @@ def tight_probes() -> list:
 
 
 def answers(c: Conn, coll: str, steps: list):
-    r = c.send({"type": "AGGREGATE", "project": TIGHT_PROJECT, "collection": coll, "aggregationSteps": steps},
+    r = c.send({"type": "AGGREGATE", "project": TIGHT_PROJECT, "collection": coll, "pipeline": steps},
                timeout=120)
     rows = r.get("results") or []
     return sorted(row.get("_id", str(row)) for row in rows)
@@ -438,7 +438,7 @@ def test_correctness_after_the_pk_list_is_evicted(c: Conn):
           not mismatched_probes(c, SHARED_COLL))
     for _ in range(3):
         c.send({"type": "AGGREGATE", "project": TIGHT_PROJECT, "collection": TIGHT_COLL,
-                "aggregationSteps": [{"type": "SKIP", "skip": 0}, {"type": "COUNT"}]}, timeout=120)
+                "pipeline": [{"type": "SKIP", "skip": 0}, {"type": "COUNT"}]}, timeout=120)
     time.sleep(6)
     for i in range(0, SHARED_DOCS, 97):
         c.send({"type": "SAVE", "project": TIGHT_PROJECT, "collection": SHARED_COLL,
@@ -513,7 +513,7 @@ def test_auto_max_memory_follows_heap():
             check(f"every BULK_SAVE of {AUTO_DOCS} documents succeeds under -Xmx{AUTO_XMX}", not refused,
                   detail=str(refused[:5]))
             count = c.send({"type": "AGGREGATE", "project": AUTO_PROJECT, "collection": AUTO_COLL,
-                            "aggregationSteps": [bu.filter_step("cat", "EQUALS", "c7"), {"type": "COUNT"}]},
+                            "pipeline": [bu.filter_step("cat", "EQUALS", "c7"), {"type": "COUNT"}]},
                            timeout=120)
             check_status("an indexed COUNT still answers after the load", count, "OK")
             time.sleep(6)

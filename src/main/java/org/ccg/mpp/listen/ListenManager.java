@@ -380,8 +380,8 @@ public class ListenManager implements DirtySink {
     private static Set<String> collectKeys(AggregateRequest request) {
         final var keys = new HashSet<String>();
         keys.add(request.getProjectName() + "|" + request.getCollectionName());
-        if (request.getAggregationSteps() != null) {
-            for (var step : request.getAggregationSteps()) {
+        if (request.getPipeline() != null) {
+            for (var step : request.getPipeline()) {
                 if (step instanceof JoinAggregationStep joinStep) {
                     keys.add(request.getProjectName() + "|" + joinStep.getJoinCollection());
                 }

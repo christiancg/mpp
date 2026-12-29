@@ -37,7 +37,7 @@ final class ProcedureBindingSupport {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "schedulesEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
-        TestUtils.setPrivateField(configuration, "scheduleMaxPerProject", 100);
+        TestUtils.setPrivateField(configuration, "maxSchedulesPerProject", 100);
         TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", 10_000L);
         registry.clear();
     }

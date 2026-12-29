@@ -118,7 +118,7 @@ async def test_the_initial_reply_and_pushes_reach_the_handler_in_order(
     assert recorder.updates[0].initial
     assert recorder.updates[0].result_hash == "h0"
     assert [update.results[0]["_id"] for update in recorder.updates[1:]] == ["0", "1", "2", "3", "4"]
-    assert at(fake.requests_of_type("LISTEN")[0], "aggregationSteps", 0, "type") == "FILTER"
+    assert at(fake.requests_of_type("LISTEN")[0], "pipeline", 0, "type") == "FILTER"
     await subscription.close()
     await subscription.close()
     assert len(fake.requests_of_type("STOP_LISTEN")) == 1

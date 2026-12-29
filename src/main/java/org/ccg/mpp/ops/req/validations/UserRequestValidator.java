@@ -92,7 +92,7 @@ public final class UserRequestValidator {
     }
 
     static ValidationResult validateListUsers(ListUsersRequest request) {
-        return DataRequestValidator.validateAggregationSteps(request.getAggregationSteps());
+        return DataRequestValidator.validateAggregationSteps(request.getPipeline());
     }
 
     static ValidationResult validateSetProjectOwners(SetProjectOwnersRequest request) {

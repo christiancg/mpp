@@ -65,7 +65,7 @@ function inlineProcedure(procedure: ProcedureDefinition | undefined): JsonObject
         : {
               procedure: {
                   name: procedure.name,
-                  script: procedure.script,
+                  source: procedure.source,
                   ...optional("description", procedure.description),
                   ...optional("enabled", procedure.enabled),
                   ...optional("ifVersion", procedure.ifVersion),
@@ -94,7 +94,7 @@ export class ScriptRequestEncoder {
         return {
             ...request("SAVE_PROCEDURE", project),
             name: procedure.name,
-            script: procedure.script,
+            source: procedure.source,
             ...optional("description", procedure.description),
             ...optional("enabled", procedure.enabled),
             ...optional("ifVersion", procedure.ifVersion),
@@ -110,7 +110,7 @@ export class ScriptRequestEncoder {
     }
 
     callProcedure(project: string, name: string, args: unknown): JsonObject {
-        return { ...request("CALL_PROCEDURE", project), procedureName: name, ...this.#args(args) };
+        return { ...request("CALL_PROCEDURE", project), name, ...this.#args(args) };
     }
 
     saveTrigger(project: string, collection: string, trigger: TriggerDefinition): JsonObject {
@@ -272,7 +272,7 @@ export class ScriptRequestEncoder {
     listUsers(steps: readonly PipelineStep[]): JsonObject {
         return steps.length === 0
             ? request("LIST_USERS")
-            : { ...request("LIST_USERS"), aggregationSteps: this.#encoder.pipeline.steps(steps) };
+            : { ...request("LIST_USERS"), pipeline: this.#encoder.pipeline.steps(steps) };
     }
 
     #args(args: unknown): JsonObject {

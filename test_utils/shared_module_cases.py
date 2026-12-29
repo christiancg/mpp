@@ -9,7 +9,7 @@ CAP = 6
 
 
 def save_module(conn, name, script, projects=None, **extra) -> dict:
-    payload: dict[str, object] = {"type": "SAVE_SHARED_MODULE", "name": name, "script": script}
+    payload: dict[str, object] = {"type": "SAVE_SHARED_MODULE", "name": name, "source": script}
     if projects is None:
         payload["allProjects"] = True
     else:
@@ -132,7 +132,7 @@ def test_who_can_change_and_list(user_conn, project: str, runner: str, manager: 
 
 
 def call_result(conn, project: str, name: str):
-    return conn.send({"type": "CALL_PROCEDURE", "project": project, "procedureName": name}).get("result")
+    return conn.send({"type": "CALL_PROCEDURE", "project": project, "name": name}).get("result")
 
 
 def install_show_total(conn, project: str):

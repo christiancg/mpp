@@ -20,7 +20,7 @@ Creates the module, or replaces the one with the same name. Admin only.
 
 @param module the module
 @return its new version
-@throws io.github.christiancg.mpp.client.error.ConflictException with `PROCEDURE_VERSION_CONFLICT` when `ifVersion`
+@throws io.github.christiancg.mpp.client.error.ConflictException with `DEFINITION_VERSION_CONFLICT` when `ifVersion`
 does not match the stored version
 @throws io.github.christiancg.mpp.client.error.ForbiddenException with `NO_PERMISSIONS` when the user is not an admin
 

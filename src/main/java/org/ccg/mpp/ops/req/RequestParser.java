@@ -12,7 +12,7 @@ import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.agg.AggregationStepType;
@@ -53,7 +53,7 @@ public final class RequestParser {
     }
 
     private static final EJson eJson = IocContainer.get(EJson.class);
-    private static final Set<String> AGGREGATION_STEPS_KEY = Set.of("aggregationSteps");
+    private static final Set<String> PIPELINE_KEY = Set.of("pipeline");
     private static final Map<OperationType, Class<? extends OperationRequest>> DEBUG_REQUESTS = Map.of(
             OperationType.DEBUG_ATTACH, DebugAttachRequest.class, OperationType.DEBUG_CONFIGURE,
             DebugConfigureRequest.class, OperationType.DEBUG_SET_BREAKPOINTS, DebugSetBreakpointsRequest.class,
@@ -86,22 +86,22 @@ public final class RequestParser {
     private static final String OPERATOR_FIELD = "operator";
     private static final List<String> ASSIGNMENT_SOURCES = List.of(VALUE_FIELD, FROM_FIELD, OPERATOR_FIELD);
 
-    public static OperationRequest parseRequest(final String message) throws InvalidCommandException {
+    public static OperationRequest parseRequest(final String message) throws InvalidRequestException {
         return parseRequest(message, Integer.MAX_VALUE);
     }
 
     public static OperationRequest parseRequest(final String message, final int maxTokens)
-            throws InvalidCommandException {
+            throws InvalidRequestException {
         return parseRoot(() -> eJson.fromJson(message, JsonObject.class, Globals.MAX_REQUEST_NESTING_DEPTH, maxTokens));
     }
 
     public static OperationRequest parseRequest(final byte[] utf8, final int start, final int end, final int maxTokens)
-            throws InvalidCommandException {
+            throws InvalidRequestException {
         return parseRoot(
                 () -> eJson.fromJson(utf8, start, end, JsonObject.class, Globals.MAX_REQUEST_NESTING_DEPTH, maxTokens));
     }
 
-    private static OperationRequest parseRoot(final Supplier<JsonObject> rootParser) throws InvalidCommandException {
+    private static OperationRequest parseRoot(final Supplier<JsonObject> rootParser) throws InvalidRequestException {
         OperationType parsedType = null;
         try {
             final var root = rootParser.get();
@@ -187,13 +187,13 @@ public final class RequestParser {
             };
             return Objects.requireNonNull(request, UNREADABLE_FIELD);
         } catch (Exception e) {
-            throw new InvalidCommandException(parsedType, e);
+            throw new InvalidRequestException(parsedType, e);
         }
     }
 
     private static OperationRequest parseAggregationRequest(final JsonObject parsed) {
-        final var aggRequest = eJson.fromJson(parsed, AggregateRequest.class, AGGREGATION_STEPS_KEY);
-        aggRequest.setAggregationSteps(parseAggregationSteps(parsed.get("aggregationSteps").asJsonArray()));
+        final var aggRequest = eJson.fromJson(parsed, AggregateRequest.class, PIPELINE_KEY);
+        aggRequest.setPipeline(parseAggregationSteps(parsed.get("pipeline").asJsonArray()));
         return aggRequest;
     }
 
@@ -274,13 +274,13 @@ public final class RequestParser {
     }
 
     private static OperationRequest parseListenRequest(final JsonObject parsed) {
-        final var listenRequest = eJson.fromJson(parsed, ListenRequest.class, AGGREGATION_STEPS_KEY);
-        final var stepsElement = parsed.get("aggregationSteps");
+        final var listenRequest = eJson.fromJson(parsed, ListenRequest.class, PIPELINE_KEY);
+        final var stepsElement = parsed.get("pipeline");
         if (stepsElement == null || stepsElement.isJsonNull()) {
             return listenRequest;
         }
         final var jsonArray = stepsElement.asJsonArray();
-        listenRequest.setAggregationSteps(jsonArray.isEmpty() ? new ArrayList<>() : parseAggregationSteps(jsonArray));
+        listenRequest.setPipeline(jsonArray.isEmpty() ? new ArrayList<>() : parseAggregationSteps(jsonArray));
         return listenRequest;
     }
 
@@ -431,7 +431,7 @@ public final class RequestParser {
 
     private static ListUsersRequest parseListUsersRequest(final JsonObject parsed) {
         final var req = eJson.fromJson(parsed, ListUsersRequest.class);
-        final var stepsEl = parsed.get("aggregationSteps");
+        final var stepsEl = parsed.get("pipeline");
         if (stepsEl == null || stepsEl.isJsonNull()) {
             return req;
         }
@@ -439,7 +439,7 @@ public final class RequestParser {
         if (jsonArray.asList().isEmpty()) {
             return req;
         }
-        final var roughSteps = req.getAggregationSteps();
+        final var roughSteps = req.getPipeline();
         if (roughSteps == null || roughSteps.isEmpty()) {
             return req;
         }
@@ -447,7 +447,7 @@ public final class RequestParser {
         for (var i = 0; i < roughSteps.size(); i++) {
             steps.add(parseAggregationStep(roughSteps.get(i).getType(), jsonArray, i));
         }
-        req.setAggregationSteps(steps);
+        req.setPipeline(steps);
         return req;
     }
 }

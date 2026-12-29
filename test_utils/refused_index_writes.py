@@ -33,7 +33,7 @@ def send(c: Conn, request: dict) -> dict:
 
 
 def rows(c: Conn, steps: list) -> list:
-    r = send(c, {"type": "AGGREGATE", "aggregationSteps": steps})
+    r = send(c, {"type": "AGGREGATE", "pipeline": steps})
     return sorted(row.get("_id", str(row)) for row in (r.get("results") or []))
 
 
@@ -118,7 +118,7 @@ def test_writes_on_a_refused_pk_and_refused_index_types(c: Conn, log_path: str):
     expected = write_everything(c, random.Random(20261030))
     wrong = stored_answers_match(c, expected)
     check("every written, inserted and deleted document reads back as written", not wrong, detail=str(wrong[:5]))
-    count = send(c, {"type": "AGGREGATE", "aggregationSteps": [{"type": "SKIP", "skip": 0}, {"type": "COUNT"}]})
+    count = send(c, {"type": "AGGREGATE", "pipeline": [{"type": "SKIP", "skip": 0}, {"type": "COUNT"}]})
     deleted = sum(1 for value in expected.values() if value == "deleted")
     check("the scan count is the loaded and inserted documents minus the deleted ones",
           bu.count_of(count) == REFUSED_DOCS + 60 + 201 - (deleted + 1), detail=str(count))
@@ -183,7 +183,7 @@ def u_probes(base: int, previous_base: int) -> list:
 
 
 def answer_of(c: Conn, steps: list) -> list:
-    r = send(c, {"type": "AGGREGATE", "aggregationSteps": steps})
+    r = send(c, {"type": "AGGREGATE", "pipeline": steps})
     if steps[-1].get("type") == "COUNT":
         return [bu.count_of(r)]
     return sorted(row.get("_id", str(row)) for row in (r.get("results") or []))

@@ -29,7 +29,7 @@ public class AnalyzeHelperTest {
     private static AggregateRequest request(org.ccg.mpp.ops.req.agg.BaseAggregationStep... steps) {
         final var req = new AggregateRequest("myProject", "myColl");
         req.setAnalyze(true);
-        req.setAggregationSteps(List.of(steps));
+        req.setPipeline(List.of(steps));
         return req;
     }
 
@@ -115,7 +115,7 @@ public class AnalyzeHelperTest {
     public void test_build_empty_steps_reports_no_index_without_candidates() {
         final var req = new AggregateRequest("myProject", "myColl");
         req.setAnalyze(true);
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
         final var result = AnalyzeHelper.build(req, new AnalyzeContext());
         assertEquals(List.of("No index was used for this query."), result.getSuggestions());
     }
@@ -136,7 +136,7 @@ public class AnalyzeHelperTest {
         cache.putAdminCollectionEntry(collection, new PkIndexEntry(Globals.ADMIN_PROJECT_NAME,
                 Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, collection.get_id(), 0, 10, 0));
         final var req = new AggregateRequest("myProject", "indexedColl");
-        req.setAggregationSteps(List.of(filter("tags"), new SortAggregationStep("name", true)));
+        req.setPipeline(List.of(filter("tags"), new SortAggregationStep("name", true)));
 
         try {
             assertEquals(

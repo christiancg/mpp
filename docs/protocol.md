@@ -219,8 +219,8 @@ client:
 
 ## Versioning
 
-`SERVER_INFO` tells any authenticated user the server's `protocolVersion`, which goes up with every change to the wire:
-a request or reply field, an operation, an error code. It is `2` today. What may change between releases is in
+`SERVER_INFO` tells any authenticated user the server's `protocolVersion`, which goes up with every change to the wire
+after the first release: a request or reply field, an operation, an error code. It is `1` today. What may change between releases is in
 [compatibility.md](compatibility.md).
 
 ## Writing a client: checklist
@@ -286,7 +286,7 @@ project already uses deletes nothing: only new creations, writes and starts are 
 |---|---|---|---|
 | `collections` | `maxCollectionsPerProject` | collections | `400-40` |
 | `procedures` | `maxProceduresPerProject` | procedures | `400-34` |
-| `schedules` | `scheduleMaxPerProject` | schedules | `400-17` |
+| `schedules` | `maxSchedulesPerProject` | schedules | `400-17` |
 | `entrypoints` | `maxEntrypointsPerProject` | entrypoints | `400-47` |
 | `middlewares` | `maxMiddlewaresPerProject` | middlewares | `400-50` |
 | `staticMounts` | `maxStaticMountsPerProject` | static mounts | `400-54` |
@@ -496,7 +496,7 @@ With `condition` it deletes every matching document. The condition is the same f
   `transactionMaxOps` and `transactionMaxBytes` (`400-26`).
 
 ### `AGGREGATE`
-Every query except a lookup by id is a pipeline of steps. An empty `aggregationSteps` returns every document. Optional
+Every query except a lookup by id is a pipeline of steps. An empty `pipeline` returns every document. Optional
 top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.md#concurrency--locking)) and
 `"analyze": true` (see [Explain / Analyze](#explain--analyze)).
 
@@ -505,7 +505,7 @@ top-level fields are `"dirtyRead": true` (see [Concurrency & locking](../README.
   "type": "AGGREGATE",
   "project": "my_project",
   "collection": "my_coll",
-  "aggregationSteps": [
+  "pipeline": [
     {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"status","value":"active"}},
     {"type":"SORT","fieldName":"name","ascending":true},
     {"type":"LIMIT","limit":10}
@@ -743,9 +743,9 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
   "status": "OK",
   "results": [ "..." ],
   "analyzeResult": {
-    "startTime": 1750000000000,
-    "endTime": 1750000000012,
-    "durationMillis": 12,
+    "startedAt": 1750000000000,
+    "endedAt": 1750000000012,
+    "durationMs": 12,
     "indexUsed": true,
     "indexesUsed": ["status"],
     "documentsScanned": 42,
@@ -757,12 +757,12 @@ and only applies to `AGGREGATE`. In analyze mode an empty result is `OK` with th
 
 | Field | Meaning |
 |---|---|
-| `startTime`, `endTime`, `durationMillis` | When the pipeline ran, in epoch milliseconds, after parsing and authorization |
+| `startedAt`, `endedAt`, `durationMs` | When the pipeline ran, in epoch milliseconds, after parsing and authorization |
 | `indexUsed`, `indexesUsed` | Whether an index was used, and on which fields |
 | `documentsScanned` | Documents read while running the pipeline |
 | `locksAcquired` | Collection locks (`db\|coll`) and field-index locks (`db\|coll\|field`); no collection lock for a dirty read |
 | `suggestions` | Advice: create an index when none was used and the field has none, or move a `FILTER` to the front |
-| `scriptInvocations`, `scriptMillis` | Calls to script operators and the time they took, `0` for a pipeline without any |
+| `scriptInvocations`, `scriptMs` | Calls to script operators and the time they took, `0` for a pipeline without any |
 
 ### `CREATE_INDEX`
 ```json
@@ -890,14 +890,14 @@ Subscribes to the results of a query. The server runs it once and answers with t
 the new results are pushed on the same connection. The client libraries call a `LISTEN` a live query: their `listen`
 returns a `Subscription` to it.
 
-It takes the same `aggregationSteps` as `AGGREGATE` and needs `READ` on every collection it reads.
+It takes the same `pipeline` as `AGGREGATE` and needs `READ` on every collection it reads.
 
 ```json
 {
   "type": "LISTEN",
   "project": "my_project",
   "collection": "my_coll",
-  "aggregationSteps": [
+  "pipeline": [
     {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "status", "value": "active"}}
   ]
 }
@@ -988,7 +988,7 @@ Discards the buffered writes and releases the locks.
 `COMMIT_TRANSACTION` and `ROLLBACK_TRANSACTION` answer `409-4` when no transaction is open.
 
 #### `LIST_TRANSACTIONS` (admin only)
-Lists the distributed transactions that are stuck across the cluster: prepared but never resolved because their
+Lists the distributed transactions left in doubt across the cluster: prepared but never resolved because their
 coordinator was lost. It asks every live node and merges the answers. On a standalone server it shows the local view.
 ```json
 {"type":"LIST_TRANSACTIONS"}
@@ -1001,7 +1001,7 @@ coordinator was lost. It asks every live node and merges the answers. On a stand
 ```
 
 #### `RESOLVE_TRANSACTION` (admin only)
-Forces the outcome of a stuck transaction on every node. `decision` is `commit` or `abort`. Only use it once you know
+Forces the outcome of an in-doubt transaction on every node. `decision` is `commit` or `abort`. Only use it once you know
 the right outcome (see [docs/clustering.md](clustering.md)).
 ```json
 {"type":"RESOLVE_TRANSACTION","dtxId":"<uuid>","decision":"commit"}
@@ -1094,7 +1094,7 @@ Saving an existing name replaces it and raises its `version`.
   "type": "SAVE_PROCEDURE",
   "project": "myproject",
   "name": "recalcTotals",
-  "script": "import db from \"db\";\nimport args from \"args\";\nconst o = db.findById(db.name, \"orders\", args.id);\nreturn o.qty * o.price;",
+  "source": "import db from \"db\";\nimport args from \"args\";\nconst o = db.findById(db.name, \"orders\", args.id);\nreturn o.qty * o.price;",
   "description": "optional",
   "enabled": true,
   "ifVersion": 3
@@ -1150,7 +1150,7 @@ Needs `READ` on the project. `sourceHash` only shows for callers who could read 
 Runs a procedure. Same permission as [`RUN_SCRIPT`](#run_script), same sandbox, same reply and the same errors,
 plus `404-8` when the procedure doesn't exist or is disabled.
 ```json
-{"type":"CALL_PROCEDURE","project":"myproject","procedureName":"recalcTotals","args":{"id":"o1"}}
+{"type":"CALL_PROCEDURE","project":"myproject","name":"recalcTotals","args":{"id":"o1"}}
 {"type":"CALL_PROCEDURE","status":"OK","message":"Procedure executed successfully","result":42,"logs":[],"logsTruncated":false,"runId":"3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"}
 ```
 The procedure runs with the caller's permissions, so calling one never grants more than the caller already has.
@@ -1170,7 +1170,7 @@ either `projects`, which must name existing projects, or `"allProjects": true`, 
 {
   "type": "SAVE_SHARED_MODULE",
   "name": "postgres",
-  "script": "import net from \"net\";\nexport function connect(options) { return net.connect(options); }",
+  "source": "import net from \"net\";\nexport function connect(options) { return net.connect(options); }",
   "description": "Postgres wire driver",
   "projects": ["shop", "billing"],
   "enabled": true,
@@ -1192,7 +1192,7 @@ either `projects`, which must name existing projects, or `"allProjects": true`, 
 - Deleting a module, or narrowing its `projects`, is never refused: a script that still imports it fails when it runs
   with `Cannot find module 'shared/<name>'`.
 
-Errors: `403-2` scripting disabled, `403-1` not an admin, `400-1` an invalid name or project name or an empty script,
+Errors: `403-2` scripting disabled, `403-1` not an admin, `400-1` an invalid name or project name or an empty source,
 `400-10` source too big, `400-13` doesn't parse, `400-18` a `shared/` import that doesn't resolve, `400-56` both or
 neither of `projects` and `allProjects`, or a refused import, `400-57` more than `maxSharedModules`, `404-4` a listed
 project doesn't exist, `409-8` version conflict, `409-11` the name collides on disk with another module's.
@@ -1642,7 +1642,7 @@ own collection grant if it has one, otherwise the project grant), and the same g
 Errors: `403-1` not allowed, `403-5` replacing another user's trigger, `404-4` unknown collection, `404-8` unknown or
 disabled procedure, `400-14` no events, an unknown event or an unknown mode, a negative `timeoutMs`, one above
 `triggerMaxTimeoutMs`, or a `timeoutMs` on a before trigger, `400-32` more than
-`triggerMaxPerCollection` triggers, `409-8` version conflict.
+`maxTriggersPerCollection` triggers, `409-8` version conflict.
 
 #### Before triggers
 
@@ -1770,8 +1770,8 @@ existing name replaces it and raises its `version`.
 
 Errors: `403-2` schedules disabled, `403-1` not allowed, `403-5` replacing another user's schedule, `404-4` unknown
 project, `404-8` unknown procedure, `400-1` an invalid name, `400-16` neither or both of `cron` and `intervalMs`, a bad
-cron or a negative `timeoutMs`, `400-17` more than `scheduleMaxPerProject`, `400-29` `timeoutMs` over
-`scheduleMaxTimeoutMs`, `400-33` more than `scheduleMaxTotalPerUser` for the user across every project, `400-35`
+cron or a negative `timeoutMs`, `400-17` more than `maxSchedulesPerProject`, `400-29` `timeoutMs` over
+`scheduleMaxTimeoutMs`, `400-33` more than `maxSchedulesPerUser` for the user across every project, `400-35`
 firing more often than `scheduleMinIntervalMs` allows, `409-8` version conflict.
 
 ### `DELETE_SCHEDULE`
@@ -1832,7 +1832,7 @@ Or with the procedure inline:
   "path": "/orders",
   "procedure": {
     "name": "createOrder",
-    "script": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, \"orders\", args.body);\nreturn {status: 201, headers: {location: `/shop/orders/${saved._id}`}, body: saved};",
+    "source": "import db from \"db\";\nimport args from \"args\";\nconst saved = db.save(db.name, \"orders\", args.body);\nreturn {status: 201, headers: {location: `/shop/orders/${saved._id}`}, body: saved};",
     "description": "optional",
     "enabled": true
   }
@@ -2156,7 +2156,7 @@ Answers `OK` whether or not the mount existed. Only its definer, an owner or an 
 {
   "type": "LIST_STATIC_MOUNTS",
   "status": "OK",
-  "mounts": [
+  "staticMounts": [
     {"name":"site","pathPrefix":"/","directory":"/public","indexFile":"index.html","fallbackFile":"index.html",
      "cacheControl":"no-cache","serveHidden":false,"enabled":true,"definer":"alice","version":1,
      "createdAt":1763700000000,"updatedAt":1763700000000,"updatedBy":"alice","url":"/shop"}
@@ -2502,7 +2502,7 @@ data: [{"_id":"o-17","status":"shipped"}]
   never calls it answers like any entrypoint, so it can still `return {status: 401, body: ...}` to a caller it refuses.
 - **Queries.** One query `{collection, steps, project}` sends its results as unnamed events (`message` for
   `EventSource`). An object of named queries, `{order: {...}, items: {...}}`, sends each one's results as events of
-  that name. `steps` are the `aggregationSteps` of `LISTEN` and `project` defaults to the entrypoint's project. A
+  that name. `steps` are the `pipeline` of `LISTEN` and `project` defaults to the entrypoint's project. A
   stream takes at most `liveMaxQueriesPerStream` queries (default `8`), and a name is 1-64 letters, digits, `_` or `-`
   (`end` is reserved).
 - **Identity.** The queries run as the entrypoint's definer, who needs `READ` on every collection they read. A query the
@@ -2716,20 +2716,20 @@ How much comes back depends on who asks:
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY"}}
   ```
 - An authenticated user also gets `version` (`dev` when not run from a packaged jar), `protocolVersion`,
-  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAtMs` and `uptimeMs`, and `http`
+  `storageFormatVersion` (see [docs/compatibility.md](compatibility.md)), `startedAt` and `uptimeMs`, and `http`
   while the [HTTP listener](#http-entrypoints) is on (`httpPort` isn't `0`): its `port` and whether it speaks `tls`,
   which is where a project's entrypoints and static mounts answer, at `http(s)://<host>:<port>/<project>`. It is the
   port the server listens on, so a proxy or a container's port mapping in front of it can move it.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
-    "protocolVersion":2,"storageFormatVersion":3,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tls":false}}}
   ```
 - An admin also gets `node`: `clusterEnabled`, `syncWrites` and `tlsEnabled`, plus `nodeId`, `aliveMembers` and
   `expectedSize` when clustering is on.
   ```json
   {"type":"SERVER_INFO","status":"OK","message":"Ok","server":{"state":"READY","version":"0.1.0",
-    "protocolVersion":2,"storageFormatVersion":3,"startedAtMs":1762790400000,"uptimeMs":5231,
+    "protocolVersion":1,"storageFormatVersion":1,"startedAt":1762790400000,"uptimeMs":5231,
     "http":{"port":8990,"tls":false},
     "node":{"clusterEnabled":true,"nodeId":"n1","aliveMembers":3,"expectedSize":3,"syncWrites":true,"tlsEnabled":false}}}
   ```
@@ -2743,13 +2743,13 @@ How much comes back depends on who asks:
 `SERVER_INFO` always describes the node it was sent to and is allowed inside a transaction.
 
 ### `LIST_USERS` (admin only)
-Returns the users and their permissions, never their password hashes. `aggregationSteps` is optional and works as in
+Returns the users and their permissions, never their password hashes. `pipeline` is optional and works as in
 `AGGREGATE`.
 ```json
 {"type":"LIST_USERS"}
 {
   "type": "LIST_USERS",
-  "aggregationSteps": [
+  "pipeline": [
     {"type":"FILTER","operator":{"fieldOperatorType":"EQUALS","field":"admin","value":true}},
     {"type":"SORT","fieldName":"_id","ascending":true}
   ]
@@ -2916,7 +2916,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `400-40` | `ERROR` |  | The project has the maximum number of collections |
 | `400-41` | `ERROR` |  | The server has the maximum number of projects |
 | `400-42` | `ERROR` |  | The collection has the maximum number of indexes |
-| `400-43` | `ERROR` |  | The command isn't valid (not JSON, unknown `type`, too dense, too deep, a bad value or field); the connection stays open |
+| `400-43` | `ERROR` |  | The request isn't valid (not JSON, unknown `type`, too dense, too deep, a bad value or field); the connection stays open |
 | `400-44` | `ERROR` |  | The delete condition matches more than `deleteMaxMatches` documents; nothing was deleted |
 | `400-45` | `ERROR` |  | The update condition matches more than `updateMaxMatches` documents; nothing was written |
 | `400-46` | `ERROR` |  | The entrypoint definition isn't valid, or an entrypoint still uses the procedure |

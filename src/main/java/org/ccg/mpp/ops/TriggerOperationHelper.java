@@ -107,7 +107,7 @@ public final class TriggerOperationHelper {
         final var existingList = new ArrayList<>(cache.getTriggersFor(projectName, collName));
         final var existing = findByName(existingList, request.getName());
         if (request.conflictsWith(existing == null ? 0L : existing.getVersion())) {
-            return new OperationResponse(OperationType.SAVE_TRIGGER, ErrorCode.PROCEDURE_VERSION_CONFLICT);
+            return new OperationResponse(OperationType.SAVE_TRIGGER, ErrorCode.DEFINITION_VERSION_CONFLICT);
         }
         final var foreign = existing == null
                 ? null
@@ -116,7 +116,7 @@ public final class TriggerOperationHelper {
         if (foreign != null) {
             return foreign;
         }
-        final var maxTriggers = configuration.intValue(ConfigKey.TRIGGER_MAX_PER_COLLECTION);
+        final var maxTriggers = configuration.intValue(ConfigKey.MAX_TRIGGERS_PER_COLLECTION);
         if (existing == null && existingList.size() >= maxTriggers) {
             return new OperationResponse(OperationType.SAVE_TRIGGER,
                     ErrorCode.TOO_MANY_TRIGGERS.getDefaultMessage() + " (" + maxTriggers + ")",

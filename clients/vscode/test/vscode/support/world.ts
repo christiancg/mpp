@@ -138,7 +138,7 @@ export class DebugWorld {
     async seed(client: MppClient, project: string): Promise<void> {
         await client.project(project).create();
         for (const source of this.options.sources) {
-            await client.project(project).procedures().save({ name: PROCEDURE_NAMES[source], script: SOURCES[source] });
+            await client.project(project).procedures().save({ name: PROCEDURE_NAMES[source], source: SOURCES[source] });
         }
         for (const collection of this.options.collections ?? []) {
             await client.project(project).collection(collection).create();

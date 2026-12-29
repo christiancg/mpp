@@ -7,19 +7,19 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class ListStaticMountsResponse extends OperationResponse {
-    private final List<JsonObject> mounts;
+    private final List<JsonObject> staticMounts;
 
-    public ListStaticMountsResponse(String message, List<JsonObject> mounts) {
+    public ListStaticMountsResponse(String message, List<JsonObject> staticMounts) {
         super(OperationType.LIST_STATIC_MOUNTS, OperationStatus.OK, message);
-        this.mounts = mounts;
+        this.staticMounts = staticMounts;
     }
 
-    public List<JsonObject> getMounts() {
-        return mounts;
+    public List<JsonObject> getStaticMounts() {
+        return staticMounts;
     }
 
     @Override
     public int estimatedJsonChars() {
-        return withPayloadChars(JsonSizeEstimator.estimate(mounts));
+        return withPayloadChars(JsonSizeEstimator.estimate(staticMounts));
     }
 }

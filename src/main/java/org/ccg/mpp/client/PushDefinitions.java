@@ -16,7 +16,7 @@ import org.ccg.mpp.fs.io.LocalTrees;
 import org.ccg.mpp.ioc.IocContainer;
 
 public final class PushDefinitions {
-    static final String SCRIPT = "script";
+    static final String SOURCE = "source";
     private static final EJson eJson = IocContainer.get(EJson.class);
     private static final String ID = "_id";
     private static final String NAME = "name";
@@ -75,7 +75,7 @@ public final class PushDefinitions {
 
     private static JsonObject source(JsonObject request, MirrorItem item, String text) {
         request.add(Requests.NAME, new JsonString(item.name()));
-        request.add(SCRIPT, new JsonString(text));
+        request.add(SOURCE, new JsonString(text));
         return request;
     }
 

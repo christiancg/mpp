@@ -10,7 +10,7 @@ import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.listen.ResultHasher;
 import org.ccg.mpp.ops.ErrorCode;
@@ -131,7 +131,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     private OperationRequest parsedRequest(String rawJson) {
         try {
             return RequestParser.parseRequest(rawJson);
-        } catch (InvalidCommandException unparseable) {
+        } catch (InvalidRequestException unparseable) {
             throw jsError(unparseable.getMessage());
         }
     }
@@ -141,7 +141,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         try {
             return !(RequestParser
                     .parseRequest(aggregateMessage(db, coll, pipeline)) instanceof AggregateRequest parsed)
-                    || ResultHasher.ordersResults(parsed.getAggregationSteps());
+                    || ResultHasher.ordersResults(parsed.getPipeline());
         } catch (RuntimeException unparseable) {
             return true;
         }
@@ -151,7 +151,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     public int firstUnorderedCut(String db, String coll, JsonArray pipeline) {
         try {
             return RequestParser.parseRequest(aggregateMessage(db, coll, pipeline)) instanceof AggregateRequest parsed
-                    ? ResultHasher.firstUnorderedCut(parsed.getAggregationSteps())
+                    ? ResultHasher.firstUnorderedCut(parsed.getPipeline())
                     : -1;
         } catch (RuntimeException unparseable) {
             return -1;
@@ -163,7 +163,7 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         message.add("type", new JsonString("AGGREGATE"));
         message.add("project", new JsonString(db));
         message.add("collection", new JsonString(coll));
-        message.add("aggregationSteps", pipeline);
+        message.add("pipeline", pipeline);
         return eJson.toJson(message);
     }
 

@@ -110,7 +110,7 @@ public class ReplicatedApplyHelperTest {
 
     private static UUID registerListener() {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of());
+        request.setPipeline(List.of());
         request.setDirtyRead(true);
         return listenManager.register(UUID.randomUUID(), request, "hash");
     }

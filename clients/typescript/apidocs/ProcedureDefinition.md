@@ -6,7 +6,7 @@ A procedure to save.
 
 Its name.
 
-## script
+## source
 
 Its SimpleJS source.
 

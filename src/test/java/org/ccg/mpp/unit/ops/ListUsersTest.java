@@ -77,7 +77,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_filter_by_admin_flag() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
                 + "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"admin\",\"value\":true}}"
                 + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
@@ -88,7 +88,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_filter_by_username() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
                 + "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"_id\",\"value\":\"Alice\"}}"
                 + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
@@ -100,7 +100,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_with_count_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[{\"type\":\"COUNT\"}]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[{\"type\":\"COUNT\"}]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -110,7 +110,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_with_limit_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[{\"type\":\"LIMIT\",\"limit\":1}]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[{\"type\":\"LIMIT\",\"limit\":1}]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -119,7 +119,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_no_match_returns_not_found() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
                 + "{\"type\":\"FILTER\",\"operator\":{\"fieldOperatorType\":\"EQUALS\",\"field\":\"_id\",\"value\":\"nobody\"}}"
                 + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
@@ -130,10 +130,10 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_parser_empty_steps() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         assertNotNull(req);
-        assertTrue(req.getAggregationSteps().isEmpty());
+        assertTrue(req.getPipeline().isEmpty());
     }
 
     @Test
@@ -141,12 +141,12 @@ public class ListUsersTest {
         final var msg = "{\"type\":\"LIST_USERS\"}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         assertNotNull(req);
-        assertTrue(req.getAggregationSteps().isEmpty());
+        assertTrue(req.getPipeline().isEmpty());
     }
 
     @Test
     public void test_list_users_sort_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
                 + "{\"type\":\"SORT\",\"fieldName\":\"_id\",\"ascending\":true}" + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
@@ -156,7 +156,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_skip_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[" + "{\"type\":\"SKIP\",\"skip\":1}" + "]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"SKIP\",\"skip\":1}" + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -164,8 +164,8 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_distinct_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
-                + "{\"type\":\"DISTINCT\",\"fieldName\":\"admin\"}" + "]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"DISTINCT\",\"fieldName\":\"admin\"}"
+                + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -173,8 +173,8 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_group_by_step() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
-                + "{\"type\":\"GROUP_BY\",\"fieldName\":\"admin\"}" + "]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[" + "{\"type\":\"GROUP_BY\",\"fieldName\":\"admin\"}"
+                + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         final var resp = (ListUsersResponse) processor.processMessage(req);
         assertEquals(OperationStatus.OK, resp.getStatus());
@@ -182,7 +182,7 @@ public class ListUsersTest {
 
     @Test
     public void test_list_users_map_step_adds_field() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":["
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":["
                 + "{\"type\":\"MAP\",\"operators\":[{\"fieldName\":\"usernameLength\",\"condition\":null,"
                 + "\"operator\":{\"type\":\"SIZE\",\"operand\":\"_id\"}}]}" + "]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
@@ -194,14 +194,14 @@ public class ListUsersTest {
     @Test
     public void test_list_users_validator_rejects_invalid_step() {
         // LIMIT with limit=0 is invalid per AggregationStepValidator
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[{\"type\":\"LIMIT\",\"limit\":0}]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[{\"type\":\"LIMIT\",\"limit\":0}]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         assertFalse(org.ccg.mpp.ops.req.validations.RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void test_list_users_validator_accepts_valid_steps() {
-        final var msg = "{\"type\":\"LIST_USERS\",\"aggregationSteps\":[{\"type\":\"LIMIT\",\"limit\":5}]}";
+        final var msg = "{\"type\":\"LIST_USERS\",\"pipeline\":[{\"type\":\"LIMIT\",\"limit\":5}]}";
         final var req = (ListUsersRequest) RequestParser.parseRequest(msg);
         assertTrue(org.ccg.mpp.ops.req.validations.RequestValidator.validate(req).isValid());
     }

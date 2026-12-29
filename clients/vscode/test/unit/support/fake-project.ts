@@ -153,8 +153,7 @@ export class FakeProject {
                     source: includeSource === true ? row.source : undefined,
                 }));
             },
-            save: (definition: Record<string, unknown>) =>
-                this.#write(() => store.save({ ...definition, source: definition.script })),
+            save: (definition: Record<string, unknown>) => this.#write(() => store.save(definition)),
             delete: (name: string) => store.delete(name),
         };
     }
@@ -288,7 +287,10 @@ export class FakeProject {
                         );
                     }),
             }),
-            findById: (id: string) => Promise.resolve(documents.get(id)),
+            findById: (id: string) =>
+                this.collections.has(collection) || documents.size > 0
+                    ? Promise.resolve(documents.get(id))
+                    : Promise.reject(new NotFoundError("Collection not found", { code: "404-11" })),
             insert: (document: Document) =>
                 write(() => {
                     const id = document._id as string;

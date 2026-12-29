@@ -76,7 +76,7 @@ async def test_raw_steps_are_sent_as_written_through_the_value_encoding() -> Non
     channel.replies = ok
     when = LocalTime(10, 0)
     await _orders(channel).query().filter(field("a").eq(1)).raw({"type": "X", "at": when, "n": [1, None]}).to_list()
-    assert at(channel.last(), "aggregationSteps", -1) == {"type": "X", "at": "#time(10:00)", "n": [1, None]}
+    assert at(channel.last(), "pipeline", -1) == {"type": "X", "at": "#time(10:00)", "n": [1, None]}
 
 
 def test_sort_accepts_the_order_spelled_as_text() -> None:
@@ -89,7 +89,7 @@ async def test_first_sends_limit_one_and_decodes_the_row() -> None:
     channel.replies = lambda request: ok(request, results=[{"_id": "o-1"}])
     first = await _orders(channel).query().filter(field("a").eq(1)).first()
     assert first == {"_id": "o-1"}
-    assert at(channel.last(), "aggregationSteps", -1) == {"type": "LIMIT", "limit": 1}
+    assert at(channel.last(), "pipeline", -1) == {"type": "LIMIT", "limit": 1}
 
 
 async def test_first_is_none_without_rows() -> None:

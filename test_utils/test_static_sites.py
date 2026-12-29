@@ -70,16 +70,16 @@ class Conn(bu.Conn):
         return self.send({"type": "LIST_STATIC_MOUNTS", "project": project})
 
     def mount(self, name, project=PROJECT) -> dict:
-        listed = self.list_mounts(project).get("mounts") or []
+        listed = self.list_mounts(project).get("staticMounts") or []
         return next((entry for entry in listed if entry.get("name") == name), {})
 
     def expose(self, name, method, path, script) -> dict:
         return self.send({"type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": name, "method": method,
-                          "path": path, "procedure": {"name": name, "script": script}})
+                          "path": path, "procedure": {"name": name, "source": script}})
 
     def save_middleware(self, name, phase, script, match) -> dict:
         return self.send({"type": "SAVE_MIDDLEWARE", "project": PROJECT, "name": name, "phase": phase,
-                          "procedure": {"name": f"{name}Mw", "script": script}, "match": match})
+                          "procedure": {"name": f"{name}Mw", "source": script}, "match": match})
 
     def delete_middleware(self, name) -> dict:
         return self.send({"type": "DELETE_MIDDLEWARE", "project": PROJECT, "name": name})
@@ -473,7 +473,7 @@ def test_delete_stops_serving(conn: Conn):
     for path in (f"{BASE}/", f"{BASE}/app.js", f"{BASE}/products/42"):
         reply = request("GET", path)
         check(f"{path} is 404", reply.status == 404, f"got {reply.status}")
-    names = [entry.get("name") for entry in conn.list_mounts().get("mounts") or []]
+    names = [entry.get("name") for entry in conn.list_mounts().get("staticMounts") or []]
     check("only docs is left", names == ["docs"], f"got {names}")
 
 

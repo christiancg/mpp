@@ -69,7 +69,7 @@ public final class ServerInfoHelper {
         server.addProperty("version", ServerVersion.current());
         server.addProperty("protocolVersion", Globals.PROTOCOL_VERSION);
         server.addProperty("storageFormatVersion", Globals.STORAGE_FORMAT_VERSION);
-        server.addProperty("startedAtMs", runtime.getStartTime());
+        server.addProperty("startedAt", runtime.getStartTime());
         server.addProperty("uptimeMs", runtime.getUptime());
     }
 

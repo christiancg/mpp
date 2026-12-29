@@ -21,19 +21,19 @@ public class ListenRequestTest {
     }
 
     @Test
-    public void aggregationSteps_getterSetterRoundTrip() {
+    public void pipeline_getterSetterRoundTrip() {
         final var req = new ListenRequest("db", "coll");
         final List<BaseAggregationStep> steps = List.of(new FilterAggregationStep(null));
 
-        req.setAggregationSteps(steps);
+        req.setPipeline(steps);
 
-        assertEquals(steps, req.getAggregationSteps());
+        assertEquals(steps, req.getPipeline());
     }
 
     @Test
-    public void aggregationSteps_defaultIsNull() {
+    public void pipeline_defaultIsNull() {
         final var req = new ListenRequest("db", "coll");
 
-        assertNull(req.getAggregationSteps());
+        assertNull(req.getPipeline());
     }
 }

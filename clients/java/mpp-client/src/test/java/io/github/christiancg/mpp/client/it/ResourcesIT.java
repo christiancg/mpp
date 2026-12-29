@@ -72,7 +72,7 @@ public class ResourcesIT extends ServerIT {
         assertTrue(kindChange.hasCode(ErrorCode.INVALID_RESOURCE));
         final var stale = assertThrows(ConflictException.class,
                 () -> project.resources().save(ResourceDefinition.config("flags", 1).ifVersion(7).build()));
-        assertTrue(stale.hasCode(ErrorCode.PROCEDURE_VERSION_CONFLICT));
+        assertTrue(stale.hasCode(ErrorCode.DEFINITION_VERSION_CONFLICT));
 
         project.resources().delete("flags");
         project.resources().delete("apiKey");

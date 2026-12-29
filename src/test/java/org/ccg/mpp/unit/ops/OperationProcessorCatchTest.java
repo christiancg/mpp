@@ -94,7 +94,7 @@ public class OperationProcessorCatchTest {
         assertErrors(find);
 
         final var aggregate = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        aggregate.setAggregationSteps(List.of());
+        aggregate.setPipeline(List.of());
         assertErrors(aggregate);
 
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);

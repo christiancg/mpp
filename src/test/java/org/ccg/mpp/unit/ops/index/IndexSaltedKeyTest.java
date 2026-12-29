@@ -94,7 +94,7 @@ public class IndexSaltedKeyTest {
 
     private Map<JsonBaseElement, Integer> groupSizes(List<BaseAggregationStep> steps) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
         return AggregationOperationHelper.processAggregation(request).stream()
                 .collect(Collectors.toMap(group -> group.get(FIELD), group -> group.get("group").asJsonArray().size()));
     }

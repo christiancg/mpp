@@ -240,14 +240,14 @@ public class RequestValidatorTest {
     @Test
     public void validate_aggregate_nullSteps_returnsFail() {
         final var req = new AggregateRequest("myProject", "myColl");
-        req.setAggregationSteps(null);
+        req.setPipeline(null);
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_aggregate_emptySteps_returnsOk() {
         final var req = new AggregateRequest("myProject", "myColl");
-        req.setAggregationSteps(List.of());
+        req.setPipeline(List.of());
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -256,14 +256,14 @@ public class RequestValidatorTest {
         final var req = new AggregateRequest("myProject", "myColl");
         final var filter = new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "name", new JsonString("test")));
-        req.setAggregationSteps(List.of(filter));
+        req.setPipeline(List.of(filter));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_aggregate_invalidStep_returnsFail() {
         final var req = new AggregateRequest("myProject", "myColl");
-        req.setAggregationSteps(List.of(new LimitAggregationStep(-1)));
+        req.setPipeline(List.of(new LimitAggregationStep(-1)));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
@@ -272,14 +272,14 @@ public class RequestValidatorTest {
         final var req = new AggregateRequest("myProject", "myColl");
         final var filter = new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "name", new JsonString("test")));
-        req.setAggregationSteps(List.of(filter, new CountAggregationStep()));
+        req.setPipeline(List.of(filter, new CountAggregationStep()));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void validate_aggregate_countOnlyStep_returnsOk() {
         final var req = new AggregateRequest("myProject", "myColl");
-        req.setAggregationSteps(List.of(new CountAggregationStep()));
+        req.setPipeline(List.of(new CountAggregationStep()));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -288,7 +288,7 @@ public class RequestValidatorTest {
         final var req = new AggregateRequest("myProject", "myColl");
         final var filter = new FilterAggregationStep(
                 new FieldOperator(FieldOperatorType.EQUALS, "name", new JsonString("test")));
-        req.setAggregationSteps(List.of(filter, new CountAggregationStep(), filter));
+        req.setPipeline(List.of(filter, new CountAggregationStep(), filter));
         final var result = RequestValidator.validate(req);
         assertFalse(result.isValid());
         assertEquals("COUNT must be the last aggregation step", result.getErrorMessage());

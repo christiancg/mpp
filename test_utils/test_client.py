@@ -67,7 +67,7 @@ def send(port: int, payload: dict) -> dict:
 
 
 def documents_of(conn: Conn, project: str, coll: str) -> list:
-    response = conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "aggregationSteps": []})
+    response = conn.send({"type": "AGGREGATE", "project": project, "collection": coll, "pipeline": []})
     return sorted(json.dumps(doc, sort_keys=True) for doc in response.get("results") or [])
 
 
@@ -139,7 +139,7 @@ def seed_source():
         for name, source in (("lib", LIB_SOURCE), ("normalizer", NORMALIZER_SOURCE), ("notifier", NOTIFIER_SOURCE),
                              ("rollup", ROLLUP_SOURCE)):
             check_status(f"save procedure {name}", c.send({"type": "SAVE_PROCEDURE", "project": SHOP,
-                                                          "name": name, "script": source}), "OK")
+                                                          "name": name, "source": source}), "OK")
         check_status("install the before trigger", c.send({
             "type": "SAVE_TRIGGER", "project": SHOP, "collection": ORDERS, "name": "normalize",
             "events": ["CREATED", "UPDATED"], "procedureName": "normalizer", "timing": "before"}), "OK")
@@ -499,7 +499,7 @@ def test_dump_restore_keeps_unique_indexes(cwd: str):
     check("the text index came along on its own", registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")
           == ["color"], str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS, "textIndexes")))
     found = send(TARGET_PORT, {"type": "AGGREGATE", "project": MULTI, "collection": PRODUCTS, "analyze": True,
-                               "aggregationSteps": [{"type": "FILTER", "operator": {
+                               "pipeline": [{"type": "FILTER", "operator": {
                                    "fieldOperatorType": "TEXT", "field": "color", "value": "RED"}}]})
     check("and answers TEXT on the target", [r.get("_id") for r in found.get("results") or []] == ["p1"]
           and "color~text" in (found.get("analyzeResult") or {}).get("indexesUsed", []), str(found))
@@ -537,7 +537,7 @@ def test_dump_restore_multi_field_index_round_trip(cwd: str):
           == ["color", "price", "sku", "tags"], str(registered_indexes(TARGET_PORT, MULTI, PRODUCTS)))
     for field, value in (("color", "c2"), ("tags", ["t1"])):
         query = {"type": "AGGREGATE", "project": MULTI, "collection": PRODUCTS,
-                 "aggregationSteps": [bu.filter_step(field, "EQUALS", value)], "analyze": True}
+                 "pipeline": [bu.filter_step(field, "EQUALS", value)], "analyze": True}
         target = send(TARGET_PORT, query)
         check(f"the restored {field} index answers like the source",
               bu.ids_of(target) == bu.ids_of(send(SOURCE_PORT, query)) and bool(bu.ids_of(target))
@@ -559,7 +559,7 @@ def test_exec_large_result_small_client_heap(cwd: str):
                 "type": "BULK_SAVE", "project": CRM, "collection": BIG,
                 "objects": [{"_id": f"b{i:04d}", "body": f"{i}:" + "b" * BIG_ROW_BYTES}
                             for i in range(start, start + 40)]}), "OK")
-    request = json.dumps({"type": "AGGREGATE", "project": CRM, "collection": BIG, "aggregationSteps": []})
+    request = json.dumps({"type": "AGGREGATE", "project": CRM, "collection": BIG, "pipeline": []})
     command = ["java", SMALL_CLIENT_HEAP, "-jar", bu.JAR_PATH, "--exec", request, "--port", str(SOURCE_PORT),
                "--password", bu.PASSWORD]
     result = subprocess.run(command, check=False, capture_output=True, cwd=cwd, timeout=CLIENT_TIMEOUT_S)

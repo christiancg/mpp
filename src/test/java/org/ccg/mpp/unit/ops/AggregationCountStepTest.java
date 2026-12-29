@@ -58,7 +58,7 @@ public class AggregationCountStepTest {
                 List.of(new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active")),
                         new FieldOperator(FieldOperatorType.EQUALS, "level", new JsonNumber(level))));
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new FilterAggregationStep(conjunction), new CountAggregationStep()));
+        req.setPipeline(List.of(new FilterAggregationStep(conjunction), new CountAggregationStep()));
         return req;
     }
 
@@ -67,7 +67,7 @@ public class AggregationCountStepTest {
         var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         var steps = new ArrayList<BaseAggregationStep>();
         steps.add(new CountAggregationStep());
-        request.setAggregationSteps(steps);
+        request.setPipeline(steps);
 
         var result = AggregationOperationHelper.processAggregation(request);
 
@@ -114,7 +114,7 @@ public class AggregationCountStepTest {
         registerPkIndex("c1", "c2", "c3");
 
         AggregateRequest request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(new CountAggregationStep()));
+        request.setPipeline(List.of(new CountAggregationStep()));
 
         List<JsonObject> result = AggregationOperationHelper.processAggregation(request);
 
@@ -156,9 +156,8 @@ public class AggregationCountStepTest {
 
     private List<JsonObject> countByName(FieldOperatorType type) throws IOException {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(
-                List.of(new FilterAggregationStep(new FieldOperator(type, "status", new JsonString("bob"))),
-                        new CountAggregationStep()));
+        request.setPipeline(List.of(new FilterAggregationStep(new FieldOperator(type, "status", new JsonString("bob"))),
+                new CountAggregationStep()));
         return AggregationOperationHelper.processAggregation(request);
     }
 
@@ -190,7 +189,7 @@ public class AggregationCountStepTest {
                 TestGlobals.COLL);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new CountAggregationStep()));
@@ -207,7 +206,7 @@ public class AggregationCountStepTest {
         addDoc(cache, "c3", new JsonString("active"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new CountAggregationStep()));
@@ -224,7 +223,7 @@ public class AggregationCountStepTest {
         addDoc(cache, "c3", new JsonString("active"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new CountAggregationStep()));
@@ -248,7 +247,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new CountAggregationStep(), new SkipAggregationStep(1)));
@@ -311,7 +310,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(new CountAggregationStep()));
+        req.setPipeline(List.of(new CountAggregationStep()));
 
         assertEquals(1, countOf(AggregationOperationHelper.processAggregation(req)));
     }
@@ -323,7 +322,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("missing"))),
                 new CountAggregationStep()));
@@ -342,7 +341,7 @@ public class AggregationCountStepTest {
         cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL).setIndexes(Set.of("status", "level"));
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new FilterAggregationStep(new FieldOperator(FieldOperatorType.EQUALS, "level", new JsonNumber(1))),
@@ -362,7 +361,7 @@ public class AggregationCountStepTest {
                 TestGlobals.COLL);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new MapAggregationStep(
@@ -381,7 +380,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new JoinAggregationStep(TestGlobals.JOIN_COLL, "ref", "refKey", "joined"), new CountAggregationStep()));
@@ -398,7 +397,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new SortAggregationStep("status", true), new CountAggregationStep()));
@@ -415,7 +414,7 @@ public class AggregationCountStepTest {
         registerPkIndex("c1", "c2");
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new MapAggregationStep(
                         List.of(new org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator("extra", null))),
                 new CountAggregationStep()));
@@ -431,7 +430,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new GroupByAggregationStep("status"), new CountAggregationStep()));
@@ -448,7 +447,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new MapAggregationStep(
                         List.of(new org.ccg.mpp.ops.req.agg.step.map.RemoveFieldMapOperator("extra", null))),
                 new FilterAggregationStep(
@@ -466,7 +465,7 @@ public class AggregationCountStepTest {
         enableIndex(cache);
 
         final var req = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        req.setAggregationSteps(List.of(
+        req.setPipeline(List.of(
                 new FilterAggregationStep(
                         new FieldOperator(FieldOperatorType.EQUALS, "status", new JsonString("active"))),
                 new LimitAggregationStep(1), new CountAggregationStep()));

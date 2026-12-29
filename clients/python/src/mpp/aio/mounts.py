@@ -23,4 +23,4 @@ class AsyncStaticMounts:
 
     async def list(self) -> builtins.list[StaticMountInfo]:
         reply = await self._context.channel.send("LIST_STATIC_MOUNTS", wire.list_static_mounts(self._project))
-        return [static_mount(row) for row in documents(reply, "mounts")]
+        return [static_mount(row) for row in documents(reply, "staticMounts")]

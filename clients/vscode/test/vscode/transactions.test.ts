@@ -14,7 +14,7 @@ const world = new DebugWorld({ connection: "tx_vs", projects: ["tx_vs_shop"], so
 const CLUSTER_CONNECTION = "tx_vs_cluster";
 const PROJECT = "tx_vs_stuck";
 const SLICES_PER_TRANSACTION = 24;
-const STUCK_SECTION = "Stuck transactions";
+const STUCK_SECTION = "In-doubt transactions";
 
 type TransactionNode = Extract<ActivityNode, { type: "transaction" }>;
 
@@ -131,7 +131,7 @@ async function resolveFromTheActivityView(kept: string, dropped: string): Promis
     assert.ok((await sectionLabels()).includes(`${STUCK_SECTION} (2)`));
     const item = world.api.activity.getTreeItem(stuckNode(listed, kept));
     assert.equal(item.label, kept);
-    assert.equal(item.contextValue, "stuckTransaction");
+    assert.equal(item.contextValue, "inDoubtTransaction");
     assert.match(String(item.description), /\(unreachable\) · \d+ s$/);
     assert.ok(typeof item.tooltip === "string");
     assert.match(item.tooltip, /^participants: .*127\.0\.0\.1/);
@@ -182,7 +182,7 @@ async function aLostCoordinatorLeavesTransactionsToResolve(): Promise<void> {
     }
 }
 
-suite("MPP stuck distributed transactions", () => {
+suite("MPP in-doubt distributed transactions", () => {
     suiteSetup(() => world.setUp());
     suiteTeardown(async () => {
         rmSync(world.rootOf(world.project), { recursive: true, force: true });
@@ -190,7 +190,7 @@ suite("MPP stuck distributed transactions", () => {
         await world.tearDown();
     });
 
-    test("a single server shows no Stuck transactions group", async () => {
+    test("a single server shows no In-doubt transactions group", async () => {
         await world.api.activity.watch(world.options.connection, world.project);
         const labels = await sectionLabels();
         assert.ok(labels.includes(`Recent runs of ${world.project}`), labels.join(", "));

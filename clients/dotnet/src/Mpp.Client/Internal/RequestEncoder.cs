@@ -72,7 +72,7 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
 
     public JsonObject Aggregate(string project, string collection, ImmutableArray<PipelineStep> steps, bool dirtyRead, bool analyze)
     {
-        var frame = With(Request("AGGREGATE", project, collection), "aggregationSteps", Pipeline.Steps(steps));
+        var frame = With(Request("AGGREGATE", project, collection), "pipeline", Pipeline.Steps(steps));
         if (analyze)
         {
             frame["analyze"] = true;
@@ -81,7 +81,7 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     }
 
     public JsonObject Listen(string project, string collection, ImmutableArray<PipelineStep> steps) =>
-        With(Request("LISTEN", project, collection), "aggregationSteps", Pipeline.Steps(steps));
+        With(Request("LISTEN", project, collection), "pipeline", Pipeline.Steps(steps));
 
     public static JsonObject StopListen(string listenId) => With(Request("STOP_LISTEN"), "listenId", listenId);
 

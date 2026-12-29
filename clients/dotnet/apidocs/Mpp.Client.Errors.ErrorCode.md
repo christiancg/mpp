@@ -38,8 +38,8 @@ Code `400-11` (`SCRIPT_LIMIT_EXCEEDED`). Script exceeded a sandbox limit.
 ## ScriptMemoryExceeded
 Code `400-12` (`SCRIPT_MEMORY_EXCEEDED`). Script exceeded its memory budget.
 
-## InvalidProcedure
-Code `400-13` (`INVALID_PROCEDURE`). The script source could not be parsed.
+## InvalidSource
+Code `400-13` (`INVALID_SOURCE`). The script source could not be parsed.
 
 ## InvalidTrigger
 Code `400-14` (`INVALID_TRIGGER`). The trigger definition is not valid.
@@ -128,8 +128,8 @@ Code `400-41` (`TOO_MANY_PROJECTS`). The server has the maximum number of projec
 ## TooManyIndexesForCollection
 Code `400-42` (`TOO_MANY_INDEXES_FOR_COLLECTION`). The collection has the maximum number of indexes.
 
-## InvalidCommand
-Code `400-43` (`INVALID_COMMAND`). The command is not valid.
+## InvalidRequest
+Code `400-43` (`INVALID_REQUEST`). The request is not valid.
 
 ## DeleteMatchesTooMany
 Code `400-44` (`DELETE_MATCHES_TOO_MANY`). The delete condition matches more documents than allowed.
@@ -311,8 +311,8 @@ Code `409-6` (`OPERATION_NOT_ALLOWED_IN_TRANSACTION`). Operation not allowed whi
 ## TransactionAborted
 Code `409-7` (`TRANSACTION_ABORTED`). Transaction aborted: a participant could not prepare.
 
-## ProcedureVersionConflict
-Code `409-8` (`PROCEDURE_VERSION_CONFLICT`). The definition was modified by someone else.
+## DefinitionVersionConflict
+Code `409-8` (`DEFINITION_VERSION_CONFLICT`). The definition was modified by someone else.
 
 ## TransactionNotUsable
 Code `409-9` (`TRANSACTION_NOT_USABLE`). The transaction was aborted and must be rolled back before continuing.

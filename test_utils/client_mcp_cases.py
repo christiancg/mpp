@@ -212,7 +212,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
                            mcp.call("bulk_save", {"project": PROJECT, "collection": "todos",
                                                   "failOnUpdate": True,
                                                   "objects": [{"_id": "t1", "title": "x"}]}), "409-18")
-        rows = wire(mcp.call("aggregate", {"project": PROJECT, "collection": "todos", "aggregationSteps": [
+        rows = wire(mcp.call("aggregate", {"project": PROJECT, "collection": "todos", "pipeline": [
             {"type": "FILTER", "operator": {"fieldOperatorType": "EQUALS", "field": "done", "value": True}}]}))
         check("aggregate finds the done todo", [r["_id"] for r in rows.get("results", [])] == ["t2"], detail=str(rows))
         check_tool_refused("the schema refuses a todo without a title",
@@ -230,9 +230,9 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
         check("and the document keeps its other fields",
               found.get("object") == {"_id": "t1", "title": "write", "done": False, "seen": 1}, detail=str(found))
         check_tool_ok("save_procedure", mcp.call("save_procedure", {"project": PROJECT, "name": "listTodos",
-                                                                    "script": LIST_TODOS}))
+                                                                    "source": LIST_TODOS}))
         check_tool_ok("save_shared_module", mcp.call("save_shared_module", {
-            "name": "mcp_helpers", "script": "export const shout = (s) => s.toUpperCase();",
+            "name": "mcp_helpers", "source": "export const shout = (s) => s.toUpperCase();",
             "projects": [PROJECT]}))
         shared = wire(mcp.call("list_shared_modules", {"project": PROJECT, "includeSource": True}))
         check("list_shared_modules returns what save_shared_module stored",
@@ -298,7 +298,7 @@ def test_new_app_end_to_end(cwd: str, port: int, http_port: int):
             "project": PROJECT, "collection": "todos", "object": {"_id": "t9", "title": "tx"}}))
         check_tool_refused("save_procedure inside a transaction is 409-6",
                            mcp.call("save_procedure", {"project": PROJECT, "name": "inTransaction",
-                                                      "script": "return 1;"}),
+                                                      "source": "return 1;"}),
                            "409-6")
         session = json.loads(text(mcp.call("session_info")))
         check("session_info shows the open transaction", session.get("transactionOpen") is True, detail=str(session))
@@ -333,16 +333,16 @@ def test_permissions_are_the_servers(cwd: str, port: int):
         check("the reader lists the module shared with their project",
               [m.get("name") for m in listed.get("sharedModules", [])] == ["mcp_helpers"], detail=str(listed))
         check_tool_refused("a hidden save_shared_module called by name is refused by the server",
-                           reader.call("save_shared_module", {"name": "mcp_sneaky", "script": "export const x = 1;",
+                           reader.call("save_shared_module", {"name": "mcp_sneaky", "source": "export const x = 1;",
                                                               "allProjects": True}), "403-")
         check("a non-admin still sees the data tools", {"aggregate", "save", "save_entrypoint"} <= names)
         rows = wire(reader.call("aggregate", {"project": PROJECT, "collection": "todos",
-                                              "aggregationSteps": [{"type": "COUNT"}]}))
+                                              "pipeline": [{"type": "COUNT"}]}))
         check("READ lets the reader aggregate", rows.get("status") == "OK", detail=str(rows))
         check_tool_refused("READ refuses bulk_save", reader.call("bulk_save", {
             "project": PROJECT, "collection": "todos", "objects": [{"_id": "r1", "title": "no"}]}), "403-")
         check_tool_refused("no script grant refuses save_procedure", reader.call("save_procedure", {
-            "project": PROJECT, "name": "sneaky", "script": "return 1;"}), "403-")
+            "project": PROJECT, "name": "sneaky", "source": "return 1;"}), "403-")
         check_tool_refused("no global grant refuses create_project",
                            reader.call("create_project", {"project": "mcp_forbidden"}), "403-")
         check_tool_refused("a non-owner cannot drop the project",
@@ -363,12 +363,12 @@ def test_permissions_are_the_servers(cwd: str, port: int):
         check("the forbidden project does not exist and the app still does",
               "mcp_forbidden" not in str(projects) and PROJECT in str(projects), detail=str(projects))
         check_status("the hidden-tool user was not created", conn.send({
-            "type": "LIST_USERS", "aggregationSteps": [{"type": "FILTER", "operator": {
+            "type": "LIST_USERS", "pipeline": [{"type": "FILTER", "operator": {
                 "fieldOperatorType": "EQUALS", "field": "username", "value": "mcp_sneaky"}}]}), "NOT_FOUND")
     runner = McpProcess(cwd, port, user=RUNNER, password=USER_PASSWORD, local_root=cwd)
     try:
         check_tool_ok("script RUN allows call_procedure", runner.call("call_procedure", {
-            "project": PROJECT, "procedureName": "listTodos"}))
+            "project": PROJECT, "name": "listTodos"}))
         check_tool_refused("script RUN refuses save_entrypoint", runner.call("save_entrypoint", {
             "project": PROJECT, "name": "runnerRoute", "method": "GET", "path": "/runner",
             "procedureName": "listTodos"}),

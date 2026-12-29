@@ -188,7 +188,7 @@ def test_tls_roundtrip():
                      "OK")
         check_status("AGGREGATE (COUNT) over TLS",
                      c.send({"type": "AGGREGATE", "project": "tls_project", "collection": "items",
-                             "aggregationSteps": [{"type": "COUNT"}]}),
+                             "pipeline": [{"type": "COUNT"}]}),
                      "OK")
         check_status("DELETE over TLS",
                      c.send({"type": "DELETE", "project": "tls_project",

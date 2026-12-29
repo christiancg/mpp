@@ -77,7 +77,7 @@ def save_resource(conn: bu.Conn, name: str, kind: str, value) -> dict:
 
 def count(conn: bu.Conn, collection: str, field: str, value) -> int:
     response = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": collection,
-                          "aggregationSteps": [{"type": "FILTER", "operator": {
+                          "pipeline": [{"type": "FILTER", "operator": {
                               "fieldOperatorType": "EQUALS", "field": field, "value": value}}]})
     return len(response.get("results") or [])
 
@@ -269,7 +269,7 @@ def test_google_sign_in(conn: bu.Conn, provider: OidcProvider):
 
 def test_purge(conn: bu.Conn):
     section("The purge schedule's procedure deletes what expired")
-    purged = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "procedureName": "purgeExpired",
+    purged = conn.send({"type": "CALL_PROCEDURE", "project": PROJECT, "name": "purgeExpired",
                         "args": {}})
     check("purgeExpired reports a count per collection",
           set((purged.get("result") or {}).keys()) == {"sessions", "resets", "attempts", "oauthStates"},

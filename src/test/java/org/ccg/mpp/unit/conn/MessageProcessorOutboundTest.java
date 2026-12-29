@@ -29,7 +29,7 @@ public class MessageProcessorOutboundTest {
     private static final Pattern LISTEN_ID = Pattern.compile("\"listenId\":\"([0-9a-f-]{36})\"");
     private static final int PIPELINED_REQUESTS = 60;
     private static final String LARGE_AGGREGATE = "{\"type\":\"AGGREGATE\",\"project\":\"" + TestGlobals.PROJECT
-            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}";
+            + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"pipeline\":[]}";
     private final Configuration config = Configuration.getInstance();
     private ScriptedConnection connection;
 
@@ -175,7 +175,7 @@ public class MessageProcessorOutboundTest {
     @Test
     public void test_an_overflowing_outbound_queue_ends_listens_and_closes_the_connection() throws Exception {
         final var listenResponse = connection.exchange("{\"type\":\"LISTEN\",\"project\":\"" + TestGlobals.PROJECT
-                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"aggregationSteps\":[]}");
+                + "\",\"collection\":\"" + TestGlobals.COLL + "\",\"pipeline\":[]}");
         final var matcher = LISTEN_ID.matcher(listenResponse);
         assertTrue(matcher.find(), listenResponse);
         final var listenId = UUID.fromString(matcher.group(1));

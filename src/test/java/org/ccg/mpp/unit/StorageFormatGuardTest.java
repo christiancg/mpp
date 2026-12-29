@@ -82,16 +82,15 @@ public class StorageFormatGuardTest {
     }
 
     @Test
-    public void test_an_unstamped_folder_holding_data_is_refused_as_the_unstamped_format() throws IOException {
+    public void test_an_unstamped_folder_holding_data_is_read_as_the_first_format_and_stamped() throws IOException {
+        assertEquals(Globals.UNSTAMPED_STORAGE_FORMAT_VERSION, Globals.STORAGE_FORMAT_VERSION);
         Files.createDirectories(root.resolve(Globals.ADMIN_PROJECT_NAME));
-        final var before = tree();
 
-        final var message = refusal();
-
-        assertTrue(message.contains("storage format " + Globals.UNSTAMPED_STORAGE_FORMAT_VERSION), message);
-        assertTrue(message.contains("reads only format " + Globals.STORAGE_FORMAT_VERSION), message);
-        assertEquals(before, tree());
+        assertDoesNotThrow(() -> StorageFormatGuard.refuseIncompatibleFolder(fs));
         assertFalse(Files.exists(stampPath()));
+        StorageFormatGuard.stampIfUnstamped(fs);
+
+        assertEquals(new FormatStamp(Globals.STORAGE_FORMAT_VERSION, ServerVersion.current()), fs.formatStamp().read());
     }
 
     @Test

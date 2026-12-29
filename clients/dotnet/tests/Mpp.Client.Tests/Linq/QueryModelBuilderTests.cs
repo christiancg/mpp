@@ -122,7 +122,7 @@ public sealed class QueryModelBuilderTests
         Assert.Throws<InvalidOperationException>(local.AsAsyncEnumerable);
     }
 
-    private string Steps() => _harness.Channel.Last["aggregationSteps"]!.ToJsonString();
+    private string Steps() => _harness.Channel.Last["pipeline"]!.ToJsonString();
 
     private static void Refused(Func<object?> action, string reason)
     {

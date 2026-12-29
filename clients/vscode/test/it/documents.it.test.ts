@@ -72,6 +72,16 @@ describe("documents in a mirror", () => {
         expect(await it.client.project(PROJECT).collection("orders").findById("o9")).toBeUndefined();
     });
 
+    test("a document of a collection the project does not have yet is pushed, and creates the collection", async () => {
+        mirror = new MirrorHarness(it.client, PROJECT);
+        await mirror.write("data/invoices/i1.json", JSON.stringify({ total: 7 }));
+        expect((await mirror.pull()).pulled).not.toContain("data/invoices/i1.json");
+        expect((await mirror.push()).outcomes).toEqual([
+            expect.objectContaining({ path: "data/invoices/i1.json", kind: "pushed" }),
+        ]);
+        expect(await it.client.project(PROJECT).collection("invoices").findById("i1")).toEqual({ _id: "i1", total: 7 });
+    });
+
     test("an insert of an id that already exists is a conflict", async () => {
         mirror = new MirrorHarness(it.client, PROJECT);
         await mirror.write("data/orders/o2.json", JSON.stringify({ total: 1 }));
@@ -98,7 +108,7 @@ describe("documents in a mirror", () => {
 describe("the activity of a project", () => {
     test("a procedure call shows up in the listened run history", async () => {
         const project = it.client.project(PROJECT);
-        await project.procedures().save({ name: "ping", script: 'console.log("pong");\nreturn 1;' });
+        await project.procedures().save({ name: "ping", source: 'console.log("pong");\nreturn 1;' });
         await project.procedures().call("ping");
         const runs = await eventually(
             async () => (await project.listCollections()).includes(RUN_HISTORY_COLLECTION),

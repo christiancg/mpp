@@ -104,8 +104,8 @@ export class MirrorHarness {
         return { ...result, conflicts: plan.conflicts.map((entry) => entry.path) };
     }
 
-    async push(allowDeletes = false): Promise<PushResult & { conflicts: readonly string[] }> {
-        const plan = pushPlan(await inspect(this.root, this.state, this.gateway), { allowDeletes });
+    async push(allowDeletes = false, writableShared = false): Promise<PushResult & { conflicts: readonly string[] }> {
+        const plan = pushPlan(await inspect(this.root, this.state, this.gateway), { allowDeletes, writableShared });
         const result = await push(this.root, this.state, this.gateway, plan);
         this.state = result.state;
         return { ...result, conflicts: plan.conflicts.map((entry) => entry.path) };

@@ -64,7 +64,7 @@ public class ComprehensiveAggregationCoverageTest {
 
     private List<JsonObject> run(BaseAggregationStep step) throws Exception {
         final var request = new AggregateRequest(TestGlobals.PROJECT, TestGlobals.COLL);
-        request.setAggregationSteps(List.of(step));
+        request.setPipeline(List.of(step));
         return AggregationOperationHelper.processAggregation(request);
     }
 

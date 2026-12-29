@@ -88,7 +88,7 @@ public class ResourceOperationHelperTest {
         final var request = valued("flags", "config", "2");
         request.setIfVersion(5L);
 
-        assertRefused(ErrorCode.PROCEDURE_VERSION_CONFLICT, save(request, DEFINER));
+        assertRefused(ErrorCode.DEFINITION_VERSION_CONFLICT, save(request, DEFINER));
     }
 
     @Test

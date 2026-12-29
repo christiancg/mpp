@@ -18,7 +18,7 @@ public final class PointServablePipeline {
     }
 
     public static boolean test(AggregateRequest request) {
-        final var steps = request.getAggregationSteps();
+        final var steps = request.getPipeline();
         if (steps == null || steps.isEmpty()
                 || steps.stream().anyMatch(step -> step.getType() == AggregationStepType.JOIN)) {
             return false;

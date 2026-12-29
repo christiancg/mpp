@@ -4,7 +4,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.util.List;
 import org.ccg.mpp.ejson.elements.JsonObject;
-import org.ccg.mpp.ex.InvalidCommandException;
+import org.ccg.mpp.ex.InvalidRequestException;
 import org.ccg.mpp.ops.OperationType;
 import org.ccg.mpp.ops.req.AggregateRequest;
 import org.ccg.mpp.ops.req.BulkSaveRequest;
@@ -137,11 +137,11 @@ public class RequestParserTest {
 
     @Test
     public void test_casting_operations() {
-        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"aggregationSteps\": [{\"type\": \"MAP\", \"operators\": [{ \"type\": \"CAST\", \"fieldName\": \"age\", \"toType\": \"STRING\" }]}] }";
+        String message = "{ \"type\": \"AGGREGATE\", \"project\": \"testProject\", \"collection\": \"testCollection\", \"pipeline\": [{\"type\": \"MAP\", \"operators\": [{ \"type\": \"CAST\", \"fieldName\": \"age\", \"toType\": \"STRING\" }]}] }";
         AggregateRequest request = (AggregateRequest) RequestParser.parseRequest(message);
         assertNotNull(request);
-        assertEquals(1, request.getAggregationSteps().size());
-        BaseAggregationStep step = request.getAggregationSteps().getFirst();
+        assertEquals(1, request.getPipeline().size());
+        BaseAggregationStep step = request.getPipeline().getFirst();
         assertInstanceOf(MapAggregationStep.class, step);
         MapAggregationStep mapStep = (MapAggregationStep) step;
         assertEquals(1, mapStep.getOperators().size());
@@ -295,7 +295,7 @@ public class RequestParserTest {
     public void test_save_with_overflowing_number_is_an_invalid_command() {
         final var message = "{\"type\":\"SAVE\",\"project\":\"myProject\",\"collection\":\"myCollection\","
                 + "\"object\":{\"_id\":\"a1\",\"v\":1e400}}";
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(message));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message));
     }
 
     @Test
@@ -309,38 +309,38 @@ public class RequestParserTest {
     public void test_parse_request_with_a_budget_wraps_the_refusal_as_an_invalid_command() {
         final var message = "{\"type\":\"LIST_PROJECTS\",\"x\":[" + "1,".repeat(50) + "1]}";
 
-        final var refusal = assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(message, 20));
+        final var refusal = assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest(message, 20));
 
-        assertEquals("The command is not valid", refusal.getMessage());
+        assertEquals("The request is not valid", refusal.getMessage());
         assertEquals(OperationType.LIST_PROJECTS, RequestParser.parseRequest(message, 1_000).getType());
     }
 
     @Test
     public void test_a_missing_type_is_an_invalid_command() {
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest("{\"project\":\"d\"}"));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest("{\"project\":\"d\"}"));
     }
 
     @Test
     public void test_a_non_string_type_is_an_invalid_command() {
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest("{\"type\":5}"));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest("{\"type\":5}"));
     }
 
     @Test
     public void test_an_invalid_command_names_its_type_only_once_the_type_parsed() {
-        final var unparsed = assertThrows(InvalidCommandException.class,
+        final var unparsed = assertThrows(InvalidRequestException.class,
                 () -> RequestParser.parseRequest("{\"type\":"));
         assertNull(unparsed.getRequestType());
-        final var unknownType = assertThrows(InvalidCommandException.class,
+        final var unknownType = assertThrows(InvalidRequestException.class,
                 () -> RequestParser.parseRequest("{\"type\":\"NOT_A_TYPE\"}"));
         assertNull(unknownType.getRequestType());
-        final var badBody = assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest(
-                "{\"type\":\"AGGREGATE\",\"project\":\"d\",\"collection\":\"c\",\"aggregationSteps\":5}"));
+        final var badBody = assertThrows(InvalidRequestException.class, () -> RequestParser
+                .parseRequest("{\"type\":\"AGGREGATE\",\"project\":\"d\",\"collection\":\"c\",\"pipeline\":5}"));
         assertEquals(OperationType.AGGREGATE, badBody.getRequestType());
     }
 
     @Test
     public void test_an_unknown_type_is_an_invalid_command() {
-        assertThrows(InvalidCommandException.class, () -> RequestParser.parseRequest("{\"type\":\"NOT_A_TYPE\"}"));
+        assertThrows(InvalidRequestException.class, () -> RequestParser.parseRequest("{\"type\":\"NOT_A_TYPE\"}"));
     }
 
     @Test

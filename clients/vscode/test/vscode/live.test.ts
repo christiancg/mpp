@@ -119,8 +119,8 @@ suite("live entrypoints", () => {
     suiteSetup(async () => {
         await world.setUp();
         const project = world.client.project(world.project);
-        await project.procedures().save({ name: "feed", script: STREAM_SOURCE });
-        await project.procedures().save({ name: "plain", script: "return 'plain';" });
+        await project.procedures().save({ name: "feed", source: STREAM_SOURCE });
+        await project.procedures().save({ name: "plain", source: "return 'plain';" });
         const entrypoints = project.entrypoints();
         await entrypoints.save({
             name: "orderLive",
