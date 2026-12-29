@@ -287,7 +287,10 @@ export class FakeProject {
                         );
                     }),
             }),
-            findById: (id: string) => Promise.resolve(documents.get(id)),
+            findById: (id: string) =>
+                this.collections.has(collection) || documents.size > 0
+                    ? Promise.resolve(documents.get(id))
+                    : Promise.reject(new NotFoundError("Collection not found", { code: "404-11" })),
             insert: (document: Document) =>
                 write(() => {
                     const id = document._id as string;

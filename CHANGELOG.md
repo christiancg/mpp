@@ -448,10 +448,13 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `404-4`/`404-11`. It now creates the missing ones first, as `--push` does.
 - The VS Code extension kept a refused push's error marker on a file after it went back to the server's content or
   was deleted, and its Servers tree showed what was there before a push until refreshed by hand.
+- A document of a collection that the project doesn't have yet failed every pull, push and status check of the VS Code
+  extension with `404-11`. It now counts as new, and a push creates its collection.
 - The VS Code extension pushed shared modules last, so the first push of a procedure that imports a new one was refused
   with `400-18`, and so were the triggers that run it. Shared modules now go first, each after the ones it imports.
-- One invalid definition, such as a schedule with neither `cron` nor `intervalMs` or a trigger without events, stopped
-  the VS Code extension's whole push without naming the file. That file is now refused by name and the rest is pushed.
+- One invalid file, such as a schedule with neither `cron` nor `intervalMs`, a trigger without events or a document with
+  a value like `#geo(200,0)`, stopped the VS Code extension's whole push without naming the file. That file is now
+  refused by name and the rest is pushed.
 - The VS Code extension named the file twice when it refused a push of an invalid local file, as in
   `MPP refused collections/articles/indexes.json: collections/articles/indexes.json: a text index cannot be unique`.
 - The client libraries (released on their own) read a `LIST_TRIGGERS` entry's collection from a field

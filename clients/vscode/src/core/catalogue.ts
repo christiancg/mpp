@@ -1,4 +1,5 @@
 import {
+    ErrorCode,
     ForbiddenError,
     NotFoundError,
     type Collection,
@@ -348,8 +349,15 @@ export class ClientGateway implements ProjectGateway {
     }
 
     async #currentDocument(item: MirrorItem): Promise<Uint8Array | undefined> {
-        const found = await this.#collectionOf(item).findById(item.name);
-        return found === undefined ? undefined : bytesOf(encodeDocument(found));
+        try {
+            const found = await this.#collectionOf(item).findById(item.name);
+            return found === undefined ? undefined : bytesOf(encodeDocument(found));
+        } catch (failure) {
+            if (failure instanceof NotFoundError && failure.rawCode === ErrorCode.COLLECTION_NOT_FOUND) {
+                return undefined;
+            }
+            throw failure;
+        }
     }
 
     async #currentSchema(item: MirrorItem): Promise<Uint8Array | undefined> {

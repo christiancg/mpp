@@ -1,4 +1,4 @@
-import type { Document, Value } from "mpp-client";
+import { MappingError, type Document, type Value } from "mpp-client";
 import { formatCustom, isCustomValue, looksCustom, parseCustom } from "mpp-client/internal/custom-values.js";
 import { ItemKind, pathOf, type MirrorItem } from "./layout.js";
 
@@ -152,6 +152,17 @@ export function fromPlain(value: unknown): Value {
     return value as Value;
 }
 
+function fromFile(path: string, value: unknown): Value {
+    try {
+        return fromPlain(value);
+    } catch (failure) {
+        if (failure instanceof MappingError && failure.cause instanceof Error) {
+            throw new CodecError(path, `holds an invalid value (${failure.cause.message})`);
+        }
+        throw failure;
+    }
+}
+
 export function prettyJson(value: unknown): string {
     return `${JSON.stringify(toPlain(value), undefined, 4)}\n`;
 }
@@ -238,7 +249,7 @@ function decodeFields(
             decoded[key] = value;
         }
     }
-    return fromPlain(decoded) as Record<string, unknown>;
+    return fromFile(path, decoded) as Record<string, unknown>;
 }
 
 export function decodeDefinition(kind: DefinitionKind, item: MirrorItem, text: string): Record<string, unknown> {
@@ -300,11 +311,12 @@ export function decodeDocument(item: MirrorItem, text: string): Document {
     const path = pathOf(item);
     const fields = parseObject(path, text);
     adoptName(path, fields, "_id", item.name);
-    return fromPlain(fields) as Document;
+    return fromFile(path, fields) as Document;
 }
 
 export function decodeSchema(item: MirrorItem, text: string): Document {
-    return fromPlain(parseObject(pathOf(item), text)) as Document;
+    const path = pathOf(item);
+    return fromFile(path, parseObject(path, text)) as Document;
 }
 
 const NOT_INDEXES = 'must be a JSON array of field names or {"fieldName", "unique"} or {"fieldName", "text"} objects';

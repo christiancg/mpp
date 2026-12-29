@@ -291,8 +291,16 @@ def stored_documents(node, project, coll) -> dict:
     return result
 
 
+OWNER_BATCHES = 4
+
+
 def owned_by_every_node(prefix):
-    owners = collections_by_owner(nodes[0].client_port, PROJECT, prefix)
+    owners = {}
+    for batch in range(OWNER_BATCHES):
+        for index, names in collections_by_owner(nodes[0].client_port, PROJECT, prefix, batch * 24).items():
+            owners.setdefault(index, []).extend(names)
+        if all(i in owners for i in range(NODE_COUNT)):
+            break
     if not check("found a collection owned by each node", all(i in owners for i in range(NODE_COUNT)),
                  f"owners={owners}"):
         return None
@@ -346,8 +354,8 @@ def owner_of(port, project, coll, attempts=20):
     return None
 
 
-def collections_by_owner(port, project, prefix, count=24) -> dict:
-    names = [f"{prefix}{i}" for i in range(count)]
+def collections_by_owner(port, project, prefix, first=0, count=24) -> dict:
+    names = [f"{prefix}{i}" for i in range(first, first + count)]
 
     def _created():
         return all(create_coll(port, project, coll_name).get("status") == "OK" for coll_name in names)
