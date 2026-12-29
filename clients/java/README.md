@@ -218,7 +218,7 @@ connections, not the pool.
 
 ## Debugging procedures
 
-`Project.debug` attaches a remote debugger to the project's stored procedures. Runs of this client's user (every
+`Project.debug` attaches a remote debugger to the project's procedures. Runs of this client's user (every
 user's, for a project owner or admin) pause at the session's breakpoints, whatever started them: `CALL_PROCEDURE`, an
 HTTP entrypoint or middleware, a trigger, a before hook or a schedule.
 
@@ -246,7 +246,7 @@ try (DebugSession session = shop.debug(
 The listener gets a `StoppedEvent`, `ContinuedEvent`, `OutputEvent` (console output and logpoints), `RunEndedEvent`
 or `ReleasedEvent` on the session's dispatcher thread, and `onEnded` when the server ends the session (`410-2`). A
 session uses its own connection, not the pool; `detach` or `close` ends it and releases its paused runs. The wire
-operations are described in [Debugging stored procedures](../../docs/protocol.md#debugging-stored-procedures).
+operations are described in [Debugging procedures](../../docs/protocol.md#debugging-procedures).
 
 `session.setScriptBreakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source:
 a `runScript` of exactly that text pauses at them, and its frames report the module `main` with the returned

@@ -24,7 +24,7 @@ The existing procedure it runs.
 
 ## procedure
 
-A procedure saved together with the middleware, as `Procedures.save` would save it. Its own `ifVersion` guards the stored
+A procedure saved together with the middleware, as `Procedures.save` would save it. Its own `ifVersion` guards the saved
 procedure: 0 refuses to replace one. The middleware's `ifVersion` does not cover it.
 
 ## timeoutMs

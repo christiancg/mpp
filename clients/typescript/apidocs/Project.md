@@ -66,7 +66,7 @@ Runs a SimpleJS script against the project.
 
 ## procedures
 
-@returns the project's stored procedures
+@returns the project's procedures
 
 ## schedules
 

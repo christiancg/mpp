@@ -1,7 +1,7 @@
 # SimpleJS
 
 SimpleJS is the JavaScript engine built into MPP, so you can run your own code inside MPP: ad-hoc scripts,
-stored procedures, triggers, before-write hooks, scheduled procedures and pipeline steps. Like everything else in the
+procedures, triggers, before-write hooks, scheduled procedures and pipeline steps. Like everything else in the
 project it has no dependencies. The lexer, parser, interpreter and regex engine are all written here.
 
 This document is about writing scripts: what the language supports, where a script can run, what it receives and
@@ -157,7 +157,7 @@ single-threaded run.
   `Intl.Segmenter` and `Intl.DurationFormat`.
 - `SharedArrayBuffer` and `Atomics`.
 - `WeakRef` and `FinalizationRegistry`. `WeakMap` and `WeakSet` exist but hold their keys strongly.
-- Loading modules from files, URLs or npm. A script can only import the built-in modules, stored procedures and shared
+- Loading modules from files, URLs or npm. A script can only import the built-in modules, procedures and shared
   modules, so an npm package is bundled into one module first (see [Using npm packages](recipes.md#using-npm-packages)). Ported
   Node code gets [`fs`](#the-fs-module), [`Buffer` and `path`](#buffer-and-path), [`zlib`](#the-zlib-module),
   [`events`, `util`, `url`, `querystring` and `crypto`](#events-util-url-querystring-and-crypto),
@@ -186,7 +186,7 @@ single-threaded run.
 `Buffer`, `path`, `zlib` and the [web APIs](#web-apis) work everywhere, before-write hooks and pipeline scripts
 included, since they touch nothing but the script's own values.
 
-### Ad-hoc scripts and stored procedures
+### Ad-hoc scripts and procedures
 
 [`RUN_SCRIPT`](protocol.md#run_script) takes a `projectName`, the `script` source and an optional `args` object. A
 script is scoped to that one project: any request it makes for another project is refused, `admin` included, so not
@@ -200,7 +200,7 @@ console.log(`found ${user._id}`);
 return { name: user.name };
 ```
 
-A stored procedure is a named script. [`SAVE_PROCEDURE`](protocol.md#save_procedure) parses it right away, so a broken
+A procedure is a named script. [`SAVE_PROCEDURE`](protocol.md#save_procedure) parses it right away, so a broken
 procedure is refused when you save it (`400-13`, with the line and column) and not on somebody else's first call.
 [`CALL_PROCEDURE`](protocol.md#call_procedure) runs it with the caller's authority, so calling a procedure never grants
 more than the caller already has.
@@ -219,7 +219,7 @@ back on every outcome, failures included.
 
 ### Imports between procedures
 
-A script can import any stored procedure of its own project, so a library is just a procedure that exports instead of
+A script can import any procedure of its own project, so a library is just a procedure that exports instead of
 returning. Saved as the procedure `pricing`:
 
 ```js
@@ -1207,7 +1207,7 @@ Where it differs from browsers:
 
 ### Triggers
 
-A trigger binds a stored procedure to the writes on a collection. An after trigger runs once the write has committed,
+A trigger binds a procedure to the writes on a collection. An after trigger runs once the write has committed,
 in the background. A before hook runs inside the write and decides whether it happens (next section). Triggers and
 hooks run unless the server sets `triggersEnabled=false`; the operations to install them work either way. The request
 is [`SAVE_TRIGGER`](protocol.md#save_trigger).
@@ -1327,7 +1327,7 @@ deleted until the entrypoint is (`400-46`), and one a middleware uses until the 
 
 ### Scheduled procedures
 
-A schedule runs a stored procedure on a five-field `cron` expression or every `intervalMs` milliseconds, with fixed
+A schedule runs a procedure on a five-field `cron` expression or every `intervalMs` milliseconds, with fixed
 `args`. The request is [`SAVE_SCHEDULE`](protocol.md#save_schedule). Cron is evaluated in `scriptTimeZone`, and a
 daily schedule fires once across a daylight saving change. Like a trigger it runs as its definer, who needs script
 `RUN` on the project, or it is disabled.
@@ -1345,7 +1345,7 @@ daily schedule fires once across a daylight saving change. Like a trigger it run
 
 ### HTTP entrypoints
 
-An entrypoint runs a stored procedure for an HTTP request. It maps a method and a path template of a project, such as
+An entrypoint runs a procedure for an HTTP request. It maps a method and a path template of a project, such as
 `GET /orders/{id}`, to the procedure, and the server's HTTP listener (`httpPort`, default `8990`) serves it at
 `/{project}{path}`. The request is [`SAVE_ENTRYPOINT`](protocol.md#save_entrypoint), and the routing rules are in
 [protocol.md](protocol.md#http-entrypoints). Like a schedule it runs as its definer, who needs script `RUN` on the
@@ -1412,7 +1412,7 @@ return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
 
 ### HTTP middlewares
 
-A middleware wraps the requests its `match` selects with a stored procedure of its own: `INGRESS` ones run before the
+A middleware wraps the requests its `match` selects with a procedure of its own: `INGRESS` ones run before the
 request's target and `EGRESS` ones after it, each phase by ascending `order`. The target is an entrypoint's procedure,
 a static file or the server's `404`/`405`, and `match.targets` picks which (entrypoints only when it's missing). The
 request is [`SAVE_MIDDLEWARE`](protocol.md#save_middleware), and the chain rules (egress on every response, failing
@@ -1672,11 +1672,11 @@ so a run blocked in a `db` call stops when that call returns. It answers `408-2`
 
 ## Debugging
 
-A debugger can pause any stored procedure while it runs, step through it and look at its variables, whatever started
+A debugger can pause any procedure while it runs, step through it and look at its variables, whatever started
 the run: `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule, or another
 procedure importing it. A [service](#services) is the exception: it is never paused. The VS Code extension does this
 through its `mpp` debugger (see [its README](../clients/vscode/README.md#debugging)), and every client has a debug API.
-The wire operations are in [protocol.md](protocol.md#debugging-stored-procedures).
+The wire operations are in [protocol.md](protocol.md#debugging-procedures).
 
 ### Attaching
 

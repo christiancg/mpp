@@ -233,7 +233,7 @@ await session.detach();
 ```
 
 `project.debug` attaches a debugger to every run of the project's scripts that runs as your user (any run, for a
-project owner or an admin): stored procedures, entrypoints, middlewares, triggers, before-write hooks, schedules and
+project owner or an admin): procedures, entrypoints, middlewares, triggers, before-write hooks, schedules and
 the procedures they import. A run stops at a breakpoint and pushes a `stopped` event; `stackTrace`, `scopes`,
 `variables`, `evaluate` and `source` inspect it while it is paused, and `control` resumes or steps it (`CONTINUE`,
 `STEP_OVER`, `STEP_INTO`, `STEP_OUT`, `PAUSE`, `RELEASE`). `pause()` stops the next run that reaches a statement. A

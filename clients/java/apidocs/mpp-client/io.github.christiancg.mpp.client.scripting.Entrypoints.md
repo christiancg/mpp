@@ -1,4 +1,4 @@
-The HTTP entrypoints of one project, each routing an HTTP method and path to a stored procedure. Obtained from
+The HTTP entrypoints of one project, each routing an HTTP method and path to a procedure. Obtained from
 `Project.entrypoints()`.
 
 ## Entrypoints(ClientContext, String)

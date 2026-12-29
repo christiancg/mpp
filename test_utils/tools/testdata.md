@@ -2386,7 +2386,7 @@ An `entrypointName` without a `projectName`, or an invalid name → `400-1`
 
 A user without script `MANAGE` on the project (or any non-admin leaving out `projectName`) → `403-1`.
 
-Debugging stored procedures
+Debugging procedures
 
 A debug session pauses the runs of a project's procedures at breakpoints, whatever started them. Like the
 cancellation examples above this needs **two connections**: connection D attaches the session and receives
@@ -3276,7 +3276,7 @@ A decision other than commit/abort → `400-1`
 {"type": "RESOLVE_TRANSACTION", "dtxId": "00000000-0000-0000-0000-000000000000", "decision": "maybe"}
 ```
 
-Stored procedures
+Procedures
 
 A named script, stored with its project and called by name. Installing one needs admin, project
 ownership, or `scriptPermissions` of `MANAGE` on that project; calling one needs `RUN`. Changing one
@@ -3349,7 +3349,7 @@ Calling one that was never installed → `404-8`
 {"type": "CALL_PROCEDURE", "projectName": "test", "procedureName": "neverInstalled", "args": {}}
 ```
 
-Importing a stored procedure as a module — a library is a procedure that `export`s instead of
+Importing a procedure as a module — a library is a procedure that `export`s instead of
 returning, imported with `procedures/<name>` (only this project's, and only if it is enabled)
 
 ```json
@@ -3401,7 +3401,7 @@ Delete — idempotent, so sending it twice still returns OK
 
 Triggers
 
-A trigger runs a stored procedure after a committed write. It fires asynchronously, so it cannot
+A trigger runs a procedure after a committed write. It fires asynchronously, so it cannot
 reject or modify the write — use a collection schema for that — and it runs with the authority of
 whoever installed it (`definer`), not the writer's. Installing, deleting or testing one needs admin,
 ownership, or `MANAGE` together with `READ_WRITE` on the collection. Triggers fire by default; set
@@ -3641,7 +3641,7 @@ Delete — idempotent, so sending it twice still returns OK
 
 Scheduled procedures
 
-A schedule runs a stored procedure on a clock. Like a trigger it runs with its installer's authority
+A schedule runs a procedure on a clock. Like a trigger it runs with its installer's authority
 and needs `MANAGE` to install (but no data grant, since it binds no collection); unlike a trigger it
 may open its own `db.transaction`. Delivery is
 at-most-once per due instant: missed runs while the node was down are skipped, not caught up.
@@ -3802,7 +3802,7 @@ Delete — idempotent, so sending it twice still returns OK
 
 HTTP entrypoints
 
-An entrypoint serves a stored procedure at an HTTP route of the project, on `httpPort` (8990 by default) at
+An entrypoint serves a procedure at an HTTP route of the project, on `httpPort` (8990 by default) at
 `/{project}{path}`. It is public, runs as its definer (whoever last saved it, like a schedule) and needs script
 `MANAGE` to save or delete. These use the `beat` procedure from the schedules section above.
 

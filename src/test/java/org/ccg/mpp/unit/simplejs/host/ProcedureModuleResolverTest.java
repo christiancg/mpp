@@ -59,7 +59,7 @@ public class ProcedureModuleResolverTest {
     }
 
     @Test
-    void resolvesStoredProcedureByName() throws Exception {
+    void resolvesProcedureByName() throws Exception {
         save("lib", SOURCE, true);
         final var resolved = resolver().resolve("procedures/lib", "main");
         assertNotNull(resolved);

@@ -4,7 +4,7 @@ One per-project quota. On the wire each is named in camelCase (`Collections` is 
 `collections`: how many collections the project may hold; past it, creating one fails with code `400-40`.
 
 ## Procedures
-`procedures`: how many stored procedures the project may hold; past it, saving one fails with code `400-34`.
+`procedures`: how many procedures the project may hold; past it, saving one fails with code `400-34`.
 
 ## Schedules
 `schedules`: how many schedules the project may hold; past it, saving one fails with code `400-17`.

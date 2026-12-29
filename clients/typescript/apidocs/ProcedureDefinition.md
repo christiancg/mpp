@@ -1,6 +1,6 @@
 # ProcedureDefinition
 
-A stored procedure to save.
+A procedure to save.
 
 ## name
 

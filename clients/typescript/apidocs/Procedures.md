@@ -1,6 +1,6 @@
 # Procedures
 
-The stored procedures of one project.
+The procedures of one project.
 
 ## save
 

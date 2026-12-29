@@ -1,3 +1,3 @@
 # ProcedureInfo
 
-A stored procedure as `Procedures.list` returns it.
+A procedure as `Procedures.list` returns it.

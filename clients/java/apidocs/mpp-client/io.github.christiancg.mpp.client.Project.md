@@ -89,7 +89,7 @@ Runs a SimpleJS program scoped to this project.
 
 ## procedures()
 
-@return the project's stored procedures
+@return the project's procedures
 
 ## schedules()
 

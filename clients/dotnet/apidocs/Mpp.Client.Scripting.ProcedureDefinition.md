@@ -1,4 +1,4 @@
-A stored procedure to save.
+A procedure to save.
 
 @param Name the procedure's name
 @param Script the SimpleJS module source

@@ -7,7 +7,7 @@ Builds an `EntrypointDefinition`.
 
 ## procedure(ProcedureDefinition)
 
-@param procedure a procedure to save with the entrypoint; its own `ifVersion` guards the stored procedure, and 0 refuses
+@param procedure a procedure to save with the entrypoint; its own `ifVersion` guards the saved procedure, and 0 refuses
 to replace one
 @return this builder
 

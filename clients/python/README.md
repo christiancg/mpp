@@ -331,7 +331,7 @@ with client.project("shop").debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=
         session.control(stopped.run_id, DebugAction.STEP_INTO)
 ```
 
-`debug` attaches a debug session to a project's stored procedures on a connection of its own. Every run of the
+`debug` attaches a debug session to a project's procedures on a connection of its own. Every run of the
 project's procedures that runs as the client's user (or any run, for a project owner or an admin) pauses at the
 session's breakpoints, including the libraries it imports. `on_event` receives `DebugStopped`, `DebugContinued`,
 `DebugOutput`, `DebugRunEnded` and `DebugReleased` in order, on the listen thread for the sync client; `on_ended`

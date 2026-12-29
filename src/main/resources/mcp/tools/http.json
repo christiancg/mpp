@@ -3,7 +3,7 @@
   "tools": [
     {
       "name": "save_entrypoint", "operation": "SAVE_ENTRYPOINT", "title": "Save an HTTP entrypoint",
-      "description": "Maps an HTTP method and route template on the server's HTTP port to a stored procedure (procedureName) or an inline one (procedure), run as this user. Entrypoints are public: the HTTP port asks for no credentials, so anyone who can reach it runs the procedure with this user's grants on the project. When that isn't meant to be open, put an INGRESS middleware (save_middleware) in front that checks a token. Needs script MANAGE.",
+      "description": "Maps an HTTP method and route template on the server's HTTP port to a procedure (procedureName) or an inline one (procedure), run as this user. Entrypoints are public: the HTTP port asks for no credentials, so anyone who can reach it runs the procedure with this user's grants on the project. When that isn't meant to be open, put an INGRESS middleware (save_middleware) in front that checks a token. Needs script MANAGE.",
       "reference": "mpp://protocol/save_entrypoint",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
       "inputSchema": {

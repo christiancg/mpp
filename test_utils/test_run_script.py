@@ -961,7 +961,7 @@ def test_fetch(conn: Conn, base_url: str, fixture):
                             "script": f"const res = await fetch('{base_url}/hello');\nreturn await res.text();"}),
                  "OK")
     called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "fetcher"})
-    check("a stored procedure may fetch", called.get("result") == "hello", f"got {called}")
+    check("a procedure may fetch", called.get("result") == "hello", f"got {called}")
 
 
 def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
@@ -982,7 +982,7 @@ def test_fetch_trusts_a_private_ca(conn: Conn, fixture):
                  conn.save_procedure("ca_fetcher", script), "OK")
     called = conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "ca_fetcher",
                         "args": {"url": url, "ca": fixture.ca}})
-    check("a stored procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
+    check("a procedure may fetch with the ca option", called.get("result") == "hello", f"got {called}")
 
 
 def test_fetch_binary_bodies(conn: Conn, base_url: str):

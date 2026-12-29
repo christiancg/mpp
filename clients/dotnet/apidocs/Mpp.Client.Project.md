@@ -82,7 +82,7 @@ Returns the project's static mounts.
 @returns the static mounts facade
 
 ## Procedures()
-Returns the project's stored procedures.
+Returns the project's procedures.
 
 @returns the procedures facade
 

@@ -278,7 +278,7 @@ def test_inline_procedure_and_references(conn: Conn):
 
 
 def test_inline_procedure_version(conn: Conn):
-    section("An inline procedure's own ifVersion guards the stored procedure")
+    section("An inline procedure's own ifVersion guards the saved procedure")
 
     def call():
         return conn.send({"type": "CALL_PROCEDURE", "projectName": PROJECT, "procedureName": "versioned"}).get("result")
@@ -293,7 +293,7 @@ def test_inline_procedure_version(conn: Conn):
     check_code("both versions 0 -> 409-8", refused, "ERROR", "409-8")
     check("the message names the procedure and its version",
           "procedure 'versioned' is at version 1" in refused.get("message", ""), f"got {refused}")
-    check("the stored procedure still runs the old script", call() == "old", "")
+    check("the saved procedure still runs the old script", call() == "old", "")
     check("and no entrypoint was saved", conn.entrypoint("versioned") == {}, "")
     saved = expose("return 'new';", ifVersion=1)
     check_status("the procedure's current version is accepted", saved, "OK")

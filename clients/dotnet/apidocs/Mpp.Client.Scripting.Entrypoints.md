@@ -1,6 +1,6 @@
 The HTTP entrypoints of one project. Obtained from `Project.Entrypoints()`.
 
-An entrypoint maps an HTTP method and path to a stored procedure, so a plain HTTP client can run it on the server's `httpPort`. It runs with its definer's permissions. Saving one needs the script permission `Manage`.
+An entrypoint maps an HTTP method and path to a procedure, so a plain HTTP client can run it on the server's `httpPort`. It runs with its definer's permissions. Saving one needs the script permission `Manage`.
 
 ## CloseLiveStreamsAsync(string, CancellationToken)
 Closes the open streams of the project's live entrypoints, on every node of a cluster. Each stream gets an `end` event and its connection closes. A browser's `EventSource` reconnects after its `retry` delay, so to keep a client away, disable or delete the entrypoint first. Needs an admin, an owner of the project or the script permission `Manage`.

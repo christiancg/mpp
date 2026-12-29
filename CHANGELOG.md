@@ -14,7 +14,7 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Added
 
-- The VS Code extension types `args` in a stored procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
+- The VS Code extension types `args` in a procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
   `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
   schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
   `args.`. Saving a definition file updates the hints of its procedure.
@@ -120,7 +120,7 @@ Protocol version 2, storage format version 2: both moved.
   definitions (see [docs/simplejs.md](docs/simplejs.md#shared-modules)). Every client library has a shared-modules
   API, the MCP server has three new tools, and the VS Code extension lists them under each project and mirrors them
   read-only into `shared/`, with completion and go-to-definition.
-- A debugger for stored procedures. A user with script `MANAGE` attaches a debug session to a project
+- A debugger for procedures. A user with script `MANAGE` attaches a debug session to a project
   (`DEBUG_ATTACH`) and every run of its procedures pauses at the session's breakpoints, whatever started it:
   `CALL_PROCEDURE`, an HTTP entrypoint or middleware, an after trigger, a before hook, a schedule or an import. A
   paused run shows its call stack, scopes and variables (read without running script code), evaluates expressions in
@@ -275,6 +275,8 @@ Protocol version 2, storage format version 2: both moved.
 
 ### Changed
 
+- The docs, `default.cfg`, the MCP tool titles and the client API docs say *procedure* everywhere, the name the
+  operations already use. No operation, field or error code changed.
 - `resources.get` answers every secret as a string: its value when it was saved as one, and the value's JSON text
   otherwise, so a script reads an object secret with `JSON.parse`. Each string inside the value and the text itself
   are masked, so a field logged after `JSON.parse` is still `[secret:<name>]`, and a number or boolean secret is now
@@ -450,7 +452,7 @@ The first release. Protocol version 1, storage format version 1.
   (`exact:true` scans instead).
 - Integrity: JSON Schema (draft 2020-12) validation per collection, transactions across collections, users with
   database and collection permissions, and database owners.
-- Scripting: an embedded JavaScript engine for ad-hoc scripts, stored procedures, before and after triggers, scheduled
+- Scripting: an embedded JavaScript engine for ad-hoc scripts, procedures, before and after triggers, scheduled
   procedures and pipeline operators, sandboxed and limited in time and memory.
 - Clustering: fully replicated nodes without a master, an owner per collection, quorum writes, anti-entropy,
   transactions across nodes and scripts placed by load, with optional mutual TLS between nodes.

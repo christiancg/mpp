@@ -1,4 +1,4 @@
-An HTTP middleware to save: a stored procedure that runs before or after the project's entrypoints. It takes exactly
+An HTTP middleware to save: a procedure that runs before or after the project's entrypoints. It takes exactly
 one of `procedureName`, an existing procedure, and `procedure`, one saved with it.
 
 ## builder(String, MiddlewarePhase)

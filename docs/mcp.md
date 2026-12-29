@@ -3,7 +3,7 @@
 The server jar is also a [Model Context Protocol](https://modelcontextprotocol.io) server. Started with `--mcp`, it
 speaks MCP over its standard input and output, so Claude Code, Claude Desktop, the Claude Agent SDK and any other MCP
 host that starts local servers can create and run projects on an existing MPP instance: collections, documents,
-queries, schemas, indexes, stored procedures, triggers, schedules, HTTP entrypoints, middlewares, static mounts and
+queries, schemas, indexes, procedures, triggers, schedules, HTTP entrypoints, middlewares, static mounts and
 project files.
 
 - [What it is](#what-it-is)
@@ -300,7 +300,7 @@ up a field instead of guessing. Every tool's description names the resource that
 
 A first prompt that builds a small app:
 
-> Create a project `todo`, with a `todos` collection whose documents need a `title`. Add a stored procedure that lists
+> Create a project `todo`, with a `todos` collection whose documents need a `title`. Add a procedure that lists
 > the todos, serve it at `GET /todos`, then upload the `./site` folder to `/public`, serve it at `/` and check both over
 > HTTP.
 

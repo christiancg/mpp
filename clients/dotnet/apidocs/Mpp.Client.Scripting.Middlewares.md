@@ -1,6 +1,6 @@
 The HTTP middlewares of one project. Obtained from `Project.Middlewares()`.
 
-A middleware wraps the project's entrypoints with a stored procedure of its own: `Ingress` middlewares run before the entrypoint's procedure and `Egress` ones after it, each phase by ascending `Order`. A middleware calls `next` to continue or `reject` to answer right away. It runs with its definer's permissions. Saving one needs the script permission `Manage`.
+A middleware wraps the project's entrypoints with a procedure of its own: `Ingress` middlewares run before the entrypoint's procedure and `Egress` ones after it, each phase by ascending `Order`. A middleware calls `next` to continue or `reject` to answer right away. It runs with its definer's permissions. Saving one needs the script permission `Manage`.
 
 ## DeleteAsync(string, CancellationToken)
 Deletes a middleware. The server answers OK whether or not it existed, and never deletes its procedure.

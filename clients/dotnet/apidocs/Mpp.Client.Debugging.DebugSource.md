@@ -15,7 +15,7 @@ Creates the source.
 The module, such as `procedures/pricing`.
 
 ## Source
-The source text the run executes, which can differ from the stored procedure if it was saved since.
+The source text the run executes, which can differ from the current procedure if it was saved since.
 
 ## SourceHash
 The SHA-256 (hex) of the source, or null.

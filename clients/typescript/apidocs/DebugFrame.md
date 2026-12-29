@@ -24,4 +24,4 @@ The 1-based column.
 
 ## sourceHash
 
-The sha-256 hex of the module's source, when it is a stored procedure.
+The sha-256 hex of the module's source, when it is a procedure.

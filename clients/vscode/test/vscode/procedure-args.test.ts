@@ -73,7 +73,7 @@ async function offeredOnce(
     );
 }
 
-suite("args hints in a stored procedure follow what binds it", () => {
+suite("args hints in a procedure follow what binds it", () => {
     const settings = (): vscode.WorkspaceConfiguration => vscode.workspace.getConfiguration("mpp");
     let pushOnSave: boolean | undefined;
     suiteSetup(async () => {

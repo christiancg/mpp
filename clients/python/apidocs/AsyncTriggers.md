@@ -1,6 +1,6 @@
 # AsyncTriggers
 
-The triggers of a collection: stored procedures run when documents are created, updated or deleted.
+The triggers of a collection: procedures run when documents are created, updated or deleted.
 
 The sync class `Triggers` has the same members; its methods block and return the value directly.
 
