@@ -22,7 +22,7 @@ public class SnapshotImageFileTest extends FileSystemTestBase {
     private static final String SNAPSHOT_ID = "0b6d1c8e-2f6a-4f7e-9e51-6c3a2d9b1f00";
 
     private static File snapshotsRoot() {
-        return new File(TestGlobals.PATH, Globals.SNAPSHOT_FOLDER_NAME);
+        return new File(TestGlobals.PATH, Globals.SNAPSHOTS_FOLDER);
     }
 
     private static File images() {

@@ -6,7 +6,7 @@ The reply to `DebugSession.SetBreakpointsAsync`: the procedure's breakpoints as 
 @param Breakpoints the placements, in request order
 @param Nodes the cluster nodes the session reaches
 
-## BreakpointsSet(string, long, string, IReadOnlyList<BreakpointPlacement>, IReadOnlyList<string>)
+## BreakpointsSet(string, long, string, IReadOnlyList<PlacedBreakpoint>, IReadOnlyList<string>)
 Creates the reply.
 
 @param ProcedureName the procedure

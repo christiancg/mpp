@@ -177,7 +177,7 @@ class WireConnection:
                 self.close(
                     ServerClosedConnectionError(
                         f"the server closed the connection: {text_of(frame.get('message')) or ''}",
-                        code=text_of(frame.get("errorCode")),
+                        raw_code=text_of(frame.get("errorCode")),
                         status=Status.ERROR,
                     )
                 )

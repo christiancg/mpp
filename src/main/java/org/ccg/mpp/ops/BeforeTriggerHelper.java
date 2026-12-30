@@ -35,7 +35,7 @@ public final class BeforeTriggerHelper {
             return null;
         }
         resolveIdForWrite(request);
-        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING, () -> {
+        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT, () -> {
             final var event = isInsert(projectName, collName, request.get_id()) ? EventType.CREATED : EventType.UPDATED;
             if (!BeforeTriggerContext.hasBeforeTriggersFor(projectName, collName, event)) {
                 return null;
@@ -65,7 +65,7 @@ public final class BeforeTriggerHelper {
         if (!created && !updated) {
             return null;
         }
-        return OperationResponse.respondOrError(OperationType.BULK_SAVE, ErrorCode.ERROR_BULK_SAVING, () -> {
+        return OperationResponse.respondOrError(OperationType.BULK_SAVE, ErrorCode.ERROR_SAVING_DOCUMENTS, () -> {
             try (var triggers = BulkBeforeTriggers.open(projectName, collName, actingUser,
                     SchemaValidationHelper.budgetFor(request))) {
                 final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(projectName, collName);
@@ -100,8 +100,8 @@ public final class BeforeTriggerHelper {
             }
             document = entries.getFirst().getData();
         } catch (Exception e) {
-            logger.error(OperationType.DELETE + " failed with " + ErrorCode.ERROR_DELETING.getCode(), e);
-            return new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING);
+            logger.error(OperationType.DELETE + " failed with " + ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), e);
+            return new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING_DOCUMENT);
         }
         try (var triggers = BeforeTriggerContext.open(projectName, collName, EventType.DELETED, actingUser)) {
             final var outcome = triggers.apply(document, request.get_id(), OperationType.DELETE);

@@ -19,21 +19,21 @@ import org.junit.jupiter.api.io.TempDir;
 public class PointScannedVacuumTest {
     private static final String PROJECT = "pointScanProject";
     private static final String COLL = "pointScanColl";
-    private static final long MAX_PAGE_SIZE = 1024 * 1024;
+    private static final long MAX_PAGE_BYTES = 1024 * 1024;
     private static final String LARGE = "x".repeat(20 * 1024);
 
     @TempDir
     File tmp;
 
     private final Configuration configuration = Configuration.getInstance();
-    private long shippedMaxPageSize;
+    private long shippedMaxPageBytes;
     private ReplacerFixture rf;
 
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        shippedMaxPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", MAX_PAGE_SIZE);
+        shippedMaxPageBytes = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", MAX_PAGE_BYTES);
         rf = new ReplacerFixture(tmp, PROJECT, COLL);
         rf.fx.seed(0, "a", "b", "c");
         rf.fx.seed(1, "d", "e");
@@ -41,7 +41,7 @@ public class PointScannedVacuumTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", shippedMaxPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", shippedMaxPageBytes);
     }
 
     private static LongFunction<PageOccupancy> occupancyOf(List<PkIndexEntry> rows) {

@@ -31,7 +31,7 @@ import org.junit.jupiter.api.Test;
 
 public class ScriptRunHistoryBatchTest {
     private static final String OTHER_PROJECT = "historyBatchProject";
-    private static final String RUNS_LOG = Globals.SCRIPT_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String RUNS_LOG = Globals.SCRIPT_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
 
     private final Configuration configuration = Configuration.getInstance();
     private final Cache cache = IocContainer.get(Cache.class);
@@ -106,7 +106,7 @@ public class ScriptRunHistoryBatchTest {
     @Test
     public void test_an_oversized_row_drops_only_itself() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptRunHistoryIncludeLogs", true);
-        final var huge = List.of("x".repeat((int) configuration.getMaxDocumentSize() + 1));
+        final var huge = List.of("x".repeat((int) configuration.getMaxDocumentBytes() + 1));
 
         ScriptRunHistory.writeAll(List.of(new ScriptRunHistoryEvent(row("small-1", TestGlobals.PROJECT, null)),
                 new ScriptRunHistoryEvent(row("huge", TestGlobals.PROJECT, huge)),

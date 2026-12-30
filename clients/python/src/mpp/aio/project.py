@@ -8,21 +8,21 @@ from mpp.aio.debug import AsyncDebugSession
 from mpp.aio.entrypoints import AsyncEntrypoints
 from mpp.aio.files import AsyncProjectFiles
 from mpp.aio.middlewares import AsyncMiddlewares
-from mpp.aio.mounts import AsyncStaticMounts
 from mpp.aio.procedures import AsyncProcedures
 from mpp.aio.resources import AsyncResources
 from mpp.aio.schedules import AsyncSchedules
+from mpp.aio.static_mounts import AsyncStaticMounts
 from mpp.debug_types import DebugEvent, DebugRunKind
 from mpp.document import Document, DocumentCodec
 from mpp.errors import MppError
 from mpp.internal.client_context import ClientContext, debuggers_of
 from mpp.internal.codecs import codec_for
 from mpp.internal.collection_ops import CollectionOps
-from mpp.internal.descriptors import effective_quotas, script_result, trigger
+from mpp.internal.descriptors import quota_limits, script_result, trigger
 from mpp.internal.handler_adapter import async_debug_callbacks
 from mpp.internal.names import project_name
 from mpp.internal.response_decoder import document, documents, strings
-from mpp.quota_types import EffectiveQuota, ProjectQuota
+from mpp.quota_types import ProjectQuota, QuotaLimit
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -69,7 +69,7 @@ class AsyncProject:
         return AsyncCollection(CollectionOps(self._context, self._name, name, codec_for(model, codec)))
 
     async def stats(self) -> Document:
-        reply = await self._context.channel.send("GET_PROJECT_STATS", self._context.encoder.project_stats(self._name))
+        reply = await self._context.channel.send("GET_PROJECT_STATS", self._context.encoder.project_stats())
         return document(reply, "stats") or {}
 
     async def set_owners(self, owners: Sequence[str]) -> None:
@@ -77,11 +77,11 @@ class AsyncProject:
             "SET_PROJECT_OWNERS", self._context.encoder.set_project_owners(self._name, owners)
         )
 
-    async def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, EffectiveQuota]:
+    async def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, QuotaLimit]:
         reply = await self._context.channel.send(
             "SET_PROJECT_QUOTAS", self._context.encoder.set_project_quotas(self._name, quotas)
         )
-        return effective_quotas(reply)
+        return quota_limits(reply)
 
     async def run_script(self, script: str, args: Mapping[str, object] | None = None) -> ScriptResult:
         return script_result(
@@ -103,7 +103,7 @@ class AsyncProject:
     def files(self) -> AsyncProjectFiles:
         return AsyncProjectFiles(self._context, self._name)
 
-    def mounts(self) -> AsyncStaticMounts:
+    def static_mounts(self) -> AsyncStaticMounts:
         return AsyncStaticMounts(self._context, self._name)
 
     def resources(self) -> AsyncResources:

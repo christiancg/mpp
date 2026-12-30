@@ -4,7 +4,7 @@ import type {
     EntrypointDefinition,
     MiddlewareDefinition,
     MiddlewareMatch,
-    MiddlewareRule,
+    MiddlewareCriteria,
     ProcedureDefinition,
     ScheduleDefinition,
     TriggerDefinition,
@@ -39,7 +39,7 @@ function checkProcedureSource(kind: string, definition: EntrypointDefinition | M
     }
 }
 
-function middlewareRule(rule: MiddlewareRule): JsonObject {
+function middlewareCriteria(rule: MiddlewareCriteria): JsonObject {
     return {
         ...optional("methods", rule.methods === undefined ? undefined : [...rule.methods]),
         ...optional("pathPrefix", rule.pathPrefix),
@@ -53,8 +53,8 @@ function middlewareMatch(match: MiddlewareMatch | undefined): JsonObject {
         ? {}
         : {
               match: {
-                  ...middlewareRule(match),
-                  ...optional("exclude", match.exclude?.map(middlewareRule)),
+                  ...middlewareCriteria(match),
+                  ...optional("exclude", match.exclude?.map(middlewareCriteria)),
               },
           };
 }

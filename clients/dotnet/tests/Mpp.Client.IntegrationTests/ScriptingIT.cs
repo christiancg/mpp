@@ -79,9 +79,9 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         await notes.Triggers().SaveAsync(new TriggerDefinition("failing", "always_fails", [TriggerEvent.Created]));
         await notes.SaveAsync(Document.Of("_id", "n1"));
         var runs = fixture.Client.Admin().TriggerRuns();
-        var dead = await Eventually.Until(() => runs.ListAsync(TriggerRunStatus.Dead), list => list.Count > 0);
-        Assert.True((await runs.ListAsync()).Count >= dead.Count);
-        Assert.True(await runs.ResolveAsync(dead[0].RunId, TriggerRunDecision.Discard));
+        var deadLettered = await Eventually.Until(() => runs.ListAsync(TriggerRunStatus.DeadLettered), list => list.Count > 0);
+        Assert.True((await runs.ListAsync()).Count >= deadLettered.Count);
+        Assert.True(await runs.ResolveAsync(deadLettered[0].RunId, TriggerRunDecision.Discard));
     }
 
     [Fact]
@@ -93,7 +93,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
         await schedules.SaveAsync(new ScheduleDefinition("poll", "noop") { Interval = TimeSpan.FromMinutes(5) });
         Assert.Equal(2, (await schedules.ListAsync()).Count);
         Assert.Contains(await schedules.ListAsync(true), schedule => schedule.Raw.Has("args"));
-        Assert.Contains(await schedules.ListAsync(), schedule => schedule.Interval == TimeSpan.FromMinutes(5));
+        Assert.Contains(await schedules.ListAsync(), schedule => schedule.IntervalMs == 300_000);
         await schedules.DeleteAsync("hourly");
         await schedules.DeleteAsync("poll");
         Assert.Empty(await schedules.ListAsync());
@@ -232,7 +232,7 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
             Assert.DoesNotContain(await entrypoints.ListAsync(), entrypoint => entrypoint.Name == "live_post");
             Assert.Equal(0, await entrypoints.CloseLiveStreamsAsync("live_feed"));
             Assert.Equal(0, await entrypoints.CloseLiveStreamsAsync());
-            Assert.Equal(0, await fixture.Client.Admin().Scripts().CloseLiveStreamsAsync());
+            Assert.Equal(0, await fixture.Client.Admin().ScriptRuns().CloseLiveStreamsAsync());
             var missing = await Assert.ThrowsAsync<NotFoundException>(
                 () => fixture.Client.Project("no_such_live").Entrypoints().CloseLiveStreamsAsync());
             Assert.True(missing.HasCode(ErrorCode.ProjectNotFound));
@@ -253,8 +253,8 @@ public sealed class ScriptingIT(ScriptingIT.Server fixture) : IClassFixture<Scri
     public async Task ALongScriptIsListedAndCancelled()
     {
         var running = Shop.RunScriptAsync("let i = 0;\nwhile (true) { i++; }");
-        var scripts = await Eventually.Until(() => fixture.Client.Admin().Scripts().ListAsync(), list => list.Count > 0);
-        Assert.True(await fixture.Client.Admin().Scripts().CancelAsync(scripts[0].RunId));
+        var scripts = await Eventually.Until(() => fixture.Client.Admin().ScriptRuns().ListAsync(), list => list.Count > 0);
+        Assert.True(await fixture.Client.Admin().ScriptRuns().CancelAsync(scripts[0].RunId));
         await Assert.ThrowsAnyAsync<MppException>(() => running);
     }
 

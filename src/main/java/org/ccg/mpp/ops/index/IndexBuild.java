@@ -110,7 +110,7 @@ public final class IndexBuild {
         var documents = 0L;
         if (pages != null) {
             for (final var page : pages) {
-                documents += page.getEntryCount();
+                documents += page.getDocumentCount();
             }
         }
         return documents;

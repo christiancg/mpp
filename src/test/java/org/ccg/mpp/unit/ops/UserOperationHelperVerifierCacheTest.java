@@ -203,7 +203,7 @@ public class UserOperationHelperVerifierCacheTest {
         thread.interrupt();
         thread.join(10_000);
 
-        assertEquals(ErrorCode.AUTHENTICATION_ERROR.getCode(), response.get().getErrorCode());
+        assertEquals(ErrorCode.ERROR_AUTHENTICATING.getCode(), response.get().getErrorCode());
         assertTrue(interruptKept.get(), "the interrupt flag must be restored");
         assertNull(clientTracker.getAuthenticatedUsername(clientId));
         verify(permits, never()).release();

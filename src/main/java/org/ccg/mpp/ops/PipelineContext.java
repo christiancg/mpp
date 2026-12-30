@@ -283,7 +283,7 @@ public final class PipelineContext implements ReadObserver, AutoCloseable {
         return new ResourceLimits(base.instructionBudget(), remainingMillis, base.maxDepth(),
                 base.reportUnhandledRejections(), base.fetchEnabled(), base.fetchHostAllowlist(),
                 base.maxResponseBytes(), base.fetchTimeoutMillis(), base.strictScriptGoal(), base.textImportEnabled(),
-                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudget(),
+                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudgetBytes(),
                 base.maxResultBytes(), base.cursorBatchSize(), base.cursorMaxBatchSize(), base.fetchMaxConcurrent(),
                 base.maxArrayLength());
     }

@@ -63,7 +63,7 @@ describe("projects, collections, indexes and schemas", () => {
         await project.create();
         const users = project.collection("users");
         await users.create();
-        await users.saveAll([
+        await users.bulkSave([
             { _id: "u1", email: "a@x", status: "on" },
             { _id: "u2", email: "b@x", status: "off" },
         ]);
@@ -72,7 +72,7 @@ describe("projects, collections, indexes and schemas", () => {
         expect(await users.query().filter(field("email").eq("A@X")).count()).toBe(1);
         expect((await users.indexes().reindex("email")).rebuiltFields).toEqual(["email"]);
         expect((await users.indexes().reindex()).rebuiltFields).toHaveLength(2);
-        expect((await users.indexes().reindexPrimaryKey()).primaryKeyEntries).toBe(2);
+        expect((await users.indexes().reindexPrimaryKey()).primaryKeyEntryCount).toBe(2);
         await users.indexes().drop("status");
         await users.indexes().drop("status");
         expect(await users.query().filter(field("status").eq("on")).count()).toBe(1);
@@ -83,7 +83,7 @@ describe("projects, collections, indexes and schemas", () => {
         await project.create();
         const posts = project.collection("posts");
         await posts.create();
-        await posts.saveAll([
+        await posts.bulkSave([
             { _id: "p1", title: "Red running shoes" },
             { _id: "p2", title: "Blue shoes for running" },
             { _id: "p3", title: "A red scarf" },

@@ -463,7 +463,7 @@ def test_refused_index_answers_from_file(c: Conn, cap_bytes: float):
         indexed = refused_aggregate(c, [step], analyze=True)
         scanned = refused_aggregate(c, [{"type": "SKIP", "skip": 0}, step])
         check(f"{label}: index answer == scan answer ({expected} rows)",
-              indexed.get("status") in ("OK", "NO_RESULTS") and bu.ids_of(indexed) == bu.ids_of(scanned)
+              indexed.get("status") in ("OK", "NOT_FOUND") and bu.ids_of(indexed) == bu.ids_of(scanned)
               and len(bu.ids_of(indexed)) == expected,
               detail=f"index {len(bu.ids_of(indexed))} rows, scan {len(bu.ids_of(scanned))} rows")
         analysis = indexed.get("analyzeResult") or {}

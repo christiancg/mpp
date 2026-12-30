@@ -60,7 +60,7 @@ public class AggregateBreadthLimitsTest {
     @AfterEach
     void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "maxFilterOperands", ConfigKey.MAX_FILTER_OPERANDS.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -108,7 +108,7 @@ public class AggregateBreadthLimitsTest {
     @Test
     public void test_a_wide_conjunction_is_refused() throws Exception {
         TestUtils.setPrivateField(configuration, "maxFilterOperands", 4);
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT.getCode(),
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS.getCode(),
                 validationCode(aggregate(filter(conjunction("AND", equalsOperators(5))))));
         assertNull(validationCode(aggregate(filter(conjunction("AND", equalsOperators(3))))));
     }
@@ -120,7 +120,7 @@ public class AggregateBreadthLimitsTest {
         for (var i = 0; i < 3; i++) {
             narrowBranches.add(conjunction("OR", equalsOperators(3)));
         }
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT.getCode(),
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS.getCode(),
                 validationCode(aggregate(filter(conjunction("AND", narrowBranches)))));
         assertNull(validationCode(aggregate(filter(conjunction("AND", narrowBranches.subList(0, 1))))));
     }
@@ -129,7 +129,7 @@ public class AggregateBreadthLimitsTest {
     public void test_a_map_past_the_operator_node_cap_is_refused() throws Exception {
         TestUtils.setPrivateField(configuration, "maxFilterOperands", 4);
         final var operands = "\"operands\":[\"-a\",\"-b\",\"-c\",\"-d\",\"-e\"]";
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT.getCode(),
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS.getCode(),
                 validationCode(
                         aggregate("{\"type\":\"MAP\",\"operators\":[{\"field\":\"c\",\"operator\":{\"type\":\"CONCAT\","
                                 + operands + "}}]}")));
@@ -163,8 +163,8 @@ public class AggregateBreadthLimitsTest {
     }
 
     @Test
-    public void test_a_map_that_grows_a_document_past_maxDocumentSize_fails() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+    public void test_a_map_that_grows_a_document_past_maxDocumentBytes_fails() throws Exception {
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "1Kb");
         final var concat = "{\"type\":\"CONCAT\",\"operands\":[\"s\"]}";
         assertEquals(OperationStatus.OK, run(aggregate(repeatedMap(concat, 3))).getStatus());
         assertEquals(ErrorCode.MAP_RESULT_TOO_LARGE.getCode(), run(aggregate(repeatedMap(concat, 4))).getErrorCode());
@@ -172,7 +172,7 @@ public class AggregateBreadthLimitsTest {
 
     @Test
     public void test_a_map_of_string_casts_counts_toward_the_document_total() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "1Kb");
         final var cast = "{\"type\":\"CAST\",\"field\":\"s\",\"toType\":\"STRING\"}";
         assertEquals(ErrorCode.MAP_RESULT_TOO_LARGE.getCode(), run(aggregate(repeatedMap(cast, 4))).getErrorCode());
     }
@@ -180,7 +180,7 @@ public class AggregateBreadthLimitsTest {
     @Test
     public void test_a_join_past_the_result_cap_is_refused() throws Exception {
         assertEquals(OperationStatus.OK, run(aggregate(join())).getStatus());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "2Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "2Kb");
         final var scanned = run(aggregate(join()));
         assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", JOINED, "\"field\":\"n\"")).getStatus());
         final var indexed = run(aggregate(join()));
@@ -191,7 +191,7 @@ public class AggregateBreadthLimitsTest {
     @Test
     public void test_a_count_after_a_failing_join_answers_like_the_scan() throws Exception {
         assertEquals(OperationStatus.OK, run(write("CREATE_INDEX", TestGlobals.COLL, "\"field\":\"n\"")).getStatus());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "2Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "2Kb");
         final var counted = run(aggregate(filter(equalsOperator(1)) + "," + join() + ",{\"type\":\"COUNT\"}"));
         assertEquals(ErrorCode.MAP_RESULT_TOO_LARGE.getCode(), counted.getErrorCode());
     }
@@ -214,9 +214,9 @@ public class AggregateBreadthLimitsTest {
         final var answered = (AggregateResponse) run(aggregate(join()));
         final var joined = answered.getResults().getFirst().get("m").asJsonArray();
         final var bytes = DocumentSizeGuard.utf8Length(new EJson().toJson(joined));
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", bytes + "b");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", bytes + "b");
         assertEquals(OperationStatus.OK, run(aggregate(join())).getStatus());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", (bytes - 1) + "b");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", (bytes - 1) + "b");
         assertEquals(ErrorCode.MAP_RESULT_TOO_LARGE.getCode(), run(aggregate(join())).getErrorCode());
     }
 }

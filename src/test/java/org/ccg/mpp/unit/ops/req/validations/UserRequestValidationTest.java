@@ -78,14 +78,14 @@ public class UserRequestValidationTest {
         final var req = new CreateUserRequest();
         req.setUsername("user");
         req.setPassword("password123");
-        req.setCollectionPermissions(Map.of("mydb|secret|", PermissionLevel.READ));
+        req.setCollectionPermissions(Map.of("myProject|secret|", PermissionLevel.READ));
         assertFalse(RequestValidator.validate(req).isValid(),
                 "a key that can never match project|collection must not be stored as a no-op grant");
     }
 
     @Test
     public void test_a_collection_key_with_a_doubled_separator_is_refused() {
-        for (final var key : java.util.List.of("mydb||secret", "mydb|secret||")) {
+        for (final var key : java.util.List.of("myProject||secret", "myProject|secret||")) {
             final var req = new CreateUserRequest();
             req.setUsername("user");
             req.setPassword("password123");
@@ -100,8 +100,8 @@ public class UserRequestValidationTest {
         req.setUsername("user");
         req.setPassword("password123");
         req.setGlobalPermissions(Set.of(GlobalPermissionType.CREATE_PROJECT));
-        req.setProjectPermissions(Map.of("mydb", PermissionLevel.READ_WRITE));
-        req.setCollectionPermissions(Map.of("mydb|coll", PermissionLevel.READ));
+        req.setProjectPermissions(Map.of("myProject", PermissionLevel.READ_WRITE));
+        req.setCollectionPermissions(Map.of("myProject|coll", PermissionLevel.READ));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -204,7 +204,7 @@ public class UserRequestValidationTest {
         final var req = new CreateUserRequest();
         req.setUsername("user");
         req.setPassword("password123");
-        req.setCollectionPermissions(Map.of("mydb|ab", PermissionLevel.READ));
+        req.setCollectionPermissions(Map.of("myProject|ab", PermissionLevel.READ));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
@@ -214,14 +214,14 @@ public class UserRequestValidationTest {
         req.setUsername("user");
         req.setPassword("password123");
         final var rawPerms = new org.ccg.mpp.ejson.elements.JsonObject();
-        rawPerms.add("mydb", new org.ccg.mpp.ejson.elements.JsonString("INVALID_LEVEL"));
+        rawPerms.add("myProject", new org.ccg.mpp.ejson.elements.JsonString("INVALID_LEVEL"));
         final var result = RequestValidator.validate(req);
         assertTrue(result.isValid());
     }
 
     @Test
     public void test_set_project_owners_valid() {
-        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("mydb");
+        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("myProject");
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -246,7 +246,7 @@ public class UserRequestValidationTest {
                 org.ccg.mpp.config.Globals.ADMIN_USERS_COLLECTION_NAME, "valid_owner", 0, 10, 0);
         cache.putAdminUserEntry(userEntry, pkEntry);
 
-        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("mydb");
+        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("myProject");
         req.setOwners(java.util.List.of("valid_owner"));
         assertTrue(RequestValidator.validate(req).isValid());
 
@@ -255,14 +255,14 @@ public class UserRequestValidationTest {
 
     @Test
     public void test_set_project_owners_rejects_nonexistent_user() {
-        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("mydb");
+        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("myProject");
         req.setOwners(java.util.List.of("ghost_user"));
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void test_set_project_owners_rejects_bad_username() {
-        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("mydb");
+        final var req = new org.ccg.mpp.ops.req.SetProjectOwnersRequest("myProject");
         req.setOwners(java.util.List.of("ab"));
         assertFalse(RequestValidator.validate(req).isValid());
     }
@@ -290,7 +290,7 @@ public class UserRequestValidationTest {
         final var req = new CreateUserRequest();
         req.setUsername("user");
         req.setPassword("password123");
-        req.setScriptPermissions(Map.of("mydb", ScriptPermissionLevel.RUN));
+        req.setScriptPermissions(Map.of("myProject", ScriptPermissionLevel.RUN));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 
@@ -317,31 +317,31 @@ public class UserRequestValidationTest {
     @Test
     public void test_change_permissions_rejects_unknown_script_permission_level() {
         final var req = org.ccg.mpp.ops.req.RequestParser.parseRequest(
-                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"mydb\":\"READ\"}}");
+                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"myProject\":\"READ\"}}");
         assertFalse(RequestValidator.validate(req).isValid());
     }
 
     @Test
     public void test_change_permissions_accepts_manage_level() {
         final var req = (ChangePermissionsRequest) org.ccg.mpp.ops.req.RequestParser.parseRequest(
-                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"mydb\":\"MANAGE\"}}");
+                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"myProject\":\"MANAGE\"}}");
         assertTrue(RequestValidator.validate(req).isValid());
-        assertEquals(Map.of("mydb", ScriptPermissionLevel.MANAGE), req.getScriptPermissions());
+        assertEquals(Map.of("myProject", ScriptPermissionLevel.MANAGE), req.getScriptPermissions());
     }
 
     @Test
     public void test_change_permissions_parses_boolean_script_permission() {
         final var req = (ChangePermissionsRequest) org.ccg.mpp.ops.req.RequestParser.parseRequest(
-                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"mydb\":true}}");
+                "{\"type\":\"CHANGE_PERMISSIONS\",\"username\":\"user\",\"scriptPermissions\":{\"myProject\":true}}");
         assertTrue(RequestValidator.validate(req).isValid());
-        assertEquals(Map.of("mydb", ScriptPermissionLevel.RUN), req.getScriptPermissions());
+        assertEquals(Map.of("myProject", ScriptPermissionLevel.RUN), req.getScriptPermissions());
     }
 
     @Test
     public void test_change_permissions_accepts_script_permissions() {
         final var req = new ChangePermissionsRequest();
         req.setUsername("user");
-        req.setScriptPermissions(Map.of("mydb", ScriptPermissionLevel.NONE));
+        req.setScriptPermissions(Map.of("myProject", ScriptPermissionLevel.NONE));
         assertTrue(RequestValidator.validate(req).isValid());
     }
 

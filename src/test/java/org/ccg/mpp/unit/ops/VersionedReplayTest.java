@@ -20,13 +20,13 @@ public class VersionedReplayTest extends VersionedReplaySupport {
         final var transaction = newTransaction();
         bufferSave(transaction, "twice", "first");
         bufferSave(transaction, "twice", "second");
-        final var txId = commitMarkerFor(transaction);
+        final var transactionId = commitMarkerFor(transaction);
         applyPrefix(transaction.getBufferedOpIds(), 1);
 
         crashAndRestart();
 
         assertEquals("second", valueOf("twice"));
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
     }
 
     @Test
@@ -109,13 +109,13 @@ public class VersionedReplayTest extends VersionedReplaySupport {
         bufferSave(transaction, "gone", "one");
         bufferSave(transaction, "gone", "two");
         bufferSave(transaction, "other", "three");
-        final var txId = commitMarkerFor(transaction);
+        final var transactionId = commitMarkerFor(transaction);
 
         crashAndRestart();
 
         assertEquals("two", valueOf("gone"));
         assertEquals("three", valueOf("other"));
-        assertTrue(cache.getTransactionPkIndexes().keySet().stream().noneMatch(id -> id.startsWith(txId)),
+        assertTrue(cache.getTransactionPkIndexes().keySet().stream().noneMatch(id -> id.startsWith(transactionId)),
                 "no slice or marker may survive the sweep");
     }
 

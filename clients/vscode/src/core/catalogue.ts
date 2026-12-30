@@ -29,13 +29,13 @@ import {
 } from "./codecs.js";
 import { contentVersion, RemoteChangedError, type ProjectGateway } from "./gateway.js";
 import { IndexMirror } from "./indexes.js";
-import { ItemKind, pathOf, RUN_HISTORY_COLLECTION, SCHEMA_NAME, type MirrorItem } from "./layout.js";
+import { ItemKind, pathOf, SCRIPT_RUNS_COLLECTION, SCHEMA_NAME, type MirrorItem } from "./layout.js";
 import type { Listing, RemoteEntry } from "./plans.js";
 import { ResourceMirror } from "./resources.js";
 import { SOURCE_HIDDEN, SOURCE_HIDDEN_CODE } from "./shared-modules.js";
 import { sha256, type BaseEntry, type Version } from "./state.js";
 
-export { RUN_HISTORY_COLLECTION } from "./layout.js";
+export { SCRIPT_RUNS_COLLECTION } from "./layout.js";
 export const UPLOAD_THRESHOLD_BYTES = 3 * 1024 * 1024;
 
 const SCRIPT_KINDS = [
@@ -78,7 +78,7 @@ export class ClientGateway implements ProjectGateway {
     }
 
     static of(client: MppClient, project: string): ClientGateway {
-        return new ClientGateway(client.project(project), client.sharedModules);
+        return new ClientGateway(client.project(project), client.sharedModules());
     }
 
     get project(): string {
@@ -107,8 +107,8 @@ export class ClientGateway implements ProjectGateway {
         await guard([ItemKind.MIDDLEWARE], () =>
             this.#listDefinitions(entries, ItemKind.MIDDLEWARE, this.#remote.middlewares().list()),
         );
-        await guard([ItemKind.MOUNT], () =>
-            this.#listDefinitions(entries, ItemKind.MOUNT, this.#remote.mounts().list()),
+        await guard([ItemKind.STATIC_MOUNT], () =>
+            this.#listDefinitions(entries, ItemKind.STATIC_MOUNT, this.#remote.staticMounts().list()),
         );
         await guard([ItemKind.SCHEDULE], () =>
             this.#listDefinitions(entries, ItemKind.SCHEDULE, this.#remote.schedules().list(true)),
@@ -141,8 +141,8 @@ export class ClientGateway implements ProjectGateway {
             case ItemKind.MIDDLEWARE:
                 await this.#listDefinitions(entries, item.kind, this.#remote.middlewares().list());
                 break;
-            case ItemKind.MOUNT:
-                await this.#listDefinitions(entries, item.kind, this.#remote.mounts().list());
+            case ItemKind.STATIC_MOUNT:
+                await this.#listDefinitions(entries, item.kind, this.#remote.staticMounts().list());
                 break;
             case ItemKind.SCHEDULE:
                 await this.#listDefinitions(entries, item.kind, this.#remote.schedules().list(true));
@@ -230,8 +230,8 @@ export class ClientGateway implements ProjectGateway {
                 return this.#remote.entrypoints().delete(item.name);
             case ItemKind.MIDDLEWARE:
                 return this.#remote.middlewares().delete(item.name);
-            case ItemKind.MOUNT:
-                return this.#remote.mounts().delete(item.name);
+            case ItemKind.STATIC_MOUNT:
+                return this.#remote.staticMounts().delete(item.name);
             case ItemKind.SCHEDULE:
                 return this.#remote.schedules().delete(item.name);
             case ItemKind.RESOURCE:
@@ -322,7 +322,7 @@ export class ClientGateway implements ProjectGateway {
 
     async #listSchemas(entries: Map<string, RemoteEntry>): Promise<void> {
         const collections = await this.#remote.listCollections();
-        for (const collection of collections.filter((name) => name !== RUN_HISTORY_COLLECTION)) {
+        for (const collection of collections.filter((name) => name !== SCRIPT_RUNS_COLLECTION)) {
             const schema = await this.#remote.collection(collection).schema().get();
             const entry = ClientGateway.#hashed(schema === undefined ? undefined : bytesOf(prettyJson(schema)));
             if (entry !== undefined) {
@@ -418,8 +418,8 @@ export class ClientGateway implements ProjectGateway {
                 return (await this.#remote.entrypoints().save(definition as unknown as EntrypointDefinition)).version;
             case ItemKind.MIDDLEWARE:
                 return (await this.#remote.middlewares().save(definition as unknown as MiddlewareDefinition)).version;
-            case ItemKind.MOUNT:
-                return (await this.#remote.mounts().save(definition as unknown as StaticMountDefinition)).version;
+            case ItemKind.STATIC_MOUNT:
+                return (await this.#remote.staticMounts().save(definition as unknown as StaticMountDefinition)).version;
             case ItemKind.SCHEDULE:
                 return this.#remote.schedules().save(definition as unknown as ScheduleDefinition);
             default:

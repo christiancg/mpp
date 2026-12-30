@@ -16,7 +16,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.data.admin.AdminTriggerRunEntry;
@@ -130,12 +130,12 @@ public final class AdminOperationHelper {
         applyAdminPageDelta(collName, EventType.DELETED, entry);
     }
 
-    public static void saveProjectEntry(AdminProjectEntry dbEntry) throws IOException, InterruptedException {
+    public static void saveProjectEntry(AdminProjectEntry projectEntry) throws IOException, InterruptedException {
         lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         try {
-            final var adminProjectEntry = writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, dbEntry,
-                    cache.getPkIndexAdminProjectEntry(dbEntry.get_id()));
-            cache.putAdminProjectEntry(dbEntry, adminProjectEntry);
+            final var adminProjectEntry = writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, projectEntry,
+                    cache.getPkIndexAdminProjectEntry(projectEntry.get_id()));
+            cache.putAdminProjectEntry(projectEntry, adminProjectEntry);
         } finally {
             releaseAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         }
@@ -167,12 +167,12 @@ public final class AdminOperationHelper {
             throws IOException, InterruptedException {
         lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         try {
-            final var dbEntry = cache.getAdminProjectEntry(projectName);
+            final var projectEntry = cache.getAdminProjectEntry(projectName);
             final var pk = cache.getPkIndexAdminProjectEntry(projectName);
-            if (dbEntry == null || pk == null) {
+            if (projectEntry == null || pk == null) {
                 return false;
             }
-            final var updated = dbEntry.withOwners(new ArrayList<>(owners));
+            final var updated = projectEntry.withOwners(new ArrayList<>(owners));
             cache.putAdminProjectEntry(updated, writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, updated, pk));
             return true;
         } finally {
@@ -184,12 +184,12 @@ public final class AdminOperationHelper {
             throws IOException, InterruptedException {
         lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         try {
-            final var dbEntry = cache.getAdminProjectEntry(projectName);
+            final var projectEntry = cache.getAdminProjectEntry(projectName);
             final var pk = cache.getPkIndexAdminProjectEntry(projectName);
-            if (dbEntry == null || pk == null) {
+            if (projectEntry == null || pk == null) {
                 return false;
             }
-            final var updated = dbEntry.withQuotas(change.apply(dbEntry.getQuotas()));
+            final var updated = projectEntry.withQuotas(change.apply(projectEntry.getQuotas()));
             cache.putAdminProjectEntry(updated, writeAdminEntry(Globals.ADMIN_PROJECTS_COLLECTION_NAME, updated, pk));
             return true;
         } finally {
@@ -197,19 +197,19 @@ public final class AdminOperationHelper {
         }
     }
 
-    public static void saveCollectionEntry(AdminCollEntry dbEntry) throws IOException, InterruptedException {
+    public static void saveCollectionEntry(AdminCollectionEntry entry) throws IOException, InterruptedException {
         lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
         try {
             lockAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
-            final var existingCollectionPk = cache.getPkIndexAdminCollEntry(dbEntry.get_id());
-            final var pkIndexEntry = writeAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, dbEntry,
+            final var existingCollectionPk = cache.getPkIndexAdminCollectionEntry(entry.get_id());
+            final var pkIndexEntry = writeAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, entry,
                     existingCollectionPk);
-            cache.putAdminCollectionEntry(dbEntry, pkIndexEntry);
+            cache.putAdminCollectionEntry(entry, pkIndexEntry);
             try {
-                listCollectionInItsProject(dbEntry);
+                listCollectionInItsProject(entry);
             } catch (IOException | InterruptedException | RuntimeException failure) {
                 if (existingCollectionPk == null) {
-                    unregisterNewCollectionRow(dbEntry, failure);
+                    unregisterNewCollectionRow(entry, failure);
                 }
                 throw failure;
             }
@@ -219,8 +219,9 @@ public final class AdminOperationHelper {
         }
     }
 
-    private static void listCollectionInItsProject(AdminCollEntry collEntry) throws IOException, InterruptedException {
-        final var split = collEntry.get_id().split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX);
+    private static void listCollectionInItsProject(AdminCollectionEntry entry)
+            throws IOException, InterruptedException {
+        final var split = entry.get_id().split(Globals.COLL_IDENTIFIER_SEPARATOR_REGEX);
         final var current = cache.getAdminProjectEntry(split[0]);
         if (current.getCollections().contains(split[1])) {
             return;
@@ -230,11 +231,11 @@ public final class AdminOperationHelper {
         publishProjectEntry(current.withCollections(collections));
     }
 
-    private static void unregisterNewCollectionRow(AdminCollEntry collEntry, Exception cause) {
+    private static void unregisterNewCollectionRow(AdminCollectionEntry collEntry, Exception cause) {
         try {
             eraseAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, collEntry,
-                    cache.getPkIndexAdminCollEntry(collEntry.get_id()));
-            cache.removeAdminCollEntry(collEntry.get_id());
+                    cache.getPkIndexAdminCollectionEntry(collEntry.get_id()));
+            cache.removeAdminCollectionEntry(collEntry.get_id());
         } catch (IOException | RuntimeException | InterruptedException rollbackFailure) {
             cause.addSuppressed(rollbackFailure);
         }
@@ -253,7 +254,7 @@ public final class AdminOperationHelper {
     public static void deleteCollectionEntry(String projectName, String collName)
             throws IOException, InterruptedException {
         final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-        if (cache.getPkIndexAdminCollEntry(collIdentifier) != null) {
+        if (cache.getPkIndexAdminCollectionEntry(collIdentifier) != null) {
             // Also mutates the parent AdminProjectEntry in admin/projects; hold the projects lock too,
             // acquired before collections to match deleteProjectEntry's order.
             lockAdmin(Globals.ADMIN_PROJECTS_COLLECTION_NAME);
@@ -261,8 +262,8 @@ public final class AdminOperationHelper {
                 lockAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
                 eraseAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME,
                         cache.getAdminCollectionEntry(projectName, collName),
-                        cache.getPkIndexAdminCollEntry(collIdentifier));
-                cache.removeAdminCollEntry(collIdentifier);
+                        cache.getPkIndexAdminCollectionEntry(collIdentifier));
+                cache.removeAdminCollectionEntry(collIdentifier);
                 final var adminProjectEntry = cache.getAdminProjectEntry(projectName);
                 final var remaining = new ArrayList<>(adminProjectEntry.getCollections());
                 remaining.remove(collName);
@@ -274,7 +275,7 @@ public final class AdminOperationHelper {
         }
     }
 
-    public static AdminCollEntry getCollectionEntry(String projectName, String collName) {
+    public static AdminCollectionEntry getCollectionEntry(String projectName, String collName) {
         return cache.getAdminCollectionEntry(projectName, collName);
     }
 
@@ -296,7 +297,7 @@ public final class AdminOperationHelper {
     private static void internalUpdateAdminColl(String projectName, String collName, String fieldName, boolean add,
             boolean unique) throws IOException, InterruptedException {
         final var collIdentifier = Cache.getCollectionIdentifier(projectName, collName);
-        if (cache.getPkIndexAdminCollEntry(collIdentifier) != null) {
+        if (cache.getPkIndexAdminCollectionEntry(collIdentifier) != null) {
             lockAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
             try {
                 final var cachedEntry = cache.getAdminCollectionEntry(projectName, collName);
@@ -311,10 +312,10 @@ public final class AdminOperationHelper {
                 if (unique) {
                     uniqueIndexes.add(fieldName);
                 }
-                final var adminCollEntry = new AdminCollEntry(projectName, collName, indexes, uniqueIndexes);
-                adminCollEntry.setIncarnation(cachedEntry.getIncarnation());
-                cache.putAdminCollectionEntry(adminCollEntry, writeAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME,
-                        adminCollEntry, cache.getPkIndexAdminCollEntry(collIdentifier)));
+                final var updated = new AdminCollectionEntry(projectName, collName, indexes, uniqueIndexes);
+                updated.setIncarnation(cachedEntry.getIncarnation());
+                cache.putAdminCollectionEntry(updated, writeAdminEntry(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME,
+                        updated, cache.getPkIndexAdminCollectionEntry(collIdentifier)));
             } finally {
                 releaseAdmin(Globals.ADMIN_COLLECTIONS_COLLECTION_NAME);
             }

@@ -28,7 +28,7 @@ public final class HttpDefinitionCaches {
                         MiddlewareDefinition::fromJsonObject, MiddlewareDefinition::toJsonObject));
         mounts = new NamedDefinitions<>(maxBytesEach, misses,
                 new NamedDefinitions.Shape<>("static mount", MOUNT_MISS_PREFIX,
-                        (projectName, name) -> fs.metadataFiles().readMount(projectName, name),
+                        (projectName, name) -> fs.metadataFiles().readStaticMount(projectName, name),
                         StaticMountDefinition::fromJsonObject, StaticMountDefinition::toJsonObject));
     }
 

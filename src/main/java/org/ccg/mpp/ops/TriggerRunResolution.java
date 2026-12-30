@@ -69,7 +69,7 @@ public final class TriggerRunResolution {
                 logger.warning("Ignoring trigger run '" + runId + "': unknown decision '" + decision + "'");
                 return false;
             }
-            if (chunks.getFirst().getStatus() != TriggerRunStatus.DEAD) {
+            if (chunks.getFirst().getStatus() != TriggerRunStatus.DEAD_LETTERED) {
                 logger.warning("Refusing to replay trigger run '" + runId + "': it is " + chunks.getFirst().getStatus()
                         + ", not dead-lettered");
                 return false;

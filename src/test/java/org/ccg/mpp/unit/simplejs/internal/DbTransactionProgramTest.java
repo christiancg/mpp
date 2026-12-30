@@ -126,7 +126,7 @@ public class DbTransactionProgramTest {
                 return db.transaction(() => db.bulkSave(PROJECT, C, [
                     { _id: 'prog-bulk-1', value: 'a' },
                     { _id: 'prog-bulk-2', value: 'b' }
-                ]).inserted.length);
+                ]).insertedIds.length);
                 """));
         assertFalse(result.isError(), () -> result.getErrorName() + ": " + result.getErrorMessage());
         assertEquals(2, result.getValue().asJsonNumber().asInteger());

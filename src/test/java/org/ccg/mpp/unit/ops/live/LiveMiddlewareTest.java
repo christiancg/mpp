@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 public class LiveMiddlewareTest {
     private static final ListenManager listenManager = IocContainer.get(ListenManager.class);
-    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", steps: []}, "
+    private static final String QUERY = "stream({collection: \"" + TestGlobals.COLL + "\", pipeline: []}, "
             + "{headers: {\"x-live\": \"yes\"}});";
     private final LiveStreams liveStreams = IocContainer.get(LiveStreams.class);
 

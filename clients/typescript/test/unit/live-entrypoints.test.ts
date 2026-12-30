@@ -38,7 +38,7 @@ describe("live entrypoints", () => {
 
     test("the server-wide close sends no project", async () => {
         const { admin, channel } = setup(() => ({ closedCount: 3 }));
-        expect(await admin.scripts().closeLiveStreams()).toBe(3);
+        expect(await admin.scriptRuns().closeLiveStreams()).toBe(3);
         expect(channel.requests.at(-1)).toEqual({ type: "CLOSE_LIVE_STREAMS" });
     });
 });

@@ -110,9 +110,9 @@ public final class TransactionOperationHelper {
         if (transaction == null || !transaction.isCommitFenced()) {
             return true;
         }
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         AdminOperationHelper.applyDeferredTransactionRecords(configuration.getTransactionLockTimeoutMs());
-        if (!TxCommitLog.isLocallyCommitted(txId)) {
+        if (!TxCommitLog.isLocallyCommitted(transactionId)) {
             return false;
         }
         commit(clientId);
@@ -120,7 +120,7 @@ public final class TransactionOperationHelper {
             return false;
         }
         clientTracker.markCommitRedriven(clientId);
-        logger.info("Finished transaction " + txId + " in the background after it could not apply at commit");
+        logger.info("Finished transaction " + transactionId + " in the background after it could not apply at commit");
         return true;
     }
 
@@ -137,9 +137,9 @@ public final class TransactionOperationHelper {
                     transaction.getBufferedOpIds());
             return OperationResponse.ok(OperationType.ROLLBACK_TRANSACTION, "Transaction aborted");
         } catch (Exception e) {
-            logger.error(OperationType.ROLLBACK_TRANSACTION + " failed with " + ErrorCode.ERROR_TRANSACTION.getCode(),
-                    e);
-            return new OperationResponse(OperationType.ROLLBACK_TRANSACTION, ErrorCode.ERROR_TRANSACTION);
+            logger.error(OperationType.ROLLBACK_TRANSACTION + " failed with "
+                    + ErrorCode.ERROR_PROCESSING_TRANSACTION.getCode(), e);
+            return new OperationResponse(OperationType.ROLLBACK_TRANSACTION, ErrorCode.ERROR_PROCESSING_TRANSACTION);
         } finally {
             releaseAndDeregister(transaction, clientId);
         }
@@ -161,8 +161,9 @@ public final class TransactionOperationHelper {
         return commit(clientId, true, true, decision);
     }
 
-    private static boolean isDecided(String txId) {
-        return TxCommitLog.isLocallyCommitted(txId) || Tx2pcLog.isPrepared(txId) && Tx2pcLog.isCommitted(txId);
+    private static boolean isDecided(String transactionId) {
+        return TxCommitLog.isLocallyCommitted(transactionId)
+                || Tx2pcLog.isPrepared(transactionId) && Tx2pcLog.isCommitted(transactionId);
     }
 
     private static OperationResponse commit(UUID clientId, boolean decidedElsewhere, boolean recordsOutcome,
@@ -193,7 +194,7 @@ public final class TransactionOperationHelper {
                 logger.error("Transaction " + transaction.getTransactionId() + " lost "
                         + (transaction.getBufferedOpIds().size() - ops.size()) + " buffered op(s) before commit");
                 return new OperationResponse(OperationType.COMMIT_TRANSACTION,
-                        fenced ? ErrorCode.TRANSACTION_HALF_APPLIED : ErrorCode.ERROR_TRANSACTION);
+                        fenced ? ErrorCode.TRANSACTION_HALF_APPLIED : ErrorCode.ERROR_PROCESSING_TRANSACTION);
             }
             SliceCommit.begin(transaction, decision);
             fenced = true;
@@ -210,7 +211,7 @@ public final class TransactionOperationHelper {
             logger.error(OperationType.COMMIT_TRANSACTION + " failed", e);
             fenced |= LoggedWriteNotAppliedException.isCauseOf(e);
             return new OperationResponse(OperationType.COMMIT_TRANSACTION,
-                    fenced ? ErrorCode.TRANSACTION_HALF_APPLIED : ErrorCode.ERROR_TRANSACTION);
+                    fenced ? ErrorCode.TRANSACTION_HALF_APPLIED : ErrorCode.ERROR_PROCESSING_TRANSACTION);
         } finally {
             if (fenced) {
                 transaction.markCommitFenced();
@@ -257,9 +258,9 @@ public final class TransactionOperationHelper {
             AdminOperationHelper.deleteTransactionOps(transaction.getBufferedOpIds());
             return OperationResponse.ok(OperationType.ROLLBACK_TRANSACTION, "Transaction rolled back");
         } catch (Exception e) {
-            logger.error(OperationType.ROLLBACK_TRANSACTION + " failed with " + ErrorCode.ERROR_TRANSACTION.getCode(),
-                    e);
-            return new OperationResponse(OperationType.ROLLBACK_TRANSACTION, ErrorCode.ERROR_TRANSACTION);
+            logger.error(OperationType.ROLLBACK_TRANSACTION + " failed with "
+                    + ErrorCode.ERROR_PROCESSING_TRANSACTION.getCode(), e);
+            return new OperationResponse(OperationType.ROLLBACK_TRANSACTION, ErrorCode.ERROR_PROCESSING_TRANSACTION);
         } finally {
             releaseAndDeregister(transaction, clientId);
         }

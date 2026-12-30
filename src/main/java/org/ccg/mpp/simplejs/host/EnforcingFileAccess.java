@@ -83,10 +83,10 @@ public final class EnforcingFileAccess implements FileAccess {
 
     @Override
     public void write(String path, byte[] content, FileWriteMode mode) {
-        final var maxFileSize = configuration.sizeValue(ConfigKey.FILES_MAX_FILE_SIZE);
+        final var maxFileSize = configuration.sizeValue(ConfigKey.FILES_MAX_FILE_BYTES);
         if (content.length > maxFileSize) {
             throw new FileAccessException("EFBIG", ErrorCode.FILE_TOO_LARGE.getCode(),
-                    "The content is larger than filesMaxFileSize (" + maxFileSize + " bytes)");
+                    "The content is larger than filesMaxFileBytes (" + maxFileSize + " bytes)");
         }
         final var chunk = chunkBytes();
         if (content.length <= chunk) {
@@ -99,7 +99,7 @@ public final class EnforcingFileAccess implements FileAccess {
     }
 
     int chunkBytes() {
-        final var available = configuration.sizeValue(ConfigKey.MAX_REQUEST_SIZE) - ENVELOPE_BYTES;
+        final var available = configuration.sizeValue(ConfigKey.MAX_REQUEST_BYTES) - ENVELOPE_BYTES;
         final var groups = Math.max(1L, available / BASE64_GROUP_CHARS);
         return (int) Math.min(groups * BASE64_GROUP_BYTES, Integer.MAX_VALUE - BASE64_GROUP_BYTES);
     }
@@ -180,7 +180,7 @@ public final class EnforcingFileAccess implements FileAccess {
     public int makeDirectory(String path, boolean recursive) {
         final var request = new MakeDirectoryRequest(project);
         request.setPath(path);
-        request.setRecursive(recursive);
+        request.setCreateParents(recursive);
         return ((MakeDirectoryResponse) send(request)).getCreatedCount();
     }
 

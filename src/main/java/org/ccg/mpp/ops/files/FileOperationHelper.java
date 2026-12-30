@@ -146,13 +146,14 @@ public final class FileOperationHelper {
 
     private static OperationResponse makeDirectory(MakeDirectoryRequest request) throws Exception {
         final var path = ProjectFilePath.parse(request.getPath());
-        final var recursive = request.getRecursive() == null || request.getRecursive();
-        return changing(request, null, (writes, version) -> writes.makeDirectory(path, recursive, version), changes -> {
-            final var version = changes.isEmpty()
-                    ? versionOf(store.stat(request.getProjectName(), path))
-                    : changes.getLast().version();
-            return new MakeDirectoryResponse(path.toString(), versionText(version), changes.size());
-        });
+        final var createParents = request.getCreateParents() == null || request.getCreateParents();
+        return changing(request, null, (writes, version) -> writes.makeDirectory(path, createParents, version),
+                changes -> {
+                    final var version = changes.isEmpty()
+                            ? versionOf(store.stat(request.getProjectName(), path))
+                            : changes.getLast().version();
+                    return new MakeDirectoryResponse(path.toString(), versionText(version), changes.size());
+                });
     }
 
     private static OperationResponse delete(DeleteFileRequest request) throws Exception {

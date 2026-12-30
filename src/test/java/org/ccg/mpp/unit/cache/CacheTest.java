@@ -25,7 +25,7 @@ import org.mockito.ArgumentCaptor;
 public class CacheTest extends CacheFixtureSupport {
 
     @Test
-    public void test_concatenates_dbname_and_coll_name_correctly() {
+    public void test_concatenates_project_name_and_coll_name_correctly() {
         String projectName = "testProject";
         String collName = "testColl";
         String expected = "testProject" + Globals.COLL_IDENTIFIER_SEPARATOR + "testColl";
@@ -34,7 +34,7 @@ public class CacheTest extends CacheFixtureSupport {
     }
 
     @Test
-    public void test_handles_empty_dbname_and_coll_name_gracefully() {
+    public void test_handles_empty_project_name_and_coll_name_gracefully() {
         String projectName = "a";
         String collName = "a";
         String expected = "a" + Globals.COLL_IDENTIFIER_SEPARATOR + "a";
@@ -101,7 +101,7 @@ public class CacheTest extends CacheFixtureSupport {
         String collectionIdentifier = Cache.getCollectionIdentifier(projectName, collName);
 
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry(projectName, collName, 0);
-        pageEntry.setEntryCount(2);
+        pageEntry.setDocumentCount(2);
         final var pageList = new java.util.ArrayList<org.ccg.mpp.data.admin.AdminPageEntry>();
         pageList.add(pageEntry);
 
@@ -192,7 +192,7 @@ public class CacheTest extends CacheFixtureSupport {
         assertEquals(1, result.size());
     }
 
-    // Regression: the completeness gate must use the synchronous PK index size, not the
+    // Regression: the completeness gate must use the synchronous primary-key index size, not the
     // background-updated (lagging) admin page entry count.
 
     @Test

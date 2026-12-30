@@ -22,9 +22,9 @@ public class ConfigReaderTest {
 
     @BeforeEach
     public void setUp() {
-        final var originalConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var originalConfigFile = new File(Globals.CONFIG_FILE_NAME);
         if (originalConfigFile.exists()) {
-            if (!originalConfigFile.renameTo(new File(Globals.FILE_CONFIG_NAME + ".moved"))) {
+            if (!originalConfigFile.renameTo(new File(Globals.CONFIG_FILE_NAME + ".moved"))) {
                 fail("Could not rename config file");
             }
         }
@@ -32,9 +32,9 @@ public class ConfigReaderTest {
 
     @AfterEach
     public void tearDown() throws NoSuchFieldException, IllegalAccessException {
-        final var movedConfigFile = new File(Globals.FILE_CONFIG_NAME + ".moved");
+        final var movedConfigFile = new File(Globals.CONFIG_FILE_NAME + ".moved");
         if (movedConfigFile.exists()) {
-            if (!movedConfigFile.renameTo(new File(Globals.FILE_CONFIG_NAME))) {
+            if (!movedConfigFile.renameTo(new File(Globals.CONFIG_FILE_NAME))) {
                 fail("Failed returning to original file");
             }
         }
@@ -53,25 +53,25 @@ public class ConfigReaderTest {
         expectedConfig.put("authFailureDelayMaxMs", "30000");
         expectedConfig.put("maxConcurrentPasswordChecks", "0");
         expectedConfig.put("authVerifierCacheEnabled", "true");
-        expectedConfig.put("filePath", "db");
+        expectedConfig.put("dataPath", "db");
         expectedConfig.put("backgroundProcessingThreads", "10");
         expectedConfig.put("logPath", "logs");
         expectedConfig.put("filesPath", "files");
-        expectedConfig.put("filesMaxFileSize", "64Mb");
+        expectedConfig.put("filesMaxFileBytes", "64Mb");
         expectedConfig.put("filesMaxReadBytes", "16Mb");
         expectedConfig.put("filesMaxBytesPerProject", "0");
-        expectedConfig.put("filesMaxEntriesPerProject", "100000");
+        expectedConfig.put("maxFileEntriesPerProject", "100000");
         expectedConfig.put("dataMaxBytesPerProject", "0");
         expectedConfig.put("logLevel", "INFO");
         expectedConfig.put("maxLogFiles", "7");
-        expectedConfig.put("maxPageSize", "2Mb");
+        expectedConfig.put("maxPageBytes", "2Mb");
         expectedConfig.put("syncWrites", "true");
         expectedConfig.put("walCheckpointBytes", "8Mb");
         expectedConfig.put("walIdleCheckpointMs", "60000");
-        expectedConfig.put("maxDocumentSize", "1Mb");
-        expectedConfig.put("schemaValidationBudget", "5000000");
+        expectedConfig.put("maxDocumentBytes", "1Mb");
+        expectedConfig.put("schemaValidationStepBudget", "5000000");
         expectedConfig.put("schemaMaxPatternLength", "4096");
-        expectedConfig.put("schemaMaxPatterns", "256");
+        expectedConfig.put("maxPatternsPerSchema", "256");
         expectedConfig.put("schemaPatternCacheMaxBytes", "32Mb");
         expectedConfig.put("filterMaxPatternLength", "4096");
         expectedConfig.put("filterRegexStepBudget", "1000000");
@@ -99,11 +99,11 @@ public class ConfigReaderTest {
         expectedConfig.put("entrypointTimeoutMs", "30000");
         expectedConfig.put("entrypointMaxTimeoutMs", "300000");
         expectedConfig.put("maxEntrypointsPerProject", "1000");
-        expectedConfig.put("liveMaxStreams", "10000");
-        expectedConfig.put("liveMaxStreamsPerProject", "1000");
-        expectedConfig.put("liveMaxQueriesPerStream", "8");
+        expectedConfig.put("maxLiveStreams", "10000");
+        expectedConfig.put("maxLiveStreamsPerProject", "1000");
+        expectedConfig.put("maxLiveQueriesPerStream", "8");
         expectedConfig.put("liveStreamLifetimeMs", "3600000");
-        expectedConfig.put("liveHeartbeatMs", "15000");
+        expectedConfig.put("liveHeartbeatIntervalMs", "15000");
         expectedConfig.put("liveMaxEventBytes", "1Mb");
         expectedConfig.put("liveRetryMs", "3000");
         expectedConfig.put("maxMiddlewaresPerProject", "64");
@@ -126,7 +126,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptLocalityWeight", "50");
         expectedConfig.put("clusterTlsEnabled", "false");
         expectedConfig.put("clusterSecret", "");
-        expectedConfig.put("clusterMaxFrameSize", "256Mb");
+        expectedConfig.put("clusterMaxFrameBytes", "256Mb");
         expectedConfig.put("clusterHandshakeTimeoutMs", "5000");
         expectedConfig.put("clusterMaxClockSkewMs", "3600000");
         expectedConfig.put("antiEntropyIntervalMs", "60000");
@@ -155,7 +155,7 @@ public class ConfigReaderTest {
         expectedConfig.put("serviceMaxPendingCalls", "256");
         expectedConfig.put("serviceTurnInstructionBudget", "10000000");
         expectedConfig.put("serviceTurnTimeoutMs", "5000");
-        expectedConfig.put("serviceTurnMemoryBytes", "64Mb");
+        expectedConfig.put("serviceTurnMaxMemoryBytes", "64Mb");
         expectedConfig.put("serviceNetMaxSockets", "32");
         expectedConfig.put("serviceRestartBackoffMs", "1000");
     }
@@ -180,8 +180,8 @@ public class ConfigReaderTest {
         expectedConfig.put("maxConcurrentScriptsPerUser", "32");
         expectedConfig.put("maxConcurrentScriptsPerProject", "48");
         expectedConfig.put("scriptDebugEnabled", "true");
-        expectedConfig.put("scriptDebugMaxSessions", "16");
-        expectedConfig.put("scriptDebugMaxPausedRunsPerSession", "8");
+        expectedConfig.put("maxDebugSessions", "16");
+        expectedConfig.put("maxPausedRunsPerDebugSession", "8");
         expectedConfig.put("scriptDebugMaxPauseMs", "600000");
         expectedConfig.put("scriptRunHistoryEnabled", "true");
         expectedConfig.put("scriptRunHistoryKinds", "CALL_PROCEDURE,TRIGGER,SCHEDULE,SERVICE");
@@ -191,12 +191,12 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptRunHistoryMaxErrorChars", "2000");
         expectedConfig.put("scriptRunHistoryMaxQueued", "10000");
         expectedConfig.put("scriptRunHistoryMaxRows", "100000");
-        expectedConfig.put("scriptRunHistorySweepMs", "3600000");
+        expectedConfig.put("scriptRunHistorySweepIntervalMs", "3600000");
         expectedConfig.put("scriptFetchEnabled", "true");
         expectedConfig.put("scriptFetchAllowlist", "*");
         expectedConfig.put("scriptFetchTimeoutMs", "5000");
         expectedConfig.put("scriptFetchMaxResponseBytes", "1Mb");
-        expectedConfig.put("scriptFetchMaxConcurrent", "8");
+        expectedConfig.put("maxConcurrentFetchesPerRun", "8");
         expectedConfig.put("scriptFetchProxy", "");
         expectedConfig.put("scriptNetEnabled", "true");
         expectedConfig.put("scriptNetAllowlist", "*");
@@ -206,7 +206,7 @@ public class ConfigReaderTest {
         expectedConfig.put("scriptNetMaxBytes", "64Mb");
         expectedConfig.put("metadataCacheMaxBytes", "72Mb");
         expectedConfig.put("metadataCacheMaxEntries", "4096");
-        expectedConfig.put("procedureCacheSize", "128");
+        expectedConfig.put("procedureCacheMaxEntries", "128");
         expectedConfig.put("procedureCacheMaxBytes", "16Mb");
         expectedConfig.put("maxProceduresPerProject", "500");
         expectedConfig.put("maxSharedModules", "5000");
@@ -215,14 +215,14 @@ public class ConfigReaderTest {
         expectedConfig.put("maxIndexesPerCollection", "64");
         expectedConfig.put("triggersEnabled", "true");
         expectedConfig.put("triggerThreads", "2");
-        expectedConfig.put("triggerQueueSize", "10000");
+        expectedConfig.put("triggerQueueMaxRuns", "10000");
         expectedConfig.put("triggerQueueMaxBytes", "64Mb");
         expectedConfig.put("maxTriggersPerCollection", "50");
         expectedConfig.put("triggerMaxDepth", "3");
         expectedConfig.put("triggerTimeoutMs", "5000");
         expectedConfig.put("triggerMaxTimeoutMs", "300000");
         expectedConfig.put("shutdownTimeoutMs", "15000");
-        expectedConfig.put("maxRequestSize", "64Mb");
+        expectedConfig.put("maxRequestBytes", "64Mb");
         expectedConfig.put("clientOutboundQueueMaxBytes", "16Mb");
         expectedConfig.put("maxUnsentResponseBytes", "0");
         expectedConfig.put("clientWriteStallTimeoutMs", "30000");
@@ -234,14 +234,14 @@ public class ConfigReaderTest {
         expectedConfig.put("triggerRetryBackoffMs", "1000");
         expectedConfig.put("triggerRetryMaxBackoffMs", "60000");
         expectedConfig.put("triggerDeadLetterRetentionMs", "604800000");
-        expectedConfig.put("triggerDeadLetterMaxRuns", "10000");
+        expectedConfig.put("maxDeadLetteredRunsPerProject", "10000");
         expectedConfig.put("beforeTriggerInstructionBudget", "200000");
         expectedConfig.put("beforeTriggerTimeoutMs", "200");
         expectedConfig.put("schedulesEnabled", "true");
         expectedConfig.put("scheduleThreads", "2");
-        expectedConfig.put("scheduleQueueSize", "100");
-        expectedConfig.put("scheduleTickMs", "1000");
-        expectedConfig.put("scheduleRefreshMs", "60000");
+        expectedConfig.put("scheduleQueueMaxRuns", "100");
+        expectedConfig.put("scheduleTickIntervalMs", "1000");
+        expectedConfig.put("scheduleRefreshIntervalMs", "60000");
         expectedConfig.put("scheduleTimeoutMs", "30000");
         expectedConfig.put("maxSchedulesPerProject", "100");
         expectedConfig.put("maxSchedulesPerUser", "500");
@@ -259,7 +259,7 @@ public class ConfigReaderTest {
     public void test_tls_keys_fall_back_to_defaults_when_missing() throws IOException {
         String configContent = "port=8989\nmaxConnections=100\n";
         File configFile = new File(
-                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.FILE_CONFIG_NAME);
+                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.CONFIG_FILE_NAME);
         try {
             Files.writeString(configFile.toPath(), configContent);
             var config = ConfigReader.loadConfiguration();
@@ -275,7 +275,7 @@ public class ConfigReaderTest {
     @Test
     public void test_handle_empty_configuration_file() {
         File configFile = new File(
-                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.FILE_CONFIG_NAME);
+                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.CONFIG_FILE_NAME);
         try {
             try {
                 Files.write(configFile.toPath(), Collections.emptyList(), StandardCharsets.UTF_8);
@@ -298,7 +298,7 @@ public class ConfigReaderTest {
     public void test_config_file_with_invalid_property_line() throws IOException {
         String configContent = "port=8989\nnot_a_valid_property\nmaxConnections=100\n";
         File configFile = new File(
-                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.FILE_CONFIG_NAME);
+                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.CONFIG_FILE_NAME);
         try {
             Files.writeString(configFile.toPath(), configContent);
             var config = ConfigReader.loadConfiguration();
@@ -314,7 +314,7 @@ public class ConfigReaderTest {
     public void test_config_file_ignores_comments_and_blank_lines() throws IOException {
         String configContent = "# this is a comment\n\nport=8989\n   # indented comment\nmaxConnections=100\n";
         File configFile = new File(
-                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.FILE_CONFIG_NAME);
+                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.CONFIG_FILE_NAME);
         try {
             Files.writeString(configFile.toPath(), configContent);
             var config = ConfigReader.loadConfiguration();
@@ -332,7 +332,7 @@ public class ConfigReaderTest {
     public void test_config_file_value_with_equals_sign() throws IOException {
         String configContent = "defaultAdminPassword=ab=cd=ef\n";
         File configFile = new File(
-                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.FILE_CONFIG_NAME);
+                Paths.get(".").toAbsolutePath().normalize() + Globals.FILE_SEPARATOR + Globals.CONFIG_FILE_NAME);
         try {
             Files.writeString(configFile.toPath(), configContent);
             var config = ConfigReader.loadConfiguration();
@@ -347,13 +347,13 @@ public class ConfigReaderTest {
     private static void putSecurityLimitDefaults(Map<String, String> expectedConfig) {
         expectedConfig.put("maxUnauthenticatedConnectionsPerAddress", "16");
         expectedConfig.put("maxUnauthenticatedInvalidRequests", "5");
-        expectedConfig.put("maxLogFileSize", "100Mb");
+        expectedConfig.put("maxLogFileBytes", "100Mb");
         expectedConfig.put("transactionMaxOps", "100000");
         expectedConfig.put("transactionMaxBytes", "256Mb");
         expectedConfig.put("transactionTotalMaxBytes", "auto");
         expectedConfig.put("transactionMaxAgeMs", "600000");
         expectedConfig.put("snapshotMaxBytes", "1Gb");
-        expectedConfig.put("snapshotMaxOpen", "4");
+        expectedConfig.put("maxSnapshots", "4");
         expectedConfig.put("snapshotIdleTimeoutMs", "300000");
         expectedConfig.put("maxListensPerConnection", "64");
         expectedConfig.put("maxListens", "10000");
@@ -368,7 +368,7 @@ public class ConfigReaderTest {
         expectedConfig.put("maxVectorDimensions", "16384");
         expectedConfig.put("aggregateTimeoutMs", "300000");
         expectedConfig.put("aggregateMaxResultBytes", "auto");
-        expectedConfig.put("aggregateTotalHeldBytes", "auto");
+        expectedConfig.put("aggregateTotalMaxBytes", "auto");
         expectedConfig.put("indexScanFallbackPercent", "25");
         expectedConfig.put("backgroundQueueMaxEvents", "200000");
         expectedConfig.put("backgroundBacklogWaitMs", "5000");

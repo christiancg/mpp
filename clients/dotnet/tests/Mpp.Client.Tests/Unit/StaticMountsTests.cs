@@ -13,7 +13,7 @@ public sealed class StaticMountsTests
 {
     private readonly Recorder _recorder = new();
 
-    private StaticMounts Mounts => _recorder.Shop.Mounts();
+    private StaticMounts Mounts => _recorder.Shop.StaticMounts();
 
     [Fact]
     public async Task SavingSendsOnlyTheFieldsSetAndReadsTheVersion()
@@ -31,7 +31,7 @@ public sealed class StaticMountsTests
         Assert.True(request["serveHidden"]!.GetValue<bool>());
         Assert.False(request["enabled"]!.GetValue<bool>());
         Assert.Null(request["fallbackFile"]);
-        _recorder.Channel.Replies = request => RecordingChannel.Ok(request);
+        _recorder.Channel.Replies = sent => RecordingChannel.Ok(sent);
         Assert.Equal(new StaticMountSaved(0), await Mounts.SaveAsync(new StaticMountDefinition("app", "/", "/public")));
         await Assert.ThrowsAsync<ArgumentNullException>(() => Mounts.SaveAsync(null!));
     }

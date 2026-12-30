@@ -4,7 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.christiancg.mpp.client.ReadMode;
 import io.github.christiancg.mpp.client.query.Update;
 import io.github.christiancg.mpp.spring.data.core.MppOperations;
 import io.github.christiancg.mpp.testsupport.ServerProcess;
@@ -84,7 +83,7 @@ public class TransactionalIT {
         });
         writer.start();
         Thread.sleep(300);
-        assertTrue(plain.findById("w1", ReadMode.DIRTY).isEmpty());
+        assertTrue(plain.findById("w1", true).isEmpty());
         writer.join(10_000);
         assertTrue(orders.findById("w1").isPresent());
     }

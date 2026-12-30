@@ -15,10 +15,10 @@ import { permissionsOf } from "../../src/core/permissions.js";
 
 const PERMISSIONS = prettyJson({
     admin: false,
-    global: ["CREATE_PROJECT"],
-    projects: { shop: "READ" },
-    collections: {},
-    scripts: { billing: "RUN", shop: "MANAGE" },
+    globalPermissions: ["CREATE_PROJECT"],
+    projectPermissions: { shop: "READ" },
+    collectionPermissions: {},
+    scriptPermissions: { billing: "RUN", shop: "MANAGE" },
 });
 
 function location(kind: GuidedKind, text: string, id: string): ListLocation {
@@ -41,10 +41,10 @@ describe("finding the closed lists", () => {
     test("every list of a canonical permissions document, with the offsets of its key and entries", () => {
         const lists = listsIn("permissions", PERMISSIONS);
         expect(lists.map((list) => list.field.id)).toEqual([
-            "permissions.global",
-            "permissions.projects",
-            "permissions.collections",
-            "permissions.scripts",
+            "permissions.globalPermissions",
+            "permissions.projectPermissions",
+            "permissions.collectionPermissions",
+            "permissions.scriptPermissions",
         ]);
         for (const list of lists) {
             expect(PERMISSIONS.slice(list.keyOffset)).toMatch(new RegExp(`^"${list.field.path.at(-1) ?? ""}"`));
@@ -84,7 +84,7 @@ describe("finding the closed lists", () => {
         expect(listsIn("trigger", "[]")).toEqual([]);
         expect(listsIn("trigger", '{"procedureName": "p"}')).toEqual([]);
         expect(listsIn("trigger", '{"events": "CREATED"}')).toEqual([]);
-        expect(listsIn("permissions", '{"projects": ["shop"]}')).toEqual([]);
+        expect(listsIn("permissions", '{"projectPermissions": ["shop"]}')).toEqual([]);
     });
 
     test("entries of the wrong type are skipped but keep their place", () => {
@@ -115,11 +115,11 @@ describe("adding and removing", () => {
     });
 
     test("adding a grant to an empty and a filled map", () => {
-        const withCollection = added("permissions", PERMISSIONS, "permissions.collections", {
+        const withCollection = added("permissions", PERMISSIONS, "permissions.collectionPermissions", {
             key: "shop|orders",
             level: "READ_WRITE",
         });
-        const withProject = added("permissions", withCollection, "permissions.projects", {
+        const withProject = added("permissions", withCollection, "permissions.projectPermissions", {
             key: "billing",
             level: "READ",
         });
@@ -137,23 +137,27 @@ describe("adding and removing", () => {
         expect(events("CREATED")).toEqual(["UPDATED", "DELETED"]);
         expect(events("UPDATED")).toEqual(["CREATED", "DELETED"]);
         expect(events("DELETED")).toEqual(["CREATED", "UPDATED"]);
-        const scripts = removed("permissions", PERMISSIONS, "permissions.scripts", "shop");
+        const scripts = removed("permissions", PERMISSIONS, "permissions.scriptPermissions", "shop");
         expect(permissionsOf(scripts).scripts).toEqual({ billing: "RUN" });
-        const none = removed("permissions", scripts, "permissions.scripts", "billing");
+        const none = removed("permissions", scripts, "permissions.scriptPermissions", "billing");
         expect(permissionsOf(none).scripts).toEqual({});
     });
 
     test("removing a value that is not there changes nothing", () => {
         expect(
-            removeEdit(PERMISSIONS, location("permissions", PERMISSIONS, "permissions.global"), "DROP_PROJECT"),
+            removeEdit(
+                PERMISSIONS,
+                location("permissions", PERMISSIONS, "permissions.globalPermissions"),
+                "DROP_PROJECT",
+            ),
         ).toEqual([]);
     });
 
     test("missingValues leaves out what is present, and is empty once every value is", () => {
-        const global = location("permissions", PERMISSIONS, "permissions.global");
+        const global = location("permissions", PERMISSIONS, "permissions.globalPermissions");
         expect(missingValues(global)).toEqual(["DROP_PROJECT"]);
-        const full = added("permissions", PERMISSIONS, "permissions.global", "DROP_PROJECT");
-        expect(missingValues(location("permissions", full, "permissions.global"))).toEqual([]);
+        const full = added("permissions", PERMISSIONS, "permissions.globalPermissions", "DROP_PROJECT");
+        expect(missingValues(location("permissions", full, "permissions.globalPermissions"))).toEqual([]);
     });
 
     test("adding a middleware method under an existing match", () => {

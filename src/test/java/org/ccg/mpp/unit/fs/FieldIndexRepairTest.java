@@ -104,7 +104,7 @@ public class FieldIndexRepairTest extends FileSystemTestBase {
         final var before = java.nio.file.Files.readAllBytes(pkFile.toPath());
 
         assertNull(fs.readWholeFieldIndexFiles(TestGlobals.PROJECT, TestGlobals.COLL, Globals.PK_FIELD, String.class),
-                "the field-index reader must never resolve the pk index");
+                "the field-index reader must never resolve the primary-key index");
 
         assertArrayEquals(before, java.nio.file.Files.readAllBytes(pkFile.toPath()));
         assertEquals(1, fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL).size());

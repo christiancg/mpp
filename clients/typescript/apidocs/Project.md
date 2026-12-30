@@ -37,7 +37,8 @@ Without a codec, documents are plain objects: `T` describes them for the compile
 
 ## stats
 
-@returns the project's statistics document
+@returns the statistics of every project the user can see, one row each under `projects`, and for an admin the node-wide
+sections
 
 ## setOwners
 
@@ -84,7 +85,7 @@ Runs a SimpleJS script against the project.
 
 @returns the project's files
 
-## mounts
+## staticMounts
 
 @returns the project's static mounts, which serve its files over HTTP
 

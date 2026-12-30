@@ -25,7 +25,7 @@ public class ReplicatedSchemaPatternCapsTest extends AdminRecordTestBase {
     @AfterEach
     void restoreDefaults() throws Exception {
         TestUtils.setPrivateField(config, "schemaMaxPatternLength", ConfigKey.SCHEMA_MAX_PATTERN_LENGTH.defaultValue());
-        TestUtils.setPrivateField(config, "schemaMaxPatterns", ConfigKey.SCHEMA_MAX_PATTERNS.defaultValue());
+        TestUtils.setPrivateField(config, "maxPatternsPerSchema", ConfigKey.MAX_PATTERNS_PER_SCHEMA.defaultValue());
     }
 
     private AdminRecord overCapSchema(long version) {
@@ -52,7 +52,7 @@ public class ReplicatedSchemaPatternCapsTest extends AdminRecordTestBase {
     @Test
     public void test_a_replicated_schema_over_the_caps_is_stored_but_its_long_pattern_is_not_cached() throws Exception {
         TestUtils.setPrivateField(config, "schemaMaxPatternLength", 8);
-        TestUtils.setPrivateField(config, "schemaMaxPatterns", 1);
+        TestUtils.setPrivateField(config, "maxPatternsPerSchema", 1);
 
         final var result = AdminRecordMerge.apply(List.of(overCapSchema(clock.next())), true);
 

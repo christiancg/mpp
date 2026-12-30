@@ -1,6 +1,6 @@
 The state of a trigger run.
 
-## Dead
+## DeadLettered
 The run exhausted its attempts and stays for an administrator to resolve.
 
 ## Pending

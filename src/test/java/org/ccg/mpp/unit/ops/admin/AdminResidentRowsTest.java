@@ -57,16 +57,16 @@ public class AdminResidentRowsTest {
 
     @Test
     public void test_every_resident_admin_collection_has_a_view_and_others_have_none() {
-        cache.putPkIndexCollectionUsage(row(Globals.ADMIN_COLLECTION_USAGE_NAME, "db|coll|"));
+        cache.putPkIndexCollectionUsage(row(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME, "project|coll|"));
 
-        assertEquals(1, residentRows(Globals.ADMIN_COLLECTION_USAGE_NAME).size());
+        assertEquals(1, residentRows(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME).size());
         assertEquals(0, residentRows(Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME).size());
         assertNull(AdminResidentRows.of(Globals.ADMIN_USERS_COLLECTION_NAME));
         assertNull(AdminResidentRows.of(null));
     }
 
     private static AdminTriggerRunEntry run(String runId, int attempts) {
-        final var entry = new AdminTriggerRunEntry(runId, 0, "local", "db", "coll", "audit", "recalc",
+        final var entry = new AdminTriggerRunEntry(runId, 0, "local", "project", "coll", "audit", "recalc",
                 EventType.CREATED, false, "alice", 0, 1L, List.of("x".repeat(900)), List.of());
         entry.markAttempt(TriggerRunStatus.PENDING, attempts, "boom", 0L);
         return entry;

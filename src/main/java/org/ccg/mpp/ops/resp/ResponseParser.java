@@ -36,7 +36,8 @@ public final class ResponseParser {
             case FIND_BY_ID -> new FindByIdResponse(message, document(object));
             case AGGREGATE -> new AggregateResponse(message, results(object));
             case SAVE -> saveResponse(object, message);
-            case BULK_SAVE -> new BulkSaveResponse(message, strings(object, "inserted"), strings(object, "updated"));
+            case BULK_SAVE ->
+                new BulkSaveResponse(message, strings(object, "insertedIds"), strings(object, "updatedIds"));
             case DELETE -> deleteResponse(object, message);
             case LIST_COLLECTIONS -> new ListCollectionsResponse(message, strings(object, "collections"));
             case LIST_PROJECTS -> new ListProjectsResponse(message, strings(object, "projects"));
@@ -78,14 +79,14 @@ public final class ResponseParser {
     private static OperationResponse saveResponse(final JsonObject object, final String message) {
         final var updatedCount = value(object, "updatedCount");
         return updatedCount != null && updatedCount.isJsonNumber()
-                ? new SaveWhereResponse(updatedCount.asJsonNumber().getValue().longValue())
+                ? new ConditionalSaveResponse(updatedCount.asJsonNumber().getValue().longValue())
                 : new SaveResponse(message, text(object, "_id"));
     }
 
     private static DeleteResponse deleteResponse(final JsonObject object, final String message) {
         final var deletedCount = value(object, "deletedCount");
         return deletedCount != null && deletedCount.isJsonNumber()
-                ? new DeleteManyResponse(deletedCount.asJsonNumber().getValue().longValue())
+                ? new ConditionalDeleteResponse(deletedCount.asJsonNumber().getValue().longValue())
                 : new DeleteResponse(message);
     }
 

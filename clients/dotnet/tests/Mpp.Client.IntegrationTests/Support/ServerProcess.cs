@@ -41,7 +41,7 @@ public sealed class ServerProcess : IAsyncDisposable
         var config = new Dictionary<string, string>
         {
             ["port"] = port.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["filePath"] = "db",
+            ["dataPath"] = "db",
             ["logPath"] = "logs",
             ["defaultAdminPassword"] = Password,
             ["maxMemory"] = "128Mb",

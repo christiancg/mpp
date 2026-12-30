@@ -29,7 +29,7 @@ public class ConfigurationValidatorFilesTest {
             final var config = ConfigFixture.fullValid(tempDir.resolve("db"));
             config.put("logPath", tempDir.resolve("logs").toString());
             config.put("filesPath", files.toString());
-            assertTrue(mentions(ConfigurationValidator.validate(config), "filePath"), files.toString());
+            assertTrue(mentions(ConfigurationValidator.validate(config), "dataPath"), files.toString());
         }
     }
 

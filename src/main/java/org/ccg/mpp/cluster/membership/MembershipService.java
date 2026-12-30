@@ -99,7 +99,7 @@ public class MembershipService {
                 continue;
             }
             try {
-                final var response = pool.request(seed, message(ClusterMessageType.JOIN_REQUEST),
+                final var response = pool.request(seed, message(ClusterMessageType.JOIN),
                         clusterConfig.replicationAckTimeoutMs());
                 mergeAll(response.getMembers());
             } catch (Exception e) {
@@ -188,7 +188,7 @@ public class MembershipService {
     public ClusterMessage handleJoin(ClusterMessage request) {
         merge(request.getSender());
         maybeNotify();
-        return message(ClusterMessageType.JOIN_RESPONSE);
+        return message(ClusterMessageType.JOIN_ACK);
     }
 
     public ClusterMessage handleGossip(ClusterMessage request) {

@@ -46,8 +46,8 @@ public class QueryIT extends ServerIT {
                     i * 10, "qty", i % 4 + 1, "price", 2.5, "customerId", "c-" + i % 2, "name", "Item " + i, "tags",
                     List.of("t" + i % 2)));
         }
-        orders.saveAll(rows);
-        customers.saveAll(
+        orders.bulkSave(rows);
+        customers.bulkSave(
                 List.of(Document.of("_id", "c-0", "city", "Lima"), Document.of("_id", "c-1", "city", "Quito")));
     }
 

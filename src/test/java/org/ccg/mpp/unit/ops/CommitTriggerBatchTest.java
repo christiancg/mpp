@@ -43,8 +43,8 @@ import org.junit.jupiter.api.Test;
 public class CommitTriggerBatchTest {
     private static final String TRIGGER = "t";
     private static final int BATCH = 40;
-    private static final String TX_ID = "batch-tx";
-    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String TRANSACTION_ID = "batch-tx";
+    private static final String RUNS_LOG = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
     private static final Configuration configuration = Configuration.getInstance();
 
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
@@ -95,7 +95,7 @@ public class CommitTriggerBatchTest {
     }
 
     private static String runIdOf(String id) {
-        return TriggerRunLog.deterministicRunId(TX_ID, TestGlobals.PROJECT, TestGlobals.COLL, TRIGGER,
+        return TriggerRunLog.deterministicRunId(TRANSACTION_ID, TestGlobals.PROJECT, TestGlobals.COLL, TRIGGER,
                 EventType.CREATED, id);
     }
 
@@ -128,8 +128,8 @@ public class CommitTriggerBatchTest {
         try (var admin = mockStatic(AdminOperationHelper.class, CALLS_REAL_METHODS)) {
             final var batch = WriteEffects.batched();
             TriggerHelper.stageCommitted(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                    List.of(entryOf("restaged")), "owner", 0, TX_ID, batch);
-            batch.flushStaging(TX_ID);
+                    List.of(entryOf("restaged")), "owner", 0, TRANSACTION_ID, batch);
+            batch.flushStaging(TRANSACTION_ID);
 
             admin.verify(() -> AdminOperationHelper.deleteTriggerRuns(anyList()), never());
         }
@@ -147,8 +147,8 @@ public class CommitTriggerBatchTest {
                     .thenThrow(new IOException("disk full"));
             final var batch = WriteEffects.batched();
             final var staged = TriggerHelper.stageCommitted(TestGlobals.PROJECT, TestGlobals.COLL, EventType.CREATED,
-                    List.of(entryOf("fallback-a"), entryOf("fallback-b")), "owner", 0, TX_ID, batch);
-            batch.flushStaging(TX_ID);
+                    List.of(entryOf("fallback-a"), entryOf("fallback-b")), "owner", 0, TRANSACTION_ID, batch);
+            batch.flushStaging(TRANSACTION_ID);
             assertFalse(staged.isEmpty());
         }
         assertEquals(List.of(AdminTriggerRunEntry.buildId(runIdOf("fallback-a"), 0)),

@@ -1,6 +1,6 @@
 import type { Filter, PipelineStep } from "../query/types.js";
 import { Update } from "../query/update.js";
-import type { ProjectQuotaChanges, ProjectQuotaName, ProjectQuotas } from "../quotas.js";
+import type { ProjectQuotaChanges, ProjectQuota, ProjectQuotas } from "../quotas.js";
 import { checkNumber } from "./number-guard.js";
 import { PipelineEncoder } from "./pipeline-encoder.js";
 import { encodeDocument, encodeValue, type EncodeOptions, type Json, type JsonObject } from "./values-codec.js";
@@ -15,7 +15,7 @@ export function request(type: string, project?: string, collection?: string): Js
 
 function encodeQuotas(quotas: ProjectQuotaChanges): JsonObject {
     const encoded: JsonObject = {};
-    for (const name of Object.keys(quotas) as ProjectQuotaName[]) {
+    for (const name of Object.keys(quotas) as ProjectQuota[]) {
         const value = quotas[name];
         if (value !== undefined) {
             encoded[name] = value === null ? null : checkNumber(value, `quotas.${name}`);
@@ -77,8 +77,12 @@ export class RequestEncoder {
         return { ...request("DELETE", project, collection), condition: this.pipeline.filter(condition) };
     }
 
-    updateWhere(project: string, collection: string, condition: Filter, patch: JsonObject): JsonObject {
-        return { ...request("SAVE", project, collection), condition: this.pipeline.filter(condition), document: patch };
+    updateWhere(project: string, collection: string, condition: Filter, fields: JsonObject): JsonObject {
+        return {
+            ...request("SAVE", project, collection),
+            condition: this.pipeline.filter(condition),
+            document: fields,
+        };
     }
 
     update(project: string, collection: string, condition: Filter, changes: Update): JsonObject {
@@ -200,8 +204,8 @@ export class RequestEncoder {
         return request("SERVER_INFO");
     }
 
-    projectStats(project?: string): JsonObject {
-        return request("GET_PROJECT_STATS", project);
+    projectStats(): JsonObject {
+        return request("GET_PROJECT_STATS");
     }
 
     closeConnection(): JsonObject {

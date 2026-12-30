@@ -87,14 +87,14 @@ public class TransactionRecoveryCompletenessTest {
         return !cache.getEntriesByIds(TestGlobals.PROJECT, TestGlobals.COLL, Set.of(id)).isEmpty();
     }
 
-    private static List<AdminTransactionEntry> largeOps(String txId) {
+    private static List<AdminTransactionEntry> largeOps(String transactionId) {
         final var ops = new ArrayList<AdminTransactionEntry>();
         final var filler = "x".repeat(OP_PAYLOAD_CHARS);
         for (var seq = 0; seq < LARGE_OPS; seq++) {
             final var payload = new JsonObject();
             payload.addProperty(Globals.PK_FIELD, "large-" + seq);
             payload.addProperty("filler", filler);
-            ops.add(new AdminTransactionEntry(txId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
+            ops.add(new AdminTransactionEntry(transactionId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
                     TestGlobals.PROJECT, TestGlobals.COLL, payload));
         }
         return ops;
@@ -102,11 +102,11 @@ public class TransactionRecoveryCompletenessTest {
 
     @Test
     public void aLastRecordLoggedButNotAppliedKeepsTheChunksBeforeIt() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var ops = largeOps(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var ops = largeOps(transactionId);
         final var inserts = new ArrayList<>(ops);
-        inserts.add(TxCommitLog.localCommitMarker(txId, ops.stream().map(AdminTransactionEntry::get_id).toList(),
-                List.of(collId)));
+        inserts.add(TxCommitLog.localCommitMarker(transactionId,
+                ops.stream().map(AdminTransactionEntry::get_id).toList(), List.of(collId)));
         final var records = new AtomicInteger();
         final var spy = Mockito.spy(cache);
         Mockito.doAnswer(invocation -> {
@@ -134,9 +134,9 @@ public class TransactionRecoveryCompletenessTest {
     @Test
     public void aLocalCommitMissingAnOpIsNotReplayed() throws Exception {
         final var transaction = bufferSlice("first", "second", "third");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        TxCommitLog.recordLocalCommit(txId, opIds, List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collId));
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 
@@ -144,19 +144,19 @@ public class TransactionRecoveryCompletenessTest {
 
         assertFalse(documentExists("second"), "an incomplete slice applies nothing");
         assertFalse(documentExists("third"), "an incomplete slice applies nothing");
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "its records stay for the operator");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "its records stay for the operator");
     }
 
     @Test
     public void aRefusedCommittingSliceKeepsItsCollectionsLockedAndFenced() throws Exception {
         final var transaction = bufferSlice("k-first", "k-second");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        TxCommitLog.recordLocalCommit(txId, opIds, List.of(collId));
+        TxCommitLog.recordLocalCommit(transactionId, opIds, List.of(collId));
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 
-        assertFalse(TransactionRecovery.finishLocalCommit(txId));
+        assertFalse(TransactionRecovery.finishLocalCommit(transactionId));
 
         assertTrue(locks.isWriteLockedByCurrentThread(collId), "a slice that may be partly applied keeps its fence");
         assertTrue(locks.fences(List.of(collId)), "so a read answers 503-18 instead of waiting");
@@ -165,14 +165,15 @@ public class TransactionRecoveryCompletenessTest {
     @Test
     public void aPreparedSliceMissingAnOpIsNotCommitted() throws Exception {
         final var transaction = bufferSlice("p-first", "p-second");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
-        Tx2pcLog.recordParticipantPrepared(txId, "coordinator:1", List.of(), List.of(collId), List.of(), opIds);
+        Tx2pcLog.recordParticipantPrepared(transactionId, "coordinator:1", List.of(), List.of(collId), List.of(),
+                opIds);
         AdminOperationHelper.deleteTransactionOps(List.of(opIds.getFirst()));
         TestUtils.releaseAllLocks();
 
         assertThrows(DurableReplayIncompleteException.class,
-                () -> TransactionRecovery.resolveFromDurable(txId, true, 1000L));
+                () -> TransactionRecovery.resolveFromDurable(transactionId, true, 1000L));
 
         assertFalse(documentExists("p-second"), "an incomplete prepared slice applies nothing");
     }

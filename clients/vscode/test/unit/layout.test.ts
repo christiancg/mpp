@@ -3,6 +3,7 @@ import {
     companionOf,
     ItemKind,
     itemOf,
+    kindLabel,
     MIRRORED_FOLDERS,
     normalizePath,
     pathOf,
@@ -15,7 +16,7 @@ const ITEMS: readonly [MirrorItem, string][] = [
     [{ kind: ItemKind.SHARED_MODULE, name: "pg-driver" }, "shared/pg-driver.js"],
     [{ kind: ItemKind.ENTRYPOINT, name: "get-order" }, "entrypoints/get-order.json"],
     [{ kind: ItemKind.MIDDLEWARE, name: "auth" }, "middlewares/auth.json"],
-    [{ kind: ItemKind.MOUNT, name: "site" }, "mounts/site.json"],
+    [{ kind: ItemKind.STATIC_MOUNT, name: "site" }, "mounts/site.json"],
     [{ kind: ItemKind.SCHEDULE, name: "nightly" }, "schedules/nightly.json"],
     [{ kind: ItemKind.RESOURCE, name: "pgPool" }, "resources/pgPool.json"],
     [{ kind: ItemKind.SERVICE_SOURCE, name: "pgPool" }, "resources/pgPool.js"],
@@ -68,6 +69,15 @@ describe("layout", () => {
         "",
     ])("%s is not a mirrored item", (path) => {
         expect(itemOf(path)).toBeUndefined();
+    });
+
+    test.each([
+        [ItemKind.PROCEDURE, "procedure"],
+        [ItemKind.STATIC_MOUNT, "static mount"],
+        [ItemKind.SHARED_MODULE, "shared module"],
+        [ItemKind.SERVICE_SOURCE, "service source"],
+    ])("%s is shown as %s", (kind, label) => {
+        expect(kindLabel(kind)).toBe(label);
     });
 
     test("shared modules are a mirrored folder", () => {

@@ -1,3 +1,3 @@
 # FieldFunction
 
-`ABS` or `SIZE` of a field; built by `MidOps.abs` and `MidOps.size`.
+The function of a `FieldFunctionOperation`: `ABS` or `SIZE`.

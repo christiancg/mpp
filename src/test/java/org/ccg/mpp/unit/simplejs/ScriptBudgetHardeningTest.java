@@ -34,8 +34,8 @@ public class ScriptBudgetHardeningTest {
         }
     }
 
-    private static ScriptResult run(String source, long wallClockMillis, long memoryBudget) {
-        return simpleJs.run(source, new Bindings(new ResourceLimits(-1, wallClockMillis, 200, memoryBudget), _ -> {
+    private static ScriptResult run(String source, long wallClockMillis, long memoryBudgetBytes) {
+        return simpleJs.run(source, new Bindings(new ResourceLimits(-1, wallClockMillis, 200, memoryBudgetBytes), _ -> {
         }));
     }
 

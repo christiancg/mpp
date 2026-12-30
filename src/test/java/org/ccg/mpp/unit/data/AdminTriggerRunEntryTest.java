@@ -60,7 +60,7 @@ public class AdminTriggerRunEntryTest {
         assertEquals(EventType.UPDATED, record.getEventType());
         assertFalse(record.isBatchMode());
         assertEquals("alice", record.getActingUser());
-        assertEquals(2, record.getDepth());
+        assertEquals(2, record.getTriggerDepth());
         assertEquals(1234L, record.getFiredAt());
         assertEquals(List.of("a", "b"), record.getIds());
         assertTrue(record.getDocuments().isEmpty());
@@ -149,7 +149,7 @@ public class AdminTriggerRunEntryTest {
     @Test
     public void test_a_custom_shaped_last_error_is_stored_as_plain_text_and_reads_back() {
         final var record = entry("run", 0L, EventType.CREATED, List.of("a"), List.of());
-        record.markAttempt(TriggerRunStatus.DEAD, 1, "#abc(: x)", 0L);
+        record.markAttempt(TriggerRunStatus.DEAD_LETTERED, 1, "#abc(: x)", 0L);
 
         assertEquals("\\#abc(: x)", record.getLastError());
         assertEquals("\\#abc(: x)", reread(record).getLastError(), "the stored record must stay readable");
@@ -227,39 +227,39 @@ public class AdminTriggerRunEntryTest {
         assertTrue(read.getPriorVersions().isEmpty());
         assertEquals(TriggerRunStatus.PENDING, read.getStatus());
         assertEquals(TriggerRunStatus.PENDING, TriggerRunStatus.STAGED.reported());
-        assertEquals(TriggerRunStatus.DEAD, TriggerRunStatus.DEAD.reported());
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, TriggerRunStatus.DEAD_LETTERED.reported());
     }
 
     @Test
-    public void test_tx_id_round_trips() {
+    public void test_transaction_id_round_trips() {
         final var original = entry("run-tx", 0, EventType.CREATED, List.of("a"), List.of());
-        original.setTxId("tx-1");
+        original.setTransactionId("tx-1");
         final var data = original.getData();
         data.addProperty(Globals.PK_FIELD, original.get_id());
 
         final var parsed = AdminTriggerRunEntry.fromJsonObject(data);
 
-        assertEquals("tx-1", parsed.getTxId());
+        assertEquals("tx-1", parsed.getTransactionId());
     }
 
     @Test
-    public void test_tx_id_absent_reads_as_null() {
+    public void test_transaction_id_absent_reads_as_null() {
         final var original = entry("run-plain", 0, EventType.CREATED, List.of("a"), List.of());
         final var data = original.getData();
         data.addProperty(Globals.PK_FIELD, original.get_id());
 
         final var parsed = AdminTriggerRunEntry.fromJsonObject(data);
 
-        assertNull(parsed.getTxId());
+        assertNull(parsed.getTransactionId());
     }
 
     @Test
-    public void test_null_tx_id_is_not_serialised() {
+    public void test_null_transaction_id_is_not_serialised() {
         final var original = entry("run-cleared", 0, EventType.CREATED, List.of("a"), List.of());
-        original.setTxId("tx-2");
-        original.setTxId(null);
+        original.setTransactionId("tx-2");
+        original.setTransactionId(null);
 
-        assertFalse(original.getData().has("txId"), "a run with no transaction must not carry the field");
+        assertFalse(original.getData().has("transactionId"), "a run with no transaction must not carry the field");
     }
 
     @Test
@@ -267,7 +267,7 @@ public class AdminTriggerRunEntryTest {
         final var data = entry("run", 0L, EventType.CREATED, List.of("a"), List.of()).getData();
         assertEquals("myProject", data.get("project").asJsonString().getValue());
         assertEquals("myColl", data.get("collection").asJsonString().getValue());
-        assertEquals("audit", data.get("trigger").asJsonString().getValue());
+        assertEquals("audit", data.get("triggerName").asJsonString().getValue());
         assertEquals("recalc", data.get("procedureName").asJsonString().getValue());
         assertEquals("CREATED", data.get("event").asJsonString().getValue());
     }

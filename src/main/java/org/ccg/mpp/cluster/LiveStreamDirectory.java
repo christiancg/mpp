@@ -67,16 +67,16 @@ public class LiveStreamDirectory {
     }
 
     private List<LiveStreamCount> requestCounts(NodeAddress address) {
-        final var message = PeerRequest.message(ClusterMessageType.LIVE_STREAM_COUNTS);
+        final var message = PeerRequest.message(ClusterMessageType.LIST_LIVE_STREAMS);
         try {
             final var response = pool.request(address, message, clusterConfig.replicationAckTimeoutMs());
-            if (response.getType() == ClusterMessageType.LIVE_STREAM_COUNTS_ACK && response.getLiveStreams() != null
+            if (response.getType() == ClusterMessageType.LIST_LIVE_STREAMS_ACK && response.getLiveStreams() != null
                     && response.getLiveStreams().getCounts() != null) {
                 return response.getLiveStreams().getCounts();
             }
             return List.of();
         } catch (Exception e) {
-            logger.warning("LIVE_STREAM_COUNTS request to " + address + " failed: " + e.getMessage());
+            logger.warning("LIST_LIVE_STREAMS request to " + address + " failed: " + e.getMessage());
             return List.of();
         }
     }

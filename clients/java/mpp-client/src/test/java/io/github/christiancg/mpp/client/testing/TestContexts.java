@@ -15,8 +15,8 @@ public final class TestContexts {
     public static ClientContext recording(RecordingChannel channel) {
         final var json = Json.defaults();
         final var encoder = new RequestEncoder(json);
-        return new ClientContext(channel, encoder, new ScriptRequestEncoder(encoder.pipeline()), json, null, (project,
-                options, listener) -> DebugChannelSession.attach(channel, project, options, () -> true, () -> {
+        return new ClientContext(channel, encoder, new ScriptRequestEncoder(encoder.pipeline()), json, null,
+                (project, options, handler) -> DebugChannelSession.attach(channel, project, options, () -> true, () -> {
                 }), Optional.of("alice"), Duration.ofSeconds(5));
     }
 }

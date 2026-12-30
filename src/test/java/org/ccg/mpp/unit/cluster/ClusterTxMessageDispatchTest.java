@@ -38,7 +38,7 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
 
     private ClusterMessage txResolutionRequest(ClusterMessageType type, String transactionId) {
         final var message = envelope(type);
-        message.setTxId(transactionId);
+        message.setTransactionId(transactionId);
         message.setTxSessionId(UUID.randomUUID().toString());
         return message;
     }
@@ -205,9 +205,9 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         final var releaseWork = new CountDownLatch(1);
         final var session = occupySessionsSingleThread(sessionId, releaseWork);
         try {
-            final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+            final var message = envelope(ClusterMessageType.FORWARD_TX);
             message.setTxSessionId(sessionId);
-            message.setTxId(UUID.randomUUID().toString());
+            message.setTransactionId(UUID.randomUUID().toString());
             message.setForwardBody(rawSaveRequest());
 
             final var started = System.currentTimeMillis();
@@ -282,9 +282,9 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         final var blockedDone = new CountDownLatch(1);
         final Thread blocked;
         try {
-            final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+            final var message = envelope(ClusterMessageType.FORWARD_TX);
             message.setTxSessionId(sessionId);
-            message.setTxId(UUID.randomUUID().toString());
+            message.setTransactionId(UUID.randomUUID().toString());
             message.setForwardBody(rawSaveRequest());
 
             blocked = Thread.ofVirtual().start(() -> {
@@ -322,9 +322,9 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         final var blockedDone = new CountDownLatch(1);
         final Thread blocked;
         try {
-            final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+            final var message = envelope(ClusterMessageType.FORWARD_TX);
             message.setTxSessionId(sessionId);
-            message.setTxId(UUID.randomUUID().toString());
+            message.setTransactionId(UUID.randomUUID().toString());
             message.setForwardBody(rawSaveRequest());
 
             blocked = Thread.ofVirtual().start(() -> {
@@ -358,10 +358,10 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         final var mayOvertake = org.ccg.mpp.cluster.ClusterConnectionHandler.class.getDeclaredMethod("mayOvertake",
                 ClusterMessageType.class);
         mayOvertake.setAccessible(true);
-        final var expectedExempt = java.util.EnumSet.of(ClusterMessageType.GOSSIP, ClusterMessageType.FORWARD_REQUEST,
+        final var expectedExempt = java.util.EnumSet.of(ClusterMessageType.GOSSIP, ClusterMessageType.FORWARD,
                 ClusterMessageType.DIGEST, ClusterMessageType.PULL, ClusterMessageType.TX_STATUS,
-                ClusterMessageType.LIST_TX, ClusterMessageType.FILE_DIGEST, ClusterMessageType.FILE_FETCH,
-                ClusterMessageType.LIVE_STREAM_COUNTS, ClusterMessageType.CLOSE_LIVE_STREAMS);
+                ClusterMessageType.LIST_TX, ClusterMessageType.FILE_DIGEST, ClusterMessageType.FILE_PULL,
+                ClusterMessageType.LIST_LIVE_STREAMS, ClusterMessageType.CLOSE_LIVE_STREAMS);
 
         for (final var type : ClusterMessageType.values()) {
             final var exempt = (boolean) mayOvertake.invoke(null, type);

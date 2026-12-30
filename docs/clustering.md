@@ -45,7 +45,7 @@ Every node must run the same build. There is no negotiation between versions, an
 a cluster.
 
 `scriptsEnabled`, the `script*` sandbox keys and the `service*` keys must be the same on every node, because a script
-runs with the settings of whichever node it was placed on, and a service with those of each node it runs on. Keep `schemaMaxPatternLength` and `schemaMaxPatterns` equal too. The rest of the
+runs with the settings of whichever node it was placed on, and a service with those of each node it runs on. Keep `schemaMaxPatternLength` and `maxPatternsPerSchema` equal too. The rest of the
 cluster keys, with their defaults and limits, are in the [configuration table](operations.md#configuration).
 
 ## Topology: per-collection ownership
@@ -168,12 +168,12 @@ every node once you know which one is right. They also show up in `GET_PROJECT_S
 The answers that are specific to a cluster:
 
 - `409-10`: the outcome of the commit is unknown, because the owner stopped waiting or its answer got lost. Send
-  `COMMIT` again. The owner remembers how the commit ended and answers with the real outcome.
-- `500-33`: the commit was decided but isn't fully applied yet. The transaction stays open, so send `COMMIT` again.
+  `COMMIT_TRANSACTION` again. The owner remembers how the commit ended and answers with the real outcome.
+- `500-33`: the commit was decided but isn't fully applied yet. The transaction stays open, so send `COMMIT_TRANSACTION` again.
 - `409-12`: the connection's previous transaction is still being recovered on a participant.
 - `409-13`: a participant lost its part of the transaction, because it restarted or thought the edge was gone. The
   only way out is a rollback.
-- `409-14`: a `ROLLBACK` for a transaction that had already committed.
+- `409-14`: a `ROLLBACK_TRANSACTION` for a transaction that had already committed.
 
 If the client disconnects or the edge crashes before the commit, the participants roll back. A part that was already
 prepared is left to recovery, so a decided commit is never lost to an early abort.
@@ -283,7 +283,7 @@ version and definer included. `CALL_PROCEDURE` is placed like `RUN_SCRIPT`.
 A trigger fires only on its collection's owner, never on the replicas, and before triggers run there too. The
 trigger depth limit holds across nodes.
 
-## Scheduled procedures
+## Schedules in a cluster
 
 Each schedule is placed on the ring like a collection, so one node fires it and another one takes over when that node
 dies. A node also needs quorum to fire a schedule, so the minority side of a partition fires nothing.
@@ -370,10 +370,10 @@ would add a network round trip to every write that fires a trigger.
 [Live entrypoints](protocol.md#live-entrypoints) stream from the node the browser connected to, re-running their
 queries against that node's copy like a `LISTEN`, so an event can trail the owner's write by a moment. A stream doesn't
 move: when its node stops, the browser reconnects through the load balancer and resumes on another node with
-`Last-Event-ID`. `liveMaxStreams` and a project's `liveStreams` quota are per node. `CLOSE_LIVE_STREAMS` and the per-project
+`Last-Event-ID`. `maxLiveStreams` and a project's `liveStreams` quota are per node. `CLOSE_LIVE_STREAMS` and the per-project
 `liveStreams` counts of `GET_PROJECT_STATS` ask every live member; a member that doesn't answer is left out and logged.
 
-## Listenable queries in a cluster
+## `LISTEN` in a cluster
 
 `LISTEN` is served by the node the client is connected to and re-runs against that node's copy. It sees every write,
 since every node has all the data, but its copy can be a moment behind the owner. A client that runs an `AGGREGATE`
@@ -437,7 +437,7 @@ What it doesn't promise:
 Nodes talk to each other over `clusterPort` with the same line-delimited JSON the clients use. The first thing each
 connection sends is the shared secret, and a connection that doesn't, sends the wrong one, or takes longer than
 `clusterHandshakeTimeoutMs` is closed without an answer. After that every message still carries the secret, and
-messages are capped at `clusterMaxFrameSize`. The client limits (`maxRequestSize`, `maxConnections` and the
+messages are capped at `clusterMaxFrameBytes`. The client limits (`maxRequestBytes`, `maxConnections` and the
 authentication and idle timeouts) don't apply to the cluster port.
 
 Everything a peer sends is validated: names, ids and versions. A version more than `clusterMaxClockSkewMs` (1 hour)

@@ -90,7 +90,7 @@ public class WalRewriteBarrierTest {
         }
         final var records = new TreeMap<String, String>();
         expected.forEach((id, value) -> records.put(id, StorageFixture.record(id, value)));
-        assertEquals(records, indexed, "the pk index points every id at its record");
+        assertEquals(records, indexed, "the primary-key index points every id at its record");
     }
 
     private void appendUnloggedRecord(File page) throws IOException {
@@ -154,7 +154,7 @@ public class WalRewriteBarrierTest {
 
     @Test
     public void test_appends_after_a_truncation_replay_from_offset_zero() throws Exception {
-        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 10_000L);
+        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 10_000L);
         try {
             for (final var id : List.of("a", "b", "c")) {
                 deleteTracked(id);
@@ -169,13 +169,13 @@ public class WalRewriteBarrierTest {
             assertHolds(Map.of("d", "old-d"));
             assertEquals(ReplacerFixture.line("d", "old-d").length, rf.fx.page(0).length());
         } finally {
-            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 2_097_152L);
+            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 2_097_152L);
         }
     }
 
     @Test
     public void test_a_vacuum_inside_a_write_group_settles_the_group_first() throws Exception {
-        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 75L);
+        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 75L);
         try {
             wal.openGroup(PROJECT, COLL);
             rf.replace("c", "new-c", 1, null);
@@ -192,7 +192,7 @@ public class WalRewriteBarrierTest {
 
             assertHolds(Map.of("b", "old-b", "c", "new-c"));
         } finally {
-            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 2_097_152L);
+            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 2_097_152L);
         }
     }
 
@@ -221,7 +221,7 @@ public class WalRewriteBarrierTest {
 
     @Test
     public void test_the_writes_after_a_vacuum_share_one_reopened_group_and_one_force() throws Exception {
-        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 75L);
+        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 75L);
         try {
             final var logForces = countingLogForces();
             wal.openGroup(PROJECT, COLL);
@@ -241,13 +241,13 @@ public class WalRewriteBarrierTest {
 
             assertHolds(Map.of("b", "old-b", "c", "new-c", "d", "old-d", "e", "old-e"));
         } finally {
-            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 2_097_152L);
+            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 2_097_152L);
         }
     }
 
     @Test
     public void test_a_power_loss_after_the_rewrite_end_drops_the_unforced_reopened_group() throws Exception {
-        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 75L);
+        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 75L);
         try {
             vacuumEndingAGroupThenReopen();
             final var rewrites = decodedLog().rewrites();
@@ -258,13 +258,13 @@ public class WalRewriteBarrierTest {
 
             assertHolds(Map.of("b", "old-b", "c", "new-c"));
         } finally {
-            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 2_097_152L);
+            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 2_097_152L);
         }
     }
 
     @Test
     public void test_a_failed_force_of_the_reopened_group_keeps_the_barrier() throws Exception {
-        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 75L);
+        TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 75L);
         try {
             vacuumEndingAGroupThenReopen();
             final var log = rf.fx.paths.writeAheadLog(PROJECT, COLL).toPath().toAbsolutePath().normalize();
@@ -282,7 +282,7 @@ public class WalRewriteBarrierTest {
             TestUtils.setPrivateStaticField(SyncedWrites.class, "forcer", power);
             assertHolds(Map.of("b", "old-b", "c", "new-c"));
         } finally {
-            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageSize", 2_097_152L);
+            TestUtils.setPrivateField(org.ccg.mpp.config.Configuration.getInstance(), "maxPageBytes", 2_097_152L);
         }
     }
 
@@ -322,8 +322,8 @@ public class WalRewriteBarrierTest {
     @Test
     public void test_an_admin_compaction_below_the_cap_survives_a_power_loss() throws Exception {
         final var configuration = Configuration.getInstance();
-        final var maxPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", 4096L);
+        final var maxPageBytes = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 4096L);
         try {
             final var admin = new ReplacerFixture(new File(tmp, "adminRoot"), Globals.ADMIN_PROJECT_NAME, COLL);
             for (final var id : List.of("x", "y")) {
@@ -346,7 +346,7 @@ public class WalRewriteBarrierTest {
             assertTrue(admin.fx.everyRowReadsItsOwnRecord());
             assertEquals(2, admin.fx.indexedRows().size());
         } finally {
-            TestUtils.setPrivateField(configuration, "maxPageSize", maxPageSize);
+            TestUtils.setPrivateField(configuration, "maxPageBytes", maxPageBytes);
         }
     }
 }

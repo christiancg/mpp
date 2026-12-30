@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 public class AdminUsageBatchTest {
-    private static final String USAGE_LOG = Globals.ADMIN_COLLECTION_USAGE_NAME + Globals.WAL_EXTENSION;
+    private static final String USAGE_LOG = Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION;
 
     private final Cache cache = IocContainer.get(Cache.class);
     private final FileSystem fs = IocContainer.get(FileSystem.class);
@@ -76,8 +76,8 @@ public class AdminUsageBatchTest {
     }
 
     private long rowsOnDisk(String id) throws IOException {
-        return fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME).stream()
-                .filter(pk -> pk.getValue().equals(id)).count();
+        return fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME)
+                .stream().filter(pk -> pk.getValue().equals(id)).count();
     }
 
     private AdminCollectionUsageEntry storedRow(String indexKey) throws Exception {

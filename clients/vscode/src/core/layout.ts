@@ -3,7 +3,7 @@ export const ItemKind = {
     SHARED_MODULE: "sharedModule",
     ENTRYPOINT: "entrypoint",
     MIDDLEWARE: "middleware",
-    MOUNT: "mount",
+    STATIC_MOUNT: "staticMount",
     SCHEDULE: "schedule",
     RESOURCE: "resource",
     SERVICE_SOURCE: "serviceSource",
@@ -25,13 +25,20 @@ export const STATE_FOLDER = ".mpp";
 export const FILES_FOLDER = "files";
 export const SCHEMA_NAME = "schema";
 export const INDEXES_NAME = "indexes";
-export const RUN_HISTORY_COLLECTION = "script_runs";
+export const SCRIPT_RUNS_COLLECTION = "script_runs";
 
 const NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_FILE_CHARACTERS = /[\\:*?"<>|%#]|[^ -~]/;
 
 type NamedKind =
-    "procedure" | "sharedModule" | "entrypoint" | "middleware" | "mount" | "schedule" | "resource" | "serviceSource";
+    | "procedure"
+    | "sharedModule"
+    | "entrypoint"
+    | "middleware"
+    | "staticMount"
+    | "schedule"
+    | "resource"
+    | "serviceSource";
 
 interface Placement {
     readonly folder: string;
@@ -43,7 +50,7 @@ const PLACEMENTS: Readonly<Record<NamedKind, Placement>> = {
     sharedModule: { folder: "shared", extension: ".js" },
     entrypoint: { folder: "entrypoints", extension: ".json" },
     middleware: { folder: "middlewares", extension: ".json" },
-    mount: { folder: "mounts", extension: ".json" },
+    staticMount: { folder: "mounts", extension: ".json" },
     schedule: { folder: "schedules", extension: ".json" },
     resource: { folder: "resources", extension: ".json" },
     serviceSource: { folder: "resources", extension: ".js" },
@@ -60,6 +67,10 @@ export const MIRRORED_FOLDERS = [
     FILES_FOLDER,
     "data",
 ];
+
+export function kindLabel(kind: ItemKind): string {
+    return kind.replaceAll(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`);
+}
 
 export function isName(name: string): boolean {
     return NAME.test(name);

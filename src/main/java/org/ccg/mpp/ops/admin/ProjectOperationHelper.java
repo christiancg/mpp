@@ -54,8 +54,7 @@ public final class ProjectOperationHelper {
     private ProjectOperationHelper() {
     }
 
-    public static OperationResponse processCreateProjectOperation(CreateProjectRequest createProjectRequest,
-            UUID clientId) {
+    public static OperationResponse processCreateProject(CreateProjectRequest createProjectRequest, UUID clientId) {
         final var projectName = createProjectRequest.getProjectName();
         final var ceiling = ProjectQuotaOperationHelper.ceilingRefusal(OperationType.CREATE_PROJECT,
                 createProjectRequest.getQuotaChanges(), clientTracker.getAuthenticatedUsername(clientId));
@@ -136,12 +135,12 @@ public final class ProjectOperationHelper {
     public static OperationResponse processSetProjectOwners(SetProjectOwnersRequest request) {
         final var projectName = request.getProjectName();
         return OperationResponse.respondOrError(OperationType.SET_PROJECT_OWNERS,
-                ErrorCode.ERROR_UPDATING_PROJECT_OWNERS, () -> {
+                ErrorCode.ERROR_SETTING_PROJECT_OWNERS, () -> {
                     if (cache.getAdminProjectEntry(projectName) == null) {
                         return projectNotFound(projectName);
                     }
                     return OperationLocks.withProjectShared(projectName, OperationType.SET_PROJECT_OWNERS,
-                            ErrorCode.ERROR_UPDATING_PROJECT_OWNERS, () -> AdminOperationHelper.withUsersLock(
+                            ErrorCode.ERROR_SETTING_PROJECT_OWNERS, () -> AdminOperationHelper.withUsersLock(
                                     () -> updateOwnersOfExistingUsers(projectName, request.getOwners())));
                 });
     }
@@ -151,7 +150,7 @@ public final class ProjectOperationHelper {
         if (!AdminOperationHelper.updateProjectOwners(projectName, owners)) {
             return projectNotFound(projectName);
         }
-        return OperationResponse.ok(OperationType.SET_PROJECT_OWNERS, "Project owners updated successfully");
+        return OperationResponse.ok(OperationType.SET_PROJECT_OWNERS, "Project owners set successfully");
     }
 
     private static OperationResponse updateOwnersOfExistingUsers(String projectName, List<String> owners)
@@ -172,7 +171,7 @@ public final class ProjectOperationHelper {
                 ErrorCode.PROJECT_NOT_FOUND);
     }
 
-    public static OperationResponse processDropProjectOperation(DropProjectRequest dropProjectRequest,
+    public static OperationResponse processDropProject(DropProjectRequest dropProjectRequest,
             RestampedRecords restamped) {
         final var projectName = dropProjectRequest.getProjectName();
         final var dropped = dropProject(projectName, false, new GrantRewrite.Restamp(restamped));
@@ -194,11 +193,11 @@ public final class ProjectOperationHelper {
                 return new OperationResponse(OperationType.DROP_PROJECT, ErrorCode.TRANSACTION_LOCK_TIMEOUT);
             }
             barrierHeld = true;
-            final var dbEntry = cache.getAdminProjectEntry(projectName);
-            if (dbEntry == null) {
+            final var projectEntry = cache.getAdminProjectEntry(projectName);
+            if (projectEntry == null) {
                 return new OperationResponse(OperationType.DROP_PROJECT, ErrorCode.ERROR_DROPPING_PROJECT);
             }
-            final var collNames = dbEntry.getCollections();
+            final var collNames = projectEntry.getCollections();
             return locks.withRetiringCollectionLocks(projectName, collNames, remainingUntil(deadline),
                     () -> deleteProjectUnderLocks(projectName, collNames, remainingUntil(deadline), grantRewrite));
         } catch (CollectionBusyException busy) {
@@ -246,7 +245,7 @@ public final class ProjectOperationHelper {
         return Math.max(0, deadline - System.currentTimeMillis());
     }
 
-    public static OperationResponse processListProjectsOperation(String actingUser) {
+    public static OperationResponse processListProjects(String actingUser) {
         return OperationResponse.respondOrError(OperationType.LIST_PROJECTS, ErrorCode.ERROR_LISTING_PROJECTS, () -> {
             final var user = actingUser == null ? null : cache.getAdminUserEntry(actingUser);
             final var names = cache.getUserProjectNames().stream()

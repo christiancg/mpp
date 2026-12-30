@@ -65,7 +65,7 @@ public class SnapshotRegistry implements RetiredCopies {
     }
 
     public synchronized Snapshot open(String projectName, List<String> collectionNames, UUID owner) {
-        if (byId.size() >= configuration.intValue(ConfigKey.SNAPSHOT_MAX_OPEN)) {
+        if (byId.size() >= configuration.intValue(ConfigKey.MAX_SNAPSHOTS)) {
             return null;
         }
         final var snapshot = new Snapshot(UUID.randomUUID().toString(), projectName, owner, collectionNames,

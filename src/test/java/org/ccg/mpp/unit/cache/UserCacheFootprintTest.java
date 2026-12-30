@@ -412,7 +412,7 @@ public class UserCacheFootprintTest {
             userCache.onOverBudget(signals::incrementAndGet);
             withBudget(1L, () -> save("second"));
 
-            assertTrue(signals.get() > 0, "the insert grew a resident pk index past the budget");
+            assertTrue(signals.get() > 0, "the insert grew a resident primary-key index past the budget");
         } finally {
             userCache.onOverBudget(null);
             userCache.evictCollection(TestGlobals.PROJECT, TestGlobals.COLL);

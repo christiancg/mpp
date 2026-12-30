@@ -56,7 +56,7 @@ public class AdminReplayedRowsTest {
 
     @Test
     public void replayedUsageAndTriggerRunRowsArePublished() {
-        final var usage = Globals.ADMIN_COLLECTION_USAGE_NAME;
+        final var usage = Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME;
         final var runs = Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME;
 
         AdminReplayedRows.publish(Globals.ADMIN_PROJECT_NAME, usage, List.of(live(usage, "u1")));

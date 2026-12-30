@@ -18,9 +18,9 @@ public class ListenRegistrationTest {
     public void record_fieldsAreAccessible() {
         final var listenId = UUID.randomUUID();
         final var clientId = UUID.randomUUID();
-        final var request = new AggregateRequest("db", "coll");
+        final var request = new AggregateRequest("project", "coll");
         request.setPipeline(List.of());
-        final var keys = Set.of("db|coll");
+        final var keys = Set.of("project|coll");
         final var lastHash = new AtomicReference<>("initialHash");
         final var groupId = UUID.randomUUID();
 
@@ -40,9 +40,9 @@ public class ListenRegistrationTest {
 
     @Test
     public void lastHash_canBeUpdated() {
-        final var reg = new ListenRegistration(UUID.randomUUID(), UUID.randomUUID(), new AggregateRequest("db", "coll"),
-                Set.of("db|coll"), new AtomicReference<>("hash1"), new AtomicBoolean(false), null, 0L,
-                UUID.randomUUID(), false);
+        final var reg = new ListenRegistration(UUID.randomUUID(), UUID.randomUUID(),
+                new AggregateRequest("project", "coll"), Set.of("project|coll"), new AtomicReference<>("hash1"),
+                new AtomicBoolean(false), null, 0L, UUID.randomUUID(), false);
 
         reg.lastHash().set("hash2");
 
@@ -52,7 +52,7 @@ public class ListenRegistrationTest {
     @Test
     public void register_startsUndelivered() {
         final var manager = new ListenManager();
-        final var request = new AggregateRequest("db", "coll");
+        final var request = new AggregateRequest("project", "coll");
         request.setPipeline(List.of());
 
         final var listenId = manager.register(UUID.randomUUID(), request, "hash");
@@ -63,9 +63,9 @@ public class ListenRegistrationTest {
     @Test
     public void identicalRegistrationsShareOneParsedRequest() {
         final var manager = new ListenManager();
-        final var first = new AggregateRequest("db", "coll");
+        final var first = new AggregateRequest("project", "coll");
         first.setPipeline(List.of());
-        final var second = new AggregateRequest("db", "coll");
+        final var second = new AggregateRequest("project", "coll");
         second.setPipeline(List.of());
 
         final var a = manager.getRegistration(manager.register(UUID.randomUUID(), "u", first, "hash", 1L));

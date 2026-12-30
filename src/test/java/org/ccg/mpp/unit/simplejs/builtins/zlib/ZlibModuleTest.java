@@ -29,9 +29,9 @@ public class ZlibModuleTest {
     private static final byte[] SAMPLE = ("MPP ☕ " + "compressible text ".repeat(200)).getBytes(StandardCharsets.UTF_8);
     private final SimpleJs engine = new SimpleJs();
 
-    static ResourceLimits limits(long memoryBudget) {
+    static ResourceLimits limits(long memoryBudgetBytes) {
         return new ResourceLimits(-1, 10_000, -1, false, false, List.of(), -1, -1, false, false, 16, 100, 1000,
-                memoryBudget);
+                memoryBudgetBytes);
     }
 
     ScriptResult run(String body, String input) {

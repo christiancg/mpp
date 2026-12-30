@@ -76,7 +76,7 @@ public class SimpleJsErrorReportingTest {
 
     @Test
     public void test_a_result_promise_that_never_settles_is_reported() {
-        assertEquals("ScriptPendingResultError", nameOf("return new Promise(() => {});"));
+        assertEquals("ScriptResultPendingError", nameOf("return new Promise(() => {});"));
     }
 
     @Test

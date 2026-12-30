@@ -182,9 +182,9 @@ public class FileOperationHelperTest {
         conditional.setContent("");
         conditional.setIfVersion("1");
         assertCode(ErrorCode.FILE_VERSION_CONFLICT, FileOperationHelper.process(conditional));
-        Configuration.getInstance().override(ConfigKey.FILES_MAX_FILE_SIZE, "2b");
+        Configuration.getInstance().override(ConfigKey.FILES_MAX_FILE_BYTES, "2b");
         assertCode(ErrorCode.FILE_TOO_LARGE, writeText("/big", "xyz"));
-        Configuration.getInstance().override(ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT, "1");
+        Configuration.getInstance().override(ConfigKey.MAX_FILE_ENTRIES_PER_PROJECT, "1");
         assertCode(ErrorCode.FILE_QUOTA_EXCEEDED, writeText("/second", ""));
         final var unknown = new StatFileRequest("nosuchproject");
         unknown.setPath("/x");

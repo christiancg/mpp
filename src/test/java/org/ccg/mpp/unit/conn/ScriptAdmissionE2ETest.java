@@ -76,7 +76,7 @@ public class ScriptAdmissionE2ETest {
         TestUtils.setPrivateField(configuration, "scriptMaxLogLineChars", 4_096);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
         TestUtils.setPrivateField(configuration, "scriptMaxResultBytes", 16_777_216L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
     }
 
     @AfterEach
@@ -145,7 +145,7 @@ public class ScriptAdmissionE2ETest {
         for (final var response : responses) {
             if (response.contains("\"status\":\"OK\"")) {
                 ok.add(response);
-            } else if (response.contains("\"errorCode\":\"" + ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode() + "\"")) {
+            } else if (response.contains("\"errorCode\":\"" + ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode() + "\"")) {
                 rejected.add(response);
             }
         }
@@ -169,7 +169,7 @@ public class ScriptAdmissionE2ETest {
             assertTrue(response.contains("\"status\":\"ERROR\""), response);
         }
         assertEquals(2, admission.available(), "a permit leaked");
-        assertEquals(rejected.size(), admission.getRejected());
+        assertEquals(rejected.size(), admission.getRefused());
     }
 
     @Test
@@ -178,7 +178,7 @@ public class ScriptAdmissionE2ETest {
         final var rejected = new ArrayList<String>();
         final var ok = okAnd(burst(runScript(SLOW_SCRIPT)), rejected);
         assertEquals(6, ok.size(), "the wait should have absorbed the whole burst: " + rejected);
-        assertEquals(0, admission.getRejected());
+        assertEquals(0, admission.getRefused());
         assertTrue(admission.getWaited() > 0, "no caller queued, so the wait was never exercised");
         assertEquals(2, admission.available());
     }
@@ -204,7 +204,7 @@ public class ScriptAdmissionE2ETest {
             final var response = client.send(
                     "{\"type\":\"CALL_PROCEDURE\",\"project\":\"" + TestGlobals.PROJECT + "\",\"name\":\"e2eslow\"}");
             assertTrue(response.contains("\"type\":\"CALL_PROCEDURE\""), response);
-            assertTrue(response.contains("\"errorCode\":\"" + ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode() + "\""),
+            assertTrue(response.contains("\"errorCode\":\"" + ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode() + "\""),
                     response);
         } finally {
             admission.release();
@@ -218,7 +218,7 @@ public class ScriptAdmissionE2ETest {
             client.authenticate();
             assertTrue(admission.tryAcquire());
             final var refused = client.send(runScript("return 1;"));
-            assertTrue(refused.contains("\"errorCode\":\"" + ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode() + "\""),
+            assertTrue(refused.contains("\"errorCode\":\"" + ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode() + "\""),
                     refused);
             admission.release();
             final var retried = client.send(runScript("return 41 + 1;"));
@@ -237,7 +237,7 @@ public class ScriptAdmissionE2ETest {
             final var stats = client.send("{\"type\":\"GET_PROJECT_STATS\"}");
             assertTrue(stats.contains("\"capacity\":2"), stats);
             assertTrue(stats.contains("\"available\":2"), stats);
-            assertTrue(stats.contains("\"rejected\":" + rejected.size()), stats);
+            assertTrue(stats.contains("\"refused\":" + rejected.size()), stats);
             assertTrue(stats.contains("\"waited\":0"), stats);
         }
     }

@@ -58,12 +58,12 @@ public record TestReport(List<Entry> tests, long logLinesEmitted) {
     private static Entry entryOf(JsonObject test) {
         final var name = orEmpty(Connection.stringOf(test, "name"));
         final var path = DumpScope.stringsOf(test, "path");
-        final var logs = test.get("logs");
+        final var logRange = test.get("logRange");
         long first = 0;
         long end = 0;
-        if (logs != null && logs.isJsonArray() && logs.asJsonArray().size() == 2) {
-            first = (long) doubleOf(logs.asJsonArray().get(0));
-            end = (long) doubleOf(logs.asJsonArray().get(1));
+        if (logRange != null && logRange.isJsonArray() && logRange.asJsonArray().size() == 2) {
+            first = (long) doubleOf(logRange.asJsonArray().get(0));
+            end = (long) doubleOf(logRange.asJsonArray().get(1));
         }
         final var error = test.get("error");
         return new Entry(name, path, statusOf(Connection.stringOf(test, "status")), (int) numberOf(test, "line"),

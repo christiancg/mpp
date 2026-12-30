@@ -37,7 +37,7 @@ public class TriggerExecutor {
     private final Configuration configuration = Configuration.getInstance();
 
     public TriggerExecutor() {
-        this.queue = new LinkedBlockingQueue<>(Math.max(1, configuration.getTriggerQueueSize()));
+        this.queue = new LinkedBlockingQueue<>(Math.max(1, configuration.getTriggerQueueMaxRuns()));
     }
 
     public void submit(TriggerEvent event) {
@@ -107,7 +107,7 @@ public class TriggerExecutor {
 
     private void drop(TriggerEvent event, String which) {
         dropped.increment();
-        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD, event.getAttempt(),
+        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(),
                 "dropped: trigger queue full", 0L);
         logger.warning("Trigger queue full; dropped " + which + " trigger '" + event.getTriggerName() + "' for "
                 + event.getProjectName() + "|" + event.getCollName() + " (event " + event.getType() + ")");

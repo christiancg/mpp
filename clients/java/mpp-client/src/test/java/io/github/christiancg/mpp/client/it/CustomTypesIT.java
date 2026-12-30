@@ -50,7 +50,7 @@ public class CustomTypesIT extends ServerIT {
         places = project.collection("places");
         places.create();
         project.collection("typed").create();
-        places.saveAll(List.of(
+        places.bulkSave(List.of(
                 Document.of("_id", "ny", "openedAt", LocalDateTime.of(2024, 3, 1, 9, 0), "opensAt", LocalTime.of(9, 0),
                         "location", NEW_YORK, "embedding", Vector.of(1, 0, 0)),
                 Document.of("_id", "nwk", "openedAt", LocalDateTime.of(2023, 12, 31, 23, 59, 59), "opensAt",
@@ -65,7 +65,7 @@ public class CustomTypesIT extends ServerIT {
         final var lima = places.findById("lima").orElseThrow();
         assertEquals(LocalDateTime.of(2024, 1, 1, 10, 0), lima.getDateTime("openedAt").orElseThrow());
         assertEquals(LocalTime.of(8, 15), lima.getTime("opensAt").orElseThrow());
-        assertEquals(LIMA, lima.getGeo("location").orElseThrow());
+        assertEquals(LIMA, lima.getGeoPoint("location").orElseThrow());
         assertEquals(Vector.of(0, 1, 0), lima.getVector("embedding").orElseThrow());
         assertEquals(2, lima.getList("stops").orElseThrow().size());
         final var typed = client.project("custom_it").collection("typed", Place.class);

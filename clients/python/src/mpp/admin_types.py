@@ -30,7 +30,7 @@ class TransactionDecision(StrEnum):
 
 class TriggerRunStatus(StrEnum):
     PENDING = "PENDING"
-    DEAD = "DEAD"
+    DEAD_LETTERED = "DEAD_LETTERED"
     STAGED = "STAGED"
 
 
@@ -92,7 +92,7 @@ class TriggerRun:
     status: str
     project: str | None
     collection: str | None
-    trigger: str | None
+    trigger_name: str | None
     procedure_name: str | None
     event: str | None
     attempts: float

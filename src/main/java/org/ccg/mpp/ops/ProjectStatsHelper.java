@@ -126,11 +126,11 @@ public final class ProjectStatsHelper {
         scripts.addProperty("running", (long) scriptLoad.current());
         scripts.addProperty("capacity", (long) scriptAdmission.capacity());
         scripts.addProperty("available", (long) scriptAdmission.available());
-        scripts.addProperty("rejected", scriptAdmission.getRejected());
+        scripts.addProperty("refused", scriptAdmission.getRefused());
         scripts.addProperty("capacityPerUser", (long) scriptAdmission.perUserCapacity());
         scripts.addProperty("capacityPerProject", (long) scriptAdmission.perProjectCapacity());
-        scripts.addProperty("rejectedPerUser", scriptAdmission.getRejectedPerUser());
-        scripts.addProperty("rejectedPerProject", scriptAdmission.getRejectedPerProject());
+        scripts.addProperty("refusedPerUser", scriptAdmission.getRefusedPerUser());
+        scripts.addProperty("refusedPerProject", scriptAdmission.getRefusedPerProject());
         scripts.addProperty("waited", scriptAdmission.getWaited());
         scripts.addProperty("forwarded", scriptPlacement.getForwarded());
         scripts.addProperty("forwardFallbacks", scriptPlacement.getForwardFallbacks());
@@ -229,12 +229,12 @@ public final class ProjectStatsHelper {
         final var files = new JsonObject();
         try {
             final var fileTotals = projectFiles.totals(projectName);
-            files.addProperty("entries", fileTotals.entries());
-            files.addProperty("bytes", fileTotals.bytes());
+            files.addProperty("entryCount", fileTotals.entries());
+            files.addProperty("sizeBytes", fileTotals.bytes());
         } catch (IOException | RuntimeException e) {
             logger.warning("The files of project '" + projectName + "' could not be counted: " + e.getMessage());
-            files.addProperty("entries", 0L);
-            files.addProperty("bytes", 0L);
+            files.addProperty("entryCount", 0L);
+            files.addProperty("sizeBytes", 0L);
             files.addProperty("unreadable", true);
         }
         return files;

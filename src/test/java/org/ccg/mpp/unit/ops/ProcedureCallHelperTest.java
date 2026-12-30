@@ -72,7 +72,7 @@ public class ProcedureCallHelperTest {
         TestUtils.setPrivateField(configuration, "scriptMaxDepth", 200);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         for (final var name : fs.metadataFiles().listProcedureNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteProcedure(TestGlobals.PROJECT, name);
         }

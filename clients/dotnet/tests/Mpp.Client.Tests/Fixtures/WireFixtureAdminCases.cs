@@ -67,7 +67,6 @@ internal static class WireFixtureAdminCases
         cases["schema.delete"] = r => r.Orders.Schema().DeleteAsync();
         cases["info.server_info"] = r => r.Raw(RequestEncoder.Request("SERVER_INFO"));
         cases["info.project_stats_all"] = r => r.Raw(RequestEncoder.Request("GET_PROJECT_STATS"));
-        cases["info.project_stats_one"] = r => r.Shop.StatsAsync();
         cases["info.close_connection"] = r => r.Raw(RequestEncoder.Request("CLOSE_CONNECTION"));
     }
 
@@ -276,7 +275,7 @@ internal static class WireFixtureAdminCases
 
     private static void StaticMounts(Dictionary<string, FixtureCall> cases)
     {
-        cases["files.save_static_mount"] = r => r.Shop.Mounts().SaveAsync(new StaticMountDefinition("site", "/", "/public")
+        cases["files.save_static_mount"] = r => r.Shop.StaticMounts().SaveAsync(new StaticMountDefinition("site", "/", "/public")
         {
             IndexFile = "index.html",
             FallbackFile = "index.html",
@@ -286,13 +285,13 @@ internal static class WireFixtureAdminCases
             Enabled = true,
             IfVersion = 3,
         });
-        cases["files.save_static_mount_no_index"] = r => r.Shop.Mounts().SaveAsync(
+        cases["files.save_static_mount_no_index"] = r => r.Shop.StaticMounts().SaveAsync(
             new StaticMountDefinition("downloads", "/downloads", "/files") { IndexFile = string.Empty });
-        cases["files.delete_static_mount"] = r => r.Shop.Mounts().DeleteAsync("site");
-        cases["files.list_static_mounts"] = r => r.Shop.Mounts().ListAsync();
+        cases["files.delete_static_mount"] = r => r.Shop.StaticMounts().DeleteAsync("site");
+        cases["files.list_static_mounts"] = r => r.Shop.StaticMounts().ListAsync();
     }
 
-    private static async Task Drain(IAsyncEnumerable<FileEntry> entries)
+    private static async Task Drain(IAsyncEnumerable<FileInfo> entries)
     {
         await foreach (var _ in entries)
         {
@@ -301,10 +300,10 @@ internal static class WireFixtureAdminCases
 
     private static void AdminScripts(Dictionary<string, FixtureCall> cases)
     {
-        cases["scripting.list_script_runs"] = r => r.Admin.Scripts().ListAsync();
-        cases["scripting.cancel_script_run"] = r => r.Admin.Scripts().CancelAsync("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83");
+        cases["scripting.list_script_runs"] = r => r.Admin.ScriptRuns().ListAsync();
+        cases["scripting.cancel_script_run"] = r => r.Admin.ScriptRuns().CancelAsync("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83");
         cases["scripting.list_trigger_runs"] = r => r.Admin.TriggerRuns().ListAsync();
-        cases["scripting.list_trigger_runs_dead"] = r => r.Admin.TriggerRuns().ListAsync(TriggerRunStatus.Dead);
+        cases["scripting.list_trigger_runs_dead_lettered"] = r => r.Admin.TriggerRuns().ListAsync(TriggerRunStatus.DeadLettered);
         cases["scripting.resolve_trigger_run_replay"] = r => r.Admin.TriggerRuns().ResolveAsync(RunId, TriggerRunDecision.Replay);
         cases["scripting.resolve_trigger_run_discard"] = r => r.Admin.TriggerRuns().ResolveAsync(RunId, TriggerRunDecision.Discard);
     }

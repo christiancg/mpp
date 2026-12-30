@@ -27,7 +27,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class SaveVacuumTest {
-    private static final long MAX_PAGE_SIZE = 4096L;
+    private static final long MAX_PAGE_BYTES = 4096L;
     private static final int DOCUMENTS = 6;
     private static final int PAYLOAD = 280;
     private static final int UPDATES = 40;
@@ -40,12 +40,12 @@ public class SaveVacuumTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        TestUtils.setPrivateField(configuration, "maxPageSize", MAX_PAGE_SIZE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", MAX_PAGE_BYTES);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", 2_097_152L);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 2_097_152L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -75,7 +75,7 @@ public class SaveVacuumTest {
     private static File[] pageFiles() {
         final var folder = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                 + Globals.FILE_SEPARATOR + TestGlobals.COLL);
-        return folder.listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION));
+        return folder.listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION));
     }
 
     private void assertTheCacheAgreesWithTheFiles() throws Exception {
@@ -87,7 +87,7 @@ public class SaveVacuumTest {
         for (final var page : cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL)) {
             final var live = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                     .filter(row -> row.getPage() == page.getPage()).mapToLong(PkIndexEntry::getLength).sum();
-            assertEquals(live, page.getPageSize(), "page " + page.getPage() + " occupancy is its live bytes");
+            assertEquals(live, page.getSizeBytes(), "page " + page.getPage() + " occupancy is its live bytes");
         }
     }
 
@@ -104,7 +104,7 @@ public class SaveVacuumTest {
             assertEquals("v" + (UPDATES - Math.floorMod(UPDATES - i, DOCUMENTS)), markerOf("d" + i));
         }
         assertEquals(1, pageFiles().length, "a page with a quarter free after a vacuum keeps its documents");
-        assertTrue(pageFiles()[0].length() <= MAX_PAGE_SIZE + MAX_PAGE_SIZE / Globals.PAGE_VACUUM_DEAD_DIVISOR);
+        assertTrue(pageFiles()[0].length() <= MAX_PAGE_BYTES + MAX_PAGE_BYTES / Globals.PAGE_VACUUM_DEAD_DIVISOR);
         assertTheCacheAgreesWithTheFiles();
     }
 

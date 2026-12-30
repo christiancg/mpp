@@ -16,7 +16,7 @@ import org.ccg.mpp.simplejs.values.JsValue;
 final class RunLifecycle {
     private final Interpreter interpreter;
     private final CancellationToken cancellation;
-    private final long memoryBudget;
+    private final long memoryBudgetBytes;
     private long instructionsRemaining;
     private long instructionsUsed;
     private long peakBytesUsed;
@@ -27,9 +27,9 @@ final class RunLifecycle {
     RunLifecycle(Interpreter interpreter, ResourceLimits limits, CancellationToken cancellation) {
         this.interpreter = interpreter;
         this.cancellation = cancellation;
-        this.memoryBudget = limits.memoryBudget();
+        this.memoryBudgetBytes = limits.memoryBudgetBytes();
         this.instructionsRemaining = limits.instructionBudget();
-        this.bytesRemaining = limits.memoryBudget();
+        this.bytesRemaining = limits.memoryBudgetBytes();
         this.deadlineNanos = limits.wallClockMillis() > 0
                 ? System.nanoTime() + limits.wallClockMillis() * 1_000_000L
                 : -1;
@@ -97,7 +97,7 @@ final class RunLifecycle {
             throw new ScriptMemoryException("Script exceeded its memory budget");
         }
         bytesRemaining -= bytes;
-        peakBytesUsed = Math.max(peakBytesUsed, memoryBudget - bytesRemaining);
+        peakBytesUsed = Math.max(peakBytesUsed, memoryBudgetBytes - bytesRemaining);
     }
 
     void noteAllocation(long bytes) {
@@ -110,7 +110,7 @@ final class RunLifecycle {
         if (bytesRemaining < 0 || bytes <= 0) {
             return;
         }
-        bytesRemaining = Math.min(memoryBudget, bytesRemaining + bytes);
+        bytesRemaining = Math.min(memoryBudgetBytes, bytesRemaining + bytes);
     }
 
     JsValue evalProgram(Program program) {
@@ -151,8 +151,8 @@ final class RunLifecycle {
         return cancellation;
     }
 
-    long getMemoryBudget() {
-        return memoryBudget;
+    long getMemoryBudgetBytes() {
+        return memoryBudgetBytes;
     }
 
     long getDeadlineNanos() {

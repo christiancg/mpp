@@ -77,46 +77,46 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     }
 
     private String prepared() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        markPrepared(txId);
-        return txId;
+        final var transactionId = UUID.randomUUID().toString();
+        markPrepared(transactionId);
+        return transactionId;
     }
 
     @Test
     public void test_outcome_outranks_every_other_marker() throws Exception {
-        final var txId = prepared();
-        TxCommitLog.recordLocalCommit(txId, List.of(), List.of(collId));
-        Tx2pcLog.recordOutcome(txId, true, null);
+        final var transactionId = prepared();
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collId));
+        Tx2pcLog.recordOutcome(transactionId, true, null);
 
-        assertEquals(State.COMMITTED, SliceStateMachine.stateOf(txId, null));
+        assertEquals(State.COMMITTED, SliceStateMachine.stateOf(transactionId, null));
     }
 
     @Test
     public void test_localcommit_outranks_part() throws Exception {
-        final var txId = prepared();
-        TxCommitLog.recordLocalCommit(txId, List.of(), List.of(collId));
+        final var transactionId = prepared();
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of(collId));
 
-        assertEquals(State.COMMITTING, SliceStateMachine.stateOf(txId, null));
-        assertTrue(SliceStateMachine.isFenced(txId));
+        assertEquals(State.COMMITTING, SliceStateMachine.stateOf(transactionId, null));
+        assertTrue(SliceStateMachine.isFenced(transactionId));
     }
 
     @Test
     public void test_a_prepared_slice_is_fenced() throws Exception {
-        final var txId = prepared();
+        final var transactionId = prepared();
 
-        assertEquals(State.PREPARED, SliceStateMachine.stateOf(txId, null));
-        assertTrue(SliceStateMachine.isFenced(txId));
+        assertEquals(State.PREPARED, SliceStateMachine.stateOf(transactionId, null));
+        assertTrue(SliceStateMachine.isFenced(transactionId));
     }
 
     @Test
     public void test_a_live_transaction_with_no_marker_is_active() throws Exception {
         final var transaction = newTransaction();
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
 
-        assertEquals(State.ACTIVE, SliceStateMachine.stateOf(txId, transaction));
+        assertEquals(State.ACTIVE, SliceStateMachine.stateOf(transactionId, transaction));
         assertEquals(State.NONE, SliceStateMachine.stateOf(UUID.randomUUID().toString(), transaction),
                 "a live transaction under another id says nothing about this one");
-        assertFalse(SliceStateMachine.isFenced(txId));
+        assertFalse(SliceStateMachine.isFenced(transactionId));
     }
 
     @Test
@@ -126,10 +126,10 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
 
     @Test
     public void test_an_aborted_outcome_reads_as_aborted() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        Tx2pcLog.recordOutcome(txId, false, null);
+        final var transactionId = UUID.randomUUID().toString();
+        Tx2pcLog.recordOutcome(transactionId, false, null);
 
-        assertEquals(State.ABORTED, SliceStateMachine.stateOf(txId, null));
+        assertEquals(State.ABORTED, SliceStateMachine.stateOf(transactionId, null));
     }
 
     @Test
@@ -154,8 +154,9 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
         final var committed = UUID.randomUUID().toString();
         Tx2pcLog.recordOutcome(committed, true, null);
 
-        for (final var txId : List.of(committing, committed)) {
-            final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(txId, null), Message.COMMIT);
+        for (final var transactionId : List.of(committing, committed)) {
+            final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(transactionId, null),
+                    Message.COMMIT);
             assertFalse(decision.action() == Action.REFUSE && decision.refusal() == ErrorCode.TRANSACTION_SLICE_LOST,
                     "a re-sent COMMIT after a restart must learn the decided outcome, not that the slice was lost");
         }
@@ -171,15 +172,15 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     public void test_begin_writes_localcommit_and_drops_part() throws Exception {
         final var transaction = newTransaction();
         bufferSave(transaction, "begun", "v");
-        final var txId = transaction.getTransactionId().toString();
-        markPrepared(txId);
+        final var transactionId = transaction.getTransactionId().toString();
+        markPrepared(transactionId);
 
         SliceCommit.begin(transaction);
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId));
-        assertFalse(Tx2pcLog.isPrepared(txId));
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertEquals(transaction.getBufferedOpIds(),
-                Objects.requireNonNull(TxCommitLog.readLocalCommitMarker(txId)).opIds());
+                Objects.requireNonNull(TxCommitLog.readLocalCommitMarker(transactionId)).opIds());
     }
 
     @Test
@@ -219,15 +220,15 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
     public void test_status_answers_committed_while_finish_unpublishes() throws Exception {
         final var transaction = newTransaction();
         bufferSave(transaction, "unpublished", "v");
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         SliceCommit.begin(transaction);
-        markPrepared(txId);
+        markPrepared(transactionId);
         final var ops = opsOf(transaction);
         final var statuses = new ArrayList<String>();
         final var spy = Mockito.spy(cache);
         final Answer<Object> observing = invocation -> {
             invocation.callRealMethod();
-            statuses.add(invocation.getMethod().getName() + "=" + Tx2pcLog.status(txId, null));
+            statuses.add(invocation.getMethod().getName() + "=" + Tx2pcLog.status(transactionId, null));
             return null;
         };
         Mockito.doAnswer(observing).when(spy).putPkIndexTransaction(Mockito.any());
@@ -246,10 +247,10 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
 
     @Test
     public void test_unpublish_order_drops_part_then_localcommit_then_the_rest() {
-        final var txId = UUID.randomUUID().toString();
-        final var op = txId + "|0";
-        final var part = Tx2pcLog.participantMarkerId(txId);
-        final var localCommit = TxCommitLog.markerId(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var op = transactionId + "|0";
+        final var part = Tx2pcLog.participantMarkerId(transactionId);
+        final var localCommit = TxCommitLog.markerId(transactionId);
 
         assertEquals(List.of(part, localCommit, op), TransactionRecords.unpublishOrder(List.of(op, localCommit, part)));
     }

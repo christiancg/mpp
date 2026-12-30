@@ -34,7 +34,7 @@ final class ClientOptionsBuilder {
     private String project;
     private String target;
     private boolean deleteExtra;
-    private boolean force;
+    private boolean overwrite;
     private boolean noFiles;
     private String localRoot;
     private boolean withShared;
@@ -78,7 +78,7 @@ final class ClientOptionsBuilder {
             case "--project" -> project = valueOf(args, index);
             case "--to" -> target = valueOf(args, index);
             case "--delete-extra" -> deleteExtra = true;
-            case "--force" -> force = true;
+            case "--overwrite" -> overwrite = true;
             case "--no-files" -> noFiles = true;
             case "--exec" -> {
                 selectMode(ClientMode.EXEC);
@@ -219,8 +219,8 @@ final class ClientOptionsBuilder {
         final var transferring = mode == ClientMode.UPLOAD || mode == ClientMode.DOWNLOAD;
         if (!transferring) {
             final var projectApplies = mode == ClientMode.PUSH || mode == ClientMode.TEST;
-            if (project != null && !projectApplies || target != null || deleteExtra || force) {
-                throw usage("--project, --to, --delete-extra and --force only apply to --upload and --download,"
+            if (project != null && !projectApplies || target != null || deleteExtra || overwrite) {
+                throw usage("--project, --to, --delete-extra and --overwrite only apply to --upload and --download,"
                         + " and --project to --push and --test");
             }
             return null;
@@ -231,9 +231,9 @@ final class ClientOptionsBuilder {
         if (deleteExtra && mode != ClientMode.UPLOAD) {
             throw usage("--delete-extra only applies to --upload");
         }
-        if (force && mode != ClientMode.DOWNLOAD) {
-            throw usage("--force only applies to --download");
+        if (overwrite && mode != ClientMode.DOWNLOAD) {
+            throw usage("--overwrite only applies to --download");
         }
-        return new ClientOptions.Transfer(source, project, target, deleteExtra, force);
+        return new ClientOptions.Transfer(source, project, target, deleteExtra, overwrite);
     }
 }

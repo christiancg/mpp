@@ -119,7 +119,7 @@ public final class SchemaValidationHelper {
     }
 
     public static SchemaBudget newBudget() {
-        return new SchemaBudget(configuration.getSchemaValidationBudget());
+        return new SchemaBudget(configuration.getSchemaValidationStepBudget());
     }
 
     private static String errorsAgainst(JsonObject schema, JsonObject object, SchemaBudget budget) {

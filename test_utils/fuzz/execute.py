@@ -8,8 +8,8 @@ from . import ops as op_kinds
 from .values import to_json_text
 
 MAX_MEMORY = "1mb"
-MAX_PAGE_SIZE = "8kb"
-MAX_DOCUMENT_SIZE = "4kb"
+MAX_PAGE_BYTES = "8kb"
+MAX_DOCUMENT_BYTES = "4kb"
 
 ADMIN_USERNAME = "admin"
 ADMIN_PASSWORD = bu.PASSWORD
@@ -56,8 +56,8 @@ class Executor:
         self._conn = None
 
     def start(self) -> None:
-        bu.write_config(self.work_dir, self.port, maxMemory=MAX_MEMORY, maxPageSize=MAX_PAGE_SIZE,
-                        maxDocumentSize=MAX_DOCUMENT_SIZE, syncWrites=True)
+        bu.write_config(self.work_dir, self.port, maxMemory=MAX_MEMORY, maxPageBytes=MAX_PAGE_BYTES,
+                        maxDocumentBytes=MAX_DOCUMENT_BYTES, syncWrites=True)
         self.proc = bu.start_server(self.work_dir, self.log_path, port=self.port,
                                     jar=os.environ.get("FUZZ_JAR"))
 

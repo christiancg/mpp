@@ -49,9 +49,10 @@ final class LiveFixture {
     static final String READER = "live_reader";
     static final String MANAGER = "live_manager";
     static final String BASE = "/" + TestGlobals.PROJECT;
-    static final ConfigKey[] KEYS = {ConfigKey.LIVE_MAX_STREAMS, ConfigKey.LIVE_MAX_STREAMS_PER_PROJECT,
-            ConfigKey.LIVE_MAX_QUERIES_PER_STREAM, ConfigKey.LIVE_STREAM_LIFETIME_MS, ConfigKey.LIVE_HEARTBEAT_MS,
-            ConfigKey.LIVE_MAX_EVENT_BYTES, ConfigKey.LIVE_RETRY_MS, ConfigKey.CLIENT_WRITE_STALL_TIMEOUT_MS};
+    static final ConfigKey[] KEYS = {ConfigKey.MAX_LIVE_STREAMS, ConfigKey.MAX_LIVE_STREAMS_PER_PROJECT,
+            ConfigKey.MAX_LIVE_QUERIES_PER_STREAM, ConfigKey.LIVE_STREAM_LIFETIME_MS,
+            ConfigKey.LIVE_HEARTBEAT_INTERVAL_MS, ConfigKey.LIVE_MAX_EVENT_BYTES, ConfigKey.LIVE_RETRY_MS,
+            ConfigKey.CLIENT_WRITE_STALL_TIMEOUT_MS};
     private static final long WAIT_MS = 10_000;
 
     private LiveFixture() {

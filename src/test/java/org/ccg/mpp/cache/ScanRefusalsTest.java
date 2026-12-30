@@ -51,8 +51,8 @@ public class ScanRefusalsTest {
         final var pages = new ArrayList<AdminPageEntry>();
         for (var page = 0; page < PAGES; page++) {
             final var entry = new AdminPageEntry(PROJECT, COLL, page);
-            entry.setPageSize(10_000L);
-            entry.setEntryCount(DOCS_PER_PAGE);
+            entry.setSizeBytes(10_000L);
+            entry.setDocumentCount(DOCS_PER_PAGE);
             pages.add(entry);
         }
         return pages;
@@ -122,7 +122,7 @@ public class ScanRefusalsTest {
     @Test
     public void test_once_every_live_byte_was_read_the_check_is_exact() {
         final var rows = pages();
-        rows.getLast().setPageSize(0L);
+        rows.getLast().setSizeBytes(0L);
         final var memory = budgetOf(PAGES * onePageBytes() - onePageBytes() / 2);
         final var completion = new RecordingCompletion();
 
@@ -136,7 +136,7 @@ public class ScanRefusalsTest {
     @Test
     public void test_live_bytes_sum_the_page_rows_and_ignore_negative_ones() {
         final var rows = pages();
-        rows.getFirst().setPageSize(-5L);
+        rows.getFirst().setSizeBytes(-5L);
 
         assertEquals((PAGES - 1) * 10_000L, ScanAdmission.liveBytesOf(rows));
     }

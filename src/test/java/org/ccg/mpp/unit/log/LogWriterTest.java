@@ -240,12 +240,12 @@ public class LogWriterTest {
     }
 
     @Test
-    public void test_the_days_file_rolls_once_it_passes_max_log_file_size() throws Exception {
+    public void test_the_days_file_rolls_once_it_passes_max_log_file_bytes() throws Exception {
         final var config = Configuration.getInstance();
         final var logFile = new File(TestGlobals.LOG_PATH + Globals.FILE_SEPARATOR + logFileName(LocalDate.now()));
         final var rolled = new File(TestGlobals.LOG_PATH + Globals.FILE_SEPARATOR
                 + LocalDate.now().format(java.time.format.DateTimeFormatter.ISO_DATE) + ".1.log");
-        TestUtils.setPrivateField(config, "maxLogFileSize", "1Kb");
+        TestUtils.setPrivateField(config, "maxLogFileBytes", "1Kb");
         try {
             LogWriter.flushAndClose();
             for (var i = 0; i < 40; i++) {
@@ -256,7 +256,7 @@ public class LogWriterTest {
             assertTrue(logFile.length() <= 1024 + 120, "current file is " + logFile.length() + " bytes");
             assertTrue(java.nio.file.Files.readString(logFile.toPath()).contains("entry-39"));
         } finally {
-            TestUtils.setPrivateField(config, "maxLogFileSize", ConfigKey.MAX_LOG_FILE_SIZE.defaultValue());
+            TestUtils.setPrivateField(config, "maxLogFileBytes", ConfigKey.MAX_LOG_FILE_BYTES.defaultValue());
             LogWriter.flushAndClose();
             java.nio.file.Files.deleteIfExists(rolled.toPath());
         }

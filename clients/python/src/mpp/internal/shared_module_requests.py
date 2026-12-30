@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from mpp.internal.request_encoder import request
 from mpp.internal.values_codec import Json, JsonObject
-from mpp.shared_types import SharedModuleDefinition
+from mpp.shared_module_types import SharedModuleDefinition
 
 
 def _optional(**fields: Json) -> JsonObject:

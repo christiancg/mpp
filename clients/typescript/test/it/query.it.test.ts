@@ -28,7 +28,7 @@ beforeAll(async () => {
     const customers = project.collection("customers");
     await orders.create();
     await customers.create();
-    await orders.saveAll(
+    await orders.bulkSave(
         Array.from({ length: 20 }, (_, i) => ({
             _id: `o-${String(i).padStart(2, "0")}`,
             status: i % 3 === 0 ? "new" : "paid",
@@ -40,7 +40,7 @@ beforeAll(async () => {
             tags: [`t${i % 2}`],
         })),
     );
-    await customers.saveAll([
+    await customers.bulkSave([
         { _id: "c-0", city: "Lima" },
         { _id: "c-1", city: "Quito" },
     ]);

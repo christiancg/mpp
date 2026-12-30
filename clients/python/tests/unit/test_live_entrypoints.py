@@ -67,12 +67,12 @@ async def test_closing_the_live_streams_of_an_unknown_project_raises() -> None:
 
 async def test_an_admin_closes_every_live_stream_on_the_server() -> None:
     channel = _replying("ok.close_live_streams")
-    assert await AsyncAdmin(recording_context(channel)).scripts().close_live_streams() == 12
+    assert await AsyncAdmin(recording_context(channel)).script_runs().close_live_streams() == 12
     assert channel.last() == {"type": "CLOSE_LIVE_STREAMS"}
 
 
 def test_the_sync_admin_closes_every_live_stream_on_the_server(runtime: SyncRuntime) -> None:
     channel = _replying("ok.close_live_streams")
     admin = Admin(runtime, AsyncAdmin(recording_context(channel)))
-    assert admin.scripts().close_live_streams() == 12
+    assert admin.script_runs().close_live_streams() == 12
     assert channel.last() == {"type": "CLOSE_LIVE_STREAMS"}

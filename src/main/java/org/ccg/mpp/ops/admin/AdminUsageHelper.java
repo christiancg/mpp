@@ -47,11 +47,11 @@ public final class AdminUsageHelper {
     }
 
     private static void lockUsageCollection() throws InterruptedException {
-        locks.lock(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME);
+        locks.lock(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME);
     }
 
     private static void releaseUsageCollection() {
-        locks.release(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME);
+        locks.release(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME);
     }
 
     public static void flushCollectionUsage(List<UsageCounter> counters) throws IOException, InterruptedException {
@@ -73,7 +73,7 @@ public final class AdminUsageHelper {
             for (var from = 0; from < pending.size(); from += USAGE_ROWS_PER_RECORD) {
                 final var chunk = new ArrayList<>(
                         pending.subList(from, Math.min(pending.size(), from + USAGE_ROWS_PER_RECORD)));
-                AdminBatchWrite.write(Globals.ADMIN_COLLECTION_USAGE_NAME, USAGE_ROWS, chunk,
+                AdminBatchWrite.write(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME, USAGE_ROWS, chunk,
                         row -> lines.get(row.get_id()), List.of());
             }
         } finally {
@@ -92,7 +92,7 @@ public final class AdminUsageHelper {
             return null;
         }
         return new AdminCollectionUsageEntry(live.kind(), live.projectName(), live.collName(), live.indexKey(),
-                live.getAccessCount(), live.getLastAccessMillis());
+                live.getAccessCount(), live.getLastAccessAt());
     }
 
     public static void cleanupCollectionUsage(long maxAgeMillis) throws IOException, InterruptedException {
@@ -130,7 +130,7 @@ public final class AdminUsageHelper {
             final var data = entry.getData();
             data.addProperty(Globals.PK_FIELD, entry.get_id());
             final var usage = AdminCollectionUsageEntry.fromJsonObject(data);
-            if (usage.getLastAccessMillis() < threshold) {
+            if (usage.getLastAccessAt() < threshold) {
                 expired.add(usage);
             }
         }
@@ -167,7 +167,7 @@ public final class AdminUsageHelper {
         if (ids.isEmpty()) {
             return;
         }
-        AdminBatchWrite.write(Globals.ADMIN_COLLECTION_USAGE_NAME, USAGE_ROWS, List.of(),
+        AdminBatchWrite.write(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME, USAGE_ROWS, List.of(),
                 AdminCollectionUsageEntry::encodeLine, List.copyOf(ids));
     }
 }

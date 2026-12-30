@@ -684,9 +684,9 @@ def test_bulk_save_fail_on_update(c):
 
     r = bulk_insert(c, coll, [{"_id": "b1", "status": "first"}, {"_id": "b2", "status": "first"}, {"status": "first"}])
     check_status("a batch of new documents", r, "OK")
-    check("it reports every id as inserted", (r.get("inserted") or [])[:2] == ["b1", "b2"] and len(r["inserted"]) == 3,
+    check("it reports every id as inserted", (r.get("insertedIds") or [])[:2] == ["b1", "b2"] and len(r["insertedIds"]) == 3,
           f"r={r}")
-    check_field("and none as updated", r, "updated", [])
+    check_field("and none as updated", r, "updatedIds", [])
 
     r = bulk_insert(c, coll, [{"_id": "b3", "status": "refused"}, {"_id": "b2", "status": "refused"},
                               {"status": "refused"}, {"_id": "b1", "status": "refused"}])
@@ -718,7 +718,7 @@ def test_bulk_save_fail_on_update(c):
         check_field("and the reply keeps its type", r, "type", "BULK_SAVE")
     r = c.send({"type": "BULK_SAVE", "project": PROJECT, "collection": coll, "failOnUpdate": False,
                 "documents": [{"_id": "b1", "status": "updated"}]})
-    check_field("failOnUpdate false still updates", r, "updated", ["b1"])
+    check_field("failOnUpdate false still updates", r, "updatedIds", ["b1"])
 
     replies = racing_bulk_inserts(coll)
     winners = [i for i, reply in enumerate(replies) if reply.get("status") == "OK"]
@@ -1287,7 +1287,7 @@ MAP_MATH_CASES = (
      (("MULTIPLY", [2, "a"], 20), ("MULTIPLY", ["a", 2], 20))),
     ("a field holding zero does not restart the fold",
      (("MULTIPLY", ["a", "z", "b"], 0), ("MULTIPLY", ["z", "a", "b"], 0))),
-    ("SUBS and DIVIDE keep left-to-right order", (("SUBS", [10, 2, 1], 7), ("DIVIDE", [100, 5, 2], 10))),
+    ("SUBTRACT and DIVIDE keep left-to-right order", (("SUBTRACT", [10, 2, 1], 7), ("DIVIDE", [100, 5, 2], 10))),
     ("POW seeds from the first operand", (("POW", [2, 10], 1024),)),
     ("SUM is unchanged", (("SUM", [10, 2], 12),)),
     ("MIN over a value past the int range does not leak Integer.MAX_VALUE", (("MIN", ["big"], 3000000000),)),
@@ -1304,7 +1304,7 @@ def test_map_arithmetic(c):
     create_coll(c, COLL_MATH)
     save(c, COLL_MATH, {"_id": "m1", "a": 10, "b": 2, "z": 0, "big": 3000000000, "nullField": None})
 
-    for operation in ("MULTIPLY", "SUBS", "DIVIDE", "POW", "ROOT"):
+    for operation in ("MULTIPLY", "SUBTRACT", "DIVIDE", "POW", "ROOT"):
         from_literals = map_math(c, operation, [10, 2])
         from_fields = map_math(c, operation, ["a", "b"])
         check(f"{operation} answers the same for literal and field operands",
@@ -1607,7 +1607,7 @@ def test_analyze(c):
                detail=f"locksAcquired={bu.dig(r, 'analyzeResult.locksAcquired')}")
 
     r = analyze(c, coll, [filter_step("name", "EQUALS", "nobody")])
-    check_status("analyze on a no-match query returns OK (not NO_RESULTS)", r, "OK")
+    check_status("analyze on a no-match query returns OK (not NOT_FOUND)", r, "OK")
     check("analyzeResult present even with no results",
                isinstance(r.get("analyzeResult"), dict))
     check("no-match analyze returns an empty results list",
@@ -2313,7 +2313,7 @@ def test_deletes_keep_a_large_collection_consistent(c):
     check("its neighbours still answer", kept == [], detail=f"lost {kept[:5]}")
     check_code("deleting it again answers 404-2", delete(c, COLL_DELETES, "m00000"), "NOT_FOUND", "404-2")
     in_range = aggregate(c, COLL_DELETES, [filter_step("_id", "IN", ["m00000", "m00001", "m00002", "m00003"])])
-    check("an _id IN served by the pk index sees only the survivors",
+    check("an _id IN served by the primary-key index sees only the survivors",
           ids_of(in_range) == ["m00001", "m00002"], detail=f"got {ids_of(in_range)}")
     drop_coll(c, COLL_DELETES)
 

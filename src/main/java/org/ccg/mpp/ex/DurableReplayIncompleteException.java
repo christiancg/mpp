@@ -1,7 +1,7 @@
 package org.ccg.mpp.ex;
 
 public class DurableReplayIncompleteException extends Exception {
-    public DurableReplayIncompleteException(String txId, String reason) {
-        super("Transaction " + txId + " did not finish its durable commit: " + reason);
+    public DurableReplayIncompleteException(String transactionId, String reason) {
+        super("Transaction " + transactionId + " did not finish its durable commit: " + reason);
     }
 }

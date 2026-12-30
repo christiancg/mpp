@@ -9,7 +9,7 @@ public class UsageCounter {
     private final String collName;
     private final String indexKey;
     private final AtomicLong accessCount;
-    private final AtomicLong lastAccessMillis;
+    private final AtomicLong lastAccessAt;
     private final AtomicBoolean unflushed = new AtomicBoolean();
 
     public UsageCounter(AccessKind kind, String projectName, String collName, String indexKey, long initialAccessCount,
@@ -19,12 +19,12 @@ public class UsageCounter {
         this.collName = collName;
         this.indexKey = indexKey == null ? "" : indexKey;
         this.accessCount = new AtomicLong(initialAccessCount);
-        this.lastAccessMillis = new AtomicLong(initialLastAccessMillis);
+        this.lastAccessAt = new AtomicLong(initialLastAccessMillis);
     }
 
     public void increment(long timestampMillis) {
         accessCount.incrementAndGet();
-        lastAccessMillis.set(timestampMillis);
+        lastAccessAt.set(timestampMillis);
     }
 
     boolean markUnflushed() {
@@ -55,7 +55,7 @@ public class UsageCounter {
         return accessCount.get();
     }
 
-    public long getLastAccessMillis() {
-        return lastAccessMillis.get();
+    public long getLastAccessAt() {
+        return lastAccessAt.get();
     }
 }

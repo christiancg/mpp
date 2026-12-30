@@ -40,8 +40,7 @@ public final class ReadPathHelper {
     private ReadPathHelper() {
     }
 
-    public static OperationResponse processFindByIdOperation(FindByIdRequest findbyIdRequest,
-            Transaction activeTransaction) {
+    public static OperationResponse processFindById(FindByIdRequest findbyIdRequest, Transaction activeTransaction) {
         final var projectName = findbyIdRequest.getProjectName();
         final var collName = findbyIdRequest.getCollectionName();
         final var id = findbyIdRequest.get_id();
@@ -62,7 +61,7 @@ public final class ReadPathHelper {
         }
         return OperationLocks.withPointReadLock(findbyIdRequest.isDirtyRead(),
                 Cache.getCollectionIdentifier(projectName, collName), OperationType.FIND_BY_ID,
-                ErrorCode.ERROR_RETRIEVING, activeTransaction != null, () -> {
+                ErrorCode.ERROR_FINDING_DOCUMENT, activeTransaction != null, () -> {
                     final var unregistered = CollectionReadinessGuard.checkRead(OperationType.FIND_BY_ID, projectName,
                             List.of(collName));
                     if (unregistered != null) {
@@ -79,8 +78,7 @@ public final class ReadPathHelper {
                 });
     }
 
-    public static OperationResponse processAggregateOperation(AggregateRequest aggregateRequest,
-            Transaction activeTransaction) {
+    public static OperationResponse processAggregate(AggregateRequest aggregateRequest, Transaction activeTransaction) {
         final var overlay = activeTransaction != null
                 ? activeTransaction.overlayFor(Cache.getCollectionIdentifier(aggregateRequest.getProjectName(),
                         aggregateRequest.getCollectionName()))

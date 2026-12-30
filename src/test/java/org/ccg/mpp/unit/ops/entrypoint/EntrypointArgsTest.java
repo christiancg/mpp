@@ -41,7 +41,7 @@ public class EntrypointArgsTest {
     public void test_carries_the_request_identity() throws IOException {
         final var args = args("GET /shop/orders/o1", "", "");
 
-        assertEquals("getOrder", text(args, "entrypoint"));
+        assertEquals("getOrder", text(args, "entrypointName"));
         assertEquals("GET", text(args, "method"));
         assertEquals("/orders/o1", text(args, "path"));
         assertEquals("o1", text(args.get("pathParams").asJsonObject(), "id"));

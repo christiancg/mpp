@@ -42,8 +42,8 @@ public class AggregateHeldBudgetTest {
 
     @AfterEach
     void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "aggregateTotalHeldBytes",
-                ConfigKey.AGGREGATE_TOTAL_HELD_BYTES.defaultValue());
+        TestUtils.setPrivateField(configuration, "aggregateTotalMaxBytes",
+                ConfigKey.AGGREGATE_TOTAL_MAX_BYTES.defaultValue());
         TestUtils.setPrivateField(configuration, "aggregateMaxResultBytes",
                 ConfigKey.AGGREGATE_MAX_RESULT_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
@@ -68,7 +68,7 @@ public class AggregateHeldBudgetTest {
 
     @Test
     public void aRunPastTheSharedPoolAnswers503_20() throws Exception {
-        TestUtils.setPrivateField(configuration, "aggregateTotalHeldBytes", String.valueOf(POOL_BYTES));
+        TestUtils.setPrivateField(configuration, "aggregateTotalMaxBytes", String.valueOf(POOL_BYTES));
 
         assertEquals(ErrorCode.AGGREGATE_BUDGET_EXHAUSTED.getCode(), groupBy().getErrorCode());
         assertEquals(baseline, pool.reservedBytes(), "a refused run gives back what it reserved");
@@ -77,7 +77,7 @@ public class AggregateHeldBudgetTest {
     @Test
     public void thePerRequestCapStillAnswers400_36First() throws Exception {
         TestUtils.setPrivateField(configuration, "aggregateMaxResultBytes", String.valueOf(POOL_BYTES));
-        TestUtils.setPrivateField(configuration, "aggregateTotalHeldBytes", String.valueOf(POOL_BYTES * 2));
+        TestUtils.setPrivateField(configuration, "aggregateTotalMaxBytes", String.valueOf(POOL_BYTES * 2));
 
         assertEquals(ErrorCode.AGGREGATE_RESULT_TOO_LARGE.getCode(), groupBy().getErrorCode());
         assertEquals(baseline, pool.reservedBytes());
@@ -91,7 +91,7 @@ public class AggregateHeldBudgetTest {
 
     @Test
     public void twoConcurrentRunsShareThePool() throws Exception {
-        TestUtils.setPrivateField(configuration, "aggregateTotalHeldBytes", String.valueOf(baseline + POOL_BYTES));
+        TestUtils.setPrivateField(configuration, "aggregateTotalMaxBytes", String.valueOf(baseline + POOL_BYTES));
         final var first = PipelineContext.of(0L, Long.MAX_VALUE, null);
         final var second = PipelineContext.of(0L, Long.MAX_VALUE, null);
         first.chargeHeld(POOL_BYTES - 100L);

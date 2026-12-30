@@ -141,7 +141,7 @@ public class SharedModuleOperationHelperTest {
         save(everywhere("text", LIB));
         fs.metadataFiles().writeSharedModule("broken", "not json at all");
         final var listed = SharedModuleOperationHelper.process(new ListSharedModulesRequest(), null);
-        assertEquals(ErrorCode.ERROR_RETRIEVING, codeOf(listed));
+        assertEquals(ErrorCode.ERROR_FINDING_DOCUMENT, codeOf(listed));
         assertFalse(listed instanceof ListSharedModulesResponse);
     }
 
@@ -185,16 +185,15 @@ public class SharedModuleOperationHelperTest {
     @Test
     public void test_a_shared_import_must_exist_be_enabled_and_cover_the_importer() {
         final var importer = "import { one } from \"shared/base\"; export const two = one + 1;";
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND, codeOf(save(everywhere("derived", importer))));
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND, codeOf(save(everywhere("derived", importer))));
         save(sharedWith("base", LIB, PROJECT));
         assertEquals(OperationStatus.OK, save(sharedWith("derived", importer, PROJECT)).getStatus());
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND,
-                codeOf(save(sharedWith("derived", importer, PROJECT, OTHER))));
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND, codeOf(save(everywhere("derived", importer))));
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND, codeOf(save(sharedWith("derived", importer, PROJECT, OTHER))));
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND, codeOf(save(everywhere("derived", importer))));
         final var disabled = everywhere("base", LIB);
         disabled.setEnabled(false);
         save(disabled);
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND, codeOf(save(sharedWith("derived", importer, PROJECT))));
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND, codeOf(save(sharedWith("derived", importer, PROJECT))));
         save(everywhere("base", LIB));
         assertEquals(OperationStatus.OK, save(everywhere("derived", importer)).getStatus());
         assertEquals(OperationStatus.OK,
@@ -207,7 +206,7 @@ public class SharedModuleOperationHelperTest {
         final var request = new SaveProcedureRequest(PROJECT, "user",
                 "import { one } from \"shared/base\"; return one;");
         final var refused = ProcedureOperationHelper.executeSave(request, null);
-        assertEquals(ErrorCode.PROCEDURE_IMPORT_NOT_FOUND, codeOf(refused));
+        assertEquals(ErrorCode.IMPORT_NOT_FOUND, codeOf(refused));
         save(sharedWith("base", LIB, PROJECT, OTHER));
         assertEquals(OperationStatus.OK, ProcedureOperationHelper.executeSave(request, null).getStatus());
         fs.metadataFiles().deleteProcedure(PROJECT, "user");

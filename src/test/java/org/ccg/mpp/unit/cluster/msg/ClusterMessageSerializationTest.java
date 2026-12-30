@@ -50,7 +50,7 @@ public class ClusterMessageSerializationTest {
         final var body = "{\"type\":\"SAVE\",\"document\":{\"_id\":\"q\\\"x\",\"t\":\"line\\nbreak \u0001 \\ud83d\"}}"
                 + "\n\t\u0000 \ud83d\ude00 \udc00 \"\\";
         final var message = new ClusterMessage();
-        message.setType(ClusterMessageType.FORWARD_REQUEST);
+        message.setType(ClusterMessageType.FORWARD);
         message.setForwardBody(body);
 
         final var line = eJson.toJson(message);
@@ -63,7 +63,7 @@ public class ClusterMessageSerializationTest {
     @Test
     public void test_a_frame_carries_only_the_fields_it_sets() {
         final var message = new ClusterMessage();
-        message.setType(ClusterMessageType.FORWARD_REQUEST);
+        message.setType(ClusterMessageType.FORWARD);
         message.setCorrelationId("c-9");
         message.setForwardBody("{}");
 

@@ -100,7 +100,7 @@ public class ScriptRunPruneTest {
         final int deleted;
         try (var recorder = RecordingForcer.install(true)) {
             deleted = ScriptRunPrune.prune(TestGlobals.PROJECT, CUTOFF, 0L);
-            forces = recorder.forcedNames().stream().filter((RUNS + Globals.WAL_EXTENSION)::equals).count();
+            forces = recorder.forcedNames().stream().filter((RUNS + Globals.WAL_FILE_EXTENSION)::equals).count();
         }
 
         assertEquals(1500, deleted);

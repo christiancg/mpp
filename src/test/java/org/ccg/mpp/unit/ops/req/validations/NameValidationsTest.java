@@ -24,7 +24,8 @@ public class NameValidationsTest {
     @Test
     public void test_is_valid_procedure_name_agrees_with_the_wire_rule() {
         for (final var name : NAMES) {
-            final var wire = RequestValidator.validate(new SaveProcedureRequest("mydb", name, "return 1;")).isValid();
+            final var wire = RequestValidator.validate(new SaveProcedureRequest("myProject", name, "return 1;"))
+                    .isValid();
             assertEquals(wire, NameValidations.isValidProcedureName(name), Arrays.toString(name.toCharArray()));
         }
     }
@@ -36,14 +37,14 @@ public class NameValidationsTest {
 
     @Test
     public void test_a_resource_name_is_reported_as_a_resource_name() {
-        final var saved = RequestValidator.validate(new SaveResourceRequest("mydb", "a/b", "CONFIG"));
-        final var deleted = RequestValidator.validate(new DeleteResourceRequest("mydb", null));
+        final var saved = RequestValidator.validate(new SaveResourceRequest("myProject", "a/b", "CONFIG"));
+        final var deleted = RequestValidator.validate(new DeleteResourceRequest("myProject", null));
 
         assertEquals("resource name must be 3-64 alphanumeric characters, underscores, or hyphens",
                 saved.getErrorMessage());
         assertEquals("resource name is required", deleted.getErrorMessage());
         assertEquals("procedure name is required",
-                RequestValidator.validate(new SaveProcedureRequest("mydb", null, "return 1;")).getErrorMessage());
+                RequestValidator.validate(new SaveProcedureRequest("myProject", null, "return 1;")).getErrorMessage());
     }
 
     private static String pattern(String name) throws Exception {

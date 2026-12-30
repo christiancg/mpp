@@ -5,28 +5,28 @@ import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.OperationType;
 
 public class BulkSaveResponse extends OperationResponse {
-    private List<String> inserted;
-    private List<String> updated;
+    private List<String> insertedIds;
+    private List<String> updatedIds;
 
-    public BulkSaveResponse(String message, List<String> inserted, List<String> updated) {
+    public BulkSaveResponse(String message, List<String> insertedIds, List<String> updatedIds) {
         super(OperationType.BULK_SAVE, OperationStatus.OK, message);
-        this.inserted = inserted;
-        this.updated = updated;
+        this.insertedIds = insertedIds;
+        this.updatedIds = updatedIds;
     }
 
-    public List<String> getInserted() {
-        return inserted;
+    public List<String> getInsertedIds() {
+        return insertedIds;
     }
 
-    public void setInserted(List<String> inserted) {
-        this.inserted = inserted;
+    public void setInsertedIds(List<String> insertedIds) {
+        this.insertedIds = insertedIds;
     }
 
-    public List<String> getUpdated() {
-        return updated;
+    public List<String> getUpdatedIds() {
+        return updatedIds;
     }
 
-    public void setUpdated(List<String> updated) {
-        this.updated = updated;
+    public void setUpdatedIds(List<String> updatedIds) {
+        this.updatedIds = updatedIds;
     }
 }

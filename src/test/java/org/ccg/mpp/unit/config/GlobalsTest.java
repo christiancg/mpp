@@ -14,7 +14,7 @@ public class GlobalsTest {
     public void test_writes_are_not_opened_in_a_device_synchronous_mode() {
         assertEquals("rw", Globals.RW_PERMISSIONS,
                 "durability is the explicit SyncedWrites forces at defined points, not a file mode: 'rwd'/'rws' "
-                        + "covered only four of the write paths and not the PK index. See the invariant in "
+                        + "covered only four of the write paths and not the primary-key index. See the invariant in "
                         + "CLAUDE.md before changing this.");
     }
 

@@ -85,7 +85,7 @@ describe("the debug adapter lifecycle", () => {
     });
 
     test("launch calls the procedure after configurationDone, prints the result and terminates", async () => {
-        await harness.body("launch", { connection: "local", project: "shop", procedure: "quote", args: { n: 5 } });
+        await harness.body("launch", { connection: "local", project: "shop", procedureName: "quote", args: { n: 5 } });
         await harness.body("configurationDone");
         await new Promise((resolve) => setTimeout(resolve, 10));
         expect(harness.gateway.calls).toEqual(["attach", 'call:quote:{"n":5}', "detach"]);
@@ -97,7 +97,7 @@ describe("the debug adapter lifecycle", () => {
 
     test("a failed launch call prints its error, and a launch without args sends an empty object", async () => {
         harness.gateway.result = new Error("Script execution failed (400-9)");
-        await harness.body("launch", { connection: "local", project: "shop", procedure: "quote" });
+        await harness.body("launch", { connection: "local", project: "shop", procedureName: "quote" });
         await harness.body("configurationDone");
         await new Promise((resolve) => setTimeout(resolve, 10));
         expect(harness.gateway.calls).toContain("call:quote:{}");
@@ -110,14 +110,14 @@ describe("the debug adapter lifecycle", () => {
 
     test("a launch whose detach fails still terminates after printing the result", async () => {
         harness.gateway.detachFailure = new Error("connection lost");
-        await harness.body("launch", { connection: "local", project: "shop", procedure: "quote" });
+        await harness.body("launch", { connection: "local", project: "shop", procedureName: "quote" });
         await harness.body("configurationDone");
         await new Promise((resolve) => setTimeout(resolve, 10));
         expect(harness.events().map((event) => event.event)).toEqual(["initialized", "output", "terminated"]);
     });
 
     test("a launch whose session ended first prints the result after the termination", async () => {
-        await harness.body("launch", { connection: "local", project: "shop", procedure: "quote" });
+        await harness.body("launch", { connection: "local", project: "shop", procedureName: "quote" });
         harness.gateway.listener?.ended(new Error("shutting down"));
         await harness.body("configurationDone");
         await new Promise((resolve) => setTimeout(resolve, 10));

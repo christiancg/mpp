@@ -33,7 +33,7 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class StorageFormatGuardTest {
     private final Configuration config = Configuration.getInstance();
-    private String origFilePath;
+    private String origDataPath;
     private FileSystem fs;
 
     @TempDir
@@ -41,15 +41,15 @@ public class StorageFormatGuardTest {
 
     @BeforeEach
     public void setUp() throws Exception {
-        origFilePath = config.getFilePath();
-        TestUtils.setPrivateField(config, "filePath", root.toString());
+        origDataPath = config.getDataPath();
+        TestUtils.setPrivateField(config, "dataPath", root.toString());
         fs = new FileSystem();
         fs.createBaseDbPath();
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(config, "filePath", origFilePath);
+        TestUtils.setPrivateField(config, "dataPath", origDataPath);
     }
 
     private Path stampPath() {
@@ -168,7 +168,7 @@ public class StorageFormatGuardTest {
     @Test
     public void test_a_refused_folder_is_left_untouched() throws IOException {
         stampWith(Globals.STORAGE_FORMAT_VERSION + 1, "9.9.9");
-        Files.createDirectories(root.resolve(Globals.SNAPSHOT_FOLDER_NAME).resolve("s1"));
+        Files.createDirectories(root.resolve(Globals.SNAPSHOTS_FOLDER).resolve("s1"));
         final var before = tree();
         final var stampBytes = Files.readAllBytes(stampPath());
 

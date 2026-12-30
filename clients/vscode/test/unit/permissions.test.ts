@@ -22,12 +22,15 @@ describe("the permissions document", () => {
         const text = permissionsText(BOB);
         expect(JSON.parse(text)).toEqual({
             admin: false,
-            global: ["CREATE_PROJECT"],
-            projects: { billing: "READ", shop: "READ_WRITE" },
-            collections: { "shop|orders": "READ" },
-            scripts: { shop: "RUN" },
+            globalPermissions: ["CREATE_PROJECT"],
+            projectPermissions: { billing: "READ", shop: "READ_WRITE" },
+            collectionPermissions: { "shop|orders": "READ" },
+            scriptPermissions: { shop: "RUN" },
         });
-        expect(Object.keys((JSON.parse(text) as { projects: object }).projects)).toEqual(["billing", "shop"]);
+        expect(Object.keys((JSON.parse(text) as { projectPermissions: object }).projectPermissions)).toEqual([
+            "billing",
+            "shop",
+        ]);
         expect(permissionsOf(text)).toEqual({
             admin: false,
             global: ["CREATE_PROJECT"],
@@ -45,15 +48,21 @@ describe("the permissions document", () => {
     test.each([
         ["{", "not valid JSON"],
         ["[]", "the document is a JSON object"],
-        ['{"owner": true, "x": 1}', 'unknown "owner", "x"; use admin, global, projects, collections, scripts'],
+        [
+            '{"owner": true, "x": 1}',
+            'unknown "owner", "x"; use admin, globalPermissions, projectPermissions, collectionPermissions, scriptPermissions',
+        ],
         ['{"admin": "yes"}', '"admin" is true or false'],
-        ['{"global": "CREATE_PROJECT"}', '"global" is an array of CREATE_PROJECT or DROP_PROJECT'],
-        ['{"global": ["ROOT"]}', '"global" holds "ROOT", not CREATE_PROJECT or DROP_PROJECT'],
-        ['{"projects": []}', '"projects" is an object of names to READ or READ_WRITE'],
-        ['{"projects": {"shop": "WRITE"}}', '"projects.shop" is "WRITE", not READ or READ_WRITE'],
-        ['{"collections": {"orders": "READ"}}', '"collections.orders" is keyed project|collection'],
-        ['{"collections": {"shop|": "READ"}}', '"collections.shop|" is keyed project|collection'],
-        ['{"scripts": {"shop": "ALL"}}', '"scripts.shop" is "ALL", not NONE or RUN or MANAGE'],
+        [
+            '{"globalPermissions": "CREATE_PROJECT"}',
+            '"globalPermissions" is an array of CREATE_PROJECT or DROP_PROJECT',
+        ],
+        ['{"globalPermissions": ["ROOT"]}', '"globalPermissions" holds "ROOT", not CREATE_PROJECT or DROP_PROJECT'],
+        ['{"projectPermissions": []}', '"projectPermissions" is an object of names to READ or READ_WRITE'],
+        ['{"projectPermissions": {"shop": "WRITE"}}', '"projectPermissions.shop" is "WRITE", not READ or READ_WRITE'],
+        ['{"collectionPermissions": {"orders": "READ"}}', '"collectionPermissions.orders" is keyed project|collection'],
+        ['{"collectionPermissions": {"shop|": "READ"}}', '"collectionPermissions.shop|" is keyed project|collection'],
+        ['{"scriptPermissions": {"shop": "ALL"}}', '"scriptPermissions.shop" is "ALL", not NONE or RUN or MANAGE'],
     ])("%s is refused", (text, problem) => {
         const attempt = (): unknown => permissionsOf(text);
         expect(attempt).toThrow(PermissionsError);
@@ -65,7 +74,7 @@ describe("isAdmin", () => {
     test("is true when the users can be listed and false when it is forbidden", async () => {
         expect(await isAdmin(clientListing(() => Promise.resolve([])))).toBe(true);
         expect(
-            await isAdmin(clientListing(() => Promise.reject(new ForbiddenError("admin only", { code: "403-1" })))),
+            await isAdmin(clientListing(() => Promise.reject(new ForbiddenError("admin only", { rawCode: "403-1" })))),
         ).toBe(false);
     });
 

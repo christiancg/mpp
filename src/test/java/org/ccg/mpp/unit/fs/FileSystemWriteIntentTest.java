@@ -39,7 +39,7 @@ public class FileSystemWriteIntentTest extends FileSystemTestBase {
     private static File page0() {
         return new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT + Globals.FILE_SEPARATOR
                 + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + "0"
-                + Globals.DB_FILE_EXTENSION);
+                + Globals.PAGE_FILE_EXTENSION);
     }
 
     private static File pkIndex() {
@@ -48,7 +48,7 @@ public class FileSystemWriteIntentTest extends FileSystemTestBase {
 
     private void makeThePkIndexUnwritable() throws Exception {
         Files.delete(pkIndex().toPath());
-        assertTrue(pkIndex().mkdir(), "the test needs the pk index path to be unwritable");
+        assertTrue(pkIndex().mkdir(), "the test needs the primary-key index path to be unwritable");
     }
 
     @Test

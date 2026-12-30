@@ -13,10 +13,10 @@ from mpp import (
     Document,
     EntrypointDefinition,
     EntrypointMethod,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareMatch,
     MiddlewarePhase,
-    MiddlewareRule,
     MiddlewareTarget,
     MppError,
     ProcedureDefinition,
@@ -117,9 +117,9 @@ async def test_dead_trigger_runs_are_listed_and_resolved(client: AsyncMppClient,
     await notes.triggers().save(TriggerDefinition("failing", "always_fails", (TriggerEvent.CREATED,)))
     await notes.save({"_id": "n1"})
     runs = client.admin().trigger_runs()
-    dead = await eventually(lambda: runs.list(TriggerRunStatus.DEAD), lambda listed: len(listed) > 0)
+    dead = await eventually(lambda: runs.list(TriggerRunStatus.DEAD_LETTERED), lambda listed: len(listed) > 0)
     assert dead
-    assert (dead[0].trigger, dead[0].procedure_name) == ("failing", "always_fails")
+    assert (dead[0].trigger_name, dead[0].procedure_name) == ("failing", "always_fails")
     assert len(await runs.list()) >= len(dead)
     assert await runs.resolve(dead[0].run_id, TriggerRunDecision.DISCARD)
 
@@ -197,7 +197,7 @@ async def test_middlewares_are_saved_listed_and_deleted(shop: AsyncProject) -> N
     match = MiddlewareMatch(
         methods=(EntrypointMethod.POST,),
         path_prefix="/orders",
-        exclude=(MiddlewareRule(entrypoints=("listOrders",)),),
+        exclude=(MiddlewareCriteria(entrypoints=("listOrders",)),),
     )
     auth = await middlewares.save(
         MiddlewareDefinition("auth", MiddlewarePhase.INGRESS, "check_token", order=10, match=match, timeout_ms=2000)
@@ -212,7 +212,7 @@ async def test_middlewares_are_saved_listed_and_deleted(shop: AsyncProject) -> N
         True,
     )
     assert listed[0].match == MiddlewareMatch(
-        (EntrypointMethod.POST,), "/orders", None, (MiddlewareRule(entrypoints=("listOrders",)),)
+        (EntrypointMethod.POST,), "/orders", None, (MiddlewareCriteria(entrypoints=("listOrders",)),)
     )
     assert (listed[1].match, listed[1].procedure_name, listed[1].definer) == (None, "cors_headers", "admin")
     await middlewares.delete("auth")
@@ -240,7 +240,7 @@ async def test_middleware_targets_are_saved_and_listed(shop: AsyncProject) -> No
     )
     match = MiddlewareMatch(
         path_prefix="/admin",
-        exclude=(MiddlewareRule(path_prefix="/admin/public", targets=(MiddlewareTarget.FILE,)),),
+        exclude=(MiddlewareCriteria(path_prefix="/admin/public", targets=(MiddlewareTarget.FILE,)),),
         targets=(MiddlewareTarget.FILE,),
     )
     await shop.middlewares().save(
@@ -252,7 +252,7 @@ async def test_middleware_targets_are_saved_and_listed(shop: AsyncProject) -> No
 
 async def test_a_long_script_is_listed_and_cancelled(client: AsyncMppClient, shop: AsyncProject) -> None:
     running = asyncio.create_task(shop.run_script("let i = 0;\nwhile (true) { i++; }"))
-    scripts = await eventually(lambda: client.admin().scripts().list(), lambda listed: len(listed) > 0)
-    assert await client.admin().scripts().cancel(scripts[0].run_id)
+    scripts = await eventually(lambda: client.admin().script_runs().list(), lambda listed: len(listed) > 0)
+    assert await client.admin().script_runs().cancel(scripts[0].run_id)
     with contextlib.suppress(MppError):
         await running

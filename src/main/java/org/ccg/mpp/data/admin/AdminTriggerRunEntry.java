@@ -19,12 +19,12 @@ public class AdminTriggerRunEntry extends DbEntry {
     private static final String NODE_ID_FIELD = "nodeId";
     private static final String PROJECT_FIELD = "project";
     private static final String COLLECTION_FIELD = "collection";
-    private static final String TRIGGER_FIELD = "trigger";
-    private static final String PROCEDURE_FIELD = "procedureName";
+    private static final String TRIGGER_NAME_FIELD = "triggerName";
+    private static final String PROCEDURE_NAME_FIELD = "procedureName";
     private static final String EVENT_FIELD = "event";
     private static final String BATCH_MODE_FIELD = "batchMode";
     private static final String ACTING_USER_FIELD = "actingUser";
-    private static final String DEPTH_FIELD = "depth";
+    private static final String TRIGGER_DEPTH_FIELD = "triggerDepth";
     private static final String FIRED_AT_FIELD = "firedAt";
     private static final String IDS_FIELD = "ids";
     private static final String DOCUMENTS_FIELD = "documents";
@@ -34,7 +34,7 @@ public class AdminTriggerRunEntry extends DbEntry {
     private static final String LAST_ERROR_AT_FIELD = "lastErrorAt";
     private static final String NEXT_ATTEMPT_AT_FIELD = "nextAttemptAt";
     private static final String PRIOR_VERSIONS_FIELD = "priorVersions";
-    private static final String TX_ID_FIELD = "txId";
+    private static final String TRANSACTION_ID_FIELD = "transactionId";
 
     public static final long ABSENT_VERSION = -1L;
 
@@ -47,7 +47,7 @@ public class AdminTriggerRunEntry extends DbEntry {
     private EventType eventType;
     private boolean batchMode;
     private String actingUser;
-    private int depth;
+    private int triggerDepth;
     private long firedAt;
     private List<String> ids;
     private List<JsonObject> documents;
@@ -57,7 +57,7 @@ public class AdminTriggerRunEntry extends DbEntry {
     private long lastErrorAt;
     private long nextAttemptAt;
     private Map<String, Long> priorVersions = new LinkedHashMap<>();
-    private String txId;
+    private String transactionId;
 
     private AdminTriggerRunEntry() {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
@@ -69,7 +69,7 @@ public class AdminTriggerRunEntry extends DbEntry {
 
     public AdminTriggerRunEntry(String runId, long chunkSeq, String nodeId, String projectName, String collName,
             String triggerName, String procedureName, EventType eventType, boolean batchMode, String actingUser,
-            int depth, long firedAt, List<String> ids, List<JsonObject> documents) {
+            int triggerDepth, long firedAt, List<String> ids, List<JsonObject> documents) {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
         setCollectionName(Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME);
         this.runId = runId;
@@ -81,7 +81,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         this.eventType = eventType;
         this.batchMode = batchMode;
         this.actingUser = actingUser;
-        this.depth = depth;
+        this.triggerDepth = triggerDepth;
         this.firedAt = firedAt;
         this.ids = ids == null ? new ArrayList<>() : new ArrayList<>(ids);
         this.documents = documents == null ? new ArrayList<>() : new ArrayList<>(documents);
@@ -107,12 +107,12 @@ public class AdminTriggerRunEntry extends DbEntry {
         result.nodeId = readString(object, NODE_ID_FIELD);
         result.targetProject = readString(object, PROJECT_FIELD);
         result.collName = readString(object, COLLECTION_FIELD);
-        result.triggerName = readString(object, TRIGGER_FIELD);
-        result.procedureName = readString(object, PROCEDURE_FIELD);
+        result.triggerName = readString(object, TRIGGER_NAME_FIELD);
+        result.procedureName = readString(object, PROCEDURE_NAME_FIELD);
         result.eventType = EventType.valueOf(readString(object, EVENT_FIELD));
         result.batchMode = Boolean.parseBoolean(readString(object, BATCH_MODE_FIELD));
         result.actingUser = readString(object, ACTING_USER_FIELD);
-        result.depth = intOrZero(readString(object, DEPTH_FIELD));
+        result.triggerDepth = intOrZero(readString(object, TRIGGER_DEPTH_FIELD));
         result.firedAt = longOrZero(readString(object, FIRED_AT_FIELD));
         result.ids = new ArrayList<>();
         if (object.has(IDS_FIELD)) {
@@ -132,7 +132,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         result.lastErrorAt = longOrZero(readString(object, LAST_ERROR_AT_FIELD));
         result.nextAttemptAt = longOrZero(readString(object, NEXT_ATTEMPT_AT_FIELD));
         result.priorVersions = readPriorVersions(object);
-        result.txId = readString(object, TX_ID_FIELD);
+        result.transactionId = readString(object, TRANSACTION_ID_FIELD);
         return result;
     }
 
@@ -184,12 +184,12 @@ public class AdminTriggerRunEntry extends DbEntry {
         data.addProperty(NODE_ID_FIELD, nodeId);
         data.addProperty(PROJECT_FIELD, targetProject);
         data.addProperty(COLLECTION_FIELD, collName);
-        data.addProperty(TRIGGER_FIELD, triggerName);
-        data.addProperty(PROCEDURE_FIELD, procedureName);
+        data.addProperty(TRIGGER_NAME_FIELD, triggerName);
+        data.addProperty(PROCEDURE_NAME_FIELD, procedureName);
         data.addProperty(EVENT_FIELD, eventType.name());
         data.addProperty(BATCH_MODE_FIELD, Boolean.toString(batchMode));
         data.addProperty(ACTING_USER_FIELD, actingUser);
-        data.addProperty(DEPTH_FIELD, Integer.toString(depth));
+        data.addProperty(TRIGGER_DEPTH_FIELD, Integer.toString(triggerDepth));
         data.addProperty(FIRED_AT_FIELD, Long.toString(firedAt));
         final var idArray = new JsonArray();
         for (final var id : ids) {
@@ -207,7 +207,7 @@ public class AdminTriggerRunEntry extends DbEntry {
         data.addProperty(LAST_ERROR_AT_FIELD, Long.toString(lastErrorAt));
         data.addProperty(NEXT_ATTEMPT_AT_FIELD, Long.toString(nextAttemptAt));
         writePriorVersions(data);
-        writeTxId(data);
+        writeTransactionId(data);
         setData(data);
     }
 
@@ -226,12 +226,12 @@ public class AdminTriggerRunEntry extends DbEntry {
         data.add(PRIOR_VERSIONS_FIELD, versions);
     }
 
-    private void writeTxId(JsonObject data) {
-        if (txId == null) {
-            data.remove(TX_ID_FIELD);
+    private void writeTransactionId(JsonObject data) {
+        if (transactionId == null) {
+            data.remove(TRANSACTION_ID_FIELD);
             return;
         }
-        data.addProperty(TX_ID_FIELD, txId);
+        data.addProperty(TRANSACTION_ID_FIELD, transactionId);
     }
 
     public void stage(Map<String, Long> versionsBeforeTheWrite) {
@@ -282,12 +282,12 @@ public class AdminTriggerRunEntry extends DbEntry {
         return priorVersions;
     }
 
-    public String getTxId() {
-        return txId;
+    public String getTransactionId() {
+        return transactionId;
     }
 
-    public void setTxId(String txId) {
-        this.txId = txId;
+    public void setTransactionId(String transactionId) {
+        this.transactionId = transactionId;
         syncData();
     }
 
@@ -343,8 +343,8 @@ public class AdminTriggerRunEntry extends DbEntry {
         return actingUser;
     }
 
-    public int getDepth() {
-        return depth;
+    public int getTriggerDepth() {
+        return triggerDepth;
     }
 
     public long getFiredAt() {
@@ -367,7 +367,7 @@ public class AdminTriggerRunEntry extends DbEntry {
             return false;
         if (!super.equals(o))
             return false;
-        return batchMode == that.batchMode && depth == that.depth && firedAt == that.firedAt
+        return batchMode == that.batchMode && triggerDepth == that.triggerDepth && firedAt == that.firedAt
                 && Objects.equals(runId, that.runId) && Objects.equals(nodeId, that.nodeId)
                 && Objects.equals(targetProject, that.targetProject) && Objects.equals(collName, that.collName)
                 && Objects.equals(triggerName, that.triggerName) && Objects.equals(procedureName, that.procedureName)
@@ -378,7 +378,7 @@ public class AdminTriggerRunEntry extends DbEntry {
     @Override
     public int hashCode() {
         return Objects.hash(super.hashCode(), runId, nodeId, targetProject, collName, triggerName, procedureName,
-                eventType, batchMode, actingUser, depth, firedAt, ids, documents);
+                eventType, batchMode, actingUser, triggerDepth, firedAt, ids, documents);
     }
 
     @Override

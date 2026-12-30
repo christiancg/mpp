@@ -79,11 +79,11 @@ public class SecretForwardingTest extends ClusterConnectionHandlerTestBase {
     }
 
     private OperationResponse forwardedWith(JsonObject sealed, String rawJson) throws Exception {
-        final var message = envelope(ClusterMessageType.FORWARD_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD);
         message.setForwardBody(rawJson);
         message.setSealedSecret(sealed);
         final var reply = pool.request(cluster.serverAddress(), message, SHORT_ACK_TIMEOUT_MS);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, reply.getType(), reply.getErrorMessage());
+        assertEquals(ClusterMessageType.FORWARD_ACK, reply.getType(), reply.getErrorMessage());
         return eJson.fromJson(reply.getForwardBody(), OperationResponse.class);
     }
 

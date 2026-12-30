@@ -28,9 +28,9 @@ import org.ccg.mpp.ops.ProcedureOperationHelper;
 import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.ccg.mpp.test.TriggerTestSupport;
@@ -114,7 +114,7 @@ public class ConditionalSaveBufferTest {
     }
 
     private static long updatedCount(OperationResponse response) {
-        return assertInstanceOf(SaveWhereResponse.class, response, response.getMessage()).getUpdatedCount();
+        return assertInstanceOf(ConditionalSaveResponse.class, response, response.getMessage()).getUpdatedCount();
     }
 
     @Test

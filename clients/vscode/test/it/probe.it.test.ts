@@ -52,7 +52,7 @@ describe("seeing a pushed change over HTTP", () => {
         expect(after.headers["content-type"]?.[0]).toContain("json");
     });
 
-    test("a pushed file is served by a pushed mount", async () => {
+    test("a pushed file is served by a pushed static mount", async () => {
         await mirror.write("files/static/app.txt", "served");
         await mirror.write("mounts/static.json", JSON.stringify({ pathPrefix: "/static", directory: "/static" }));
         const outcomes = (await mirror.push()).outcomes;

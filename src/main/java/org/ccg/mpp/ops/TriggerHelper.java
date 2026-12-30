@@ -237,17 +237,17 @@ public final class TriggerHelper {
     }
 
     public static StagedTriggerRuns stageCommittedIds(String projectName, String collName, EventType type,
-            List<String> ids, String actingUser, int depth, String txId, WriteEffects batch) {
+            List<String> ids, String actingUser, int depth, String transactionId, WriteEffects batch) {
         return stageCommitted(projectName, collName, type, committedEntries(projectName, collName, type, ids, depth),
-                actingUser, depth, txId, batch);
+                actingUser, depth, transactionId, batch);
     }
 
     public static StagedTriggerRuns stageCommitted(String projectName, String collName, EventType type,
-            List<DbEntry> entries, String actingUser, int depth, String txId, WriteEffects batch) {
+            List<DbEntry> entries, String actingUser, int depth, String transactionId, WriteEffects batch) {
         return stageRuns(projectName, collName, type, entries, actingUser, depth,
-                (trigger, group, descriptor) -> TriggerRunLog.recordDeterministic(
-                        descriptor, txId, TriggerRunLog.deterministicRunId(txId, projectName, collName,
-                                trigger.getName(), type, trigger.isBatchMode() ? null : group.getFirst().get_id()),
+                (trigger, group, descriptor) -> TriggerRunLog.recordDeterministic(descriptor, transactionId,
+                        TriggerRunLog.deterministicRunId(transactionId, projectName, collName, trigger.getName(), type,
+                                trigger.isBatchMode() ? null : group.getFirst().get_id()),
                         batch.stagingSink()));
     }
 
@@ -291,7 +291,7 @@ public final class TriggerHelper {
             case SaveResponse save ->
                 Map.of(save.isInserted() ? EventType.CREATED : EventType.UPDATED, Set.of(save.get_id()));
             case BulkSaveResponse bulk ->
-                Map.of(EventType.CREATED, idSet(bulk.getInserted()), EventType.UPDATED, idSet(bulk.getUpdated()));
+                Map.of(EventType.CREATED, idSet(bulk.getInsertedIds()), EventType.UPDATED, idSet(bulk.getUpdatedIds()));
             case DeleteResponse _ -> Map.of(EventType.DELETED, staged.stagedDeleteIds());
             case null, default -> Map.of();
         };

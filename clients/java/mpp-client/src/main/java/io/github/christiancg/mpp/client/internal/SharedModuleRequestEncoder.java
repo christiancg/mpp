@@ -38,11 +38,11 @@ public final class SharedModuleRequestEncoder {
         return list().put(INCLUDE_SOURCE, includeSource);
     }
 
-    public static ObjectNode listFor(String project) {
+    public static ObjectNode list(String project) {
         return list().put(RequestEncoder.PROJECT, project);
     }
 
-    public static ObjectNode listFor(String project, boolean includeSource) {
-        return listFor(project).put(INCLUDE_SOURCE, includeSource);
+    public static ObjectNode list(String project, boolean includeSource) {
+        return list(project).put(INCLUDE_SOURCE, includeSource);
     }
 }

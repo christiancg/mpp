@@ -97,19 +97,19 @@ public class TransactionBeforeTriggerTest {
         assertNull(find("t2"));
     }
 
-    // The ordering that matters: a trigger can inflate a document past maxDocumentSize, so the replacement has
+    // The ordering that matters: a trigger can inflate a document past maxDocumentBytes, so the replacement has
     // to be size-checked rather than only the caller's own document.
     @Test
     public void test_a_replacement_is_size_checked() throws Exception {
         installBeforeTrigger("fat", "fat", "export default (d) => ({ ...d, blob: 'x'.repeat(3000) });",
                 EventType.CREATED, EventType.UPDATED);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_000L);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_000L);
         try {
             final var client = newClient();
             processor.processMessage(new StartTransactionRequest(), client);
             assertEquals(ErrorCode.DOCUMENT_TOO_LARGE.getCode(), save("t3", client).getErrorCode());
         } finally {
-            TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
+            TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         }
     }
 
@@ -213,9 +213,9 @@ public class TransactionBeforeTriggerTest {
             retry.setDocuments(List.of(document("t21")));
             final var response = (BulkSaveResponse) processor.processMessage(retry, client);
 
-            assertEquals(List.of("t21"), response.getInserted(),
+            assertEquals(List.of("t21"), response.getInsertedIds(),
                     "a phantom overlay entry would classify the retry as an update and fire the wrong event");
-            assertTrue(response.getUpdated().isEmpty());
+            assertTrue(response.getUpdatedIds().isEmpty());
         } finally {
             processor.processMessage(new RollbackTransactionRequest(), client);
         }

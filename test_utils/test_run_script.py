@@ -122,7 +122,7 @@ def write_config(work_dir: str, scripts_enabled: bool, procedure_imports_enabled
                     scriptFetchAllowlist=fetch_allowlist,
                     scriptFetchTimeoutMs=fetch_timeout_ms,
                     scriptFetchMaxResponseBytes=fetch_max_response_bytes,
-                    scriptFetchMaxConcurrent=fetch_max_concurrent,
+                    maxConcurrentFetchesPerRun=fetch_max_concurrent,
                     procedureCacheMaxBytes=COMPILED_CACHE_MAX_BYTES,
                     maxProceduresPerProject=MAX_PROCEDURES_PER_PROJECT)
     settings.update(extra or {})
@@ -797,12 +797,12 @@ def test_run_metrics(conn: Conn):
     ok = conn.run("let total = 0;\nfor (let i = 0; i < 500; i++) total += i;\nreturn total;")
     metrics = ok.get("metrics") or {}
     check("a successful run reports every metric field",
-          set(metrics) == {"instructions", "instructionBudget", "peakMemoryBytes", "memoryBudget",
+          set(metrics) == {"instructions", "instructionBudget", "peakMemoryBytes", "memoryBudgetBytes",
                            "dbOperations", "durationMs"},
           f"metrics={metrics!r}")
     check("the budgets echo the configured sandbox",
           metrics.get("instructionBudget") == INSTRUCTION_BUDGET
-          and metrics.get("memoryBudget") == MAX_MEMORY_BYTES,
+          and metrics.get("memoryBudgetBytes") == MAX_MEMORY_BYTES,
           f"metrics={metrics!r}")
     check("instructions are counted and stay under the budget",
           0 < metrics.get("instructions", 0) < INSTRUCTION_BUDGET, f"metrics={metrics!r}")
@@ -1184,7 +1184,7 @@ def test_host_writes(conn: Conn):
                  conn.run('import db from "db";\n'
                           f'const outcome = db.bulkSave(db.name, "{COLL}", '
                           '[{ _id: "b1", n: 1 }, { _id: "w1", n: 44 }]);\n'
-                          "return { inserted: outcome.inserted, updated: outcome.updated };"),
+                          "return { inserted: outcome.insertedIds, updated: outcome.updatedIds };"),
                  {"inserted": ["b1"], "updated": ["w1"]})
     check_result("delete removes the document",
                  conn.run('import db from "db";\n'

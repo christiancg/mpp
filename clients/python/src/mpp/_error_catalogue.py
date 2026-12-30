@@ -19,7 +19,7 @@ class ErrorCode(StrEnum):
     SCRIPT_RESULT_TOO_LARGE = '400-15'
     INVALID_SCHEDULE = '400-16'
     TOO_MANY_SCHEDULES = '400-17'
-    PROCEDURE_IMPORT_NOT_FOUND = '400-18'
+    IMPORT_NOT_FOUND = '400-18'
     SCRIPT_NOT_ALLOWED_IN_LISTEN = '400-19'
     SCRIPT_RESULT_PENDING = '400-20'
     BEFORE_TRIGGER_REJECTED = '400-21'
@@ -28,7 +28,7 @@ class ErrorCode(StrEnum):
     SCHEMA_TOO_COMPLEX = '400-24'
     TOO_MANY_LISTENS = '400-25'
     TRANSACTION_TOO_LARGE = '400-26'
-    FILTER_OPERAND_LIMIT = '400-27'
+    TOO_MANY_FILTER_OPERANDS = '400-27'
     MAP_RESULT_TOO_LARGE = '400-28'
     SCHEDULE_TIMEOUT_TOO_LARGE = '400-29'
     SCRIPT_ARRAY_TOO_LARGE = '400-30'
@@ -40,7 +40,7 @@ class ErrorCode(StrEnum):
     AGGREGATE_RESULT_TOO_LARGE = '400-36'
     LISTEN_REQUEST_TOO_LARGE = '400-37'
     TOO_MANY_LISTENS_FOR_USER = '400-38'
-    SCHEMA_TOO_MANY_PATTERNS = '400-39'
+    TOO_MANY_SCHEMA_PATTERNS = '400-39'
     TOO_MANY_COLLECTIONS = '400-40'
     TOO_MANY_PROJECTS = '400-41'
     TOO_MANY_INDEXES = '400-42'
@@ -63,7 +63,7 @@ class ErrorCode(StrEnum):
     TOO_MANY_RESOURCES = '400-59'
     UPDATE_NOT_APPLICABLE = '400-60'
     INVALID_TEXT_SEARCH = '400-61'
-    REGEX_STEP_BUDGET = '400-62'
+    REGEX_STEP_BUDGET_EXCEEDED = '400-62'
     INVALID_PROJECT_QUOTA = '400-63'
     MUST_AUTHENTICATE_FIRST = '401-1'
     USER_NO_LONGER_EXISTS = '401-2'
@@ -121,7 +121,7 @@ class ErrorCode(StrEnum):
     FILE_KIND_MISMATCH = '409-21'
     DIRECTORY_NOT_EMPTY = '409-22'
     FILE_VERSION_CONFLICT = '409-23'
-    STATIC_MOUNT_PREFIX_TAKEN = '409-24'
+    STATIC_MOUNT_PREFIX_CONFLICT = '409-24'
     DEBUG_RUN_NOT_PAUSED = '409-25'
     DUPLICATE_KEY = '409-26'
     LISTEN_ENDED = '410-1'
@@ -132,18 +132,18 @@ class ErrorCode(StrEnum):
     PROJECT_DATA_QUOTA_EXCEEDED = '413-4'
     NOT_COLLECTION_OWNER = '421-1'
     TRANSACTION_READ_SPANS_NODES = '421-3'
-    AUTHENTICATION_ERROR = '500-1'
+    ERROR_AUTHENTICATING = '500-1'
     ERROR_CREATING_USER = '500-2'
     ERROR_DELETING_USER = '500-3'
     ERROR_SETTING_PASSWORD = '500-4'
     ERROR_CHANGING_PERMISSIONS = '500-5'
-    ERROR_BULK_SAVING = '500-6'
-    ERROR_SAVING = '500-7'
-    ERROR_RETRIEVING = '500-8'
+    ERROR_SAVING_DOCUMENTS = '500-6'
+    ERROR_SAVING_DOCUMENT = '500-7'
+    ERROR_FINDING_DOCUMENT = '500-8'
     ERROR_AGGREGATING = '500-9'
-    ERROR_DELETING = '500-10'
+    ERROR_DELETING_DOCUMENT = '500-10'
     ERROR_CREATING_PROJECT = '500-11'
-    ERROR_UPDATING_PROJECT_OWNERS = '500-12'
+    ERROR_SETTING_PROJECT_OWNERS = '500-12'
     ERROR_DROPPING_PROJECT = '500-13'
     ERROR_LISTING_PROJECTS = '500-14'
     ERROR_CREATING_COLLECTION = '500-15'
@@ -154,8 +154,8 @@ class ErrorCode(StrEnum):
     ERROR_DROPPING_INDEX = '500-20'
     ERROR_REINDEXING = '500-21'
     ERROR_GATHERING_STATS = '500-22'
-    ERROR_LISTEN = '500-23'
-    ERROR_TRANSACTION = '500-24'
+    ERROR_LISTENING = '500-23'
+    ERROR_PROCESSING_TRANSACTION = '500-24'
     ERROR_SAVING_SCHEMA = '500-25'
     ERROR_DELETING_SCHEMA = '500-26'
     ERROR_SAVING_PROCEDURE = '500-27'
@@ -181,13 +181,13 @@ class ErrorCode(StrEnum):
     ERROR_DELETING_SHARED_MODULE = '500-47'
     ERROR_SAVING_RESOURCE = '500-48'
     ERROR_DELETING_RESOURCE = '500-49'
-    ERROR_UPDATING_PROJECT_QUOTAS = '500-50'
-    MAX_CONNECTIONS_REACHED = '503-1'
+    ERROR_SETTING_PROJECT_QUOTAS = '500-50'
+    TOO_MANY_CONNECTIONS = '503-1'
     NO_QUORUM = '503-2'
     REPLICATION_TIMEOUT = '503-3'
     OWNER_UNREACHABLE = '503-4'
     ADMIN_SYNCING = '503-5'
-    SCRIPT_CONCURRENCY_LIMIT = '503-6'
+    TOO_MANY_RUNNING_SCRIPTS = '503-6'
     SCRIPT_OUTCOME_UNKNOWN = '503-7'
     WRITE_OUTCOME_UNKNOWN = '503-8'
     ADMIN_COORDINATOR_UNAVAILABLE = '503-9'
@@ -202,10 +202,10 @@ class ErrorCode(StrEnum):
     WRITES_NOT_APPLIED = '503-19'
     AGGREGATE_BUDGET_EXHAUSTED = '503-20'
     TRANSACTION_BUDGET_EXHAUSTED = '503-21'
-    SNAPSHOT_LIMIT_REACHED = '503-22'
-    DEBUG_SESSION_LIMIT = '503-23'
+    TOO_MANY_SNAPSHOTS = '503-22'
+    TOO_MANY_DEBUG_SESSIONS = '503-23'
     TOO_MANY_SERVICES = '503-24'
-    PROJECT_SERVICES_AT_QUOTA = '503-25'
+    PROJECT_SERVICE_QUOTA_EXCEEDED = '503-25'
 
 
 ERROR_CODES = (
@@ -226,7 +226,7 @@ ERROR_CODES = (
     ('SCRIPT_RESULT_TOO_LARGE', '400-15', 'ERROR', False, 'Script result exceeds the maximum allowed size'),
     ('INVALID_SCHEDULE', '400-16', 'ERROR', False, 'The schedule definition is not valid'),
     ('TOO_MANY_SCHEDULES', '400-17', 'ERROR', False, 'The project already has the maximum number of schedules'),
-    ('PROCEDURE_IMPORT_NOT_FOUND', '400-18', 'ERROR', False, 'The source imports a procedure or shared module that does not exist'),
+    ('IMPORT_NOT_FOUND', '400-18', 'ERROR', False, 'The source imports a procedure or shared module that does not exist'),
     ('SCRIPT_NOT_ALLOWED_IN_LISTEN', '400-19', 'ERROR', False, 'A SCRIPT operator is not allowed in a LISTEN pipeline'),
     ('SCRIPT_RESULT_PENDING', '400-20', 'ERROR', False, "The script's result promise never settled"),
     ('BEFORE_TRIGGER_REJECTED', '400-21', 'ERROR', False, 'A before trigger rejected this write'),
@@ -235,7 +235,7 @@ ERROR_CODES = (
     ('SCHEMA_TOO_COMPLEX', '400-24', 'ERROR', False, 'The schema expands past the complexity limit'),
     ('TOO_MANY_LISTENS', '400-25', 'ERROR', False, 'Too many listen registrations'),
     ('TRANSACTION_TOO_LARGE', '400-26', 'ERROR', False, 'The transaction would exceed its size limit'),
-    ('FILTER_OPERAND_LIMIT', '400-27', 'ERROR', False, 'The filter has more operands than allowed'),
+    ('TOO_MANY_FILTER_OPERANDS', '400-27', 'ERROR', False, 'The filter has more operands than allowed'),
     ('MAP_RESULT_TOO_LARGE', '400-28', 'ERROR', False, 'A MAP result exceeds the maximum document size'),
     ('SCHEDULE_TIMEOUT_TOO_LARGE', '400-29', 'ERROR', False, 'The schedule timeout exceeds the allowed maximum'),
     ('SCRIPT_ARRAY_TOO_LARGE', '400-30', 'ERROR', False, 'A script array exceeds the maximum length'),
@@ -247,7 +247,7 @@ ERROR_CODES = (
     ('AGGREGATE_RESULT_TOO_LARGE', '400-36', 'ERROR', False, 'The aggregation result exceeds the maximum result size'),
     ('LISTEN_REQUEST_TOO_LARGE', '400-37', 'ERROR', False, 'The listen request exceeds the maximum size a listen may retain'),
     ('TOO_MANY_LISTENS_FOR_USER', '400-38', 'ERROR', False, 'The user has the maximum number of listen registrations'),
-    ('SCHEMA_TOO_MANY_PATTERNS', '400-39', 'ERROR', False, 'The schema has more regular expressions than allowed'),
+    ('TOO_MANY_SCHEMA_PATTERNS', '400-39', 'ERROR', False, 'The schema has more regular expressions than allowed'),
     ('TOO_MANY_COLLECTIONS', '400-40', 'ERROR', False, 'The project has the maximum number of collections'),
     ('TOO_MANY_PROJECTS', '400-41', 'ERROR', False, 'The server has the maximum number of projects'),
     ('TOO_MANY_INDEXES', '400-42', 'ERROR', False, 'The collection has the maximum number of indexes'),
@@ -270,7 +270,7 @@ ERROR_CODES = (
     ('TOO_MANY_RESOURCES', '400-59', 'ERROR', False, 'The project has the maximum number of resources'),
     ('UPDATE_NOT_APPLICABLE', '400-60', 'ERROR', False, "The update can't be applied to a matching document"),
     ('INVALID_TEXT_SEARCH', '400-61', 'ERROR', False, 'The REGEX pattern, its flags or the TEXT query is invalid'),
-    ('REGEX_STEP_BUDGET', '400-62', 'ERROR', False, 'A REGEX filter ran out of steps or stack depth on one value'),
+    ('REGEX_STEP_BUDGET_EXCEEDED', '400-62', 'ERROR', False, 'A REGEX filter ran out of steps or stack depth on one value'),
     ('INVALID_PROJECT_QUOTA', '400-63', 'ERROR', False, 'A project quota is unknown, not a whole number or negative'),
     ('MUST_AUTHENTICATE_FIRST', '401-1', 'UNAUTHENTICATED', False, 'Must authenticate first'),
     ('USER_NO_LONGER_EXISTS', '401-2', 'UNAUTHENTICATED', False, 'User no longer exists'),
@@ -321,14 +321,14 @@ ERROR_CODES = (
     ('TRANSACTION_ALREADY_COMMITTED', '409-14', 'ERROR', False, 'The transaction already committed on its owner; it can no longer be rolled back'),
     ('PRIMARY_KEY_REBUILD_REFUSED', '409-15', 'ERROR', False, 'The primary-key index cannot be rebuilt from the page files'),
     ('TRANSACTION_IDLE_TIMEOUT', '409-16', 'ERROR', False, 'The transaction was rolled back after being idle too long'),
-    ('SNAPSHOT_ABORTED', '409-17', 'ERROR', False, 'The snapshot was aborted and holds nothing any more; open a new one'),
+    ('SNAPSHOT_ABORTED', '409-17', 'ERROR', False, 'The snapshot was aborted and holds nothing any more; start a new one'),
     ('DOCUMENT_ALREADY_EXISTS', '409-18', 'ERROR', False, 'A document with this _id already exists'),
     ('ENTRYPOINT_ROUTE_CONFLICT', '409-19', 'ERROR', False, 'Another entrypoint of the project already serves this method and path'),
     ('FILE_ALREADY_EXISTS', '409-20', 'ERROR', False, 'The file or directory already exists'),
     ('FILE_KIND_MISMATCH', '409-21', 'ERROR', False, 'A directory is where a file is expected, or a file where a directory is'),
     ('DIRECTORY_NOT_EMPTY', '409-22', 'ERROR', False, 'The directory is not empty'),
     ('FILE_VERSION_CONFLICT', '409-23', 'ERROR', False, 'The file was changed by someone else'),
-    ('STATIC_MOUNT_PREFIX_TAKEN', '409-24', 'ERROR', False, 'Another static mount of the project already serves this path prefix'),
+    ('STATIC_MOUNT_PREFIX_CONFLICT', '409-24', 'ERROR', False, 'Another static mount of the project already serves this path prefix'),
     ('DEBUG_RUN_NOT_PAUSED', '409-25', 'ERROR', False, 'The run is not paused in this debug session'),
     ('DUPLICATE_KEY', '409-26', 'ERROR', False, 'Another document already has this value in a unique index'),
     ('LISTEN_ENDED', '410-1', 'NOT_FOUND', False, 'The listen ended'),
@@ -339,62 +339,62 @@ ERROR_CODES = (
     ('PROJECT_DATA_QUOTA_EXCEEDED', '413-4', 'ERROR', False, "The project's documents are at their data quota"),
     ('NOT_COLLECTION_OWNER', '421-1', 'ERROR', False, 'This node is not the owner of the target collection'),
     ('TRANSACTION_READ_SPANS_NODES', '421-3', 'ERROR', False, 'This read joins collections the transaction wrote on different nodes'),
-    ('AUTHENTICATION_ERROR', '500-1', 'ERROR', False, 'Error during authentication'),
-    ('ERROR_CREATING_USER', '500-2', 'ERROR', False, 'Error creating user'),
-    ('ERROR_DELETING_USER', '500-3', 'ERROR', False, 'Error deleting user'),
-    ('ERROR_SETTING_PASSWORD', '500-4', 'ERROR', False, 'Error setting password'),
-    ('ERROR_CHANGING_PERMISSIONS', '500-5', 'ERROR', False, 'Error changing permissions'),
-    ('ERROR_BULK_SAVING', '500-6', 'ERROR', False, 'Error while saving documents'),
-    ('ERROR_SAVING', '500-7', 'ERROR', False, 'Error while saving document'),
-    ('ERROR_RETRIEVING', '500-8', 'ERROR', False, 'Error while retrieving document'),
-    ('ERROR_AGGREGATING', '500-9', 'ERROR', False, 'Error while processing aggregation'),
-    ('ERROR_DELETING', '500-10', 'ERROR', False, 'Error while deleting document'),
-    ('ERROR_CREATING_PROJECT', '500-11', 'ERROR', False, 'Error while creating project'),
-    ('ERROR_UPDATING_PROJECT_OWNERS', '500-12', 'ERROR', False, 'Error updating project owners'),
-    ('ERROR_DROPPING_PROJECT', '500-13', 'ERROR', False, 'Error while dropping project'),
-    ('ERROR_LISTING_PROJECTS', '500-14', 'ERROR', False, 'Error while listing projects'),
-    ('ERROR_CREATING_COLLECTION', '500-15', 'ERROR', False, 'Error while creating collection'),
-    ('ERROR_DROPPING_COLLECTION', '500-16', 'ERROR', False, 'Error while dropping collection'),
-    ('ERROR_LISTING_COLLECTIONS', '500-17', 'ERROR', False, 'Error while listing collections'),
-    ('ERROR_CREATING_INDEX', '500-18', 'ERROR', False, 'Error while creating index'),
-    ('ERROR_LISTING_USERS', '500-19', 'ERROR', False, 'Error listing users'),
-    ('ERROR_DROPPING_INDEX', '500-20', 'ERROR', False, 'Error while dropping index'),
-    ('ERROR_REINDEXING', '500-21', 'ERROR', False, 'Error while reindexing'),
-    ('ERROR_GATHERING_STATS', '500-22', 'ERROR', False, 'Error while gathering project stats'),
-    ('ERROR_LISTEN', '500-23', 'ERROR', False, 'Error while processing listen operation'),
-    ('ERROR_TRANSACTION', '500-24', 'ERROR', False, 'Error while processing transaction operation'),
-    ('ERROR_SAVING_SCHEMA', '500-25', 'ERROR', False, 'Error while saving collection schema'),
-    ('ERROR_DELETING_SCHEMA', '500-26', 'ERROR', False, 'Error while deleting collection schema'),
-    ('ERROR_SAVING_PROCEDURE', '500-27', 'ERROR', False, 'Error while saving the procedure'),
-    ('ERROR_DELETING_PROCEDURE', '500-28', 'ERROR', False, 'Error while deleting the procedure'),
-    ('ERROR_SAVING_TRIGGER', '500-29', 'ERROR', False, 'Error while saving the trigger'),
-    ('ERROR_DELETING_TRIGGER', '500-30', 'ERROR', False, 'Error while deleting the trigger'),
-    ('ERROR_SAVING_SCHEDULE', '500-31', 'ERROR', False, 'Error while saving the schedule'),
-    ('ERROR_DELETING_SCHEDULE', '500-32', 'ERROR', False, 'Error while deleting the schedule'),
+    ('ERROR_AUTHENTICATING', '500-1', 'ERROR', False, 'Error authenticating'),
+    ('ERROR_CREATING_USER', '500-2', 'ERROR', False, 'Error creating the user'),
+    ('ERROR_DELETING_USER', '500-3', 'ERROR', False, 'Error deleting the user'),
+    ('ERROR_SETTING_PASSWORD', '500-4', 'ERROR', False, 'Error setting the password'),
+    ('ERROR_CHANGING_PERMISSIONS', '500-5', 'ERROR', False, 'Error changing the permissions'),
+    ('ERROR_SAVING_DOCUMENTS', '500-6', 'ERROR', False, 'Error saving the documents'),
+    ('ERROR_SAVING_DOCUMENT', '500-7', 'ERROR', False, 'Error saving the document'),
+    ('ERROR_FINDING_DOCUMENT', '500-8', 'ERROR', False, 'Error finding the document'),
+    ('ERROR_AGGREGATING', '500-9', 'ERROR', False, 'Error processing the aggregation'),
+    ('ERROR_DELETING_DOCUMENT', '500-10', 'ERROR', False, 'Error deleting the document'),
+    ('ERROR_CREATING_PROJECT', '500-11', 'ERROR', False, 'Error creating the project'),
+    ('ERROR_SETTING_PROJECT_OWNERS', '500-12', 'ERROR', False, 'Error setting the project owners'),
+    ('ERROR_DROPPING_PROJECT', '500-13', 'ERROR', False, 'Error dropping the project'),
+    ('ERROR_LISTING_PROJECTS', '500-14', 'ERROR', False, 'Error listing the projects'),
+    ('ERROR_CREATING_COLLECTION', '500-15', 'ERROR', False, 'Error creating the collection'),
+    ('ERROR_DROPPING_COLLECTION', '500-16', 'ERROR', False, 'Error dropping the collection'),
+    ('ERROR_LISTING_COLLECTIONS', '500-17', 'ERROR', False, 'Error listing the collections'),
+    ('ERROR_CREATING_INDEX', '500-18', 'ERROR', False, 'Error creating the index'),
+    ('ERROR_LISTING_USERS', '500-19', 'ERROR', False, 'Error listing the users'),
+    ('ERROR_DROPPING_INDEX', '500-20', 'ERROR', False, 'Error dropping the index'),
+    ('ERROR_REINDEXING', '500-21', 'ERROR', False, 'Error reindexing the collection'),
+    ('ERROR_GATHERING_STATS', '500-22', 'ERROR', False, 'Error gathering the project stats'),
+    ('ERROR_LISTENING', '500-23', 'ERROR', False, 'Error processing the listen operation'),
+    ('ERROR_PROCESSING_TRANSACTION', '500-24', 'ERROR', False, 'Error processing the transaction operation'),
+    ('ERROR_SAVING_SCHEMA', '500-25', 'ERROR', False, 'Error saving the schema'),
+    ('ERROR_DELETING_SCHEMA', '500-26', 'ERROR', False, 'Error deleting the schema'),
+    ('ERROR_SAVING_PROCEDURE', '500-27', 'ERROR', False, 'Error saving the procedure'),
+    ('ERROR_DELETING_PROCEDURE', '500-28', 'ERROR', False, 'Error deleting the procedure'),
+    ('ERROR_SAVING_TRIGGER', '500-29', 'ERROR', False, 'Error saving the trigger'),
+    ('ERROR_DELETING_TRIGGER', '500-30', 'ERROR', False, 'Error deleting the trigger'),
+    ('ERROR_SAVING_SCHEDULE', '500-31', 'ERROR', False, 'Error saving the schedule'),
+    ('ERROR_DELETING_SCHEDULE', '500-32', 'ERROR', False, 'Error deleting the schedule'),
     ('TRANSACTION_HALF_APPLIED', '500-33', 'ERROR', False, 'A committed transaction could not be fully applied; its collections are fenced until it is finished'),
     ('WRITE_LOGGED_NOT_APPLIED', '500-34', 'ERROR', False, 'The write was logged durably but could not be applied; it is applied before the collection is next used, or at the next startup, so it may already have taken effect'),
-    ('ERROR_GATHERING_SERVER_INFO', '500-35', 'ERROR', False, 'Error while gathering server info'),
-    ('ERROR_STARTING_SNAPSHOT', '500-36', 'ERROR', False, 'Error while opening the snapshot'),
-    ('ERROR_READING_SNAPSHOT', '500-37', 'ERROR', False, 'Error while reading the snapshot'),
-    ('ERROR_SAVING_ENTRYPOINT', '500-38', 'ERROR', False, 'Error while saving the entrypoint'),
-    ('ERROR_DELETING_ENTRYPOINT', '500-39', 'ERROR', False, 'Error while deleting the entrypoint'),
-    ('ERROR_SAVING_MIDDLEWARE', '500-40', 'ERROR', False, 'Error while saving the middleware'),
-    ('ERROR_DELETING_MIDDLEWARE', '500-41', 'ERROR', False, 'Error while deleting the middleware'),
+    ('ERROR_GATHERING_SERVER_INFO', '500-35', 'ERROR', False, 'Error gathering the server info'),
+    ('ERROR_STARTING_SNAPSHOT', '500-36', 'ERROR', False, 'Error starting the snapshot'),
+    ('ERROR_READING_SNAPSHOT', '500-37', 'ERROR', False, 'Error reading the snapshot'),
+    ('ERROR_SAVING_ENTRYPOINT', '500-38', 'ERROR', False, 'Error saving the entrypoint'),
+    ('ERROR_DELETING_ENTRYPOINT', '500-39', 'ERROR', False, 'Error deleting the entrypoint'),
+    ('ERROR_SAVING_MIDDLEWARE', '500-40', 'ERROR', False, 'Error saving the middleware'),
+    ('ERROR_DELETING_MIDDLEWARE', '500-41', 'ERROR', False, 'Error deleting the middleware'),
     ('FILE_APPLY_PENDING', '500-42', 'ERROR', False, "The file change was committed but could not be applied yet; it is applied on the next access to the project's files, or at the next startup"),
-    ('ERROR_ACCESSING_FILES', '500-43', 'ERROR', False, "Error while accessing the project's files"),
-    ('ERROR_SAVING_STATIC_MOUNT', '500-44', 'ERROR', False, 'Error while saving the static mount'),
-    ('ERROR_DELETING_STATIC_MOUNT', '500-45', 'ERROR', False, 'Error while deleting the static mount'),
-    ('ERROR_SAVING_SHARED_MODULE', '500-46', 'ERROR', False, 'Error while saving the shared module'),
-    ('ERROR_DELETING_SHARED_MODULE', '500-47', 'ERROR', False, 'Error while deleting the shared module'),
-    ('ERROR_SAVING_RESOURCE', '500-48', 'ERROR', False, 'Error while saving the resource'),
-    ('ERROR_DELETING_RESOURCE', '500-49', 'ERROR', False, 'Error while deleting the resource'),
-    ('ERROR_UPDATING_PROJECT_QUOTAS', '500-50', 'ERROR', False, 'Error updating project quotas'),
-    ('MAX_CONNECTIONS_REACHED', '503-1', 'ERROR', False, 'Max number of connections reached'),
+    ('ERROR_ACCESSING_FILES', '500-43', 'ERROR', False, "Error accessing the project's files"),
+    ('ERROR_SAVING_STATIC_MOUNT', '500-44', 'ERROR', False, 'Error saving the static mount'),
+    ('ERROR_DELETING_STATIC_MOUNT', '500-45', 'ERROR', False, 'Error deleting the static mount'),
+    ('ERROR_SAVING_SHARED_MODULE', '500-46', 'ERROR', False, 'Error saving the shared module'),
+    ('ERROR_DELETING_SHARED_MODULE', '500-47', 'ERROR', False, 'Error deleting the shared module'),
+    ('ERROR_SAVING_RESOURCE', '500-48', 'ERROR', False, 'Error saving the resource'),
+    ('ERROR_DELETING_RESOURCE', '500-49', 'ERROR', False, 'Error deleting the resource'),
+    ('ERROR_SETTING_PROJECT_QUOTAS', '500-50', 'ERROR', False, 'Error setting the project quotas'),
+    ('TOO_MANY_CONNECTIONS', '503-1', 'ERROR', False, 'Max number of connections reached'),
     ('NO_QUORUM', '503-2', 'ERROR', True, 'Cluster does not have a write quorum'),
     ('REPLICATION_TIMEOUT', '503-3', 'ERROR', False, 'Timed out waiting for the replication quorum'),
     ('OWNER_UNREACHABLE', '503-4', 'ERROR', True, "The collection's owner node is unreachable"),
     ('ADMIN_SYNCING', '503-5', 'ERROR', True, 'Admin coordinator is synchronizing, retry shortly'),
-    ('SCRIPT_CONCURRENCY_LIMIT', '503-6', 'ERROR', False, 'Too many scripts running, retry shortly'),
+    ('TOO_MANY_RUNNING_SCRIPTS', '503-6', 'ERROR', False, 'Too many scripts running, retry shortly'),
     ('SCRIPT_OUTCOME_UNKNOWN', '503-7', 'ERROR', False, 'The node the script was placed on did not report an outcome; it was not run again in case it already had'),
     ('WRITE_OUTCOME_UNKNOWN', '503-8', 'ERROR', False, "The collection's owner did not report an outcome; the write may already have been applied, so retrying is only safe for an idempotent write"),
     ('ADMIN_COORDINATOR_UNAVAILABLE', '503-9', 'ERROR', True, 'The admin coordinator could not be resolved, retry shortly'),
@@ -409,8 +409,8 @@ ERROR_CODES = (
     ('WRITES_NOT_APPLIED', '503-19', 'ERROR', True, 'The collection holds logged writes that could not be applied yet, so it cannot be read consistently; retry shortly'),
     ('AGGREGATE_BUDGET_EXHAUSTED', '503-20', 'ERROR', True, 'The server holds the maximum bytes of running aggregations; retry shortly'),
     ('TRANSACTION_BUDGET_EXHAUSTED', '503-21', 'ERROR', True, 'The server holds the maximum bytes of buffered transactions; the write was not buffered, retry shortly'),
-    ('SNAPSHOT_LIMIT_REACHED', '503-22', 'ERROR', True, 'The server holds the maximum number of open snapshots; retry shortly'),
-    ('DEBUG_SESSION_LIMIT', '503-23', 'ERROR', True, 'The server holds the maximum number of debug sessions; retry shortly'),
+    ('TOO_MANY_SNAPSHOTS', '503-22', 'ERROR', True, 'The server holds the maximum number of open snapshots; retry shortly'),
+    ('TOO_MANY_DEBUG_SESSIONS', '503-23', 'ERROR', True, 'The server holds the maximum number of debug sessions; retry shortly'),
     ('TOO_MANY_SERVICES', '503-24', 'ERROR', False, 'The node runs the maximum number of services; retry shortly'),
-    ('PROJECT_SERVICES_AT_QUOTA', '503-25', 'ERROR', False, 'The project runs the maximum number of services or service memory on this node; retry shortly'),
+    ('PROJECT_SERVICE_QUOTA_EXCEEDED', '503-25', 'ERROR', False, 'The project runs the maximum number of services or service memory on this node; retry shortly'),
 )

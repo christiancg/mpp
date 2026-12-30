@@ -203,7 +203,7 @@ public class MiddlewareEgressTest extends MiddlewareHttpFixture {
                 .findFirst().orElseThrow();
         assertEquals(runId, run.runId());
         assertEquals(ScriptRunRecord.OUTCOME_ERROR, run.outcome());
-        assertEquals("InvalidEnvelope", run.errorName());
+        assertEquals("InvalidEnvelopeError", run.errorName());
         assertTrue(run.errorMessage().contains("x-bad"));
     }
 
@@ -216,7 +216,7 @@ public class MiddlewareEgressTest extends MiddlewareHttpFixture {
         assertEquals(500, recorded.response().status());
         final var run = recorded.runs().stream().filter(candidate -> candidate.kind() == ScriptRunKind.MIDDLEWARE)
                 .findFirst().orElseThrow();
-        assertEquals("InvalidEnvelope", run.errorName());
+        assertEquals("InvalidEnvelopeError", run.errorName());
     }
 
     @Test

@@ -28,7 +28,7 @@ export interface ProbeResult {
 
 export class HttpListenerOffError extends Error {
     constructor() {
-        super("the server's HTTP listener is off (httpPort is 0), so entrypoints and mounts cannot be reached");
+        super("the server's HTTP listener is off (httpPort is 0), so entrypoints and static mounts cannot be reached");
         this.name = "HttpListenerOffError";
     }
 }
@@ -42,11 +42,11 @@ export function listenerOf(serverInfo: Readonly<Record<string, unknown>>): HttpL
     if (typeof http !== "object" || http === null) {
         throw new HttpListenerOffError();
     }
-    const { port, tls } = http as Record<string, unknown>;
+    const { port, tlsEnabled } = http as Record<string, unknown>;
     if (typeof port !== "number" || port <= 0) {
         throw new HttpListenerOffError();
     }
-    return { port, tls: tls === true };
+    return { port, tls: tlsEnabled === true };
 }
 
 export function baseUrlOf(host: string, listener: HttpListener): string {

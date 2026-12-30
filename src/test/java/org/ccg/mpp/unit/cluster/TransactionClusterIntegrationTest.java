@@ -19,7 +19,7 @@ import org.ccg.mpp.cluster.msg.TxReplicationPayload;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.conn.ClientTracker;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -80,19 +80,19 @@ public class TransactionClusterIntegrationTest {
     }
 
     private ClusterMessage forwardTx(String sessionId, Object request) {
-        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD_TX_REQUEST, SECRET, node("edge", 1),
-                null);
+        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD_TX, SECRET, node("edge", 1), null);
         message.setForwardBody(eJson.toJson(request));
         message.setActingUser("admin");
         message.setTxSessionId(sessionId);
-        message.setTxId(UUID.nameUUIDFromBytes(sessionId.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
+        message.setTransactionId(
+                UUID.nameUUIDFromBytes(sessionId.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString());
         return message;
     }
 
     private ClusterMessage control(ClusterMessageType type, String sessionId, String transactionId) {
         final var message = new ClusterMessage(null, type, SECRET, node("self", cluster.serverPort()), null);
         message.setTxSessionId(sessionId);
-        message.setTxId(transactionId);
+        message.setTransactionId(transactionId);
         return message;
     }
 
@@ -114,7 +114,7 @@ public class TransactionClusterIntegrationTest {
     }
 
     private void createCollection(String coll) throws Exception {
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, coll));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, coll));
         fs.createCollectionFile(TestGlobals.PROJECT, coll);
     }
 
@@ -126,10 +126,10 @@ public class TransactionClusterIntegrationTest {
     public void test_forward_tx_save_then_commit_persists_and_clears_session() throws Exception {
         final var save = pool.request(cluster.serverAddress(),
                 forwardTx("sess-1", saveRequest(TestGlobals.COLL, "fwd-1")), 2000);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, save.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, save.getType());
         final var commit = pool.request(cluster.serverAddress(), forwardTx("sess-1", new CommitTransactionRequest()),
                 2000);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, commit.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, commit.getType());
         assertEquals(OperationStatus.OK, findStatus("fwd-1"));
         assertTrue(clientTracker.txSessionsSnapshot().isEmpty());
     }
@@ -139,15 +139,14 @@ public class TransactionClusterIntegrationTest {
         pool.request(cluster.serverAddress(), forwardTx("sess-2", saveRequest(TestGlobals.COLL, "fwd-2")), 2000);
         final var rollback = pool.request(cluster.serverAddress(),
                 forwardTx("sess-2", new RollbackTransactionRequest()), 2000);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, rollback.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, rollback.getType());
         assertEquals(OperationStatus.NOT_FOUND, findStatus("fwd-2"));
         assertTrue(clientTracker.txSessionsSnapshot().isEmpty());
     }
 
     @Test
     public void test_forward_tx_with_unparseable_body_is_error() throws Exception {
-        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD_TX_REQUEST, SECRET, node("edge", 1),
-                null);
+        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD_TX, SECRET, node("edge", 1), null);
         message.setForwardBody("not-json");
         message.setTxSessionId("sess-bad");
         final var response = pool.request(cluster.serverAddress(), message, 2000);
@@ -162,7 +161,7 @@ public class TransactionClusterIntegrationTest {
 
         final var response = pool.request(cluster.serverAddress(), forwardTx(sessionId, request), 2000);
 
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, response.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, response.getType());
         final var session = clientTracker.txSession(sessionId);
         assertNotNull(session, "the forwarded op must have opened a session");
         final var transaction = clientTracker.getActiveTransaction(session.clientId());

@@ -7,7 +7,7 @@ import { RecordingChannel, recordingContext } from "../support/recording-channel
 function setup(reply: (request: JsonObject) => JsonObject = () => ({})) {
     const channel = new RecordingChannel();
     channel.replies = (request) => ({ type: request.type ?? null, status: "OK", ...reply(request) });
-    return { channel, mounts: new Project(recordingContext(channel), "shop").mounts() };
+    return { channel, mounts: new Project(recordingContext(channel), "shop").staticMounts() };
 }
 
 function fixtureFrame(name: string): JsonObject {

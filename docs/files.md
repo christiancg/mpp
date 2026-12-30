@@ -7,7 +7,7 @@ reaches its own files, with the grants it already has.
 
 ## Two directories, two volumes
 
-The files live in `filesPath` (default `files`), never inside the data directory (`filePath`). The server refuses to
+The files live in `filesPath` (default `files`), never inside the data directory (`dataPath`). The server refuses to
 start when the two overlap, or when `filesPath` overlaps `logPath`. In Docker the image declares `/app/files` as its
 own volume beside `/app/db`, so uploaded files never take space or I/O from the documents, and filling the files volume
 leaves document writes working.
@@ -74,9 +74,9 @@ surface, the error codes and how big reads and writes are split.
 
 | Key | Default | Refusal |
 |---|---|---|
-| `filesMaxFileSize` | `64Mb` | `413-2` |
+| `filesMaxFileBytes` | `64Mb` | `413-2` |
 | `filesMaxBytesPerProject` | `0` (no cap) | `413-3` |
-| `filesMaxEntriesPerProject` | `100000` | `413-3` |
+| `maxFileEntriesPerProject` | `100000` | `413-3` |
 | `filesMaxReadBytes` | `16Mb` | (the largest window one `READ_FILE` answers) |
 
 The two per-project keys are the defaults of the project's `fileBytes` and `fileEntries`

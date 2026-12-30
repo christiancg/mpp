@@ -249,7 +249,7 @@ public class IndexConsistencyTest {
         assertFalse(indexesOf().contains("status"));
     }
 
-    // End-to-end: a delete and an update on a collection keep the in-memory PK index positions
+    // End-to-end: a delete and an update on a collection keep the in-memory primary-key index positions
     // consistent (OperationProcessor applies the compaction returned by the FileSystem), so survivors
     // still read back correctly from disk (positioned reads) after their documents are evicted.
     @Test
@@ -289,8 +289,8 @@ public class IndexConsistencyTest {
         final var resp = (org.ccg.mpp.ops.resp.BulkSaveResponse) processor.processMessage(bulk);
 
         assertEquals(OperationStatus.OK, resp.getStatus());
-        assertEquals(List.of("a"), resp.getUpdated(), "smallest id must be treated as an update");
-        assertTrue(resp.getInserted().isEmpty(), "must not insert a duplicate");
+        assertEquals(List.of("a"), resp.getUpdatedIds(), "smallest id must be treated as an update");
+        assertTrue(resp.getInsertedIds().isEmpty(), "must not insert a duplicate");
         assertEquals(3, cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL).size());
         assertEquals("alpha2", readStatus(processor, "a"));
     }

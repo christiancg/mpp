@@ -1155,7 +1155,7 @@ def test_sorted_listen_under_concurrent_writes_ends_with_final_state(writer: Con
 
 
 def main():
-    bu.banner("Listenable queries (LISTEN / STOP_LISTEN) test suite", HOST, PORT)
+    bu.banner("Live queries (LISTEN / STOP_LISTEN) test suite", HOST, PORT)
 
     with Conn() as admin_conn:
         admin_conn.authenticate()

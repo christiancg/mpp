@@ -84,7 +84,7 @@ public class RequestValidator {
             case SET_PASSWORD -> UserRequestValidator.validateSetPassword((SetPasswordRequest) request);
             case LISTEN -> ControlRequestValidator.validateListen((ListenRequest) request);
             case STOP_LISTEN -> ControlRequestValidator.validateStopListen((StopListenRequest) request);
-            // Transaction control operations carry no db/coll/payload; authentication is still enforced
+            // Transaction control operations carry no project/collection/payload; authentication is still enforced
             // in MessageProcessor.
             case START_TRANSACTION, COMMIT_TRANSACTION, ROLLBACK_TRANSACTION, LIST_TRANSACTIONS, LIST_SCRIPT_RUNS ->
                 ValidationResult.ok();
@@ -108,8 +108,8 @@ public class RequestValidator {
             case SAVE_MIDDLEWARE -> ScriptRequestValidator.validateSaveMiddleware((SaveMiddlewareRequest) request);
             case DELETE_MIDDLEWARE ->
                 ScriptRequestValidator.validateDeleteMiddleware((DeleteMiddlewareRequest) request);
-            case SAVE_STATIC_MOUNT -> MountRequestValidator.validateSave((SaveStaticMountRequest) request);
-            case DELETE_STATIC_MOUNT -> MountRequestValidator.validateDelete((DeleteStaticMountRequest) request);
+            case SAVE_STATIC_MOUNT -> StaticMountRequestValidator.validateSave((SaveStaticMountRequest) request);
+            case DELETE_STATIC_MOUNT -> StaticMountRequestValidator.validateDelete((DeleteStaticMountRequest) request);
             case SAVE_SHARED_MODULE, DELETE_SHARED_MODULE, LIST_SHARED_MODULES ->
                 SharedModuleRequestValidator.validate(request);
             case SAVE_RESOURCE, DELETE_RESOURCE, LIST_RESOURCES -> ResourceRequestValidator.validate(request);

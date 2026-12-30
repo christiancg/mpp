@@ -16,7 +16,7 @@ import org.ccg.mpp.bckg_ops.BackgroundTaskManager;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
@@ -42,10 +42,11 @@ public class ProjectStatsFilterTest {
         AdminOperationHelper.saveProjectEntry(
                 new AdminProjectEntry("stats_shop", new ArrayList<>(), new ArrayList<>(List.of("stats_owner"))));
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry("stats_crm"));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("stats_shop", "orders", Set.of("customer")));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("stats_shop", "items"));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("stats_crm", "leads", Set.of("score", "region")));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("stats_crm", "notes"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry("stats_shop", "orders", Set.of("customer")));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry("stats_shop", "items"));
+        AdminOperationHelper
+                .saveCollectionEntry(new AdminCollectionEntry("stats_crm", "leads", Set.of("score", "region")));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry("stats_crm", "notes"));
         saveUser("stats_admin", true, Map.of(), Map.of(), Map.of());
         saveUser("stats_owner", false, Map.of(), Map.of(), Map.of());
         saveUser("stats_reader", false, Map.of("stats_crm", PermissionLevel.READ), Map.of(), Map.of());
@@ -86,7 +87,7 @@ public class ProjectStatsFilterTest {
     @Test
     public void aUniqueIndexIsListedInBothArrays() throws Exception {
         AdminOperationHelper.saveCollectionEntry(
-                new AdminCollEntry("stats_shop", "orders", Set.of("customer", "a,b"), Set.of("a,b")));
+                new AdminCollectionEntry("stats_shop", "orders", Set.of("customer", "a,b"), Set.of("a,b")));
 
         final var listed = new HashMap<String, Integer>();
         for (final var project : statsFor("stats_owner").get("projects").asJsonArray()) {

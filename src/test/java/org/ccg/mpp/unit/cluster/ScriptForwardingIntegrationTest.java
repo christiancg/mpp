@@ -116,7 +116,7 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
         db.beginTransaction();
         try {
             db.save(TestGlobals.PROJECT, coll, doc("participant"));
-            // The owner opened a persistent TxSession, which only happens on a FORWARD_TX_REQUEST.
+            // The owner opened a persistent TxSession, which only happens on a FORWARD_TX.
             assertFalse(clientTracker.txSessionsSnapshot().isEmpty());
         } finally {
             db.rollbackTransaction();
@@ -223,7 +223,7 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
             admission.reconfigure(0, 0L);
         }
         assertNotNull(response, "the target's rejection must be relayed, not retried locally");
-        assertTrue(response.contains(ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode()), response);
+        assertTrue(response.contains(ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode()), response);
         assertFalse(response.contains("\"result\":42"), "the script ran anyway: " + response);
         assertEquals(forwardedBefore + 1, scriptPlacement.getForwarded());
         assertEquals(fallbacksBefore, scriptPlacement.getForwardFallbacks());
@@ -301,7 +301,7 @@ public class ScriptForwardingIntegrationTest extends ScriptClusterTestBase {
             admission.reconfigure(0, 0L);
         }
 
-        final var refused = responses.stream().filter(r -> r.contains(ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode()))
+        final var refused = responses.stream().filter(r -> r.contains(ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode()))
                 .count();
         assertEquals(1, refused, () -> "the target ran them one after another rather than together: " + responses);
     }

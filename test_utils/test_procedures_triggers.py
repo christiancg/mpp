@@ -172,9 +172,9 @@ def write_config(work_dir: str, scripts_enabled: bool, triggers_enabled: bool | 
                     scriptTextImportEnabled=False,
                     scriptTimeZone="UTC",
                     scriptLocale="en-US",
-                    procedureCacheSize=16,
+                    procedureCacheMaxEntries=16,
                     triggerThreads=2,
-                    triggerQueueSize=1000,
+                    triggerQueueMaxRuns=1000,
                     maxTriggersPerCollection=MAX_TRIGGERS_PER_COLLECTION,
                     triggerMaxDepth=TRIGGER_MAX_DEPTH,
                     triggerTimeoutMs=trigger_timeout_ms,
@@ -507,7 +507,7 @@ def test_result_cap(conn: Conn):
 def test_trigger_validation(conn: Conn):
     section("Trigger validation")
     check_code("unknown collection",
-               conn.save_trigger("valid_name", ["CREATED"], "auditor", coll="no_such_coll"), "NOT_FOUND", "404-4")
+               conn.save_trigger("valid_name", ["CREATED"], "auditor", coll="no_such_coll"), "NOT_FOUND", "404-11")
     check_code("unknown event", conn.save_trigger("valid_name", ["EXPLODED"], "auditor"), "ERROR", "400-14")
     check_code("no events", conn.save_trigger("valid_name", [], "auditor"), "ERROR", "400-14")
     check_code("unknown mode",
@@ -1335,7 +1335,7 @@ def test_refused_bulk_insert_runs_no_trigger(conn: Conn):
         "return { added, caught, s3: db.findById(db.name, '" + coll + "', 's3') };"})
     check_status("a script that catches a refused db.bulkInsert", reply, "OK")
     result = reply.get("result") or {}
-    check("the first batch reports its ids", result.get("added") == {"inserted": ["s1", "s2"], "updated": []},
+    check("the first batch reports its ids", result.get("added") == {"insertedIds": ["s1", "s2"], "updatedIds": []},
           f"got {reply}")
     check("the caught error names the existing id and nothing was written",
           "s2" in (result.get("caught") or "") and result.get("s3") is None, f"got {reply}")
@@ -1914,7 +1914,7 @@ def arrange_a_pending_trigger_retry(conn: Conn):
     bu.wait_until(lambda: retries_scheduled(conn) > before, 30.0, 0.2)
     check("the failed run scheduled a retry", retries_scheduled(conn) > before,
           f"retried stayed at {before}, so nothing is pending and the timing below would prove nothing")
-    pending = [run for run in trigger_runs(conn, "PENDING") if run.get("trigger") == "shutdown_retry"]
+    pending = [run for run in trigger_runs(conn, "PENDING") if run.get("triggerName") == "shutdown_retry"]
     check(f"and the run is still pending, {LONG_RETRY_BACKOFF_MS}ms from its next attempt",
           len(pending) == 1, f"runs={pending!r}")
 
@@ -1985,9 +1985,9 @@ def test_concurrent_triggered_saves_fire_once_each(conn: Conn):
     docs = conn.send({"type": "AGGREGATE", "project": PROJECT, "collection": GROUPED_AUDIT,
                       "pipeline": [{"type": "DISTINCT", "field": "doc"}, {"type": "COUNT"}]})
     check("one audit row per written document", bu.count_of(docs) == writes, f"got {docs}")
-    bu.wait_until(lambda: not [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"],
+    bu.wait_until(lambda: not [run for run in trigger_runs(conn) if run.get("triggerName") == "grouped_audit"],
                   timeout_s=30, interval_s=0.25)
-    left = [run for run in trigger_runs(conn) if run.get("trigger") == "grouped_audit"]
+    left = [run for run in trigger_runs(conn) if run.get("triggerName") == "grouped_audit"]
     check("no trigger run is left behind", not left, f"left {left!r}")
     for name in ("grouped_audit", "grouped_trigger"):
         conn.send({"type": "DELETE_TRIGGER", "project": PROJECT, "collection": GROUPED_COLL, "name": name})
@@ -2001,7 +2001,7 @@ def trigger_runs(conn: Conn, status: str | None = None) -> list:
 
 
 def dead_letters_for(conn: Conn, trigger_name: str) -> list:
-    return [run for run in trigger_runs(conn, "DEAD") if run.get("trigger") == trigger_name]
+    return [run for run in trigger_runs(conn, "DEAD_LETTERED") if run.get("triggerName") == trigger_name]
 
 
 def await_dead_letters(conn: Conn, trigger_name: str) -> list:
@@ -2037,12 +2037,12 @@ def test_retry_and_dead_letters(conn: Conn):
     check("every attempt is recorded", len(attempts) >= 2, f"rows={attempts!r}")
     check("the attempts are numbered",
           sorted({row.get("attempt") for row in attempts}) == [1, 2], f"rows={attempts!r}")
-    check("the last attempt is recorded as a dead letter",
-          any(row.get("outcome") == "DEAD_LETTER" for row in attempts), f"rows={attempts!r}")
+    check("the last attempt is recorded as a dead-lettered run",
+          any(row.get("outcome") == "DEAD_LETTERED" for row in attempts), f"rows={attempts!r}")
 
     if dead:
         entry = dead[0]
-        check("the dead letter names the trigger", entry.get("trigger") == "retrying", f"entry={entry!r}")
+        check("the dead letter names the trigger", entry.get("triggerName") == "retrying", f"entry={entry!r}")
         check("it carries the last error", "retry boom" in (entry.get("lastError") or ""), f"entry={entry!r}")
         check("it counts its attempts", entry.get("attempts") == 2, f"entry={entry!r}")
         check("it names the node holding it", bool(entry.get("node")), f"entry={entry!r}")
@@ -2110,7 +2110,7 @@ def test_a_host_call_with_too_few_arguments_dead_letters(conn: Conn):
                      conn.send({"type": "RESOLVE_TRIGGER_RUN", "runId": entry.get("runId"),
                                 "decision": "DISCARD"}), "OK")
     check("no pending run is left behind",
-          not [run for run in trigger_runs(conn, "PENDING") if run.get("trigger") == "arity"],
+          not [run for run in trigger_runs(conn, "PENDING") if run.get("triggerName") == "arity"],
           f"runs={trigger_runs(conn, 'PENDING')!r}")
 
     remove_failing_trigger(conn, "arity", "remove the arity trigger")
@@ -2135,7 +2135,7 @@ def test_a_retried_trigger_sees_its_original_fired_at(conn: Conn):
 
 
 def test_a_dead_letter_with_a_custom_shaped_error_stays_readable(conn: Conn):
-    section("A dead letter whose error looks like a custom type stays readable")
+    section("A dead-lettered run whose error looks like a custom type stays readable")
     arrange_failing_trigger(conn, "shaped", "shaped_boom",
                             "install a trigger whose procedure throws an error named like a custom type",
                             "throw Object.assign(new Error('x)'), { name: '#abc(' });", ["CREATED", "UPDATED"],
@@ -2287,7 +2287,7 @@ def audited_documents(conn: Conn, audit: str) -> int:
 
 
 def runs_of(conn: Conn, trigger: str) -> list:
-    return [run for run in trigger_runs(conn) if run.get("trigger") == trigger]
+    return [run for run in trigger_runs(conn) if run.get("triggerName") == trigger]
 
 
 def check_fired_exactly_once(conn: Conn, audit: str, trigger: str, expected: int, timeout_s: float = 90.0):
@@ -2299,7 +2299,7 @@ def check_fired_exactly_once(conn: Conn, audit: str, trigger: str, expected: int
     check("one run per document", audited_documents(conn, audit) == expected,
           f"{audited_documents(conn, audit)} distinct documents audited")
     check("LIST_TRIGGER_RUNS drained", not runs_of(conn, trigger), f"left {runs_of(conn, trigger)!r}")
-    dead = [run for run in trigger_runs(conn, "DEAD") if run.get("trigger") == trigger]
+    dead = [run for run in trigger_runs(conn, "DEAD_LETTERED") if run.get("triggerName") == trigger]
     check("no run was dead-lettered", not dead, f"dead {dead!r}")
 
 
@@ -2590,19 +2590,19 @@ def test_cascade_deletes(conn: Conn, work_dir: str):
 
 
 def dead_runs_of(conn: Conn, trigger_name: str, project: str) -> list:
-    return [run for run in trigger_runs(conn, "DEAD")
-            if run.get("trigger") == trigger_name and run.get("project") == project]
+    return [run for run in trigger_runs(conn, "DEAD_LETTERED")
+            if run.get("triggerName") == trigger_name and run.get("project") == project]
 
 
 def cap_log_lines(log_path: str) -> int:
     with open(log_path, encoding="utf-8", errors="replace") as log:
         lines = sum(1 for line in log if f"Project '{CAP_PROJECT}' holds" in line
-                    and "triggerDeadLetterMaxRuns" in line)
+                    and "maxDeadLetteredRunsPerProject" in line)
     return lines
 
 
 def test_dead_letter_cap_drops_oldest(conn: Conn, log_path: str):
-    section(f"triggerDeadLetterMaxRuns={DEAD_LETTER_CAP} keeps the newest dead letters of a project")
+    section(f"maxDeadLetteredRunsPerProject={DEAD_LETTER_CAP} keeps the newest dead letters of a project")
     conn.send({"type": "DROP_PROJECT", "project": CAP_PROJECT})
     check_status("create the capped project", conn.send({"type": "CREATE_PROJECT", "project": CAP_PROJECT}), "OK")
     check_status("create its collection", conn.send(
@@ -2958,7 +2958,7 @@ def main():
         proc = None
 
         write_config(work_dir, scripts_enabled=True, triggers_enabled=True,
-                     scriptRunHistoryMaxRows=HISTORY_CAP, scriptRunHistorySweepMs=1000)
+                     scriptRunHistoryMaxRows=HISTORY_CAP, scriptRunHistorySweepIntervalMs=1000)
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             test_the_history_size_cap_keeps_the_newest_rows(conn)
@@ -2966,7 +2966,7 @@ def main():
         proc = None
 
         write_config(work_dir, scripts_enabled=True, triggers_enabled=True, history_retention_ms=1000,
-                     scriptRunHistorySweepMs=1000)
+                     scriptRunHistorySweepIntervalMs=1000)
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             test_retention_empties_history(conn)
@@ -2985,7 +2985,7 @@ def main():
         proc = None
 
         write_config(work_dir, scripts_enabled=True, triggers_enabled=True,
-                     triggerDeadLetterMaxRuns=DEAD_LETTER_CAP)
+                     maxDeadLetteredRunsPerProject=DEAD_LETTER_CAP)
         proc = bu.start_server(work_dir, log_path)
         with admin_conn() as conn:
             test_dead_letter_cap_drops_oldest(conn, log_path)

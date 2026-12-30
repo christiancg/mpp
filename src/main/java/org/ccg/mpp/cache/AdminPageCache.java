@@ -61,8 +61,8 @@ final class AdminPageCache {
             final var pageNum = e.getKey();
             final var pkList = e.getValue();
             final var entry = new AdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, collName, pageNum);
-            entry.setEntryCount(pkList.size());
-            entry.setPageSize(pkList.stream().mapToLong(PkIndexEntry::getLength).sum());
+            entry.setDocumentCount(pkList.size());
+            entry.setSizeBytes(pkList.stream().mapToLong(PkIndexEntry::getLength).sum());
             entries.add(entry);
         }
         pages.put(pagesCollectionKey(collName), new CopyOnWriteArrayList<>(entries));
@@ -128,7 +128,7 @@ final class AdminPageCache {
                 Thread.currentThread().interrupt();
                 logger.error("Dropped a page size delta of " + bytesDelta + " for " + projectName + "|" + collName
                         + " page " + page + ": nothing recomputes page sizes before a restart, so first-fit"
-                        + " may overfill that page past maxPageSize");
+                        + " may overfill that page past maxPageBytes");
                 return;
             }
         }
@@ -157,12 +157,12 @@ final class AdminPageCache {
         final var pageEntries = pageList(projectName, collName);
         final var existing = findPage(pageEntries, page);
         if (existing != null) {
-            existing.setPageSize(existing.getPageSize() + bytesDelta);
-            existing.setEntryCount(existing.getEntryCount() + addedEntries);
+            existing.setSizeBytes(existing.getSizeBytes() + bytesDelta);
+            existing.setDocumentCount(existing.getDocumentCount() + addedEntries);
         } else if (addedEntries >= 0) {
             final var newEntry = new AdminPageEntry(projectName, collName, page);
-            newEntry.setPageSize(bytesDelta);
-            newEntry.setEntryCount(addedEntries);
+            newEntry.setSizeBytes(bytesDelta);
+            newEntry.setDocumentCount(addedEntries);
             pageEntries.add(newEntry);
         }
     }
@@ -170,7 +170,7 @@ final class AdminPageCache {
     private void applyPageSizeDeltaKeepingCount(String projectName, String collName, long page, long bytesDelta) {
         final var existing = findPage(pageList(projectName, collName), page);
         if (existing != null) {
-            existing.setPageSize(existing.getPageSize() + bytesDelta);
+            existing.setSizeBytes(existing.getSizeBytes() + bytesDelta);
         }
     }
 
@@ -201,7 +201,7 @@ final class AdminPageCache {
 
     long[] selectPagesForInsert(String projectName, String collName, int[] entryByteSizes) {
         final var placement = new BatchPagePlacement(pageList(projectName, collName),
-                fs.pageFileLengthsOf(projectName, collName), configuration.getMaxPageSize(), entryByteSizes);
+                fs.pageFileLengthsOf(projectName, collName), configuration.getMaxPageBytes(), entryByteSizes);
         final var targets = new long[entryByteSizes.length];
         for (var index = 0; index < entryByteSizes.length; index++) {
             targets[index] = placement.place(entryByteSizes[index]);
@@ -211,7 +211,7 @@ final class AdminPageCache {
 
     private long selectPageForInsert(List<AdminPageEntry> pageEntries, int entryByteSize,
             Map<Long, Long> pendingPageBytes, LongUnaryOperator fileLengthOf) {
-        final var maxPageBytes = configuration.getMaxPageSize();
+        final var maxPageBytes = configuration.getMaxPageBytes();
         // Without the pending pages, a bulk insert into a fresh collection scatters one entry per page.
         var bestFit = -1L;
         var maxPage = -1L;
@@ -224,7 +224,7 @@ final class AdminPageCache {
                 continue;
             }
             final var pending = pendingPageBytes.getOrDefault(page, 0L);
-            final var liveBytes = entry.getPageSize() + pending;
+            final var liveBytes = entry.getSizeBytes() + pending;
             if (!PagePlacement.liveBytesAdmit(liveBytes, entryByteSize, maxPageBytes)) {
                 continue;
             }

@@ -234,7 +234,7 @@ def test_auth_filter_rejects_and_passes(conn: Conn):
 def test_a_live_entrypoint_behind_the_auth_filter(conn: Conn):
     section("A live entrypoint behind the auth filter streams only with a token, and egress tags its head")
     script = ('import args from "args";\nimport { stream } from "live";\n'
-              f'stream({{collection: "{COLL}", steps: []}}, {{headers: {{"x-user": args.locals.user}}}});')
+              f'stream({{collection: "{COLL}", pipeline: []}}, {{headers: {{"x-user": args.locals.user}}}});')
     check_status("expose a live entrypoint", conn.send({
         "type": "SAVE_ENTRYPOINT", "project": PROJECT, "name": "authLive", "method": "GET",
         "path": "/auth/live", "live": True, "procedure": {"name": "authLive", "source": script}}), "OK")
@@ -552,20 +552,20 @@ def test_access_log_sees_files(conn: Conn):
     section("An egress middleware with every target logs files and unrouted paths too")
     check_status("save the access log", conn.save_middleware("everyRequest", "EGRESS", IMPORTS + (
         f'db.save(db.name, "{ACCESS_LOG}", {{_id: "every-" + args.target.kind, path: args.path,'
-        ' name: args.target.name, entrypoint: args.entrypoint, status: args.response.status});\nnext();'),
+        ' name: args.target.name, entrypointName: args.entrypointName, status: args.response.status});\nnext();'),
         match=targeting("ENTRYPOINT", "FILE", "UNROUTED")), "OK")
     request("GET", f"{BASE}/site/app.js")
     request("GET", f"{BASE}/nowhere")
     request("GET", f"{BASE}/cors/orders/o1")
     file_row = conn.find(ACCESS_LOG, "every-FILE")
     check("the file request is logged", file_row.get("path") == "/site/app.js" and file_row.get("name") == "site"
-          and file_row.get("entrypoint") is None and file_row.get("status") == 200, f"got {file_row}")
+          and file_row.get("entrypointName") is None and file_row.get("status") == 200, f"got {file_row}")
     unrouted = conn.find(ACCESS_LOG, "every-UNROUTED")
     check("the unrouted request is logged", unrouted.get("status") == 404 and unrouted.get("name") is None,
           f"got {unrouted}")
     entrypoint = conn.find(ACCESS_LOG, "every-ENTRYPOINT")
     check("the entrypoint request is logged", entrypoint.get("name") == "corsOrder"
-          and entrypoint.get("entrypoint") == "corsOrder", f"got {entrypoint}")
+          and entrypoint.get("entrypointName") == "corsOrder", f"got {entrypoint}")
     cleanup(conn, "everyRequest")
 
 

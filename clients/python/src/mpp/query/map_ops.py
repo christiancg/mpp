@@ -1,8 +1,15 @@
 from __future__ import annotations
 
-from mpp.query.types import ArrayOperation, CastOperation, FieldFunction, MapOperation, MidOperation, ScriptOperation
+from mpp.query.types import (
+    ArrayOperation,
+    CastOperation,
+    FieldFunctionOperation,
+    MapOperation,
+    MidOperation,
+    ScriptOperation,
+)
 
-_MID_OPERATIONS = (ArrayOperation, FieldFunction, CastOperation, ScriptOperation)
+_MID_OPERATIONS = (ArrayOperation, FieldFunctionOperation, CastOperation, ScriptOperation)
 
 
 class MapOps:

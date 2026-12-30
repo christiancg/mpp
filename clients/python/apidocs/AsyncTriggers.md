@@ -21,9 +21,9 @@ Lists the collection's triggers.
 
 ## test
 
-Runs a trigger's procedure against a sample document without writing anything.
+Runs a trigger's procedure against a document without writing anything.
 
 Args:
     name: the trigger
     event: the event to simulate
-    sample: the document the procedure receives
+    document: the document the procedure receives

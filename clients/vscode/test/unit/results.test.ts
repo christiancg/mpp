@@ -68,7 +68,7 @@ describe("templates", () => {
         [{ kind: ItemKind.PROCEDURE, name: "p" }, 'import db from "db";'],
         [{ kind: ItemKind.ENTRYPOINT, name: "e" }, '"path": "/e"'],
         [{ kind: ItemKind.MIDDLEWARE, name: "m" }, '"phase": "INGRESS"'],
-        [{ kind: ItemKind.MOUNT, name: "s" }, '"pathPrefix": "/"'],
+        [{ kind: ItemKind.STATIC_MOUNT, name: "s" }, '"pathPrefix": "/"'],
         [{ kind: ItemKind.SCHEDULE, name: "s" }, '"intervalMs": 60000'],
         [{ kind: ItemKind.TRIGGER, name: "t", collection: "c" }, '"events"'],
         [{ kind: ItemKind.SCHEMA, name: "schema", collection: "c" }, '"type": "object"'],
@@ -130,8 +130,8 @@ describe("query files", () => {
             '{"collection":"orders","pipeline":[{"type":"FILTER","operator":{"value":"#geo(1,2)"}}]}',
         );
         expect(file.collection).toBe("orders");
-        expect(file.steps).toEqual([{ type: "FILTER", operator: { value: GeoPoint.of(1, 2) } }]);
-        expect(queryFile('{"collection":"orders"}').steps).toEqual([]);
+        expect(file.pipeline).toEqual([{ type: "FILTER", operator: { value: GeoPoint.of(1, 2) } }]);
+        expect(queryFile('{"collection":"orders"}').pipeline).toEqual([]);
     });
 
     test.each([

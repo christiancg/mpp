@@ -37,7 +37,7 @@ public class FsLimitsTest {
 
     @AfterEach
     void stop() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, ConfigKey.MAX_REQUEST_SIZE.defaultValue());
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, ConfigKey.MAX_REQUEST_BYTES.defaultValue());
         FsTestSupport.stopFiles();
     }
 
@@ -54,7 +54,7 @@ public class FsLimitsTest {
 
     @Test
     public void test_a_write_over_the_max_file_size_is_efbig_before_any_request() {
-        configuration.override(ConfigKey.FILES_MAX_FILE_SIZE, "1kb");
+        configuration.override(ConfigKey.FILES_MAX_FILE_BYTES, "1kb");
         assertEquals("[\"EFBIG\",false]", eval("const out = []; try { fs.writeFileSync('/f', Buffer.alloc(1025)); }"
                 + " catch (e) { out.push(e.code); } out.push(fs.existsSync('/f')); return out;"));
         assertEquals("1024", eval("fs.writeFileSync('/f', Buffer.alloc(1024)); return String(fs.statSync('/f').size);")
@@ -78,7 +78,7 @@ public class FsLimitsTest {
 
     @Test
     public void test_a_multi_chunk_write_lands_whole_and_leaves_no_hidden_sibling() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, "5kb");
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, "5kb");
         assertEquals("[true,true,0]", FsTestSupport.json(FsTestSupport.run("import fs from 'fs';"
                 + " const bytes = Buffer.alloc(3000); for (let i = 0; i < bytes.length; i++) bytes[i] = i % 251;"
                 + " fs.writeFileSync('/up.bin', 'stale'); fs.writeFileSync('/up.bin', bytes);"
@@ -89,7 +89,7 @@ public class FsLimitsTest {
 
     @Test
     public void test_a_failing_chunk_leaves_no_hidden_sibling_and_keeps_the_old_file() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, "5kb");
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, "5kb");
         configuration.override(ConfigKey.FILES_MAX_BYTES_PER_PROJECT, "2000");
         assertEquals("0", eval("fs.writeFileSync('/keep.txt', 'old'); let code; try {"
                 + " fs.writeFileSync('/keep.txt', Buffer.alloc(3000)); } catch (e) { code = e.code; }"
@@ -99,7 +99,7 @@ public class FsLimitsTest {
 
     @Test
     public void test_create_mode_over_an_existing_file_cleans_up_its_sibling() {
-        configuration.override(ConfigKey.MAX_REQUEST_SIZE, "5kb");
+        configuration.override(ConfigKey.MAX_REQUEST_BYTES, "5kb");
         assertEquals("0",
                 eval("fs.writeFileSync('/c.bin', 'x'); let code; try { fs.writeFileSync('/c.bin',"
                         + " Buffer.alloc(3000), { flag: 'wx' }); } catch (e) { code = e.code; }"

@@ -499,7 +499,7 @@ Each node runs at most one instance of each service, started by the first call t
   `ServiceCapacityError`, and a run that lets it escape answers `503-24`. No client retries it, since the run may have
   written before the call; catch the error in the script to back off.
 - A project runs at most its `services` [quota](protocol.md#set_project_quotas) of instances on one node
-  (`maxServicesPerProject`, 16), and each running instance reserves `serviceTurnMemoryBytes` of its
+  (`maxServicesPerProject`, 16), and each running instance reserves `serviceTurnMaxMemoryBytes` of its
   `serviceMemoryBytes` quota (`serviceMaxMemoryBytesPerProject`, half the heap). A start past either rejects with a
   `ProjectServiceCapacityError`, `503-25` when it escapes, never retried; other projects keep starting theirs.
 - A project's services share its `serviceInstructionsPerSecond` quota (`serviceMaxInstructionsPerSecondPerProject`,
@@ -524,7 +524,7 @@ finished socket read or `fetch` its event loop handles, with the promise callbac
 |---|---|
 | `serviceTurnInstructionBudget` (10,000,000) | instructions |
 | `serviceTurnTimeoutMs` (5 s) | time running JavaScript, checked as it runs. Waiting on a socket or a `fetch` between turns doesn't count |
-| `serviceTurnMemoryBytes` (64 MB) | allocations, minus what the event loop still holds from earlier turns: pending promises, coroutines and timers |
+| `serviceTurnMaxMemoryBytes` (64 MB) | allocations, minus what the event loop still holds from earlier turns: pending promises, coroutines and timers |
 
 - Past any of them the instance [fails](#a-services-lifecycle). As with a run's budgets, `try`/`catch` doesn't see it.
 - Settled promises and finished coroutines are let go after each turn, so a service that answers a million calls
@@ -642,8 +642,8 @@ client creating collections and indexes over the wire and calling a script for t
 | `db.cursor(project, collection, pipeline, options)` | an iterator over the rows, one batch at a time |
 | `db.save(project, collection, document)` | the stored document (insert or overwrite) |
 | `db.insert(project, collection, document)` | the stored document; throws if the `_id` exists |
-| `db.bulkSave(project, collection, documents)` | `{inserted, updated}`, the ids of each |
-| `db.bulkInsert(project, collection, documents)` | the same, `updated` empty; throws and writes nothing if any `_id` exists |
+| `db.bulkSave(project, collection, documents)` | `{insertedIds, updatedIds}` |
+| `db.bulkInsert(project, collection, documents)` | the same, `updatedIds` empty; throws and writes nothing if any `_id` exists |
 | `db.updateWhere(project, collection, condition, fields)` | how many documents it updated |
 | `db.update(project, collection, condition, {set, unset})` | how many documents it updated |
 | `db.updateById(project, collection, id, {set, unset})` | `true`, or `false` when the document doesn't exist |
@@ -675,7 +675,7 @@ return "created";
 ```
 
 `updateWhere` and `deleteWhere` take a `FILTER` operator as the condition, the same thing an `aggregate` `FILTER` step
-takes. `updateWhere` merges the top-level properties of `fields` into every match and keeps the rest of each document.
+takes. `updateWhere` merges the top-level fields of `fields` into every match and keeps the rest of each document.
 Both are the wire [`SAVE`](protocol.md#save-insert-or-update) and [`DELETE`](protocol.md#delete) with a `condition`:
 all or nothing, refused past `updateMaxMatches` or `deleteMaxMatches`, and before triggers run for every match.
 `updateWhere` also refuses an empty `fields` or one that names `_id`.
@@ -702,7 +702,7 @@ const inStock = { conjunctionType: "AND", operators: [
     { fieldOperatorType: "EQUALS", field: "_id", value: args.productId },
     { fieldOperatorType: "GREATER_THAN", field: "stock", value: 0 }] };
 const taken = db.update(db.name, "products", inStock,
-    { set: [{ field: "stock", operator: { type: "SUBS", operands: ["stock", 1] } }] });
+    { set: [{ field: "stock", operator: { type: "SUBTRACT", operands: ["stock", 1] } }] });
 return taken === 1 ? "reserved" : "sold out";
 ```
 
@@ -801,7 +801,7 @@ copy), and the message `ENOENT: no such file or directory, open '/x'`. It is cat
 | `409-21` | `EISDIR` for `open`, `unlink`, `copyfile`, `rm` and `rename`; `ENOTDIR` otherwise |
 | `409-22` | `ENOTEMPTY` |
 | `409-23`, or a file that kept changing while it was read | `EBUSY` |
-| `413-2`, or `data` bigger than `filesMaxFileSize` (refused before anything is sent) | `EFBIG` |
+| `413-2`, or `data` bigger than `filesMaxFileBytes` (refused before anything is sent) | `EFBIG` |
 | `413-3` | `ENOSPC` |
 | `400-1`, `400-51`, `400-52` | `EINVAL` |
 | `403-1`, or a user who doesn't exist | `EACCES` |
@@ -811,7 +811,7 @@ copy), and the message `ENOENT: no such file or directory, open '/x'`. It is cat
 A read asks `filesMaxReadBytes` at a time and checks the file's version stays the same between windows; if it moves it
 starts over, three times at most, then throws `EBUSY`. Each window is charged to `scriptMaxMemoryBytes` before the next
 is asked for, so a read past the budget stops the run like any other allocation. A write bigger than one request
-(`maxRequestSize`) goes up in chunks to a hidden sibling (`.name.upload-xxxxxxxx`) and is then moved over the target,
+(`maxRequestBytes`) goes up in chunks to a hidden sibling (`.name.upload-xxxxxxxx`) and is then moved over the target,
 so a reader never sees half of it; a chunk that fails deletes the sibling.
 
 File access isn't transactional. Inside `db.transaction` the reads work and the writes throw `EPERM`, as `409-6` does
@@ -1010,7 +1010,7 @@ describe("pricing", () => {
   "tests": [
     {
       "name": "asks the rates service", "path": ["pricing", "asks the rates service"], "status": "failed",
-      "line": 7, "durationMs": 3, "logs": [2, 5],
+      "line": 7, "durationMs": 3, "logRange": [2, 5],
       "error": { "name": "AssertionError", "code": "ERR_ASSERTION", "operator": "strictEqual",
                  "message": "Expected values to be strictly equal:\n\n95 !== 90\n", "actual": "95", "expected": "90",
                  "stack": "AssertionError [ERR_ASSERTION]: ...\n    at <anonymous> (main:9:16)" }
@@ -1028,7 +1028,7 @@ describe("pricing", () => {
   message.
 - `actual` and `expected` are `util.inspect` strings, present when the error carries them. Every error field is cut at
   `scriptMaxLogLineChars`.
-- `logs` is the range `[first, end)` of console lines the test printed (its `beforeEach` and `afterEach` hooks
+- `logRange` is the range `[first, end)` of console lines the test printed (its `beforeEach` and `afterEach` hooks
   included), counted over the whole run. The run returns only the newest `scriptMaxLogLines` lines, so the first
   returned line is number `logLinesEmitted - logs.length`; a range below it fell out of the kept window.
 - `args.testNamePatterns`, an array of regular expressions, selects tests by their full name (the path joined with
@@ -1215,7 +1215,7 @@ is [`SAVE_TRIGGER`](protocol.md#save_trigger).
 An after trigger's procedure gets this as `args`:
 
 ```js
-{ event, project, collection, id, document, trigger, actingUser, definer, firedAt, depth }
+{ event, project, collection, id, document, triggerName, actingUser, definer, firedAt, depth }
 ```
 
 `event` is `CREATED`, `UPDATED` or `DELETED`, `actingUser` is who wrote and `definer` is whose authority the run has.
@@ -1245,7 +1245,7 @@ a trigger can't call `db.transaction`. Console output, which isn't a data effect
 - Inside a transaction a trigger fires for the net effect once the transaction commits: several writes to one id fire
   once, and deleting a document the same transaction created fires nothing.
 - A failed run is retried with a doubling backoff up to `triggerMaxAttempts`, then dead-lettered: kept for
-  `triggerDeadLetterRetentionMs` (at most `triggerDeadLetterMaxRuns` per project). An error raised after the run's
+  `triggerDeadLetterRetentionMs` (at most `maxDeadLetteredRunsPerProject` per project). An error raised after the run's
   transaction committed, from a timer or a stray promise, is logged but never retried, since retrying would apply the
   writes twice. The same goes for a commit with an unknown outcome (`500-33` or `409-10`): it is dead-lettered instead
   of retried.
@@ -1267,7 +1267,7 @@ const reply = await fetch("https://api.example.com/receipts", { method: "POST", 
 db.save(db.name, "receipts", { _id: args.id, status: reply.status });
 ```
 
-Nobody waits on an after trigger, so its failure never reaches the writer. It is logged at WARN with the console output
+Nobody waits on an after trigger, so its failure never reaches the writer. It is logged at WARNING with the console output
 and the stack, and counted in `GET_PROJECT_STATS`. Admins see pending and dead-lettered runs with
 [`LIST_TRIGGER_RUNS`](protocol.md#list_trigger_runs-admin-only) and replay or discard them with
 [`RESOLVE_TRIGGER_RUN`](protocol.md#resolve_trigger_run-admin-only).
@@ -1279,7 +1279,7 @@ trigger a thin wrapper that imports and calls it.
 
 A trigger with `timing: "BEFORE"` runs on the writing thread, inside the collection's write lock, before the document
 is written. Its procedure exports a function that gets `(document, context)`, with `context` being
-`{event, project, collection, trigger, actingUser, firedAt, id}`.
+`{event, project, collection, triggerName, actingUser, firedAt, id}`.
 
 ```js
 export default function (document, context) {
@@ -1356,7 +1356,7 @@ The procedure reads the request from `args`:
 
 ```json
 {
-  "entrypoint": "getOrder",
+  "entrypointName": "getOrder",
   "method": "GET",
   "path": "/orders/o1",
   "pathParams": {"id": "o1"},
@@ -1400,7 +1400,7 @@ return {status: 201, headers: {"content-type": "image/png"}, body: thumb};
 ```
 - A run that fails answers `500` with only its `runId`. The message is in the server log and in the run history, since
   `ENTRYPOINT` is in `scriptRunHistoryFailureKinds` by default. A reply the server can't send (a bad header name or
-  value, an empty header array) is recorded as a failure too, with `errorName` `InvalidEnvelope`. Never put a secret in
+  value, an empty header array) is recorded as a failure too, with `errorName` `InvalidEnvelopeError`. Never put a secret in
   an error either way.
 - A run isn't a transaction. Open your own `db.transaction(...)` if you need one.
 - `timeoutMs` on the entrypoint bounds a run (`entrypointTimeoutMs` by default, at most `entrypointMaxTimeoutMs`).
@@ -1451,7 +1451,7 @@ next({headers: {"access-control-allow-origin": "*"}});
 Each run's `args` is what the target gets, as earlier middlewares left it, plus `middleware`
 (`{"name", "phase", "order"}`), `target` (`{"kind", "name"}`: `ENTRYPOINT`, `FILE` or `UNROUTED`, with the
 entrypoint's or the mount's name, `null` for an unrouted path), `locals` (`{}` until a middleware sets some) and, in an
-egress run, `response` (`{"status", "headers", "body"}`). `args.entrypoint` is `null` outside an entrypoint, and
+egress run, `response` (`{"status", "headers", "body"}`). `args.entrypointName` is `null` outside an entrypoint, and
 `pathParams` is `{}` there. In `response.headers` a header sent once is a string and one sent several times is an
 array, and `response.body` is `null` for a static file, whose bytes are streamed and never reach the script. The
 target's `args` carry `locals` too.
@@ -1546,11 +1546,11 @@ if (order === null) {
 }
 const byOrder = {fieldOperatorType: "EQUALS", field: "orderId", value: order._id};
 stream({
-  order: {collection: "orders", steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: order._id}}]},
-  lines: {collection: "order_lines", steps: [{type: "FILTER", operator: byOrder}]}
+  order: {collection: "orders", pipeline: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: order._id}}]},
+  lines: {collection: "order_lines", pipeline: [{type: "FILTER", operator: byOrder}]}
 }, {
   headers: {"access-control-allow-origin": "*"},
-  while: {collection: "sessions", steps: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.query.token ?? ""}}]}
+  while: {collection: "sessions", pipeline: [{type: "FILTER", operator: {fieldOperatorType: "EQUALS", field: "_id", value: args.query.token ?? ""}}]}
 });
 ```
 
@@ -1561,11 +1561,10 @@ events.addEventListener("lines", (e) => renderLines(JSON.parse(e.data)));
 events.addEventListener("end", () => events.close());
 ```
 
-- `stream(queries, options)` takes one query, `{collection, steps, project}`, whose results arrive as unnamed
-  `message` events, or an object of named queries whose results arrive as events of each name. `steps` are
-  `pipeline` as in `db.aggregate`. Like every request a procedure makes, a query reads only the entrypoint's
-  own project: `project` may name it and nothing else, and a query naming another one, or one `db.aggregate` would
-  refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefused`.
+- `stream(queries, options)` takes one query, `{collection, pipeline, project}`, whose results arrive as unnamed
+  `message` events, or an object of named queries whose results arrive as events of each name. `pipeline` is
+  written as in `db.aggregate`. Like every request a procedure makes, a query reads only the entrypoint's own project: `project` may name it and nothing else, and a query naming another one, or one `db.aggregate` would
+  refuse, answers `500` instead of opening the stream; its run is recorded with `errorName` `LiveStreamRefusedError`.
 - `options.headers` adds response headers, with the rules of an envelope's `headers`; `content-type` and
   `cache-control` belong to the stream. `options.while` is a query that keeps the stream open while it finds something.
   Each query is recomputed on its own, so the results of the change that empties it may arrive just before the `end`
@@ -1573,8 +1572,8 @@ events.addEventListener("end", () => events.close());
   stream from the client when the data itself says it is over.
 - The call is the decision, like `next()` in a middleware: the script's return value is ignored after it, and a second
   call throws a `TypeError`. A run that never calls it answers like any entrypoint. A query that isn't an object with a
-  string `collection` and an array of `steps`, an unknown key, a name other than 1-64 letters, digits, `_` or `-`, and
-  the name `end` are `TypeError`s; more than `liveMaxQueriesPerStream` queries is a `RangeError`.
+  string `collection` and an array `pipeline`, an unknown key, a name other than 1-64 letters, digits, `_` or `-`, and
+  the name `end` are `TypeError`s; more than `maxLiveQueriesPerStream` queries is a `RangeError`.
 - The run only opens the stream. The queries run afterwards, outside any script, as the entrypoint's definer, so the
   run holds its script slot only until it returns. Every rule of the stream itself (events, ends, reconnects, limits) is
   in [protocol.md](protocol.md#live-entrypoints).
@@ -1593,7 +1592,7 @@ since the call can't leave the thread holding the read locks.
 
 One interpreter serves the whole query, so `scriptOperatorInstructionBudget` and `scriptOperatorTimeoutMs` bound
 the query, not each row. A runaway predicate stops the query instead of getting a fresh budget per document. There is no
-`db`, no `fetch` and no console. A `MAP` script's value counts against `maxDocumentSize` (`400-28`) and the pipeline's
+`db`, no `fetch` and no console. A `MAP` script's value counts against `maxDocumentBytes` (`400-28`) and the pipeline's
 result budget (`400-36`) like any other field, and a `REDUCE` result against `scriptMaxResultBytes`. A `SCRIPT` filter
 never uses an index, so put it after an indexed `FILTER`. Running a script operator needs a script grant on the
 project (`READ` is not enough), and a `LISTEN` can't contain one (`400-19`).
@@ -1624,7 +1623,7 @@ a procedure or passed in `args` is published to every reader of the project. Wha
   successful requests write nothing. A failed run is one that ended in an error or was dead-lettered.
 - Rows are written in the background and best effort. At most `scriptRunHistoryMaxQueued` wait to be written; past
   that a run is not recorded and is counted in `historyDropped`.
-- Every `scriptRunHistorySweepMs` the owner deletes rows older than `scriptRunHistoryRetentionMs` and the oldest ones past
+- Every `scriptRunHistorySweepIntervalMs` the owner deletes rows older than `scriptRunHistoryRetentionMs` and the oldest ones past
   `scriptRunHistoryMaxRows`.
 - A message or log line shaped like a custom type (`#tag(fix)`) is stored with a leading backslash (`\#tag(fix)`) so it
   reads back as a string.
@@ -1750,7 +1749,7 @@ Whoever is waiting for the run keeps waiting too: the client that sent `CALL_PRO
 applies) and the HTTP caller of an entrypoint (its timeout too).
 
 So every pause is bounded. One pause lasts at most `scriptDebugMaxPauseMs` (10 minutes), after which the run is released
-and runs to its end. A session keeps at most `scriptDebugMaxPausedRunsPerSession` runs paused at once (8), and any
+and runs to its end. A session keeps at most `maxPausedRunsPerDebugSession` runs paused at once (8), and any
 other run reaching a breakpoint just runs on, so a breakpoint on a busy entrypoint pauses a few requests, not all of
 them. A paused run resumes when its session detaches, when the debugger's connection closes, when the server shuts
 down, and, in a cluster, when the debugger's node stops renewing the session. `CANCEL_SCRIPT_RUN` stops a paused run
@@ -1865,7 +1864,7 @@ unless the script sets one), an `ArrayBuffer`, a typed array such as a
   bound by that cap, only by the memory budget (every chunk is charged to `scriptMaxMemoryBytes` as it arrives, and
   that budget counts every byte the run ever allocated, so a streamed download can be as large as the budget, not
   larger). `scriptFetchTimeoutMs` bounds the whole exchange, body included, and a run can have at most
-  `scriptFetchMaxConcurrent` requests in flight. A body the script never reads or cancels is closed when the run ends.
+  `maxConcurrentFetchesPerRun` requests in flight. A body the script never reads or cancels is closed when the run ends.
   A read that fails partway rejects with `fetch: network error`, never ends the body early.
 - A `ReadableStream` body uploads as it is produced, with `Transfer-Encoding: chunked`; `fetch` (and `Request`) need
   `duplex: "half"` for it, as in browsers. The stream is read on the script thread into the request, so a producer
@@ -1884,20 +1883,20 @@ These are the keys that shape scripting. What each one means and its default are
 | Sandbox | `scriptInstructionBudget`, `scriptTimeoutMs`, `scriptMaxDepth`, `scriptMaxMemoryBytes`, `scriptHeapCeilingPercent`, `scriptMaxSourceBytes`, `scriptMaxResultBytes`, `scriptMaxArrayLength`, `scriptMaxLogLines`, `scriptMaxLogLineChars` |
 | Imports | `scriptProcedureImportEnabled`, `scriptTextImportEnabled` |
 | Cursors | `scriptCursorBatchSize`, `scriptCursorMaxBatchSize` |
-| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `scriptFetchMaxConcurrent`, `scriptFetchProxy` |
+| `fetch` | `scriptFetchEnabled`, `scriptFetchAllowlist`, `scriptFetchTimeoutMs`, `scriptFetchMaxResponseBytes`, `maxConcurrentFetchesPerRun`, `scriptFetchProxy` |
 | `net` | `scriptNetEnabled`, `scriptNetAllowlist`, `scriptNetConnectTimeoutMs`, `scriptNetReadTimeoutMs`, `scriptNetMaxSockets`, `scriptNetMaxBytes` |
 | Concurrency | `maxConcurrentScripts`, `maxConcurrentScriptsPerUser`, `maxConcurrentScriptsPerProject`, `scriptQueueWaitMs` |
-| Debugging | `scriptDebugEnabled`, `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession`, `scriptDebugMaxPauseMs` |
-| Procedures | `maxProceduresPerProject`, `procedureCacheSize`, `procedureCacheMaxBytes` |
+| Debugging | `scriptDebugEnabled`, `maxDebugSessions`, `maxPausedRunsPerDebugSession`, `scriptDebugMaxPauseMs` |
+| Procedures | `maxProceduresPerProject`, `procedureCacheMaxEntries`, `procedureCacheMaxBytes` |
 | Locale | `scriptTimeZone`, `scriptLocale` |
-| Triggers | `triggerThreads`, `triggerQueueSize`, `triggerQueueMaxBytes`, `maxTriggersPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `triggerDeadLetterMaxRuns` |
+| Triggers | `triggerThreads`, `triggerQueueMaxRuns`, `triggerQueueMaxBytes`, `maxTriggersPerCollection`, `triggerTimeoutMs`, `triggerMaxDepth`, `triggerRunLogEnabled`, `triggerRunRetentionMs`, `triggerMaxAttempts`, `triggerRetryBackoffMs`, `triggerRetryMaxBackoffMs`, `triggerDeadLetterRetentionMs`, `maxDeadLetteredRunsPerProject` |
 | Before triggers | `beforeTriggerInstructionBudget`, `beforeTriggerTimeoutMs` |
-| Schedules | `scheduleThreads`, `scheduleQueueSize`, `scheduleTickMs`, `scheduleRefreshMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `maxSchedulesPerProject`, `maxSchedulesPerUser`, `scheduleMinIntervalMs` |
+| Schedules | `scheduleThreads`, `scheduleQueueMaxRuns`, `scheduleTickIntervalMs`, `scheduleRefreshIntervalMs`, `scheduleTimeoutMs`, `scheduleMaxTimeoutMs`, `maxSchedulesPerProject`, `maxSchedulesPerUser`, `scheduleMinIntervalMs` |
 | Entrypoints | `httpPort`, `httpBindAddress`, `httpMaxConnections`, `httpMaxRequestBytes`, `httpReadTimeoutMs`, `httpIdleTimeoutMs`, `entrypointTimeoutMs`, `entrypointMaxTimeoutMs`, `maxEntrypointsPerProject` |
 | Script operators | `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs`, `scriptOperatorMaxSourceBytes` |
 | Resources | `resourceKeyPath`, `maxResourcesPerProject`, `resourceMaxValueBytes` |
-| Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
-| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepMs` |
+| Services | `servicesEnabled`, `maxServicesPerNode`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject`, `serviceMaxInstructionsPerSecondPerProject`, `serviceIdleTimeoutMs`, `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`, `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMaxMemoryBytes`, `serviceNetMaxSockets`, `serviceRestartBackoffMs` |
+| History | `scriptRunHistoryEnabled`, `scriptRunHistoryKinds`, `scriptRunHistoryFailureKinds`, `scriptRunHistoryRetentionMs`, `scriptRunHistoryIncludeLogs`, `scriptRunHistoryMaxErrorChars`, `scriptRunHistoryMaxQueued`, `scriptRunHistoryMaxRows`, `scriptRunHistorySweepIntervalMs` |
 | Cluster | `scriptRoutingEnabled`, `scriptLocalityWeight` |
 
 ## Measuring conformance

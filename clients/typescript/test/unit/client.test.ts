@@ -159,7 +159,7 @@ describe("MppClient", () => {
         const started = await start({
             FIND_BY_ID: (request) => ok(request, { document: { _id: "o-1", total: 1 } }),
             AGGREGATE: (request) => ok(request, { results: [{ _id: "o-1" }] }),
-            BULK_SAVE: (request) => ok(request, { inserted: ["a"], updated: [] }),
+            BULK_SAVE: (request) => ok(request, { insertedIds: ["a"], updatedIds: [] }),
         });
         const transaction = await started.beginTransaction();
         const orders = transaction.collection("shop", "orders", {
@@ -168,7 +168,7 @@ describe("MppClient", () => {
         });
         expect([orders.projectName, orders.name]).toEqual(["shop", "orders"]);
         await orders.save({ id: "o-1" });
-        expect(await orders.saveAll([{ id: "a" }])).toEqual({ inserted: ["a"], updated: [] });
+        expect(await orders.bulkSave([{ id: "a" }])).toEqual({ insertedIds: ["a"], updatedIds: [] });
         expect(await orders.findById("o-1")).toEqual({ id: "o-1" });
         expect(await orders.query().toArray()).toEqual([{ id: "o-1" }]);
         await orders.delete("o-1");

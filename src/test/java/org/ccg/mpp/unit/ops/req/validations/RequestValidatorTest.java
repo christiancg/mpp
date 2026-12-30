@@ -298,7 +298,7 @@ public class RequestValidatorTest {
     public void validate_createIndex_rejectsThePkField() {
         final var request = new org.ccg.mpp.ops.req.CreateIndexRequest("testProject", "testColl", "_id");
         assertFalse(RequestValidator.validate(request).isValid(),
-                "the pk index is named like a field index on _id, so an accepted request deletes it");
+                "the primary-key index is named like a field index on _id, so an accepted request deletes it");
     }
 
     @Test

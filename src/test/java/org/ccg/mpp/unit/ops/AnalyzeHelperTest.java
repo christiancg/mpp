@@ -8,7 +8,7 @@ import org.ccg.mpp.analyze.AnalyzeContext;
 import org.ccg.mpp.cache.AdminCache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonString;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AnalyzeHelper;
@@ -132,7 +132,7 @@ public class AnalyzeHelperTest {
     @Test
     public void test_build_does_not_suggest_an_index_that_exists() {
         final var cache = IocContainer.get(AdminCache.class);
-        final var collection = new AdminCollEntry("myProject", "indexedColl", Set.of("tags"));
+        final var collection = new AdminCollectionEntry("myProject", "indexedColl", Set.of("tags"));
         cache.putAdminCollectionEntry(collection, new PkIndexEntry(Globals.ADMIN_PROJECT_NAME,
                 Globals.ADMIN_COLLECTIONS_COLLECTION_NAME, collection.get_id(), 0, 10, 0));
         final var req = new AggregateRequest("myProject", "indexedColl");
@@ -144,7 +144,7 @@ public class AnalyzeHelperTest {
                             + " Consider creating an index on: name.",
                     AnalyzeHelper.build(req, new AnalyzeContext()).getSuggestions().getFirst());
         } finally {
-            cache.removeAdminCollEntry(collection.get_id());
+            cache.removeAdminCollectionEntry(collection.get_id());
         }
     }
 }

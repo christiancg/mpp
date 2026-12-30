@@ -17,7 +17,7 @@ const FAILED = {
     status: "failed",
     line: 14,
     durationMs: 3,
-    logs: [2, 5],
+    logRange: [2, 5],
     error: {
         name: "AssertionError",
         code: "ERR_ASSERTION",
@@ -32,7 +32,7 @@ const FAILED = {
 
 const REPORT = {
     tests: [
-        { name: "passes", path: ["pricing", "passes"], status: "passed", line: 4, durationMs: 1, logs: [0, 2] },
+        { name: "passes", path: ["pricing", "passes"], status: "passed", line: 4, durationMs: 1, logRange: [0, 2] },
         FAILED,
         { name: "later", path: ["later"], status: "todo", reason: "not written" },
     ],
@@ -52,7 +52,7 @@ describe("the test report", () => {
             status: "failed",
             line: 14,
             durationMs: 3,
-            logs: [2, 5],
+            logRange: [2, 5],
             error: {
                 name: "AssertionError",
                 code: "ERR_ASSERTION",
@@ -68,7 +68,7 @@ describe("the test report", () => {
             status: "todo",
             reason: "not written",
             line: undefined,
-            logs: undefined,
+            logRange: undefined,
         });
     });
 
@@ -81,7 +81,7 @@ describe("the test report", () => {
     test("malformed entries are dropped with a note and missing counts are derived", () => {
         const report = readReport({
             tests: [
-                { path: ["ok"], status: "passed", line: -1, durationMs: "x", logs: [3, 1], error: "boom" },
+                { path: ["ok"], status: "passed", line: -1, durationMs: "x", logRange: [3, 1], error: "boom" },
                 { path: [], status: "passed" },
                 { path: ["x", 1], status: "passed" },
                 { path: ["x"], status: "exploded" },
@@ -96,7 +96,7 @@ describe("the test report", () => {
                 status: "passed",
                 line: undefined,
                 durationMs: undefined,
-                logs: undefined,
+                logRange: undefined,
                 error: undefined,
                 reason: undefined,
             },
@@ -105,9 +105,9 @@ describe("the test report", () => {
         expect(report.logLinesEmitted).toBe(0);
         expect(report.note).toBe("4 malformed report entries were ignored");
         expect(readReport({ tests: [1], summary: {} }).note).toBe("1 malformed report entry was ignored");
-        expect(readReport({ tests: [{ path: ["a"], status: "passed", logs: [1] }], summary: {} }).tests[0]?.logs).toBe(
-            undefined,
-        );
+        expect(
+            readReport({ tests: [{ path: ["a"], status: "passed", logRange: [1] }], summary: {} }).tests[0]?.logRange,
+        ).toBe(undefined);
     });
 
     test("a test's logs are sliced from the kept window, and a range that fell off is truncated", () => {
@@ -117,15 +117,15 @@ describe("the test report", () => {
         const kept = ["d", "e", "f", "g"];
         expect(logsFor(failed, kept, 7)).toEqual({ lines: ["d", "e"], truncated: true });
         expect(logsFor(passes, kept, 7)).toEqual({ lines: [], truncated: true });
-        expect(logsFor({ ...passes, logs: undefined }, kept, 7)).toEqual({ lines: [], truncated: false });
+        expect(logsFor({ ...passes, logRange: undefined }, kept, 7)).toEqual({ lines: [], truncated: false });
         expect(logsFor(failed, all, 3)).toEqual({ lines: ["c", "d", "e"], truncated: false });
     });
 
     test("only the lines no test printed are left for the file, so no line is shown twice", () => {
         const entries = readReport({
             tests: [
-                { path: ["a"], status: "passed", logs: [1, 3] },
-                { path: ["b"], status: "passed", logs: [4, 5] },
+                { path: ["a"], status: "passed", logRange: [1, 3] },
+                { path: ["b"], status: "passed", logRange: [4, 5] },
                 { path: ["c"], status: "skipped" },
             ],
             summary: {},

@@ -38,7 +38,7 @@ function httpLines(http: unknown): string[] {
     if (!isRecord(http)) {
         return ["HTTP: off"];
     }
-    return [`HTTP: port ${shown(http.port) ?? "?"}${http.tls === true ? " (TLS)" : ""}`];
+    return [`HTTP: port ${shown(http.port) ?? "?"}${http.tlsEnabled === true ? " (TLS)" : ""}`];
 }
 
 function nodeLines(node: unknown): string[] {

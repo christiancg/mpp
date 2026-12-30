@@ -99,7 +99,7 @@ public class RegexStringMatcherTest {
         try {
             final var matcher = regex("(a+)+$", null);
             final var thrown = assertThrows(AggregateLimitException.class, () -> matcher.test("a".repeat(40) + "b"));
-            assertEquals(ErrorCode.REGEX_STEP_BUDGET, thrown.getErrorCode());
+            assertEquals(ErrorCode.REGEX_STEP_BUDGET_EXCEEDED, thrown.getErrorCode());
             assertTrue(matcher.test("aaa"));
         } finally {
             configuration.override(ConfigKey.FILTER_REGEX_STEP_BUDGET,
@@ -111,7 +111,7 @@ public class RegexStringMatcherTest {
     public void test_a_recursion_deeper_than_the_stack_throws_400_62() {
         final var matcher = regex("(a|aa)+\\1x", null);
         final var thrown = assertThrows(AggregateLimitException.class, () -> matcher.test("a".repeat(200_000)));
-        assertEquals(ErrorCode.REGEX_STEP_BUDGET, thrown.getErrorCode());
+        assertEquals(ErrorCode.REGEX_STEP_BUDGET_EXCEEDED, thrown.getErrorCode());
     }
 
     @Test

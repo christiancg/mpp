@@ -38,7 +38,7 @@ public class MembershipServiceIntegrationTest {
     private String origAdvertised;
     private int origClusterPort;
     private long origGossip;
-    private String origFilePath;
+    private String origDataPath;
     private final FileSystem fs = IocContainer.get(FileSystem.class);
 
     @BeforeEach
@@ -50,7 +50,7 @@ public class MembershipServiceIntegrationTest {
         origAdvertised = config.getClusterAdvertisedAddress();
         origClusterPort = config.getClusterPort();
         origGossip = config.getGossipIntervalMs();
-        origFilePath = config.getFilePath();
+        origDataPath = config.getDataPath();
         TestUtils.setPrivateField(config, "clusterSecret", SECRET);
         TestUtils.setPrivateField(config, "clusterTlsEnabled", false);
         TestUtils.setPrivateField(config, "clusterAdvertisedAddress", "127.0.0.1");
@@ -80,7 +80,7 @@ public class MembershipServiceIntegrationTest {
         TestUtils.setPrivateField(config, "clusterAdvertisedAddress", origAdvertised);
         TestUtils.setPrivateField(config, "clusterPort", origClusterPort);
         TestUtils.setPrivateField(config, "gossipIntervalMs", origGossip);
-        TestUtils.setPrivateField(config, "filePath", origFilePath);
+        TestUtils.setPrivateField(config, "dataPath", origDataPath);
         fs.createBaseDbPath();
     }
 
@@ -133,7 +133,7 @@ public class MembershipServiceIntegrationTest {
     public void test_node_id_is_generated_and_persisted(@TempDir Path tempDir) throws Exception {
         TestUtils.setPrivateField(config, "clusterSeeds", "");
         TestUtils.setPrivateField(config, "nodeId", "");
-        TestUtils.setPrivateField(config, "filePath", tempDir.toString());
+        TestUtils.setPrivateField(config, "dataPath", tempDir.toString());
         fs.createBaseDbPath();
         client = new MembershipService();
         client.start();

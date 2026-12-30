@@ -57,7 +57,7 @@ public class DocumentPageStoreIdGuardTest {
     @Test
     public void test_a_stale_offset_is_rejected_rather_than_answered() throws Exception {
         final var config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fileSystem = new FileSystem();
         TestUtils.setDbPath(fileSystem, TestGlobals.PATH);
         final var first = fileSystem.insertIntoCollection(entry("aaa"));

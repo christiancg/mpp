@@ -12,7 +12,7 @@ Returns the user operations.
 
 Returns the distributed-transaction operations of a cluster.
 
-## scripts
+## script_runs
 
 Returns the running-script operations.
 

@@ -64,8 +64,8 @@ def _data(cases: dict[str, FixtureCall]) -> None:
         {"_id": "o-2", "customer": {"name": "Ana", "tags": ["vip", None, True, 1.5]}}
     )
     cases["data.insert_with_id"] = lambda r: r.orders.insert({"_id": "o-3", "status": "new"})
-    cases["data.bulk_save"] = lambda r: r.orders.save_all([{"_id": "o-1", "total": 1}, {"total": 2}])
-    cases["data.bulk_insert"] = lambda r: r.orders.insert_all([{"_id": "o-4", "total": 1}, {"total": 2}])
+    cases["data.bulk_save"] = lambda r: r.orders.bulk_save([{"_id": "o-1", "total": 1}, {"total": 2}])
+    cases["data.bulk_insert"] = lambda r: r.orders.bulk_insert([{"_id": "o-4", "total": 1}, {"total": 2}])
     cases["data.find_by_id"] = lambda r: r.orders.find_by_id("o-1")
     cases["data.find_by_id_dirty"] = lambda r: r.orders.find_by_id("o-1", dirty_read=True)
     cases["data.delete"] = lambda r: r.orders.delete("o-1")
@@ -79,7 +79,7 @@ def _data(cases: dict[str, FixtureCall]) -> None:
         .set("note", None)
         .set("shipping", {"city": "Rosario", "tags": ["fast"]})
         .copy("oldTotal", "total")
-        .set("stock", MidOps.subs("stock", 1))
+        .set("stock", MidOps.subtract("stock", 1))
         .unset("reservedBy", "meta.draft"),
     )
     cases["data.save_set_by_id"] = lambda r: r.orders.update_by_id("o-1", Update().increment("meta.views", 1))
@@ -146,7 +146,7 @@ def _map_cases(cases: dict[str, FixtureCall]) -> None:
     arithmetic = {
         "avg": MidOps.avg,
         "sum": MidOps.sum,
-        "subs": MidOps.subs,
+        "subtract": MidOps.subtract,
         "max": MidOps.max,
         "min": MidOps.min,
         "multiply": MidOps.multiply,

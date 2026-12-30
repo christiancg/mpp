@@ -91,7 +91,7 @@ public class ScriptRunHistory {
 
     private static boolean failed(ScriptRunRecord runRecord) {
         return ScriptRunRecord.OUTCOME_ERROR.equals(runRecord.outcome())
-                || ScriptRunRecord.OUTCOME_DEAD_LETTER.equals(runRecord.outcome());
+                || ScriptRunRecord.OUTCOME_DEAD_LETTERED.equals(runRecord.outcome());
     }
 
     private static boolean listed(ConfigKey key, ScriptRunKind kind) {
@@ -267,7 +267,7 @@ public class ScriptRunHistory {
             scheduler.shutdownNow();
             return;
         }
-        final var interval = configuration.longValue(ConfigKey.SCRIPT_RUN_HISTORY_SWEEP_MS);
+        final var interval = configuration.longValue(ConfigKey.SCRIPT_RUN_HISTORY_SWEEP_INTERVAL_MS);
         scheduler.scheduleAtFixedRate(ScriptRunHistory::sweepQuietly, interval, interval, TimeUnit.MILLISECONDS);
     }
 
@@ -363,7 +363,7 @@ public class ScriptRunHistory {
         document.addProperty("runId", runRecord.runId());
         document.addProperty("kind", runRecord.kind() == null ? null : runRecord.kind().name());
         document.addProperty("name", runRecord.name());
-        document.addProperty("procedureName", runRecord.procedure());
+        document.addProperty("procedureName", runRecord.procedureName());
         document.addProperty("collection", runRecord.collection());
         document.addProperty("event", runRecord.event());
         document.addProperty("username", runRecord.username());

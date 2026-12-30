@@ -4,15 +4,15 @@ from collections.abc import Callable
 
 from mpp.debug_types import (
     BreakpointsSet,
-    DebugContinued,
+    DebugContinuedEvent,
+    DebugEndedEvent,
     DebugEvaluation,
     DebugEvent,
-    DebugOutput,
-    DebugReleased,
-    DebugRunEnded,
+    DebugOutputEvent,
+    DebugReleasedEvent,
     DebugScope,
     DebugSource,
-    DebugStopped,
+    DebugStoppedEvent,
     DebugVariable,
     PlacedBreakpoint,
     ScriptBreakpointsSet,
@@ -129,7 +129,7 @@ def source(reply: JsonObject) -> DebugSource:
 
 
 def _stopped(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
-    return DebugStopped(
+    return DebugStoppedEvent(
         session_id=session_id,
         run_id=run_id,
         node=_text(frame, "node"),
@@ -149,19 +149,19 @@ def _stopped(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
 
 def _continued(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
     del frame
-    return DebugContinued(session_id, run_id)
+    return DebugContinuedEvent(session_id, run_id)
 
 
 def _output(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
-    return DebugOutput(session_id, run_id, _text(frame, "category"), _text(frame, "text"))
+    return DebugOutputEvent(session_id, run_id, _text(frame, "category"), _text(frame, "text"))
 
 
 def _ended(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
-    return DebugRunEnded(session_id, run_id, _text(frame, "outcome"))
+    return DebugEndedEvent(session_id, run_id, _text(frame, "outcome"))
 
 
 def _released(frame: JsonObject, session_id: str, run_id: str) -> DebugEvent:
-    return DebugReleased(session_id, run_id, _text(frame, "reason"))
+    return DebugReleasedEvent(session_id, run_id, _text(frame, "reason"))
 
 
 _EVENTS: dict[str, Callable[[JsonObject, str, str], DebugEvent]] = {

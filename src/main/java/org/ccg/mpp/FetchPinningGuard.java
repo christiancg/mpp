@@ -23,7 +23,7 @@ public final class FetchPinningGuard {
 
     static void refuseUnpinnedFetch(boolean fetchEnabled, BooleanSupplier pinningInstalled) {
         if (fetchEnabled && !pinningInstalled.getAsBoolean()) {
-            logger.fatal("Insecure configuration, the application will not start: " + REASON);
+            logger.fatal("Insecure configuration, the server will not start: " + REASON);
             throw new InvalidConfigurationException(List.of(REASON));
         }
     }

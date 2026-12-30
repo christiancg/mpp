@@ -23,7 +23,7 @@ class ProjectQuota(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
-class EffectiveQuota:
+class QuotaLimit:
     limit: int
     unlimited: bool
     overridden: bool

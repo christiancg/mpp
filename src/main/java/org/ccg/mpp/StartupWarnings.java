@@ -95,7 +95,7 @@ public final class StartupWarnings {
     }
 
     public static void warnIfStorageIsReadableByOthers() {
-        warnIfAccessibleByOthers(Path.of(config.getFilePath()), "data directory (filePath)", "chmod 700");
+        warnIfAccessibleByOthers(Path.of(config.getDataPath()), "data directory (dataPath)", "chmod 700");
         warnIfAccessibleByOthers(Path.of(config.getLogPath()), "log directory (logPath)", "chmod 700");
         warnIfAccessibleByOthers(Path.of(config.stringValue(ConfigKey.FILES_PATH)),
                 "project files directory (filesPath)", "chmod 700");
@@ -105,7 +105,7 @@ public final class StartupWarnings {
         }
         warnIfAccessibleByOthers(Path.of(config.stringValue(ConfigKey.RESOURCE_KEY_PATH).trim()),
                 "resource key (resourceKeyPath)", "chmod 600");
-        warnIfAccessibleByOthers(Path.of(Globals.FILE_CONFIG_NAME).toAbsolutePath(), Globals.FILE_CONFIG_NAME,
+        warnIfAccessibleByOthers(Path.of(Globals.CONFIG_FILE_NAME).toAbsolutePath(), Globals.CONFIG_FILE_NAME,
                 "chmod 600");
     }
 
@@ -326,7 +326,7 @@ public final class StartupWarnings {
         var documents = 0L;
         if (pages != null) {
             for (final var page : pages) {
-                documents += page.getEntryCount();
+                documents += page.getDocumentCount();
             }
         }
         return documents;

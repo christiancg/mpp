@@ -23,7 +23,7 @@ Builds `Permissions`.
 @param permission the access
 @return this builder
 
-## scripts(String, ScriptPermission)
+## script(String, ScriptPermission)
 
 @param project the project
 @param permission the script access

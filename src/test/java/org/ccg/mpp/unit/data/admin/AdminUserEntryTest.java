@@ -26,9 +26,9 @@ public class AdminUserEntryTest {
         final var globalPerms = new HashSet<GlobalPermissionType>();
         globalPerms.add(GlobalPermissionType.CREATE_PROJECT);
         final var projectPerms = new HashMap<String, PermissionLevel>();
-        projectPerms.put("mydb", PermissionLevel.READ_WRITE);
+        projectPerms.put("myProject", PermissionLevel.READ_WRITE);
         final var collPerms = new HashMap<String, PermissionLevel>();
-        collPerms.put("mydb|coll", PermissionLevel.READ);
+        collPerms.put("myProject|coll", PermissionLevel.READ);
 
         final var entry = new AdminUserEntry("test_user", "hash", true, globalPerms, projectPerms, collPerms);
         final var data = entry.getData();
@@ -46,9 +46,9 @@ public class AdminUserEntryTest {
         final var globalPerms = new HashSet<GlobalPermissionType>();
         globalPerms.add(GlobalPermissionType.DROP_PROJECT);
         final var projectPerms = new HashMap<String, PermissionLevel>();
-        projectPerms.put("mydb", PermissionLevel.READ);
+        projectPerms.put("myProject", PermissionLevel.READ);
         final var collPerms = new HashMap<String, PermissionLevel>();
-        collPerms.put("mydb|coll", PermissionLevel.READ_WRITE);
+        collPerms.put("myProject|coll", PermissionLevel.READ_WRITE);
 
         final var original = new AdminUserEntry("test_user", "hash123", true, globalPerms, projectPerms, collPerms);
         final var restored = AdminUserEntry.fromJsonObject(original.getData());
@@ -91,16 +91,16 @@ public class AdminUserEntryTest {
     @Test
     public void test_script_permissions_round_trip() {
         final var scriptPerms = new HashMap<String, ScriptPermissionLevel>();
-        scriptPerms.put("mydb", ScriptPermissionLevel.RUN);
+        scriptPerms.put("myProject", ScriptPermissionLevel.RUN);
         scriptPerms.put("otherdb", ScriptPermissionLevel.NONE);
         final var entry = new AdminUserEntry("test_user", "hash", false, new HashSet<>(), new HashMap<>(),
                 new HashMap<>(), scriptPerms);
 
         assertEquals("RUN",
-                entry.getData().get("scriptPermissions").asJsonObject().get("mydb").asJsonString().getValue());
+                entry.getData().get("scriptPermissions").asJsonObject().get("myProject").asJsonString().getValue());
         final var parsed = AdminUserEntry.fromJsonObject(entry.getData());
         assertEquals(scriptPerms, parsed.getScriptPermissions());
-        assertTrue(parsed.canRunScripts("mydb"));
+        assertTrue(parsed.canRunScripts("myProject"));
         assertFalse(parsed.canRunScripts("otherdb"));
         assertFalse(parsed.canRunScripts("unknowndb"));
     }
@@ -110,7 +110,7 @@ public class AdminUserEntryTest {
         final var entry = new AdminUserEntry("test_user", "hash", false, new HashSet<>(), new HashMap<>(),
                 new HashMap<>());
         assertTrue(entry.getScriptPermissions().isEmpty());
-        assertFalse(entry.canRunScripts("mydb"));
+        assertFalse(entry.canRunScripts("myProject"));
     }
 
     @Test
@@ -128,7 +128,7 @@ public class AdminUserEntryTest {
         legacy.remove("scriptPermissions");
         final var parsed = AdminUserEntry.fromJsonObject(legacy);
         assertTrue(parsed.getScriptPermissions().isEmpty());
-        assertFalse(parsed.canRunScripts("mydb"));
+        assertFalse(parsed.canRunScripts("myProject"));
     }
 
     @Test
@@ -153,17 +153,18 @@ public class AdminUserEntryTest {
     @Test
     public void test_response_json_exposes_script_permissions() {
         final var scriptPerms = new HashMap<String, ScriptPermissionLevel>();
-        scriptPerms.put("mydb", ScriptPermissionLevel.MANAGE);
+        scriptPerms.put("myProject", ScriptPermissionLevel.MANAGE);
         final var entry = new AdminUserEntry("test_user", "hash", false, new HashSet<>(), new HashMap<>(),
                 new HashMap<>(), scriptPerms);
         final var response = entry.toResponseJson(java.util.List.of());
-        assertEquals("MANAGE", response.get("scriptPermissions").asJsonObject().get("mydb").asJsonString().getValue());
+        assertEquals("MANAGE",
+                response.get("scriptPermissions").asJsonObject().get("myProject").asJsonString().getValue());
     }
 
     @Test
     public void test_script_permissions_participate_in_equality() {
         final var granted = new HashMap<String, ScriptPermissionLevel>();
-        granted.put("mydb", ScriptPermissionLevel.RUN);
+        granted.put("myProject", ScriptPermissionLevel.RUN);
         final var withGrant = new AdminUserEntry("test_user", "hash", false, new HashSet<>(), new HashMap<>(),
                 new HashMap<>(), granted);
         final var without = new AdminUserEntry("test_user", "hash", false, new HashSet<>(), new HashMap<>(),

@@ -69,7 +69,7 @@ describe("running a test file", () => {
 
     test("a refused run is a file error with the server's message", async () => {
         const project = new FakeProject();
-        project.answer = new MppError("Script execution timed out (408-1)", { code: "408-1" });
+        project.answer = new MppError("Script execution timed out (408-1)", { rawCode: "408-1" });
         expect(await runTestFile(project, SOURCE, undefined, clock(0, 5))).toEqual({
             kind: "error",
             message: "Script execution timed out (408-1)",

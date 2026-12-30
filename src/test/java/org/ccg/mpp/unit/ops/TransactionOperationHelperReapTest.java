@@ -93,9 +93,9 @@ public class TransactionOperationHelperReapTest {
     public void test_reap_of_a_fenced_transaction_changes_nothing() throws Exception {
         openTransactionWithOneWrite("fenced");
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         TransactionRecordCalls.persistBufferedOps(transaction);
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(),
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         try {
             assertFalse(TransactionOperationHelper.isReapable(clientId));
@@ -103,11 +103,11 @@ public class TransactionOperationHelperReapTest {
             assertFalse(TransactionOperationHelper.reapIdleTransaction(clientId));
 
             assertNotNull(clientTracker.getActiveTransaction(clientId));
-            assertTrue(TxCommitLog.isLocallyCommitted(txId));
+            assertTrue(TxCommitLog.isLocallyCommitted(transactionId));
             assertFalse(writableFromAnotherThread());
             assertEquals(1, AdminOperationHelper.readTransactionOps(transaction.getBufferedOpIds()).size());
         } finally {
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
         }
     }
 

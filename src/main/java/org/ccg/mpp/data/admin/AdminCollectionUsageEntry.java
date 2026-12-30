@@ -12,31 +12,31 @@ public class AdminCollectionUsageEntry extends DbEntry {
     private static final String COLLECTION_FIELD = "collection";
     private static final String INDEX_KEY_FIELD = "indexKey";
     private static final String ACCESS_COUNT_FIELD = "accessCount";
-    private static final String LAST_ACCESS_FIELD = "lastAccessMillis";
+    private static final String LAST_ACCESS_AT_FIELD = "lastAccessAt";
 
     private AccessKind kind;
     private String targetProject;
     private String collName;
     private String indexKey;
     private long accessCount;
-    private long lastAccessMillis;
+    private long lastAccessAt;
 
     private AdminCollectionUsageEntry() {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
-        setCollectionName(Globals.ADMIN_COLLECTION_USAGE_NAME);
+        setCollectionName(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME);
         setData(new JsonObject());
     }
 
     public AdminCollectionUsageEntry(AccessKind kind, String projectName, String collName, String indexKey,
-            long accessCount, long lastAccessMillis) {
+            long accessCount, long lastAccessAt) {
         setProjectName(Globals.ADMIN_PROJECT_NAME);
-        setCollectionName(Globals.ADMIN_COLLECTION_USAGE_NAME);
+        setCollectionName(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME);
         this.kind = kind;
         this.targetProject = projectName;
         this.collName = collName;
         this.indexKey = indexKey == null ? "" : indexKey;
         this.accessCount = accessCount;
-        this.lastAccessMillis = lastAccessMillis;
+        this.lastAccessAt = lastAccessAt;
         set_id(buildId(projectName, collName, this.indexKey));
         setData(new JsonObject());
         syncData();
@@ -56,7 +56,7 @@ public class AdminCollectionUsageEntry extends DbEntry {
         result.collName = object.get(COLLECTION_FIELD).asJsonString().getValue();
         result.indexKey = object.get(INDEX_KEY_FIELD).asJsonString().getValue();
         result.accessCount = Long.parseLong(object.get(ACCESS_COUNT_FIELD).asJsonString().getValue());
-        result.lastAccessMillis = Long.parseLong(object.get(LAST_ACCESS_FIELD).asJsonString().getValue());
+        result.lastAccessAt = Long.parseLong(object.get(LAST_ACCESS_AT_FIELD).asJsonString().getValue());
         return result;
     }
 
@@ -70,7 +70,7 @@ public class AdminCollectionUsageEntry extends DbEntry {
         data.addProperty(COLLECTION_FIELD, collName);
         data.addProperty(INDEX_KEY_FIELD, indexKey);
         data.addProperty(ACCESS_COUNT_FIELD, Long.toString(accessCount));
-        data.addProperty(LAST_ACCESS_FIELD, Long.toString(lastAccessMillis));
+        data.addProperty(LAST_ACCESS_AT_FIELD, Long.toString(lastAccessAt));
         setData(data);
     }
 
@@ -99,12 +99,12 @@ public class AdminCollectionUsageEntry extends DbEntry {
         syncData();
     }
 
-    public long getLastAccessMillis() {
-        return lastAccessMillis;
+    public long getLastAccessAt() {
+        return lastAccessAt;
     }
 
-    public void setLastAccessMillis(long lastAccessMillis) {
-        this.lastAccessMillis = lastAccessMillis;
+    public void setLastAccessAt(long lastAccessAt) {
+        this.lastAccessAt = lastAccessAt;
         syncData();
     }
 
@@ -116,20 +116,20 @@ public class AdminCollectionUsageEntry extends DbEntry {
             return false;
         if (!super.equals(o))
             return false;
-        return accessCount == that.accessCount && lastAccessMillis == that.lastAccessMillis && kind == that.kind
+        return accessCount == that.accessCount && lastAccessAt == that.lastAccessAt && kind == that.kind
                 && Objects.equals(targetProject, that.targetProject) && Objects.equals(collName, that.collName)
                 && Objects.equals(indexKey, that.indexKey);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(super.hashCode(), kind, targetProject, collName, indexKey, accessCount, lastAccessMillis);
+        return Objects.hash(super.hashCode(), kind, targetProject, collName, indexKey, accessCount, lastAccessAt);
     }
 
     @Override
     public String toString() {
         return "AdminCollectionUsageEntry(super=" + super.toString() + ", kind=" + kind + ", targetProject="
                 + targetProject + ", collName=" + collName + ", indexKey=" + indexKey + ", accessCount=" + accessCount
-                + ", lastAccessMillis=" + lastAccessMillis + ")";
+                + ", lastAccessAt=" + lastAccessAt + ")";
     }
 }

@@ -85,12 +85,12 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         injectCachedEntry(collId, DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, cachedObj));
         // A lagging page count of 1 would previously have wrongly accepted the 1-entry cache as complete.
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 0);
-        pageEntry.setEntryCount(1);
+        pageEntry.setDocumentCount(1);
         injectPages(collId, new ArrayList<>(List.of(pageEntry)));
 
         final var result = cache.getWholeCollection(TestGlobals.PROJECT, TestGlobals.COLL);
 
-        assertEquals(2, result.size(), "PK index size (2) must force a reload of the incomplete cache");
+        assertEquals(2, result.size(), "primary-key index size (2) must force a reload of the incomplete cache");
         assertTrue(result.containsKey("id1"));
         assertTrue(result.containsKey("id2"));
     }
@@ -128,7 +128,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         injectPkIndex(collId,
                 new ArrayList<>(List.of(new org.ccg.mpp.data.PkIndexEntry("userProject", "c1", "id1", 0, 1, 0))));
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
-        pageEntry.setEntryCount(1);
+        pageEntry.setDocumentCount(1);
         injectPages(collId, new ArrayList<>(List.of(pageEntry)));
 
         final List<DbEntry> result;
@@ -152,8 +152,8 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
 
         final var collId = Cache.getCollectionIdentifier("userProject", "c1");
         final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
-        pageEntry.setEntryCount(2);
-        pageEntry.setPageSize(1234L);
+        pageEntry.setDocumentCount(2);
+        pageEntry.setSizeBytes(1234L);
         injectPages(collId, new ArrayList<>(List.of(pageEntry)));
 
         final var page = new HashMap<String, DbEntry>();
@@ -216,7 +216,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
             cachedObj.addProperty(Globals.PK_FIELD, "stale");
             injectCachedEntry(collId, DbEntry.fromJsonObject("userProject", "c1", cachedObj));
             final var pageEntry = new org.ccg.mpp.data.admin.AdminPageEntry("userProject", "c1", 0);
-            pageEntry.setEntryCount(1);
+            pageEntry.setDocumentCount(1);
             injectPages(collId, new ArrayList<>(List.of(pageEntry)));
             final var page = new HashMap<String, DbEntry>();
             final var o1 = new JsonObject();
@@ -254,7 +254,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         final var result = cache.getWholeCollection(projectName, collName);
 
         assertFalse(result.containsKey("deleted"),
-                "a cached map holding more documents than the PK index is not complete, it is poisoned: serving"
+                "a cached map holding more documents than the primary-key index is not complete, it is poisoned: serving"
                         + " it returns a deleted document from every later fully locked scan");
     }
 
@@ -281,7 +281,7 @@ public class CacheCompletenessGateTest extends CacheFixtureSupport {
         }
 
         assertTrue(result.stream().noneMatch(e -> "deleted".equals(e.get_id())),
-                "a cached map holding more documents than the PK index is not complete, it is poisoned: serving it"
+                "a cached map holding more documents than the primary-key index is not complete, it is poisoned: serving it"
                         + " returns a deleted document from every later fully locked scan");
     }
 

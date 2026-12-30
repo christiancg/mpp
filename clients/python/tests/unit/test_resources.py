@@ -186,7 +186,7 @@ async def test_deleting_a_missing_resource_raises_not_found() -> None:
 
 def test_a_full_node_of_services_is_never_retried_since_the_run_may_have_written() -> None:
     assert ErrorCode.TOO_MANY_SERVICES not in RETRYABLE_CODES
-    assert not is_retryable("CALL_PROCEDURE", UnavailableError("full", code="503-24"))
+    assert not is_retryable("CALL_PROCEDURE", UnavailableError("full", raw_code="503-24"))
 
 
 def _busy_once(seen: list[str]) -> Responder:

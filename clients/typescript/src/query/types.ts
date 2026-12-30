@@ -48,7 +48,7 @@ export type Order = (typeof Order)[keyof typeof Order];
 export const ArrayOperator = {
     AVG: "AVG",
     SUM: "SUM",
-    SUBS: "SUBS",
+    SUBTRACT: "SUBTRACT",
     MAX: "MAX",
     MIN: "MIN",
     MULTIPLY: "MULTIPLY",
@@ -122,9 +122,16 @@ export interface ArrayOperation {
     readonly operands: readonly unknown[];
 }
 
-export interface FieldFunction {
+export const FieldFunction = {
+    ABS: "ABS",
+    SIZE: "SIZE",
+} as const;
+
+export type FieldFunction = (typeof FieldFunction)[keyof typeof FieldFunction];
+
+export interface FieldFunctionOperation {
     readonly kind: "function";
-    readonly function: "ABS" | "SIZE";
+    readonly function: FieldFunction;
     readonly field: string;
 }
 
@@ -140,7 +147,7 @@ export interface ScriptOperation {
     readonly source: string;
 }
 
-export type MidOperation = ArrayOperation | FieldFunction | CastOperation | ScriptOperation;
+export type MidOperation = ArrayOperation | FieldFunctionOperation | CastOperation | ScriptOperation;
 
 export type FieldAssignment =
     | { readonly kind: "value"; readonly field: string; readonly value: unknown }

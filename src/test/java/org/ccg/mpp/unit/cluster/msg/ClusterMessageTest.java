@@ -21,13 +21,13 @@ public class ClusterMessageTest {
         final var message = new ClusterMessage();
         final var sender = ClusterTestHarness.node("n", 9990);
         message.setCorrelationId("corr");
-        message.setType(ClusterMessageType.JOIN_REQUEST);
+        message.setType(ClusterMessageType.JOIN);
         message.setSecret("secret");
         message.setSender(sender);
         message.setMembers(List.of(sender));
         message.setErrorMessage("err");
         assertEquals("corr", message.getCorrelationId());
-        assertEquals(ClusterMessageType.JOIN_REQUEST, message.getType());
+        assertEquals(ClusterMessageType.JOIN, message.getType());
         assertEquals("secret", message.getSecret());
         assertEquals(sender, message.getSender());
         assertEquals(1, message.getMembers().size());

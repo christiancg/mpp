@@ -26,9 +26,9 @@ import org.ccg.mpp.ops.req.BulkSaveRequest;
 import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.RequestParser;
 import org.ccg.mpp.ops.resp.AggregateResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -49,7 +49,7 @@ public class ConditionalSaveTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateField(configuration, "updateMaxMatches", ConfigKey.UPDATE_MAX_MATCHES.defaultValue());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -102,7 +102,7 @@ public class ConditionalSaveTest {
     }
 
     private static long updatedCount(OperationResponse response) {
-        return assertInstanceOf(SaveWhereResponse.class, response).getUpdatedCount();
+        return assertInstanceOf(ConditionalSaveResponse.class, response).getUpdatedCount();
     }
 
     private static String text(JsonObject document, String field) {
@@ -263,15 +263,15 @@ public class ConditionalSaveTest {
     }
 
     @Test
-    public void test_a_merged_document_over_max_document_size_refuses_all() throws Exception {
+    public void test_a_merged_document_over_max_document_bytes_refuses_all() throws Exception {
         seed();
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "1Kb");
 
         final var response = saveWhere(equalsGroup("a"), "{\"status\":\"" + "x".repeat(2048) + "\"}");
 
         assertEquals(OperationStatus.ERROR, response.getStatus());
         assertEquals(OperationType.SAVE, response.getType());
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         assertUntouched("d0");
     }
 

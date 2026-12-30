@@ -168,7 +168,7 @@ public class DefinitionsTest {
     public void test_permissions_are_immutable_snapshots() {
         final var permissions = Permissions.builder().admin(true).global(GlobalPermission.DROP_PROJECT)
                 .project("shop", DataPermission.READ).collection("shop", "orders", DataPermission.READ_WRITE)
-                .scripts("shop", ScriptPermission.NONE).build();
+                .script("shop", ScriptPermission.NONE).build();
         assertTrue(permissions.admin());
         assertEquals(Set.of(GlobalPermission.DROP_PROJECT), permissions.global());
         assertEquals(Map.of("shop", DataPermission.READ), permissions.projects());

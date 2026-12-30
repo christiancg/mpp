@@ -62,7 +62,7 @@ async def places(client: AsyncMppClient) -> AsyncIterator[AsyncCollection[Any, A
         "opensAt": LocalTime.of(11, 0, 0, 1),
         "embedding": Vector.of(0, 0, 1),
     }
-    await collection.save_all([new_york, newark, london])
+    await collection.bulk_save([new_york, newark, london])
     yield collection
     await shop.drop()
 

@@ -30,7 +30,7 @@
       }
     },
     {
-      "name": "change_permissions", "operation": "CHANGE_PERMISSIONS", "title": "Change a user's grants",
+      "name": "change_permissions", "operation": "CHANGE_PERMISSIONS", "title": "Change a user's permissions",
       "description": "Replaces a user's admin flag and grants. Admin only.",
       "reference": "mpp://protocol/change_permissions-admin-only", "adminOnly": true,
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
@@ -47,7 +47,7 @@
       }
     },
     {
-      "name": "set_password", "operation": "SET_PASSWORD", "title": "Change a password",
+      "name": "set_password", "operation": "SET_PASSWORD", "title": "Set a password",
       "description": "Changes this user's own password (currentPassword required for non-admins), or anyone's as an admin. The session keeps working with the new password.",
       "reference": "mpp://protocol/set_password",
       "annotations": {"readOnlyHint": false, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},

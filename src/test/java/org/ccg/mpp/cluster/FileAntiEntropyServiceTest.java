@@ -23,7 +23,7 @@ import org.ccg.mpp.cluster.membership.MembershipService;
 import org.ccg.mpp.cluster.msg.ClusterMessage;
 import org.ccg.mpp.cluster.msg.ClusterMessageType;
 import org.ccg.mpp.cluster.msg.FilePayload;
-import org.ccg.mpp.cluster.msg.FileReplicationOp;
+import org.ccg.mpp.cluster.msg.FileReplicationEntry;
 import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.ProjectFilePath;
@@ -78,8 +78,8 @@ public class FileAntiEntropyServiceTest {
         TestUtils.standardTearDown();
     }
 
-    private static FileReplicationOp op(String type, String path, long version, long size) {
-        final var op = new FileReplicationOp();
+    private static FileReplicationEntry op(String type, String path, long version, long size) {
+        final var op = new FileReplicationEntry();
         op.setType(type);
         op.setPath(path);
         op.setVersion(Long.toString(version));
@@ -98,7 +98,7 @@ public class FileAntiEntropyServiceTest {
         return message -> message != null && message.getType() == type;
     }
 
-    private void peerAnswers(List<FileReplicationOp> listing, long fetchedVersion, String content) throws Exception {
+    private void peerAnswers(List<FileReplicationEntry> listing, long fetchedVersion, String content) throws Exception {
         final var digest = FilePayloads.header(PROJECT, 0L);
         digest.setOps(listing);
         digest.setSummary("peer");
@@ -107,8 +107,8 @@ public class FileAntiEntropyServiceTest {
         final var fetched = FilePayloads.header(PROJECT, 0L);
         fetched.setVersion(Long.toString(fetchedVersion));
         fetched.setContent(Base64.getEncoder().encodeToString(content.getBytes(StandardCharsets.UTF_8)));
-        when(pool.request(any(), ArgumentMatchers.argThat(ofType(ClusterMessageType.FILE_FETCH)), anyLong()))
-                .thenReturn(ack(ClusterMessageType.FILE_FETCH_ACK, fetched));
+        when(pool.request(any(), ArgumentMatchers.argThat(ofType(ClusterMessageType.FILE_PULL)), anyLong()))
+                .thenReturn(ack(ClusterMessageType.FILE_PULL_ACK, fetched));
     }
 
     private String pulledFile() throws Exception {
@@ -142,8 +142,7 @@ public class FileAntiEntropyServiceTest {
         match.setSummaryMatch(true);
         when(pool.request(any(), any(), anyLong())).thenReturn(ack(ClusterMessageType.FILE_DIGEST_ACK, match));
         service.reconcile(PROJECT);
-        verify(pool, never()).request(any(), ArgumentMatchers.argThat(ofType(ClusterMessageType.FILE_FETCH)),
-                anyLong());
+        verify(pool, never()).request(any(), ArgumentMatchers.argThat(ofType(ClusterMessageType.FILE_PULL)), anyLong());
         assertEquals(List.<ProjectFileReplica.Described>of(), store.replica(PROJECT).describe());
     }
 

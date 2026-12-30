@@ -35,20 +35,20 @@ class AsyncTransactionCollection(Generic[T, R]):
     async def insert(self, value: T) -> SaveResult:
         return await self._ops.insert(value)
 
-    async def save_all(self, values: Sequence[T]) -> BulkSaveResult:
-        return await self._ops.save_all(values)
+    async def bulk_save(self, values: Sequence[T]) -> BulkSaveResult:
+        return await self._ops.bulk_save(values)
 
-    async def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
-        return await self._ops.insert_all(values)
+    async def bulk_insert(self, values: Sequence[T]) -> BulkSaveResult:
+        return await self._ops.bulk_insert(values)
 
     async def find_by_id(self, document_id: str) -> R | None:
         return await self._ops.find_by_id(document_id, dirty_read=False)
 
-    async def update_where(self, condition: Filter, patch: Document) -> int:
-        return await self._ops.update_where(condition, patch)
+    async def update_where(self, filter_: Filter, fields: Document) -> int:
+        return await self._ops.update_where(filter_, fields)
 
-    async def update(self, condition: Filter, changes: Update) -> int:
-        return await self._ops.update(condition, changes)
+    async def update(self, filter_: Filter, changes: Update) -> int:
+        return await self._ops.update(filter_, changes)
 
     async def update_by_id(self, document_id: str, changes: Update) -> None:
         await self._ops.update_by_id(document_id, changes)
@@ -56,8 +56,8 @@ class AsyncTransactionCollection(Generic[T, R]):
     async def delete(self, document_id: str) -> None:
         await self._ops.delete(document_id)
 
-    async def delete_where(self, condition: Filter) -> int:
-        return await self._ops.delete_where(condition)
+    async def delete_where(self, filter_: Filter) -> int:
+        return await self._ops.delete_where(filter_)
 
     def query(self) -> AsyncQuery[R]:
         return AsyncQuery(self._ops)

@@ -38,8 +38,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 public class SaveOverflowGuardTest {
-    private static final long MAX_PAGE_SIZE = 4096L;
-    private static final long MAX_DOCUMENT_SIZE = 1024L;
+    private static final long MAX_PAGE_BYTES = 4096L;
+    private static final long MAX_DOCUMENT_BYTES = 1024L;
     private static final int DOCUMENTS = 20;
     private static final int SEEDED = 10;
     private static final int SEED_PAYLOAD = 250;
@@ -58,14 +58,14 @@ public class SaveOverflowGuardTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        TestUtils.setPrivateField(configuration, "maxPageSize", MAX_PAGE_SIZE);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", MAX_DOCUMENT_SIZE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", MAX_PAGE_BYTES);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", MAX_DOCUMENT_BYTES);
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", 2_097_152L);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 2_097_152L);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -94,7 +94,7 @@ public class SaveOverflowGuardTest {
     }
 
     private List<Long> pageFileSizes() throws Exception {
-        final var files = collectionFolder().listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION));
+        final var files = collectionFolder().listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION));
         final var sizes = new ArrayList<Long>();
         if (files != null) {
             for (final var file : files) {
@@ -121,7 +121,8 @@ public class SaveOverflowGuardTest {
         }
 
         for (final var size : pageFileSizes()) {
-            assertTrue(size <= MAX_PAGE_SIZE, "a page grew to " + size + " bytes, past maxPageSize " + MAX_PAGE_SIZE);
+            assertTrue(size <= MAX_PAGE_BYTES,
+                    "a page grew to " + size + " bytes, past maxPageBytes " + MAX_PAGE_BYTES);
         }
         for (var i = 0; i < DOCUMENTS; i++) {
             assertTrue(isReadable("g" + i), "g" + i + " must survive the relocation");
@@ -165,7 +166,7 @@ public class SaveOverflowGuardTest {
         }
         bulkSave(grown);
 
-        assertTrue(pageFileSizes().stream().anyMatch(size -> size > MAX_PAGE_SIZE),
+        assertTrue(pageFileSizes().stream().anyMatch(size -> size > MAX_PAGE_BYTES),
                 "a bulk update is documented to stay in place, so it may still overrun a page");
     }
 
@@ -177,12 +178,12 @@ public class SaveOverflowGuardTest {
 
     private long sizeOfFirstPage() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream().filter(e -> e.getPage() == 0L)
-                .mapToLong(AdminPageEntry::getPageSize).findFirst().orElse(0L);
+                .mapToLong(AdminPageEntry::getSizeBytes).findFirst().orElse(0L);
     }
 
     private int entryCountOfFirstPage() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream().filter(e -> e.getPage() == 0L)
-                .mapToInt(AdminPageEntry::getEntryCount).findFirst().orElse(0);
+                .mapToInt(AdminPageEntry::getDocumentCount).findFirst().orElse(0);
     }
 
     private static String seededId(int index) {
@@ -206,13 +207,13 @@ public class SaveOverflowGuardTest {
     private long pageOf(String id) throws Exception {
         final var primaryKeyIndex = cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL);
         final var position = Collections.binarySearch(primaryKeyIndex, id);
-        assertTrue(position >= 0, id + " is not in the PK index");
+        assertTrue(position >= 0, id + " is not in the primary-key index");
         return primaryKeyIndex.get(position).getPage();
     }
 
     private long inMemorySizeOfPageZero() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream().filter(p -> p.getPage() == 0)
-                .mapToLong(AdminPageEntry::getPageSize).sum();
+                .mapToLong(AdminPageEntry::getSizeBytes).sum();
     }
 
     private static long liveBytesOfPageZero() throws Exception {
@@ -269,7 +270,7 @@ public class SaveOverflowGuardTest {
     }
 
     private void seedRelocationPages() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", 1_048_576L);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", 1_048_576L);
         for (var i = 0; i < RELOCATION_DOCUMENTS; i++) {
             save("r" + i, SMALL);
         }
@@ -302,7 +303,7 @@ public class SaveOverflowGuardTest {
     public void aFailedInsertRestoresTheOldCopyAndEndsTheMarker() throws Exception {
         seedRelocationPages();
         final var blockedPage = new File(collectionFolder(),
-                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + "1" + Globals.DB_FILE_EXTENSION);
+                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + "1" + Globals.PAGE_FILE_EXTENSION);
         assertTrue(blockedPage.mkdir());
         try {
             assertNotEquals(OperationStatus.OK, saveStatus(RELOCATED, GROWN));

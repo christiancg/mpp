@@ -8,7 +8,7 @@ import io.github.christiancg.mpp.client.query.CopyAssignment;
 import io.github.christiancg.mpp.client.query.DistanceFilter;
 import io.github.christiancg.mpp.client.query.FieldAssignment;
 import io.github.christiancg.mpp.client.query.FieldFilter;
-import io.github.christiancg.mpp.client.query.FieldFunction;
+import io.github.christiancg.mpp.client.query.FieldFunctionOperation;
 import io.github.christiancg.mpp.client.query.FieldOperator;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Literal;
@@ -158,7 +158,7 @@ public final class PipelineEncoder {
         if (operation instanceof ArrayOperation array) {
             final var operands = node.put(TYPE, array.operator().name()).putArray("operands");
             array.operands().forEach(operand -> operands.add(operand(operand)));
-        } else if (operation instanceof FieldFunction function) {
+        } else if (operation instanceof FieldFunctionOperation function) {
             node.put(TYPE, function.function().name()).put("operand", function.field());
         } else if (operation instanceof CastOperation cast) {
             node.put(TYPE, "CAST").put(FIELD, cast.field()).put("toType", cast.type().name());

@@ -10,7 +10,7 @@ Administrative operations. Most need an admin user.
 
 @returns the distributed transactions of a cluster
 
-## scripts
+## scriptRuns
 
 @returns the running scripts
 

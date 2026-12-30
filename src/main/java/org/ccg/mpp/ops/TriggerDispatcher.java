@@ -33,6 +33,7 @@ import org.ccg.mpp.simplejs.host.ResourceLimits;
 import org.ccg.mpp.simplejs.host.ScriptResult;
 
 public final class TriggerDispatcher {
+    private static final String COMMIT_FENCED = "CommitFencedError";
     private static final Cache cache = IocContainer.get(Cache.class);
     private static final SimpleJs simpleJs = IocContainer.get(SimpleJs.class);
     private static final CompiledProcedureCache compiledProcedures = IocContainer.get(CompiledProcedureCache.class);
@@ -109,7 +110,7 @@ public final class TriggerDispatcher {
 
     private static void deferForAdmission(TriggerEvent event, String scope) {
         deferUntilRetryWindowCloses(event, "reached the " + scope + " script concurrency limit",
-                "ScriptConcurrencyLimit: the " + scope + " script concurrency limit was reached until the"
+                "TooManyRunningScripts: the " + scope + " script concurrency limit was reached until the"
                         + " retry window closed");
     }
 
@@ -126,7 +127,7 @@ public final class TriggerDispatcher {
         }
         triggerExecutor.countFailure();
         if (event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD, event.getAttempt(), error, 0L);
+            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(), error, 0L);
             triggerExecutor.countDeadLetter();
         }
         logger.warning(
@@ -185,7 +186,7 @@ public final class TriggerDispatcher {
         final var effectsAreDurable = committed.get();
         if (!effectsAreDurable && project.lastCommitWasFenced()) {
             triggerExecutor.countFailure();
-            logger.warning(line + " outcome=commit-fenced");
+            logger.warning(line + " outcome=" + COMMIT_FENCED);
             deadLetterFencedCommit(event, trigger, definer, scriptRun.runId(), start, result);
             return;
         }
@@ -202,8 +203,8 @@ public final class TriggerDispatcher {
         }
         if (!effectsAreDurable) {
             triggerExecutor.countFailure();
-            logger.warning(line + " outcome=commit-failed");
-            handleFailure(event, trigger, definer, scriptRun.runId(), start, "CommitFailed",
+            logger.warning(line + " outcome=CommitFailedError");
+            handleFailure(event, trigger, definer, scriptRun.runId(), start, "CommitFailedError",
                     "the trigger's effects could not be committed", null, result, true,
                     project.sawClusterUnavailable());
             return;
@@ -215,14 +216,14 @@ public final class TriggerDispatcher {
 
     private static void deadLetterFencedCommit(TriggerEvent event, TriggerDefinition trigger, String definer,
             String runId, long start, ScriptResult result) {
-        final var error = "CommitFenced: the trigger's effects were half applied and the collections are fenced";
+        final var error = COMMIT_FENCED + ": the trigger's effects were half applied and the collections are fenced";
         if (event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD, event.getAttempt(), error, 0L);
+            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, event.getAttempt(), error, 0L);
         }
         triggerExecutor.countDeadLetter();
         logger.error("Trigger '" + trigger.getName() + "' was dead-lettered after a half-applied commit; runId="
                 + event.getRunId() + " - recovery finishes the slice, so do not re-run it", null);
-        recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTER, "CommitFenced", error,
+        recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTERED, COMMIT_FENCED, error,
                 null, result);
     }
 
@@ -253,12 +254,12 @@ public final class TriggerDispatcher {
             return;
         }
         if (retryable && event.getRunId() != null) {
-            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD, attempt, error, 0L);
+            TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
             triggerExecutor.countDeadLetter();
             logger.warning("Trigger '" + trigger.getName() + "' failed " + attempt
                     + " attempt(s) and was dead-lettered; runId=" + event.getRunId()
                     + " - resolve it with RESOLVE_TRIGGER_RUN");
-            recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTER, errorName,
+            recordRun(event, trigger, definer, runId, start, ScriptRunRecord.OUTCOME_DEAD_LETTERED, errorName,
                     errorMessage, stack, result);
             return;
         }
@@ -381,7 +382,7 @@ public final class TriggerDispatcher {
         args.add("event", new JsonString(event.getType().name()));
         args.add("project", new JsonString(event.getProjectName()));
         args.add("collection", new JsonString(event.getCollName()));
-        args.add("trigger", new JsonString(event.getTriggerName()));
+        args.add("triggerName", new JsonString(event.getTriggerName()));
         args.add("actingUser", new JsonString(event.getActingUser()));
         args.add("definer", new JsonString(definer));
         args.add("firedAt", new JsonNumber(event.getFiredAt()));
@@ -426,7 +427,7 @@ public final class TriggerDispatcher {
                     + "; the run stays pending and is retried in " + delay + "ms: " + cause);
             return;
         }
-        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD, attempt, error, 0L);
+        TriggerRunLog.markAttempt(event.getRunId(), TriggerRunStatus.DEAD_LETTERED, attempt, error, 0L);
         triggerExecutor.countDeadLetter();
         logger.error("Could not read " + what + " for " + event.getProjectName() + Globals.COLL_IDENTIFIER_SEPARATOR
                 + event.getCollName() + " after " + attempt + " attempt(s); the run was dead-lettered, runId="

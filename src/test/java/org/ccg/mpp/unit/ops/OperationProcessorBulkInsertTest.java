@@ -109,10 +109,10 @@ public class OperationProcessorBulkInsertTest {
         final var response = assertInstanceOf(BulkSaveResponse.class,
                 bulk(true, "{\"_id\":\"b1\",\"name\":\"one\"},{\"name\":\"two\"}"));
 
-        assertEquals(2, response.getInserted().size());
-        assertTrue(response.getUpdated().isEmpty());
+        assertEquals(2, response.getInsertedIds().size());
+        assertTrue(response.getUpdatedIds().isEmpty());
         assertEquals("one", nameOf("b1"));
-        assertEquals("two", nameOf(response.getInserted().getLast()));
+        assertEquals("two", nameOf(response.getInsertedIds().getLast()));
     }
 
     @Test
@@ -131,7 +131,7 @@ public class OperationProcessorBulkInsertTest {
         final var response = assertInstanceOf(BulkSaveResponse.class,
                 bulk(false, "{\"_id\":\"stored\",\"name\":\"second\"}"));
 
-        assertEquals(List.of("stored"), response.getUpdated());
+        assertEquals(List.of("stored"), response.getUpdatedIds());
         assertEquals("second", nameOf("stored"));
     }
 

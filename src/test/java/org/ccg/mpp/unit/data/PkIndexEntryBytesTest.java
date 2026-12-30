@@ -14,14 +14,14 @@ public class PkIndexEntryBytesTest {
         final var buffer = ("garbage\n" + row + "\nmore").getBytes(StandardCharsets.UTF_8);
         final var start = "garbage\n".length();
 
-        final var parsed = PkIndexEntry.fromIndexFileBytes("db", "coll", buffer, start, start + row.length());
+        final var parsed = PkIndexEntry.fromIndexFileBytes("project", "coll", buffer, start, start + row.length());
 
         assertEquals("inner", parsed.getValue());
         assertEquals(10L, parsed.getPosition());
         assertEquals(20L, parsed.getLength());
         assertEquals(3L, parsed.getPage());
         assertEquals(40L, parsed.getVersion());
-        assertEquals("db", parsed.getProjectName());
+        assertEquals("project", parsed.getProjectName());
         assertEquals("coll", parsed.getCollectionName());
     }
 
@@ -90,7 +90,7 @@ public class PkIndexEntryBytesTest {
 
     private static PkIndexEntry parse(String row) {
         final var bytes = row.getBytes(StandardCharsets.UTF_8);
-        return PkIndexEntry.fromIndexFileBytes("db", "coll", bytes, 0, bytes.length);
+        return PkIndexEntry.fromIndexFileBytes("project", "coll", bytes, 0, bytes.length);
     }
 
     private static String line(String... fields) {

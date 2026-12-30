@@ -150,7 +150,7 @@ def write_config(work_dir: str, capacity: int, queue_wait_ms: int, per_user: int
                     scriptQueueWaitMs=queue_wait_ms, scriptTimeoutMs=TIMEOUT_MS,
                     scriptMaxMemoryBytes=MAX_MEMORY_BYTES, scriptMaxSourceBytes=MAX_SOURCE_BYTES,
                     scriptInstructionBudget=10000000, scriptMaxDepth=200, triggersEnabled=True,
-                    triggerThreads=2, schedulesEnabled=True, scheduleThreads=2, scheduleTickMs=200,
+                    triggerThreads=2, schedulesEnabled=True, scheduleThreads=2, scheduleTickIntervalMs=200,
                     scheduleMinIntervalMs=100,
                     scriptTimeZone="UTC", scriptLocale="en-US")
 
@@ -215,8 +215,8 @@ def test_burst_is_capped(conn: Conn):
 
     stats = conn.script_stats()
     check("stats report the configured capacity", stats.get("capacity") == CAPACITY, f"got {stats!r}")
-    check("stats counted the rejections", stats.get("rejected") == len(burst.rejected),
-          f"rejected={stats.get('rejected')} but {len(burst.rejected)} callers were refused")
+    check("stats counted the rejections", stats.get("refused") == len(burst.rejected),
+          f"refused={stats.get('refused')} but {len(burst.rejected)} callers were refused")
     check("nobody queued, because the wait is zero", stats.get("waited") == 0, f"got {stats!r}")
     check("every permit came back once the node was quiet",
           await_available(conn, CAPACITY) == CAPACITY, f"available={conn.script_stats().get('available')}")
@@ -278,8 +278,8 @@ def test_doomed_requests_do_not_spend_a_permit(conn: Conn):
     after = conn.script_stats()
     check("neither spent a permit", after.get("available") == CAPACITY, f"got {after!r}")
     check("neither counted as a capacity rejection",
-          after.get("rejected") == before.get("rejected"),
-          f"rejected went from {before.get('rejected')} to {after.get('rejected')}")
+          after.get("refused") == before.get("refused"),
+          f"refused went from {before.get('refused')} to {after.get('refused')}")
 
 
 def test_permits_survive_failing_runs(conn: Conn):
@@ -299,7 +299,7 @@ def test_permits_survive_failing_runs(conn: Conn):
 def test_triggers_are_exempt(conn: Conn):
     section("Triggers are exempt from the cap")
     check_status("install a trigger", conn.save_trigger("auditor", "audit", ["CREATED", "UPDATED"]), "OK")
-    rejected_before = conn.script_stats().get("rejected")
+    rejected_before = conn.script_stats().get("refused")
 
     holders = []
     started = threading.Barrier(CAPACITY + 1)
@@ -331,8 +331,8 @@ def test_triggers_are_exempt(conn: Conn):
         thread.join(120)
     stats = conn.script_stats()
     check("no trigger run was counted as a capacity rejection",
-          stats.get("rejected") == rejected_before,
-          f"rejected went from {rejected_before} to {stats.get('rejected')}")
+          stats.get("refused") == rejected_before,
+          f"refused went from {rejected_before} to {stats.get('refused')}")
     check_status("remove the trigger",
                  conn.send({"type": "DELETE_TRIGGER", "project": PROJECT,
                             "collection": COLL, "name": "auditor"}), "OK")
@@ -383,7 +383,7 @@ def test_wait_absorbs_the_burst(conn: Conn):
           0 < burst.peak_running <= CAPACITY, f"scripts.running peaked at {burst.peak_running}")
 
     stats = conn.script_stats()
-    check("stats counted no rejections", stats.get("rejected") == 0, f"got {stats!r}")
+    check("stats counted no rejections", stats.get("refused") == 0, f"got {stats!r}")
     check("stats counted the callers that queued", (stats.get("waited") or 0) >= CALLERS - CAPACITY,
           f"waited={stats.get('waited')}, expected at least {CALLERS - CAPACITY}")
     check("every permit came back", await_available(conn, CAPACITY) == CAPACITY)
@@ -430,7 +430,7 @@ def test_a_tenant_refusal_frees_the_node_permit(conn: Conn):
     check("the node-wide permits are all available again",
           await_available(conn, stats.get("capacity") or 0) == stats.get("capacity"),
           f"available={conn.script_stats().get('available')} capacity={stats.get('capacity')}")
-    check("the per-user rejections are counted", (stats.get("rejectedPerUser") or 0) > 0, f"got {stats}")
+    check("the per-user rejections are counted", (stats.get("refusedPerUser") or 0) > 0, f"got {stats}")
     check("the capacities are reported",
           stats.get("capacityPerUser") == PER_USER_CAPACITY and "capacityPerProject" in stats, f"got {stats}")
 
@@ -494,13 +494,13 @@ def test_triggers_and_schedules_take_their_definers_slice(conn: Conn):
 
 def test_per_project_cap(conn: Conn):
     section("A per-project cap across two users")
-    rejected_before = conn.script_stats().get("rejectedPerProject") or 0
+    rejected_before = conn.script_stats().get("refusedPerProject") or 0
     burst = fire_burst({"type": "RUN_SCRIPT", "project": PROJECT, "script": SLOW_SCRIPT}, credentials=TENANTS)
     check("every caller got a response", len(burst.responses) == CALLERS, f"got {len(burst.responses)}")
     check(f"no more than {PER_PROJECT_CAPACITY} runs in the project overlapped",
           0 < burst.peak_running <= PER_PROJECT_CAPACITY, f"scripts.running peaked at {burst.peak_running}")
     check("the project slice refused some of them",
-          (conn.script_stats().get("rejectedPerProject") or 0) > rejected_before, f"got {conn.script_stats()}")
+          (conn.script_stats().get("refusedPerProject") or 0) > rejected_before, f"got {conn.script_stats()}")
 
 
 ORDINARY_RUNNERS = [("runner_a", "password123"), ("runner_b", "password123")]
@@ -615,7 +615,7 @@ def test_cap_disabled(conn: Conn):
           f"if the burst cannot exceed it here")
 
     stats = conn.script_stats()
-    check("stats counted no rejections", stats.get("rejected") == 0, f"got {stats!r}")
+    check("stats counted no rejections", stats.get("refused") == 0, f"got {stats!r}")
     check("stats counted no waits", stats.get("waited") == 0, f"got {stats!r}")
     check_result("a procedure still runs", conn.call("quick"), 7)
 

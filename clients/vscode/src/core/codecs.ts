@@ -22,7 +22,7 @@ export interface FieldSpec {
     readonly required?: boolean;
 }
 
-export type DefinitionKind = "entrypoint" | "middleware" | "mount" | "schedule" | "trigger";
+export type DefinitionKind = "entrypoint" | "middleware" | "staticMount" | "schedule" | "trigger";
 
 const NAME_FIELD: FieldSpec = { key: "name", type: "string" };
 const DESCRIPTION: FieldSpec = { key: "description", type: "string" };
@@ -51,7 +51,7 @@ const SPECS: Readonly<Record<DefinitionKind, readonly FieldSpec[]>> = {
         DESCRIPTION,
         ENABLED,
     ],
-    mount: [
+    staticMount: [
         NAME_FIELD,
         { key: "pathPrefix", type: "string", required: true },
         { key: "directory", type: "string", required: true },

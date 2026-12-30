@@ -75,8 +75,8 @@ describe("definitions", () => {
 
     test("a missing name is taken from the file name", () => {
         const decoded = decodeDefinition(
-            "mount",
-            { kind: ItemKind.MOUNT, name: "site" },
+            "staticMount",
+            { kind: ItemKind.STATIC_MOUNT, name: "site" },
             '{"pathPrefix":"/","directory":"/www"}',
         );
         expect(decoded).toEqual({ name: "site", pathPrefix: "/", directory: "/www" });

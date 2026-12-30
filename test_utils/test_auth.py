@@ -148,7 +148,7 @@ def test_server_info_tiers():
     check("a user without grants sees the build", {"state", "version", "protocolVersion", "storageFormatVersion",
                                                    "startedAt", "uptimeMs"} == set(server) - {"http"}, str(server))
     check("and the HTTP listener, when it is on, as its port and TLS flag",
-          "http" not in server or set(server["http"]) == {"port", "tls"}, str(server))
+          "http" not in server or set(server["http"]) == {"port", "tlsEnabled"}, str(server))
 
     with Conn() as session:
         check_status("AUTHENTICATE as admin", session.authenticate(ADMIN_USERNAME, ADMIN_PASSWORD), "OK")

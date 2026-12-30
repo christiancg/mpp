@@ -56,7 +56,7 @@ public class MemoryManagementTest {
         final var counter = mm.getCounter(AccessKind.COLLECTION, "myProject", "myColl", null);
         assertNotNull(counter);
         assertEquals(2L, counter.getAccessCount());
-        assertTrue(counter.getLastAccessMillis() > 0L);
+        assertTrue(counter.getLastAccessAt() > 0L);
     }
 
     @Test
@@ -157,8 +157,8 @@ public class MemoryManagementTest {
 
     @Test
     public void test_runEvictionSweep_respects_priority_tier() throws Exception {
-        // PK index sizes by ESTIMATED_PK_ENTRY_BYTES (small); collection by entry bytes.
-        // Set cap so PK index alone fits, but collection + PK index together do not.
+        // primary-key index sizes by ESTIMATED_PK_ENTRY_BYTES (small); collection by entry bytes.
+        // Set cap so primary-key index alone fits, but collection + primary-key index together do not.
         final var cache = IocContainer.get(Cache.class);
         seedPkIndex("coll");
         seedCollectionCache("coll", 10);
@@ -179,35 +179,35 @@ public class MemoryManagementTest {
     @Test
     public void test_putCounter_and_clearCounter() {
         final var mm = IocContainer.get(MemoryManagement.class);
-        final var counter = new UsageCounter(AccessKind.COLLECTION, "db", "coll", "", 5L, 100L);
+        final var counter = new UsageCounter(AccessKind.COLLECTION, "project", "coll", "", 5L, 100L);
         mm.putCounter(counter);
-        assertNotNull(mm.getCounter(AccessKind.COLLECTION, "db", "coll", null));
-        mm.clearCounter(AccessKind.COLLECTION, "db", "coll", null);
-        assertNull(mm.getCounter(AccessKind.COLLECTION, "db", "coll", null));
+        assertNotNull(mm.getCounter(AccessKind.COLLECTION, "project", "coll", null));
+        mm.clearCounter(AccessKind.COLLECTION, "project", "coll", null);
+        assertNull(mm.getCounter(AccessKind.COLLECTION, "project", "coll", null));
     }
 
     @Test
     public void test_getCountersSnapshot_isolated_from_internal() {
         final var mm = IocContainer.get(MemoryManagement.class);
-        mm.recordAccess(AccessKind.COLLECTION, "db", "coll", null);
+        mm.recordAccess(AccessKind.COLLECTION, "project", "coll", null);
         final var snapshot = mm.getCountersSnapshot();
         assertEquals(1, snapshot.size());
     }
 
     @Test
     public void test_buildKey_includes_all_components() {
-        final var key = MemoryManagement.buildKey(AccessKind.FIELD_INDEX, "db", "coll", "field");
+        final var key = MemoryManagement.buildKey(AccessKind.FIELD_INDEX, "project", "coll", "field");
         assertTrue(key.contains("FIELD_INDEX"));
-        assertTrue(key.contains("db"));
+        assertTrue(key.contains("project"));
         assertTrue(key.contains("coll"));
         assertTrue(key.contains("field"));
     }
 
     @Test
     public void test_buildKey_handles_null_indexKey() {
-        final var key = MemoryManagement.buildKey(AccessKind.COLLECTION, "db", "coll", null);
+        final var key = MemoryManagement.buildKey(AccessKind.COLLECTION, "project", "coll", null);
         assertTrue(key.contains("COLLECTION"));
-        assertTrue(key.contains("db"));
+        assertTrue(key.contains("project"));
         assertTrue(key.contains("coll"));
     }
 
@@ -259,7 +259,7 @@ public class MemoryManagementTest {
         org.ccg.mpp.ops.AdminOperationHelper
                 .saveProjectEntry(new org.ccg.mpp.data.admin.AdminProjectEntry("userProject"));
         org.ccg.mpp.ops.AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry("userProject", "userColl"));
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry("userProject", "userColl"));
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.recordAccess(AccessKind.COLLECTION, "userProject", "userColl", null);
         org.ccg.mpp.ops.AdminOperationHelper

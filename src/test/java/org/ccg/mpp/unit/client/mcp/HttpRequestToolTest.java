@@ -44,7 +44,7 @@ public class HttpRequestToolTest {
 
     private void listenerAt(int port) {
         mcp.server.reply("SERVER_INFO", FakeLineServer.ok("SERVER_INFO",
-                "\"server\":{\"state\":\"READY\",\"http\":{\"port\":" + port + ",\"tls\":false}}"));
+                "\"server\":{\"state\":\"READY\",\"http\":{\"port\":" + port + ",\"tlsEnabled\":false}}"));
     }
 
     private String callHttp(String arguments) {

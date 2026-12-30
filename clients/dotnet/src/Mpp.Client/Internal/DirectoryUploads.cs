@@ -8,9 +8,9 @@ namespace Mpp.Client.Internal;
 
 internal sealed record LocalFile(string Relative, string FullPath);
 
-internal sealed record LocalTree(IReadOnlyList<string> Folders, IReadOnlyList<LocalFile> Files);
+internal sealed record LocalTree(IReadOnlyList<string> Directories, IReadOnlyList<LocalFile> Files);
 
-internal sealed record RemoteExtra(string Path, bool Folder);
+internal sealed record RemoteExtra(string Path, bool Directory);
 
 internal static class DirectoryUploads
 {
@@ -30,12 +30,12 @@ internal static class DirectoryUploads
         {
             throw new ArgumentException($"{local} is not an existing directory", nameof(local));
         }
-        var folders = new List<string>();
+        var directories = new List<string>();
         var files = new List<LocalFile>();
-        Collect(root, string.Empty, folders, files);
-        folders.Sort(StringComparer.Ordinal);
+        Collect(root, string.Empty, directories, files);
+        directories.Sort(StringComparer.Ordinal);
         files.Sort((left, right) => string.CompareOrdinal(left.Relative, right.Relative));
-        return new LocalTree(folders, files);
+        return new LocalTree(directories, files);
     }
 
     public static string Normalize(string remote)
@@ -44,28 +44,29 @@ internal static class DirectoryUploads
         var segments = new List<string>();
         foreach (var segment in remote.Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
-            if (segment == ".")
+            switch (segment)
             {
-                continue;
+                case ".":
+                    break;
+                case ".." when segments.Count > 0 && segments[^1] != "..":
+                    segments.RemoveAt(segments.Count - 1);
+                    break;
+                default:
+                    segments.Add(segment);
+                    break;
             }
-            if (segment == ".." && segments.Count > 0 && segments[^1] != "..")
-            {
-                segments.RemoveAt(segments.Count - 1);
-                continue;
-            }
-            segments.Add(segment);
         }
         return "/" + string.Join('/', segments);
     }
 
     public static string Child(string root, string relative) => root == "/" ? "/" + relative : root + "/" + relative;
 
-    public static List<RemoteExtra> TopMostExtras(string root, IEnumerable<FileEntry> remote, LocalTree tree)
+    public static List<RemoteExtra> TopMostExtras(string root, IEnumerable<Files.FileInfo> remote, LocalTree tree)
     {
-        var kept = new HashSet<string>(tree.Folders, StringComparer.Ordinal);
+        var kept = new HashSet<string>(tree.Directories, StringComparer.Ordinal);
         kept.UnionWith(tree.Files.Select(file => file.Relative));
         var prefix = root == "/" ? "/" : root + "/";
-        var deletedFolders = new HashSet<string>(StringComparer.Ordinal);
+        var deletedDirectories = new HashSet<string>(StringComparer.Ordinal);
         var extras = new List<RemoteExtra>();
         foreach (var entry in remote.OrderBy(entry => entry.Path, StringComparer.Ordinal))
         {
@@ -74,25 +75,25 @@ internal static class DirectoryUploads
                 continue;
             }
             var relative = entry.Path[prefix.Length..];
-            if (kept.Contains(relative) || UnderAny(relative, deletedFolders))
+            if (kept.Contains(relative) || UnderAny(relative, deletedDirectories))
             {
                 continue;
             }
-            var folder = entry.Kind == FileKind.Directory;
-            if (folder)
+            var directory = entry.Kind == FileKind.Directory;
+            if (directory)
             {
-                deletedFolders.Add(relative);
+                deletedDirectories.Add(relative);
             }
-            extras.Add(new RemoteExtra(entry.Path, folder));
+            extras.Add(new RemoteExtra(entry.Path, directory));
         }
         return extras;
     }
 
-    private static bool UnderAny(string relative, HashSet<string> folders)
+    private static bool UnderAny(string relative, HashSet<string> directories)
     {
         for (var slash = relative.LastIndexOf('/'); slash > 0; slash = relative.LastIndexOf('/', slash - 1))
         {
-            if (folders.Contains(relative[..slash]))
+            if (directories.Contains(relative[..slash]))
             {
                 return true;
             }
@@ -100,18 +101,19 @@ internal static class DirectoryUploads
         return false;
     }
 
-    private static void Collect(DirectoryInfo folder, string prefix, List<string> folders, List<LocalFile> files)
+    private static void Collect(DirectoryInfo directory, string prefix, List<string> directories, List<LocalFile> files)
     {
-        foreach (var entry in folder.EnumerateFileSystemInfos("*", OneLevel))
+        foreach (var entry in directory.EnumerateFileSystemInfos("*", OneLevel))
         {
             var relative = prefix + entry.Name;
             if (entry is DirectoryInfo child)
             {
-                if (!LocalEntries.IsLink(child))
+                if (LocalEntries.IsLink(child))
                 {
-                    folders.Add(relative);
-                    Collect(child, relative + "/", folders, files);
+                    continue;
                 }
+                directories.Add(relative);
+                Collect(child, relative + "/", directories, files);
             }
             else if (LocalEntries.IsRegularFile(entry))
             {

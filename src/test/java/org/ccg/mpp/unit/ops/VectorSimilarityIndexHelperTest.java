@@ -31,7 +31,7 @@ public class VectorSimilarityIndexHelperTest {
     public void test_non_nearest_operator_is_not_index_accelerable() throws Exception {
         final var op = new CustomOperator("mystery", "embedding", null, new JsonObject());
 
-        assertNull(VectorSimilarityIndexHelper.candidateIds(op, "db", "coll", ReadObserver.NONE));
+        assertNull(VectorSimilarityIndexHelper.candidateIds(op, "project", "coll", ReadObserver.NONE));
     }
 
     @Test
@@ -43,7 +43,7 @@ public class VectorSimilarityIndexHelperTest {
         args.add("exact", JsonBoolean.of(true));
         final var op = new CustomOperator("nearest", "embedding", query, args);
 
-        assertNull(VectorSimilarityIndexHelper.candidateIds(op, "db", "coll", ReadObserver.NONE));
+        assertNull(VectorSimilarityIndexHelper.candidateIds(op, "project", "coll", ReadObserver.NONE));
     }
 
     private static void seedVectorIndex() throws Exception {

@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import org.ccg.mpp.cluster.msg.FilePayload;
-import org.ccg.mpp.cluster.msg.FileReplicationOp;
+import org.ccg.mpp.cluster.msg.FileReplicationEntry;
 import org.ccg.mpp.data.FileKind;
 import org.ccg.mpp.fs.FileChange;
 import org.ccg.mpp.fs.ProjectFileReplica;
@@ -18,9 +18,9 @@ public final class FilePayloads {
     public static FilePayload replication(String projectName, long incarnation, List<FileChange> changes,
             byte[] content) {
         final var payload = header(projectName, incarnation);
-        final var ops = new ArrayList<FileReplicationOp>(changes.size());
+        final var ops = new ArrayList<FileReplicationEntry>(changes.size());
         for (final var change : changes) {
-            final var op = new FileReplicationOp();
+            final var op = new FileReplicationEntry();
             op.setType(change.type().name());
             op.setPath(change.path());
             op.setTarget(change.target());
@@ -39,7 +39,7 @@ public final class FilePayloads {
         return payload;
     }
 
-    public static String summary(List<FileReplicationOp> listing) {
+    public static String summary(List<FileReplicationEntry> listing) {
         final var described = new ArrayList<ProjectFileReplica.Described>(listing.size());
         for (final var op : listing) {
             final var tombstone = TOMBSTONE.equals(op.getType());
@@ -57,10 +57,10 @@ public final class FilePayloads {
         return payload;
     }
 
-    public static List<FileReplicationOp> listing(List<ProjectFileReplica.Described> described) {
-        final var ops = new ArrayList<FileReplicationOp>(described.size());
+    public static List<FileReplicationEntry> listing(List<ProjectFileReplica.Described> described) {
+        final var ops = new ArrayList<FileReplicationEntry>(described.size());
         for (final var entry : described) {
-            final var op = new FileReplicationOp();
+            final var op = new FileReplicationEntry();
             op.setType(entry.tombstone() ? TOMBSTONE : entry.kind().name());
             op.setPath(entry.path());
             op.setVersion(Long.toString(entry.version()));

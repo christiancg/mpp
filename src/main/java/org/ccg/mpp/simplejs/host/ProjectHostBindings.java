@@ -84,7 +84,7 @@ public record ProjectHostBindings(JsonObject args, ProjectAccess project, Consum
                 ResourceLimits.DEFAULT_MAX_MODULE_DEPTH, configuration.getScriptMaxLogLines(),
                 configuration.getScriptMaxLogLineChars(), configuration.getScriptMaxMemoryBytes(),
                 configuration.getScriptMaxResultBytes(), configuration.getScriptCursorBatchSize(),
-                configuration.getScriptCursorMaxBatchSize(), configuration.getScriptFetchMaxConcurrent(),
+                configuration.getScriptCursorMaxBatchSize(), configuration.getMaxConcurrentFetchesPerRun(),
                 configuration.intValue(ConfigKey.SCRIPT_MAX_ARRAY_LENGTH));
     }
 }

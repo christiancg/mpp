@@ -118,16 +118,16 @@ public class ProjectFileStoreWriteTest {
 
     @Test
     public void test_size_and_quotas_are_enforced() throws Exception {
-        configuration.override(ConfigKey.FILES_MAX_FILE_SIZE, "4b");
+        configuration.override(ConfigKey.FILES_MAX_FILE_BYTES, "4b");
         assertEquals(Reason.TOO_LARGE, refusal(() -> write("/big", "12345", REPLACE)));
         write("/small", "1234", REPLACE);
         assertEquals(Reason.TOO_LARGE, refusal(() -> write("/small", "5", APPEND)));
-        configuration.override(ConfigKey.FILES_MAX_FILE_SIZE, "1Mb");
+        configuration.override(ConfigKey.FILES_MAX_FILE_BYTES, "1Mb");
         configuration.override(ConfigKey.FILES_MAX_BYTES_PER_PROJECT, "6b");
         assertEquals(Reason.QUOTA_EXCEEDED, refusal(() -> write("/more", "123", REPLACE)));
         write("/small", "1", REPLACE);
         configuration.override(ConfigKey.FILES_MAX_BYTES_PER_PROJECT, "0");
-        configuration.override(ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT, "2");
+        configuration.override(ConfigKey.MAX_FILE_ENTRIES_PER_PROJECT, "2");
         write("/second", "", REPLACE);
         assertEquals(Reason.QUOTA_EXCEEDED, refusal(() -> write("/third", "", REPLACE)));
         assertEquals(Reason.QUOTA_EXCEEDED, refusal(

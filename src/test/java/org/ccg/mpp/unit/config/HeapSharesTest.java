@@ -92,18 +92,18 @@ public class HeapSharesTest {
         assertNull(ConfigKey.AGGREGATE_MAX_RESULT_BYTES.validate("Auto"));
         assertNull(ConfigKey.MAX_MEMORY.validate("-1"));
         assertTrue(ConfigKey.MAX_MEMORY.validate("nonsense").contains("valid size"));
-        assertTrue(ConfigKey.MAX_PAGE_SIZE.validate("auto").contains("valid size"));
+        assertTrue(ConfigKey.MAX_PAGE_BYTES.validate("auto").contains("valid size"));
     }
 
     @Test
     public void aKeyWithoutAnAutoValueRefusesAuto() throws Exception {
-        final var savedPageSize = config.stringValue(ConfigKey.MAX_PAGE_SIZE);
-        TestUtils.setPrivateField(config, "maxPageSize", "auto");
+        final var savedPageSize = config.stringValue(ConfigKey.MAX_PAGE_BYTES);
+        TestUtils.setPrivateField(config, "maxPageBytes", "auto");
         try {
-            final var thrown = assertThrows(IllegalArgumentException.class, config::getMaxPageSize);
-            assertTrue(thrown.getMessage().contains("maxPageSize has no auto value"));
+            final var thrown = assertThrows(IllegalArgumentException.class, config::getMaxPageBytes);
+            assertTrue(thrown.getMessage().contains("maxPageBytes has no auto value"));
         } finally {
-            TestUtils.setPrivateField(config, "maxPageSize", savedPageSize);
+            TestUtils.setPrivateField(config, "maxPageBytes", savedPageSize);
         }
     }
 }

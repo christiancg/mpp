@@ -70,7 +70,7 @@ public class TriggerRunResolutionTest {
         AdminOperationHelper.saveTriggerRun(new AdminTriggerRunEntry(RUN_ID, 0L, TriggerRunLog.currentNodeId(),
                 TestGlobals.PROJECT, TestGlobals.COLL, "audit", "recalc", EventType.UPDATED, false, "alice", 0,
                 System.currentTimeMillis(), List.of("live"), List.of()));
-        TriggerRunLog.markAttempt(RUN_ID, TriggerRunStatus.DEAD, 3, "boom", 0L);
+        TriggerRunLog.markAttempt(RUN_ID, TriggerRunStatus.DEAD_LETTERED, 3, "boom", 0L);
     }
 
     private static void saveLiveDocument() {

@@ -353,8 +353,9 @@ public class UserOperationHelperConcurrencyTest {
         final var callerId = clientTracker.registerForwardedClient("delta");
         holdUsersLock();
         final var result = new AtomicReference<OperationResponse>();
-        final var create = startParked(() -> ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest(NEW_PROJECT), callerId), result);
+        final var create = startParked(
+                () -> ProjectOperationHelper.processCreateProject(new CreateProjectRequest(NEW_PROJECT), callerId),
+                result);
 
         deleteUserOnHolder("delta");
         holder.release();
@@ -368,7 +369,7 @@ public class UserOperationHelperConcurrencyTest {
     public void test_create_project_is_owned_by_its_existing_caller() {
         final var callerId = clientTracker.registerForwardedClient("delta");
 
-        ProjectOperationHelper.processCreateProjectOperation(new CreateProjectRequest(NEW_PROJECT), callerId);
+        ProjectOperationHelper.processCreateProject(new CreateProjectRequest(NEW_PROJECT), callerId);
 
         assertEquals(List.of("delta"), cache.getAdminProjectEntry(NEW_PROJECT).getOwners());
     }

@@ -115,7 +115,7 @@ describe("scripting", () => {
         await notes.save({ _id: "n1" });
         const runs = it.client.admin().triggerRuns();
         const dead = await eventually(
-            () => runs.list(TriggerRunStatus.DEAD),
+            () => runs.list(TriggerRunStatus.DEAD_LETTERED),
             (list) => list.length > 0,
         );
         expect(dead.length).toBeGreaterThan(0);
@@ -220,14 +220,14 @@ describe("scripting", () => {
     test("a long script is listed and cancelled", async () => {
         const running = shop.runScript("let i = 0;\nwhile (true) { i++; }").catch(() => undefined);
         const scripts = await eventually(
-            () => it.client.admin().scripts().list(),
+            () => it.client.admin().scriptRuns().list(),
             (list) => list.length > 0,
         );
         expect(scripts.length).toBeGreaterThan(0);
         expect(
             await it.client
                 .admin()
-                .scripts()
+                .scriptRuns()
                 .cancel(scripts[0]?.runId ?? ""),
         ).toBe(true);
         await running;
@@ -243,7 +243,7 @@ describe("live entrypoints", () => {
             path: "/orders/live",
             procedure: {
                 name: "orders_live_proc",
-                source: 'import { stream } from "live";\nstream({ collection: "orders", steps: [] });',
+                source: 'import { stream } from "live";\nstream({ collection: "orders", pipeline: [] });',
             },
             live: true,
         });
@@ -260,7 +260,7 @@ describe("live entrypoints", () => {
         await expect(post).rejects.toMatchObject({ rawCode: "400-46" });
         expect(await entrypoints.closeLiveStreams("orders_live")).toBe(0);
         expect(await entrypoints.closeLiveStreams()).toBe(0);
-        expect(await it.client.admin().scripts().closeLiveStreams()).toBe(0);
+        expect(await it.client.admin().scriptRuns().closeLiveStreams()).toBe(0);
         await expect(it.client.project("no_such_live").entrypoints().closeLiveStreams()).rejects.toMatchObject({
             rawCode: "404-4",
         });

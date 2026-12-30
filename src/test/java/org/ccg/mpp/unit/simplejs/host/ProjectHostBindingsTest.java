@@ -55,7 +55,7 @@ public class ProjectHostBindingsTest {
     public void test_reads_the_memory_budget_from_configuration() {
         final var configuration = Configuration.getInstance();
         final var limits = ProjectHostBindings.limitsFromConfiguration();
-        assertEquals(configuration.getScriptMaxMemoryBytes(), limits.memoryBudget());
+        assertEquals(configuration.getScriptMaxMemoryBytes(), limits.memoryBudgetBytes());
     }
 
     @Test
@@ -71,8 +71,8 @@ public class ProjectHostBindingsTest {
     @Test
     public void test_bulk_save_outcome_normalises_nulls() {
         final var outcome = new BulkSaveOutcome(null, null);
-        assertEquals(List.of(), outcome.inserted());
-        assertEquals(List.of(), outcome.updated());
+        assertEquals(List.of(), outcome.insertedIds());
+        assertEquals(List.of(), outcome.updatedIds());
     }
 
     @org.junit.jupiter.api.Test
@@ -113,7 +113,7 @@ public class ProjectHostBindingsTest {
         final var rebuilt = new org.ccg.mpp.simplejs.host.ResourceLimits(base.instructionBudget(), 1234L,
                 base.maxDepth(), base.reportUnhandledRejections(), base.fetchEnabled(), base.fetchHostAllowlist(),
                 base.maxResponseBytes(), base.fetchTimeoutMillis(), base.strictScriptGoal(), base.textImportEnabled(),
-                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudget(), -1,
+                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudgetBytes(), -1,
                 base.cursorBatchSize(), base.cursorMaxBatchSize(), base.fetchMaxConcurrent(), base.maxArrayLength());
 
         assertTrue(rebuilt.fetchEnabled());

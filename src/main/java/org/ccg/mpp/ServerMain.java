@@ -131,7 +131,7 @@ public class ServerMain {
     private static void installDurableShadowIfConfigured() throws IOException {
         final var shadow = config.getPowerLossShadowPath();
         if (config.isFaultInjectionEnabled() && !shadow.isBlank()) {
-            DurableShadows.install(Path.of(config.getFilePath()), projectFiles.root(), Path.of(shadow));
+            DurableShadows.install(Path.of(config.getDataPath()), projectFiles.root(), Path.of(shadow));
         }
     }
 
@@ -153,7 +153,7 @@ public class ServerMain {
     private static void clearSnapshotsOfAPreviousProcess() {
         if (!fs.snapshotFiles().clearSnapshotFolders()) {
             logger.warning("Could not delete the snapshot images a previous process left under "
-                    + Globals.SNAPSHOT_FOLDER_NAME + "; they hold nothing this process reads");
+                    + Globals.SNAPSHOTS_FOLDER + "; they hold nothing this process reads");
         }
         fs.snapshotFiles().onRetiredCopies(snapshotRegistry);
     }

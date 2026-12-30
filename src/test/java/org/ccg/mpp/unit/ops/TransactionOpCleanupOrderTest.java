@@ -123,9 +123,9 @@ public class TransactionOpCleanupOrderTest {
         return processor.processMessage(request) instanceof FindByIdResponse found && found.getDocument() != null;
     }
 
-    private static Answer<Object> failingTheFirstFinish(String txId, AtomicInteger failures) {
+    private static Answer<Object> failingTheFirstFinish(String transactionId, AtomicInteger failures) {
         return invocation -> {
-            if (TransactionRecordCalls.clearsLocalCommit(invocation, txId) && failures.getAndDecrement() > 0) {
+            if (TransactionRecordCalls.clearsLocalCommit(invocation, transactionId) && failures.getAndDecrement() > 0) {
                 throw new IOException("killed before the finish record landed");
             }
             return invocation.callRealMethod();
@@ -137,13 +137,13 @@ public class TransactionOpCleanupOrderTest {
         final var clientId = openTransaction();
         save(clientId, "order-a");
         save(clientId, "order-b");
-        final var txId = transactionOf(clientId).getTransactionId().toString();
+        final var transactionId = transactionOf(clientId).getTransactionId().toString();
         final var opIds = List.copyOf(transactionOf(clientId).getBufferedOpIds());
         final var finishes = new CopyOnWriteArrayList<List<String>>();
         final var opDeletions = new AtomicInteger();
 
         try (var ignored = mockStatic(AdminOperationHelper.class, invocation -> {
-            if (TransactionRecordCalls.clearsLocalCommit(invocation, txId)) {
+            if (TransactionRecordCalls.clearsLocalCommit(invocation, transactionId)) {
                 finishes.add(List.copyOf(TransactionRecordCalls.deletesOf(invocation)));
             } else if (TransactionRecordCalls.isWrite(invocation)
                     && TransactionRecordCalls.deletesOf(invocation).stream().anyMatch(opIds::contains)) {
@@ -157,7 +157,7 @@ public class TransactionOpCleanupOrderTest {
         assertEquals(1, finishes.size(), "the marker is cleared by exactly one record: " + finishes);
         assertTrue(finishes.getFirst().containsAll(opIds), "that record deletes every op: " + finishes);
         assertEquals(0, opDeletions.get(), "no op is deleted by a record of its own");
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
         assertFalse(anyOpLeft(opIds));
     }
 
@@ -168,16 +168,16 @@ public class TransactionOpCleanupOrderTest {
         save(clientId, "batch-a");
         save(clientId, "batch-b");
         save(clientId, "batch-c");
-        final var txId = transactionOf(clientId).getTransactionId().toString();
+        final var transactionId = transactionOf(clientId).getTransactionId().toString();
         final var opIds = List.copyOf(transactionOf(clientId).getBufferedOpIds());
         final var failures = new AtomicInteger(1);
 
-        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(txId, failures))) {
+        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(transactionId, failures))) {
             assertEquals(ErrorCode.TRANSACTION_HALF_APPLIED.getCode(),
                     TransactionOperationHelper.commit(clientId).getErrorCode());
         }
 
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "nothing of the finish record landed");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "nothing of the finish record landed");
         assertTrue(everyOpLeft(opIds), "a replay needs every op while the marker stands");
         assertTrue(locks.holdsCollectionLock(TestGlobals.PROJECT, TestGlobals.COLL), "the fence keeps its locks");
         TestUtils.releaseAllLocks();
@@ -185,7 +185,7 @@ public class TransactionOpCleanupOrderTest {
 
         TransactionOperationHelper.cleanupOrphansAtStartup();
 
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
         assertFalse(anyOpLeft(opIds), "the replay's own finish record removed the ops");
         assertFalse(locks.holdsCollectionLock(TestGlobals.PROJECT, TestGlobals.COLL));
         final var runs = TriggerRunLog.pending();
@@ -201,10 +201,10 @@ public class TransactionOpCleanupOrderTest {
         final var clientId = openTransaction();
         save(clientId, TRANSIENT_ID);
         deleteTransientDocument(clientId);
-        final var txId = transactionOf(clientId).getTransactionId().toString();
+        final var transactionId = transactionOf(clientId).getTransactionId().toString();
         final var failures = new AtomicInteger(1);
 
-        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(txId, failures))) {
+        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(transactionId, failures))) {
             assertEquals(ErrorCode.TRANSACTION_HALF_APPLIED.getCode(),
                     TransactionOperationHelper.commit(clientId).getErrorCode());
         }

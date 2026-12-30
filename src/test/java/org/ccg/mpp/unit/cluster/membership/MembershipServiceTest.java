@@ -63,7 +63,7 @@ public class MembershipServiceTest {
         final var service = new MembershipService();
         service.bootstrap(node("self", 1L, 0L));
         final var response = service.handleJoin(gossip(node("b", 1L, 0L), null));
-        assertEquals(ClusterMessageType.JOIN_RESPONSE, response.getType());
+        assertEquals(ClusterMessageType.JOIN_ACK, response.getType());
         assertEquals(2, response.getMembers().size());
         assertEquals(NodeState.ALIVE, Objects.requireNonNull(service.membershipView().find("b")).getState());
     }

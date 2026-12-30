@@ -41,7 +41,7 @@ class Live:
                                "_id": doc_id})
 
     def by_id(self, doc_id: str, coll: str | None = None) -> str:
-        return (f'{{collection: "{coll or self.coll}", steps: [{{type: "FILTER", operator: '
+        return (f'{{collection: "{coll or self.coll}", pipeline: [{{type: "FILTER", operator: '
                 f'{{fieldOperatorType: "EQUALS", field: "_id", value: "{doc_id}"}}}}]}}')
 
     def run_row(self, run_id: str) -> dict:
@@ -174,17 +174,17 @@ def test_a_procedure_that_does_not_stream(live: Live):
 def test_a_query_reads_only_its_own_project(live: Live):
     section("Live entrypoints: a query reads only the entrypoint's project, and is validated like db.aggregate")
     check_status("expose one reading admin/users", live.expose(
-        "adminUsers", "/admin-users", 'stream({project: "admin", collection: "users", steps: []});'), "OK")
+        "adminUsers", "/admin-users", 'stream({project: "admin", collection: "users", pipeline: []});'), "OK")
     with live.open("/admin-users") as stream:
         check("it answers 500 and streams nothing", stream.status == 500
               and not stream.headers.get("content-type", "").startswith("text/event-stream"), f"got {stream.status}")
         run_id = json.loads(stream.body or b"{}").get("runId", "")
     row = live.run_row(run_id)
-    check("its runId finds a LiveStreamRefused row naming the refusal", row.get("outcome") == "ERROR"
-          and row.get("errorName") == "LiveStreamRefused"
+    check("its runId finds a LiveStreamRefusedError row naming the refusal", row.get("outcome") == "ERROR"
+          and row.get("errorName") == "LiveStreamRefusedError"
           and "may only read project" in (row.get("errorMessage") or ""), f"got {row}")
     check_status("expose one with a malformed step", live.expose(
-        "badSort", "/bad-sort", f'stream({{collection: "{live.coll}", steps: [{{type: "SORT"}}]}});'), "OK")
+        "badSort", "/bad-sort", f'stream({{collection: "{live.coll}", pipeline: [{{type: "SORT"}}]}});'), "OK")
     with live.open("/bad-sort") as stream:
         check("it answers 500", stream.status == 500, f"got {stream.status}")
 
@@ -202,7 +202,7 @@ def test_while(live: Live):
     live.save("watched", value=1)
     check_status("expose", live.expose("guarded", "/guarded/{session}",
                                        f"stream({live.by_id('watched')}, {{while: {{collection: \"{live.coll}\", "
-                                       f"steps: [{{type: \"FILTER\", operator: {{fieldOperatorType: \"EQUALS\", "
+                                       f"pipeline: [{{type: \"FILTER\", operator: {{fieldOperatorType: \"EQUALS\", "
                                        f"field: \"_id\", value: args.pathParams.session}}}}]}}}});"), "OK")
     with live.open("/guarded/session-1") as stream:
         check("data flows while the session exists", stream.next_event() is not None, "")
@@ -256,7 +256,7 @@ def test_a_closed_tab_is_released(live: Live):
 
 
 def test_the_project_cap(live: Live):
-    section("Live entrypoints: liveMaxStreamsPerProject")
+    section("Live entrypoints: maxLiveStreamsPerProject")
     first = live.open("/orders/o-live/live")
     second = live.open("/orders/o-live/live")
     try:

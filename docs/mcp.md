@@ -64,7 +64,7 @@ A read-only analyst:
 {"type":"CREATE_USER","username":"analyst","password":"Analyst-pass-1","projectPermissions":{"shop":"READ"}}
 ```
 
-Triggers, schedules, entrypoints, middlewares and static mounts the assistant installs run as this user afterwards, so
+Triggers, schedules, entrypoints, middlewares and static mounts the assistant saves run as this user afterwards, so
 its grants are also what those can do once installed.
 
 Pass the password through the `MPP_PASSWORD` environment variable, never `--password`: command-line arguments show in

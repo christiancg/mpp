@@ -46,7 +46,7 @@ public class FileLocksTest {
         final var unwritable = new File(tmp, "not-a-file");
         assertTrue(unwritable.mkdirs(), "the test needs a path that cannot be opened as a file");
 
-        assertDoesNotThrow(() -> FileLocks.truncateTo(unwritable, 0L, "rolling back a pk index append"),
+        assertDoesNotThrow(() -> FileLocks.truncateTo(unwritable, 0L, "rolling back a primary-key index append"),
                 "the rollback is best effort; throwing here would mask the failure that triggered it");
     }
 

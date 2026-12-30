@@ -11,7 +11,7 @@ import org.ccg.mpp.cluster.HybridClock;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.auth.PermissionLevel;
@@ -64,7 +64,7 @@ abstract class AdminRecordTestBase {
 
     protected AdminRecord collection(String projectName, String collName, long version, long incarnation,
             String... indexes) {
-        final var entry = new AdminCollEntry(projectName, collName, Set.of(indexes));
+        final var entry = new AdminCollectionEntry(projectName, collName, Set.of(indexes));
         entry.setIncarnation(incarnation);
         return new AdminRecord(AdminRecordKey.collection(projectName, collName), version, bodyOf(entry));
     }

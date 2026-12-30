@@ -54,7 +54,7 @@ public class GroupCommitThrowableTest {
     }
 
     private static GroupCommit.GroupedWrite write(String id, GroupCommit.GroupedAttempt attempt) {
-        return new GroupCommit.GroupedWrite(OperationType.SAVE, ErrorCode.ERROR_SAVING,
+        return new GroupCommit.GroupedWrite(OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT,
                 new GroupCommit.Eligibility(() -> true, id, () -> false, false), attempt);
     }
 
@@ -82,7 +82,7 @@ public class GroupCommitThrowableTest {
         }
 
         for (final var response : List.of(throwing, other)) {
-            assertEquals(ErrorCode.ERROR_SAVING.getCode(),
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(),
                     response.get(GroupCommitFixture.WAIT_MS, TimeUnit.MILLISECONDS).getErrorCode());
         }
         assertEquals(OperationStatus.OK, fixture.save("after", "v").getStatus(), "the collection keeps working");

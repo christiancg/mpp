@@ -231,7 +231,7 @@ public final class BeforeTriggerContext implements AutoCloseable {
         return new ResourceLimits(base.instructionBudget(), remainingMillis, base.maxDepth(),
                 base.reportUnhandledRejections(), base.fetchEnabled(), base.fetchHostAllowlist(),
                 base.maxResponseBytes(), base.fetchTimeoutMillis(), base.strictScriptGoal(), base.textImportEnabled(),
-                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudget(),
+                base.maxModuleDepth(), base.maxLogLines(), base.maxLogLineChars(), base.memoryBudgetBytes(),
                 base.maxResultBytes(), base.cursorBatchSize(), base.cursorMaxBatchSize(), base.fetchMaxConcurrent(),
                 base.maxArrayLength());
     }
@@ -241,7 +241,7 @@ public final class BeforeTriggerContext implements AutoCloseable {
         context.add("event", new JsonString(event.name()));
         context.add("project", new JsonString(projectName));
         context.add("collection", new JsonString(collName));
-        context.add("trigger", new JsonString(trigger.getName()));
+        context.add("triggerName", new JsonString(trigger.getName()));
         context.add("actingUser", new JsonString(actingUser == null ? "" : actingUser));
         context.add("firedAt", new JsonNumber(System.currentTimeMillis()));
         if (id != null) {
@@ -261,7 +261,7 @@ public final class BeforeTriggerContext implements AutoCloseable {
     }
 
     private BeforeTriggerOutcome reject(OperationType type, TriggerDefinition trigger, String reason) {
-        recordRefusal(trigger, "REJECT", null, reason);
+        recordRefusal(trigger, ScriptRunRecord.OUTCOME_REJECTED, null, reason);
         return BeforeTriggerOutcome.rejected(
                 new OperationResponse(type, "Before trigger '" + trigger.getName() + "' rejected this write: " + reason,
                         ErrorCode.BEFORE_TRIGGER_REJECTED));

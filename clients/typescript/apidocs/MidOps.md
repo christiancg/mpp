@@ -16,7 +16,7 @@ Computes the sum of the operands.
 @param operands field names, `literal(...)` texts and numbers; at least one
 @returns the computation
 
-## subs
+## subtract
 
 Computes the first operand minus the others, the operands.
 

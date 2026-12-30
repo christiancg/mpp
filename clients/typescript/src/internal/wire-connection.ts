@@ -179,7 +179,7 @@ export class WireConnection {
                 this.close(
                     new ServerClosedConnectionError(
                         `the server closed the connection: ${textOf(frame.message) ?? ""}`,
-                        { code: textOf(frame.errorCode), status: Status.ERROR },
+                        { rawCode: textOf(frame.errorCode), status: Status.ERROR },
                     ),
                 );
                 return;

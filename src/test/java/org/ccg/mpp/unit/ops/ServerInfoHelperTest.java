@@ -133,9 +133,9 @@ public class ServerInfoHelperTest {
 
         final var http = serverAs(READER).get("http").asJsonObject();
 
-        assertEquals(Set.of("port", "tls"), keysOf(http));
+        assertEquals(Set.of("port", "tlsEnabled"), keysOf(http));
         assertEquals(9123, http.get("port").asJsonNumber().getValue().intValue());
-        assertFalse(http.get("tls").asJsonBoolean().getValue());
+        assertFalse(http.get("tlsEnabled").asJsonBoolean().getValue());
     }
 
     @Test
@@ -143,7 +143,7 @@ public class ServerInfoHelperTest {
         configuration.override(ConfigKey.HTTP_PORT, "9123");
         configuration.override(ConfigKey.TLS_ENABLED, "true");
 
-        assertTrue(serverAs(READER).get("http").asJsonObject().get("tls").asJsonBoolean().getValue());
+        assertTrue(serverAs(READER).get("http").asJsonObject().get("tlsEnabled").asJsonBoolean().getValue());
     }
 
     @Test

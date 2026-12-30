@@ -6,7 +6,7 @@ import os
 from collections.abc import AsyncGenerator, AsyncIterator, Iterable
 from typing import BinaryIO
 
-from mpp.files_types import (
+from mpp.file_types import (
     DirectoryCreated,
     DirectoryUploadResult,
     FileEncoding,
@@ -40,17 +40,17 @@ class AsyncProjectFiles:
     async def write(
         self,
         path: str,
-        data: bytes | str,
+        content: bytes | str,
         *,
         mode: FileWriteMode = FileWriteMode.REPLACE,
         create_parents: bool = True,
         if_version: str | None = None,
     ) -> FileWritten:
-        request = wire.write_file(self._project, path, data, mode, create_parents, if_version)
+        request = wire.write_file(self._project, path, content, mode, create_parents, if_version)
         return wire.written(await self._context.channel.send("WRITE_FILE", request))
 
-    async def append(self, path: str, data: bytes | str, *, create_parents: bool = True) -> FileWritten:
-        return await self.write(path, data, mode=FileWriteMode.APPEND, create_parents=create_parents)
+    async def append(self, path: str, content: bytes | str, *, create_parents: bool = True) -> FileWritten:
+        return await self.write(path, content, mode=FileWriteMode.APPEND, create_parents=create_parents)
 
     async def upload(self, path: str, source: BinaryIO | Iterable[bytes]) -> FileWritten:
         return await self._upload_chunks(path, iterated(chunks(source, CHUNK_BYTES)))
@@ -80,8 +80,8 @@ class AsyncProjectFiles:
         tree = await asyncio.to_thread(local_tree, local)
         target = normalised(remote)
         await self.make_directory(target)
-        for folder in tree.folders:
-            await self.make_directory(joined(target, folder))
+        for directory in tree.directories:
+            await self.make_directory(joined(target, directory))
         for name in tree.files:
             await self._upload_chunks(joined(target, name), file_chunks(tree.local_path(name), CHUNK_BYTES))
         deleted = await self._delete_extras(target, tree) if delete_extra else 0
@@ -126,22 +126,22 @@ class AsyncProjectFiles:
         request = wire.move_file(self._project, from_, to, overwrite, create_parents)
         return wire.moved(await self._context.channel.send("MOVE_FILE", request))
 
-    async def make_directory(self, path: str, recursive: bool = True) -> DirectoryCreated:
-        request = wire.make_directory(self._project, path, recursive)
+    async def make_directory(self, path: str, create_parents: bool = True) -> DirectoryCreated:
+        request = wire.make_directory(self._project, path, create_parents)
         return wire.directory_created(await self._context.channel.send("MAKE_DIRECTORY", request))
 
     async def _page(
-        self, path: str, recursive: bool, limit: int | None, after: str | None
+        self, path: str, recursive: bool, page_size: int | None, after: str | None
     ) -> tuple[tuple[FileInfo, ...], str | None]:
-        request = wire.list_files(self._project, path, recursive, limit, after)
+        request = wire.list_files(self._project, path, recursive, page_size, after)
         return wire.file_page(await self._context.channel.send("LIST_FILES", request))
 
     async def list(
-        self, path: str = "/", recursive: bool = False, *, limit: int | None = None, after: str | None = None
+        self, path: str = "/", recursive: bool = False, *, page_size: int | None = None, after: str | None = None
     ) -> AsyncIterator[FileInfo]:
         cursor = after
         while True:
-            entries, cursor = await self._page(path, recursive, limit, cursor)
+            entries, cursor = await self._page(path, recursive, page_size, cursor)
             for entry in entries:
                 yield entry
             if cursor is None:

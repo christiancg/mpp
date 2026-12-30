@@ -70,21 +70,21 @@ public class TriggerRunIndexTest {
             TriggerRunStatus status) {
         final var entry = new AdminTriggerRunEntry(runId, 0, nodeId, projectName, TestGlobals.COLL, "audit", "recalc",
                 EventType.CREATED, false, "alice", 0, firedAt, List.of("a"), List.of());
-        entry.markAttempt(status, status == TriggerRunStatus.DEAD ? 3 : 0, null, 0L);
+        entry.markAttempt(status, status == TriggerRunStatus.DEAD_LETTERED ? 3 : 0, null, 0L);
         return entry;
     }
 
     private static List<String> describe(TriggerRunIndex.Summary run) {
         return List.of(run.recordId(), run.runId(), String.valueOf(run.nodeId()), run.status().name(),
                 String.valueOf(run.firedAt()), String.valueOf(run.lastErrorAt()), String.valueOf(run.projectName()),
-                String.valueOf(run.collName()), String.valueOf(run.txId()));
+                String.valueOf(run.collName()), String.valueOf(run.transactionId()));
     }
 
     private static List<String> describe(AdminTriggerRunEntry entry) {
         return List.of(entry.get_id(), entry.getRunId(), String.valueOf(entry.getNodeId()), entry.getStatus().name(),
                 String.valueOf(entry.getFiredAt()), String.valueOf(entry.getLastErrorAt()),
                 String.valueOf(entry.getTargetProject()), String.valueOf(entry.getCollName()),
-                String.valueOf(entry.getTxId()));
+                String.valueOf(entry.getTransactionId()));
     }
 
     private static Map<String, List<String>> streamedRows() throws Exception {
@@ -123,7 +123,7 @@ public class TriggerRunIndexTest {
         final var retried = TriggerRunLog.record(descriptor(List.of(document("b"))));
         TriggerRunLog.markAttempt(retried, TriggerRunStatus.PENDING, 2, "boom", System.currentTimeMillis());
         final var dead = TriggerRunLog.record(descriptor(List.of(document("c"))));
-        TriggerRunLog.markAttempt(dead, TriggerRunStatus.DEAD, 3, "boom", 0L);
+        TriggerRunLog.markAttempt(dead, TriggerRunStatus.DEAD_LETTERED, 3, "boom", 0L);
         TriggerRunLog.discard(TriggerRunLog.record(descriptor(List.of(document("d")))));
         final var deterministic = TriggerRunLog.deterministicRunId("tx-1", TestGlobals.PROJECT, TestGlobals.COLL,
                 "audit", EventType.CREATED, null);
@@ -150,7 +150,7 @@ public class TriggerRunIndexTest {
             runs.add(run("own-" + index, TriggerRunLog.currentNodeId(), TestGlobals.PROJECT, now,
                     TriggerRunStatus.PENDING));
             runs.add(run("dead-" + index, TriggerRunLog.currentNodeId(), TestGlobals.PROJECT, now,
-                    TriggerRunStatus.DEAD));
+                    TriggerRunStatus.DEAD_LETTERED));
         }
         for (var index = 0; index < 5; index++) {
             final var foreign = run("foreign-" + index, "another-node", TestGlobals.PROJECT, now - SEVEN_DAYS_MS,
@@ -180,7 +180,7 @@ public class TriggerRunIndexTest {
             expected.add("run-" + index);
         }
         runs.add(run("dead", TriggerRunLog.currentNodeId(), TestGlobals.PROJECT, System.currentTimeMillis(),
-                TriggerRunStatus.DEAD));
+                TriggerRunStatus.DEAD_LETTERED));
         AdminOperationHelper.saveTriggerRuns(runs);
         reloadTriggerRunRowsFromDisk();
 
@@ -205,6 +205,6 @@ public class TriggerRunIndexTest {
                 Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME)) {
             reloaded.put(row.getValue(), row);
         }
-        TestUtils.setPrivateField(IocContainer.get(AdminCache.class), "triggerRunsPkIndex", reloaded);
+        TestUtils.setPrivateField(IocContainer.get(AdminCache.class), "triggerRunPkIndexes", reloaded);
     }
 }

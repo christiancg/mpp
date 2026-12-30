@@ -7,9 +7,9 @@ from mpp.aio.project import AsyncProject
 from mpp.blocking.collection import Collection
 from mpp.blocking.debug import DebugSession
 from mpp.blocking.files import ProjectFiles
-from mpp.blocking.mounts import StaticMounts
 from mpp.blocking.resources import Resources
 from mpp.blocking.scripting import Entrypoints, Middlewares, Procedures, Schedules
+from mpp.blocking.static_mounts import StaticMounts
 from mpp.debug_types import DebugEvent, DebugRunKind
 from mpp.document import Document, DocumentCodec
 from mpp.errors import MppError
@@ -18,7 +18,7 @@ from mpp.internal.codecs import codec_for
 from mpp.internal.collection_ops import CollectionOps
 from mpp.internal.handler_adapter import threaded_debug_callbacks
 from mpp.internal.portal import SyncRuntime
-from mpp.quota_types import EffectiveQuota, ProjectQuota
+from mpp.quota_types import ProjectQuota, QuotaLimit
 from mpp.results import ScriptResult
 from mpp.scripting_types import TriggerInfo
 
@@ -70,7 +70,7 @@ class Project:
     def set_owners(self, owners: Sequence[str]) -> None:
         self._runtime.run(self._inner.set_owners(owners))
 
-    def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, EffectiveQuota]:
+    def set_quotas(self, quotas: Mapping[ProjectQuota, int | None]) -> dict[ProjectQuota, QuotaLimit]:
         return self._runtime.run(self._inner.set_quotas(quotas))
 
     def run_script(self, script: str, args: Mapping[str, object] | None = None) -> ScriptResult:
@@ -91,8 +91,8 @@ class Project:
     def files(self) -> ProjectFiles:
         return ProjectFiles(self._runtime, self._context, self._inner.name)
 
-    def mounts(self) -> StaticMounts:
-        return StaticMounts(self._runtime, self._inner.mounts())
+    def static_mounts(self) -> StaticMounts:
+        return StaticMounts(self._runtime, self._inner.static_mounts())
 
     def resources(self) -> Resources:
         return Resources(self._runtime, self._inner.resources())

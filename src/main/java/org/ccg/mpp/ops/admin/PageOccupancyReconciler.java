@@ -39,9 +39,9 @@ public final class PageOccupancyReconciler {
     public static void reconcileAll() {
         healAdminPageTails();
         reconcileAdminRows();
-        for (final var dbEntry : List.copyOf(cache.getAllAdminProjectEntries())) {
-            for (final var collName : cache.getCollectionNamesForProject(dbEntry.get_id())) {
-                reconcileQuietly(dbEntry.get_id(), collName);
+        for (final var projectEntry : List.copyOf(cache.getAllAdminProjectEntries())) {
+            for (final var collName : cache.getCollectionNamesForProject(projectEntry.get_id())) {
+                reconcileQuietly(projectEntry.get_id(), collName);
             }
         }
     }
@@ -158,12 +158,12 @@ public final class PageOccupancyReconciler {
     private static boolean countsAgree(Map<Long, AdminPageEntry> rows, Map<Long, long[]> occupancy) {
         for (final var live : occupancy.entrySet()) {
             final var row = rows.get(live.getKey());
-            if ((row == null ? 0L : row.getEntryCount()) != live.getValue()[ENTRY_COUNT]) {
+            if ((row == null ? 0L : row.getDocumentCount()) != live.getValue()[ENTRY_COUNT]) {
                 return false;
             }
         }
         for (final var row : rows.values()) {
-            if (row.getEntryCount() != occupancy.getOrDefault(row.getPage(), NOTHING_LIVE)[ENTRY_COUNT]) {
+            if (row.getDocumentCount() != occupancy.getOrDefault(row.getPage(), NOTHING_LIVE)[ENTRY_COUNT]) {
                 return false;
             }
         }
@@ -258,13 +258,13 @@ public final class PageOccupancyReconciler {
             if (row == null && !rows.isEmpty()) {
                 return false;
             }
-            final var recordedSize = row == null ? 0L : row.getPageSize();
+            final var recordedSize = row == null ? 0L : row.getSizeBytes();
             if (recordedSize != occupancy.getOrDefault(page, NOTHING_LIVE)[LIVE_BYTES]) {
                 return false;
             }
         }
         for (final var row : rows.values()) {
-            if (!pages.contains(row.getPage()) && (row.getPageSize() != 0 || row.getEntryCount() != 0)) {
+            if (!pages.contains(row.getPage()) && (row.getSizeBytes() != 0 || row.getDocumentCount() != 0)) {
                 return false;
             }
         }
@@ -281,10 +281,11 @@ public final class PageOccupancyReconciler {
         return occupancy;
     }
 
-    private static AdminPageEntry row(String projectName, String collName, long page, int entryCount, long pageSize) {
+    private static AdminPageEntry row(String projectName, String collName, long page, int documentCount,
+            long sizeBytes) {
         final var entry = new AdminPageEntry(projectName, collName, page);
-        entry.setEntryCount(entryCount);
-        entry.setPageSize(pageSize);
+        entry.setDocumentCount(documentCount);
+        entry.setSizeBytes(sizeBytes);
         return entry;
     }
 }

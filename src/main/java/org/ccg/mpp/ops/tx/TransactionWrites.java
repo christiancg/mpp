@@ -62,8 +62,8 @@ public final class TransactionWrites {
         try {
             document = effectiveDocumentFor(transaction, collId, projectName, collName, id);
         } catch (IOException e) {
-            logger.error(OperationType.DELETE + " failed with " + ErrorCode.ERROR_DELETING.getCode(), e);
-            return new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING);
+            logger.error(OperationType.DELETE + " failed with " + ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), e);
+            return new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING_DOCUMENT);
         }
         if (document == null) {
             return null;

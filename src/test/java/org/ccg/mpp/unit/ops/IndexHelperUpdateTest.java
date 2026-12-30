@@ -15,7 +15,7 @@ import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.FieldIndexEntry;
 import org.ccg.mpp.data.IndexKind;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.custom_types.JsonTime;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonBaseElement;
@@ -57,9 +57,9 @@ public class IndexHelperUpdateTest {
         obj1.addProperty(fieldName, 42);
 
         Cache cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var adminCollPkIndexEntry = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "1", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, adminCollPkIndexEntry);
+        cache.putAdminCollectionEntry(adminCollectionEntry, adminCollPkIndexEntry);
         final var dbEntry1 = DbEntry.fromJsonObject(projectName, collName, obj1);
         TestUtils.cacheEntry(cache, projectName, collName, dbEntry1);
 
@@ -99,9 +99,9 @@ public class IndexHelperUpdateTest {
     }
 
     private void setupCollection(Cache cache, DbEntry... entries) throws IOException {
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "x", 0, 100, 0);
-        cache.putAdminCollectionEntry(adminCollEntry, pk);
+        cache.putAdminCollectionEntry(adminCollectionEntry, pk);
         for (var entry : entries) {
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
         }
@@ -167,7 +167,7 @@ public class IndexHelperUpdateTest {
         final var adminColl = cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         adminColl.setIndexes(Set.of("score"));
 
-        // Simulate a committed delete: the document is gone from the cache/PK index, so the
+        // Simulate a committed delete: the document is gone from the cache/primary-key index, so the
         // order-independent re-read sees it as absent and removes it from the index.
         TestUtils.uncacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, "del1");
         IndexHelper.updateIndexes(TestGlobals.PROJECT, TestGlobals.COLL, "del1");
@@ -476,7 +476,7 @@ public class IndexHelperUpdateTest {
         final var pkIndex = cache.getPkIndexAndLoadIfNecessary(TestGlobals.PROJECT, TestGlobals.COLL);
         for (final var id : List.of("a", "b", "d", "e")) {
             assertTrue(java.util.Collections.binarySearch(pkIndex, id) >= 0,
-                    "an unsorted PK index reports an existing id as missing, and the next save of that id inserts"
+                    "an unsorted primary-key index reports an existing id as missing, and the next save of that id inserts"
                             + " a second copy of the document: " + id + " was not found in "
                             + pkIndex.stream().map(org.ccg.mpp.data.PkIndexEntry::getValue).toList());
         }

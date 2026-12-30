@@ -171,7 +171,7 @@ public class LogWriter {
         final var path = file.toAbsolutePath().toString();
         ensureWriterFor(file, path);
         pruneOnDateChange(file, today);
-        if (openBytes > 0 && openBytes + logEntry.length() > config.sizeValue(ConfigKey.MAX_LOG_FILE_SIZE)) {
+        if (openBytes > 0 && openBytes + logEntry.length() > config.sizeValue(ConfigKey.MAX_LOG_FILE_BYTES)) {
             roll(file);
             ensureWriterFor(file, path);
         }

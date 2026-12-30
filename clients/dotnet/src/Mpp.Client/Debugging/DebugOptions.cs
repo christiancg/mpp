@@ -27,9 +27,9 @@ public sealed record Breakpoint(int Line)
     public string? LogMessage { get; init; }
 }
 
-public sealed record VariablesPage
+public sealed record VariablesOptions
 {
-    public VariableFilter? Filter { get; init; }
+    public VariablesFilter? Filter { get; init; }
 
     public int? Start { get; init; }
 

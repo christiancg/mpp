@@ -30,4 +30,4 @@ Sets another user's password.
 Lists the users.
 
 Args:
-    condition: keeps only the users that match, for example `field("admin").eq(True)`
+    filter_: keeps only the users that match, for example `field("admin").eq(True)`

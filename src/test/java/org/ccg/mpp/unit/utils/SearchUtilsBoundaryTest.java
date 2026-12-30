@@ -69,7 +69,8 @@ public class SearchUtilsBoundaryTest {
     public void test_single_entry_custom_type_greater_than_below_value_returns_the_entry() {
         JsonTime t1 = new JsonTime("#time(10:00:00)");
         JsonTime search = new JsonTime("#time(08:00:00)");
-        List<FieldIndexEntry<JsonCustom<?>>> entries = List.of(new FieldIndexEntry<>("db", "col", t1, Set.of("id1")));
+        List<FieldIndexEntry<JsonCustom<?>>> entries = List
+                .of(new FieldIndexEntry<>("project", "col", t1, Set.of("id1")));
         assertEquals(Set.of("id1"), SearchUtils.findingByOperator(entries, FieldOperatorType.GREATER_THAN, search));
     }
 
@@ -77,7 +78,8 @@ public class SearchUtilsBoundaryTest {
     public void test_single_entry_custom_type_smaller_than_above_value_returns_the_entry() {
         JsonTime t1 = new JsonTime("#time(10:00:00)");
         JsonTime search = new JsonTime("#time(12:00:00)");
-        List<FieldIndexEntry<JsonCustom<?>>> entries = List.of(new FieldIndexEntry<>("db", "col", t1, Set.of("id1")));
+        List<FieldIndexEntry<JsonCustom<?>>> entries = List
+                .of(new FieldIndexEntry<>("project", "col", t1, Set.of("id1")));
         assertEquals(Set.of("id1"), SearchUtils.findingByOperator(entries, FieldOperatorType.SMALLER_THAN, search));
     }
 

@@ -41,7 +41,7 @@ public final class TriggerOperationHelper {
         final var collName = request.getCollectionName();
         if (cache.getAdminCollectionEntry(projectName, collName) == null) {
             return new OperationResponse(OperationType.SAVE_TRIGGER, "Collection '" + collName + "' not found",
-                    ErrorCode.PROJECT_NOT_FOUND);
+                    ErrorCode.COLLECTION_NOT_FOUND);
         }
         if (Globals.SCRIPT_RUNS_COLLECTION_NAME.equals(collName)) {
             return new OperationResponse(
@@ -175,7 +175,7 @@ public final class TriggerOperationHelper {
         final var collName = request.getCollectionName();
         if (cache.getAdminCollectionEntry(projectName, collName) == null) {
             return new OperationResponse(OperationType.TEST_TRIGGER, "Collection '" + collName + "' not found",
-                    ErrorCode.PROJECT_NOT_FOUND);
+                    ErrorCode.COLLECTION_NOT_FOUND);
         }
         if (!configuration.isScriptsEnabled()) {
             return new OperationResponse(OperationType.TEST_TRIGGER, ErrorCode.SCRIPTS_DISABLED);
@@ -246,7 +246,7 @@ public final class TriggerOperationHelper {
         final var collName = request.getCollectionName();
         if (cache.getAdminCollectionEntry(projectName, collName) == null) {
             return new OperationResponse(OperationType.DELETE_TRIGGER, "Collection '" + collName + "' not found",
-                    ErrorCode.PROJECT_NOT_FOUND);
+                    ErrorCode.COLLECTION_NOT_FOUND);
         }
         final var remaining = new ArrayList<>(cache.getTriggersFor(projectName, collName));
         final var existing = findByName(remaining, request.getName());
@@ -263,7 +263,7 @@ public final class TriggerOperationHelper {
     }
 
     public static OperationResponse executeList(ListTriggersRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_TRIGGERS, ErrorCode.ERROR_RETRIEVING,
+        return OperationResponse.respondOrError(OperationType.LIST_TRIGGERS, ErrorCode.ERROR_FINDING_DOCUMENT,
                 () -> listTriggers(request));
     }
 

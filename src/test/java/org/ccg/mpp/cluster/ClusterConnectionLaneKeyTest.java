@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 public class ClusterConnectionLaneKeyTest {
     private static ReplicationPayload delete(String coll) {
-        return new ReplicationPayload("mydb", coll, ReplicationOp.DELETE, null, List.of("a"), List.of("1"));
+        return new ReplicationPayload("myProject", coll, ReplicationOp.DELETE, null, List.of("a"), List.of("1"));
     }
 
     private static ClusterMessage message(ClusterMessageType type) {
@@ -27,7 +27,7 @@ public class ClusterConnectionLaneKeyTest {
         final var message = message(ClusterMessageType.REPLICATE);
         message.setReplication(delete("items"));
 
-        assertEquals("mydb|items", ClusterConnectionHandler.laneKeyOf(message));
+        assertEquals("myProject|items", ClusterConnectionHandler.laneKeyOf(message));
     }
 
     @Test
@@ -44,7 +44,7 @@ public class ClusterConnectionLaneKeyTest {
         final var message = message(ClusterMessageType.REPLICATE_TX);
         message.setTxReplication(new TxReplicationPayload(List.of(delete("items"), delete("items"))));
 
-        assertEquals("mydb|items", ClusterConnectionHandler.laneKeyOf(message));
+        assertEquals("myProject|items", ClusterConnectionHandler.laneKeyOf(message));
     }
 
     @Test

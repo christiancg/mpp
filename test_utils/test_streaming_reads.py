@@ -295,7 +295,7 @@ def dirty_find(c: Conn, id_: str) -> dict:
 
 
 def test_dirty_find_by_id_under_tight_memory():
-    section("Dirty FIND_BY_ID answers present and absent ids while the pk index is not resident")
+    section("Dirty FIND_BY_ID answers present and absent ids while the primary-key index is not resident")
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-stream-tight-")
     log_path = os.path.join(work_dir, "server.log")

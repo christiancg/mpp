@@ -1,7 +1,7 @@
 import type { Document, Indexes, Project } from "mpp-client";
 import { bytesOf, CodecError, decodeIndexes, encodeIndexes, sortedIndexes, textOf, type IndexSpec } from "./codecs.js";
 import { contentVersion, RemoteChangedError } from "./gateway.js";
-import { INDEXES_NAME, ItemKind, pathOf, RUN_HISTORY_COLLECTION, type MirrorItem } from "./layout.js";
+import { INDEXES_NAME, ItemKind, pathOf, SCRIPT_RUNS_COLLECTION, type MirrorItem } from "./layout.js";
 import { readLocal } from "./local.js";
 import type { Entry, IndexDrop, PushPlan, RemoteEntry } from "./plans.js";
 import { sha256, type BaseEntry, type Version } from "./state.js";
@@ -26,7 +26,7 @@ export function indexesIn(stats: Document, project: string): Map<string, IndexSp
             const name = collection.name;
             const fields = stringsOf(collection.indexes);
             const text = stringsOf(collection.textIndexes);
-            if (typeof name === "string" && name !== RUN_HISTORY_COLLECTION && fields.length + text.length > 0) {
+            if (typeof name === "string" && name !== SCRIPT_RUNS_COLLECTION && fields.length + text.length > 0) {
                 const unique = stringsOf(collection.uniqueIndexes);
                 found.set(
                     name,

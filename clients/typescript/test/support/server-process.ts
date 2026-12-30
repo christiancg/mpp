@@ -70,7 +70,7 @@ export class ServerProcess {
         const port = await portOutside(new Set([...Object.values(overrides), ...avoid.map(String)]));
         const config: Record<string, string> = {
             port: String(port),
-            filePath: "db",
+            dataPath: "db",
             logPath: "logs",
             defaultAdminPassword: PASSWORD,
             maxMemory: "128Mb",

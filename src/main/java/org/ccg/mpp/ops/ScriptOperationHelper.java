@@ -5,8 +5,8 @@ import static org.ccg.mpp.simplejs.host.ScriptErrorNames.CANCELLED;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.EXHAUSTED_MEMORY_MESSAGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.LIMIT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.MEMORY;
-import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PENDING_RESULT;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.PROJECT_SERVICE_CAPACITY;
+import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_PENDING;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.RESULT_TOO_LARGE;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.SERVICE_CAPACITY;
 import static org.ccg.mpp.simplejs.host.ScriptErrorNames.TIMEOUT;
@@ -90,7 +90,7 @@ public final class ScriptOperationHelper {
                 final var result = raw
                         .withMetrics(raw.getMetrics().withHostCounters(project.operationCount(), elapsed));
                 run.noteFailure(result.isError());
-                logRun("RUN_SCRIPT user=" + username + " project=" + projectName, run.runId(), elapsed, result);
+                logRun("RUN_SCRIPT username=" + username + " project=" + projectName, run.runId(), elapsed, result);
                 ScriptRunHistory.record(historyOf(run.runId(), ScriptRunKind.RUN_SCRIPT, projectName, null, username,
                         start, elapsed, result));
                 return toRunScriptResponse(result, run.runId());
@@ -108,8 +108,8 @@ public final class ScriptOperationHelper {
 
     static OperationResponse concurrencyRefusal(OperationType type, String scope) {
         return new OperationResponse(type,
-                ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getDefaultMessage() + " (" + scope + " limit)",
-                ErrorCode.SCRIPT_CONCURRENCY_LIMIT);
+                ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getDefaultMessage() + " (" + scope + " limit)",
+                ErrorCode.TOO_MANY_RUNNING_SCRIPTS);
     }
 
     public record RunOutcome(String runId, ScriptResult result, long pausedMillis) {
@@ -166,7 +166,7 @@ public final class ScriptOperationHelper {
         final var metrics = result.getMetrics();
         final var line = logPrefix + " runId=" + runId + " durationMs=" + durationMs + " outcome=" + outcome
                 + " instructions=" + metrics.instructions() + " peakMemoryBytes=" + metrics.peakMemoryBytes()
-                + " dbOps=" + metrics.dbOperations() + renderStack(result.getErrorStack());
+                + " dbOperations=" + metrics.dbOperations() + renderStack(result.getErrorStack());
         if (EXHAUSTED_MEMORY_MESSAGE.equals(result.getErrorMessage())) {
             logger.warning(line);
         } else {
@@ -205,9 +205,9 @@ public final class ScriptOperationHelper {
             case MEMORY -> ErrorCode.SCRIPT_MEMORY_EXCEEDED;
             case ARRAY_TOO_LARGE -> ErrorCode.SCRIPT_ARRAY_TOO_LARGE;
             case RESULT_TOO_LARGE -> ErrorCode.SCRIPT_RESULT_TOO_LARGE;
-            case PENDING_RESULT -> ErrorCode.SCRIPT_RESULT_PENDING;
+            case RESULT_PENDING -> ErrorCode.SCRIPT_RESULT_PENDING;
             case SERVICE_CAPACITY -> ErrorCode.TOO_MANY_SERVICES;
-            case PROJECT_SERVICE_CAPACITY -> ErrorCode.PROJECT_SERVICES_AT_QUOTA;
+            case PROJECT_SERVICE_CAPACITY -> ErrorCode.PROJECT_SERVICE_QUOTA_EXCEEDED;
             default -> ErrorCode.SCRIPT_FAILED;
         };
     }

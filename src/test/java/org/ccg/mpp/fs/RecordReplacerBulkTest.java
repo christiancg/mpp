@@ -35,7 +35,7 @@ public class RecordReplacerBulkTest {
     private ReplacerFixture rf;
     private final FaultInjector faultInjector = IocContainer.get(FaultInjector.class);
     private final Configuration configuration = Configuration.getInstance();
-    private long maxPageSize;
+    private long maxPageBytes;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -43,14 +43,14 @@ public class RecordReplacerBulkTest {
         rf = new ReplacerFixture(tmp, PROJECT, COLL);
         rf.fx.seed(0, "a", "b", "c");
         rf.fx.seed(1, "x", "y");
-        maxPageSize = configuration.getMaxPageSize();
+        maxPageBytes = configuration.getMaxPageBytes();
     }
 
     @AfterEach
     public void tearDown() throws Exception {
         faultInjector.releaseAll();
         TestUtils.setPrivateField(faultInjector, "enabled", false);
-        TestUtils.setPrivateField(configuration, "maxPageSize", maxPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", maxPageBytes);
     }
 
     private List<IndexedDbEntry> updates(String... ids) throws Exception {
@@ -136,8 +136,8 @@ public class RecordReplacerBulkTest {
         rf.replacer.delete(rf.fx.indexed("a"));
         rf.replacer.delete(rf.fx.indexed("b"));
         final var deadBytes = rf.fx.page(0).length() - rf.fx.indexed("c").getLength();
-        TestUtils.setPrivateField(configuration, "maxPageSize", rf.fx.page(0).length() + 4);
-        assertTrue(deadBytes >= configuration.getMaxPageSize() / 4, "the fixture must make page 0 vacuumable");
+        TestUtils.setPrivateField(configuration, "maxPageBytes", rf.fx.page(0).length() + 4);
+        assertTrue(deadBytes >= configuration.getMaxPageBytes() / 4, "the fixture must make page 0 vacuumable");
 
         final var result = rf.bulk(updates("c", "x"));
 
@@ -146,13 +146,13 @@ public class RecordReplacerBulkTest {
         assertEquals(2, result.size());
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());
         assertEquals(StorageFixture.record("c", "bulk-c"), rf.fx.readAt(rf.fx.indexed("c")));
-        assertTrue(rf.fx.page(0).length() <= configuration.getMaxPageSize());
+        assertTrue(rf.fx.page(0).length() <= configuration.getMaxPageBytes());
     }
 
     private void makePageZeroVacuumable() throws Exception {
         rf.replacer.delete(rf.fx.indexed("a"));
         rf.replacer.delete(rf.fx.indexed("b"));
-        TestUtils.setPrivateField(configuration, "maxPageSize", rf.fx.page(0).length() + 4);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", rf.fx.page(0).length() + 4);
     }
 
     @Test
@@ -188,12 +188,12 @@ public class RecordReplacerBulkTest {
 
     @Test
     public void aFullPageWithLittleDeadSpaceIsAppendedPastItsCap() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", rf.fx.page(0).length());
+        TestUtils.setPrivateField(configuration, "maxPageBytes", rf.fx.page(0).length());
 
         rf.bulk(updates("a"));
 
         assertTrue(rf.vacuumed.isEmpty(), "a vacuum that frees less than a quarter page is not worth its rewrite");
-        assertTrue(rf.fx.page(0).length() > configuration.getMaxPageSize());
+        assertTrue(rf.fx.page(0).length() > configuration.getMaxPageBytes());
         assertTrue(rf.fx.everyRowReadsItsOwnRecord());
     }
 

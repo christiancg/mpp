@@ -48,14 +48,14 @@ public class TransactionRecordsChunkTest {
         TestUtils.setPrivateStaticField(Class.forName("org.ccg.mpp.ops.admin.AdminBatchWrite"), "cache", target);
     }
 
-    private static List<AdminTransactionEntry> largeOps(String txId) {
+    private static List<AdminTransactionEntry> largeOps(String transactionId) {
         final var ops = new ArrayList<AdminTransactionEntry>();
         final var filler = "x".repeat(OP_PAYLOAD_CHARS);
         for (var seq = 0; seq < OPS; seq++) {
             final var payload = new JsonObject();
             payload.addProperty(Globals.PK_FIELD, "large-" + seq);
             payload.addProperty("filler", filler);
-            ops.add(new AdminTransactionEntry(txId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
+            ops.add(new AdminTransactionEntry(transactionId, "client", seq, AdminTransactionEntry.OP_TYPE_SAVE,
                     TestGlobals.PROJECT, TestGlobals.COLL, payload));
         }
         return ops;
@@ -80,9 +80,10 @@ public class TransactionRecordsChunkTest {
 
     @Test
     public void test_ops_above_the_record_budget_go_out_in_chunks_with_the_marker_riding_the_last() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var ops = largeOps(txId);
-        final var marker = TxCommitLog.localCommitMarker(txId, ops.stream().map(AdminTransactionEntry::get_id).toList(),
+        final var transactionId = UUID.randomUUID().toString();
+        final var ops = largeOps(transactionId);
+        final var marker = TxCommitLog.localCommitMarker(transactionId,
+                ops.stream().map(AdminTransactionEntry::get_id).toList(),
                 List.of(TestGlobals.PROJECT + Globals.COLL_IDENTIFIER_SEPARATOR + TestGlobals.COLL));
         final var inserts = new ArrayList<AdminTransactionEntry>();
         inserts.add(marker);
@@ -97,7 +98,7 @@ public class TransactionRecordsChunkTest {
         });
 
         assertEquals(List.of(5, 5, 3), records, "5 ops fit a 4 MB record; the marker rides the last one");
-        assertTrue(TxCommitLog.isLocallyCommitted(txId));
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId));
         assertEquals(OPS, AdminOperationHelper
                 .readTransactionOps(ops.stream().map(AdminTransactionEntry::get_id).toList()).size());
         AdminOperationHelper.deleteTransactionOps(new ArrayList<>(cache.getTransactionPkIndexes().keySet()));
@@ -105,10 +106,10 @@ public class TransactionRecordsChunkTest {
 
     @Test
     public void test_a_failed_last_record_takes_back_the_chunks_written_before_it() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var ops = largeOps(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var ops = largeOps(transactionId);
         final var inserts = new ArrayList<>(ops);
-        inserts.add(TxCommitLog.localCommitMarker(txId, List.of(), List.of()));
+        inserts.add(TxCommitLog.localCommitMarker(transactionId, List.of(), List.of()));
         final var records = new java.util.concurrent.atomic.AtomicInteger();
         final var spy = Mockito.spy(cache);
         Mockito.doAnswer(invocation -> {
@@ -126,32 +127,32 @@ public class TransactionRecordsChunkTest {
             useCache(cache);
         }
 
-        assertFalse(TxCommitLog.isLocallyCommitted(txId));
-        assertFalse(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(txId)),
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
+        assertFalse(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(transactionId)),
                 "the chunks that landed before the failed record are taken back");
     }
 
     @Test
     public void test_chunks_written_before_a_crash_are_orphans_the_startup_sweep_removes() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        final var ops = largeOps(txId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var ops = largeOps(transactionId);
         AdminOperationHelper.writeTransactionRecords(ops.subList(0, 5), List.of());
-        assertTrue(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(txId)));
+        assertTrue(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(transactionId)));
 
         TransactionOperationHelper.cleanupOrphansAtStartup();
 
-        assertFalse(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(txId)),
+        assertFalse(cache.getTransactionPkIndexes().keySet().stream().anyMatch(id -> id.startsWith(transactionId)),
                 "a chunk whose marker never landed belongs to no decided transaction");
     }
 
     @Test
     public void test_a_small_slice_is_one_record() throws Exception {
-        final var txId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var payload = new JsonObject();
         payload.addProperty(Globals.PK_FIELD, "small");
-        final var op = new AdminTransactionEntry(txId, "client", 0, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var op = new AdminTransactionEntry(transactionId, "client", 0, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, TestGlobals.COLL, payload);
-        final var marker = TxCommitLog.localCommitMarker(txId, List.of(op.get_id()), List.of());
+        final var marker = TxCommitLog.localCommitMarker(transactionId, List.of(op.get_id()), List.of());
 
         final var records = recordSizesWhile(() -> {
             try {

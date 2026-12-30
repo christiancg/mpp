@@ -9,8 +9,8 @@ from mpp.results import ReindexResult
 def _result(reply: JsonObject) -> ReindexResult:
     return ReindexResult(
         strings(reply.get("rebuiltFields")),
-        number_of(reply.get("primaryKeyEntries")),
-        number_of(reply.get("unversionedEntries")),
+        number_of(reply.get("primaryKeyEntryCount")),
+        number_of(reply.get("unversionedEntryCount")),
     )
 
 

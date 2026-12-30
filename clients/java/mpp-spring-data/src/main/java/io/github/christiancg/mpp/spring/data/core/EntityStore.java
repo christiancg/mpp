@@ -13,9 +13,9 @@ interface EntityStore<T> {
 
     void insert(T value);
 
-    void saveAll(List<T> values);
+    void bulkSave(List<T> values);
 
-    void insertAll(List<T> values);
+    void bulkInsert(List<T> values);
 
     Optional<T> findById(String id);
 
@@ -23,7 +23,7 @@ interface EntityStore<T> {
 
     long deleteWhere(Filter condition);
 
-    long updateWhere(Filter condition, Object patch);
+    long updateWhere(Filter condition, Object fields);
 
     long update(Filter condition, Update changes);
 
@@ -44,13 +44,13 @@ interface EntityStore<T> {
             }
 
             @Override
-            public void saveAll(List<T> values) {
-                collection.saveAll(values);
+            public void bulkSave(List<T> values) {
+                collection.bulkSave(values);
             }
 
             @Override
-            public void insertAll(List<T> values) {
-                collection.insertAll(values);
+            public void bulkInsert(List<T> values) {
+                collection.bulkInsert(values);
             }
 
             @Override
@@ -69,8 +69,8 @@ interface EntityStore<T> {
             }
 
             @Override
-            public long updateWhere(Filter condition, Object patch) {
-                return collection.updateWhere(condition, patch);
+            public long updateWhere(Filter condition, Object fields) {
+                return collection.updateWhere(condition, fields);
             }
 
             @Override
@@ -103,13 +103,13 @@ interface EntityStore<T> {
             }
 
             @Override
-            public void saveAll(List<T> values) {
-                collection.saveAll(values);
+            public void bulkSave(List<T> values) {
+                collection.bulkSave(values);
             }
 
             @Override
-            public void insertAll(List<T> values) {
-                collection.insertAll(values);
+            public void bulkInsert(List<T> values) {
+                collection.bulkInsert(values);
             }
 
             @Override
@@ -128,8 +128,8 @@ interface EntityStore<T> {
             }
 
             @Override
-            public long updateWhere(Filter condition, Object patch) {
-                return collection.updateWhere(condition, patch);
+            public long updateWhere(Filter condition, Object fields) {
+                return collection.updateWhere(condition, fields);
             }
 
             @Override

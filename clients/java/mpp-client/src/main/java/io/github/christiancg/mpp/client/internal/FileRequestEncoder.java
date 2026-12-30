@@ -1,8 +1,8 @@
 package io.github.christiancg.mpp.client.internal;
 
-import io.github.christiancg.mpp.client.files.ListOptions;
+import io.github.christiancg.mpp.client.files.FileListOptions;
+import io.github.christiancg.mpp.client.files.FileWriteOptions;
 import io.github.christiancg.mpp.client.files.StaticMountDefinition;
-import io.github.christiancg.mpp.client.files.WriteOptions;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
@@ -22,12 +22,12 @@ public final class FileRequestEncoder {
     private FileRequestEncoder() {
     }
 
-    public static ObjectNode write(String project, String path, byte[] content, WriteOptions options) {
+    public static ObjectNode write(String project, String path, byte[] content, FileWriteOptions options) {
         return write(project, path, Base64.getEncoder().encodeToString(content), BASE64, options);
     }
 
-    public static ObjectNode writeText(String project, String path, String text, WriteOptions options) {
-        return write(project, path, text, UTF8, options);
+    public static ObjectNode writeText(String project, String path, String content, FileWriteOptions options) {
+        return write(project, path, content, UTF8, options);
     }
 
     public static ObjectNode read(String project, String path, long offset, int length, String encoding) {
@@ -39,7 +39,7 @@ public final class FileRequestEncoder {
         return RequestEncoder.of(Operation.STAT_FILE, project).put(PATH, path);
     }
 
-    public static ObjectNode list(String project, String path, ListOptions options, String after) {
+    public static ObjectNode list(String project, String path, FileListOptions options, String after) {
         final var request = RequestEncoder.of(Operation.LIST_FILES, project).put(PATH, path).put(RECURSIVE,
                 options.recursive());
         options.pageSize().ifPresent(limit -> request.put("limit", limit));
@@ -59,10 +59,10 @@ public final class FileRequestEncoder {
     }
 
     public static ObjectNode makeDirectory(String project, String path) {
-        return RequestEncoder.of(Operation.MAKE_DIRECTORY, project).put(PATH, path).put(RECURSIVE, true);
+        return RequestEncoder.of(Operation.MAKE_DIRECTORY, project).put(PATH, path).put(CREATE_PARENTS, true);
     }
 
-    public static ObjectNode saveMount(String project, StaticMountDefinition mount) {
+    public static ObjectNode saveStaticMount(String project, StaticMountDefinition mount) {
         final var request = RequestEncoder.of(Operation.SAVE_STATIC_MOUNT, project).put(NAME, mount.name())
                 .put("pathPrefix", mount.pathPrefix()).put("directory", mount.directory());
         mount.indexFile().ifPresent(indexFile -> request.put("indexFile", indexFile));
@@ -75,11 +75,11 @@ public final class FileRequestEncoder {
         return request;
     }
 
-    public static ObjectNode deleteMount(String project, String name) {
+    public static ObjectNode deleteStaticMount(String project, String name) {
         return RequestEncoder.of(Operation.DELETE_STATIC_MOUNT, project).put(NAME, name);
     }
 
-    public static ObjectNode listMounts(String project) {
+    public static ObjectNode listStaticMounts(String project) {
         return RequestEncoder.of(Operation.LIST_STATIC_MOUNTS, project);
     }
 
@@ -92,7 +92,7 @@ public final class FileRequestEncoder {
     }
 
     private static ObjectNode write(String project, String path, String content, String encoding,
-            WriteOptions options) {
+            FileWriteOptions options) {
         final var request = RequestEncoder.of(Operation.WRITE_FILE, project).put(PATH, path).put(CONTENT, content)
                 .put(ENCODING, encoding).put("mode", options.mode().name())
                 .put(CREATE_PARENTS, options.createParents());

@@ -52,11 +52,11 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
     }
 
     private OperationResponse forward(String body, String actingUser) throws Exception {
-        final var message = envelope(ClusterMessageType.FORWARD_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD);
         message.setActingUser(actingUser);
         message.setForwardBody(body);
         final var reply = pool.request(cluster.serverAddress(), message, SHORT_ACK_TIMEOUT_MS);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, reply.getType(), reply.getErrorMessage());
+        assertEquals(ClusterMessageType.FORWARD_ACK, reply.getType(), reply.getErrorMessage());
         return eJson.fromJson(reply.getForwardBody(), OperationResponse.class);
     }
 
@@ -106,13 +106,13 @@ public class ClusterConnectionHandlerForwardTest extends ClusterConnectionHandle
     @Test
     public void aForwardedTxRefusalCreatesNoSession() throws Exception {
         final var sessionId = UUID.randomUUID().toString();
-        final var message = envelope(ClusterMessageType.FORWARD_TX_REQUEST);
+        final var message = envelope(ClusterMessageType.FORWARD_TX);
         message.setActingUser(READER);
         message.setTxSessionId(sessionId);
-        message.setTxId(UUID.randomUUID().toString());
+        message.setTransactionId(UUID.randomUUID().toString());
         message.setForwardBody(save(TestGlobals.PROJECT, TestGlobals.COLL, "txdenied"));
         final var reply = send(message);
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, reply.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, reply.getType());
         final var response = eJson.fromJson(reply.getForwardBody(), OperationResponse.class);
         assertEquals(ErrorCode.NO_PERMISSIONS.getCode(), response.getErrorCode());
         assertNull(clientTracker.txSession(sessionId));

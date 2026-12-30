@@ -21,7 +21,15 @@ const world = new DebugWorld({
 const PROCEDURE = PROCEDURE_NAMES.greet;
 const PULL_FIRST = "Pull Project into Directory...";
 
-type Group = "procedures" | "shared" | "resources" | "entrypoints" | "middlewares" | "mounts" | "schedules" | "files";
+type Group =
+    | "procedures"
+    | "sharedModules"
+    | "resources"
+    | "entrypoints"
+    | "middlewares"
+    | "staticMounts"
+    | "schedules"
+    | "files";
 
 function group(name: Group, project = TARGET): object {
     return { type: "group", connection: world.options.connection, project, group: name };
@@ -87,7 +95,7 @@ suite("Creating definitions from the server tree", () => {
             ["mpp.newProcedure", "procedures", ["made_proc"], "procedures/made_proc.js"],
             ["mpp.newEntrypoint", "entrypoints", ["made_ep", PROCEDURE], "entrypoints/made_ep.json"],
             ["mpp.newMiddleware", "middlewares", ["made_mw", PROCEDURE], "middlewares/made_mw.json"],
-            ["mpp.newMount", "mounts", ["made_mount"], "mounts/made_mount.json"],
+            ["mpp.newStaticMount", "staticMounts", ["made_mount"], "mounts/made_mount.json"],
             ["mpp.newSchedule", "schedules", ["made_sched", PROCEDURE], "schedules/made_sched.json"],
         ];
         for (const [command, name, answers, path] of made) {
@@ -113,7 +121,7 @@ suite("Creating definitions from the server tree", () => {
             ...(await target().procedures().list()).map((item) => item.name),
             ...(await target().entrypoints().list()).map((item) => item.name),
             ...(await target().middlewares().list()).map((item) => item.name),
-            ...(await target().mounts().list()).map((item) => item.name),
+            ...(await target().staticMounts().list()).map((item) => item.name),
             ...(await target().schedules().list()).map((item) => item.name),
             ...(await target().collection("orders").triggers().list()).map((item) => item.name),
         ];
@@ -188,8 +196,8 @@ suite("Creating resources, collections, shared modules and files from the server
     });
 
     test("New Shared Module from a group saves it on the server and opens it in that project's mirror", async () => {
-        await run("mpp.newSharedModule", group("shared"), ["made_shared", `Only ${TARGET}`]);
-        assert.ok((await world.client.sharedModules.list()).some((module) => module.name === "made_shared"));
+        await run("mpp.newSharedModule", group("sharedModules"), ["made_shared", `Only ${TARGET}`]);
+        assert.ok((await world.client.sharedModules().list()).some((module) => module.name === "made_shared"));
         assert.ok(activePath().startsWith(world.rootOf(TARGET)), activePath());
     });
 

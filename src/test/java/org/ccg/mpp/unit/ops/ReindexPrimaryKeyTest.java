@@ -54,7 +54,7 @@ import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
 import org.ccg.mpp.ops.req.agg.step.FilterAggregationStep;
 import org.ccg.mpp.ops.resp.AggregateResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
+import org.ccg.mpp.ops.resp.PkReindexResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -169,11 +169,11 @@ public class ReindexPrimaryKeyTest {
         writeGarbagePk();
         assertEquals(OperationStatus.ERROR, find("a"));
 
-        final var response = assertInstanceOf(PrimaryKeyReindexResponse.class, reindex());
+        final var response = assertInstanceOf(PkReindexResponse.class, reindex());
 
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertEquals(2, response.getPrimaryKeyEntries());
-        assertEquals(2, response.getUnversionedEntries());
+        assertEquals(2, response.getPrimaryKeyEntryCount());
+        assertEquals(2, response.getUnversionedEntryCount());
         assertEquals(OperationStatus.OK, find("a"));
         assertEquals(OperationStatus.OK, find("b"));
         save("c");
@@ -187,7 +187,7 @@ public class ReindexPrimaryKeyTest {
         index(OTHER);
         writeGarbagePk();
 
-        final var response = assertInstanceOf(PrimaryKeyReindexResponse.class, reindex());
+        final var response = assertInstanceOf(PkReindexResponse.class, reindex());
 
         assertEquals(Set.of(TAG, OTHER), Set.copyOf(response.getRebuiltFields()));
     }
@@ -202,10 +202,10 @@ public class ReindexPrimaryKeyTest {
         writePk(rows);
         final var indexBefore = tagIndexBytes();
 
-        final var response = assertInstanceOf(PrimaryKeyReindexResponse.class, reindex());
+        final var response = assertInstanceOf(PkReindexResponse.class, reindex());
 
         assertTrue(response.getRebuiltFields().isEmpty());
-        assertEquals(0, response.getUnversionedEntries());
+        assertEquals(0, response.getUnversionedEntryCount());
         assertArrayEquals(indexBefore, tagIndexBytes());
         assertEquals(List.of("b"), idsTaggedLikeB());
         assertTrue(queuedIds().isEmpty(), "an offset repair changes no id, so nothing is queued");
@@ -256,7 +256,7 @@ public class ReindexPrimaryKeyTest {
         index(TAG);
         index(OTHER);
 
-        final var response = assertInstanceOf(PrimaryKeyReindexResponse.class, reindex(TAG));
+        final var response = assertInstanceOf(PkReindexResponse.class, reindex(TAG));
 
         assertEquals(List.of(TAG), response.getRebuiltFields());
     }
@@ -277,14 +277,14 @@ public class ReindexPrimaryKeyTest {
         save("a");
         save("b");
         final var planted = new AdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 0);
-        planted.setEntryCount(99);
-        planted.setPageSize(collectionFile("-0.dat").length());
+        planted.setDocumentCount(99);
+        planted.setSizeBytes(collectionFile("-0.dat").length());
         AdminPageHelper.replacePageEntries(TestGlobals.PROJECT, TestGlobals.COLL, List.of(planted));
 
         reindex();
 
         assertEquals(2, cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .filter(row -> row.getPage() == 0).findFirst().orElseThrow().getEntryCount());
+                .filter(row -> row.getPage() == 0).findFirst().orElseThrow().getDocumentCount());
     }
 
     @Test
@@ -328,7 +328,7 @@ public class ReindexPrimaryKeyTest {
 
         final var response = processor.processMessage(new ReindexRequest(TestGlobals.PROJECT, TestGlobals.COLL, null));
 
-        assertFalse(response instanceof PrimaryKeyReindexResponse);
+        assertFalse(response instanceof PkReindexResponse);
         assertArrayEquals(pkBefore, Files.readAllBytes(pkFile().toPath()));
         assertEquals(modifiedBefore, pkFile().lastModified());
     }
@@ -388,7 +388,7 @@ public class ReindexPrimaryKeyTest {
     @Test
     public void test_an_empty_intent_log_does_not_block_the_rebuild() throws Exception {
         save("a");
-        Files.writeString(collectionFile(Globals.INTENT_LOG_EXTENSION).toPath(), "", StandardCharsets.UTF_8);
+        Files.writeString(collectionFile(Globals.INTENT_LOG_FILE_EXTENSION).toPath(), "", StandardCharsets.UTF_8);
 
         assertEquals(OperationStatus.OK, reindex().getStatus());
     }

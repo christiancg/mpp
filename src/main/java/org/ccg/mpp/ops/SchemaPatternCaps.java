@@ -19,10 +19,10 @@ public final class SchemaPatternCaps {
     }
 
     public static Violation violationOf(JsonObject schema) {
-        final var maxPatterns = configuration.intValue(ConfigKey.SCHEMA_MAX_PATTERNS);
+        final var maxPatterns = configuration.intValue(ConfigKey.MAX_PATTERNS_PER_SCHEMA);
         if (eJson.schemaPatternCount(schema) > maxPatterns) {
-            return new Violation(ErrorCode.SCHEMA_TOO_MANY_PATTERNS,
-                    ErrorCode.SCHEMA_TOO_MANY_PATTERNS.getDefaultMessage() + ": it has more than " + maxPatterns
+            return new Violation(ErrorCode.TOO_MANY_SCHEMA_PATTERNS,
+                    ErrorCode.TOO_MANY_SCHEMA_PATTERNS.getDefaultMessage() + ": it has more than " + maxPatterns
                             + " patterns");
         }
         final var maxPatternLength = configuration.intValue(ConfigKey.SCHEMA_MAX_PATTERN_LENGTH);

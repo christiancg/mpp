@@ -6,7 +6,7 @@ from mpp.internal import shared_module_requests as wire
 from mpp.internal.client_context import ClientContext
 from mpp.internal.descriptors import shared_module
 from mpp.internal.response_decoder import documents, number_of
-from mpp.shared_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
+from mpp.shared_module_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
 
 
 class AsyncSharedModules:

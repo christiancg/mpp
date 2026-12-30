@@ -12,7 +12,7 @@ import org.ccg.mpp.cluster.HybridClock;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fs.FileSystem;
@@ -34,7 +34,7 @@ public class ServerMainClockSeedTest {
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, UNREADABLE_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, UNREADABLE_COLL));
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, UNREADABLE_COLL);
         origEnabled = config.isClusterEnabled();
         TestUtils.setPrivateField(config, "clusterEnabled", true);

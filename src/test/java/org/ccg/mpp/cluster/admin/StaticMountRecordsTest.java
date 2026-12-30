@@ -44,7 +44,7 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
         AdminRecordMerge.apply(List.of(mount("/shop", clock.next())), true);
 
         assertNotNull(cache.getMount(TestGlobals.PROJECT, "site"));
-        assertNotNull(fs.metadataFiles().readMount(TestGlobals.PROJECT, "site"));
+        assertNotNull(fs.metadataFiles().readStaticMount(TestGlobals.PROJECT, "site"));
         assertEquals("site", mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")).mount().getName());
         final var key = AdminRecordKey.mount(TestGlobals.PROJECT, "site");
         assertTrue(AdminRecords.all().stream().anyMatch(record -> record.key().equals(key)));
@@ -70,7 +70,7 @@ public class StaticMountRecordsTest extends AdminRecordTestBase {
         AdminRecordMerge.apply(List.of(tombstone(key, clock.next())), true);
 
         assertNull(cache.getMount(TestGlobals.PROJECT, "site"));
-        assertNull(fs.metadataFiles().readMount(TestGlobals.PROJECT, "site"));
+        assertNull(fs.metadataFiles().readStaticMount(TestGlobals.PROJECT, "site"));
         assertNull(mountTable.match(TestGlobals.PROJECT, List.of("shop", "a.css")));
     }
 

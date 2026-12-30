@@ -8,9 +8,9 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.ccg.mpp.fs.RecordingForcer;
 import org.ccg.mpp.ops.req.FindByIdRequest;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.FieldChangeRequests;
 import org.ccg.mpp.test.RequiresDirectorySync;
 import org.ccg.mpp.test.TestGlobals;
@@ -57,7 +57,8 @@ public class GroupCommitUpdateTest {
     }
 
     private static void assertUpdatedOne(OperationResponse response) {
-        assertEquals(1L, assertInstanceOf(SaveWhereResponse.class, response, response.getMessage()).getUpdatedCount());
+        assertEquals(1L,
+                assertInstanceOf(ConditionalSaveResponse.class, response, response.getMessage()).getUpdatedCount());
     }
 
     @Test
@@ -111,7 +112,7 @@ public class GroupCommitUpdateTest {
 
         final var responses = fixture.runQueued(List.of(() -> add("counter", 100), () -> add("counter", 1)));
 
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), responses.get(0).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), responses.get(0).getErrorCode());
         assertUpdatedOne(responses.get(1));
         assertEquals(1, valueOf("counter"));
     }

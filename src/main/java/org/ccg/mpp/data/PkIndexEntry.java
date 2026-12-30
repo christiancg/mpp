@@ -52,7 +52,8 @@ public class PkIndexEntry extends CollectionScopedEntry implements Comparable<St
         final var lengthEnd = nextSeparator(line, positionEnd + 1, end);
         final var pageEnd = nextSeparator(line, lengthEnd + 1, end);
         if (pageEnd >= end || nextSeparator(line, pageEnd + 1, end) != end) {
-            throw new IllegalArgumentException("A PK index line must hold " + FIELD_COUNT + " separated fields");
+            throw new IllegalArgumentException(
+                    "A primary-key index line must hold " + FIELD_COUNT + " separated fields");
         }
         final var value = new String(line, start, valueEnd - start, StandardCharsets.UTF_8);
         return new PkIndexEntry(projectName, collectionName, FieldIndexEntry.unescapeIndexToken(value),
@@ -66,7 +67,8 @@ public class PkIndexEntry extends CollectionScopedEntry implements Comparable<St
         final var lengthEnd = nextSeparator(line, positionEnd + 1, end);
         final var pageEnd = nextSeparator(line, lengthEnd + 1, end);
         if (pageEnd >= end || nextSeparator(line, pageEnd + 1, end) != end) {
-            throw new IllegalArgumentException("A PK index line must hold " + FIELD_COUNT + " separated fields");
+            throw new IllegalArgumentException(
+                    "A primary-key index line must hold " + FIELD_COUNT + " separated fields");
         }
         return parseLong(line, pageEnd + 1, end);
     }

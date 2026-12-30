@@ -35,7 +35,7 @@ public sealed class DebuggingIT(DebuggingIT.Server fixture) : IClassFixture<Debu
         await using var caller = await MppClient.ConnectAsync(fixture.Settings());
         var call = caller.Project("debug_it").Procedures().CallAsync("checkout", Document.Of("qty", 3));
 
-        var stopped = await NextAsync<DebugStopped>(events.Reader);
+        var stopped = await NextAsync<DebugStoppedEvent>(events.Reader);
         Assert.Equal(("breakpoint", "procedures/checkout", 4), (stopped.Reason, stopped.Module, stopped.Line));
         Assert.Contains(placed.Breakpoints[0].Id, stopped.BreakpointIds);
         var runId = stopped.RunId!;
@@ -59,14 +59,14 @@ public sealed class DebuggingIT(DebuggingIT.Server fixture) : IClassFixture<Debu
         Assert.True(refused.HasCode(ErrorCode.DebugEvaluationFailed));
 
         await session.ControlAsync(runId, DebugAction.StepInto);
-        var stepped = await NextAsync<DebugStopped>(events.Reader);
+        var stepped = await NextAsync<DebugStoppedEvent>(events.Reader);
         Assert.Equal(("step", "procedures/pricing", runId), (stepped.Reason, stepped.Module, stepped.RunId));
         Assert.Equal("total", (await session.StackTraceAsync(runId, 0, 1)).Frames.Single().Name);
         Assert.Contains("export function total", (await session.SourceAsync(runId, "procedures/pricing")).Source, StringComparison.Ordinal);
 
         await session.ControlAsync(runId, DebugAction.Continue);
         Assert.Equal(7.5, (await call.WaitAsync(TimeSpan.FromSeconds(30))).Value);
-        Assert.Equal("OK", (await NextAsync<DebugRunEnded>(events.Reader)).Outcome);
+        Assert.Equal("OK", (await NextAsync<DebugEndedEvent>(events.Reader)).Outcome);
         var stale = await Assert.ThrowsAsync<ConflictException>(() => session.StackTraceAsync(runId));
         Assert.True(stale.HasCode(ErrorCode.DebugRunNotPaused));
 

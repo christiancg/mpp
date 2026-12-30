@@ -247,12 +247,12 @@ def concurrent_group_bys(port: int) -> list:
 
 
 def test_concurrent_aggregations_share_one_budget():
-    section(f"Concurrent pipelines share aggregateTotalHeldBytes={POOL_BUDGET}; a bounded SORT is charged too")
+    section(f"Concurrent pipelines share aggregateTotalMaxBytes={POOL_BUDGET}; a bounded SORT is charged too")
     bu.require_jar()
     work_dir = tempfile.mkdtemp(prefix="mpp-held-pool-")
     log_path = os.path.join(work_dir, "server.log")
     bu.write_config(work_dir, HELD_PORT, aggregateMaxResultBytes=POOL_PER_REQUEST,
-                    aggregateTotalHeldBytes=POOL_BUDGET, syncWrites=False)
+                    aggregateTotalMaxBytes=POOL_BUDGET, syncWrites=False)
     proc = None
     try:
         proc = bu.start_server(work_dir, log_path, xmx=HELD_XMX, port=HELD_PORT)

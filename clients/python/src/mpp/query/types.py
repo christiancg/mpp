@@ -48,7 +48,7 @@ class Order(StrEnum):
 class ArrayOperator(StrEnum):
     AVG = "AVG"
     SUM = "SUM"
-    SUBS = "SUBS"
+    SUBTRACT = "SUBTRACT"
     MAX = "MAX"
     MIN = "MIN"
     MULTIPLY = "MULTIPLY"
@@ -56,6 +56,11 @@ class ArrayOperator(StrEnum):
     POW = "POW"
     ROOT = "ROOT"
     CONCAT = "CONCAT"
+
+
+class FieldFunction(StrEnum):
+    ABS = "ABS"
+    SIZE = "SIZE"
 
 
 class CastType(StrEnum):
@@ -204,8 +209,8 @@ class ArrayOperation:
 
 
 @dataclass(frozen=True, slots=True)
-class FieldFunction:
-    function: typing.Literal["ABS", "SIZE"]
+class FieldFunctionOperation:
+    function: FieldFunction
     field: str
 
 
@@ -221,7 +226,7 @@ class ScriptOperation:
     source: str
 
 
-MidOperation: typing.TypeAlias = ArrayOperation | FieldFunction | CastOperation | ScriptOperation
+MidOperation: typing.TypeAlias = ArrayOperation | FieldFunctionOperation | CastOperation | ScriptOperation
 
 
 @dataclass(frozen=True, slots=True)

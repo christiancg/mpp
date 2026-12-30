@@ -21,15 +21,15 @@ internal static class DebugDecoder
     public static ScriptBreakpointsSet ScriptBreakpoints(JsonObject reply) =>
         new(Text(reply, "sourceHash"), Placements(reply), Nodes(reply));
 
-    private static IReadOnlyList<BreakpointPlacement> Placements(JsonObject reply) =>
-        [.. Objects(reply, "breakpoints").Select(row => new BreakpointPlacement(
+    private static IReadOnlyList<PlacedBreakpoint> Placements(JsonObject reply) =>
+        [.. Objects(reply, "breakpoints").Select(row => new PlacedBreakpoint(
             Whole(row, "id"),
             Whole(row, "line"),
             ResponseDecoder.BooleanOf(row["verified"], false),
             Optional(row, "message")))];
 
-    public static DebugStackTrace StackTrace(JsonObject reply) => new(
-        [.. Objects(reply, "frames").Select(row => new DebugStackFrame(
+    public static StackTrace StackTrace(JsonObject reply) => new(
+        [.. Objects(reply, "frames").Select(row => new StackFrame(
             Whole(row, "id"),
             Text(row, "name"),
             Text(row, "module"),
@@ -70,15 +70,15 @@ internal static class DebugDecoder
         return Optional(frame, "event") switch
         {
             "stopped" => Stopped(frame, session, run, raw),
-            "continued" => new DebugContinued(session, run, raw),
-            "output" => new DebugOutput(session, run, Text(frame, "category"), Text(frame, "text"), raw),
-            "ended" => new DebugRunEnded(session, run, Text(frame, "outcome"), raw),
-            "released" => new DebugRunReleased(session, run, Text(frame, "reason"), raw),
+            "continued" => new DebugContinuedEvent(session, run, raw),
+            "output" => new DebugOutputEvent(session, run, Text(frame, "category"), Text(frame, "text"), raw),
+            "ended" => new DebugEndedEvent(session, run, Text(frame, "outcome"), raw),
+            "released" => new DebugReleasedEvent(session, run, Text(frame, "reason"), raw),
             var other => new DebugEvent(session, other ?? string.Empty, run, raw),
         };
     }
 
-    private static DebugStopped Stopped(JsonObject frame, string session, string? run, Document raw) => new(
+    private static DebugStoppedEvent Stopped(JsonObject frame, string session, string? run, Document raw) => new(
         session,
         run,
         Optional(frame, "node"),

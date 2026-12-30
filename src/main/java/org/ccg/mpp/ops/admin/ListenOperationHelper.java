@@ -27,7 +27,7 @@ public final class ListenOperationHelper {
     private ListenOperationHelper() {
     }
 
-    public static OperationResponse processListenOperation(ListenRequest listenRequest, UUID clientId) {
+    public static OperationResponse processListen(ListenRequest listenRequest, UUID clientId) {
         if (!listenManager.hasCapacityFor(clientId)) {
             return new OperationResponse(OperationType.LISTEN, ErrorCode.TOO_MANY_LISTENS);
         }
@@ -90,7 +90,7 @@ public final class ListenOperationHelper {
             return notRegistered;
         }
         return OperationLocks.withReadLocks(false, AggregationOperationHelper.aggregateLockSet(aggReq),
-                OperationType.LISTEN, ErrorCode.ERROR_LISTEN, () -> {
+                OperationType.LISTEN, ErrorCode.ERROR_LISTENING, () -> {
                     final var unregistered = CollectionReadinessGuard.checkRead(OperationType.LISTEN, projectName,
                             AggregationOperationHelper.aggregateCollections(aggReq));
                     if (unregistered != null) {
@@ -108,8 +108,8 @@ public final class ListenOperationHelper {
                 });
     }
 
-    public static OperationResponse processStopListenOperation(StopListenRequest request, UUID clientId) {
-        return OperationResponse.respondOrError(OperationType.STOP_LISTEN, ErrorCode.ERROR_LISTEN, () -> {
+    public static OperationResponse processStopListen(StopListenRequest request, UUID clientId) {
+        return OperationResponse.respondOrError(OperationType.STOP_LISTEN, ErrorCode.ERROR_LISTENING, () -> {
             final var listenId = java.util.UUID.fromString(request.getListenId());
             final var unregistered = listenManager.unregister(listenId, clientId);
             if (!unregistered) {

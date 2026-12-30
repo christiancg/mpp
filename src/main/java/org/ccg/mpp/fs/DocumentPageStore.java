@@ -98,7 +98,7 @@ final class DocumentPageStore {
         final List<Long> pages;
         try (var pathStream = Files.list(collectionFolder)) {
             pages = pathStream.map(path -> path.toFile().getName())
-                    .filter(name -> name.endsWith(Globals.DB_FILE_EXTENSION)).map(DocumentPageStore::pageNumberOf)
+                    .filter(name -> name.endsWith(Globals.PAGE_FILE_EXTENSION)).map(DocumentPageStore::pageNumberOf)
                     .sorted().toList();
         }
         return pages.stream().map(page -> {
@@ -111,7 +111,7 @@ final class DocumentPageStore {
     }
 
     private static long pageNumberOf(String fileName) {
-        final var fileParts = fileName.replace(Globals.DB_FILE_EXTENSION, "").split(Globals.FILE_PAGE_SEPARATOR);
+        final var fileParts = fileName.replace(Globals.PAGE_FILE_EXTENSION, "").split(Globals.FILE_PAGE_SEPARATOR);
         return Long.parseLong(fileParts[fileParts.length - 1]);
     }
 
@@ -130,7 +130,7 @@ final class DocumentPageStore {
             return lengths;
         }
         try (var pathStream = Files.list(collectionFolder)) {
-            pathStream.map(Path::toFile).filter(file -> file.getName().endsWith(Globals.DB_FILE_EXTENSION))
+            pathStream.map(Path::toFile).filter(file -> file.getName().endsWith(Globals.PAGE_FILE_EXTENSION))
                     .forEach(file -> lengths.put(pageNumberOf(file.getName()), file.length()));
         }
         return lengths;
@@ -142,7 +142,7 @@ final class DocumentPageStore {
             return 0;
         }
         try (var pathStream = Files.list(collectionFolder)) {
-            return pathStream.filter(path -> path.toFile().getName().endsWith(Globals.DB_FILE_EXTENSION)).count();
+            return pathStream.filter(path -> path.toFile().getName().endsWith(Globals.PAGE_FILE_EXTENSION)).count();
         }
     }
 

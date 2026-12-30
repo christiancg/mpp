@@ -45,6 +45,11 @@ const BADGES: Readonly<Partial<Record<ItemStatus, { badge: string; tooltip: stri
     remoteDeleted: { badge: "D", tooltip: "Deleted on the server", color: "gitDecoration.deletedResourceForeground" },
 };
 
+const UNBADGED_TOOLTIPS: Readonly<Partial<Record<ItemStatus, string>>> = {
+    remoteOnly: "New on the server",
+    localDeleted: "Deleted here, not pushed",
+};
+
 export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvider, vscode.QuickDiffProvider {
     readonly #mirrors: Mirrors;
     readonly #output: Output;
@@ -63,7 +68,7 @@ export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvid
             vscode.window.registerFileDecorationProvider(this),
             mirrors.onDidChange((mirror) => void this.refresh(mirror)),
             vscode.workspace.onDidChangeConfiguration((change) => {
-                if (change.affectsConfiguration("mpp.remotePollSeconds")) {
+                if (change.affectsConfiguration("mpp.remotePollIntervalMs")) {
                     this.#schedule();
                 }
             }),
@@ -176,15 +181,16 @@ export class MirrorScm implements vscode.Disposable, vscode.FileDecorationProvid
 
     #schedule(): void {
         clearInterval(this.#timer);
-        const seconds = ConnectionStore.number("remotePollSeconds", 30);
-        this.#timer = seconds > 0 ? setInterval(() => void this.refresh(), seconds * 1000) : undefined;
+        const intervalMs = ConnectionStore.number("remotePollIntervalMs", 30_000);
+        this.#timer = intervalMs > 0 ? setInterval(() => void this.refresh(), intervalMs) : undefined;
     }
 
     static #resource(uri: vscode.Uri, entry: Entry): vscode.SourceControlResourceState {
         const deleted = entry.status === ItemStatus.LOCAL_DELETED || entry.status === ItemStatus.REMOTE_DELETED;
+        const tooltip = BADGES[entry.status]?.tooltip ?? UNBADGED_TOOLTIPS[entry.status] ?? "";
         return {
             resourceUri: uri,
-            decorations: { strikeThrough: deleted, tooltip: entry.status },
+            decorations: { strikeThrough: deleted, tooltip },
             command: { command: "mpp.compareWithServer", title: "Compare with Server", arguments: [uri] },
         };
     }

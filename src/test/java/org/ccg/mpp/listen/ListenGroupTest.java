@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 
 public class ListenGroupTest {
     private static ListenGroup group() {
-        final var request = new AggregateRequest("db", "coll");
+        final var request = new AggregateRequest("project", "coll");
         request.setPipeline(List.of());
-        return new ListenGroup("key", request, Set.of("db|coll"), false);
+        return new ListenGroup("key", request, Set.of("project|coll"), false);
     }
 
     @Test
@@ -44,11 +44,11 @@ public class ListenGroupTest {
 
     @Test
     public void identicalRegistrationsShareAKeyAndDistinctOnesDoNot() {
-        final var request = new AggregateRequest("db", "coll");
+        final var request = new AggregateRequest("project", "coll");
         request.setPipeline(List.of());
-        final var same = new AggregateRequest("db", "coll");
+        final var same = new AggregateRequest("project", "coll");
         same.setPipeline(List.of());
-        final var other = new AggregateRequest("db", "other");
+        final var other = new AggregateRequest("project", "other");
         other.setPipeline(List.of());
 
         assertEquals(ListenGroups.keyOf("u", request), ListenGroups.keyOf("u", same));
@@ -59,10 +59,10 @@ public class ListenGroupTest {
     @Test
     public void theLastMemberLeavingDropsTheGroupAndALaterJoinStartsAFreshOne() {
         final var groups = new ListenGroups();
-        final var request = new AggregateRequest("db", "coll");
+        final var request = new AggregateRequest("project", "coll");
         request.setPipeline(List.of());
         final var first = UUID.randomUUID();
-        final var group = groups.join("k", request, Set.of("db|coll"), first);
+        final var group = groups.join("k", request, Set.of("project|coll"), first);
 
         groups.leave(UUID.randomUUID(), first);
         assertSame(group, groups.byId(group.id()), "leaving an unknown group changes nothing");
@@ -71,7 +71,7 @@ public class ListenGroupTest {
         groups.leave(group.id(), first);
 
         final var second = UUID.randomUUID();
-        final var replacement = groups.join("k", request, Set.of("db|coll"), second);
+        final var replacement = groups.join("k", request, Set.of("project|coll"), second);
         assertNotEquals(group.id(), replacement.id());
         assertEquals(Set.of(second), replacement.members());
         assertEquals(1, groups.size());

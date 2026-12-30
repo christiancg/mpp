@@ -91,8 +91,8 @@ public class TriggerOperationHelperTest {
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT,
                 Globals.SCRIPT_RUNS_COLLECTION_NAME);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME);
-        AdminOperationHelper.saveCollectionEntry(
-                new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, Globals.SCRIPT_RUNS_COLLECTION_NAME));
+        AdminOperationHelper.saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT,
+                Globals.SCRIPT_RUNS_COLLECTION_NAME));
 
         final var response = TriggerOperationHelper.executeSave(new SaveTriggerRequest(TestGlobals.PROJECT,
                 Globals.SCRIPT_RUNS_COLLECTION_NAME, "t", List.of("CREATED"), "recalc"), ACTOR);
@@ -105,7 +105,7 @@ public class TriggerOperationHelperTest {
     public void test_save_rejects_unknown_collection() throws Exception {
         final var response = TriggerOperationHelper.executeSave(
                 new SaveTriggerRequest(TestGlobals.PROJECT, "missingColl", "t", List.of("CREATED"), "recalc"), ACTOR);
-        assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(), response.getErrorCode());
     }
 
     @Test
@@ -220,7 +220,7 @@ public class TriggerOperationHelperTest {
 
     @Test
     public void test_delete_rejects_unknown_collection() throws Exception {
-        assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(),
+        assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(),
                 TriggerOperationHelper
                         .executeDelete(new DeleteTriggerRequest(TestGlobals.PROJECT, "missingColl", "t"), ACTOR)
                         .getErrorCode());

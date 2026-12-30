@@ -12,7 +12,7 @@ export interface MirrorRef {
 
 export interface ActiveFile {
     readonly mirror: MirrorRef;
-    readonly procedure: string | undefined;
+    readonly procedureName: string | undefined;
     readonly testFile?: string;
 }
 
@@ -29,15 +29,15 @@ export function attachConfiguration(mirror: MirrorRef): DebugConfigurationShape 
     };
 }
 
-export function launchConfiguration(mirror: MirrorRef, procedure: string, args: unknown): DebugConfigurationShape {
+export function launchConfiguration(mirror: MirrorRef, procedureName: string, args: unknown): DebugConfigurationShape {
     return {
         type: DEBUG_TYPE,
         request: "launch",
-        name: `Debug ${procedure}`,
+        name: `Debug ${procedureName}`,
         connection: mirror.connection,
         project: mirror.project,
         root: mirror.root,
-        procedure,
+        procedureName,
         args,
     };
 }
@@ -97,8 +97,8 @@ export function completeConfiguration(
         if (active?.testFile !== undefined) {
             return testLaunchConfiguration(active.mirror, active.testFile);
         }
-        if (active?.procedure !== undefined) {
-            return launchConfiguration(active.mirror, active.procedure, {});
+        if (active?.procedureName !== undefined) {
+            return launchConfiguration(active.mirror, active.procedureName, {});
         }
         const mirror = active?.mirror ?? mirrors[0];
         return mirror === undefined
@@ -120,13 +120,13 @@ export function completeConfiguration(
     }
     if (
         filled.request === "launch" &&
-        text(filled, "procedure") === undefined &&
+        text(filled, "procedureName") === undefined &&
         text(filled, "testFile") === undefined
     ) {
         if (active?.testFile !== undefined) {
             filled.testFile = active.testFile;
-        } else if (active?.procedure !== undefined) {
-            filled.procedure = active.procedure;
+        } else if (active?.procedureName !== undefined) {
+            filled.procedureName = active.procedureName;
         } else {
             return "a launch configuration needs the procedure to call or the testFile to run";
         }

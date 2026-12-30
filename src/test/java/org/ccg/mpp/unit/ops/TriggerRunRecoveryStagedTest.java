@@ -39,19 +39,19 @@ import org.junit.jupiter.api.Test;
 public class TriggerRunRecoveryStagedTest {
     private static final Configuration configuration = Configuration.getInstance();
     private static final long ABSENT = AdminTriggerRunEntry.ABSENT_VERSION;
-    private static final long ONE_ID_PER_CHUNK_MAX_DOCUMENT_SIZE = 2049L;
+    private static final long ONE_ID_PER_CHUNK_MAX_DOCUMENT_BYTES = 2049L;
 
     private final TriggerExecutor triggerExecutor = IocContainer.get(TriggerExecutor.class);
     private final Cache cache = IocContainer.get(Cache.class);
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private final CopyOnWriteArrayList<TriggerEvent> requeued = new CopyOnWriteArrayList<>();
-    private static long defaultMaxDocumentSize;
+    private static long defaultMaxDocumentBytes;
 
     @BeforeAll
     static void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        defaultMaxDocumentSize = configuration.getMaxDocumentSize();
+        defaultMaxDocumentBytes = configuration.getMaxDocumentBytes();
     }
 
     @AfterAll
@@ -66,7 +66,7 @@ public class TriggerRunRecoveryStagedTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", defaultMaxDocumentSize);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", defaultMaxDocumentBytes);
         requeued.clear();
         triggerExecutor.stop();
         triggerExecutor.start(requeued::add);
@@ -196,9 +196,9 @@ public class TriggerRunRecoveryStagedTest {
         for (final var id : ids) {
             versions.put(id, versionOf(id));
         }
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ONE_ID_PER_CHUNK_MAX_DOCUMENT_SIZE);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ONE_ID_PER_CHUNK_MAX_DOCUMENT_BYTES);
         stage(EventType.UPDATED, true, ids.stream().map(TriggerRunRecoveryStagedTest::entry).toList(), versions);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", defaultMaxDocumentSize);
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", defaultMaxDocumentBytes);
         final var runId = TriggerRunLog.pending().getFirst().getRunId();
         assertEquals(ids.size(), TriggerRunLog.recordIdsFor(runId).size());
         return runId;

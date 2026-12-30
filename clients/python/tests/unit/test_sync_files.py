@@ -50,7 +50,7 @@ def test_the_sync_api_writes_and_reads_bytes_and_text(files: ProjectFiles, fake:
     files.append("/note.txt", "b")
     assert files.read("/all.bin") == binary
     assert files.read_text("/note.txt") == "ab"
-    assert files.read_range("/note.txt", 1, encoding=FileEncoding.UTF8).data == b"b"
+    assert files.read_range("/note.txt", 1, encoding=FileEncoding.UTF8).content == b"b"
     assert fake.files["/note.txt"] == b"ab"
     with pytest.raises(NotFoundError):
         files.read("/missing")
@@ -66,7 +66,7 @@ def test_the_sync_api_uploads_downloads_and_lists(
     files.download("/up/data.bin", target)
     assert target.getvalue() == b"abcdefgh"
     files.write("/up/other.bin", b"x")
-    assert [entry.path for entry in files.list("/up", True, limit=1)] == ["/up/data.bin", "/up/other.bin"]
+    assert [entry.path for entry in files.list("/up", True, page_size=1)] == ["/up/data.bin", "/up/other.bin"]
     assert channel.last()["after"] == "/up/data.bin"
 
 

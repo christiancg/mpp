@@ -3,7 +3,6 @@
   "cases": [
     {"name":"info.server_info","request":{"type":"SERVER_INFO"}},
     {"name":"info.project_stats_all","request":{"type":"GET_PROJECT_STATS"}},
-    {"name":"info.project_stats_one","request":{"type":"GET_PROJECT_STATS","project":"shop"}},
     {"name":"info.close_connection","request":{"type":"CLOSE_CONNECTION"}}
   ]
 }

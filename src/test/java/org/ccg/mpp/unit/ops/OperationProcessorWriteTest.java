@@ -87,8 +87,8 @@ public class OperationProcessorWriteTest {
 
         assertNotNull(response);
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertEquals(2, response.getInserted().size());
-        assertTrue(response.getUpdated().isEmpty());
+        assertEquals(2, response.getInsertedIds().size());
+        assertTrue(response.getUpdatedIds().isEmpty());
     }
 
     @Test
@@ -163,7 +163,7 @@ public class OperationProcessorWriteTest {
         BulkSaveResponse response = (BulkSaveResponse) processor.processMessage(bulk);
 
         assertEquals(OperationStatus.OK, response.getStatus());
-        assertTrue(response.getInserted().contains("bulkNew"));
+        assertTrue(response.getInsertedIds().contains("bulkNew"));
     }
 
     @Test
@@ -239,16 +239,16 @@ public class OperationProcessorWriteTest {
     public void test_save_grow_update_relocates_to_avoid_page_overflow() throws Exception {
         final var cache = IocContainer.get(org.ccg.mpp.cache.Cache.class);
         final var config = org.ccg.mpp.config.Configuration.getInstance();
-        final var originalMaxPage = config.getMaxPageSize();
-        final var originalMaxEntry = config.getMaxDocumentSize();
+        final var originalMaxPage = config.getMaxPageBytes();
+        final var originalMaxEntry = config.getMaxDocumentBytes();
         final var collName = "overflowColl";
-        TestUtils.setPrivateField(config, "maxPageSize", 2000L);
-        TestUtils.setPrivateField(config, "maxDocumentSize", 100_000L);
+        TestUtils.setPrivateField(config, "maxPageBytes", 2000L);
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 100_000L);
         try {
             processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, collName));
 
             // "keep" (~300 B) plus a small "a", co-located on page 0. Sized so that growing "a" to ~1.8 KB
-            // makes page 0 overflow maxPageSize (keepBytes + newBytes > 2000) yet the grown "a" still fits
+            // makes page 0 overflow maxPageBytes (keepBytes + newBytes > 2000) yet the grown "a" still fits
             // on a fresh page (newBytes < 2000), forcing a relocation rather than an in-place rewrite.
             final var keepSave = new SaveRequest(TestGlobals.PROJECT, collName);
             final var keepObj = new JsonObject();
@@ -299,15 +299,15 @@ public class OperationProcessorWriteTest {
 
             final var collFolder = new java.io.File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                     + Globals.FILE_SEPARATOR + collName);
-            final var datFiles = collFolder.listFiles((_, n) -> n.endsWith(Globals.DB_FILE_EXTENSION));
+            final var datFiles = collFolder.listFiles((_, n) -> n.endsWith(Globals.PAGE_FILE_EXTENSION));
             assertNotNull(datFiles);
             for (final var dat : datFiles) {
                 assertTrue(dat.length() <= 2000L,
-                        "page file " + dat.getName() + " (" + dat.length() + " bytes) must not exceed maxPageSize");
+                        "page file " + dat.getName() + " (" + dat.length() + " bytes) must not exceed maxPageBytes");
             }
         } finally {
-            TestUtils.setPrivateField(config, "maxPageSize", originalMaxPage);
-            TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxEntry);
+            TestUtils.setPrivateField(config, "maxPageBytes", originalMaxPage);
+            TestUtils.setPrivateField(config, "maxDocumentBytes", originalMaxEntry);
             processor.processMessage(new DropCollectionRequest(TestGlobals.PROJECT, collName));
         }
     }
@@ -365,8 +365,8 @@ public class OperationProcessorWriteTest {
         assertNotNull(pageEntries);
         final var page0Before = pageEntries.stream().filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0Before.isPresent());
-        final long countBefore = page0Before.get().getEntryCount();
-        final long sizeBefore = page0Before.get().getPageSize();
+        final long countBefore = page0Before.get().getDocumentCount();
+        final long sizeBefore = page0Before.get().getSizeBytes();
 
         final var entry = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, obj);
         entry.set_id("singleSaveId1");
@@ -377,8 +377,8 @@ public class OperationProcessorWriteTest {
         final var page0After = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0After.isPresent());
-        assertEquals(countBefore, page0After.get().getEntryCount(), "entryCount must not be incremented again");
-        assertEquals(sizeBefore, page0After.get().getPageSize(), "pageSize must not be incremented again");
+        assertEquals(countBefore, page0After.get().getDocumentCount(), "entryCount must not be incremented again");
+        assertEquals(sizeBefore, page0After.get().getSizeBytes(), "pageSize must not be incremented again");
     }
 
     @Test
@@ -398,8 +398,8 @@ public class OperationProcessorWriteTest {
         assertNotNull(pageEntries);
         final var page0Before = pageEntries.stream().filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0Before.isPresent());
-        final long countBefore = page0Before.get().getEntryCount();
-        final long sizeBefore = page0Before.get().getPageSize();
+        final long countBefore = page0Before.get().getDocumentCount();
+        final long sizeBefore = page0Before.get().getSizeBytes();
 
         final var e1 = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, obj1);
         e1.setPage(0L);
@@ -411,8 +411,8 @@ public class OperationProcessorWriteTest {
         final var page0After = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
                 .filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0After.isPresent());
-        assertEquals(countBefore, page0After.get().getEntryCount(), "entryCount must not be incremented again");
-        assertEquals(sizeBefore, page0After.get().getPageSize(), "pageSize must not be incremented again");
+        assertEquals(countBefore, page0After.get().getDocumentCount(), "entryCount must not be incremented again");
+        assertEquals(sizeBefore, page0After.get().getSizeBytes(), "pageSize must not be incremented again");
     }
 
     @Test

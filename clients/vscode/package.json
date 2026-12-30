@@ -165,7 +165,7 @@
                 "icon": "$(add)"
             },
             {
-                "command": "mpp.newMount",
+                "command": "mpp.newStaticMount",
                 "title": "New Static Mount...",
                 "category": "MPP",
                 "icon": "$(add)"
@@ -223,7 +223,7 @@
                 "category": "MPP"
             },
             {
-                "command": "mpp.openMount",
+                "command": "mpp.openStaticMount",
                 "title": "Open in Browser",
                 "category": "MPP"
             },
@@ -275,7 +275,7 @@
                 "icon": "$(table)"
             },
             {
-                "command": "mpp.watchActivity",
+                "command": "mpp.showProjectActivity",
                 "title": "Show Activity of Project",
                 "category": "MPP"
             },
@@ -466,12 +466,12 @@
                 },
                 {
                     "command": "mpp.newSharedModule",
-                    "when": "view == mppServers && viewItem == group.shared",
+                    "when": "view == mppServers && viewItem == group.sharedModules",
                     "group": "inline@0"
                 },
                 {
                     "command": "mpp.newSharedModule",
-                    "when": "view == mppServers && viewItem == group.shared",
+                    "when": "view == mppServers && viewItem == group.sharedModules",
                     "group": "create@1"
                 },
                 {
@@ -505,13 +505,13 @@
                     "group": "create@1"
                 },
                 {
-                    "command": "mpp.newMount",
-                    "when": "view == mppServers && viewItem == group.mounts",
+                    "command": "mpp.newStaticMount",
+                    "when": "view == mppServers && viewItem == group.staticMounts",
                     "group": "inline@0"
                 },
                 {
-                    "command": "mpp.newMount",
-                    "when": "view == mppServers && viewItem == group.mounts",
+                    "command": "mpp.newStaticMount",
+                    "when": "view == mppServers && viewItem == group.staticMounts",
                     "group": "create@1"
                 },
                 {
@@ -570,7 +570,7 @@
                     "group": "mirror@3"
                 },
                 {
-                    "command": "mpp.watchActivity",
+                    "command": "mpp.showProjectActivity",
                     "when": "view == mppServers && viewItem == project",
                     "group": "mirror@2"
                 },
@@ -664,11 +664,11 @@
                 },
                 {
                     "command": "mpp.replayTriggerRun",
-                    "when": "view == mppActivity && viewItem == deadTriggerRun"
+                    "when": "view == mppActivity && viewItem == deadLetteredTriggerRun"
                 },
                 {
                     "command": "mpp.discardTriggerRun",
-                    "when": "view == mppActivity && viewItem == deadTriggerRun"
+                    "when": "view == mppActivity && viewItem == deadLetteredTriggerRun"
                 },
                 {
                     "command": "mpp.newUser",
@@ -990,11 +990,11 @@
                     "maximum": 1000,
                     "description": "How many documents a collection shows at a time"
                 },
-                "mpp.remotePollSeconds": {
+                "mpp.remotePollIntervalMs": {
                     "type": "integer",
-                    "default": 30,
+                    "default": 30000,
                     "minimum": 0,
-                    "description": "How often open mirrors check the server for changes (0 turns it off)"
+                    "description": "Milliseconds between the checks open mirrors make for changes on the server (0 turns them off)"
                 },
                 "mpp.requestTimeoutMs": {
                     "type": "integer",
@@ -1095,7 +1095,7 @@
                                 "default": false,
                                 "description": "Pause a run when it throws"
                             },
-                            "procedure": {
+                            "procedureName": {
                                 "type": "string",
                                 "description": "The procedure to call (or give testFile instead)"
                             },
@@ -1147,7 +1147,7 @@
                             "type": "mpp",
                             "request": "launch",
                             "name": "Debug ${1:procedure}",
-                            "procedure": "${1:procedure}",
+                            "procedureName": "${1:procedure}",
                             "args": {}
                         }
                     },
@@ -1175,7 +1175,7 @@
             },
             {
                 "fileMatch": "mpp-remote:/*/*/mounts/*.json",
-                "url": "./dist/schemas/mount.schema.json"
+                "url": "./dist/schemas/staticMount.schema.json"
             },
             {
                 "fileMatch": "mpp-remote:/*/*/schedules/*.json",

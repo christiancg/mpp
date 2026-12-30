@@ -36,8 +36,9 @@ public final class Entrypoints {
                 .path("closedCount").asLong(0);
     }
 
-    public long closeLiveStreams(String name) {
-        return context.channel().send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams(project, name))
+    public long closeLiveStreams(String entrypointName) {
+        return context.channel()
+                .send(Operation.CLOSE_LIVE_STREAMS, context.scripts().closeLiveStreams(project, entrypointName))
                 .path("closedCount").asLong(0);
     }
 }

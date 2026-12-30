@@ -1,9 +1,9 @@
 Administration of the server. Obtained from `MppClient.Admin()`. Every operation behind it needs an admin user.
 
-## Scripts()
+## ScriptRuns()
 Returns the scripts currently running on the server.
 
-@returns the scripts facade
+@returns the script runs facade
 
 ## Transactions()
 Returns the unresolved distributed transactions of a cluster.

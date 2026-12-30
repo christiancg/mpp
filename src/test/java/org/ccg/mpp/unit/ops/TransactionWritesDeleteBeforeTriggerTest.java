@@ -91,13 +91,13 @@ public class TransactionWritesDeleteBeforeTriggerTest {
 
         final var response = bufferDelete("victim");
 
-        assertEquals(ErrorCode.ERROR_DELETING.getCode(), response.getErrorCode(),
+        assertEquals(ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), response.getErrorCode(),
                 "a veto trigger that never ran must refuse the delete, as the standalone path does");
     }
 
     @Test
     public void test_a_missing_document_runs_no_trigger() {
-        assertNotEquals(ErrorCode.ERROR_DELETING.getCode(), bufferDelete("never-saved").getErrorCode());
+        assertNotEquals(ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), bufferDelete("never-saved").getErrorCode());
     }
 
     @Test

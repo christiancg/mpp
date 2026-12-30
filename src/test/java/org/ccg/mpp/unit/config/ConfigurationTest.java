@@ -23,9 +23,9 @@ import org.mockito.MockedStatic;
 public class ConfigurationTest {
     @BeforeEach
     public void setUp() {
-        final var originalConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var originalConfigFile = new File(Globals.CONFIG_FILE_NAME);
         if (originalConfigFile.exists()) {
-            if (!originalConfigFile.renameTo(new File(Globals.FILE_CONFIG_NAME + ".moved"))) {
+            if (!originalConfigFile.renameTo(new File(Globals.CONFIG_FILE_NAME + ".moved"))) {
                 fail("Could not rename config file");
             }
         }
@@ -33,9 +33,9 @@ public class ConfigurationTest {
 
     @AfterEach
     public void tearDown() throws NoSuchFieldException, IllegalAccessException {
-        final var movedConfigFile = new File(Globals.FILE_CONFIG_NAME + ".moved");
+        final var movedConfigFile = new File(Globals.CONFIG_FILE_NAME + ".moved");
         if (movedConfigFile.exists()) {
-            if (!movedConfigFile.renameTo(new File(Globals.FILE_CONFIG_NAME))) {
+            if (!movedConfigFile.renameTo(new File(Globals.CONFIG_FILE_NAME))) {
                 fail("Failed returning to original file");
             }
         }
@@ -49,7 +49,7 @@ public class ConfigurationTest {
         Configuration config = Configuration.getInstance();
         assertEquals(8989, config.getPort());
         assertEquals(100, config.getMaxConnections());
-        assertEquals("db", config.getFilePath());
+        assertEquals("db", config.getDataPath());
         assertEquals(10, config.getBackgroundProcessingThreads());
         assertEquals("logs", config.getLogPath());
         assertEquals(7, config.getMaxLogFiles());
@@ -64,7 +64,7 @@ public class ConfigurationTest {
             Configuration config = Configuration.getInstance();
             assertEquals(1111, config.getPort());
             assertEquals(1, config.getMaxConnections());
-            assertEquals("test", config.getFilePath());
+            assertEquals("test", config.getDataPath());
             assertEquals(1, config.getBackgroundProcessingThreads());
             assertEquals("test_log", config.getLogPath());
             assertEquals(1, config.getMaxLogFiles());
@@ -76,13 +76,13 @@ public class ConfigurationTest {
     }
 
     private File getFile() throws IOException {
-        final var newConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var newConfigFile = new File(Globals.CONFIG_FILE_NAME);
         try (var writer = new BufferedWriter(new FileWriter(newConfigFile, StandardCharsets.UTF_8, true))) {
             writer.write("port=1111");
             writer.newLine();
             writer.write("maxConnections=1");
             writer.newLine();
-            writer.write("filePath=test");
+            writer.write("dataPath=test");
             writer.newLine();
             writer.write("backgroundProcessingThreads=1");
             writer.newLine();
@@ -99,7 +99,7 @@ public class ConfigurationTest {
             throws IOException, NoSuchFieldException, IllegalAccessException {
         final var configInstance = Configuration.getInstance();
         TestUtils.setPrivateField(configInstance, "port", 0);
-        final var newConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var newConfigFile = new File(Globals.CONFIG_FILE_NAME);
         try (var writer = new BufferedWriter(new FileWriter(newConfigFile, StandardCharsets.UTF_8, true))) {
             writer.write("defaultAdminUsername=admin_user");
             writer.newLine();
@@ -129,12 +129,12 @@ public class ConfigurationTest {
             Configuration config = Configuration.getInstance();
             assertEquals(8989, config.getPort());
             assertEquals(100, config.getMaxConnections());
-            assertEquals("db", config.getFilePath());
+            assertEquals("db", config.getDataPath());
             assertEquals(10, config.getBackgroundProcessingThreads());
             assertEquals("logs", config.getLogPath());
             assertEquals(7, config.getMaxLogFiles());
-            assertEquals(2L * 1024L * 1024L, config.getMaxPageSize());
-            assertEquals(1024L * 1024L, config.getMaxDocumentSize());
+            assertEquals(2L * 1024L * 1024L, config.getMaxPageBytes());
+            assertEquals(1024L * 1024L, config.getMaxDocumentBytes());
             assertEquals(5000L, config.getTransactionLockTimeoutMs());
             assertFalse(config.isScriptsEnabled());
             assertFalse(config.isScriptTextImportEnabled());
@@ -166,7 +166,7 @@ public class ConfigurationTest {
     public void test_loads_maxMemory_humanReadable() throws IOException, NoSuchFieldException, IllegalAccessException {
         final var configInstance = Configuration.getInstance();
         TestUtils.setPrivateField(configInstance, "port", 0);
-        final var newConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var newConfigFile = new File(Globals.CONFIG_FILE_NAME);
         try (var writer = new BufferedWriter(new FileWriter(newConfigFile, StandardCharsets.UTF_8, true))) {
             writer.write("maxMemory=64Mb");
             writer.newLine();
@@ -204,7 +204,7 @@ public class ConfigurationTest {
             throws IOException, NoSuchFieldException, IllegalAccessException {
         final var configInstance = Configuration.getInstance();
         TestUtils.setPrivateField(configInstance, "port", 0);
-        final var newConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var newConfigFile = new File(Globals.CONFIG_FILE_NAME);
         try (var writer = new BufferedWriter(new FileWriter(newConfigFile, StandardCharsets.UTF_8, true))) {
             writer.write("maxMemory=-1");
             writer.newLine();
@@ -251,7 +251,7 @@ public class ConfigurationTest {
     public void test_maxMemory_invalid_throws() throws IOException, NoSuchFieldException, IllegalAccessException {
         final var configInstance = Configuration.getInstance();
         TestUtils.setPrivateField(configInstance, "port", 0);
-        final var newConfigFile = new File(Globals.FILE_CONFIG_NAME);
+        final var newConfigFile = new File(Globals.CONFIG_FILE_NAME);
         try (var writer = new BufferedWriter(new FileWriter(newConfigFile, StandardCharsets.UTF_8, true))) {
             writer.write("maxMemory=nonsense");
             writer.newLine();
@@ -266,14 +266,14 @@ public class ConfigurationTest {
     }
 
     @Test
-    public void test_schema_validation_budget_defaults_to_five_million() {
-        assertEquals(5_000_000, Configuration.getInstance().getSchemaValidationBudget());
+    public void test_schema_validation_step_budget_defaults_to_five_million() {
+        assertEquals(5_000_000, Configuration.getInstance().getSchemaValidationStepBudget());
     }
 
     @Test
     public void test_connection_limits_resolve_their_shipped_defaults() {
         final var config = Configuration.getInstance();
-        assertEquals(64L * 1024 * 1024, config.getMaxRequestSize());
+        assertEquals(64L * 1024 * 1024, config.getMaxRequestBytes());
         assertEquals(10_000L, config.getAuthTimeoutMs());
         assertEquals(30_000L, config.getTransactionIdleTimeoutMs());
     }

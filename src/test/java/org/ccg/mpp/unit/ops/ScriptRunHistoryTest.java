@@ -363,15 +363,15 @@ public class ScriptRunHistoryTest {
     @Test
     public void test_a_refused_write_is_counted_and_dropped() throws Exception {
         final var config = Configuration.getInstance();
-        final var originalMaxEntry = config.getMaxDocumentSize();
-        TestUtils.setPrivateField(config, "maxDocumentSize", 8L);
+        final var originalMaxEntry = config.getMaxDocumentBytes();
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 8L);
         try {
             ScriptRunHistory.write(
                     row("run-too-big", ScriptRunKind.TRIGGER, System.currentTimeMillis(), ScriptRunRecord.OUTCOME_OK));
             assertEquals(0L, ScriptRunHistory.getRecorded());
             assertEquals(1L, ScriptRunHistory.getDropped());
         } finally {
-            TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxEntry);
+            TestUtils.setPrivateField(config, "maxDocumentBytes", originalMaxEntry);
         }
     }
 

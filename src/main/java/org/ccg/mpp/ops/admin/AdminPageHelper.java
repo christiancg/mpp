@@ -34,16 +34,16 @@ public final class AdminPageHelper {
 
     private record PageDelta(AdminPageEntry live, AdminPageEntry pending) {
         void publish() {
-            live.setEntryCount(pending.getEntryCount());
-            live.setPageSize(pending.getPageSize());
+            live.setDocumentCount(pending.getDocumentCount());
+            live.setSizeBytes(pending.getSizeBytes());
         }
     }
 
     private static AdminPageEntry pendingCopy(String projectName, String collName, AdminPageEntry live, int deltaCount,
             long deltaBytes) {
         final var pending = new AdminPageEntry(projectName, collName, live.getPage());
-        pending.setEntryCount(live.getEntryCount() + deltaCount);
-        pending.setPageSize(live.getPageSize() + deltaBytes);
+        pending.setDocumentCount(live.getDocumentCount() + deltaCount);
+        pending.setSizeBytes(live.getSizeBytes() + deltaBytes);
         return pending;
     }
 
@@ -167,8 +167,8 @@ public final class AdminPageHelper {
                     deltas.add(new PageDelta(live, pending));
                 } else if (type == EventType.CREATED) {
                     final var newEntry = new AdminPageEntry(projectName, collName, page);
-                    newEntry.setEntryCount(groupEntries.size());
-                    newEntry.setPageSize(sumBytes);
+                    newEntry.setDocumentCount(groupEntries.size());
+                    newEntry.setSizeBytes(sumBytes);
                     newPages.add(newEntry);
                 }
             }
@@ -238,12 +238,12 @@ public final class AdminPageHelper {
             final var existing = cache.getAdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName,
                     page);
             if (existing != null) {
-                existing.setEntryCount(existing.getEntryCount() + 1);
-                existing.setPageSize(existing.getPageSize() + bytes);
+                existing.setDocumentCount(existing.getDocumentCount() + 1);
+                existing.setSizeBytes(existing.getSizeBytes() + bytes);
             } else {
                 final var newEntry = new AdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName, page);
-                newEntry.setEntryCount(1);
-                newEntry.setPageSize(bytes);
+                newEntry.setDocumentCount(1);
+                newEntry.setSizeBytes(bytes);
                 cache.addAdminPageEntries(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName, newEntry);
             }
         }
@@ -257,11 +257,11 @@ public final class AdminPageHelper {
             final var existing = cache.getAdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName,
                     page);
             if (existing != null) {
-                existing.setPageSize(existing.getPageSize() + newBytes - prevBytes);
+                existing.setSizeBytes(existing.getSizeBytes() + newBytes - prevBytes);
             } else {
                 final var newEntry = new AdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName, page);
-                newEntry.setEntryCount(0);
-                newEntry.setPageSize(newBytes);
+                newEntry.setDocumentCount(0);
+                newEntry.setSizeBytes(newBytes);
                 cache.addAdminPageEntries(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName, newEntry);
             }
         }
@@ -322,8 +322,10 @@ public final class AdminPageHelper {
                 if (live == null) {
                     newPages.add(target);
                 } else {
-                    deltas.add(new PageDelta(live, pendingCopy(projectName, collName, live,
-                            target.getEntryCount() - live.getEntryCount(), target.getPageSize() - live.getPageSize())));
+                    deltas.add(new PageDelta(live,
+                            pendingCopy(projectName, collName, live,
+                                    target.getDocumentCount() - live.getDocumentCount(),
+                                    target.getSizeBytes() - live.getSizeBytes())));
                 }
             }
             if (!newPages.isEmpty()) {
@@ -369,11 +371,12 @@ public final class AdminPageHelper {
 
     private static boolean sharesPageFolder(String projectName, String collName) {
         final var pagesCollName = AdminPageEntry.pagesCollectionName(projectName, collName);
-        for (final var dbEntry : cache.getAllAdminProjectEntries()) {
-            final var collections = dbEntry.getCollections();
+        for (final var projectEntry : cache.getAllAdminProjectEntries()) {
+            final var collections = projectEntry.getCollections();
             for (final var otherColl : collections == null ? List.<String>of() : collections) {
-                final var isSelf = dbEntry.get_id().equals(projectName) && otherColl.equals(collName);
-                if (!isSelf && AdminPageEntry.pagesCollectionName(dbEntry.get_id(), otherColl).equals(pagesCollName)) {
+                final var isSelf = projectEntry.get_id().equals(projectName) && otherColl.equals(collName);
+                if (!isSelf
+                        && AdminPageEntry.pagesCollectionName(projectEntry.get_id(), otherColl).equals(pagesCollName)) {
                     return true;
                 }
             }
@@ -400,8 +403,8 @@ public final class AdminPageHelper {
         final var existing = cache.getAdminPageEntry(Globals.ADMIN_PAGES_PROJECT_NAME, pagesPerCollectionName,
                 removed.getPage());
         if (existing != null) {
-            existing.setEntryCount(existing.getEntryCount() - 1);
-            existing.setPageSize(existing.getPageSize() - removed.getLength());
+            existing.setDocumentCount(existing.getDocumentCount() - 1);
+            existing.setSizeBytes(existing.getSizeBytes() - removed.getLength());
         }
     }
 

@@ -25,7 +25,7 @@ import {
     runRowOf,
     type RunRow,
 } from "../core/activity.js";
-import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import { SCRIPT_RUNS_COLLECTION } from "../core/catalogue.js";
 import type { ConnectionStore } from "./connection-store.js";
 import type { Output } from "./output.js";
 
@@ -33,9 +33,11 @@ export type ActivityNode =
     | { readonly type: "run"; readonly row: RunRow }
     | { readonly type: "section"; readonly label: string; readonly nodes: readonly ActivityNode[] }
     | { readonly type: "running"; readonly run: ScriptRun }
-    | { readonly type: "dead"; readonly run: TriggerRun }
+    | { readonly type: "deadLettered"; readonly run: TriggerRun }
     | { readonly type: "transaction"; readonly transaction: TransactionInfo }
     | { readonly type: "message"; readonly text: string };
+
+export type DeadLetteredNode = Extract<ActivityNode, { type: "deadLettered" }>;
 
 const RETRY_MS = 10_000;
 
@@ -96,12 +98,15 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                     contextValue: "runningScript",
                     iconPath: new vscode.ThemeIcon("loading~spin"),
                 });
-            case "dead":
-                return Object.assign(new vscode.TreeItem(`${node.run.trigger ?? ""} on ${node.run.collection ?? ""}`), {
-                    description: node.run.lastError,
-                    contextValue: "deadTriggerRun",
-                    iconPath: new vscode.ThemeIcon("warning"),
-                });
+            case "deadLettered":
+                return Object.assign(
+                    new vscode.TreeItem(`${node.run.triggerName ?? ""} on ${node.run.collection ?? ""}`),
+                    {
+                        description: node.run.lastError,
+                        contextValue: "deadLetteredTriggerRun",
+                        iconPath: new vscode.ThemeIcon("warning"),
+                    },
+                );
             case "transaction":
                 return transactionItem(node.transaction);
             case "message":
@@ -130,11 +135,11 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     }
 
     async cancel(node: Extract<ActivityNode, { type: "running" }>): Promise<void> {
-        await this.#admin((client) => client.admin().scripts().cancel(node.run.runId));
+        await this.#admin((client) => client.admin().scriptRuns().cancel(node.run.runId));
         this.refresh();
     }
 
-    async resolve(node: Extract<ActivityNode, { type: "dead" }>, replay: boolean): Promise<void> {
+    async resolve(node: DeadLetteredNode, replay: boolean): Promise<void> {
         const decision = replay ? TriggerRunDecision.REPLAY : TriggerRunDecision.DISCARD;
         await this.#admin((client) => client.admin().triggerRuns().resolve(node.run.runId, decision));
         this.refresh();
@@ -174,19 +179,19 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
     async #adminSections(connection: string, project: string): Promise<ActivityNode[]> {
         try {
             return await this.#connections.use(connection, async (client) => {
-                const running = (await client.admin().scripts().list()).filter((run) => run.project === project);
-                const dead = (await client.admin().triggerRuns().list(TriggerRunStatus.DEAD)).filter(
+                const running = (await client.admin().scriptRuns().list()).filter((run) => run.project === project);
+                const deadLettered = (await client.admin().triggerRuns().list(TriggerRunStatus.DEAD_LETTERED)).filter(
                     (run) => run.project === project,
                 );
-                const stuck = await client.admin().transactions().list();
+                const inDoubt = await client.admin().transactions().list();
                 const transactions: ActivityNode[] =
-                    stuck.length === 0
+                    inDoubt.length === 0
                         ? []
                         : [
                               {
                                   type: "section",
-                                  label: `In-doubt transactions (${stuck.length})`,
-                                  nodes: stuck.map((transaction) => ({ type: "transaction", transaction }) as const),
+                                  label: `In-doubt transactions (${inDoubt.length})`,
+                                  nodes: inDoubt.map((transaction) => ({ type: "transaction", transaction }) as const),
                               },
                           ];
                 return [
@@ -198,8 +203,8 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
                     },
                     {
                         type: "section",
-                        label: `Dead-lettered trigger runs (${dead.length})`,
-                        nodes: dead.map((run) => ({ type: "dead", run }) as const),
+                        label: `Dead-lettered trigger runs (${deadLettered.length})`,
+                        nodes: deadLettered.map((run) => ({ type: "deadLettered", run }) as const),
                     },
                 ];
             });
@@ -218,7 +223,7 @@ export class ActivityView implements vscode.TreeDataProvider<ActivityNode>, vsco
         }
         try {
             this.#subscription = await this.#connections.use(target.connection, (client) => {
-                const runs = client.project(target.project).collection(RUN_HISTORY_COLLECTION);
+                const runs = client.project(target.project).collection(SCRIPT_RUNS_COLLECTION);
                 return runs.listen(runs.query().sort(RUN_STARTED_FIELD, Order.DESC).limit(ACTIVITY_LIMIT), {
                     onUpdate: (update) => {
                         this.#rows = update.results.map(runRowOf);

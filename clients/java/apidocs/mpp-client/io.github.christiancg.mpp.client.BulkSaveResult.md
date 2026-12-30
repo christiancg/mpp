@@ -1,4 +1,4 @@
-What a `saveAll` or `insertAll` call wrote.
+What a `bulkSave` or `bulkInsert` call wrote.
 
-@param inserted the `_id`s of documents that did not exist before
-@param updated the `_id`s of documents that were overwritten
+@param insertedIds the `_id`s of documents that did not exist before
+@param updatedIds the `_id`s of documents that were overwritten

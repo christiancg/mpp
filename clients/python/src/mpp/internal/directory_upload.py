@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from mpp.files_types import FileInfo
+from mpp.file_types import FileInfo
 
 _ROOT = "/"
 
@@ -13,7 +13,7 @@ _ROOT = "/"
 @dataclass(frozen=True, slots=True)
 class LocalTree:
     root: str
-    folders: tuple[str, ...]
+    directories: tuple[str, ...]
     files: tuple[str, ...]
     known: frozenset[str]
 
@@ -25,8 +25,8 @@ def _raise(error: OSError) -> None:
     raise error
 
 
-def _relative(root: str, folder: str, name: str) -> str:
-    inside = os.path.relpath(os.path.join(folder, name), root)
+def _relative(root: str, directory: str, name: str) -> str:
+    inside = os.path.relpath(os.path.join(directory, name), root)
     return "/".join(inside.split(os.sep))
 
 
@@ -34,13 +34,15 @@ def local_tree(local: str | os.PathLike[str]) -> LocalTree:
     root = str(Path(local))
     if not os.path.isdir(root):
         raise NotADirectoryError(f"{root} is not a directory")
-    folders: list[str] = []
+    directories: list[str] = []
     files: list[str] = []
-    for folder, dirnames, filenames in os.walk(root, onerror=_raise, followlinks=False):
-        dirnames[:] = [name for name in dirnames if not os.path.islink(os.path.join(folder, name))]
-        folders.extend(_relative(root, folder, name) for name in dirnames)
-        files.extend(_relative(root, folder, name) for name in filenames if os.path.isfile(os.path.join(folder, name)))
-    return LocalTree(root, tuple(sorted(folders)), tuple(sorted(files)), frozenset(folders) | frozenset(files))
+    for directory, dirnames, filenames in os.walk(root, onerror=_raise, followlinks=False):
+        dirnames[:] = [name for name in dirnames if not os.path.islink(os.path.join(directory, name))]
+        directories.extend(_relative(root, directory, name) for name in dirnames)
+        files.extend(
+            _relative(root, directory, name) for name in filenames if os.path.isfile(os.path.join(directory, name))
+        )
+    return LocalTree(root, tuple(sorted(directories)), tuple(sorted(files)), frozenset(directories) | frozenset(files))
 
 
 def normalised(remote: str) -> str:
@@ -61,20 +63,20 @@ def joined(remote: str, relative: str) -> str:
 
 def top_most_extras(remote: str, entries: Iterable[FileInfo], tree: LocalTree) -> list[FileInfo]:
     prefix = joined(remote, "")
-    removed: set[str] = set()
+    extra_directories: set[str] = set()
     extras: list[FileInfo] = []
     for entry in entries:
         if not entry.path.startswith(prefix):
             continue
         relative = entry.path[len(prefix) :]
-        if relative in tree.known or _under_any(relative, removed):
+        if relative in tree.known or _under_any(relative, extra_directories):
             continue
         extras.append(entry)
         if entry.is_directory:
-            removed.add(relative)
+            extra_directories.add(relative)
     return extras
 
 
-def _under_any(relative: str, folders: set[str]) -> bool:
+def _under_any(relative: str, directories: set[str]) -> bool:
     segments = relative.split("/")
-    return any("/".join(segments[:depth]) in folders for depth in range(1, len(segments)))
+    return any("/".join(segments[:depth]) in directories for depth in range(1, len(segments)))

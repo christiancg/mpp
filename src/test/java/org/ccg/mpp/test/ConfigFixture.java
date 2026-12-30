@@ -18,12 +18,12 @@ public final class ConfigFixture {
         final var map = new HashMap<String, String>();
         map.put("port", "8989");
         map.put("maxConnections", "100");
-        map.put("filePath", "db");
+        map.put("dataPath", "db");
         map.put("backgroundProcessingThreads", "10");
         map.put("logPath", "logs");
         map.put("maxLogFiles", "7");
-        map.put("maxPageSize", "2Mb");
-        map.put("maxDocumentSize", "1Mb");
+        map.put("maxPageBytes", "2Mb");
+        map.put("maxDocumentBytes", "1Mb");
         map.put("defaultAdminUsername", "admin");
         map.put("defaultAdminPassword", TestGlobals.ADMIN_PASSWORD);
         map.put("maxMemory", "512Mb");
@@ -48,7 +48,7 @@ public final class ConfigFixture {
         map.put("clusterSecret", "");
         map.put("antiEntropyIntervalMs", "60000");
         map.put("tombstoneRetentionMs", "86400000");
-        map.put("clusterMaxFrameSize", "256Mb");
+        map.put("clusterMaxFrameBytes", "256Mb");
         map.put("clusterHandshakeTimeoutMs", "5000");
         map.put("clusterMaxClockSkewMs", "3600000");
         map.put("scriptTimeZone", "UTC");
@@ -69,11 +69,11 @@ public final class ConfigFixture {
         map.put("scriptOperatorMaxSourceBytes", "16Kb");
         map.put("maxConcurrentScripts", "16");
         map.put("scriptQueueWaitMs", "250");
-        map.put("procedureCacheSize", "128");
+        map.put("procedureCacheMaxEntries", "128");
         map.put("triggersEnabled", "false");
         map.put("triggerThreads", "2");
         map.put("listenThreads", "2");
-        map.put("triggerQueueSize", "10000");
+        map.put("triggerQueueMaxRuns", "10000");
         map.put("triggerMaxDepth", "3");
         map.put("triggerTimeoutMs", "1000");
         map.put("shutdownTimeoutMs", "15000");
@@ -83,9 +83,9 @@ public final class ConfigFixture {
         map.put("beforeTriggerTimeoutMs", "200");
         map.put("schedulesEnabled", "false");
         map.put("scheduleThreads", "2");
-        map.put("scheduleQueueSize", "100");
-        map.put("scheduleTickMs", "1000");
-        map.put("scheduleRefreshMs", "60000");
+        map.put("scheduleQueueMaxRuns", "100");
+        map.put("scheduleTickIntervalMs", "1000");
+        map.put("scheduleRefreshIntervalMs", "60000");
         map.put("scheduleTimeoutMs", "30000");
         map.put("maxSchedulesPerProject", "100");
         map.put("scriptTextImportEnabled", "false");
@@ -95,7 +95,7 @@ public final class ConfigFixture {
 
     public static Map<String, String> fullValid(Path writablePath) {
         final var map = fullValid();
-        map.put("filePath", writablePath.toString());
+        map.put("dataPath", writablePath.toString());
         map.put("logPath", writablePath.toString());
         map.put("filesPath", writablePath + "-files");
         return map;

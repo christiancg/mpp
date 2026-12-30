@@ -90,7 +90,7 @@ public class ClusterConnectionHandler implements Runnable {
                 serve(reader);
             }
         } catch (RequestTooLargeException e) {
-            ConnectionLog.warn(logger, "Closed a cluster connection: a frame exceeded clusterMaxFrameSize");
+            ConnectionLog.warn(logger, "Closed a cluster connection: a frame exceeded clusterMaxFrameBytes");
         } catch (SSLException e) {
             ConnectionLog.warn(logger, "Rejected cluster connection: TLS handshake failed");
         } catch (IOException e) {
@@ -179,7 +179,7 @@ public class ClusterConnectionHandler implements Runnable {
 
     private static boolean mayOvertake(ClusterMessageType type) {
         return switch (type) {
-            case GOSSIP, FORWARD_REQUEST, DIGEST, PULL, TX_STATUS, LIST_TX, FILE_DIGEST, FILE_FETCH, LIVE_STREAM_COUNTS,
+            case GOSSIP, FORWARD, DIGEST, PULL, TX_STATUS, LIST_TX, FILE_DIGEST, FILE_PULL, LIST_LIVE_STREAMS,
                     CLOSE_LIVE_STREAMS ->
                 true;
             default -> false;
@@ -230,14 +230,14 @@ public class ClusterConnectionHandler implements Runnable {
 
     private ClusterMessage dispatch(ClusterMessage request) {
         return switch (request.getType()) {
-            case JOIN_REQUEST -> membershipService.handleJoin(request);
+            case JOIN -> membershipService.handleJoin(request);
             case GOSSIP -> membershipService.handleGossip(request);
             case REPLICATE -> handleReplicate(request);
             case REPLICATE_ADMIN -> handleReplicateAdmin(request);
             case REINDEX_BROADCAST -> handleReindexBroadcast(request);
             case REPLICATE_TX -> ClusterTxMessageHandler.handleReplicateTx(request);
-            case FORWARD_REQUEST -> handleForward(request);
-            case FORWARD_TX_REQUEST -> ClusterTxMessageHandler.handleForwardTx(request);
+            case FORWARD -> handleForward(request);
+            case FORWARD_TX -> ClusterTxMessageHandler.handleForwardTx(request);
             case PREPARE_TX -> ClusterTxMessageHandler.handlePrepareTx(request);
             case COMMIT_TX -> ClusterTxMessageHandler.handleCommitTx(request);
             case ABORT_TX -> ClusterTxMessageHandler.handleAbortTx(request);
@@ -245,7 +245,7 @@ public class ClusterConnectionHandler implements Runnable {
             case LIST_TX -> ClusterTxMessageHandler.handleListTx();
             case LIST_SCRIPT_RUNS -> handleListScriptRuns();
             case CANCEL_SCRIPT_RUN -> handleCancelScriptRun(request);
-            case LIVE_STREAM_COUNTS -> handleLiveStreamCounts();
+            case LIST_LIVE_STREAMS -> handleLiveStreamCounts();
             case CLOSE_LIVE_STREAMS -> handleCloseLiveStreams(request);
             case DEBUG_SYNC, DEBUG_EVENT, DEBUG_COMMAND -> DebugPeerHandler.handle(request);
             case LIST_TRIGGER_RUNS -> handleListTriggerRuns(request);
@@ -253,7 +253,7 @@ public class ClusterConnectionHandler implements Runnable {
             case ADMIN_SNAPSHOT -> handleAdminSnapshot(request);
             case DIGEST -> handleDigest(request);
             case PULL -> handlePull(request);
-            case REPLICATE_FILES, FILE_DIGEST, FILE_FETCH -> FileMessageHandler.handle(request);
+            case REPLICATE_FILES, FILE_DIGEST, FILE_PULL -> FileMessageHandler.handle(request);
             default -> {
                 final var error = new ClusterMessage();
                 error.setType(ClusterMessageType.ERROR);
@@ -264,7 +264,7 @@ public class ClusterConnectionHandler implements Runnable {
     }
 
     private ClusterMessage handleForward(ClusterMessage request) {
-        return ClusterMessages.reply(ClusterMessageType.FORWARD_RESPONSE, "Failed to execute forwarded request",
+        return ClusterMessages.reply(ClusterMessageType.FORWARD_ACK, "Failed to execute forwarded request",
                 response -> response.setForwardBody(eJson.toJson(executeForwarded(request))));
     }
 
@@ -274,7 +274,7 @@ public class ClusterConnectionHandler implements Runnable {
     }
 
     private ClusterMessage handleLiveStreamCounts() {
-        return ClusterMessages.reply(ClusterMessageType.LIVE_STREAM_COUNTS_ACK, "Failed to count live streams",
+        return ClusterMessages.reply(ClusterMessageType.LIST_LIVE_STREAMS_ACK, "Failed to count live streams",
                 response -> {
                     final var payload = new LiveStreamsPayload(null, null);
                     payload.setCounts(liveStreamDirectory.localCounts());
@@ -293,7 +293,7 @@ public class ClusterConnectionHandler implements Runnable {
 
     private ClusterMessage handleCancelScriptRun(ClusterMessage request) {
         return ClusterMessages.reply(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK, "Failed to cancel the running script",
-                response -> response.setCancelledRun(scriptRunRegistry.cancel(request.getCancelRunId())));
+                response -> response.setScriptRunCancelled(scriptRunRegistry.cancel(request.getScriptRunId())));
     }
 
     // admin/trigger_runs is not replicated, so a run's record exists on exactly one node and only that
@@ -301,7 +301,7 @@ public class ClusterConnectionHandler implements Runnable {
     private ClusterMessage handleListTriggerRuns(ClusterMessage request) {
         return ClusterMessages.reply(ClusterMessageType.LIST_TRIGGER_RUNS_ACK, "Failed to list trigger runs",
                 response -> response
-                        .setTriggerRuns(triggerRunDirectory.localRuns(statusFilter(request.getTriggerRunDecision()))));
+                        .setTriggerRuns(triggerRunDirectory.localRuns(statusFilter(request.getTriggerRunStatus()))));
     }
 
     private ClusterMessage handleResolveTriggerRun(ClusterMessage request) {
@@ -436,10 +436,10 @@ public class ClusterConnectionHandler implements Runnable {
 
     private static boolean carriesWrite(ClusterMessage request) {
         return switch (request.getType()) {
-            case REPLICATE, REPLICATE_TX, REPLICATE_ADMIN, REINDEX_BROADCAST, FORWARD_REQUEST, PREPARE_TX, COMMIT_TX,
+            case REPLICATE, REPLICATE_TX, REPLICATE_ADMIN, REINDEX_BROADCAST, FORWARD, PREPARE_TX, COMMIT_TX,
                     REPLICATE_FILES ->
                 true;
-            case FORWARD_TX_REQUEST -> forwardedType(request) != OperationType.ROLLBACK_TRANSACTION;
+            case FORWARD_TX -> forwardedType(request) != OperationType.ROLLBACK_TRANSACTION;
             default -> false;
         };
     }
@@ -452,13 +452,13 @@ public class ClusterConnectionHandler implements Runnable {
             response.setErrorMessage("Refused " + request.getType() + ": this node is shutting down");
             return response;
         }
-        response.setType(ClusterMessageType.FORWARD_RESPONSE);
+        response.setType(ClusterMessageType.FORWARD_ACK);
         response.setForwardBody(eJson.toJson(new OperationResponse(forwardedType, ErrorCode.SERVER_SHUTTING_DOWN)));
         return response;
     }
 
     private static boolean isForward(ClusterMessageType type) {
-        return type == ClusterMessageType.FORWARD_REQUEST || type == ClusterMessageType.FORWARD_TX_REQUEST;
+        return type == ClusterMessageType.FORWARD || type == ClusterMessageType.FORWARD_TX;
     }
 
     private static OperationType forwardedType(ClusterMessage request) {

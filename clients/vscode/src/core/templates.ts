@@ -15,7 +15,7 @@ export function templateFor(item: MirrorItem, procedureName: string): string {
             return prettyJson({ name: item.name, method: "GET", path: `/${item.name}`, procedureName });
         case ItemKind.MIDDLEWARE:
             return prettyJson({ name: item.name, phase: "INGRESS", order: 0, procedureName });
-        case ItemKind.MOUNT:
+        case ItemKind.STATIC_MOUNT:
             return prettyJson({ name: item.name, pathPrefix: "/", directory: "/public", indexFile: "index.html" });
         case ItemKind.SCHEDULE:
             return prettyJson({ name: item.name, procedureName, intervalMs: 60_000 });

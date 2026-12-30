@@ -26,7 +26,7 @@ describe("transactions", () => {
         const seen = await it.client.transaction(async (transaction) => {
             const inside = transaction.collection("tx_it", "accounts");
             await inside.save({ _id: "a1", balance: 100 });
-            await inside.saveAll([{ _id: "a2", balance: 50 }]);
+            await inside.bulkSave([{ _id: "a2", balance: 50 }]);
             expect(await accounts.findById("a1", { dirtyRead: true })).toBeUndefined();
             expect(await inside.query().filter(field("_id").eq("a2")).count()).toBe(1);
             return (await inside.findById("a1"))?.balance;
@@ -118,11 +118,11 @@ describe("transactions", () => {
         expect(await accounts.findById("i3")).toEqual({ _id: "i3", balance: 3 });
     });
 
-    test("insertAll inside a transaction buffers nothing when one _id is taken", async () => {
+    test("bulkInsert inside a transaction buffers nothing when one _id is taken", async () => {
         await it.client.transaction(async (transaction) => {
             const inside = transaction.collection("tx_it", "accounts");
-            await inside.insertAll([{ _id: "ba1", balance: 1 }]);
-            await expect(inside.insertAll([{ _id: "ba2" }, { _id: "ba1" }])).rejects.toMatchObject({
+            await inside.bulkInsert([{ _id: "ba1", balance: 1 }]);
+            await expect(inside.bulkInsert([{ _id: "ba2" }, { _id: "ba1" }])).rejects.toMatchObject({
                 rawCode: "409-18",
             });
         });

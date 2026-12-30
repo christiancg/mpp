@@ -41,9 +41,9 @@ async function importText(
 ): Promise<{ inserted: number; updated: number }> {
     const totals = { inserted: 0, updated: 0 };
     for (const batch of batchesOf(documentsIn(text, name), IMPORT_BATCH)) {
-        const saved = await it.client.project(PROJECT).collection(collection).saveAll(batch);
-        totals.inserted += saved.inserted.length;
-        totals.updated += saved.updated.length;
+        const saved = await it.client.project(PROJECT).collection(collection).bulkSave(batch);
+        totals.inserted += saved.insertedIds.length;
+        totals.updated += saved.updatedIds.length;
     }
     return totals;
 }
@@ -72,7 +72,7 @@ beforeAll(async () => {
     await project.collection("items").create();
     await project.collection("empty").create();
     await project.collection("people").create();
-    await project.collection("people").saveAll([
+    await project.collection("people").bulkSave([
         { _id: "p1", email: "a@x.io" },
         { _id: "p2", email: "a@x.io" },
     ]);
@@ -110,8 +110,8 @@ describe("import and export", () => {
         await people.delete("p2");
         await people.indexes().createUnique("email");
         const batches = batchesOf(documentsIn(`${ndjson(2)}\n{"_id": "p3", "email": "a@x.io"}`, "x.ndjson"), 2);
-        await people.saveAll(batches[0] ?? []);
-        await expect(people.saveAll(batches[1] ?? [])).rejects.toThrow(/409-26/);
+        await people.bulkSave(batches[0] ?? []);
+        await expect(people.bulkSave(batches[1] ?? [])).rejects.toThrow(/409-26/);
         expect(await people.findById("d00001")).toBeDefined();
         expect(await people.findById("p3")).toBeUndefined();
     });
@@ -180,12 +180,12 @@ describe("moving project files", () => {
         await stats.create();
         await stats.indexes().create("kind");
         await stats.indexes().createUnique("code");
-        await stats.saveAll([
+        await stats.bulkSave([
             { _id: "s1", kind: "a", code: "x" },
             { _id: "s2", kind: "b", code: "y" },
         ]);
         const lines = projectStatsLines(await project.stats(), PROJECT) ?? [];
-        expect(lines[0]).toMatch(/^\d+ collections, \d+ indexes, \d+ pages?, [\d,]+ documents, [\d.]+ (B|KB|MB)$/);
+        expect(lines[0]).toMatch(/^\d+ collections, \d+ indexes, \d+ pages?, [\d,]+ documents, [\d.]+ (B|KiB|MiB)$/);
         expect(lines).toContainEqual(expect.stringMatching(/^Files: \d+ entr(y|ies), /));
         expect(lines).toContainEqual(
             expect.stringMatching(/^stats: 2 documents, 1 page, [\d.]+ (B|KB), indexes kind, code \(unique\)$/),

@@ -9,14 +9,14 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.error.ConflictException;
 import io.github.christiancg.mpp.client.error.NotFoundException;
-import io.github.christiancg.mpp.client.files.DirectoryUpload;
+import io.github.christiancg.mpp.client.files.DirectoryUploadOptions;
+import io.github.christiancg.mpp.client.files.DirectoryUploadResult;
 import io.github.christiancg.mpp.client.files.FileInfo;
 import io.github.christiancg.mpp.client.files.FileKind;
-import io.github.christiancg.mpp.client.files.ListOptions;
+import io.github.christiancg.mpp.client.files.FileListOptions;
+import io.github.christiancg.mpp.client.files.FileWriteMode;
+import io.github.christiancg.mpp.client.files.FileWriteOptions;
 import io.github.christiancg.mpp.client.files.ProjectFiles;
-import io.github.christiancg.mpp.client.files.UploadDirectoryOptions;
-import io.github.christiancg.mpp.client.files.WriteMode;
-import io.github.christiancg.mpp.client.files.WriteOptions;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -84,21 +84,21 @@ public class FilesIT extends ServerIT {
         assertEquals(8, second.size());
         assertNotEquals(first.version(), second.version());
         assertEquals("one\ntwo\n", files.readText("/logs/app.log"));
-        final var stale = assertThrows(ConflictException.class,
-                () -> files.writeText("/logs/app.log", "x", WriteOptions.builder().ifVersion(first.version()).build()));
+        final var stale = assertThrows(ConflictException.class, () -> files.writeText("/logs/app.log", "x",
+                FileWriteOptions.builder().ifVersion(first.version()).build()));
         assertTrue(stale.hasCode(ErrorCode.FILE_VERSION_CONFLICT));
         files.writeText("/logs/app.log", "three\n",
-                WriteOptions.builder().mode(WriteMode.APPEND).ifVersion(second.version()).build());
+                FileWriteOptions.builder().mode(FileWriteMode.APPEND).ifVersion(second.version()).build());
         assertEquals("one\ntwo\nthree\n", files.readText("/logs/app.log"));
-        final var exists = assertThrows(ConflictException.class,
-                () -> files.writeText("/logs/app.log", "x", WriteOptions.builder().mode(WriteMode.CREATE).build()));
+        final var exists = assertThrows(ConflictException.class, () -> files.writeText("/logs/app.log", "x",
+                FileWriteOptions.builder().mode(FileWriteMode.CREATE).build()));
         assertTrue(exists.hasCode(ErrorCode.FILE_ALREADY_EXISTS));
-        files.writeText("/logs/new.log", "fresh", WriteOptions.builder().ifAbsent().build());
+        files.writeText("/logs/new.log", "fresh", FileWriteOptions.builder().ifAbsent().build());
         assertEquals("fresh", files.readText("/logs/new.log"));
     }
 
     @Test
-    public void test_stat_describes_files_and_folders_and_a_missing_path_is_not_found() {
+    public void test_stat_describes_files_and_directories_and_a_missing_path_is_not_found() {
         final var written = files.writeText("/stat/a.txt", "abc");
         final var file = files.stat("/stat/a.txt");
         assertEquals(FileKind.FILE, file.kind());
@@ -112,20 +112,20 @@ public class FilesIT extends ServerIT {
     }
 
     @Test
-    public void test_list_pages_through_a_folder_and_its_subtree() {
+    public void test_list_pages_through_a_directory_and_its_subtree() {
         for (var i = 0; i < 5; i++) {
             files.writeText("/list/f" + i + ".txt", "x");
         }
         files.writeText("/list/sub/deep.txt", "y");
-        final var pagesOfTwo = ListOptions.builder().pageSize(2).build();
+        final var pagesOfTwo = FileListOptions.builder().pageSize(2).build();
         assertEquals(
                 List.of("/list/f0.txt", "/list/f1.txt", "/list/f2.txt", "/list/f3.txt", "/list/f4.txt", "/list/sub"),
                 paths(files.list("/list", pagesOfTwo)));
-        final var subtree = paths(files.list("/list", ListOptions.builder().recursive(true).pageSize(3).build()));
+        final var subtree = paths(files.list("/list", FileListOptions.builder().recursive(true).pageSize(3).build()));
         assertEquals(7, subtree.size());
         assertTrue(subtree.contains("/list/sub/deep.txt"));
         assertEquals(List.of("/list/f3.txt", "/list/f4.txt", "/list/sub"),
-                paths(files.list("/list", ListOptions.builder().startAfter("/list/f2.txt").build())));
+                paths(files.list("/list", FileListOptions.builder().after("/list/f2.txt").build())));
     }
 
     @Test
@@ -143,7 +143,7 @@ public class FilesIT extends ServerIT {
     }
 
     @Test
-    public void test_delete_needs_recursive_for_a_folder_with_content() {
+    public void test_delete_needs_recursive_for_a_directory_with_content() {
         final var made = files.makeDirectory("/del/a/b");
         assertEquals("/del/a/b", made.path());
         assertEquals(3, made.createdCount());
@@ -182,26 +182,26 @@ public class FilesIT extends ServerIT {
         Files.write(local.resolve("assets/img/big.bin"), big);
         Files.writeString(local.resolve("assets/app.js"), "run();");
         Files.writeString(local.resolve("index.html"), "<h1>hi</h1>");
-        assertEquals(new DirectoryUpload(3, 0), files.uploadDirectory(local, "/mirror/"));
+        assertEquals(new DirectoryUploadResult(3, 0), files.uploadDirectory(local, "/mirror/"));
         assertEquals(
                 List.of("/mirror/assets", "/mirror/assets/app.js", "/mirror/assets/img", "/mirror/assets/img/big.bin",
                         "/mirror/empty", "/mirror/index.html"),
-                paths(files.list("/mirror", ListOptions.builder().recursive(true).build())));
+                paths(files.list("/mirror", FileListOptions.builder().recursive(true).build())));
         assertEquals(FileKind.DIRECTORY, files.stat("/mirror/empty").kind());
         assertArrayEquals(big, files.read("/mirror/assets/img/big.bin"));
         assertEquals("run();", files.readText("/mirror/assets/app.js"));
         files.writeText("/mirror/stale.txt", "old");
         files.writeText("/mirror/old/deep/note.txt", "old");
-        assertEquals(new DirectoryUpload(3, 0), files.uploadDirectory(local, "/mirror"));
+        assertEquals(new DirectoryUploadResult(3, 0), files.uploadDirectory(local, "/mirror"));
         assertEquals("old", files.readText("/mirror/stale.txt"));
         final var mirrored = files.uploadDirectory(local, "/mirror",
-                UploadDirectoryOptions.builder().deleteExtra(true).build());
-        assertEquals(new DirectoryUpload(3, 4), mirrored);
+                DirectoryUploadOptions.builder().deleteExtra(true).build());
+        assertEquals(new DirectoryUploadResult(3, 4), mirrored);
         assertThrows(NotFoundException.class, () -> files.stat("/mirror/stale.txt"));
         assertThrows(NotFoundException.class, () -> files.stat("/mirror/old"));
         assertEquals(
                 List.of("/mirror/assets", "/mirror/assets/app.js", "/mirror/assets/img", "/mirror/assets/img/big.bin",
                         "/mirror/empty", "/mirror/index.html"),
-                paths(files.list("/mirror", ListOptions.builder().recursive(true).build())));
+                paths(files.list("/mirror", FileListOptions.builder().recursive(true).build())));
     }
 }

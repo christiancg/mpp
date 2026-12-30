@@ -48,7 +48,7 @@ async def test_save_find_and_delete(client: AsyncMppClient) -> None:
     assert await orders.find_by_id("missing") is None
     await orders.delete("o-1")
     assert await orders.find_by_id("o-1") is None
-    await orders.save_all(
+    await orders.bulk_save(
         [
             {"_id": "dw-1", "status": "archived", "total": 10},
             {"_id": "dw-2", "status": "archived", "total": 500},
@@ -67,7 +67,7 @@ async def test_update_where_merges_the_patch_into_every_match(client: AsyncMppCl
     await shop.create()
     orders = shop.collection("orders")
     await orders.create()
-    await orders.save_all(
+    await orders.bulk_save(
         [
             {"_id": "uw-1", "status": "pending", "total": 10, "note": "keep"},
             {"_id": "uw-2", "status": "pending", "total": 500},
@@ -97,7 +97,7 @@ async def test_update_changes_single_fields_of_every_match(client: AsyncMppClien
     await shop.create()
     orders = shop.collection("orders")
     await orders.create()
-    await orders.save_all(
+    await orders.bulk_save(
         [
             {"_id": "up-1", "status": "pending", "stock": 2, "price": 10, "reservedBy": "ana"},
             {"_id": "up-2", "status": "pending", "stock": 0, "price": 20},
@@ -107,7 +107,7 @@ async def test_update_changes_single_fields_of_every_match(client: AsyncMppClien
         Update()
         .set("status", "sold")
         .set("note", None)
-        .set("stock", MidOps.subs("stock", 1))
+        .set("stock", MidOps.subtract("stock", 1))
         .copy("oldPrice", "price")
         .increment("meta.views", 1)
         .unset("reservedBy")
@@ -139,7 +139,7 @@ async def test_update_refusals_change_nothing(client: AsyncMppClient) -> None:
     await orders.create()
     counted: Document = {"_id": "ur-1", "kind": "a", "views": 1}
     worded: Document = {"_id": "ur-2", "kind": "a", "views": "many"}
-    await orders.save_all([counted, worded])
+    await orders.bulk_save([counted, worded])
     with pytest.raises(NotFoundError) as missing:
         await orders.update_by_id("ur-9", Update().set("views", 1))
     assert missing.value.raw_code == "404-2"
@@ -206,30 +206,30 @@ async def test_insert_refuses_an_id_that_is_already_stored(client: AsyncMppClien
     assert await orders.find_by_id("in-2") == {"_id": "in-2", "status": "new"}
 
 
-async def test_insert_all_refuses_the_whole_batch_for_one_stored_id(client: AsyncMppClient) -> None:
-    shop = client.project("data_insert_all")
+async def test_bulk_insert_refuses_the_whole_batch_for_one_stored_id(client: AsyncMppClient) -> None:
+    shop = client.project("data_bulk_insert")
     await shop.create()
     orders = shop.collection("orders")
     await orders.create()
-    inserted = await orders.insert_all([{"_id": "ia-1", "n": 1}, {"_id": "ia-2", "n": 2}])
-    assert (inserted.inserted, inserted.updated) == (("ia-1", "ia-2"), ())
+    inserted = await orders.bulk_insert([{"_id": "ia-1", "n": 1}, {"_id": "ia-2", "n": 2}])
+    assert (inserted.inserted_ids, inserted.updated_ids) == (("ia-1", "ia-2"), ())
     fresh: Document = {"_id": "ia-3"}
     taken: Document = {"_id": "ia-2", "n": 9}
     with pytest.raises(ConflictError, match="ia-2") as refused:
-        await orders.insert_all([fresh, taken])
+        await orders.bulk_insert([fresh, taken])
     assert refused.value.raw_code == "409-18"
     assert await orders.find_by_id("ia-3") is None
     assert await orders.find_by_id("ia-2") == {"_id": "ia-2", "n": 2}
     async with client.transaction() as tx:
-        inside = tx.collection("data_insert_all", "orders")
-        await inside.insert_all([{"_id": "ia-4"}])
+        inside = tx.collection("data_bulk_insert", "orders")
+        await inside.bulk_insert([{"_id": "ia-4"}])
         with pytest.raises(ConflictError):
-            await inside.insert_all([{"_id": "ia-5"}, {"_id": "ia-4"}])
+            await inside.bulk_insert([{"_id": "ia-5"}, {"_id": "ia-4"}])
     assert await orders.find_by_id("ia-4") is not None
     assert await orders.find_by_id("ia-5") is None
 
 
-async def test_save_all_reports_inserted_and_updated_ids(client: AsyncMppClient) -> None:
+async def test_bulk_save_reports_inserted_and_updated_ids(client: AsyncMppClient) -> None:
     shop = client.project("data_bulk")
     await shop.create()
     orders = shop.collection("orders")
@@ -238,12 +238,12 @@ async def test_save_all_reports_inserted_and_updated_ids(client: AsyncMppClient)
     updated: Document = {"_id": "b-1", "n": 1}
     inserted: Document = {"_id": "b-2", "n": 2}
     unnamed: Document = {"n": 3}
-    result = await orders.save_all([updated, inserted, unnamed])
-    assert result.updated == ("b-1",)
-    assert result.inserted[0] == "b-2"
-    assert len(result.inserted) == 2
+    result = await orders.bulk_save([updated, inserted, unnamed])
+    assert result.updated_ids == ("b-1",)
+    assert result.inserted_ids[0] == "b-2"
+    assert len(result.inserted_ids) == 2
     with pytest.raises(MppError) as duplicate:
-        await orders.save_all([{"_id": "d"}, {"_id": "d"}])
+        await orders.bulk_save([{"_id": "d"}, {"_id": "d"}])
     assert duplicate.value.raw_code == "400-3"
     with pytest.raises(ConflictError):
         await client.project("data_bulk").create()

@@ -3,8 +3,6 @@ from __future__ import annotations
 import inspect
 import re
 
-import pytest
-
 import mpp
 
 PAIRS: list[tuple[type, type]] = [
@@ -27,7 +25,7 @@ PAIRS: list[tuple[type, type]] = [
     (mpp.AsyncResources, mpp.Resources),
     (mpp.AsyncAdmin, mpp.Admin),
     (mpp.AsyncUsers, mpp.Users),
-    (mpp.AsyncScripts, mpp.Scripts),
+    (mpp.AsyncScriptRuns, mpp.ScriptRuns),
     (mpp.AsyncTriggerRuns, mpp.TriggerRuns),
     (mpp.AsyncDistributedTransactions, mpp.DistributedTransactions),
     (mpp.AsyncSubscription, mpp.Subscription),
@@ -80,9 +78,9 @@ def mismatches(async_class: type, sync_class: type) -> list[str]:
     return problems
 
 
-@pytest.mark.parametrize(("async_class", "sync_class"), PAIRS, ids=[pair[1].__name__ for pair in PAIRS])
-def test_the_sync_class_mirrors_the_async_class(async_class: type, sync_class: type) -> None:
-    assert mismatches(async_class, sync_class) == []
+def test_every_sync_class_mirrors_its_async_class() -> None:
+    differences = {pair[1].__name__: mismatches(*pair) for pair in PAIRS}
+    assert {name: found for name, found in differences.items() if found} == {}
 
 
 def test_every_async_class_has_a_sync_twin() -> None:

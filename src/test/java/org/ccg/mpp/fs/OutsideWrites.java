@@ -16,7 +16,7 @@ public final class OutsideWrites {
         PageLengths.forget(file);
         PkIndexStore.forgetState(file);
         FieldIndexLog.forgetFilesUnder(file.getAbsoluteFile().getParentFile());
-        if (file.getName().endsWith(Globals.WAL_EXTENSION)) {
+        if (file.getName().endsWith(Globals.WAL_FILE_EXTENSION)) {
             WriteAheadLog.forgetUnder(file.getAbsoluteFile().getParentFile());
         }
     }

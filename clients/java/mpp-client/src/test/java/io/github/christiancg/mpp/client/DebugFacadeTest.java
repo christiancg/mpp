@@ -6,8 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.github.christiancg.mpp.client.debug.Breakpoint;
-import io.github.christiancg.mpp.client.debug.DebugKind;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
+import io.github.christiancg.mpp.client.debug.DebugRunKind;
 import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.debug.PlacedBreakpoint;
 import io.github.christiancg.mpp.client.debug.VariablesFilter;
@@ -41,7 +41,7 @@ public class DebugFacadeTest {
                 });
         recorder.channel.replyWith(request -> byType
                 .get(request.has("script") ? SCRIPT_REPLY : request.get("type").asString()).deepCopy());
-        session = recorder.shop.debug(DebugOptions.builder().kinds(DebugKind.ENTRYPOINT).build(), event -> {
+        session = recorder.shop.debug(DebugOptions.builder().kinds(DebugRunKind.ENTRYPOINT).build(), event -> {
         });
     }
 
@@ -148,10 +148,10 @@ public class DebugFacadeTest {
         assertThrows(NullPointerException.class, () -> new Breakpoint(1, null, Optional.empty(), Optional.empty()));
         assertThrows(NullPointerException.class, () -> new Breakpoint(1, Optional.empty(), null, Optional.empty()));
         assertThrows(NullPointerException.class, () -> new Breakpoint(1, Optional.empty(), Optional.empty(), null));
-        assertThrows(NullPointerException.class, () -> DebugOptions.builder().kinds((DebugKind) null));
-        final var options = DebugOptions.builder().kinds(DebugKind.TRIGGER, DebugKind.RUN_SCRIPT, DebugKind.TRIGGER)
-                .pauseOnThrow(true).build();
-        assertEquals(List.of(DebugKind.TRIGGER, DebugKind.RUN_SCRIPT), options.kinds());
+        assertThrows(NullPointerException.class, () -> DebugOptions.builder().kinds((DebugRunKind) null));
+        final var options = DebugOptions.builder()
+                .kinds(DebugRunKind.TRIGGER, DebugRunKind.RUN_SCRIPT, DebugRunKind.TRIGGER).pauseOnThrow(true).build();
+        assertEquals(List.of(DebugRunKind.TRIGGER, DebugRunKind.RUN_SCRIPT), options.kinds());
         assertEquals(Optional.of(true), options.pauseOnThrow());
         assertTrue(DebugOptions.defaults().kinds().isEmpty());
         assertTrue(DebugOptions.defaults().pauseOnThrow().isEmpty());

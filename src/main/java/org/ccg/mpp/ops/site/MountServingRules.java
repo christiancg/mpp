@@ -37,8 +37,8 @@ public final class MountServingRules {
         if (cacheControl == null) {
             return null;
         }
-        if (cacheControl.isEmpty() || cacheControl.length() > Globals.MOUNT_MAX_CACHE_CONTROL_CHARS) {
-            return "cacheControl must hold 1 to " + Globals.MOUNT_MAX_CACHE_CONTROL_CHARS + " characters";
+        if (cacheControl.isEmpty() || cacheControl.length() > Globals.STATIC_MOUNT_MAX_CACHE_CONTROL_CHARS) {
+            return "cacheControl must hold 1 to " + Globals.STATIC_MOUNT_MAX_CACHE_CONTROL_CHARS + " characters";
         }
         for (var i = 0; i < cacheControl.length(); i++) {
             final var c = cacheControl.charAt(i);

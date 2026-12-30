@@ -146,7 +146,7 @@ public class ScriptingIT extends ServerIT {
         notes.triggers()
                 .save(TriggerDefinition.builder("failing", "always_fails").events(TriggerEvent.CREATED).build());
         notes.save(Document.of("_id", "n1"));
-        final var dead = eventually(() -> client.admin().triggerRuns().list(TriggerRunStatus.DEAD),
+        final var dead = eventually(() -> client.admin().triggerRuns().list(TriggerRunStatus.DEAD_LETTERED),
                 runs -> !runs.isEmpty());
         assertFalse(dead.isEmpty());
         assertEquals("always_fails", dead.get(0).procedureName().orElseThrow());
@@ -215,7 +215,7 @@ public class ScriptingIT extends ServerIT {
         assertEquals("400-46", refused.rawCode().orElseThrow());
         assertEquals(0, shop.entrypoints().closeLiveStreams("order_live"));
         assertEquals(0, shop.entrypoints().closeLiveStreams());
-        assertEquals(0, client.admin().scripts().closeLiveStreams());
+        assertEquals(0, client.admin().scriptRuns().closeLiveStreams());
         final var missing = assertThrows(NotFoundException.class,
                 () -> client.project("no_such_project").entrypoints().closeLiveStreams());
         assertEquals("404-4", missing.rawCode().orElseThrow());
@@ -291,9 +291,9 @@ public class ScriptingIT extends ServerIT {
                 return null;
             }
         });
-        final var scripts = eventually(() -> client.admin().scripts().list(), list -> !list.isEmpty());
-        assertFalse(scripts.isEmpty());
-        assertTrue(client.admin().scripts().cancel(scripts.get(0).runId()));
+        final var runs = eventually(() -> client.admin().scriptRuns().list(), list -> !list.isEmpty());
+        assertFalse(runs.isEmpty());
+        assertTrue(client.admin().scriptRuns().cancel(runs.get(0).runId()));
         running.get(30, TimeUnit.SECONDS);
     }
 }

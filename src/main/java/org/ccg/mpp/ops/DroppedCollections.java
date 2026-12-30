@@ -57,7 +57,7 @@ public final class DroppedCollections {
         locks.removeCollectionLock(projectName, Globals.PROCEDURES_FOLDER);
         locks.removeCollectionLock(projectName, Globals.ENTRYPOINTS_FOLDER);
         locks.removeCollectionLock(projectName, Globals.MIDDLEWARES_FOLDER);
-        locks.removeCollectionLock(projectName, Globals.MOUNTS_FOLDER);
+        locks.removeCollectionLock(projectName, Globals.STATIC_MOUNTS_FOLDER);
         locks.removeCollectionLock(projectName, Globals.RESOURCES_FOLDER);
         entrypointRouter.forgetProject(projectName);
         middlewareChains.forgetProject(projectName);

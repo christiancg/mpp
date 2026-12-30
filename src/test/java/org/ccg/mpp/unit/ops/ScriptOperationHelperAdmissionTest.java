@@ -96,7 +96,7 @@ public class ScriptOperationHelperAdmissionTest {
         try {
             final var response = run("return 1;");
             assertEquals(OperationStatus.ERROR, response.getStatus());
-            assertEquals(ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode(), response.getErrorCode());
+            assertEquals(ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode(), response.getErrorCode());
             assertEquals(OperationType.RUN_SCRIPT, response.getType());
         } finally {
             admission.release();
@@ -200,7 +200,7 @@ public class ScriptOperationHelperAdmissionTest {
         });
         awaitAvailable();
         final var refused = run("return 1;");
-        assertEquals(ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode(), refused.getErrorCode());
         assertTrue(done.await(30, TimeUnit.SECONDS), "the transactional run never completed");
         assertEquals(OperationStatus.OK, transactional.get().getStatus(), transactional.get().getMessage());
         assertEquals(1, admission.available(), "the transactional run leaked its permit");

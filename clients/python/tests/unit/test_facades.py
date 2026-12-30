@@ -12,10 +12,10 @@ from mpp import (
     Document,
     EntrypointDefinition,
     EntrypointMethod,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareMatch,
     MiddlewarePhase,
-    MiddlewareRule,
     NotFoundError,
     ProcedureDefinition,
     ScheduleDefinition,
@@ -67,8 +67,8 @@ async def test_data_replies_decode_to_results() -> None:
     assert (saved.id, saved.inserted) == ("o-1", True)
     existing: Document = {"_id": "o-1"}
     fresh: Document = {}
-    bulk = await orders.save_all([existing, fresh])
-    assert (bulk.inserted, bulk.updated) == (("o-2",), ("o-1",))
+    bulk = await orders.bulk_save([existing, fresh])
+    assert (bulk.inserted_ids, bulk.updated_ids) == (("o-2",), ("o-1",))
     found = await orders.find_by_id("o-1")
     assert found is not None
     assert found["_id"] == "o-1"
@@ -148,18 +148,18 @@ async def test_insert_sends_fail_on_update_and_reads_the_save_reply() -> None:
     assert caught.value.raw_code == "409-18"
 
 
-async def test_insert_all_sends_fail_on_update_and_save_all_does_not() -> None:
+async def test_bulk_insert_sends_fail_on_update_and_bulk_save_does_not() -> None:
     channel = _replying("ok.bulk_save")
     orders = _shop(channel).collection("orders")
-    inserted = await orders.insert_all([{"_id": "o-2"}])
-    assert inserted.inserted == ("o-2",)
+    inserted = await orders.bulk_insert([{"_id": "o-2"}])
+    assert inserted.inserted_ids == ("o-2",)
     assert channel.requests[-1]["failOnUpdate"] is True
     assert channel.requests[-1]["documents"] == [{"_id": "o-2"}]
-    await orders.save_all([{"_id": "o-2"}])
+    await orders.bulk_save([{"_id": "o-2"}])
     assert "failOnUpdate" not in channel.requests[-1]
     refused = _replying("errors.409_18_bulk")
     with pytest.raises(ConflictError, match="o-1, o-2"):
-        await _shop(refused).collection("orders").insert_all([{"_id": "o-1"}, {"_id": "o-2"}])
+        await _shop(refused).collection("orders").bulk_insert([{"_id": "o-1"}, {"_id": "o-2"}])
 
 
 async def test_a_missing_document_is_none_only_for_404_2() -> None:
@@ -217,7 +217,11 @@ async def test_ddl_and_project_replies() -> None:
 async def test_index_and_schema_replies() -> None:
     orders = _shop(_replying("ok.reindex_primary_key", "ok.save_schema", "ok.get_schema")).collection("orders")
     reindexed = await orders.indexes().reindex_primary_key()
-    assert (reindexed.rebuilt_fields, reindexed.primary_key_entries, reindexed.unversioned_entries) == ((), 2, 0)
+    assert (reindexed.rebuilt_fields, reindexed.primary_key_entry_count, reindexed.unversioned_entry_count) == (
+        (),
+        2,
+        0,
+    )
     assert await orders.schema().save({"type": "object"}) == ("w",)
     assert await orders.schema().get() == {"type": "object"}
     channel = RecordingChannel()
@@ -340,7 +344,7 @@ async def test_middleware_replies_carry_every_field() -> None:
         (EntrypointMethod.GET,),
         "/orders",
         ("listOrders",),
-        (MiddlewareRule(methods=(EntrypointMethod.POST,)), MiddlewareRule(path_prefix="/orders/public")),
+        (MiddlewareCriteria(methods=(EntrypointMethod.POST,)), MiddlewareCriteria(path_prefix="/orders/public")),
     )
     assert (listed.phase, listed.order, listed.timeout_ms, listed.enabled, listed.version) == (
         "EGRESS",
@@ -355,16 +359,16 @@ async def test_middleware_replies_carry_every_field() -> None:
 
 
 async def test_static_mount_replies() -> None:
-    mounts = _shop(_replying("ok.save_static_mount", "ok.list_static_mounts")).mounts()
-    saved = await mounts.save(StaticMountDefinition("site", "/", "/public"))
+    static_mounts = _shop(_replying("ok.save_static_mount", "ok.list_static_mounts")).static_mounts()
+    saved = await static_mounts.save(StaticMountDefinition("site", "/", "/public"))
     assert saved.version == 1
-    listed = (await mounts.list())[0]
+    listed = (await static_mounts.list())[0]
     assert (listed.name, listed.path_prefix, listed.directory, listed.url) == ("site", "/", "/public", "/shop")
     assert (listed.index_file, listed.fallback_file, listed.cache_control) == ("index.html", None, "no-cache")
     assert (listed.serve_hidden, listed.enabled, listed.version, listed.definer) == (False, True, 1, "admin")
     assert (listed.created_at, listed.updated_at) == (1795553577765, 1795553577765)
     assert (listed.description, listed.updated_by, listed.disabled_reason) == (None, None, None)
-    await mounts.delete("site")
+    await static_mounts.delete("site")
 
 
 async def test_static_mount_replies_carry_every_field() -> None:
@@ -388,8 +392,8 @@ async def test_static_mount_replies_carry_every_field() -> None:
     }
     channel = RecordingChannel()
     channel.replies = lambda request: ok(request, staticMounts=[row, {"name": "bare"}])
-    mounts = _shop(channel).mounts()
-    assert (await mounts.save(StaticMountDefinition("docs", "/docs", "/site/docs"))).version == 0
+    static_mounts = _shop(channel).static_mounts()
+    assert (await static_mounts.save(StaticMountDefinition("docs", "/docs", "/site/docs"))).version == 0
     assert channel.last() == {
         "type": "SAVE_STATIC_MOUNT",
         "project": "shop",
@@ -397,7 +401,7 @@ async def test_static_mount_replies_carry_every_field() -> None:
         "pathPrefix": "/docs",
         "directory": "/site/docs",
     }
-    listed, bare = await mounts.list()
+    listed, bare = await static_mounts.list()
     assert (listed.index_file, listed.fallback_file, listed.cache_control, listed.serve_hidden) == (
         None,
         "404.html",
@@ -476,11 +480,11 @@ async def test_admin_replies() -> None:
     transactions = await admin.transactions().list()
     assert transactions[0].transaction_id == "550e8400-e29b-41d4-a716-446655440000"
     assert (transactions[0].age_ms, transactions[0].coordinator_reachable) == (42000, False)
-    scripts = await admin.scripts().list()
+    scripts = await admin.script_runs().list()
     assert scripts[0].kind == "RUN_SCRIPT"
-    assert await admin.scripts().cancel("r")
+    assert await admin.script_runs().cancel("r")
     runs = await admin.trigger_runs().list()
-    assert (runs[0].run_id, runs[0].status, runs[0].attempts) == ("8f0e", "DEAD", 0)
+    assert (runs[0].run_id, runs[0].status, runs[0].attempts) == ("8f0e", "DEAD_LETTERED", 0)
     assert await admin.trigger_runs().resolve("8f0e", TriggerRunDecision.REPLAY)
 
 

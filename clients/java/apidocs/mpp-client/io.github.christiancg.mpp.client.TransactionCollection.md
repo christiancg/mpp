@@ -25,14 +25,14 @@ is refused with `409-18` and nothing is buffered; the transaction stays open and
 @param value the document
 @return the `_id`; the reply is always an insert
 
-## saveAll(List)
+## bulkSave(List)
 
 Buffers many writes until commit.
 
 @param values the documents
 @return the inserted and updated ids
 
-## insertAll(List)
+## bulkInsert(List)
 
 Buffers many inserts until commit. If this transaction's view already holds the `_id` of any of them, its own writes
 included, the whole batch is refused with `409-18` and nothing is buffered; the transaction stays open.
@@ -64,10 +64,10 @@ commit.
 ## updateWhere(Filter, Object)
 
 Buffers an update of every document the filter matches in this transaction's view, its own writes included, until
-commit. Each match gets the patch's top-level fields merged in; every other field is kept.
+commit. Each match gets the top-level `fields` merged in; every other field is kept.
 
 @param condition the documents to update, built like a query filter
-@param patch the fields to set: a `Document`, a `Map` or an object mapped like a saved document
+@param fields the fields to set: a `Document`, a `Map` or an object mapped like a saved document
 @return how many documents matched and were buffered
 
 ## update(Filter, Update)

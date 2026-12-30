@@ -20,7 +20,7 @@ Returns:
 Raises:
     ConflictError: `CREATE` on an existing file (`409-20`), a directory in the way (`409-21`) or an `if_version`
     that no longer holds (`409-23`)
-    MppError: an invalid path (`400-51`), a file past `filesMaxFileSize` (`413-2`) or the project's quota (`413-3`)
+    MppError: an invalid path (`400-51`), a file past `filesMaxFileBytes` (`413-2`) or the project's quota (`413-3`)
 
 ## append
 
@@ -116,17 +116,17 @@ Returns:
 
 ## make_directory
 
-Creates a directory, and with `recursive` (the default) its missing parents; with `recursive` an existing directory is not an
-error and answers `0` directories created.
+Creates a directory, and with `create_parents` (the default) its missing parents; with `create_parents` an existing
+directory is not an error and answers `0` directories created.
 
 Returns:
     the directory's path, its version and the number of directories created
 
 Raises:
-    ConflictError: without `recursive`, the path already exists (`409-20`)
+    ConflictError: without `create_parents`, the path already exists (`409-20`)
 
 ## list
 
 Lists the entries directly under a directory (`/`, the project's root, by default), or every entry below it with
-`recursive`, in path order. The iterator asks for the next page as it runs out, up to `limit` entries (at most 10000)
-per request, starting after the path `after` when given.
+`recursive`, in path order. The iterator asks for the next page as it runs out, up to `page_size` entries (at most
+10000) per request, starting after the path `after` when given.

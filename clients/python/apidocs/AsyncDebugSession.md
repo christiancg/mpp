@@ -49,7 +49,8 @@ Returns the scopes of a frame of a paused run.
 
 ## variables
 
-Returns the variables behind a `variables_reference`, optionally only the `indexed` or `named` ones (`kind`) and a page of them.
+Returns the variables behind a `variables_reference`, optionally only the `indexed` or `named` ones (`filter_`) and a page
+of them.
 
 ## evaluate
 

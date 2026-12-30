@@ -200,7 +200,7 @@ public class TestTriggerOperationTest {
     public void test_an_unknown_collection_is_rejected() {
         final var response = processor.processMessage(
                 new TestTriggerRequest(TestGlobals.PROJECT, "missingColl", "v", "CREATED", document("x13")));
-        assertEquals(ErrorCode.PROJECT_NOT_FOUND.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.COLLECTION_NOT_FOUND.getCode(), response.getErrorCode());
     }
 
     @Test

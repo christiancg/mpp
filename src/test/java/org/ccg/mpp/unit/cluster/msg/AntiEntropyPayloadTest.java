@@ -32,8 +32,8 @@ public class AntiEntropyPayloadTest {
 
     @Test
     public void test_payload_accessors() {
-        final var payload = new AntiEntropyPayload("db", "coll");
-        assertEquals("db", payload.getProjectName());
+        final var payload = new AntiEntropyPayload("project", "coll");
+        assertEquals("project", payload.getProjectName());
         assertEquals("coll", payload.getCollName());
 
         payload.setProjectName("project2");
@@ -57,7 +57,7 @@ public class AntiEntropyPayloadTest {
 
     @Test
     public void test_incarnation_accessors() {
-        final var payload = new AntiEntropyPayload("db", "coll");
+        final var payload = new AntiEntropyPayload("project", "coll");
         assertEquals(0L, payload.incarnationValue());
         assertFalse(payload.isStaleIncarnation());
 

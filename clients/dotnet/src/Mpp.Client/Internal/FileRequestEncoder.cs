@@ -40,14 +40,14 @@ internal static class FileRequestEncoder
 
     public static JsonObject Stat(string project, string path) => PathRequest("STAT_FILE", project, path);
 
-    public static JsonObject List(string project, string path, bool recursive, int? limit, string? after)
+    public static JsonObject List(string project, string path, bool recursive, int? pageSize, string? after)
     {
         var frame = PathRequest("LIST_FILES", project, path);
         frame["recursive"] = recursive;
-        if (limit is { } pageSize)
+        if (pageSize is { } limit)
         {
-            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(pageSize, nameof(limit));
-            frame["limit"] = pageSize;
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit, nameof(pageSize));
+            frame["limit"] = limit;
         }
         if (after is not null)
         {
@@ -71,8 +71,8 @@ internal static class FileRequestEncoder
         return frame;
     }
 
-    public static JsonObject MakeDirectory(string project, string path, bool recursive) =>
-        With(PathRequest("MAKE_DIRECTORY", project, path), "recursive", recursive);
+    public static JsonObject MakeDirectory(string project, string path, bool createParents) =>
+        With(PathRequest("MAKE_DIRECTORY", project, path), "createParents", createParents);
 
     public static JsonObject SaveMount(string project, StaticMountDefinition mount)
     {

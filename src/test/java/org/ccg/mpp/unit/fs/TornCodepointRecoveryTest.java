@@ -34,7 +34,7 @@ public class TornCodepointRecoveryTest {
     @BeforeEach
     public void setUp() throws Exception {
         final var config = Configuration.getInstance();
-        TestUtils.setPrivateField(config, "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(config, "dataPath", TestGlobals.PATH);
         final var fileSystem = fs();
         fileSystem.createBaseDbPath();
         fileSystem.createAdminProject();
@@ -95,7 +95,7 @@ public class TornCodepointRecoveryTest {
         final var fileSystem = fs();
         fileSystem.insertIntoCollection(entry("p1", "plain"));
         fileSystem.insertIntoCollection(entry("p2", CJK));
-        final var page = fileNamed("-0" + Globals.DB_FILE_EXTENSION);
+        final var page = fileNamed("-0" + Globals.PAGE_FILE_EXTENSION);
         assertTrue(page.exists(), "the page file must exist before it is torn");
         appendTornLine(page, "{\"_id\":\"p3\",\"" + FIELD + "\":\"");
 
@@ -111,7 +111,7 @@ public class TornCodepointRecoveryTest {
     public void test_a_strict_decode_of_a_torn_page_would_have_failed() throws Exception {
         final var fileSystem = fs();
         fileSystem.insertIntoCollection(entry("s1", CJK));
-        final var page = fileNamed("-0" + Globals.DB_FILE_EXTENSION);
+        final var page = fileNamed("-0" + Globals.PAGE_FILE_EXTENSION);
         appendTornLine(page, "{\"_id\":\"s2\",\"" + FIELD + "\":\"");
 
         assertThrows(MalformedInputException.class, () -> Files.readAllLines(page.toPath(), StandardCharsets.UTF_8),

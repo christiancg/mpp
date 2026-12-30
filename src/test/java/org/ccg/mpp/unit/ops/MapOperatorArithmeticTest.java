@@ -279,7 +279,7 @@ public class MapOperatorArithmeticTest {
 
     @Test
     public void test_literal_operands_fold_like_field_operands() {
-        final var folds = List.of(MidOperationType.MULTIPLY, MidOperationType.SUBS, MidOperationType.DIVIDE,
+        final var folds = List.of(MidOperationType.MULTIPLY, MidOperationType.SUBTRACT, MidOperationType.DIVIDE,
                 MidOperationType.POW, MidOperationType.ROOT);
         for (final var type : folds) {
             assertEquals(foldOf(type, new JsonString("a"), new JsonString("b")),
@@ -287,7 +287,7 @@ public class MapOperatorArithmeticTest {
                     type + " must answer the same whether an operand is a literal or a field reference");
         }
         assertEquals(20.0, foldOf(MidOperationType.MULTIPLY, new JsonNumber(10), new JsonNumber(2)));
-        assertEquals(8.0, foldOf(MidOperationType.SUBS, new JsonNumber(10), new JsonNumber(2)));
+        assertEquals(8.0, foldOf(MidOperationType.SUBTRACT, new JsonNumber(10), new JsonNumber(2)));
         assertEquals(5.0, foldOf(MidOperationType.DIVIDE, new JsonNumber(10), new JsonNumber(2)));
         assertEquals(100.0, foldOf(MidOperationType.POW, new JsonNumber(10), new JsonNumber(2)));
     }
@@ -314,7 +314,7 @@ public class MapOperatorArithmeticTest {
 
     @Test
     public void test_subtraction_and_division_keep_left_to_right_order() {
-        assertEquals(7.0, foldOf(MidOperationType.SUBS, new JsonNumber(10), new JsonNumber(2), new JsonNumber(1)));
+        assertEquals(7.0, foldOf(MidOperationType.SUBTRACT, new JsonNumber(10), new JsonNumber(2), new JsonNumber(1)));
         assertEquals(10.0, foldOf(MidOperationType.DIVIDE, new JsonNumber(100), new JsonNumber(5), new JsonNumber(2)));
     }
 
@@ -363,7 +363,7 @@ public class MapOperatorArithmeticTest {
     public void test_a_single_operand_fold_answers_that_operand() {
         assertEquals(10.0, foldOf(MidOperationType.MULTIPLY, new JsonString("a")));
         assertEquals(10.0, foldOf(MidOperationType.MAX, new JsonString("a")));
-        assertEquals(10.0, foldOf(MidOperationType.SUBS, new JsonString("a")));
+        assertEquals(10.0, foldOf(MidOperationType.SUBTRACT, new JsonString("a")));
     }
 
     private static String concatOf(JsonArray operands) {

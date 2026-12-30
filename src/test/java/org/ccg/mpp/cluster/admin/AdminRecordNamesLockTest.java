@@ -143,10 +143,8 @@ public class AdminRecordNamesLockTest extends AdminRecordTestBase {
         lockBudget(5000L);
         final var record = collection(TestGlobals.PROJECT, "racecoll", clock.next());
         final CompletableFuture<AdminRecordMerge.Result> merge;
-        try (var _ = new Holder(COLLECTION_NAMES,
-                () -> assertEquals(OperationStatus.OK, CollectionOperationHelper
-                        .processCreateCollectionOperation(new CreateCollectionRequest(TestGlobals.PROJECT, "RACECOLL"))
-                        .getStatus()))) {
+        try (var _ = new Holder(COLLECTION_NAMES, () -> assertEquals(OperationStatus.OK, CollectionOperationHelper
+                .processCreateCollection(new CreateCollectionRequest(TestGlobals.PROJECT, "RACECOLL")).getStatus()))) {
             merge = mergeInBackground(record);
             awaitQueuedOn(COLLECTION_NAMES);
         }
@@ -178,8 +176,8 @@ public class AdminRecordNamesLockTest extends AdminRecordTestBase {
         lockBudget(5000L);
         final var record = project("racedb", clock.next());
         final CompletableFuture<AdminRecordMerge.Result> merge;
-        try (var _ = new Holder(PROJECT_NAMES, () -> assertEquals(OperationStatus.OK, ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest("RACEDB"), null).getStatus()))) {
+        try (var _ = new Holder(PROJECT_NAMES, () -> assertEquals(OperationStatus.OK,
+                ProjectOperationHelper.processCreateProject(new CreateProjectRequest("RACEDB"), null).getStatus()))) {
             merge = mergeInBackground(record);
             awaitQueuedOn(PROJECT_NAMES);
         }

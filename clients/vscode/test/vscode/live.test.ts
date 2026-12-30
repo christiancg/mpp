@@ -15,7 +15,7 @@ const world = new DebugWorld({
 });
 const READER = "live_reader";
 const READER_PASSWORD = "Reader-Pass-7xK2";
-const STREAM_SOURCE = 'import { stream } from "live";\nstream({ collection: "orders", steps: [] });\n';
+const STREAM_SOURCE = 'import { stream } from "live";\nstream({ collection: "orders", pipeline: [] });\n';
 
 interface Stream {
     readonly request: ClientRequest;

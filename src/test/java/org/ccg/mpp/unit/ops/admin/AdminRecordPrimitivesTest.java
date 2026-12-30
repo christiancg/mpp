@@ -45,12 +45,13 @@ public class AdminRecordPrimitivesTest {
 
     @Test
     public void test_every_key_kind_round_trips_through_its_id() {
-        for (final var key : new AdminRecordKey[]{AdminRecordKey.project("db"), AdminRecordKey.collection("db", "c"),
-                AdminRecordKey.user("u"), AdminRecordKey.schema("db", "c"), AdminRecordKey.triggers("db", "c"),
-                AdminRecordKey.procedure("db", "p"), AdminRecordKey.schedule("db", "s")}) {
+        for (final var key : new AdminRecordKey[]{AdminRecordKey.project("project"),
+                AdminRecordKey.collection("project", "c"), AdminRecordKey.user("u"),
+                AdminRecordKey.schema("project", "c"), AdminRecordKey.triggers("project", "c"),
+                AdminRecordKey.procedure("project", "p"), AdminRecordKey.schedule("project", "s")}) {
             assertEquals(key, AdminRecordKey.parse(key.id()));
         }
-        assertEquals("collection|db|c", AdminRecordKey.collection("db", "c").id());
+        assertEquals("collection|project|c", AdminRecordKey.collection("project", "c").id());
     }
 
     @Test
@@ -104,7 +105,7 @@ public class AdminRecordPrimitivesTest {
 
     @Test
     public void test_a_record_survives_the_wire() {
-        final var record = new AdminRecord(AdminRecordKey.procedure("db", "p"), Long.MAX_VALUE, definition());
+        final var record = new AdminRecord(AdminRecordKey.procedure("project", "p"), Long.MAX_VALUE, definition());
 
         final var received = eJson.fromJson(eJson.toJson(record), AdminRecord.class);
 

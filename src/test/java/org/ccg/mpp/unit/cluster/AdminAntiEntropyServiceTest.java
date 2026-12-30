@@ -130,7 +130,7 @@ public class AdminAntiEntropyServiceTest {
 
     private AdminRecord orphanCollection() {
         final var orphanBody = new JsonObject();
-        orphanBody.addProperty(Globals.PK_FIELD, "nodb|coll");
+        orphanBody.addProperty(Globals.PK_FIELD, "missingProject|coll");
         return new AdminRecord(AdminRecordKey.collection("nodb", "coll"), clock.next(), orphanBody);
     }
 

@@ -66,19 +66,19 @@ public class BulkEntityEventTest {
 
     @Test
     public void test_equals_same_instance() {
-        BulkEntityEvent event = new BulkEntityEvent("db", "coll", List.of(), List.of());
+        BulkEntityEvent event = new BulkEntityEvent("project", "coll", List.of(), List.of());
         assertEquals(event, event);
     }
 
     @Test
     public void test_equals_null_returns_false() {
-        BulkEntityEvent event = new BulkEntityEvent("db", "coll", List.of(), List.of());
+        BulkEntityEvent event = new BulkEntityEvent("project", "coll", List.of(), List.of());
         assertNotNull(event);
     }
 
     @Test
     public void test_equals_different_class_returns_false() {
-        BulkEntityEvent event = new BulkEntityEvent("db", "coll", List.of(), List.of());
+        BulkEntityEvent event = new BulkEntityEvent("project", "coll", List.of(), List.of());
         assertDiffers(event, "notAnEvent");
     }
 
@@ -91,8 +91,8 @@ public class BulkEntityEventTest {
 
     @Test
     public void test_equals_different_collName_returns_false() {
-        BulkEntityEvent event1 = new BulkEntityEvent("db", "coll1", List.of(), List.of());
-        BulkEntityEvent event2 = new BulkEntityEvent("db", "coll2", List.of(), List.of());
+        BulkEntityEvent event1 = new BulkEntityEvent("project", "coll1", List.of(), List.of());
+        BulkEntityEvent event2 = new BulkEntityEvent("project", "coll2", List.of(), List.of());
         assertNotEquals(event1, event2);
     }
 
@@ -105,7 +105,7 @@ public class BulkEntityEventTest {
 
     @Test
     public void test_toString_not_null() {
-        BulkEntityEvent event = new BulkEntityEvent("db", "coll", List.of(), List.of());
+        BulkEntityEvent event = new BulkEntityEvent("project", "coll", List.of(), List.of());
         assertNotNull(event.toString());
     }
 }

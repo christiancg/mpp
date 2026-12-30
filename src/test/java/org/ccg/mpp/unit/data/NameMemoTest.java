@@ -21,11 +21,11 @@ public class NameMemoTest {
     public void the_first_remembered_value_wins() {
         final var memo = new NameMemo<String>(CAPACITY);
 
-        final var first = memo.remember("db", "coll", "first");
-        final var second = memo.remember("db", "coll", "second");
+        final var first = memo.remember("project", "coll", "first");
+        final var second = memo.remember("project", "coll", "second");
 
         assertSame(first, second);
-        assertSame(first, memo.get("db", "coll"));
+        assertSame(first, memo.get("project", "coll"));
         assertEquals(1, memo.size());
     }
 
@@ -33,28 +33,28 @@ public class NameMemoTest {
     public void a_full_memo_starts_a_new_generation_holding_only_the_newest_name() {
         final var memo = new NameMemo<String>(CAPACITY);
         for (var i = 0; i < CAPACITY; i++) {
-            memo.remember("db", "c" + i, "v" + i);
+            memo.remember("project", "c" + i, "v" + i);
         }
 
-        assertEquals("late", memo.remember("db", "late", "late"));
+        assertEquals("late", memo.remember("project", "late", "late"));
 
         assertEquals(1, memo.size());
-        assertNull(memo.get("db", "c0"));
-        assertEquals("late", memo.get("db", "late"));
+        assertNull(memo.get("project", "c0"));
+        assertEquals("late", memo.get("project", "late"));
     }
 
     @Test
     public void forgetting_a_name_of_a_dropped_generation_leaves_the_count_alone() {
         final var memo = new NameMemo<String>(CAPACITY);
         for (var i = 0; i <= CAPACITY; i++) {
-            memo.remember("db", "c" + i, "v" + i);
+            memo.remember("project", "c" + i, "v" + i);
         }
 
-        memo.forget("db", "c0");
+        memo.forget("project", "c0");
         memo.forgetAll("other");
 
         assertEquals(1, memo.size());
-        memo.forgetAll("db");
+        memo.forgetAll("project");
         assertEquals(0, memo.size());
     }
 
@@ -63,9 +63,9 @@ public class NameMemoTest {
         final var memo = new NameMemo<String>(CAPACITY);
 
         assertNull(memo.get(null, "coll"));
-        assertNull(memo.get("db", null));
+        assertNull(memo.get("project", null));
         memo.forget(null, "coll");
-        memo.forget("db", null);
+        memo.forget("project", null);
         memo.forgetAll(null);
 
         assertEquals(0, memo.size());
@@ -74,12 +74,12 @@ public class NameMemoTest {
     @Test
     public void clear_forgets_everything() {
         final var memo = new NameMemo<String>(CAPACITY);
-        memo.remember("db", "coll", "v");
+        memo.remember("project", "coll", "v");
 
         memo.clear();
 
         assertEquals(0, memo.size());
-        assertNull(memo.get("db", "coll"));
+        assertNull(memo.get("project", "coll"));
     }
 
     @Test
@@ -92,7 +92,7 @@ public class NameMemoTest {
                 tasks.add(pool.submit(() -> {
                     for (var round = 0; round < 5_000; round++) {
                         final var name = "c" + round % 500;
-                        final var value = memo.remember("db", name, name);
+                        final var value = memo.remember("project", name, name);
                         if (!value.equals(name)) {
                             wrong.add(value);
                         }
@@ -119,9 +119,9 @@ public class NameMemoTest {
                 final var id = writer;
                 futures.add(pool.submit(() -> {
                     for (var i = 0; i < rounds; i++) {
-                        memo.remember("db", id + ":" + i, "v");
+                        memo.remember("project", id + ":" + i, "v");
                         if (i % 3 == 0) {
-                            memo.forget("db", id + ":" + (i - 1));
+                            memo.forget("project", id + ":" + (i - 1));
                         }
                     }
                 }));
@@ -129,7 +129,7 @@ public class NameMemoTest {
             final var done = new AtomicBoolean();
             final var forgetter = pool.submit(() -> {
                 while (!done.get()) {
-                    memo.forgetAll("db");
+                    memo.forgetAll("project");
                 }
             });
             for (final var future : futures) {
@@ -138,7 +138,7 @@ public class NameMemoTest {
             done.set(true);
             forgetter.get(60, TimeUnit.SECONDS);
         }
-        memo.forgetAll("db");
+        memo.forgetAll("project");
 
         assertEquals(0, memo.size());
     }

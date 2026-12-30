@@ -9,7 +9,7 @@ import org.ccg.mpp.config.Globals;
 import org.junit.jupiter.api.Test;
 
 public class RefusalHistoryTest {
-    private static final String INDEX = "db|coll|field";
+    private static final String INDEX = "project|coll|field";
     private static final long SPACING_NANOS = TimeUnit.MILLISECONDS.toNanos(Globals.REFUSAL_MIN_SPACING_MS);
 
     private final AtomicLong clock = new AtomicLong(1_000L);

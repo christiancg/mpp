@@ -1,6 +1,6 @@
 package io.github.christiancg.mpp.client;
 
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
 import io.github.christiancg.mpp.client.debug.DebugSession;
 import io.github.christiancg.mpp.client.files.ProjectFiles;
@@ -14,9 +14,9 @@ import io.github.christiancg.mpp.client.internal.ResponseDecoder;
 import io.github.christiancg.mpp.client.internal.ScriptResults;
 import io.github.christiancg.mpp.client.mapping.JacksonCodec;
 import io.github.christiancg.mpp.client.protocol.Operation;
-import io.github.christiancg.mpp.client.quotas.Quota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuotaChanges;
 import io.github.christiancg.mpp.client.quotas.QuotaLimit;
-import io.github.christiancg.mpp.client.quotas.Quotas;
 import io.github.christiancg.mpp.client.resources.Resources;
 import io.github.christiancg.mpp.client.scripting.Entrypoints;
 import io.github.christiancg.mpp.client.scripting.Middlewares;
@@ -45,7 +45,7 @@ public final class Project {
         context.channel().send(Operation.CREATE_PROJECT, context.encoder().createProject(name));
     }
 
-    public void create(Quotas quotas) {
+    public void create(ProjectQuotaChanges quotas) {
         context.channel().send(Operation.CREATE_PROJECT,
                 context.encoder().createProject(name, Objects.requireNonNull(quotas, "quotas")));
     }
@@ -72,7 +72,7 @@ public final class Project {
     }
 
     public Document stats() {
-        final var reply = context.channel().send(Operation.GET_PROJECT_STATS, context.encoder().projectStats(name));
+        final var reply = context.channel().send(Operation.GET_PROJECT_STATS, context.encoder().projectStats());
         return ResponseDecoder.document(reply, "stats").orElseGet(Document::empty);
     }
 
@@ -80,7 +80,7 @@ public final class Project {
         context.channel().send(Operation.SET_PROJECT_OWNERS, context.encoder().setProjectOwners(name, owners));
     }
 
-    public Map<Quota, QuotaLimit> setQuotas(Quotas quotas) {
+    public Map<ProjectQuota, QuotaLimit> setQuotas(ProjectQuotaChanges quotas) {
         if (Objects.requireNonNull(quotas, "quotas").isEmpty()) {
             throw new IllegalArgumentException("quotas needs at least one quota to set or reset");
         }
@@ -88,9 +88,9 @@ public final class Project {
                 context.channel().send(Operation.SET_PROJECT_QUOTAS, context.encoder().setProjectQuotas(name, quotas)));
     }
 
-    public Map<Quota, QuotaLimit> quotas() {
+    public Map<ProjectQuota, QuotaLimit> quotas() {
         return QuotaReplies.ofProjectStats(
-                context.channel().send(Operation.GET_PROJECT_STATS, context.encoder().projectStats(name)), name);
+                context.channel().send(Operation.GET_PROJECT_STATS, context.encoder().projectStats()), name);
     }
 
     public ScriptResult runScript(String script) {
@@ -121,7 +121,7 @@ public final class Project {
         return new ProjectFiles(context, name);
     }
 
-    public StaticMounts mounts() {
+    public StaticMounts staticMounts() {
         return new StaticMounts(context, name);
     }
 
@@ -129,13 +129,13 @@ public final class Project {
         return new Resources(context, name);
     }
 
-    public DebugSession debug(DebugListener listener) {
-        return debug(DebugOptions.defaults(), listener);
+    public DebugSession debug(DebugHandler handler) {
+        return debug(DebugOptions.defaults(), handler);
     }
 
-    public DebugSession debug(DebugOptions options, DebugListener listener) {
+    public DebugSession debug(DebugOptions options, DebugHandler handler) {
         return context.debuggers().attach(name, Objects.requireNonNull(options, "options"),
-                Objects.requireNonNull(listener, "listener"));
+                Objects.requireNonNull(handler, "handler"));
     }
 
     public List<TriggerInfo> listTriggers() {

@@ -43,12 +43,12 @@ internal static class DebugRequestEncoder
     public static JsonObject Scopes(string sessionId, string runId, int frameId) =>
         With(Run("DEBUG_SCOPES", sessionId, runId), "frameId", frameId);
 
-    public static JsonObject Variables(string sessionId, string runId, int variablesReference, VariablesPage? page)
+    public static JsonObject Variables(string sessionId, string runId, int variablesReference, VariablesOptions? options)
     {
         var frame = With(Run("DEBUG_VARIABLES", sessionId, runId), "variablesReference", variablesReference);
-        Optional(frame, "filter", page?.Filter?.ToString().ToLowerInvariant());
-        Optional(frame, "start", page?.Start);
-        Optional(frame, "count", page?.Count);
+        Optional(frame, "filter", options?.Filter?.ToString().ToLowerInvariant());
+        Optional(frame, "start", options?.Start);
+        Optional(frame, "count", options?.Count);
         return frame;
     }
 

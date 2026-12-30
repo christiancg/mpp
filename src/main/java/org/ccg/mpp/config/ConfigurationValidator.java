@@ -24,7 +24,7 @@ public final class ConfigurationValidator {
                 errors.add(key.key() + " " + problem);
             }
         }
-        validateWritablePath(configs, "filePath", errors);
+        validateWritablePath(configs, "dataPath", errors);
         validateWritablePath(configs, "logPath", errors);
         FilesPathRules.validate(configs, errors);
         validatePageAndEntrySize(configs, errors);
@@ -46,29 +46,29 @@ public final class ConfigurationValidator {
     }
 
     private static void validatePageAndEntrySize(Map<String, String> configs, List<String> errors) {
-        final var maxPageSize = sizeOrNull(configs.get("maxPageSize"));
-        final var maxDocumentSize = sizeOrNull(configs.get("maxDocumentSize"));
-        if (maxPageSize != null && maxDocumentSize != null && maxPageSize <= maxDocumentSize) {
-            errors.add(
-                    "maxPageSize (" + maxPageSize + ") must be greater than maxDocumentSize (" + maxDocumentSize + ")");
+        final var maxPageBytes = sizeOrNull(configs.get("maxPageBytes"));
+        final var maxDocumentBytes = sizeOrNull(configs.get("maxDocumentBytes"));
+        if (maxPageBytes != null && maxDocumentBytes != null && maxPageBytes <= maxDocumentBytes) {
+            errors.add("maxPageBytes (" + maxPageBytes + ") must be greater than maxDocumentBytes (" + maxDocumentBytes
+                    + ")");
         }
     }
 
     private static void validateRequestSize(Map<String, String> configs, List<String> errors) {
-        final var maxRequestSize = sizeOrNull(
-                configs.getOrDefault(ConfigKey.MAX_REQUEST_SIZE.key(), ConfigKey.MAX_REQUEST_SIZE.defaultValue()));
-        final var maxDocumentSize = sizeOrNull(
-                configs.getOrDefault(ConfigKey.MAX_DOCUMENT_SIZE.key(), ConfigKey.MAX_DOCUMENT_SIZE.defaultValue()));
-        if (maxRequestSize == null) {
+        final var maxRequestBytes = sizeOrNull(
+                configs.getOrDefault(ConfigKey.MAX_REQUEST_BYTES.key(), ConfigKey.MAX_REQUEST_BYTES.defaultValue()));
+        final var maxDocumentBytes = sizeOrNull(
+                configs.getOrDefault(ConfigKey.MAX_DOCUMENT_BYTES.key(), ConfigKey.MAX_DOCUMENT_BYTES.defaultValue()));
+        if (maxRequestBytes == null) {
             return;
         }
-        if (maxDocumentSize != null && maxRequestSize < maxDocumentSize) {
-            errors.add("maxRequestSize (" + maxRequestSize + ") must not be smaller than maxDocumentSize ("
-                    + maxDocumentSize + ")");
+        if (maxDocumentBytes != null && maxRequestBytes < maxDocumentBytes) {
+            errors.add("maxRequestBytes (" + maxRequestBytes + ") must not be smaller than maxDocumentBytes ("
+                    + maxDocumentBytes + ")");
         }
-        if (maxRequestSize > Globals.MAX_REQUEST_SIZE_CEILING) {
-            errors.add("maxRequestSize (" + maxRequestSize + ") must not be greater than "
-                    + Globals.MAX_REQUEST_SIZE_CEILING);
+        if (maxRequestBytes > Globals.MAX_REQUEST_BYTES_CEILING) {
+            errors.add("maxRequestBytes (" + maxRequestBytes + ") must not be greater than "
+                    + Globals.MAX_REQUEST_BYTES_CEILING);
         }
     }
 
@@ -97,9 +97,9 @@ public final class ConfigurationValidator {
         if (!Boolean.parseBoolean(configs.getOrDefault("faultInjectionEnabled", "false").trim())) {
             errors.add("powerLossShadowPath requires faultInjectionEnabled=true");
         }
-        final var filePath = configs.get("filePath");
-        if (!isBlank(filePath) && isInside(Path.of(shadow.trim()), Path.of(filePath.trim()))) {
-            errors.add("powerLossShadowPath (" + shadow + ") must lie outside filePath (" + filePath + ")");
+        final var dataPath = configs.get("dataPath");
+        if (!isBlank(dataPath) && isInside(Path.of(shadow.trim()), Path.of(dataPath.trim()))) {
+            errors.add("powerLossShadowPath (" + shadow + ") must lie outside dataPath (" + dataPath + ")");
         }
     }
 
@@ -221,13 +221,13 @@ public final class ConfigurationValidator {
     }
 
     private static void validateFrameSize(Map<String, String> configs, List<String> errors) {
-        final var frameSize = sizeOrNull(configs.getOrDefault(ConfigKey.CLUSTER_MAX_FRAME_SIZE.key(),
-                ConfigKey.CLUSTER_MAX_FRAME_SIZE.defaultValue()));
-        final var maxRequestSize = sizeOrNull(
-                configs.getOrDefault(ConfigKey.MAX_REQUEST_SIZE.key(), ConfigKey.MAX_REQUEST_SIZE.defaultValue()));
-        if (frameSize != null && maxRequestSize != null && frameSize < 2 * maxRequestSize) {
-            errors.add("clusterMaxFrameSize (" + frameSize + ") must be at least twice maxRequestSize ("
-                    + maxRequestSize + ") when clusterEnabled is true");
+        final var frameSize = sizeOrNull(configs.getOrDefault(ConfigKey.CLUSTER_MAX_FRAME_BYTES.key(),
+                ConfigKey.CLUSTER_MAX_FRAME_BYTES.defaultValue()));
+        final var maxRequestBytes = sizeOrNull(
+                configs.getOrDefault(ConfigKey.MAX_REQUEST_BYTES.key(), ConfigKey.MAX_REQUEST_BYTES.defaultValue()));
+        if (frameSize != null && maxRequestBytes != null && frameSize < 2 * maxRequestBytes) {
+            errors.add("clusterMaxFrameBytes (" + frameSize + ") must be at least twice maxRequestBytes ("
+                    + maxRequestBytes + ") when clusterEnabled is true");
         }
     }
 
@@ -328,7 +328,7 @@ public final class ConfigurationValidator {
         if (check.failure() != null) {
             errors.add(key + " (" + value + ") could not be created: " + check.failure());
         } else if (!check.writable()) {
-            errors.add(key + " (" + value + ") is not writable by the application");
+            errors.add(key + " (" + value + ") is not writable by the server");
         }
     }
 

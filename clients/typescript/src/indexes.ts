@@ -6,8 +6,8 @@ import type { ReindexResult } from "./results.js";
 function result(reply: JsonObject): ReindexResult {
     return {
         rebuiltFields: strings(reply.rebuiltFields),
-        primaryKeyEntries: numberOf(reply.primaryKeyEntries),
-        unversionedEntries: numberOf(reply.unversionedEntries),
+        primaryKeyEntryCount: numberOf(reply.primaryKeyEntryCount),
+        unversionedEntryCount: numberOf(reply.unversionedEntryCount),
     };
 }
 

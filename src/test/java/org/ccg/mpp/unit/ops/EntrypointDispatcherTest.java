@@ -124,7 +124,7 @@ public class EntrypointDispatcherTest {
         assertEquals("o/1", args.get("pathParams").asJsonObject().get("id").asJsonString().getValue());
         assertEquals("/orders/o%2F1", args.get("path").asJsonString().getValue());
         assertEquals(2.0, args.get("body").asJsonObject().get("qty").asJsonNumber().doubleValue());
-        assertEquals("echo", args.get("entrypoint").asJsonString().getValue());
+        assertEquals("echo", args.get("entrypointName").asJsonString().getValue());
     }
 
     @Test

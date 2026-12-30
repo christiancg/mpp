@@ -108,6 +108,6 @@ public class CollectionListingRepairTest {
         final var rows = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
         assertNotNull(rows);
         assertEquals(fs.pageFileLengths(TestGlobals.PROJECT, TestGlobals.COLL).get(0L),
-                rows.stream().filter(row -> row.getPage() == 0L).findFirst().orElseThrow().getPageSize());
+                rows.stream().filter(row -> row.getPage() == 0L).findFirst().orElseThrow().getSizeBytes());
     }
 }

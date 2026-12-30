@@ -88,7 +88,7 @@ async function pauseButton(): Promise<void> {
         (error: unknown) => (error instanceof Error ? error.message : String(error)),
     );
     const runs = await until(
-        () => world.client.admin().scripts().list(),
+        () => world.client.admin().scriptRuns().list(),
         (list) => list.some((run) => run.name === "spin"),
         "the spin run to start",
     );
@@ -98,7 +98,7 @@ async function pauseButton(): Promise<void> {
     assert.equal(stop.reason, "pause");
     const run = runs.find((r) => r.name === "spin");
     assert.ok(run);
-    await world.client.admin().scripts().cancel(run.runId);
+    await world.client.admin().scriptRuns().cancel(run.runId);
     assert.match(await spinning, /cancelled/i);
     await until(
         () => world.log.exitedThreads(mark),

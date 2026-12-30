@@ -68,7 +68,7 @@ public class TriggerDispatcherTest {
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, AUDIT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, AUDIT_COLL);
         AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, AUDIT_COLL));
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT, AUDIT_COLL));
         AdminOperationHelper.updateProjectOwners(TestGlobals.PROJECT, List.of(OWNER));
         createUser(OWNER, new HashMap<>());
         final var writerPerms = new HashMap<String, PermissionLevel>();
@@ -114,7 +114,7 @@ public class TriggerDispatcherTest {
         TestUtils.setPrivateField(configuration, "scriptMaxDepth", 200);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
         TestUtils.setPrivateField(configuration, "scriptMaxMemoryBytes", 67_108_864L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         TriggerTestSupport.clearTriggersAndProcedures();
     }
 
@@ -374,7 +374,7 @@ public class TriggerDispatcherTest {
             storeThrowingProcedure(ErrorCode.NO_QUORUM.getDefaultMessage());
             final var waitingRun = recordRunFor("waiting");
             TriggerDispatcher.dispatch(lastAttemptEvent("waiting", waitingRun));
-            assertEquals(TriggerRunStatus.DEAD, statusOf(waitingRun),
+            assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(waitingRun),
                     "the unbounded cluster retry is chosen from the response's error code, not from a message the"
                             + " script itself controls");
 
@@ -382,7 +382,7 @@ public class TriggerDispatcherTest {
             storeThrowingProcedure("something the trigger itself got wrong");
             final var brokenRun = recordRunFor("broken");
             TriggerDispatcher.dispatch(lastAttemptEvent("broken", brokenRun));
-            assertEquals(TriggerRunStatus.DEAD, statusOf(brokenRun),
+            assertEquals(TriggerRunStatus.DEAD_LETTERED, statusOf(brokenRun),
                     "a genuine trigger failure on the last attempt is dead-lettered");
         } finally {
             TestUtils.setPrivateField(configuration, "triggerMaxAttempts", 3);

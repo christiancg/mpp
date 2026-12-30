@@ -85,7 +85,7 @@ public sealed class DebugSession : IAsyncDisposable
         await SendAsync(Operation.DebugControl, DebugRequestEncoder.Control(Id, null, DebugAction.Pause), ct)
             .ConfigureAwait(false);
 
-    public async Task<DebugStackTrace> StackTraceAsync(
+    public async Task<StackTrace> StackTraceAsync(
         string runId,
         int startFrame = 0,
         int levels = 0,
@@ -103,11 +103,11 @@ public sealed class DebugSession : IAsyncDisposable
     public async Task<IReadOnlyList<DebugVariable>> VariablesAsync(
         string runId,
         int variablesReference,
-        VariablesPage? page = null,
+        VariablesOptions? options = null,
         CancellationToken ct = default) =>
         DebugDecoder.Variables(await SendAsync(
                 Operation.DebugVariables,
-                DebugRequestEncoder.Variables(Id, runId, variablesReference, page),
+                DebugRequestEncoder.Variables(Id, runId, variablesReference, options),
                 ct)
             .ConfigureAwait(false));
 

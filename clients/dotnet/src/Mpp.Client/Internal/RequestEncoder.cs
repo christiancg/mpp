@@ -46,8 +46,8 @@ internal sealed class RequestEncoder(TimeZoneInfo? temporalZone)
     public static JsonObject Insert(string project, string collection, JsonObject document) =>
         With(With(Request("SAVE", project, collection), "failOnUpdate", true), "document", document);
 
-    public JsonObject SaveWhere(string project, string collection, Filter condition, JsonObject patch) =>
-        With(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), "document", patch);
+    public JsonObject SaveWhere(string project, string collection, Filter condition, JsonObject fields) =>
+        With(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), "document", fields);
 
     public JsonObject UpdateWhere(string project, string collection, Filter condition, Update changes, JsonSerializerOptions json) =>
         WithChanges(With(Request("SAVE", project, collection), "condition", Pipeline.Filter(condition)), changes, json);

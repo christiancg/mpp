@@ -103,7 +103,7 @@ public class MppClientTest {
                 orders.save(Document.of("_id", "a"));
                 orders.delete("b");
                 orders.findById("a");
-                orders.saveAll(List.of(Document.of("_id", "c")));
+                orders.bulkSave(List.of(Document.of("_id", "c")));
                 orders.query().filter(field("x").eq(1)).toList();
                 orders.deleteWhere(field("x").eq(2));
                 orders.updateWhere(field("x").eq(3), Document.of("y", 4));

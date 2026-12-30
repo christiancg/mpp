@@ -35,7 +35,7 @@ public class NodeTestRunnerTest {
     }
 
     private static List<Double> logRange(JsonObject entry) {
-        final var logs = entry.get("logs").asJsonArray();
+        final var logs = entry.get("logRange").asJsonArray();
         return List.of(logs.get(0).asJsonNumber().getValue().doubleValue(),
                 logs.get(1).asJsonNumber().getValue().doubleValue());
     }

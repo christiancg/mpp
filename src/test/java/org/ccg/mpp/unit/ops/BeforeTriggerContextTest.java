@@ -413,7 +413,7 @@ public class BeforeTriggerContextTest {
     @Test
     public void test_the_context_names_the_event_and_the_trigger() throws Exception {
         installBeforeTrigger("v", "ctx",
-                "export default function (doc, ctx) { return { ...doc, e: ctx.event, t: ctx.trigger, u: ctx.actingUser }; };",
+                "export default function (doc, ctx) { return { ...doc, e: ctx.event, t: ctx.triggerName, u: ctx.actingUser }; };",
                 EventType.UPDATED);
         final var outcome = run(document("a"), EventType.UPDATED);
         assertEquals("UPDATED", outcome.document().get("e").asJsonString().getValue());

@@ -41,7 +41,7 @@ public class VersionWireFidelityTest {
     @Test
     public void test_replication_payload_versions_round_trip_exactly() {
         final var versions = packedRange();
-        final var payload = new ReplicationPayload("db", "coll", ReplicationOp.DELETE, null, List.of("a"),
+        final var payload = new ReplicationPayload("project", "coll", ReplicationOp.DELETE, null, List.of("a"),
                 asText(versions));
 
         final var roundTripped = eJson.fromJson(eJson.toJson(payload), ReplicationPayload.class);
@@ -52,7 +52,7 @@ public class VersionWireFidelityTest {
     @Test
     public void test_anti_entropy_payload_versions_round_trip_exactly() {
         final var versions = packedRange();
-        final var payload = new AntiEntropyPayload("db", "coll");
+        final var payload = new AntiEntropyPayload("project", "coll");
         payload.setVersions(asText(versions));
 
         final var roundTripped = eJson.fromJson(eJson.toJson(payload), AntiEntropyPayload.class);
@@ -79,7 +79,7 @@ public class VersionWireFidelityTest {
     @Test
     public void test_an_incarnation_with_a_logical_counter_round_trips_exactly() {
         for (final var incarnation : packedRange()) {
-            final var payload = new AntiEntropyPayload("db", "coll");
+            final var payload = new AntiEntropyPayload("project", "coll");
             payload.setIncarnationValue(incarnation);
 
             final var roundTripped = eJson.fromJson(eJson.toJson(payload), AntiEntropyPayload.class);

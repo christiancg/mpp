@@ -25,20 +25,20 @@ included. A refused insert buffers nothing and leaves the transaction open.
 @param value the document
 @returns the `_id`, and `inserted` always `true`
 
-## saveAll
+## bulkSave
 
 Buffers inserts or replaces of many documents.
 
 @param values the documents
 @returns the inserted and updated ids
 
-## insertAll
+## bulkInsert
 
 Buffers inserts of many documents. If any `_id` is in the transaction's view, its own writes included, the whole batch
 is refused with `409-18`, nothing is buffered and the transaction stays open.
 
 @param values the documents
-@returns the inserted ids; `updated` is always empty
+@returns the inserted ids; `updatedIds` is always empty
 
 ## findById
 
@@ -63,10 +63,10 @@ Buffers the delete of every document the filter matches in this transaction's vi
 ## updateWhere
 
 Buffers the update of every document the filter matches in this transaction's view, its own writes included, each
-merged with the patch's top-level fields.
+merged with the top-level keys of `fields`.
 
 @param condition the documents to update, built like a query filter
-@param patch the top-level fields to set on every match
+@param fields the top-level fields to set on every match
 @returns how many documents matched and were buffered
 
 ## update

@@ -254,7 +254,7 @@ export class AdminCommands {
         });
         const rebuilt = result.rebuiltFields.length === 0 ? "none" : result.rebuiltFields.join(", ");
         const primaryKey =
-            result.primaryKeyEntries === undefined ? "" : `, ${result.primaryKeyEntries} primary key entries`;
+            result.primaryKeyEntryCount === undefined ? "" : `, ${result.primaryKeyEntryCount} primary key entries`;
         this.#output.show(
             `${target.project}: reindexed ${target.collection} (${choice}) in ${Date.now() - started} ms: rebuilt ${rebuilt}${primaryKey}`,
         );
@@ -281,7 +281,7 @@ export class AdminCommands {
     async newSharedModule(mirror: Mirror): Promise<void> {
         const { connection, project } = mirror.state;
         const taken = new Set(
-            (await this.#use(connection, (client) => client.sharedModules.list())).map((module) => module.name),
+            (await this.#use(connection, (client) => client.sharedModules().list())).map((module) => module.name),
         );
         const name = await vscode.window.showInputBox({
             prompt: "Name of the new shared module",
@@ -298,7 +298,7 @@ export class AdminCommands {
         }
         const shared = scope === "Every project" ? { allProjects: true as const } : { projects: [project] };
         await this.#use(connection, (client) =>
-            client.sharedModules.save({ name, source: SHARED_TEMPLATE, ...shared, ifVersion: 0 }),
+            client.sharedModules().save({ name, source: SHARED_TEMPLATE, ...shared, ifVersion: 0 }),
         );
         const path = pathOf({ kind: ItemKind.SHARED_MODULE, name });
         await this.#mirrors.pull(mirror, new Set([path]));

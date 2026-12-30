@@ -104,9 +104,8 @@ public class FencedCollectionReadTest {
         scan.setPipeline(List.of(new LimitAggregationStep(5)));
 
         assertEquals(ErrorCode.COLLECTION_FENCED.getCode(),
-                ReadPathHelper.processAggregateOperation(count, null).getErrorCode());
-        assertEquals(ErrorCode.COLLECTION_FENCED.getCode(),
-                ReadPathHelper.processAggregateOperation(scan, null).getErrorCode());
+                ReadPathHelper.processAggregate(count, null).getErrorCode());
+        assertEquals(ErrorCode.COLLECTION_FENCED.getCode(), ReadPathHelper.processAggregate(scan, null).getErrorCode());
     }
 
     @Test

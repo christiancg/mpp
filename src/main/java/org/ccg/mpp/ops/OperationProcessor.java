@@ -5,12 +5,12 @@ import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.data.Transaction;
 import org.ccg.mpp.ex.PartialBulkSaveException;
 import org.ccg.mpp.ioc.IocContainer;
+import org.ccg.mpp.ops.admin.ClusterRunOperationHelper;
 import org.ccg.mpp.ops.admin.CollectionOperationHelper;
 import org.ccg.mpp.ops.admin.ListenOperationHelper;
 import org.ccg.mpp.ops.admin.ProjectOperationHelper;
 import org.ccg.mpp.ops.admin.ReadPathHelper;
 import org.ccg.mpp.ops.admin.RestampedRecords;
-import org.ccg.mpp.ops.admin.RunDirectoryHelper;
 import org.ccg.mpp.ops.debug.DebugOperationHelper;
 import org.ccg.mpp.ops.files.FileOperationHelper;
 import org.ccg.mpp.ops.index.IndexOperationHelper;
@@ -66,8 +66,8 @@ import org.ccg.mpp.ops.req.StartSnapshotRequest;
 import org.ccg.mpp.ops.req.StopListenRequest;
 import org.ccg.mpp.ops.req.TestTriggerRequest;
 import org.ccg.mpp.ops.resp.CloseConnectionResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.ops.snapshot.SnapshotOperationHelper;
 
 public class OperationProcessor {
@@ -200,16 +200,16 @@ public class OperationProcessor {
     }
 
     private OperationResponse processFindByIdOperation(FindByIdRequest findbyIdRequest, Transaction activeTransaction) {
-        return ReadPathHelper.processFindByIdOperation(findbyIdRequest, activeTransaction);
+        return ReadPathHelper.processFindById(findbyIdRequest, activeTransaction);
     }
 
     private OperationResponse processAggregateOperation(AggregateRequest aggregateRequest,
             Transaction activeTransaction) {
-        return ReadPathHelper.processAggregateOperation(aggregateRequest, activeTransaction);
+        return ReadPathHelper.processAggregate(aggregateRequest, activeTransaction);
     }
 
     private OperationResponse processResolveTransaction(ResolveTransactionRequest request) {
-        return RunDirectoryHelper.processResolveTransaction(request);
+        return ClusterRunOperationHelper.processResolveTransaction(request);
     }
 
     private OperationResponse processResourceOperation(OperationRequest request, String actingUser) {
@@ -217,31 +217,31 @@ public class OperationProcessor {
     }
 
     private OperationResponse processListScriptRuns() {
-        return RunDirectoryHelper.processListScriptRuns();
+        return ClusterRunOperationHelper.processListScriptRuns();
     }
 
     private OperationResponse processCancelScriptRun(CancelScriptRunRequest request) {
-        return RunDirectoryHelper.processCancelScriptRun(request);
+        return ClusterRunOperationHelper.processCancelScriptRun(request);
     }
 
     private OperationResponse processCloseLiveStreams(CloseLiveStreamsRequest request) {
-        return LiveStreamsOperationHelper.processCloseLiveStreams(request);
+        return LiveStreamOperationHelper.processCloseLiveStreams(request);
     }
 
     private OperationResponse processListTriggerRuns(ListTriggerRunsRequest request) {
-        return RunDirectoryHelper.processListTriggerRuns(request);
+        return ClusterRunOperationHelper.processListTriggerRuns(request);
     }
 
     private OperationResponse processResolveTriggerRun(ResolveTriggerRunRequest request) {
-        return RunDirectoryHelper.processResolveTriggerRun(request);
+        return ClusterRunOperationHelper.processResolveTriggerRun(request);
     }
 
     private OperationResponse processListTransactions() {
-        return RunDirectoryHelper.processListTransactions();
+        return ClusterRunOperationHelper.processListTransactions();
     }
 
     private OperationResponse processCreateProjectOperation(CreateProjectRequest createProjectRequest, UUID clientId) {
-        return ProjectOperationHelper.processCreateProjectOperation(createProjectRequest, clientId);
+        return ProjectOperationHelper.processCreateProject(createProjectRequest, clientId);
     }
 
     private OperationResponse processSetProjectOwners(SetProjectOwnersRequest request, RestampedRecords restamped) {
@@ -254,32 +254,32 @@ public class OperationProcessor {
 
     private OperationResponse processDropProjectOperation(DropProjectRequest dropProjectRequest,
             RestampedRecords restamped) {
-        return ProjectOperationHelper.processDropProjectOperation(dropProjectRequest, restamped);
+        return ProjectOperationHelper.processDropProject(dropProjectRequest, restamped);
     }
 
     private OperationResponse processListProjectsOperation(String actingUser) {
-        return ProjectOperationHelper.processListProjectsOperation(actingUser);
+        return ProjectOperationHelper.processListProjects(actingUser);
     }
 
     private OperationResponse processCreateCollectionOperation(CreateCollectionRequest createCollectionRequest) {
-        return CollectionOperationHelper.processCreateCollectionOperation(createCollectionRequest);
+        return CollectionOperationHelper.processCreateCollection(createCollectionRequest);
     }
 
     private OperationResponse processDropCollectionOperation(DropCollectionRequest dropCollectionRequest,
             RestampedRecords restamped) {
-        return CollectionOperationHelper.processDropCollectionOperation(dropCollectionRequest, restamped);
+        return CollectionOperationHelper.processDropCollection(dropCollectionRequest, restamped);
     }
 
     private OperationResponse processListCollectionsOperation(ListCollectionsRequest request) {
-        return CollectionOperationHelper.processListCollectionsOperation(request);
+        return CollectionOperationHelper.processListCollections(request);
     }
 
     private OperationResponse processListenOperation(ListenRequest listenRequest, UUID clientId) {
-        return ListenOperationHelper.processListenOperation(listenRequest, clientId);
+        return ListenOperationHelper.processListen(listenRequest, clientId);
     }
 
     private OperationResponse processStopListenOperation(StopListenRequest request, UUID clientId) {
-        return ListenOperationHelper.processStopListenOperation(request, clientId);
+        return ListenOperationHelper.processStopListen(request, clientId);
     }
 
     private OperationResponse processRunScriptOperation(RunScriptRequest request, String actingUser, UUID clientId) {
@@ -353,7 +353,7 @@ public class OperationProcessor {
             return guardError;
         }
         return OperationLocks.withCollectionLock(projectName, collName, OperationType.BULK_SAVE,
-                ErrorCode.ERROR_BULK_SAVING, () -> {
+                ErrorCode.ERROR_SAVING_DOCUMENTS, () -> {
                     final var refusal = BulkSaveRefusal.underLock(bulkSaveRequest, actingUser);
                     if (refusal != null) {
                         return refusal;
@@ -383,11 +383,11 @@ public class OperationProcessor {
             return guardError;
         }
         if (saveRequest.getCondition() != null) {
-            return processSaveWhere(saveRequest, actingUser);
+            return processConditionalSave(saveRequest, actingUser);
         }
         if (saveRequest.changesFields()) {
             return SavePatch.updatedById(OperationLocks.withGroupedCollectionLock(projectName, collName,
-                    OperationType.SAVE, ErrorCode.ERROR_SAVING, GroupCommit.forSave(saveRequest), effects -> {
+                    OperationType.SAVE, ErrorCode.ERROR_SAVING_DOCUMENT, GroupCommit.forSave(saveRequest), effects -> {
                         final var update = ConditionalSave.prepare(saveRequest, actingUser);
                         return update.answered() != null
                                 ? GroupCommit.answered(update.answered())
@@ -396,7 +396,7 @@ public class OperationProcessor {
                     }));
         }
         return OperationLocks.withGroupedCollectionLock(projectName, collName, OperationType.SAVE,
-                ErrorCode.ERROR_SAVING, GroupCommit.forSave(saveRequest), effects -> {
+                ErrorCode.ERROR_SAVING_DOCUMENT, GroupCommit.forSave(saveRequest), effects -> {
                     final var refusal = SaveRefusal.check(saveRequest, actingUser);
                     return refusal != null
                             ? GroupCommit.answered(refusal)
@@ -416,18 +416,18 @@ public class OperationProcessor {
                         effects);
     }
 
-    private OperationResponse processSaveWhere(SaveRequest request, String actingUser) {
+    private OperationResponse processConditionalSave(SaveRequest request, String actingUser) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        return OperationLocks.withCollectionLock(projectName, collName, OperationType.SAVE, ErrorCode.ERROR_SAVING,
-                () -> {
+        return OperationLocks.withCollectionLock(projectName, collName, OperationType.SAVE,
+                ErrorCode.ERROR_SAVING_DOCUMENT, () -> {
                     final var update = ConditionalSave.prepare(request, actingUser);
                     if (update.answered() != null) {
                         return update.answered();
                     }
                     final var merged = update.merged();
                     final var staged = TriggerHelper.stageBulkSave(merged, actingUser);
-                    return SaveWhereResponse.answering(ClusterWriteHelper.afterBulkSave(projectName, collName,
+                    return ConditionalSaveResponse.answering(ClusterWriteHelper.afterBulkSave(projectName, collName,
                             TriggerHelper.runStaged(staged, projectName, collName, actingUser,
                                     request.getTriggerDepth(), () -> SaveOperationHelper.executeBulkSave(merged))));
                 });
@@ -445,10 +445,10 @@ public class OperationProcessor {
             return guardError;
         }
         if (deleteRequest.getCondition() != null) {
-            return processDeleteWhere(deleteRequest, actingUser);
+            return processConditionalDelete(deleteRequest, actingUser);
         }
         return OperationLocks.withGroupedCollectionLock(projectName, collName, OperationType.DELETE,
-                ErrorCode.ERROR_DELETING, GroupCommit.forDelete(deleteRequest), effects -> {
+                ErrorCode.ERROR_DELETING_DOCUMENT, GroupCommit.forDelete(deleteRequest), effects -> {
                     final var ownershipError = ClusterWriteHelper.refusalUnderLock(OperationType.DELETE, projectName,
                             collName);
                     if (ownershipError != null) {
@@ -478,11 +478,11 @@ public class OperationProcessor {
                 });
     }
 
-    private OperationResponse processDeleteWhere(DeleteRequest request, String actingUser) {
+    private OperationResponse processConditionalDelete(DeleteRequest request, String actingUser) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        return OperationLocks.withCollectionLock(projectName, collName, OperationType.DELETE, ErrorCode.ERROR_DELETING,
-                () -> {
+        return OperationLocks.withCollectionLock(projectName, collName, OperationType.DELETE,
+                ErrorCode.ERROR_DELETING_DOCUMENT, () -> {
                     final var deletion = ConditionalDelete.prepare(request, actingUser);
                     if (deletion.refusal() != null) {
                         return deletion.refusal();

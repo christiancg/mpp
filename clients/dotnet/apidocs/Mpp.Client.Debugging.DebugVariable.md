@@ -18,7 +18,7 @@ Creates the variable.
 @param IndexedVariables how many indexed children it has
 
 ## IndexedVariables
-How many indexed children the value has, for paging with `VariablesPage`.
+How many indexed children the value has, for paging with `VariablesOptions`.
 
 ## Name
 The variable's name, or the element's index.

@@ -3,20 +3,20 @@ A schedule as listed.
 @param Name the schedule's name
 @param ProcedureName the procedure it calls
 @param Cron its cron expression
-@param Interval its interval
+@param IntervalMs its interval in milliseconds
 @param Enabled whether it runs
 @param Version its version
 @param Definer whose authority it runs with
 @param NextRunAt when it runs next
 @param Raw the row as the server sent it
 
-## ScheduleInfo(string, string, string, TimeSpan?, bool, long, string, DateTimeOffset?, Document)
+## ScheduleInfo(string, string, string, long?, bool, long, string, DateTimeOffset?, Document)
 Creates the description.
 
 @param Name the schedule's name
 @param ProcedureName the procedure it calls
 @param Cron its cron expression
-@param Interval its interval
+@param IntervalMs its interval in milliseconds
 @param Enabled whether it runs
 @param Version its version
 @param Definer whose authority it runs with
@@ -32,8 +32,8 @@ The user whose authority the schedule runs with.
 ## Enabled
 Whether the schedule runs.
 
-## Interval
-The time between runs, or null for a cron schedule.
+## IntervalMs
+The time between runs in milliseconds, or null for a cron schedule.
 
 ## Name
 The schedule's name.

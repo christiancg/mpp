@@ -30,9 +30,9 @@ public final class Tx2pcFixtures {
         return obj;
     }
 
-    public static AdminTransactionEntry saveOp(String txId, String clientId, String collName, String id) {
-        return new AdminTransactionEntry(txId, clientId, 0, AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT,
-                collName, document(id));
+    public static AdminTransactionEntry saveOp(String transactionId, String clientId, String collName, String id) {
+        return new AdminTransactionEntry(transactionId, clientId, 0, AdminTransactionEntry.OP_TYPE_SAVE,
+                TestGlobals.PROJECT, collName, document(id));
     }
 
     public static void seedPreparedSlice(String transactionId, String id) throws Exception {

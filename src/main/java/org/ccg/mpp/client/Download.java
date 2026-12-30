@@ -99,7 +99,8 @@ public final class Download {
         for (final var entry : files) {
             final var target = LocalTrees.resolve(local, RemoteFiles.relativeTo(remote, entry.path()));
             if (LocalTrees.exists(target)) {
-                throw failure("nothing was downloaded: '" + target + "' already exists; pass --force to replace it");
+                throw failure(
+                        "nothing was downloaded: '" + target + "' already exists; pass --overwrite to replace it");
             }
         }
     }

@@ -41,7 +41,7 @@ public class ProcedureModuleResolverTest {
     void reset() throws Exception {
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptMaxSourceBytes", 262_144L);
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         for (final var name : fs.metadataFiles().listProcedureNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteProcedure(TestGlobals.PROJECT, name);
         }
@@ -150,7 +150,7 @@ public class ProcedureModuleResolverTest {
 
     @Test
     void resolvesWithoutACompiledFormWhenCachingIsDisabled() throws Exception {
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 0);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 0);
         try {
             save("lib", SOURCE, true);
             final var resolved = resolver().resolve("procedures/lib", "main");
@@ -158,7 +158,7 @@ public class ProcedureModuleResolverTest {
             assertNotNull(resolved.compiled(), "a disabled cache still compiles, it just does not retain");
             assertEquals(SOURCE, resolved.source());
         } finally {
-            TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+            TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         }
     }
 

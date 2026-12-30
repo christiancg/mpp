@@ -84,7 +84,7 @@ def user_conn(username: str) -> Conn:
 
 
 def write_config(work_dir: str, **overrides):
-    settings = {"filesMaxFileSize": f"{MAX_FILE_SIZE // (1024 * 1024)}Mb", "filesMaxEntriesPerProject": MAX_ENTRIES,
+    settings = {"filesMaxFileBytes": f"{MAX_FILE_SIZE // (1024 * 1024)}Mb", "maxFileEntriesPerProject": MAX_ENTRIES,
                 "filesMaxReadBytes": "4Mb", "httpPort": HTTP_PORT}
     settings.update(overrides)
     bu.write_config(work_dir, PORT, **settings)
@@ -146,12 +146,12 @@ def test_modes_and_versions(conn: Conn):
                "404-14")
 
 
-def test_folders_listing_moves_and_deletes(conn: Conn):
+def test_directories_listing_moves_and_deletes(conn: Conn):
     section("Directories, listing, moves and deletes")
     made = conn.mkdir("/site/assets/img")
     check_field("MAKE_DIRECTORY creates the missing levels", made, "createdCount", 3)
     check_field("an existing directory creates nothing", conn.mkdir("/site/assets"), "createdCount", 0)
-    check_code("without recursive an existing directory is refused", conn.mkdir("/site", recursive=False), "ERROR",
+    check_code("without createParents an existing directory is refused", conn.mkdir("/site", createParents=False), "ERROR",
                "409-20")
     for name in ("index.html", "app.js", "style.css"):
         check_status(f"write {name}", conn.write(f"/site/{name}", f"<{name}>"), "OK")
@@ -329,7 +329,7 @@ def test_large_files(conn: Conn):
     back = download(conn, "/big/blob.bin")
     check("the SHA-256 matches", hashlib.sha256(back).hexdigest() == hashlib.sha256(payload).hexdigest(),
           f"{len(back)} bytes back")
-    check_code("an append past filesMaxFileSize", conn.write("/big/blob.bin", b"x" * (MAX_FILE_SIZE - BIG_SIZE + 1),
+    check_code("an append past filesMaxFileBytes", conn.write("/big/blob.bin", b"x" * (MAX_FILE_SIZE - BIG_SIZE + 1),
                                                              mode="APPEND"), "ERROR", "413-2")
     window = conn.read("/big/blob.bin", length=64 * 1024 * 1024)
     check("one window is capped by filesMaxReadBytes", len(base64.b64decode(window["content"])) == 4 * 1024 * 1024
@@ -414,7 +414,7 @@ def test_stats(conn: Conn):
     project = next((entry for entry in stats.get("stats", {}).get("projects", []) if entry.get("name") == PROJECT),
                    {})
     files = project.get("files") or {}
-    check("entries and bytes are reported", files.get("entries", 0) > 0 and files.get("bytes", 0) > BIG_SIZE,
+    check("entries and bytes are reported", files.get("entryCount", 0) > 0 and files.get("sizeBytes", 0) > BIG_SIZE,
           f"got {files}")
     with user_conn(COLLECTION_ONLY) as limited:
         seen = limited.send({"type": "GET_PROJECT_STATS"}).get("stats", {}).get("projects", [])
@@ -505,7 +505,7 @@ def main():
             setup_data(conn)
             test_round_trips(conn)
             test_modes_and_versions(conn)
-            test_folders_listing_moves_and_deletes(conn)
+            test_directories_listing_moves_and_deletes(conn)
             test_path_refusals(conn)
             test_quotas(conn)
             test_project_file_quotas(conn)
@@ -526,7 +526,7 @@ def main():
 
         bu.stop_server(proc)
         proc = None
-        section("A filesPath inside filePath refuses to start")
+        section("A filesPath inside dataPath refuses to start")
         write_config(work_dir, filesPath="db/files")
         exit_code = bu.run_until_exit(work_dir, log_path)
         check("the server exits with an error", exit_code not in (None, 0), f"exit code {exit_code}")

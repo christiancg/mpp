@@ -11,7 +11,7 @@ import java.nio.file.Files;
 import java.util.List;
 import java.util.UUID;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminTransactionEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -150,7 +150,7 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
                 () -> TransactionRecovery.resolveFromDurable(transactionId, true, 1000L));
         assertTrue(locks.isWriteLockedByCurrentThread(collId), "the failed attempt keeps its lock by design");
 
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, LATE_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, LATE_COLL));
         fs.createCollectionFile(TestGlobals.PROJECT, LATE_COLL);
         TransactionRecovery.resolveFromDurable(transactionId, true, 1000L);
 

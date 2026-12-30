@@ -58,7 +58,7 @@ public class FileSystem {
     }
 
     public void createBaseDbPath() {
-        paths.useDbPath(configuration.getFilePath());
+        paths.useDbPath(configuration.getDataPath());
         final var directory = new File(paths.dbPath());
         FileTreeDeleter.forgetWrittenLengthsUnder(directory);
         if (!directory.exists()) {

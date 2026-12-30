@@ -90,7 +90,7 @@ public final class TriggerDeadLetterCap {
                 dropped += excess;
                 if (overCap.add(project.getKey())) {
                     logger.warning("Project '" + project.getKey() + "' holds " + runs.size()
-                            + " dead-lettered trigger runs, more than triggerDeadLetterMaxRuns=" + cap
+                            + " dead-lettered trigger runs, more than maxDeadLetteredRunsPerProject=" + cap
                             + "; deleting the oldest ones beyond the cap. Further deletions are not logged until it"
                             + " drops back under the cap.");
                 }
@@ -121,6 +121,6 @@ public final class TriggerDeadLetterCap {
     }
 
     private static long cap() {
-        return configuration.longValue(ConfigKey.TRIGGER_DEAD_LETTER_MAX_RUNS);
+        return configuration.longValue(ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT);
     }
 }

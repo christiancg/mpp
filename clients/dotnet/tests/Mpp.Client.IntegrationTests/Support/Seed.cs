@@ -14,7 +14,7 @@ public static class Seed
         var customers = project.Collection("customers");
         await orders.CreateAsync();
         await customers.CreateAsync();
-        await orders.SaveAllAsync(Enumerable.Range(0, 20).Select(i => Document.Of(
+        await orders.BulkSaveAsync(Enumerable.Range(0, 20).Select(i => Document.Of(
             "_id", "o-" + i.ToString("00", CultureInfo.InvariantCulture),
             "status", i % 3 == 0 ? "new" : "paid",
             "total", i * 10,
@@ -26,6 +26,6 @@ public static class Seed
             "paid", i % 3 != 0,
             "discount", i % 5 == 0 ? null : i,
             "location", new Values.GeoPoint(40 + i * 0.01, -74 + i * 0.01))));
-        await customers.SaveAllAsync([Document.Of("_id", "c-0", "city", "Lima"), Document.Of("_id", "c-1", "city", "Quito")]);
+        await customers.BulkSaveAsync([Document.Of("_id", "c-0", "city", "Lima"), Document.Of("_id", "c-1", "city", "Quito")]);
     }
 }

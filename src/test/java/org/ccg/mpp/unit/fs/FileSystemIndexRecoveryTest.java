@@ -79,7 +79,7 @@ public class FileSystemIndexRecoveryTest extends FileSystemTestBase {
         final var indexFile = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                 + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL
                 + Globals.INDEX_FILE_NAME_SEPARATOR + Globals.PK_INDEX_FILE_NAME + Globals.INDEX_FILE_EXTENSION);
-        Files.writeString(indexFile.toPath(), "\nthis is not a valid pk index line", StandardCharsets.UTF_8,
+        Files.writeString(indexFile.toPath(), "\nthis is not a valid primary-key index line", StandardCharsets.UTF_8,
                 java.nio.file.StandardOpenOption.APPEND);
 
         final var firstRead = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -88,7 +88,7 @@ public class FileSystemIndexRecoveryTest extends FileSystemTestBase {
 
         final var diskLines = Files.readAllLines(indexFile.toPath());
         assertTrue(diskLines.stream().noneMatch(l -> l.contains("not a valid")),
-                "the malformed PK index line should have been removed");
+                "the malformed primary-key index line should have been removed");
 
         final var secondRead = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);
         assertEquals(1, secondRead.size());

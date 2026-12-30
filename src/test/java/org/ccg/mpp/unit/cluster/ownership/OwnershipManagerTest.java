@@ -30,8 +30,8 @@ public class OwnershipManagerTest {
     public void test_no_members_owns_nothing() {
         final var manager = new OwnershipManager();
         manager.setSelfNodeId("self");
-        assertNull(manager.ownerFor("db", "coll"));
-        assertFalse(manager.isOwner("db", "coll"));
+        assertNull(manager.ownerFor("project", "coll"));
+        assertFalse(manager.isOwner("project", "coll"));
     }
 
     @Test
@@ -40,7 +40,7 @@ public class OwnershipManagerTest {
         manager.setSelfNodeId("self");
         manager.onMembershipChanged(new MembershipView(List.of(node("self", NodeState.ALIVE))));
         for (var i = 0; i < 50; i++) {
-            assertTrue(manager.isOwner("db", "coll-" + i));
+            assertTrue(manager.isOwner("project", "coll-" + i));
         }
     }
 
@@ -51,7 +51,7 @@ public class OwnershipManagerTest {
         manager.onMembershipChanged(
                 new MembershipView(List.of(node("self", NodeState.ALIVE), node("other", NodeState.DEAD))));
         for (var i = 0; i < 50; i++) {
-            assertTrue(manager.isOwner("db", "coll-" + i));
+            assertTrue(manager.isOwner("project", "coll-" + i));
         }
     }
 
@@ -64,7 +64,7 @@ public class OwnershipManagerTest {
         var ownedBySelf = false;
         var ownedByOther = false;
         for (var i = 0; i < 200; i++) {
-            if (manager.isOwner("db", "coll-" + i)) {
+            if (manager.isOwner("project", "coll-" + i)) {
                 ownedBySelf = true;
             } else {
                 ownedByOther = true;

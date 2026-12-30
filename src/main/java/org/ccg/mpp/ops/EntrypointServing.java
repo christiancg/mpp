@@ -63,7 +63,7 @@ public final class EntrypointServing {
             return refusal;
         }
         final var opening = new LiveStreamOpening(definition, procedureTarget.procedure(), projectName,
-                request.head().header(LAST_EVENT_ID), configuration.intValue(ConfigKey.LIVE_MAX_QUERIES_PER_STREAM));
+                request.head().header(LAST_EVENT_ID), configuration.intValue(ConfigKey.MAX_LIVE_QUERIES_PER_STREAM));
         HttpResponse response = null;
         try {
             response = MiddlewareAdmission.admitAndRun(request, target,

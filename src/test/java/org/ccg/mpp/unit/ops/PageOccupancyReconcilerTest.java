@@ -101,9 +101,9 @@ public class PageOccupancyReconcilerTest {
 
         final var rebuilt = row(0);
         assertNotNull(rebuilt);
-        assertEquals(2, rebuilt.getEntryCount());
-        assertEquals(firstPageFileLength(), rebuilt.getPageSize());
-        final var files = persistedRowsFolder().listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION));
+        assertEquals(2, rebuilt.getDocumentCount());
+        assertEquals(firstPageFileLength(), rebuilt.getSizeBytes());
+        final var files = persistedRowsFolder().listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION));
         assertNotNull(files);
         assertTrue(files.length > 0, "the rebuilt row must reach disk, not only the cache");
     }
@@ -111,26 +111,26 @@ public class PageOccupancyReconcilerTest {
     @Test
     public void test_row_with_wrong_size_is_corrected() throws Exception {
         save("a");
-        existingRow(0).setPageSize(1L);
+        existingRow(0).setSizeBytes(1L);
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(firstPageFileLength(), existingRow(0).getPageSize());
-        assertEquals(1, existingRow(0).getEntryCount());
+        assertEquals(firstPageFileLength(), existingRow(0).getSizeBytes());
+        assertEquals(1, existingRow(0).getDocumentCount());
     }
 
     @Test
     public void test_row_for_a_page_file_that_no_longer_exists_is_emptied() throws Exception {
         save("a");
         final var phantom = new AdminPageEntry(TestGlobals.PROJECT, TestGlobals.COLL, 9L);
-        phantom.setEntryCount(3);
-        phantom.setPageSize(500L);
+        phantom.setDocumentCount(3);
+        phantom.setSizeBytes(500L);
         cache.addAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL, phantom);
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(0, existingRow(9).getEntryCount());
-        assertEquals(0L, existingRow(9).getPageSize());
+        assertEquals(0, existingRow(9).getDocumentCount());
+        assertEquals(0L, existingRow(9).getSizeBytes());
     }
 
     @Test
@@ -154,9 +154,9 @@ public class PageOccupancyReconcilerTest {
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(firstPageFileLength() - removed.getLength(), existingRow(0).getPageSize(),
-                "a hole is dead space: the row counts only the records the pk index names");
-        assertEquals(2, existingRow(0).getEntryCount());
+        assertEquals(firstPageFileLength() - removed.getLength(), existingRow(0).getSizeBytes(),
+                "a hole is dead space: the row counts only the records the primary-key index names");
+        assertEquals(2, existingRow(0).getDocumentCount());
     }
 
     @Test
@@ -164,13 +164,13 @@ public class PageOccupancyReconcilerTest {
         save("a");
         final var page = new File(persistedRowsFolder().getParentFile().getParentFile().getParentFile(),
                 TestGlobals.PROJECT + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_SEPARATOR
-                        + TestGlobals.COLL + "-1" + Globals.DB_FILE_EXTENSION);
+                        + TestGlobals.COLL + "-1" + Globals.PAGE_FILE_EXTENSION);
         Files.createFile(page.toPath());
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(0, existingRow(1).getEntryCount());
-        assertEquals(0L, existingRow(1).getPageSize());
+        assertEquals(0, existingRow(1).getDocumentCount());
+        assertEquals(0L, existingRow(1).getSizeBytes());
         assertFalse(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
     }
 
@@ -187,7 +187,7 @@ public class PageOccupancyReconcilerTest {
         PageOccupancyReconciler.reconcileAll();
 
         assertNotNull(row(0));
-        assertEquals(firstPageFileLength(), existingRow(0).getPageSize());
+        assertEquals(firstPageFileLength(), existingRow(0).getSizeBytes());
     }
 
     private static Map<Long, Long> liveBytesByPage(List<PkIndexEntry> rows) {
@@ -199,7 +199,7 @@ public class PageOccupancyReconcilerTest {
     private Map<Long, Long> adminTransactionRowSizes() {
         final var byPage = new TreeMap<Long, Long>();
         cache.getAdminPageEntries(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME)
-                .forEach(row -> byPage.put(row.getPage(), row.getPageSize()));
+                .forEach(row -> byPage.put(row.getPage(), row.getSizeBytes()));
         return byPage;
     }
 
@@ -215,8 +215,8 @@ public class PageOccupancyReconcilerTest {
         final var collName = Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME;
         saveOutcomeMarker("committed");
         cache.getAdminPageEntries(Globals.ADMIN_PROJECT_NAME, collName).forEach(stale -> {
-            stale.setPageSize(0L);
-            stale.setEntryCount(0);
+            stale.setSizeBytes(0L);
+            stale.setDocumentCount(0);
         });
 
         PageOccupancyReconciler.reconcileAll();
@@ -224,7 +224,7 @@ public class PageOccupancyReconcilerTest {
         final var live = fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, collName);
         assertEquals(liveBytesByPage(live), adminTransactionRowSizes());
         assertEquals(live.size(), cache.getAdminPageEntries(Globals.ADMIN_PROJECT_NAME, collName).stream()
-                .mapToInt(AdminPageEntry::getEntryCount).sum());
+                .mapToInt(AdminPageEntry::getDocumentCount).sum());
         assertFalse(PageOccupancyReconciler.reconcileAdminRows(collName), "the rebuilt rows agree");
     }
 
@@ -233,23 +233,23 @@ public class PageOccupancyReconcilerTest {
         final var collName = Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME;
         saveOutcomeMarker("aborted");
         final var row = cache.getAdminPageEntries(Globals.ADMIN_PROJECT_NAME, collName).getFirst();
-        row.setEntryCount(row.getEntryCount() + 1);
+        row.setDocumentCount(row.getDocumentCount() + 1);
 
         assertTrue(PageOccupancyReconciler.reconcileAdminRows(collName));
 
-        assertEquals(fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, collName).size(), row.getEntryCount());
+        assertEquals(fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, collName).size(), row.getDocumentCount());
     }
 
     @Test
     public void test_user_rows_whose_sizes_agree_but_counts_do_not_are_rebuilt() throws Exception {
         save("counted");
         final var row = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).getFirst();
-        row.setEntryCount(row.getEntryCount() + 1);
+        row.setDocumentCount(row.getDocumentCount() + 1);
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
         assertEquals(fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL).size(),
-                cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).getFirst().getEntryCount());
+                cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).getFirst().getDocumentCount());
     }
 
     private File firstUserPage() {
@@ -271,7 +271,7 @@ public class PageOccupancyReconcilerTest {
         assertTrue(scanned.containsKey("before"));
         assertTrue(scanned.containsKey("after"), "an insert after the heal must not share a line with torn bytes");
         assertFalse(scanned.containsKey("torn"));
-        assertEquals(firstUserPage().length(), existingRow(0).getPageSize());
+        assertEquals(firstUserPage().length(), existingRow(0).getSizeBytes());
     }
 
     private void stubTheTaskManager() throws Exception {
@@ -328,12 +328,12 @@ public class PageOccupancyReconcilerTest {
         stubTheTaskManager();
         save(KEPT);
         leaveAnUnindexedRecord();
-        firstPageRow().setPageSize(firstUserPage().length());
+        firstPageRow().setSizeBytes(firstUserPage().length());
 
         assertTrue(PageOccupancyReconciler.reconcile(TestGlobals.PROJECT, TestGlobals.COLL));
 
-        assertEquals(2, firstPageRow().getEntryCount());
-        assertEquals(firstUserPage().length(), firstPageRow().getPageSize());
+        assertEquals(2, firstPageRow().getDocumentCount());
+        assertEquals(firstUserPage().length(), firstPageRow().getSizeBytes());
     }
 
     @Test

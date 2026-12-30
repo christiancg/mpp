@@ -134,7 +134,7 @@ public class SchemaBudgetOperationTest {
     @Test
     public void test_bulk_save_shares_one_schema_budget_across_documents() throws Exception {
         processor.processMessage(saveSchema("{\"properties\":{\"tags\":{\"items\":{\"type\":\"string\"}}}}"));
-        TestUtils.setPrivateField(configuration, "schemaValidationBudget", 1000);
+        TestUtils.setPrivateField(configuration, "schemaValidationStepBudget", 1000);
         try {
             final var tagged = new ArrayList<JsonObject>();
             for (var i = 0; i < 4; i++) {
@@ -150,8 +150,8 @@ public class SchemaBudgetOperationTest {
             assertEquals(ErrorCode.SCHEMA_VALIDATION_BUDGET_EXCEEDED.getCode(), response.getErrorCode());
             assertNull(find("tagged3"));
         } finally {
-            TestUtils.setPrivateField(configuration, "schemaValidationBudget",
-                    ConfigKey.SCHEMA_VALIDATION_BUDGET.defaultValue());
+            TestUtils.setPrivateField(configuration, "schemaValidationStepBudget",
+                    ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.defaultValue());
         }
     }
 
@@ -160,7 +160,7 @@ public class SchemaBudgetOperationTest {
         processor.processMessage(saveSchema("{\"properties\":{\"tags\":{\"items\":{\"type\":\"string\"}}}}"));
         BeforeTriggerTestSupport.installBeforeTrigger("tagger", "tagger",
                 "export default (d) => ({ ...d, triggered: true });", EventType.CREATED);
-        TestUtils.setPrivateField(configuration, "schemaValidationBudget", 1000);
+        TestUtils.setPrivateField(configuration, "schemaValidationStepBudget", 1000);
         try {
             final var tagged = new ArrayList<JsonObject>();
             for (var i = 0; i < 2; i++) {
@@ -177,8 +177,8 @@ public class SchemaBudgetOperationTest {
             assertTrue(response.getMessage().contains("exceeds the schema validation budget"), response.getMessage());
             assertNull(find("triggered0"));
         } finally {
-            TestUtils.setPrivateField(configuration, "schemaValidationBudget",
-                    ConfigKey.SCHEMA_VALIDATION_BUDGET.defaultValue());
+            TestUtils.setPrivateField(configuration, "schemaValidationStepBudget",
+                    ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.defaultValue());
         }
     }
 

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.ops.AdminOperationHelper;
@@ -56,12 +56,12 @@ public class AdminCollectionRegistrationTest {
         final var listedBefore = new ArrayList<>(cache.getAdminProjectEntry(TestGlobals.PROJECT).getCollections());
         blockProjectRowWrites();
 
-        assertThrows(Exception.class,
-                () -> AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, NEW_COLL)));
+        assertThrows(Exception.class, () -> AdminOperationHelper
+                .saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, NEW_COLL)));
 
         assertEquals(listedBefore, cache.getAdminProjectEntry(TestGlobals.PROJECT).getCollections());
         assertNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, NEW_COLL));
-        assertNull(cache.getPkIndexAdminCollEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, NEW_COLL)));
+        assertNull(cache.getPkIndexAdminCollectionEntry(Cache.getCollectionIdentifier(TestGlobals.PROJECT, NEW_COLL)));
     }
 
     @Test
@@ -79,7 +79,7 @@ public class AdminCollectionRegistrationTest {
         final var before = cache.getAdminProjectEntry(TestGlobals.PROJECT);
         final var listedBefore = new ArrayList<>(before.getCollections());
 
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, NEW_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, NEW_COLL));
 
         assertEquals(listedBefore, before.getCollections());
         final var expected = new ArrayList<>(listedBefore);

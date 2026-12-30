@@ -39,9 +39,9 @@ beforeAll(async () => {
     const project = it.client.project(PROJECT);
     await project.create();
     await project.collection("orders").create();
-    await project.collection("orders").saveAll(ORDERS);
+    await project.collection("orders").bulkSave(ORDERS);
     await project.collection("notes").create();
-    await project.collection("notes").saveAll([
+    await project.collection("notes").bulkSave([
         { _id: "n1", body: "quick brown fox" },
         { _id: "n2", body: "slow green turtle" },
     ]);

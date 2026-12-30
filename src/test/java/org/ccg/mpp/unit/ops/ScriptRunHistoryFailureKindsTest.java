@@ -74,7 +74,7 @@ public class ScriptRunHistoryFailureKindsTest {
         TestUtils.setPrivateField(configuration, FAILURE_KINDS, "trigger");
         TestUtils.setPrivateField(configuration, KINDS, "");
 
-        assertTrue(ScriptRunHistory.records(run(ScriptRunKind.TRIGGER, ScriptRunRecord.OUTCOME_DEAD_LETTER)));
+        assertTrue(ScriptRunHistory.records(run(ScriptRunKind.TRIGGER, ScriptRunRecord.OUTCOME_DEAD_LETTERED)));
         assertFalse(ScriptRunHistory.records(run(ScriptRunKind.TRIGGER, ScriptRunRecord.OUTCOME_OK)));
     }
 }

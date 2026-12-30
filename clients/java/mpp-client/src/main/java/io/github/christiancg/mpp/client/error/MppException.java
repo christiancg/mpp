@@ -24,7 +24,7 @@ public class MppException extends RuntimeException {
         return Optional.ofNullable(rawCode);
     }
 
-    public Optional<ErrorCode> errorCode() {
+    public Optional<ErrorCode> code() {
         return ErrorCode.fromCode(rawCode);
     }
 

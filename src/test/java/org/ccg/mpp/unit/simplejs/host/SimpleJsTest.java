@@ -240,14 +240,14 @@ public class SimpleJsTest {
     public void test_toplevel_pending_promise_is_an_error() {
         final var result = run("return new Promise(function() {})");
         assertTrue(result.isError());
-        assertEquals("ScriptPendingResultError", result.getErrorName());
+        assertEquals("ScriptResultPendingError", result.getErrorName());
     }
 
     @Test
     public void test_export_default_pending_promise_is_an_error() {
         final var result = run("export default new Promise(function() {})");
         assertTrue(result.isError());
-        assertEquals("ScriptPendingResultError", result.getErrorName());
+        assertEquals("ScriptResultPendingError", result.getErrorName());
     }
 
     @Test

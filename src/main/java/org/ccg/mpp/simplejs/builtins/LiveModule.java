@@ -19,11 +19,11 @@ import org.ccg.mpp.simplejs.values.JsValue;
 
 public final class LiveModule {
     private static final String COLLECTION = "collection";
-    private static final String STEPS = "steps";
+    private static final String PIPELINE = "pipeline";
     private static final String PROJECT = "project";
     private static final String HEADERS = "headers";
     private static final String WHILE = "while";
-    private static final Set<String> QUERY_KEYS = Set.of(COLLECTION, STEPS, PROJECT);
+    private static final Set<String> QUERY_KEYS = Set.of(COLLECTION, PIPELINE, PROJECT);
     private static final Set<String> OPTION_KEYS = Set.of(HEADERS, WHILE);
     private static final Set<String> STREAM_OWNED_HEADERS = Set.of("content-type", "cache-control");
     private static final Pattern EVENT_NAME = Pattern.compile("[A-Za-z0-9_-]{1,64}");
@@ -74,7 +74,7 @@ public final class LiveModule {
         }
         if (object.size() > maxQueries) {
             throw new RangeErrorException("stream() names " + object.size()
-                    + " queries, more than liveMaxQueriesPerStream (" + maxQueries + ")");
+                    + " queries, more than maxLiveQueriesPerStream (" + maxQueries + ")");
         }
         final var queries = new LinkedHashMap<String, LiveDecision.LiveQuery>();
         for (final var entry : object.entrySet()) {
@@ -90,28 +90,29 @@ public final class LiveModule {
 
     private static LiveDecision.LiveQuery queryOf(JsonBaseElement value, String what) {
         if (value == null || !value.isJsonObject()) {
-            throw new TypeErrorException(what + " must be an object with collection and steps");
+            throw new TypeErrorException(what + " must be an object with collection and pipeline");
         }
         final var query = value.asJsonObject();
         for (final var key : query.entrySet().stream().map(Map.Entry::getKey).toList()) {
             if (!QUERY_KEYS.contains(key)) {
-                throw new TypeErrorException(what + " does not accept '" + key + "'; use collection, steps or project");
+                throw new TypeErrorException(
+                        what + " does not accept '" + key + "'; use collection, pipeline or project");
             }
         }
         final var collection = query.get(COLLECTION);
         if (collection == null || !collection.isJsonString()) {
             throw new TypeErrorException(what + " needs a string collection");
         }
-        final var steps = query.get(STEPS);
-        if (steps == null || !steps.isJsonArray()) {
-            throw new TypeErrorException(what + " needs an array of steps");
+        final var pipeline = query.get(PIPELINE);
+        if (pipeline == null || !pipeline.isJsonArray()) {
+            throw new TypeErrorException(what + " needs a pipeline, an array of steps");
         }
         final var project = query.get(PROJECT);
         if (project != null && !project.isJsonNull() && !project.isJsonString()) {
             throw new TypeErrorException(what + ": project must be a string");
         }
         final var projectName = project == null || project.isJsonNull() ? null : project.asJsonString().getValue();
-        return new LiveDecision.LiveQuery(projectName, collection.asJsonString().getValue(), steps.asJsonArray());
+        return new LiveDecision.LiveQuery(projectName, collection.asJsonString().getValue(), pipeline.asJsonArray());
     }
 
     private static JsonObject objectOrEmpty(JsonBaseElement value, String what) {

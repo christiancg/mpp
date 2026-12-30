@@ -23,8 +23,8 @@
       "inputSchema": {"type": "object", "properties": {}}
     },
     {
-      "name": "list_transactions", "operation": "LIST_TRANSACTIONS", "title": "List transactions",
-      "description": "Lists the server's open and unresolved transactions. Admin only.",
+      "name": "list_transactions", "operation": "LIST_TRANSACTIONS", "title": "List in-doubt transactions",
+      "description": "Lists the in-doubt distributed transactions of the cluster. Admin only.",
       "reference": "mpp://protocol/transactions", "adminOnly": true,
       "annotations": {"readOnlyHint": true, "openWorldHint": false},
       "inputSchema": {"type": "object", "properties": {}}

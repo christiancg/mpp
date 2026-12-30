@@ -75,13 +75,13 @@ public class DebugSessionLimitsTest {
 
     @Test
     public void test_the_session_limit_refuses_one_more() {
-        CONFIGURATION.override(ConfigKey.SCRIPT_DEBUG_MAX_SESSIONS, "1");
+        CONFIGURATION.override(ConfigKey.MAX_DEBUG_SESSIONS, "1");
         attach(client(ADMIN));
 
         final var refused = send(client(ADMIN), new DebugAttachRequest(TestGlobals.PROJECT));
 
-        assertEquals(ErrorCode.DEBUG_SESSION_LIMIT.getCode(), refused.getErrorCode());
-        assertTrue(ErrorCode.DEBUG_SESSION_LIMIT.isRetryable());
+        assertEquals(ErrorCode.TOO_MANY_DEBUG_SESSIONS.getCode(), refused.getErrorCode());
+        assertTrue(ErrorCode.TOO_MANY_DEBUG_SESSIONS.isRetryable());
     }
 
     @Test
@@ -183,7 +183,7 @@ public class DebugSessionLimitsTest {
 
     @Test
     public void test_the_paused_run_cap_lets_extra_runs_through() throws Exception {
-        CONFIGURATION.override(ConfigKey.SCRIPT_DEBUG_MAX_PAUSED_RUNS_PER_SESSION, "1");
+        CONFIGURATION.override(ConfigKey.MAX_PAUSED_RUNS_PER_DEBUG_SESSION, "1");
         final var debugger = client(ADMIN);
         final var sessionId = attach(debugger);
         breakAt(debugger, sessionId, "dbgmain", 4);

@@ -19,11 +19,11 @@ public class FieldIndexEntryEscapingTest {
     private static final String SEPARATOR = Globals.ID_SEPARATOR;
 
     private static FieldIndexEntry<String> roundTrip(String value, Set<String> ids) {
-        final var original = new FieldIndexEntry<>("db", "coll", value, ids);
+        final var original = new FieldIndexEntry<>("project", "coll", value, ids);
         final var line = original.toFileEntry();
         assertFalse(line.contains("\n"), "index line must not contain a line feed");
         assertFalse(line.contains("\r"), "index line must not contain a carriage return");
-        return FieldIndexEntry.fromIndexFileEntry("db", "coll", line, String.class);
+        return FieldIndexEntry.fromIndexFileEntry("project", "coll", line, String.class);
     }
 
     static Stream<Arguments> roundTripCases() {
@@ -57,7 +57,7 @@ public class FieldIndexEntryEscapingTest {
 
     @Test
     public void test_plain_value_is_written_unescaped() {
-        final var entry = new FieldIndexEntry<>("db", "coll", "plain", Set.of("id1"));
+        final var entry = new FieldIndexEntry<>("project", "coll", "plain", Set.of("id1"));
         assertEquals("plain" + SEPARATOR + "id1", entry.toFileEntry());
     }
 
@@ -100,22 +100,23 @@ public class FieldIndexEntryEscapingTest {
 
     @Test
     public void test_legacy_question_mark_key_still_parses() {
-        final var parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", "a?b" + SEPARATOR + "id1", String.class);
+        final var parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", "a?b" + SEPARATOR + "id1",
+                String.class);
         assertEquals("a?b", parsed.getValue());
         assertEquals(Set.of("id1"), parsed.getIds());
     }
 
     @Test
     public void test_non_finite_numeric_key_is_refused() {
-        assertThrows(MalformedJsonException.class,
-                () -> FieldIndexEntry.fromIndexFileEntry("db", "coll", "Infinity" + SEPARATOR + "id1", Number.class));
-        assertThrows(MalformedJsonException.class,
-                () -> FieldIndexEntry.fromIndexFileEntry("db", "coll", "-Infinity" + SEPARATOR + "id1", Number.class));
+        assertThrows(MalformedJsonException.class, () -> FieldIndexEntry.fromIndexFileEntry("project", "coll",
+                "Infinity" + SEPARATOR + "id1", Number.class));
+        assertThrows(MalformedJsonException.class, () -> FieldIndexEntry.fromIndexFileEntry("project", "coll",
+                "-Infinity" + SEPARATOR + "id1", Number.class));
     }
 
     @Test
     public void test_finite_numeric_key_still_parses() {
-        final var parsed = FieldIndexEntry.fromIndexFileEntry("db", "coll", "5" + SEPARATOR + "id1", Number.class);
+        final var parsed = FieldIndexEntry.fromIndexFileEntry("project", "coll", "5" + SEPARATOR + "id1", Number.class);
         assertEquals(5d, parsed.getValue());
     }
 
@@ -135,10 +136,10 @@ public class FieldIndexEntryEscapingTest {
 
     @Test
     public void test_pk_index_id_with_newline_round_trips() {
-        final var original = new PkIndexEntry("db", "coll", "we\nird", 10L, 20L, 0L, 5L);
+        final var original = new PkIndexEntry("project", "coll", "we\nird", 10L, 20L, 0L, 5L);
         final var line = original.toFileEntry();
-        assertFalse(line.contains("\n"), "pk index line must not contain a line feed");
-        final var parsed = PkIndexEntry.fromIndexFileEntry("db", "coll", line);
+        assertFalse(line.contains("\n"), "primary-key index line must not contain a line feed");
+        final var parsed = PkIndexEntry.fromIndexFileEntry("project", "coll", line);
         assertEquals("we\nird", parsed.getValue());
         assertEquals(10L, parsed.getPosition());
         assertEquals(20L, parsed.getLength());

@@ -42,10 +42,8 @@ class AsyncUsers:
             "SET_PASSWORD", self._context.scripts.set_password(username, None, new_password)
         )
 
-    async def list(self, condition: Filter | None = None) -> builtins.list[UserInfo]:
-        steps: tuple[PipelineStep, ...] = (
-            () if condition is None else (FilterStep(require_filter(condition, "condition")),)
-        )
+    async def list(self, filter_: Filter | None = None) -> builtins.list[UserInfo]:
+        steps: tuple[PipelineStep, ...] = () if filter_ is None else (FilterStep(require_filter(filter_, "filter")),)
         request = self._context.scripts.list_users(steps)
 
         async def read() -> list[UserInfo]:
@@ -71,7 +69,7 @@ class AsyncDistributedTransactions:
         )
 
 
-class AsyncScripts:
+class AsyncScriptRuns:
     def __init__(self, context: ClientContext) -> None:
         self._context = context
 
@@ -115,8 +113,8 @@ class AsyncAdmin:
     def transactions(self) -> AsyncDistributedTransactions:
         return AsyncDistributedTransactions(self._context)
 
-    def scripts(self) -> AsyncScripts:
-        return AsyncScripts(self._context)
+    def script_runs(self) -> AsyncScriptRuns:
+        return AsyncScriptRuns(self._context)
 
     def trigger_runs(self) -> AsyncTriggerRuns:
         return AsyncTriggerRuns(self._context)

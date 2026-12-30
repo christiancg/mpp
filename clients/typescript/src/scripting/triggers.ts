@@ -1,7 +1,14 @@
 import type { Document } from "../document.js";
 import type { ClientContext } from "../internal/client-context.js";
 import { trigger } from "../internal/descriptors.js";
-import { booleanOf, document, documents, numberOf, strings, textOf } from "../internal/response-decoder.js";
+import {
+    booleanOf,
+    document as documentOf,
+    documents,
+    numberOf,
+    strings,
+    textOf,
+} from "../internal/response-decoder.js";
 import type { TriggerDefinition, TriggerEvent, TriggerInfo, TriggerSaved, TriggerTestResult } from "./definitions.js";
 
 export class Triggers {
@@ -38,14 +45,14 @@ export class Triggers {
         return documents(reply, "triggers").map(trigger);
     }
 
-    async test(name: string, event: TriggerEvent, sample: Document): Promise<TriggerTestResult> {
+    async test(name: string, event: TriggerEvent, document: Document): Promise<TriggerTestResult> {
         const reply = await this.#context.channel.send(
             "TEST_TRIGGER",
-            this.#context.scripts.testTrigger(this.#project, this.#collection, name, event, sample),
+            this.#context.scripts.testTrigger(this.#project, this.#collection, name, event, document),
         );
         return {
             decision: textOf(reply.decision) ?? "",
-            document: document(reply, "document"),
+            document: documentOf(reply, "document"),
             logs: strings(reply.logs),
             logsTruncated: booleanOf(reply.logsTruncated, false),
             reason: textOf(reply.reason),

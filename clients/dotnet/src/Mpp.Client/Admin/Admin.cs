@@ -15,7 +15,7 @@ public sealed class Admin
 
     public DistributedTransactions Transactions() => new(_context);
 
-    public Scripts Scripts() => new(_context);
+    public ScriptRuns ScriptRuns() => new(_context);
 
     public TriggerRuns TriggerRuns() => new(_context);
 }

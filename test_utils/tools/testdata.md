@@ -56,10 +56,10 @@ Startup refusal (no wire example: the server never opens its port). With `defaul
 user exists yet, the process logs one FATAL line and exits non-zero:
 
 ```
-FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the application will not start: defaultAdminPassword is the well-known shipped value 'administrator'. Set a different password in mpp.cfg, or remove the key if an admin user already exists.
-FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the application will not start: defaultAdminPassword is one of the most commonly used passwords. Set a stronger one in mpp.cfg, or remove the key if an admin user already exists.
-FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the application will not start: defaultAdminPassword is the same as defaultAdminUsername. Set a different password in mpp.cfg, or remove the key if an admin user already exists.
-FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the application will not start: no admin user exists and defaultAdminPassword is not set. Set defaultAdminPassword in mpp.cfg (at least 8 characters) to create the first admin.
+FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the server will not start: defaultAdminPassword is the well-known shipped value 'administrator'. Set a different password in mpp.cfg, or remove the key if an admin user already exists.
+FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the server will not start: defaultAdminPassword is one of the most commonly used passwords. Set a stronger one in mpp.cfg, or remove the key if an admin user already exists.
+FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the server will not start: defaultAdminPassword is the same as defaultAdminUsername. Set a different password in mpp.cfg, or remove the key if an admin user already exists.
+FATAL-org.ccg.mpp.AdminPasswordGuard - Insecure configuration, the server will not start: no admin user exists and defaultAdminPassword is not set. Set defaultAdminPassword in mpp.cfg (at least 8 characters) to create the first admin.
 ```
 
 Once an admin exists, a blank `defaultAdminPassword` starts normally and the existing admin keeps its password.
@@ -69,7 +69,7 @@ and is closed before it can send anything. There is no command for it: set `maxC
 `mpp.cfg` and open a third connection.
 
 A request line longer than the limit → `400-22`, sent as a `CLOSE_CONNECTION` frame, and the connection is
-closed. The limit is 64Kb until the connection authenticates and `maxRequestSize` (`64Mb` by default) after.
+closed. The limit is 64Kb until the connection authenticates and `maxRequestBytes` (`64Mb` by default) after.
 The server answers as soon as the limit is passed, without waiting for the newline. To try it by hand,
 before authenticating, send any line of more than 65 536 bytes, for example
 `printf 'x%.0s' $(seq 1 70000) | nc 127.0.0.1 8989`. The answer:
@@ -165,8 +165,8 @@ Fill the disk until a `SAVE` answers `500-34`, keep it full, then count the coll
 
 Free the disk and the same request answers normally (the read applies the log first).
 
-Running pipelines together past `aggregateTotalHeldBytes` (a quarter of the heap by default; start a server with
-`aggregateMaxResultBytes=16mb` and `aggregateTotalHeldBytes=14mb` over 15000 documents of ~200 bytes) → `503-20` for the
+Running pipelines together past `aggregateTotalMaxBytes` (a quarter of the heap by default; start a server with
+`aggregateMaxResultBytes=16mb` and `aggregateTotalMaxBytes=14mb` over 15000 documents of ~200 bytes) → `503-20` for the
 pipeline that would cross it. Run the same `GROUP_BY` from two connections at once: one answers, the other gets
 
 ```json
@@ -294,23 +294,23 @@ A `REGEX` or `TEXT` whose `value` isn't a string → `400-1`; an unknown `match`
 
 An `IN`/`NOT_IN` list with more than `maxFilterOperands` (10 000) values, a `within` polygon with more
 vertices, a conjunction with more operands, a `FILTER` step whose operator tree has more nodes, or a `MAP` step
-with more operators plus mid-operator operands → `400-27`:
+with more operators plus nested operator operands → `400-27`:
 
 ```json
 {"type": "AGGREGATE", "status": "ERROR", "message": "The filter has more operands than allowed: IN operands exceed 10000", "errorCode": "400-27"}
 ```
 
-A `MAP` `CONCAT` whose result grows past `maxDocumentSize` (for example one that doubles a field 30 times) →
+A `MAP` `CONCAT` whose result grows past `maxDocumentBytes` (for example one that doubles a field 30 times) →
 `400-28`; a pipeline running longer than `aggregateTimeoutMs` (5 minutes) → `408-6`:
 
 ```json
 {"type": "AGGREGATE", "status": "ERROR", "message": "A MAP result exceeds the maximum document size", "errorCode": "400-28"}
 ```
 
-The same `400-28` answers a `MAP` step whose `CONCAT`s and string `CAST`s add more than `maxDocumentSize` bytes to one
-document in total (4 000 `CONCAT`s that each copy a 500-byte field), a `SCRIPT` mid-operator whose value's JSON text
-is larger than `maxDocumentSize` (`(doc) => 'x'.repeat(2000000)`), and a `JOIN` whose joined array for one row is
-larger than `maxDocumentSize` (a key shared by a few thousand remote documents), indexed remote field or not:
+The same `400-28` answers a `MAP` step whose `CONCAT`s and string `CAST`s add more than `maxDocumentBytes` bytes to one
+document in total (4 000 `CONCAT`s that each copy a 500-byte field), a `SCRIPT` operator whose value's JSON text
+is larger than `maxDocumentBytes` (`(doc) => 'x'.repeat(2000000)`), and a `JOIN` whose joined array for one row is
+larger than `maxDocumentBytes` (a key shared by a few thousand remote documents), indexed remote field or not:
 
 ```json
 {"type": "AGGREGATE", "project": "test", "collection": "orders", "pipeline": [{"type": "JOIN", "joinCollection": "lines", "localField": "region", "remoteField": "region", "asField": "lines"}]}
@@ -476,31 +476,31 @@ List all collections of a project
 {"type": "LIST_COLLECTIONS", "project": "test"}
 ```
 
-Create a test object in collection
+Create a test document in collection
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "name": "test" }}
 ```
 
-Create a test object in collection with specified id
+Create a test document in collection with specified id
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "name": "test with id", "_id": "1234" }}
 ```
 
-Create a test object in collection with other field
+Create a test document in collection with other field
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "otherField": "other field 1", "_id": "findme" }}
 ```
 
-Create a test object in collection with other field
+Create a test document in collection with other field
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "thirdField": "third field" }}
 ```
 
-Update an object
+Update a document
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": { "name": "test with id updated 1", "_id": "1234" }}
@@ -589,8 +589,8 @@ A repeated `_id` within one request is rejected → `400-3`
 {"type": "BULK_SAVE", "project": "test", "collection": "testCollection", "documents": [{"_id": "dup", "n": 1}, {"_id": "dup", "n": 2}]}
 ```
 
-A document larger than `maxDocumentSize` (`1Mb` by default) → `400-2`, and nothing is written. To try it by hand,
-set `maxDocumentSize=1Kb` in `mpp.cfg` and send a document whose `blob` alone is over a kilobyte:
+A document larger than `maxDocumentBytes` (`1Mb` by default) → `400-2`, and nothing is written. To try it by hand,
+set `maxDocumentBytes=1Kb` in `mpp.cfg` and send a document whose `blob` alone is over a kilobyte:
 
 ```json
 {"type": "SAVE", "project": "test", "collection": "testCollection", "document": {"_id": "too-big", "blob": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"}}
@@ -631,7 +631,7 @@ Change single fields with `set` and `unset`, of one document by `_id` or of ever
 ```
 
 ```json
-{"type": "SAVE", "project": "test", "collection": "testCollection", "condition": {"fieldOperatorType": "GREATER_THAN", "field": "visits", "value": 0}, "set": [{"field": "visits", "operator": {"type": "SUBS", "operands": ["visits", 1]}}]}
+{"type": "SAVE", "project": "test", "collection": "testCollection", "condition": {"fieldOperatorType": "GREATER_THAN", "field": "visits", "value": 0}, "set": [{"field": "visits", "operator": {"type": "SUBTRACT", "operands": ["visits", 1]}}]}
 ```
 
 A sum over a field that isn't a number → `400-60`, and nothing is written
@@ -820,7 +820,7 @@ Aggregation with filter in
 {"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "IN", "field": "aString", "value": ["hola", "frescas"]}}]}
 ```
 
-Aggregation with filter nin
+Aggregation with filter `NOT_IN`
 
 ```json
 {"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "FILTER", "operator":{"fieldOperatorType": "NOT_IN", "field": "aString", "value": ["asd", "frescas"]}}]}
@@ -1051,10 +1051,10 @@ Add field "sum" → type "SUM"
 {"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"field": "sum", "condition": null, "operator": {"type":"SUM", "operands": ["aNumber", 100]}}]}]}
 ```
 
-Add field "subs" → type "SUBS"
+Add field "difference" → type "SUBTRACT"
 
 ```json
-{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"field": "subs", "condition": null, "operator": {"type":"SUBS", "operands": ["aNumber", 100]}}]}]}
+{"type": "AGGREGATE", "project": "test", "collection": "testCollection", "pipeline": [{"type": "MAP", "operators": [{"field": "difference", "condition": null, "operator": {"type":"SUBTRACT", "operands": ["aNumber", 100]}}]}]}
 ```
 
 Add field "max" → type "MAX"
@@ -1407,9 +1407,9 @@ A field with no registered index → `404-6`
 ```
 
 `"primaryKey": true` rebuilds the collection's `pk.idx` from its page files, then its page-occupancy rows. On
-a healthy collection it changes nothing and answers `rebuiltFields: []`, `unversionedEntries: 0`: the field
+a healthy collection it changes nothing and answers `rebuiltFields: []`, `unversionedEntryCount: 0`: the field
 indexes catch up in the background for any id the rebuild found or dropped. When the old `pk.idx` could not be
-read, every registered field index is rebuilt too and every entry is at version 0.
+read, every registered field index is rebuilt too and every document is at version 0.
 
 ```json
 {"type": "REINDEX", "project": "test", "collection": "testCollection", "primaryKey": true}
@@ -2035,7 +2035,7 @@ Any other network failure is the bare `fetch failed`, with no host, port or caus
 {"type": "RUN_SCRIPT", "project": "test", "script": "return (await fetch('http://127.0.0.1:1/')).status;"}
 ```
 
-More than `scriptFetchMaxConcurrent` (default `8`) fetches in flight in one run: the extra one rejects with the
+More than `maxConcurrentFetchesPerRun` (default `8`) fetches in flight in one run: the extra one rejects with the
 catchable `TypeError: fetch: too many concurrent requests` (answers `["fetch: too many concurrent requests"]`
 when the other eight are still pending, e.g. against a slow allowlisted host)
 
@@ -2334,7 +2334,7 @@ A live entrypoint answers a browser's `EventSource` with server-sent events: its
 use `GET`):
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveItems", "method": "GET", "path": "/items/live", "live": true, "procedure": {"name": "liveItems", "source": "import { stream } from \"live\";\nstream({collection: \"testCollection\", steps: []});"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveItems", "method": "GET", "path": "/items/live", "live": true, "procedure": {"name": "liveItems", "source": "import { stream } from \"live\";\nstream({collection: \"testCollection\", pipeline: []});"}}
 ```
 
 Open it with `curl -N http://localhost:8990/test/items/live` and leave it open: the first lines are `retry:` and an
@@ -2343,10 +2343,10 @@ arrives. `LIST_ENTRYPOINTS` shows `"live": true`, and `GET_PROJECT_STATS` now ha
 `"liveStreams": {"open": 1, "entrypoints": [{"name": "liveItems", "open": 1}]}`.
 
 A query naming another project answers `500` instead of a stream, even for an admin definer, and the server log says
-`the 'message' query may only read project 'test'`; its `script_runs` row has `errorName` `LiveStreamRefused`:
+`the 'message' query may only read project 'test'`; its `script_runs` row has `errorName` `LiveStreamRefusedError`:
 
 ```json
-{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveAdmin", "method": "GET", "path": "/items/admins", "live": true, "procedure": {"name": "liveAdmin", "source": "import { stream } from \"live\";\nstream({project: \"admin\", collection: \"users\", steps: []});"}}
+{"type": "SAVE_ENTRYPOINT", "project": "test", "name": "liveAdmin", "method": "GET", "path": "/items/admins", "live": true, "procedure": {"name": "liveAdmin", "source": "import { stream } from \"live\";\nstream({project: \"admin\", collection: \"users\", pipeline: []});"}}
 ```
 
 A live entrypoint with any other method → `400-46`
@@ -2498,7 +2498,7 @@ A `sessionId` this connection did not attach (from connection A, say) → `404-1
 ```
 
 `DEBUG_ATTACH` needs script `MANAGE` on the project (`403-1` otherwise). With `scriptDebugEnabled=false`
-every `DEBUG_*` answers `403-7`, and with `scriptDebugMaxSessions=1` a second attach on the node answers
+every `DEBUG_*` answers `403-7`, and with `maxDebugSessions=1` a second attach on the node answers
 `503-23` (retryable). Closing connection D, or detaching, resumes every run it paused.
 
 ```json
@@ -2507,7 +2507,7 @@ every `DEBUG_*` answers `403-7`, and with `scriptDebugMaxSessions=1` a second at
 
 Recorded trigger runs: listing and resolving (admin only)
 
-A failed after-trigger is retried up to `triggerMaxAttempts` with a doubling backoff, and then
+A failed after trigger is retried up to `triggerMaxAttempts` with a doubling backoff, and then
 dead-lettered: its record is kept with the last error instead of being discarded. `LIST_TRIGGER_RUNS`
 finds those, `RESOLVE_TRIGGER_RUN` acts on one. Both fan out to every live member, because
 `admin/trigger_runs` is not replicated and a run's record lives on exactly one node.
@@ -2515,9 +2515,9 @@ finds those, `RESOLVE_TRIGGER_RUN` acts on one. Both fan out to every live membe
 A run whose own transaction committed only partly (`500-33`, or `409-10` from a single remote owner) is
 dead-lettered at once rather than retried. Recovery finishes that commit, so a retry would apply the
 trigger body twice. This holds even when the script then throws from a timer or a promise. The record's
-error starts with `CommitFenced`.
+error starts with `CommitFencedError`.
 
-Everything still recorded — pending runs and dead letters alike
+Everything still recorded — pending and dead-lettered runs alike
 
 ```json
 {"type": "LIST_TRIGGER_RUNS"}
@@ -2526,7 +2526,7 @@ Everything still recorded — pending runs and dead letters alike
 Only the ones an operator has to act on
 
 ```json
-{"type": "LIST_TRIGGER_RUNS", "status": "DEAD"}
+{"type": "LIST_TRIGGER_RUNS", "status": "DEAD_LETTERED"}
 ```
 
 An unrecognised status → `400-1`
@@ -2610,14 +2610,14 @@ As any authenticated user, the build too (`version` is `dev` when the server doe
 `http` with the HTTP listener's port and whether it speaks TLS, left out when `httpPort=0`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tlsEnabled": false}}}
 ```
 
 As an admin, the node as well (`nodeId`, `aliveMembers` and `expectedSize` only when clustering is on); an internal
 failure answers `500-35`
 
 ```json
-{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tls": false}, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
+{"type": "SERVER_INFO", "status": "OK", "message": "Ok", "server": {"state": "READY", "version": "1.0-SNAPSHOT", "protocolVersion": 1, "storageFormatVersion": 1, "startedAt": 1762790400000, "uptimeMs": 5231, "http": {"port": 8990, "tlsEnabled": false}, "node": {"clusterEnabled": false, "syncWrites": true, "tlsEnabled": false}}}
 ```
 
 Snapshots, what `--dump` reads a project through. Open one, change the collection from a second connection, and the
@@ -2661,10 +2661,10 @@ documents of 200 bytes), a `DROP_COLLECTION` of one of its collections or a `REI
 the writes themselves answer `OK`, and every read of the snapshot until it is released → `409-17` with the reason:
 
 ```json
-{"type": "READ_SNAPSHOT", "status": "ERROR", "message": "The snapshot was aborted and holds nothing any more; open a new one: it passed snapshotMaxBytes (65536 bytes) keeping the old versions of the documents written since it was opened", "errorCode": "409-17"}
+{"type": "READ_SNAPSHOT", "status": "ERROR", "message": "The snapshot was aborted and holds nothing any more; start a new one: it passed snapshotMaxBytes (65536 bytes) keeping the old versions of the documents written since it was opened", "errorCode": "409-17"}
 ```
 
-A `START_SNAPSHOT` past `snapshotMaxOpen` (4) open snapshots on the node → `503-22` (retryable); one while a transaction
+A `START_SNAPSHOT` past `maxSnapshots` (4) open snapshots on the node → `503-22` (retryable); one while a transaction
 on another connection holds a collection of the project for longer than `transactionLockTimeoutMs` → `409-5`; a `START_SNAPSHOT` or
 `READ_SNAPSHOT` on a collection fenced by an unfinished commit → `503-18` without waiting out that timeout; any of the
 three inside a transaction → `409-6`.
@@ -2859,9 +2859,9 @@ A schema that is not itself valid is refused → `400-8`
 
 A schema the server cannot read never lets a write through unvalidated: every `SAVE` and `BULK_SAVE` to the
 collection → `503-11` until the schema is saved again or deleted. To see it, stop the server, replace
-`<filePath>/test/people/people-schema.json` with text that is not JSON, and start it again.
+`<dataPath>/test/people/people-schema.json` with text that is not JSON, and start it again.
 
-Validation is bounded by `schemaValidationBudget` (5000000 steps by default). Replace the schema with one whose
+Validation is bounded by `schemaValidationStepBudget` (5000000 steps by default). Replace the schema with one whose
 `pattern` backtracks catastrophically on a long run of `x` that does not end in `y`
 
 ```json
@@ -2907,7 +2907,7 @@ characters) is refused at save → `400-31`, and the schema in force is unchange
 {"type": "SAVE_SCHEMA", "status": "ERROR", "message": "A schema regular expression exceeds the maximum length: a pattern is longer than 4096 characters", "errorCode": "400-31"}
 ```
 
-A schema holding more than `schemaMaxPatterns` (256) regular expressions — `pattern` values plus `patternProperties`
+A schema holding more than `maxPatternsPerSchema` (256) regular expressions — `pattern` values plus `patternProperties`
 keys, counted through `$ref`s — is refused at save → `400-39`, before any of them is compiled. Save one with 257
 properties, each with its own `pattern` (build it in a script)
 
@@ -2959,7 +2959,7 @@ A line that is not a valid command (not a JSON object, no known `type`, a field 
 Comparing a literal or a backreference charges one budget step per 64 characters compared, so `"^(a*)\\1b$"` as a
 `pattern` and a SAVE of 100 000 `a`s answers `400-23` within a second or two instead of spending minutes of CPU.
 
-The budget covers the whole request, so a `BULK_SAVE` shares one `schemaValidationBudget` across its documents:
+The budget covers the whole request, so a `BULK_SAVE` shares one `schemaValidationStepBudget` across its documents:
 documents that each pass alone can together exhaust it → `400-23`, and nothing of the batch is written.
 
 A catastrophic `RegExp` in a script is bounded by the script's instruction budget, deadline and cancellation like
@@ -3838,7 +3838,7 @@ version is accepted. `SAVE_MIDDLEWARE` works the same way
 
 A header value may be a non-empty array, sent as one line per value: `POST http://localhost:8990/test/login` answers
 two `set-cookie` lines. An empty array, or any header the server can't send, answers `500` with a `runId` whose
-`script_runs` row has `errorName` `InvalidEnvelope`
+`script_runs` row has `errorName` `InvalidEnvelopeError`
 
 ```json
 {"type": "SAVE_ENTRYPOINT", "project": "test", "name": "login", "method": "POST", "path": "/login", "procedure": {"name": "login", "source": "return {status: 200, headers: {'set-cookie': ['sid=abc; HttpOnly; Path=/', 'theme=dark; Path=/']}, body: {ok: true}};"}}
@@ -4044,7 +4044,7 @@ Deleting a procedure a middleware still uses is refused → `400-49`
 A middleware that calls neither `next` nor `reject`, one whose procedure is missing, or one disabled because its definer
 lost script `RUN` makes every request it wraps answer `500` (it fails closed); a project whose middlewares can't be read
 answers `500` for its static files too. A failed middleware or entrypoint run, and an entrypoint reply the server can't
-send (`errorName` `InvalidEnvelope`), is recorded in `script_runs` under the `runId` the `500` carries, since
+send (`errorName` `InvalidEnvelopeError`), is recorded in `script_runs` under the `runId` the `500` carries, since
 `scriptRunHistoryFailureKinds` defaults to `ENTRYPOINT,MIDDLEWARE`. `500-40` and `500-41` are a save or
 delete that failed on disk, like `500-38` and `500-39` for entrypoints.
 
@@ -4143,7 +4143,7 @@ Refusals:
 - `/../x`, `a%b`, `CON`, a name ending with a dot, or moving a directory into itself → `400-51`
 - content that isn't valid base64, an unknown `encoding` or `mode`, or a `utf8` read of bytes that aren't UTF-8 → `400-52`
 - a missing file, directory or (with `createParents: false`) parent → `404-14`
-- a file over `filesMaxFileSize` → `413-2`; a project over `filesMaxBytesPerProject` or `filesMaxEntriesPerProject` → `413-3`
+- a file over `filesMaxFileBytes` → `413-2`; a project over `filesMaxBytesPerProject` or `maxFileEntriesPerProject` → `413-3`
 - any file write inside a transaction → `409-6` (the reads are allowed)
 - `500-42`: the change is committed but a rename or delete on the files volume failed; it is finished on the next access
   or at startup. `500-43`: the project's files could not be read, for example a damaged manifest.
@@ -4212,7 +4212,7 @@ A prefix without a leading `/` or with a `{parameter}`, a `directory` outside th
 {"type": "SAVE_STATIC_MOUNT", "project": "test", "name": "bad", "pathPrefix": "/{id}", "directory": "/public"}
 ```
 
-More mounts than `maxStaticMountsPerProject` (64) → `400-54`. `500-44` and `500-45` are a save or delete that failed
+More static mounts than `maxStaticMountsPerProject` (64) → `400-54`. `500-44` and `500-45` are a save or delete that failed
 on disk, like `500-38` and `500-39` for entrypoints.
 
 Delete — idempotent; the files stay
@@ -4406,7 +4406,7 @@ reads are forwarded to the collection's owner, admin operations to the admin coo
   `replicationAckTimeoutMs`. It is not rolled back; anti-entropy brings the replicas up to date.
 - `503-4` — the owner could not be reached, and the request provably never reached it. A forwarded read also
   answers it when the owner was reached but did not answer within `replicationAckTimeoutMs`, instead of reading the
-  edge's copy: arm `PEER_REPLY` `DROP` with match `FORWARD_REQUEST` on the owner and read through another node.
+  edge's copy: arm `PEER_REPLY` `DROP` with match `FORWARD` on the owner and read through another node.
 - `503-8` — a forwarded write whose owner did not report an outcome. It may already have applied, so check
   before retrying. Also a write that applied on its owner but whose ownership moved before it could replicate:
   it is on that node and anti-entropy spreads it, so it is not answered `421-1`. Reproduce it with the fault seam

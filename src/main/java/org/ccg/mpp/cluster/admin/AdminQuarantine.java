@@ -137,8 +137,8 @@ final class AdminQuarantine {
     }
 
     private boolean quarantineProjectUnderBarrier(String projectName, long waitMillis) throws Exception {
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        final var collNames = dbEntry != null ? dbEntry.getCollections() : List.<String>of();
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        final var collNames = projectEntry != null ? projectEntry.getCollections() : List.<String>of();
         try {
             return locks.withRetiringCollectionLocks(projectName, collNames, waitMillis,
                     () -> FieldIndexDropFence.holdingFieldIndexLocks(projectName, collNames, waitMillis,

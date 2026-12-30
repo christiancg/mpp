@@ -17,10 +17,13 @@ export interface FileContent {
     readonly encoding: FileEncoding;
 }
 
-export function fileContent(data: Uint8Array | string): FileContent {
-    return typeof data === "string"
-        ? { text: data, encoding: "utf8" }
-        : { text: Buffer.from(data.buffer, data.byteOffset, data.byteLength).toString("base64"), encoding: "base64" };
+export function fileContent(content: Uint8Array | string): FileContent {
+    return typeof content === "string"
+        ? { text: content, encoding: "utf8" }
+        : {
+              text: Buffer.from(content.buffer, content.byteOffset, content.byteLength).toString("base64"),
+              encoding: "base64",
+          };
 }
 
 export function writeFile(project: string, path: string, content: FileContent, options: FileWriteOptions): JsonObject {
@@ -79,7 +82,7 @@ export function moveFile(project: string, from: string, to: string, options: Fil
 }
 
 export function makeDirectory(project: string, path: string): JsonObject {
-    return { ...request("MAKE_DIRECTORY", project), path, recursive: true };
+    return { ...request("MAKE_DIRECTORY", project), path, createParents: true };
 }
 
 function optional(field: string, value: Json | undefined): JsonObject {

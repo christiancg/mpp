@@ -121,9 +121,9 @@ public final class DebugOperationHelper {
         if (cache.getAdminProjectEntry(project) == null) {
             return new OperationResponse(OperationType.DEBUG_ATTACH, ErrorCode.PROJECT_NOT_FOUND);
         }
-        final var maxSessions = configuration.intValue(ConfigKey.SCRIPT_DEBUG_MAX_SESSIONS);
+        final var maxSessions = configuration.intValue(ConfigKey.MAX_DEBUG_SESSIONS);
         if (maxSessions > 0 && sessions.localSessionCount() >= maxSessions) {
-            return new OperationResponse(OperationType.DEBUG_ATTACH, ErrorCode.DEBUG_SESSION_LIMIT);
+            return new OperationResponse(OperationType.DEBUG_ATTACH, ErrorCode.TOO_MANY_DEBUG_SESSIONS);
         }
         final var session = sessions.attachLocal(clientId, actingUser, project, kindsOf(request.getKinds()),
                 Boolean.TRUE.equals(request.getPauseOnThrow()));

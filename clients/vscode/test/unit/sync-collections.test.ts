@@ -80,7 +80,7 @@ describe("push into collections the project does not have yet", () => {
     });
 
     test("a collection that cannot be created refuses only its own items", async () => {
-        remote.failCollectionCreate = new ForbiddenError("Not authorized", { code: "403-1" });
+        remote.failCollectionCreate = new ForbiddenError("Not authorized", { rawCode: "403-1" });
         await edit("collections/users/schema.json", '{"type":"object"}');
         await edit("collections/users/indexes.json", '["email"]');
         await edit("procedures/lib.js", "export default 1;");

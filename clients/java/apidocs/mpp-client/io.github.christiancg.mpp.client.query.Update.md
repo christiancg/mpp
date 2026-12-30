@@ -6,7 +6,7 @@ the order of the calls never matters.
 orders.updateById("o-1", Update.create()
         .set("status", "sold")
         .copy("oldPrice", "price")
-        .set("stock", MidOps.subs("stock", 1))
+        .set("stock", MidOps.subtract("stock", 1))
         .increment("meta.views", 1)
         .unset("reservedBy"));
 ```

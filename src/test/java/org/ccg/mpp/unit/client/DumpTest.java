@@ -470,9 +470,9 @@ public class DumpTest {
 
     @Test
     public void test_next_page_size_is_bounded() {
-        assertEquals(Dump.MAX_PAGE_SIZE, Dump.nextPageSize(100, 100));
+        assertEquals(Dump.MAX_PAGE_BYTES, Dump.nextPageSize(100, 100));
         assertEquals(1, Dump.nextPageSize(64L * 1024 * 1024, 1));
-        assertEquals(Dump.MAX_PAGE_SIZE, Dump.nextPageSize(0, 0));
+        assertEquals(Dump.MAX_PAGE_BYTES, Dump.nextPageSize(0, 0));
         assertEquals(Dump.PAGE_TARGET_BYTES / 4096, Dump.nextPageSize(4096L * 10, 10));
     }
 

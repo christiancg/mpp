@@ -48,16 +48,16 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         return new SaveResult(ResponseDecoder.TextOf(reply["_id"]), ResponseDecoder.BooleanOf(reply["inserted"], false));
     }
 
-    public Task<BulkSaveResult> SaveAllAsync(IEnumerable<T> values, CancellationToken ct) =>
+    public Task<BulkSaveResult> BulkSaveAsync(IEnumerable<T> values, CancellationToken ct) =>
         SendBulkAsync(RequestEncoder.BulkSave(Project, Collection, values.Select(Encode)), ct);
 
-    public Task<BulkSaveResult> InsertAllAsync(IEnumerable<T> values, CancellationToken ct) =>
+    public Task<BulkSaveResult> BulkInsertAsync(IEnumerable<T> values, CancellationToken ct) =>
         SendBulkAsync(RequestEncoder.BulkInsert(Project, Collection, values.Select(Encode)), ct);
 
     private async Task<BulkSaveResult> SendBulkAsync(JsonObject request, CancellationToken ct)
     {
         var reply = await SendAsync(Operation.BulkSave, request, ct).ConfigureAwait(false);
-        return new BulkSaveResult(ResponseDecoder.Strings(reply["inserted"]), ResponseDecoder.Strings(reply["updated"]));
+        return new BulkSaveResult(ResponseDecoder.Strings(reply["insertedIds"]), ResponseDecoder.Strings(reply["updatedIds"]));
     }
 
     public async Task<T?> FindByIdAsync(string id, bool dirtyRead, CancellationToken ct)
@@ -92,19 +92,19 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         return DeleteWhereAsync(EntityPredicate.Translate(predicate, Context.Json), ct);
     }
 
-    public async Task<long> UpdateWhereAsync(Filter condition, object patch, CancellationToken ct)
+    public async Task<long> UpdateWhereAsync(Filter condition, object fields, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(condition);
-        ArgumentNullException.ThrowIfNull(patch);
-        var request = Context.Encoder.SaveWhere(Project, Collection, condition, EncodePatch(patch));
+        ArgumentNullException.ThrowIfNull(fields);
+        var request = Context.Encoder.SaveWhere(Project, Collection, condition, EncodeFields(fields));
         var reply = await SendAsync(Operation.Save, request, ct).ConfigureAwait(false);
         return ResponseDecoder.WholeOf(reply["updatedCount"]) ?? 0;
     }
 
-    public Task<long> UpdateWhereAsync(Expression<Func<T, bool>> predicate, object patch, CancellationToken ct)
+    public Task<long> UpdateWhereAsync(Expression<Func<T, bool>> predicate, object fields, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(predicate);
-        return UpdateWhereAsync(EntityPredicate.Translate(predicate, Context.Json), patch, ct);
+        return UpdateWhereAsync(EntityPredicate.Translate(predicate, Context.Json), fields, ct);
     }
 
     public async Task<long> UpdateAsync(Filter condition, Update changes, CancellationToken ct)
@@ -168,24 +168,24 @@ internal sealed class CollectionOps<T> : IQueryTarget<T>
         return encoded;
     }
 
-    private JsonObject EncodePatch(object patch)
+    private JsonObject EncodeFields(object fields)
     {
-        if (patch is Document document)
+        if (fields is Document document)
         {
             return RequestEncoder.Document(document);
         }
         JsonNode? node;
         try
         {
-            node = JsonSerializer.SerializeToNode(patch, patch.GetType(), Context.Json);
+            node = JsonSerializer.SerializeToNode(fields, fields.GetType(), Context.Json);
         }
         catch (JsonException error)
         {
-            throw new MappingException($"the patch does not map to a document: {error.Message}", error);
+            throw new MappingException($"the fields do not map to a document: {error.Message}", error);
         }
         if (node is not JsonObject encoded)
         {
-            throw new MappingException($"the patch, a {patch.GetType().Name}, does not map to a JSON object");
+            throw new MappingException($"the fields, a {fields.GetType().Name}, do not map to a JSON object");
         }
         NumberGuard.CheckTree(encoded, string.Empty);
         return encoded;

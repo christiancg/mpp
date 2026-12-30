@@ -51,7 +51,7 @@ public class UserOperationHelper {
     }
 
     public static OperationResponse processAuthenticate(AuthenticateRequest request, UUID clientId) {
-        return OperationResponse.respondOrError(OperationType.AUTHENTICATE, ErrorCode.AUTHENTICATION_ERROR, () -> {
+        return OperationResponse.respondOrError(OperationType.AUTHENTICATE, ErrorCode.ERROR_AUTHENTICATING, () -> {
             final var username = request.getUsername();
             final var password = request.getPassword();
             final var address = clientTracker.addressOf(clientId);
@@ -205,7 +205,7 @@ public class UserOperationHelper {
                 current.getGlobalPermissions(), current.getProjectPermissions(), current.getCollectionPermissions(),
                 current.getScriptPermissions()));
         clientTracker.deauthenticateUserExcept(username, keepClientId);
-        return OperationResponse.ok(OperationType.SET_PASSWORD, "Password changed successfully");
+        return OperationResponse.ok(OperationType.SET_PASSWORD, "Password set successfully");
     }
 
     public static OperationResponse processChangePermissions(ChangePermissionsRequest request,

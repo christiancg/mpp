@@ -24,7 +24,7 @@ import org.ccg.mpp.ops.req.CreateIndexRequest;
 import org.ccg.mpp.ops.req.DropIndexRequest;
 import org.ccg.mpp.ops.req.ReindexRequest;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.PrimaryKeyReindexResponse;
+import org.ccg.mpp.ops.resp.PkReindexResponse;
 import org.ccg.mpp.ops.resp.ReindexResponse;
 import org.ccg.mpp.ops.snapshot.SnapshotRegistry;
 import org.ccg.mpp.utils.TextIndexName;
@@ -129,7 +129,7 @@ public final class IndexOperationHelper {
         PageOccupancyReconciler.rebuildRows(projectName, collName);
         rebuildFieldIndexes(projectName, collName, targets, registeredIndexes);
         final var rebuiltFields = targets.isEmpty() ? "" : " and " + targets.size() + " index(es)";
-        return new PrimaryKeyReindexResponse(
+        return new PkReindexResponse(
                 "Rebuilt the primary-key index (" + rebuild.entries() + " entries)" + rebuiltFields,
                 TextIndexName.displayNames(targets), rebuild);
     }

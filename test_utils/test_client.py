@@ -711,7 +711,7 @@ def main():
         test_hygiene(client_dir, plain_dump)
         bu.stop_server(source, port=SOURCE_PORT)
         source = None
-        write_config(source_dir, SOURCE_PORT, snapshotMaxBytes="64kb", snapshotMaxOpen=1, snapshotIdleTimeoutMs=2000)
+        write_config(source_dir, SOURCE_PORT, snapshotMaxBytes="64kb", maxSnapshots=1, snapshotIdleTimeoutMs=2000)
         source = bu.start_server(source_dir, source_log, port=SOURCE_PORT)
         snapshots.test_a_snapshot_past_its_budget_is_aborted_and_the_writes_stand(SOURCE_PORT)
         snapshots.test_snapshots_are_released_on_disconnect_and_when_idle(SOURCE_PORT)

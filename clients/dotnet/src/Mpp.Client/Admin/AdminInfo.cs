@@ -4,7 +4,7 @@ namespace Mpp.Client.Admin;
 
 public sealed record UserInfo(
     string Username,
-    bool IsAdmin,
+    bool Admin,
     IReadOnlyList<string> GlobalPermissions,
     Document ProjectPermissions,
     Document CollectionPermissions,
@@ -35,7 +35,7 @@ public sealed record TriggerRun(
     string Status,
     string? Project,
     string? Collection,
-    string? Trigger,
+    string? TriggerName,
     string? ProcedureName,
     string? Event,
     long Attempts,

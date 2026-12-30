@@ -46,20 +46,20 @@ class Collection(Generic[T, R]):
     def insert(self, value: T) -> SaveResult:
         return self._runtime.run(self._inner.insert(value))
 
-    def save_all(self, values: Sequence[T]) -> BulkSaveResult:
-        return self._runtime.run(self._inner.save_all(values))
+    def bulk_save(self, values: Sequence[T]) -> BulkSaveResult:
+        return self._runtime.run(self._inner.bulk_save(values))
 
-    def insert_all(self, values: Sequence[T]) -> BulkSaveResult:
-        return self._runtime.run(self._inner.insert_all(values))
+    def bulk_insert(self, values: Sequence[T]) -> BulkSaveResult:
+        return self._runtime.run(self._inner.bulk_insert(values))
 
     def find_by_id(self, document_id: str, *, dirty_read: bool = False) -> R | None:
         return self._runtime.run(self._inner.find_by_id(document_id, dirty_read=dirty_read))
 
-    def update_where(self, condition: Filter, patch: Document) -> int:
-        return self._runtime.run(self._inner.update_where(condition, patch))
+    def update_where(self, filter_: Filter, fields: Document) -> int:
+        return self._runtime.run(self._inner.update_where(filter_, fields))
 
-    def update(self, condition: Filter, changes: Update) -> int:
-        return self._runtime.run(self._inner.update(condition, changes))
+    def update(self, filter_: Filter, changes: Update) -> int:
+        return self._runtime.run(self._inner.update(filter_, changes))
 
     def update_by_id(self, document_id: str, changes: Update) -> None:
         self._runtime.run(self._inner.update_by_id(document_id, changes))
@@ -67,8 +67,8 @@ class Collection(Generic[T, R]):
     def delete(self, document_id: str) -> None:
         self._runtime.run(self._inner.delete(document_id))
 
-    def delete_where(self, condition: Filter) -> int:
-        return self._runtime.run(self._inner.delete_where(condition))
+    def delete_where(self, filter_: Filter) -> int:
+        return self._runtime.run(self._inner.delete_where(filter_))
 
     def query(self) -> Query[R]:
         return Query(SyncTarget(self._runtime, self._ops))

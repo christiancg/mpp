@@ -31,7 +31,7 @@ public final class MirrorLayout {
             List.of(new Placement(MirrorItem.Kind.SHARED_MODULE, JS)), "entrypoints",
             List.of(new Placement(MirrorItem.Kind.ENTRYPOINT, JSON)), "middlewares",
             List.of(new Placement(MirrorItem.Kind.MIDDLEWARE, JSON)), "mounts",
-            List.of(new Placement(MirrorItem.Kind.MOUNT, JSON)), "schedules",
+            List.of(new Placement(MirrorItem.Kind.STATIC_MOUNT, JSON)), "schedules",
             List.of(new Placement(MirrorItem.Kind.SCHEDULE, JSON)), RESOURCES_FOLDER,
             List.of(new Placement(MirrorItem.Kind.RESOURCE, JSON), new Placement(MirrorItem.Kind.SERVICE_SOURCE, JS)));
 

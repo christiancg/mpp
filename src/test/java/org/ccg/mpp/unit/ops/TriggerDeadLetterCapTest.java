@@ -41,13 +41,13 @@ public class TriggerDeadLetterCapTest {
         TestUtils.createTestProjectAndCollection();
         TestUtils.setPrivateField(configuration, "triggerRunLogEnabled", true);
         TriggerTestSupport.consumeAllPendingRuns();
-        configuration.override(ConfigKey.TRIGGER_DEAD_LETTER_MAX_RUNS, "3");
+        configuration.override(ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT, "3");
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        configuration.override(ConfigKey.TRIGGER_DEAD_LETTER_MAX_RUNS,
-                ConfigKey.TRIGGER_DEAD_LETTER_MAX_RUNS.defaultValue());
+        configuration.override(ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT,
+                ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT.defaultValue());
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -57,7 +57,7 @@ public class TriggerDeadLetterCapTest {
         final var runs = new ArrayList<AdminTriggerRunEntry>();
         for (var index = 0; index < runIds.length; index++) {
             runs.add(TriggerRunIndexTest.run(runIds[index], TriggerRunLog.currentNodeId(), projectName,
-                    now - 60_000L + index * 1_000L, TriggerRunStatus.DEAD));
+                    now - 60_000L + index * 1_000L, TriggerRunStatus.DEAD_LETTERED));
         }
         AdminOperationHelper.saveTriggerRuns(runs);
     }
@@ -69,14 +69,14 @@ public class TriggerDeadLetterCapTest {
                 TestGlobals.COLL, "audit", "recalc", EventType.CREATED, false, "alice", 0, System.currentTimeMillis(),
                 List.of(DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, data))));
         assertNotNull(runId);
-        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD, 3, "boom", 0L);
+        TriggerRunLog.markAttempt(runId, TriggerRunStatus.DEAD_LETTERED, 3, "boom", 0L);
         return runId;
     }
 
     private static Set<String> deadRunsIn(String projectName) throws Exception {
         final var runs = new TreeSet<String>();
         for (final var entry : TriggerRunLog.pending()) {
-            if (entry.getStatus() == TriggerRunStatus.DEAD && projectName.equals(entry.getTargetProject())) {
+            if (entry.getStatus() == TriggerRunStatus.DEAD_LETTERED && projectName.equals(entry.getTargetProject())) {
                 runs.add(entry.getRunId());
             }
         }
@@ -106,7 +106,7 @@ public class TriggerDeadLetterCapTest {
         final var newest = deadLetterNow();
 
         assertEquals(new TreeSet<>(Set.of("old-1", "old-2", newest)), deadRunsIn(TestGlobals.PROJECT));
-        assertEquals(5, deadRunsIn(OTHER_PROJECT).size(), "a dead letter in one project never trims another");
+        assertEquals(5, deadRunsIn(OTHER_PROJECT).size(), "a dead-lettered run in one project never trims another");
     }
 
     @Test
@@ -123,7 +123,7 @@ public class TriggerDeadLetterCapTest {
 
     @Test
     public void zeroCapKeepsEveryDeadRun() throws Exception {
-        configuration.override(ConfigKey.TRIGGER_DEAD_LETTER_MAX_RUNS, "0");
+        configuration.override(ConfigKey.MAX_DEAD_LETTERED_RUNS_PER_PROJECT, "0");
         seedDead(TestGlobals.PROJECT, "old-0", "old-1", "old-2", "old-3");
 
         deadLetterNow();

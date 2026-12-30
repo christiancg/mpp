@@ -56,8 +56,8 @@ public final class ServiceKind implements ResourceKind {
         final var missing = ProcedureOperationHelper.firstUnresolvableImport(request.getProjectName(), null, compiled);
         if (missing != null) {
             return KindOutcome.refused(new OperationResponse(OperationType.SAVE_RESOURCE,
-                    ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + missing + "'",
-                    ErrorCode.PROCEDURE_IMPORT_NOT_FOUND));
+                    ErrorCode.IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + missing + "'",
+                    ErrorCode.IMPORT_NOT_FOUND));
         }
         final var exports = new JsonArray();
         for (final var name : ModuleExports.namesOf(compiled)) {

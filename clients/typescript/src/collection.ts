@@ -46,12 +46,12 @@ export class Collection<T, R> {
         return this.#ops.insert(value);
     }
 
-    saveAll(values: readonly T[]): Promise<BulkSaveResult> {
-        return this.#ops.saveAll(values);
+    bulkSave(values: readonly T[]): Promise<BulkSaveResult> {
+        return this.#ops.bulkSave(values);
     }
 
-    insertAll(values: readonly T[]): Promise<BulkSaveResult> {
-        return this.#ops.insertAll(values);
+    bulkInsert(values: readonly T[]): Promise<BulkSaveResult> {
+        return this.#ops.bulkInsert(values);
     }
 
     findById(id: string, options: ReadOptions = {}): Promise<R | undefined> {
@@ -66,8 +66,8 @@ export class Collection<T, R> {
         return this.#ops.deleteWhere(condition);
     }
 
-    updateWhere(condition: Filter, patch: Record<string, unknown>): Promise<number> {
-        return this.#ops.updateWhere(condition, patch);
+    updateWhere(condition: Filter, fields: Record<string, unknown>): Promise<number> {
+        return this.#ops.updateWhere(condition, fields);
     }
 
     update(condition: Filter, changes: Update): Promise<number> {

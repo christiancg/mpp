@@ -26,7 +26,7 @@ import org.junit.jupiter.api.io.TempDir;
 public class PostWriteVacuumTest {
     private static final String PROJECT = "postWriteProject";
     private static final String COLL = "postWriteColl";
-    private static final long MAX_PAGE_SIZE = 1024 * 1024;
+    private static final long MAX_PAGE_BYTES = 1024 * 1024;
     private static final String LARGE = "x".repeat(20 * 1024);
 
     @TempDir
@@ -34,15 +34,15 @@ public class PostWriteVacuumTest {
 
     private final Configuration configuration = Configuration.getInstance();
     private final FaultInjector faultInjector = IocContainer.get(FaultInjector.class);
-    private long shippedMaxPageSize;
+    private long shippedMaxPageBytes;
     private IntConsumer originalHalt;
     private ReplacerFixture rf;
 
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        shippedMaxPageSize = configuration.getMaxPageSize();
-        TestUtils.setPrivateField(configuration, "maxPageSize", MAX_PAGE_SIZE);
+        shippedMaxPageBytes = configuration.getMaxPageBytes();
+        TestUtils.setPrivateField(configuration, "maxPageBytes", MAX_PAGE_BYTES);
         originalHalt = TestUtils.getPrivateField(faultInjector, "halt", IntConsumer.class);
         rf = new ReplacerFixture(tmp, PROJECT, COLL);
         rf.fx.seed(0, "a", "b", "c");
@@ -51,7 +51,7 @@ public class PostWriteVacuumTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", shippedMaxPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", shippedMaxPageBytes);
         faultInjector.releaseAll();
         TestUtils.setPrivateField(faultInjector, "enabled", false);
         TestUtils.setPrivateField(faultInjector, "halt", originalHalt);

@@ -1,4 +1,4 @@
-# MPP Node.js client
+# MPP TypeScript client
 
 The JavaScript and TypeScript client for [MPP](https://github.com/christiancg/mpp). It keeps a pool of
 authenticated connections and gives you a fluent query builder, transactions, live queries, project files and the
@@ -52,8 +52,8 @@ const page = await orders
 await client.close();
 ```
 
-A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `saveAll`,
-`insertAll`, `delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
+A collection has to exist before you write to it. Besides `save` and `findById`, a collection has `insert`, `bulkSave`,
+`bulkInsert`, `delete`, `update`, `updateById`, `updateWhere` and `deleteWhere`. The pool size is how many requests run at once.
 
 ## Updating fields
 
@@ -65,7 +65,7 @@ await orders.updateById("o-1", Update.increment("meta.views", 1).set("status", "
 
 const taken = await shop
     .collection("products")
-    .update(and(field("_id").eq("p-1"), field("stock").gt(0)), Update.set("stock", MidOps.subs("stock", 1)));
+    .update(and(field("_id").eq("p-1"), field("stock").gt(0)), Update.set("stock", MidOps.subtract("stock", 1)));
 ```
 
 `update` returns how many documents changed. `updateById` throws a `NotFoundError` when the document doesn't exist. An
@@ -161,7 +161,7 @@ gives its source and those flags, and any other flag but `u` is refused. `text` 
 words of letters and digits and compares them without case or accents. `match` is `ALL` (the default), `ANY` or
 `PHRASE`, and `prefix: true` lets each query word match any word that starts with it. Both match a string field or any
 string element of an array field. An invalid pattern or a query with no words fails with `400-61` (`INVALID_TEXT_SEARCH`).
-A pattern that runs out of steps on one value fails with `400-62` (`REGEX_STEP_BUDGET`).
+A pattern that runs out of steps on one value fails with `400-62` (`REGEX_STEP_BUDGET_EXCEEDED`).
 
 ## Indexes
 
@@ -271,9 +271,9 @@ const { uploaded, deleted } = await files.uploadDirectory("./dist", "/public", {
 A static mount serves a directory over the server's HTTP port, at `/{project}{pathPrefix}`:
 
 ```ts
-const mounts = client.project("shop").mounts();
-await mounts.save({ name: "site", pathPrefix: "/", directory: "/public", fallbackFile: "index.html" });
-const [site] = await mounts.list();
+const staticMounts = client.project("shop").staticMounts();
+await staticMounts.save({ name: "site", pathPrefix: "/", directory: "/public", fallbackFile: "index.html" });
+const [site] = await staticMounts.list();
 console.log(site?.url);
 ```
 
@@ -283,7 +283,7 @@ A shared module is a SimpleJS module an admin saves once on the server and share
 one. The scripts of those projects import it as `shared/{name}`, the way they import `procedures/{name}`:
 
 ```ts
-await client.sharedModules.save({
+await client.sharedModules().save({
     name: "pricing",
     source: "export const vat = 0.21;",
     projects: ["shop", "billing"],
@@ -292,8 +292,8 @@ await client.project("shop").procedures().save({
     name: "total",
     source: 'import { vat } from "shared/pricing";\nimport args from "args";\nreturn args.net * (1 + vat);',
 });
-const modules = await client.sharedModules.list({ project: "shop", includeSource: true });
-await client.sharedModules.delete("pricing");
+const modules = await client.sharedModules().list({ project: "shop", includeSource: true });
+await client.sharedModules().delete("pricing");
 ```
 
 A definition takes exactly one of `allProjects: true` and a non-empty `projects`. Saving and deleting need an admin;

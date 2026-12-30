@@ -58,7 +58,7 @@ public class PkIndexPointWriteTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", SHIPPED_PAGE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SHIPPED_PAGE);
         TestUtils.setPrivateField(configuration, "maxMemory", originalMaxMemory);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
@@ -221,7 +221,7 @@ public class PkIndexPointWriteTest {
 
     @Test
     public void relocatedUpdateReplacesTheRowInPlace() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", SMALL_PAGE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SMALL_PAGE);
         seed(10, 320);
         final var counting = countingResidentIndex();
         final var target = idOf(0);
@@ -241,7 +241,7 @@ public class PkIndexPointWriteTest {
 
     @Test
     public void deleteAfterAVacuumRemovesTheRightRow() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", SMALL_PAGE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SMALL_PAGE);
         seed(6, 280);
         for (var round = 1; round <= 40; round++) {
             assertEquals(OperationStatus.OK, save(idOf(round % 6), 280).getStatus());
@@ -258,7 +258,7 @@ public class PkIndexPointWriteTest {
 
     @Test
     public void test_a_vacuum_repositions_without_iterating_the_list() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", SMALL_PAGE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SMALL_PAGE);
         seed(6, 280);
         final var counting = countingResidentIndex();
 

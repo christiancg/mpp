@@ -17,4 +17,4 @@ How many hits to let through before stopping, such as `>= 2`, `== 3` or `% 2`. N
 The 1-based line.
 
 ## LogMessage
-A message logged instead of stopping, as a `DebugOutput` event with category `logpoint`; `{expression}` parts are evaluated. Null makes it an ordinary breakpoint.
+A message logged instead of stopping, as a `DebugOutputEvent` event with category `logpoint`; `{expression}` parts are evaluated. Null makes it an ordinary breakpoint.

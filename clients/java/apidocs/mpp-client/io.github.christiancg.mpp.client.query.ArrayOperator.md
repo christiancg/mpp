@@ -8,7 +8,7 @@ Average.
 
 Sum.
 
-## SUBS
+## SUBTRACT
 
 Subtraction.
 

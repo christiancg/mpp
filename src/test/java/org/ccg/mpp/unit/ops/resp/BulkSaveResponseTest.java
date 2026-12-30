@@ -22,8 +22,8 @@ public class BulkSaveResponseTest {
         assertEquals(OperationType.BULK_SAVE, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals(message, response.getMessage());
-        assertEquals(inserted, response.getInserted());
-        assertEquals(updated, response.getUpdated());
+        assertEquals(inserted, response.getInsertedIds());
+        assertEquals(updated, response.getUpdatedIds());
     }
 
     @Test
@@ -36,8 +36,8 @@ public class BulkSaveResponseTest {
         assertEquals(OperationType.BULK_SAVE, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals(message, response.getMessage());
-        assertNull(response.getInserted());
-        assertEquals(updated, response.getUpdated());
+        assertNull(response.getInsertedIds());
+        assertEquals(updated, response.getUpdatedIds());
     }
 
     @Test
@@ -51,15 +51,15 @@ public class BulkSaveResponseTest {
         assertEquals(OperationType.BULK_SAVE, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals(message, response.getMessage());
-        assertEquals(inserted, response.getInserted());
-        assertEquals(updated, response.getUpdated());
+        assertEquals(inserted, response.getInsertedIds());
+        assertEquals(updated, response.getUpdatedIds());
 
         List<String> newInserted = List.of("item5");
         List<String> newUpdated = List.of("item6");
-        response.setInserted(newInserted);
-        response.setUpdated(newUpdated);
+        response.setInsertedIds(newInserted);
+        response.setUpdatedIds(newUpdated);
 
-        assertEquals(newInserted, response.getInserted());
-        assertEquals(newUpdated, response.getUpdated());
+        assertEquals(newInserted, response.getInsertedIds());
+        assertEquals(newUpdated, response.getUpdatedIds());
     }
 }

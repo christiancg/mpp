@@ -71,15 +71,15 @@ export interface EntrypointDefinition {
     readonly ifVersion?: number;
 }
 
-export interface MiddlewareRule {
+export interface MiddlewareCriteria {
     readonly methods?: readonly EntrypointMethod[];
     readonly pathPrefix?: string;
     readonly entrypoints?: readonly string[];
     readonly targets?: readonly MiddlewareTarget[];
 }
 
-export interface MiddlewareMatch extends MiddlewareRule {
-    readonly exclude?: readonly MiddlewareRule[];
+export interface MiddlewareMatch extends MiddlewareCriteria {
+    readonly exclude?: readonly MiddlewareCriteria[];
 }
 
 export interface MiddlewareDefinition {

@@ -105,13 +105,13 @@ async function sharedModuleFromMirror(): Promise<void> {
     writeFileSync(path, "export const answer = 42;\n");
     const pushed = await withAnswers([], () => vscode.commands.executeCommand("mpp.pushFile", vscode.Uri.file(path)));
     assert.deepEqual(pushed.errors, []);
-    const saved = (await world.client.sharedModules.list({ includeSource: true })).find(
+    const saved = (await world.client.sharedModules().list({ includeSource: true })).find(
         (module) => module.name === "admin_vs_lib",
     );
     assert.ok(saved);
     assert.equal(saved.source, "export const answer = 42;\n");
     assert.deepEqual(saved.projects, [world.project]);
-    await world.client.sharedModules.delete("admin_vs_lib");
+    await world.client.sharedModules().delete("admin_vs_lib");
 }
 
 suite("admin commands", () => {
@@ -173,10 +173,10 @@ suite("admin commands", () => {
         assert.ok(editor);
         assert.deepEqual(JSON.parse(editor.document.getText()), {
             admin: false,
-            global: [],
-            projects: {},
-            collections: {},
-            scripts: {},
+            globalPermissions: [],
+            projectPermissions: {},
+            collectionPermissions: {},
+            scriptPermissions: {},
         });
         const replace = async (text: string): Promise<boolean> => {
             const whole = new vscode.Range(0, 0, editor.document.lineCount, 0);
@@ -185,9 +185,9 @@ suite("admin commands", () => {
             });
             return editor.document.save();
         };
-        assert.ok(await replace(JSON.stringify({ projects: { [world.project]: "READ_WRITE" } })));
+        assert.ok(await replace(JSON.stringify({ projectPermissions: { [world.project]: "READ_WRITE" } })));
         assert.deepEqual((await serverGrants(CAROL))?.projectPermissions, { [world.project]: "READ_WRITE" });
-        assert.equal(await replace(JSON.stringify({ projects: { [world.project]: "WRITE" } })), false);
+        assert.equal(await replace(JSON.stringify({ projectPermissions: { [world.project]: "WRITE" } })), false);
         assert.deepEqual((await serverGrants(CAROL))?.projectPermissions, { [world.project]: "READ_WRITE" });
         await vscode.commands.executeCommand("workbench.action.revertAndCloseActiveEditor");
     });

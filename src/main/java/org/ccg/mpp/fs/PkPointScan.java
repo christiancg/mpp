@@ -55,7 +55,8 @@ final class PkPointScan {
         final var scan = new PkPointScan(projectName, collName, ids);
         scan.read(in, indexFile.length());
         if (scan.malformed && !scan.recognised) {
-            throw new IOException("No line in " + indexFile.getName() + " could be read as a PK index entry; it is"
+            throw new IOException("No line in " + indexFile.getName()
+                    + " could be read as a primary-key index entry; it is"
                     + " left untouched. Rebuild it with REINDEX and \"primaryKey\": true, or repair or restore it,"
                     + " before reading " + projectName + "|" + collName);
         }

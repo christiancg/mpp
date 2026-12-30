@@ -44,7 +44,7 @@ def add_debug_cases(cases: dict[str, FixtureCall]) -> None:
     cases["debugging.scopes"] = lambda r: r.debug_session(SESSION_ID).scopes(RUN_ID, 0)
     cases["debugging.variables"] = lambda r: r.debug_session(SESSION_ID).variables(RUN_ID, 1)
     cases["debugging.variables_page"] = lambda r: r.debug_session(SESSION_ID).variables(
-        RUN_ID, 3, kind=VariablesFilter.INDEXED, start=100, count=100
+        RUN_ID, 3, filter_=VariablesFilter.INDEXED, start=100, count=100
     )
     cases["debugging.evaluate"] = lambda r: r.debug_session(SESSION_ID).evaluate(RUN_ID, 0, "order.total * 2")
     cases["debugging.source"] = lambda r: r.debug_session(SESSION_ID).source(RUN_ID, "procedures/pricing")

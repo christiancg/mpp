@@ -33,8 +33,8 @@ def live_transaction_records(work_dir: str) -> set:
     return set(live)
 
 
-def records_of(work_dir: str, tx_id: str) -> list:
-    return sorted(record for record in live_transaction_records(work_dir) if record.startswith(f"{tx_id}|"))
+def records_of(work_dir: str, transaction_id: str) -> list:
+    return sorted(record for record in live_transaction_records(work_dir) if record.startswith(f"{transaction_id}|"))
 
 
 def send(conn, payload: dict) -> dict:
@@ -65,9 +65,9 @@ def _quietly(conn, payload: dict):
 
 def open_transaction_with_one_save(conn_factory, doc_id: str):
     conn = conn_factory()
-    tx_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
+    transaction_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
     check_status(f"buffer {doc_id}", save(conn, doc_id), "OK")
-    return conn, tx_id
+    return conn, transaction_id
 
 
 def plain_restart(_work_dir: str) -> None:
@@ -89,7 +89,7 @@ def halt_and_restart(proc, work_dir: str, log_path: str,
 def test_a_commit_halted_at_its_begin_record_is_finished_at_startup(proc, conn_factory, work_dir, log_path,
                                                                     recover: Recovery = plain_restart):
     section("A commit halted right after its begin record ([+ops, +|localcommit]) is finished at the next startup")
-    conn, tx_id = open_transaction_with_one_save(conn_factory, "halted_at_begin")
+    conn, transaction_id = open_transaction_with_one_save(conn_factory, "halted_at_begin")
     with conn_factory() as control:
         check_status("ARM_FAULT halts at the first admin|transactions record",
                      send(control, {"type": "ARM_FAULT", "point": POINT, "action": "HALT", "match": SUBJECT}), "OK")
@@ -98,15 +98,15 @@ def test_a_commit_halted_at_its_begin_record_is_finished_at_startup(proc, conn_f
     conn.close()
     with conn_factory() as after:
         check_status("the decided document is present after the restart", find(after, "halted_at_begin"), "OK")
-    check("the startup finish left no record of the transaction", records_of(work_dir, tx_id) == [],
-          f"left: {records_of(work_dir, tx_id)}")
+    check("the startup finish left no record of the transaction", records_of(work_dir, transaction_id) == [],
+          f"left: {records_of(work_dir, transaction_id)}")
     return proc
 
 
 def test_a_commit_halted_at_its_finish_record_keeps_its_document(proc, conn_factory, work_dir, log_path,
                                                                  recover: Recovery = plain_restart):
     section("A commit halted right after its finish record ([-|localcommit, -ops]) keeps its document and no record")
-    conn, tx_id = open_transaction_with_one_save(conn_factory, "halted_at_finish")
+    conn, transaction_id = open_transaction_with_one_save(conn_factory, "halted_at_finish")
     with conn_factory() as control:
         check_status("ARM_FAULT pauses at the begin record",
                      send(control, {"type": "ARM_FAULT", "point": POINT, "action": "PAUSE", "match": SUBJECT}), "OK")
@@ -119,17 +119,17 @@ def test_a_commit_halted_at_its_finish_record_keeps_its_document(proc, conn_fact
     conn.close()
     with conn_factory() as after:
         check_status("the committed document is present after the restart", find(after, "halted_at_finish"), "OK")
-    check("the replayed finish record left nothing", records_of(work_dir, tx_id) == [],
-          f"left: {records_of(work_dir, tx_id)}")
+    check("the replayed finish record left nothing", records_of(work_dir, transaction_id) == [],
+          f"left: {records_of(work_dir, transaction_id)}")
     return proc
 
 
 def test_a_kill_after_a_buffered_save_leaves_nothing(proc, conn_factory, work_dir, log_path,
                                                      recover: Recovery = plain_restart):
     section("A SIGKILL after a buffered SAVE leaves nothing: buffered ops live in memory until the commit")
-    conn, tx_id = open_transaction_with_one_save(conn_factory, "buffered_only")
-    check("the buffered op never reached admin/transactions", records_of(work_dir, tx_id) == [],
-          f"records={records_of(work_dir, tx_id)}")
+    conn, transaction_id = open_transaction_with_one_save(conn_factory, "buffered_only")
+    check("the buffered op never reached admin/transactions", records_of(work_dir, transaction_id) == [],
+          f"records={records_of(work_dir, transaction_id)}")
     proc.kill()
     proc.wait(timeout=30)
     conn.close()
@@ -138,7 +138,7 @@ def test_a_kill_after_a_buffered_save_leaves_nothing(proc, conn_factory, work_di
     with conn_factory() as after:
         check_status("the uncommitted document is absent after the restart", find(after, "buffered_only"),
                      "NOT_FOUND")
-    check("and nothing of the transaction is left", records_of(work_dir, tx_id) == [])
+    check("and nothing of the transaction is left", records_of(work_dir, transaction_id) == [])
     return proc
 
 
@@ -158,18 +158,18 @@ def live_copies(work_dir: str, doc_id: str) -> int:
 
 def open_transaction_with_saves(conn_factory, doc_ids: list, value: int):
     conn = conn_factory()
-    tx_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
+    transaction_id = str(send(conn, {"type": "START_TRANSACTION"}).get("transactionId"))
     for doc_id in doc_ids:
         check_status(f"buffer {doc_id}", send(conn, {"type": "SAVE", "project": PROJECT, "collection": COLL,
                                                       "document": {"_id": doc_id, "v": value}}), "OK")
-    return conn, tx_id
+    return conn, transaction_id
 
 
 def test_a_grouped_commit_halted_before_its_force_is_finished_at_startup(proc, conn_factory, work_dir, log_path,
                                                                          recover: Recovery = plain_restart):
     section("A commit whose writes share one log force, halted before that force, is finished at the next startup")
     doc_ids = ["grouped_before_a", "grouped_before_b", "grouped_before_c"]
-    conn, tx_id = open_transaction_with_saves(conn_factory, doc_ids, 1)
+    conn, transaction_id = open_transaction_with_saves(conn_factory, doc_ids, 1)
     with conn_factory() as control:
         check_status("ARM_FAULT halts before the commit's group force",
                      send(control, {"type": "ARM_FAULT", "point": "WAL_GROUP_APPENDED", "action": "HALT",
@@ -180,8 +180,8 @@ def test_a_grouped_commit_halted_before_its_force_is_finished_at_startup(proc, c
     with conn_factory() as after:
         for doc_id in doc_ids:
             check_status(f"{doc_id} is present after the restart", find(after, doc_id), "OK")
-    check("the startup finish left no record of the transaction", records_of(work_dir, tx_id) == [],
-          f"left: {records_of(work_dir, tx_id)}")
+    check("the startup finish left no record of the transaction", records_of(work_dir, transaction_id) == [],
+          f"left: {records_of(work_dir, transaction_id)}")
     return proc
 
 
@@ -192,7 +192,7 @@ def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document
     with conn_factory() as seed:
         for doc_id in doc_ids:
             check_status(f"commit {doc_id} outside a transaction", save(seed, doc_id), "OK")
-    conn, tx_id = open_transaction_with_saves(conn_factory, doc_ids + doc_ids, 2)
+    conn, transaction_id = open_transaction_with_saves(conn_factory, doc_ids + doc_ids, 2)
     with conn_factory() as control:
         check_status("ARM_FAULT halts right after the commit's group force",
                      send(control, {"type": "ARM_FAULT", "point": "WAL_GROUP_FORCED", "action": "HALT",
@@ -207,8 +207,8 @@ def test_a_grouped_commit_halted_after_its_force_keeps_one_copy_of_each_document
     for doc_id in doc_ids:
         check(f"{doc_id} has exactly one live copy on disk", live_copies(work_dir, doc_id) == 1,
               f"copies={live_copies(work_dir, doc_id)}")
-    check("the startup finish left no record of the transaction", records_of(work_dir, tx_id) == [],
-          f"left: {records_of(work_dir, tx_id)}")
+    check("the startup finish left no record of the transaction", records_of(work_dir, transaction_id) == [],
+          f"left: {records_of(work_dir, transaction_id)}")
     return proc
 
 

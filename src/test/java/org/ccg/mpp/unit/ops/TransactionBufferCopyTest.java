@@ -49,7 +49,7 @@ public class TransactionBufferCopyTest {
     public void tearDown() throws Exception {
         TransactionOperationHelper.rollback(clientId);
         clientTracker.removeById(clientId);
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", ConfigKey.MAX_DOCUMENT_SIZE.defaultValue());
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", ConfigKey.MAX_DOCUMENT_BYTES.defaultValue());
         TestUtils.setPrivateField(configuration, "triggersEnabled", true);
         TestUtils.setPrivateField(configuration, "scriptsEnabled", true);
         TestUtils.releaseAllLocks();
@@ -114,7 +114,7 @@ public class TransactionBufferCopyTest {
 
     @Test
     public void test_an_oversized_buffered_save_is_refused_with_entry_too_large() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxDocumentSize", "1Kb");
+        TestUtils.setPrivateField(configuration, "maxDocumentBytes", "1Kb");
 
         final var single = bufferSave(document("too-big", "x".repeat(2048)));
         final var bulk = new BulkSaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);

@@ -89,20 +89,20 @@ public class ScriptRunClusterIntegrationTest {
     public void test_cancel_script_run_over_the_wire_cancels_the_run() throws Exception {
         final var run = registry.register(ScriptRunKind.RUN_SCRIPT, "shop", null, "alice", null);
         final var message = message(ClusterMessageType.CANCEL_SCRIPT_RUN);
-        message.setCancelRunId(run.runId());
+        message.setScriptRunId(run.runId());
         final var ack = send(message);
         assertEquals(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK, ack.getType());
-        assertTrue(ack.isCancelledRun());
+        assertTrue(ack.isScriptRunCancelled());
         assertTrue(run.isCancelled());
     }
 
     @Test
     public void test_cancel_script_run_over_the_wire_answers_false_for_an_unknown_run() throws Exception {
         final var message = message(ClusterMessageType.CANCEL_SCRIPT_RUN);
-        message.setCancelRunId(UUID.randomUUID().toString());
+        message.setScriptRunId(UUID.randomUUID().toString());
         final var ack = send(message);
         assertEquals(ClusterMessageType.CANCEL_SCRIPT_RUN_ACK, ack.getType());
-        assertFalse(ack.isCancelledRun());
+        assertFalse(ack.isScriptRunCancelled());
     }
 
     @Test
@@ -110,7 +110,7 @@ public class ScriptRunClusterIntegrationTest {
         final var list = new ClusterMessage(null, ClusterMessageType.LIST_SCRIPT_RUNS, "wrong", null, null);
         assertEquals(ClusterMessageType.ERROR, send(list).getType());
         final var cancel = new ClusterMessage(null, ClusterMessageType.CANCEL_SCRIPT_RUN, "wrong", null, null);
-        cancel.setCancelRunId(UUID.randomUUID().toString());
+        cancel.setScriptRunId(UUID.randomUUID().toString());
         assertEquals(ClusterMessageType.ERROR, send(cancel).getType());
     }
 }

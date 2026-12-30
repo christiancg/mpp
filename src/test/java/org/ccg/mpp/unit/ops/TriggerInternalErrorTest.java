@@ -104,7 +104,7 @@ public class TriggerInternalErrorTest {
 
         final var record = pendingRun(runId);
         assertNotNull(record, "the run must stay visible for the operator");
-        assertEquals(TriggerRunStatus.DEAD, record.getStatus());
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, record.getStatus());
         assertEquals(1, record.getAttempts());
         assertNotNull(record.getLastError(), "a dead-lettered run must carry why it died");
         assertTrue(record.getLastError().contains("TypeError"), record.getLastError());
@@ -119,7 +119,7 @@ public class TriggerInternalErrorTest {
 
         final var record = pendingRun(runId);
         assertNotNull(record);
-        assertEquals(TriggerRunStatus.DEAD, record.getStatus());
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, record.getStatus());
         assertTrue(record.getLastError().contains("TypeError"), record.getLastError());
     }
 
@@ -132,7 +132,7 @@ public class TriggerInternalErrorTest {
 
         final var record = pendingRun(runId);
         assertNotNull(record);
-        assertEquals(TriggerRunStatus.DEAD, record.getStatus());
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, record.getStatus());
         assertEquals("Error: nope", record.getLastError());
     }
 }

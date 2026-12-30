@@ -10,7 +10,7 @@ public final class LiveDecision {
     public static final String DEFAULT_EVENT = "message";
     public static final String END_EVENT = "end";
 
-    public record LiveQuery(String projectName, String collectionName, JsonArray steps) {
+    public record LiveQuery(String projectName, String collectionName, JsonArray pipeline) {
     }
 
     public record Stream(Map<String, LiveQuery> queries, JsonObject headers, LiveQuery whileQuery) {

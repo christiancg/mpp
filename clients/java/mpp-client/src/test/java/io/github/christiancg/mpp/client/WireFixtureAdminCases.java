@@ -9,8 +9,8 @@ import io.github.christiancg.mpp.client.admin.ScriptPermission;
 import io.github.christiancg.mpp.client.admin.TransactionDecision;
 import io.github.christiancg.mpp.client.admin.TriggerRunDecision;
 import io.github.christiancg.mpp.client.admin.TriggerRunStatus;
-import io.github.christiancg.mpp.client.quotas.Quota;
-import io.github.christiancg.mpp.client.quotas.Quotas;
+import io.github.christiancg.mpp.client.quotas.ProjectQuota;
+import io.github.christiancg.mpp.client.quotas.ProjectQuotaChanges;
 import io.github.christiancg.mpp.client.scripting.EntrypointDefinition;
 import io.github.christiancg.mpp.client.scripting.EntrypointMethod;
 import io.github.christiancg.mpp.client.scripting.MiddlewareCriteria;
@@ -50,10 +50,10 @@ final class WireFixtureAdminCases {
     private static void ddl(Map<String, Consumer<Recorder>> cases) {
         cases.put("ddl.list_projects", r -> r.channel.send(null, r.encoder.listProjects()));
         cases.put("ddl.create_project", r -> r.shop.create());
-        cases.put("ddl.create_project_with_quotas",
-                r -> r.shop.create(Quotas.create().set(Quota.SERVICES, 4).set(Quota.DATA_BYTES, 1_073_741_824L)));
-        cases.put("ddl.set_project_quotas",
-                r -> r.shop.setQuotas(Quotas.create().set(Quota.SERVICES, 8).reset(Quota.DATA_BYTES)));
+        cases.put("ddl.create_project_with_quotas", r -> r.shop.create(ProjectQuotaChanges.create()
+                .set(ProjectQuota.SERVICES, 4).set(ProjectQuota.DATA_BYTES, 1_073_741_824L)));
+        cases.put("ddl.set_project_quotas", r -> r.shop
+                .setQuotas(ProjectQuotaChanges.create().set(ProjectQuota.SERVICES, 8).reset(ProjectQuota.DATA_BYTES)));
         cases.put("ddl.drop_project", r -> r.shop.drop());
         cases.put("ddl.list_collections", r -> r.shop.listCollections());
         cases.put("ddl.create_collection", r -> r.orders.create());
@@ -75,7 +75,6 @@ final class WireFixtureAdminCases {
         cases.put("schema.delete", r -> r.orders.schema().delete());
         cases.put("info.server_info", r -> r.channel.send(null, r.encoder.serverInfo()));
         cases.put("info.project_stats_all", r -> r.channel.send(null, r.encoder.projectStats()));
-        cases.put("info.project_stats_one", r -> r.shop.stats());
         cases.put("info.close_connection", r -> r.channel.send(null, r.encoder.closeConnection()));
     }
 
@@ -132,10 +131,12 @@ final class WireFixtureAdminCases {
         cases.put("scripting.delete_schedule", r -> r.shop.schedules().delete("nightly"));
         cases.put("scripting.list_schedules", r -> r.shop.schedules().list(true));
         cases.put("scripting.list_schedules_default", r -> r.shop.schedules().list());
-        cases.put("scripting.list_script_runs", r -> r.admin.scripts().list());
-        cases.put("scripting.cancel_script_run", r -> r.admin.scripts().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
+        cases.put("scripting.list_script_runs", r -> r.admin.scriptRuns().list());
+        cases.put("scripting.cancel_script_run",
+                r -> r.admin.scriptRuns().cancel("3f6c1e2a-8b47-4d90-9a11-5c2e7d0b4f83"));
         cases.put("scripting.list_trigger_runs", r -> r.admin.triggerRuns().list());
-        cases.put("scripting.list_trigger_runs_dead", r -> r.admin.triggerRuns().list(TriggerRunStatus.DEAD));
+        cases.put("scripting.list_trigger_runs_dead_lettered",
+                r -> r.admin.triggerRuns().list(TriggerRunStatus.DEAD_LETTERED));
         cases.put("scripting.resolve_trigger_run_replay",
                 r -> r.admin.triggerRuns().resolve(RUN_ID, TriggerRunDecision.REPLAY));
         cases.put("scripting.resolve_trigger_run_discard",
@@ -149,7 +150,7 @@ final class WireFixtureAdminCases {
         cases.put("scripting.save_shared_module_all_projects", r -> r.sharedModules
                 .save(SharedModuleDefinition.builder("text", "export const one = 1;").sharedWithAllProjects().build()));
         cases.put("scripting.delete_shared_module", r -> r.sharedModules.delete("postgres"));
-        cases.put("scripting.list_shared_modules", r -> r.sharedModules.listFor("shop", true));
+        cases.put("scripting.list_shared_modules", r -> r.sharedModules.list("shop", true));
         cases.put("scripting.list_shared_modules_default", r -> r.sharedModules.list());
     }
 
@@ -222,11 +223,11 @@ final class WireFixtureAdminCases {
         cases.put("users.create", r -> r.admin.users().create("bob", "Secret-1234",
                 Permissions.builder().admin(false).global(GlobalPermission.CREATE_PROJECT)
                         .project("shop", DataPermission.READ_WRITE).collection("shop", "orders", DataPermission.READ)
-                        .scripts("shop", ScriptPermission.MANAGE).build()));
+                        .script("shop", ScriptPermission.MANAGE).build()));
         cases.put("users.create_minimal", r -> r.admin.users().create("bob", "Secret-1234"));
         cases.put("users.delete", r -> r.admin.users().delete("bob"));
         cases.put("users.change_permissions", r -> r.admin.users().changePermissions("bob", Permissions.builder()
-                .project("shop", DataPermission.READ).scripts("shop", ScriptPermission.RUN).build()));
+                .project("shop", DataPermission.READ).script("shop", ScriptPermission.RUN).build()));
         cases.put("users.set_password_own",
                 r -> r.channel.send(null, r.scripts.setPassword("alice", "Secret-1234", "Secret-5678")));
         cases.put("users.set_password_admin", r -> r.admin.users().setPassword("bob", "Secret-5678"));

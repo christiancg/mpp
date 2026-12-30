@@ -26,38 +26,38 @@ public class AdminUserEntryScriptPermissionTest {
     @Test
     public void test_legacy_boolean_true_reads_as_run() {
         final var raw = new JsonObject();
-        raw.add("mydb", JsonBoolean.of(true));
+        raw.add("myProject", JsonBoolean.of(true));
         final var parsed = AdminUserEntry.fromJsonObject(recordWithRawScriptPermissions(raw));
-        assertEquals(ScriptPermissionLevel.RUN, parsed.getScriptPermissions().get("mydb"));
-        assertTrue(parsed.canRunScripts("mydb"));
-        assertFalse(parsed.canManageScripts("mydb"));
+        assertEquals(ScriptPermissionLevel.RUN, parsed.getScriptPermissions().get("myProject"));
+        assertTrue(parsed.canRunScripts("myProject"));
+        assertFalse(parsed.canManageScripts("myProject"));
     }
 
     @Test
     public void test_legacy_boolean_false_reads_as_none() {
         final var raw = new JsonObject();
-        raw.add("mydb", JsonBoolean.of(false));
+        raw.add("myProject", JsonBoolean.of(false));
         final var parsed = AdminUserEntry.fromJsonObject(recordWithRawScriptPermissions(raw));
-        assertEquals(ScriptPermissionLevel.NONE, parsed.getScriptPermissions().get("mydb"));
-        assertFalse(parsed.canRunScripts("mydb"));
+        assertEquals(ScriptPermissionLevel.NONE, parsed.getScriptPermissions().get("myProject"));
+        assertFalse(parsed.canRunScripts("myProject"));
     }
 
     @Test
     public void test_absent_project_reads_as_none() {
         final var entry = entryWith(new HashMap<>());
-        assertFalse(entry.canRunScripts("mydb"));
-        assertFalse(entry.canManageScripts("mydb"));
+        assertFalse(entry.canRunScripts("myProject"));
+        assertFalse(entry.canManageScripts("myProject"));
     }
 
     @Test
     public void test_level_string_round_trips() {
         final var grants = new HashMap<String, ScriptPermissionLevel>();
-        grants.put("mydb", ScriptPermissionLevel.MANAGE);
+        grants.put("myProject", ScriptPermissionLevel.MANAGE);
         grants.put("otherdb", ScriptPermissionLevel.RUN);
         final var entry = entryWith(grants);
         final var parsed = AdminUserEntry.fromJsonObject(entry.getData());
         assertEquals(grants, parsed.getScriptPermissions());
-        assertTrue(parsed.canManageScripts("mydb"));
+        assertTrue(parsed.canManageScripts("myProject"));
         assertTrue(parsed.canRunScripts("otherdb"));
         assertFalse(parsed.canManageScripts("otherdb"));
     }
@@ -65,10 +65,10 @@ public class AdminUserEntryScriptPermissionTest {
     @Test
     public void test_unrecognised_level_reads_as_none() {
         final var raw = new JsonObject();
-        raw.add("mydb", new JsonString("MANAGER"));
+        raw.add("myProject", new JsonString("MANAGER"));
         final var parsed = AdminUserEntry.fromJsonObject(recordWithRawScriptPermissions(raw));
-        assertEquals(ScriptPermissionLevel.NONE, parsed.getScriptPermissions().get("mydb"));
-        assertFalse(parsed.canRunScripts("mydb"));
+        assertEquals(ScriptPermissionLevel.NONE, parsed.getScriptPermissions().get("myProject"));
+        assertFalse(parsed.canRunScripts("myProject"));
     }
 
     // The mixed-version hazard, pinned: a record read from the legacy boolean form is persisted as the
@@ -76,11 +76,11 @@ public class AdminUserEntryScriptPermissionTest {
     @Test
     public void test_rebuild_data_writes_the_string_form() {
         final var raw = new JsonObject();
-        raw.add("mydb", JsonBoolean.of(true));
+        raw.add("myProject", JsonBoolean.of(true));
         final var parsed = AdminUserEntry.fromJsonObject(recordWithRawScriptPermissions(raw));
         parsed.setAdmin(false);
         assertEquals("RUN",
-                parsed.getData().get("scriptPermissions").asJsonObject().get("mydb").asJsonString().getValue());
+                parsed.getData().get("scriptPermissions").asJsonObject().get("myProject").asJsonString().getValue());
     }
 
     @Test

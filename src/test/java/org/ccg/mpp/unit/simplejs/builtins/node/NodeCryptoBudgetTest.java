@@ -32,9 +32,10 @@ public class NodeCryptoBudgetTest {
         }
     }
 
-    private static ScriptResult run(String source, long deadlineMillis, long memoryBudget) {
-        return new SimpleJs().run(source, new Bindings(new ResourceLimits(-1, deadlineMillis, 200, memoryBudget), _ -> {
-        }));
+    private static ScriptResult run(String source, long deadlineMillis, long memoryBudgetBytes) {
+        return new SimpleJs().run(source,
+                new Bindings(new ResourceLimits(-1, deadlineMillis, 200, memoryBudgetBytes), _ -> {
+                }));
     }
 
     private static void assertStoppedByTheDeadline(String source) {

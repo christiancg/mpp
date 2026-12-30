@@ -221,7 +221,7 @@ public class DebugSessions {
     }
 
     private int maxPausedRuns() {
-        return configuration.intValue(ConfigKey.SCRIPT_DEBUG_MAX_PAUSED_RUNS_PER_SESSION);
+        return configuration.intValue(ConfigKey.MAX_PAUSED_RUNS_PER_DEBUG_SESSION);
     }
 
     private boolean push(UUID clientId, String frameJson) {

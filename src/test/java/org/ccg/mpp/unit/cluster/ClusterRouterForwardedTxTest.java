@@ -270,8 +270,8 @@ public class ClusterRouterForwardedTxTest extends RemoteOwnerTxTestBase {
         for (final var session : clientTracker.txSessionsSnapshot().values()) {
             awaitTheSessionIdle(session);
         }
-        final var txId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
-        assertTrue(org.ccg.mpp.ops.Tx2pcLog.hasOutcome(txId),
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        assertTrue(org.ccg.mpp.ops.Tx2pcLog.hasOutcome(transactionId),
                 "the owner finished the commit it stopped waiting for and recorded how it ended");
     }
 

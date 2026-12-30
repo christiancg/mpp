@@ -99,7 +99,7 @@ public sealed record ScheduleInfo(
     string Name,
     string ProcedureName,
     string? Cron,
-    TimeSpan? Interval,
+    long? IntervalMs,
     bool Enabled,
     long Version,
     string? Definer,

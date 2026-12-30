@@ -15,7 +15,7 @@ const ANY_ARGS = "mpp.AnyArgs";
 const MERGED_WITH_CUSTOM = "Record<string, any>";
 
 const TYPE_OF_KIND = {
-    entrypoint: "mpp.HttpArgs",
+    entrypoint: "mpp.EntrypointArgs",
     middleware: "mpp.MiddlewareArgs",
     trigger: "mpp.TriggerArgs",
 } as const;
@@ -66,7 +66,7 @@ export function argsTypeOf(bindings: readonly ArgsBinding[]): string {
 export function argsDeclaration(bindings: readonly ArgsBinding[]): string {
     return [
         "declare namespace args {",
-        "    type HttpArgs = mpp.HttpArgs;",
+        "    type EntrypointArgs = mpp.EntrypointArgs;",
         "    type MiddlewareArgs = mpp.MiddlewareArgs;",
         "    type TriggerArgs = mpp.TriggerArgs;",
         "    type AnyArgs = mpp.AnyArgs;",

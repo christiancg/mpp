@@ -85,8 +85,8 @@ public final class TwoPhaseParticipant {
         return true;
     }
 
-    public static boolean redriveOnLiveSession(String txId, long timeoutMillis) throws Exception {
-        final var entry = liveSessionFor(txId);
+    public static boolean redriveOnLiveSession(String transactionId, long timeoutMillis) throws Exception {
+        final var entry = liveSessionFor(transactionId);
         if (entry == null) {
             return false;
         }
@@ -97,7 +97,7 @@ public final class TwoPhaseParticipant {
             clientTracker.removeTxSession(entry.getKey());
         }
         if (!finished) {
-            throw new DurableReplayIncompleteException(txId, "its commit still cannot finish applying");
+            throw new DurableReplayIncompleteException(transactionId, "its commit still cannot finish applying");
         }
         return true;
     }

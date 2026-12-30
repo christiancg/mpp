@@ -87,10 +87,10 @@ public class AdminEntryLandedTest {
         return pageRowFailingWith(Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME, new IOException("disk full"));
     }
 
-    private static AdminTransactionEntry marker(String txId, String note) {
+    private static AdminTransactionEntry marker(String transactionId, String note) {
         final var payload = new JsonObject();
         payload.addProperty("note", note);
-        return AdminTransactionEntry.marker(txId, AdminTransactionEntry.MARKER_LOCAL_COMMIT,
+        return AdminTransactionEntry.marker(transactionId, AdminTransactionEntry.MARKER_LOCAL_COMMIT,
                 AdminTransactionEntry.OP_TYPE_LOCAL_COMMIT, payload);
     }
 
@@ -158,7 +158,7 @@ public class AdminEntryLandedTest {
     }
 
     private static MockedStatic<AdminPageHelper> usagePageRowFailing() {
-        return pageRowFailingWith(Globals.ADMIN_COLLECTION_USAGE_NAME, new IOException("disk full"));
+        return pageRowFailingWith(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME, new IOException("disk full"));
     }
 
     private List<UsageCounter> usageEvent(String indexKey) {
@@ -172,8 +172,8 @@ public class AdminEntryLandedTest {
     }
 
     private long usageRowsOnDisk(String id) throws IOException {
-        return fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME).stream()
-                .filter(pk -> pk.getValue().equals(id)).count();
+        return fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME)
+                .stream().filter(pk -> pk.getValue().equals(id)).count();
     }
 
     @Test
@@ -198,7 +198,8 @@ public class AdminEntryLandedTest {
             assertDoesNotThrow(() -> AdminOperationHelper.flushCollectionUsage(event));
         }
 
-        final var onDisk = fs.readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_NAME)
+        final var onDisk = fs
+                .readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME)
                 .stream().filter(pk -> pk.getValue().equals(usageId("landedUpdatedUsage"))).findFirst().orElseThrow();
         final var cached = cache.getPkIndexCollectionUsage(usageId("landedUpdatedUsage"));
         assertEquals(onDisk.getPosition(), cached.getPosition());
@@ -223,7 +224,8 @@ public class AdminEntryLandedTest {
     @Test
     public void test_an_interrupted_usage_page_row_restores_the_interrupt() throws Exception {
         final var event = usageEvent("interruptedUsage");
-        try (var ignored = pageRowFailingWith(Globals.ADMIN_COLLECTION_USAGE_NAME, new InterruptedException("stop"))) {
+        try (var ignored = pageRowFailingWith(Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME,
+                new InterruptedException("stop"))) {
             AdminOperationHelper.flushCollectionUsage(event);
         }
 
@@ -254,7 +256,7 @@ public class AdminEntryLandedTest {
     public void test_a_commit_whose_marker_page_row_fails_still_commits() {
         final var clientId = transactionSaving("marker-page-row", "page-row-failed");
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = new ArrayList<>(transaction.getBufferedOpIds());
 
         final OperationStatus status;
@@ -263,7 +265,8 @@ public class AdminEntryLandedTest {
         }
 
         assertEquals(OperationStatus.OK, status, "a marker that landed must not be reported as a failed commit");
-        assertFalse(TxCommitLog.localCommitTxIds().contains(txId), "a finished commit leaves nothing to replay");
+        assertFalse(TxCommitLog.localCommitTransactionIds().contains(transactionId),
+                "a finished commit leaves nothing to replay");
         opIds.forEach(opId -> assertNull(cache.getPkIndexTransaction(opId)));
         assertTrue(isVisible("page-row-failed"));
     }
@@ -271,13 +274,13 @@ public class AdminEntryLandedTest {
     @Test
     public void test_a_commit_whose_marker_never_landed_leaves_nothing_to_replay() {
         final var clientId = transactionSaving("marker-not-landed", "marker-not-landed");
-        final var txId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
 
         final String errorCode;
         try (var ignored = mockStatic(AdminOperationHelper.class, invocation -> {
             if ("writeTransactionRecords".equals(invocation.getMethod().getName())
                     && invocation.<List<AdminTransactionEntry>>getArgument(0).stream()
-                            .anyMatch(entry -> entry.get_id().equals(TxCommitLog.markerId(txId)))) {
+                            .anyMatch(entry -> entry.get_id().equals(TxCommitLog.markerId(transactionId)))) {
                 throw new IOException("disk full");
             }
             return invocation.callRealMethod();
@@ -285,8 +288,8 @@ public class AdminEntryLandedTest {
             errorCode = TransactionOperationHelper.commit(clientId).getErrorCode();
         }
 
-        assertEquals(ErrorCode.ERROR_TRANSACTION.getCode(), errorCode);
-        assertFalse(TxCommitLog.localCommitTxIds().contains(txId));
+        assertEquals(ErrorCode.ERROR_PROCESSING_TRANSACTION.getCode(), errorCode);
+        assertFalse(TxCommitLog.localCommitTransactionIds().contains(transactionId));
         assertNull(clientTracker.getActiveTransaction(clientId), "a commit that never reached its marker deregisters");
         assertFalse(isVisible("marker-not-landed"));
     }

@@ -38,7 +38,7 @@ internal static class WireFixtureDebugCases
         cases["debugging.scopes"] = r => Session(r).ScopesAsync(RunId, 0);
         cases["debugging.variables"] = r => Session(r).VariablesAsync(RunId, 1);
         cases["debugging.variables_page"] = r => Session(r).VariablesAsync(
-            RunId, 3, new VariablesPage { Filter = VariableFilter.Indexed, Start = 100, Count = 100 });
+            RunId, 3, new VariablesOptions { Filter = VariablesFilter.Indexed, Start = 100, Count = 100 });
         cases["debugging.evaluate"] = r => Session(r).EvaluateAsync(RunId, 0, "order.total * 2");
         cases["debugging.source"] = r => Session(r).SourceAsync(RunId, "procedures/pricing");
         cases["debugging.detach"] = r => Session(r).DetachAsync();

@@ -6,14 +6,14 @@ export interface SaveResult {
 }
 
 export interface BulkSaveResult {
-    readonly inserted: readonly string[];
-    readonly updated: readonly string[];
+    readonly insertedIds: readonly string[];
+    readonly updatedIds: readonly string[];
 }
 
 export interface ReindexResult {
     readonly rebuiltFields: readonly string[];
-    readonly primaryKeyEntries: number | undefined;
-    readonly unversionedEntries: number | undefined;
+    readonly primaryKeyEntryCount: number | undefined;
+    readonly unversionedEntryCount: number | undefined;
 }
 
 export interface ScriptResult {

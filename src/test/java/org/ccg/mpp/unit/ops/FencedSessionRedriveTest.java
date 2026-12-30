@@ -37,7 +37,7 @@ public class FencedSessionRedriveTest {
     private final ClientTracker clientTracker = IocContainer.get(ClientTracker.class);
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
     private TxSession session;
-    private String txId;
+    private String transactionId;
 
     @BeforeEach
     public void setUp() throws Exception {
@@ -47,7 +47,7 @@ public class FencedSessionRedriveTest {
         assertEquals(OperationStatus.OK, processor.processMessage(save("seed")).getStatus());
         session = clientTracker.registerTxSession(SESSION, "redriver", null);
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(session.clientId()));
-        txId = session.submit(() -> {
+        transactionId = session.submit(() -> {
             TransactionOperationHelper.start(session.clientId());
             TransactionOperationHelper.bufferSave(save("fenced-doc"),
                     clientTracker.getActiveTransaction(session.clientId()));
@@ -62,8 +62,8 @@ public class FencedSessionRedriveTest {
     public void tearDown() throws Exception {
         writablePages(true);
         if (clientTracker.txSession(SESSION) != null) {
-            session.submit(() -> TwoPhaseParticipant.redriveOnLiveSession(txId, WAIT_MS));
-            TxCommitLog.clearLocalCommit(txId);
+            session.submit(() -> TwoPhaseParticipant.redriveOnLiveSession(transactionId, WAIT_MS));
+            TxCommitLog.clearLocalCommit(transactionId);
             clientTracker.removeTxSession(SESSION);
         }
         TestUtils.releaseAllLocks();
@@ -92,7 +92,7 @@ public class FencedSessionRedriveTest {
     public void aFencedForwardedSliceIsRedrivenOnItsSessionThread() throws Exception {
         writablePages(true);
 
-        assertTrue(TwoPhaseParticipant.redriveOnLiveSession(txId, WAIT_MS));
+        assertTrue(TwoPhaseParticipant.redriveOnLiveSession(transactionId, WAIT_MS));
 
         assertFalse(cache.getEntriesByIds(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("fenced-doc")).isEmpty());
         assertNull(clientTracker.txSession(SESSION), "a finished session is removed");
@@ -103,7 +103,7 @@ public class FencedSessionRedriveTest {
     @Test
     public void aStillFailingRedriveLeavesTheSliceFenced() {
         assertThrows(DurableReplayIncompleteException.class,
-                () -> TwoPhaseParticipant.redriveOnLiveSession(txId, WAIT_MS));
+                () -> TwoPhaseParticipant.redriveOnLiveSession(transactionId, WAIT_MS));
 
         assertEquals(session, clientTracker.txSession(SESSION));
     }

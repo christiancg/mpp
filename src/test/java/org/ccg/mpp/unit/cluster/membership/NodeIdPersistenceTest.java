@@ -35,7 +35,7 @@ public class NodeIdPersistenceTest {
     }
 
     private static Path nodeIdPath() {
-        return Paths.get(Configuration.getInstance().getFilePath(), Globals.CLUSTER_FOLDER,
+        return Paths.get(Configuration.getInstance().getDataPath(), Globals.CLUSTER_FOLDER,
                 Globals.CLUSTER_NODE_ID_FILE);
     }
 

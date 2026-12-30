@@ -8,6 +8,7 @@ from mpp.query.types import (
     CastOperation,
     CastType,
     FieldFunction,
+    FieldFunctionOperation,
     Literal,
     MidOperation,
     ScriptOperation,
@@ -34,8 +35,8 @@ class MidOps:
         return _array(ArrayOperator.SUM, operands)
 
     @staticmethod
-    def subs(*operands: object) -> MidOperation:
-        return _array(ArrayOperator.SUBS, operands)
+    def subtract(*operands: object) -> MidOperation:
+        return _array(ArrayOperator.SUBTRACT, operands)
 
     @staticmethod
     def max(*operands: object) -> MidOperation:
@@ -71,11 +72,11 @@ class MidOps:
 
     @staticmethod
     def abs(field: str) -> MidOperation:
-        return FieldFunction("ABS", require_text(field, "field"))
+        return FieldFunctionOperation(FieldFunction.ABS, require_text(field, "field"))
 
     @staticmethod
     def size(field: str) -> MidOperation:
-        return FieldFunction("SIZE", require_text(field, "field"))
+        return FieldFunctionOperation(FieldFunction.SIZE, require_text(field, "field"))
 
     @staticmethod
     def cast(field: str, to: CastType | CustomType) -> MidOperation:

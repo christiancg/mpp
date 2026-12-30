@@ -68,17 +68,17 @@ public class ConfigKeyTest {
     }
 
     @Test
-    public void test_schema_validation_budget_has_a_floor_of_one_thousand() {
-        assertEquals("5000000", ConfigKey.SCHEMA_VALIDATION_BUDGET.defaultValue());
-        assertNull(ConfigKey.SCHEMA_VALIDATION_BUDGET.validate("1000"));
-        assertNotNull(ConfigKey.SCHEMA_VALIDATION_BUDGET.validate("999"));
+    public void test_schema_validation_step_budget_has_a_floor_of_one_thousand() {
+        assertEquals("5000000", ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.defaultValue());
+        assertNull(ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.validate("1000"));
+        assertNotNull(ConfigKey.SCHEMA_VALIDATION_STEP_BUDGET.validate("999"));
     }
 
     @Test
-    public void test_script_fetch_max_concurrent_must_be_at_least_one() {
-        assertNotNull(ConfigKey.SCRIPT_FETCH_MAX_CONCURRENT.validate("0"));
-        assertNull(ConfigKey.SCRIPT_FETCH_MAX_CONCURRENT.validate("1"));
-        assertEquals("8", ConfigKey.SCRIPT_FETCH_MAX_CONCURRENT.defaultValue());
+    public void test_max_concurrent_fetches_per_run_must_be_at_least_one() {
+        assertNotNull(ConfigKey.MAX_CONCURRENT_FETCHES_PER_RUN.validate("0"));
+        assertNull(ConfigKey.MAX_CONCURRENT_FETCHES_PER_RUN.validate("1"));
+        assertEquals("8", ConfigKey.MAX_CONCURRENT_FETCHES_PER_RUN.defaultValue());
     }
 
     @Test

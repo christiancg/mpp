@@ -48,8 +48,8 @@ internal static class WireFixtureCases
         cases["data.insert_with_id"] = r => r.Orders.InsertAsync(Document.Of("_id", "o-3", "status", "new"));
         cases["data.save_nested"] = r => r.Orders.SaveAsync(Document.Of(
             "_id", "o-2", "customer", Document.Of("name", "Ana", "tags", new object?[] { "vip", null, true, 1.5 })));
-        cases["data.bulk_save"] = r => r.Orders.SaveAllAsync([Document.Of("_id", "o-1", "total", 1), Document.Of("total", 2)]);
-        cases["data.bulk_insert"] = r => r.Orders.InsertAllAsync([Document.Of("_id", "o-4", "total", 1), Document.Of("total", 2)]);
+        cases["data.bulk_save"] = r => r.Orders.BulkSaveAsync([Document.Of("_id", "o-1", "total", 1), Document.Of("total", 2)]);
+        cases["data.bulk_insert"] = r => r.Orders.BulkInsertAsync([Document.Of("_id", "o-4", "total", 1), Document.Of("total", 2)]);
         cases["data.find_by_id"] = r => r.Orders.FindByIdAsync("o-1");
         cases["data.find_by_id_dirty"] = r => r.Orders.FindByIdAsync("o-1", dirtyRead: true);
         cases["data.delete"] = r => r.Orders.DeleteAsync("o-1");
@@ -62,7 +62,7 @@ internal static class WireFixtureCases
                 .Set("note", null)
                 .Set("shipping", Document.Of("city", "Rosario", "tags", new[] { "fast" }))
                 .Copy("oldTotal", "total")
-                .Set("stock", MidOps.Subs("stock", 1))
+                .Set("stock", MidOps.Subtract("stock", 1))
                 .Unset("reservedBy", "meta.draft"));
         cases["data.save_set_by_id"] = r => r.Orders.UpdateByIdAsync("o-1", Update.Empty.Increment("meta.views", 1));
         cases["data.save_unset_by_id"] = r => r.Orders.UpdateByIdAsync("o-1", Update.Empty.Unset("reservedBy"));
@@ -121,7 +121,7 @@ internal static class WireFixtureCases
     {
         (string Name, Func<object?[], MidOperation> Operator)[] arithmetic =
         [
-            ("avg", MidOps.Avg), ("sum", MidOps.Sum), ("subs", MidOps.Subs), ("max", MidOps.Max), ("min", MidOps.Min),
+            ("avg", MidOps.Avg), ("sum", MidOps.Sum), ("subtract", MidOps.Subtract), ("max", MidOps.Max), ("min", MidOps.Min),
             ("multiply", MidOps.Multiply), ("divide", MidOps.Divide), ("pow", MidOps.Pow), ("root", MidOps.Root),
         ];
         foreach (var (name, op) in arithmetic)

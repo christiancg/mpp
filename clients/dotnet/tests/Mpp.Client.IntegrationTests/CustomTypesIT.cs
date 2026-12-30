@@ -85,7 +85,7 @@ public sealed class CustomTypesIT(CustomTypesIT.Server fixture) : IClassFixture<
             await project.CreateAsync();
             var places = project.Collection<Place>("places");
             await places.CreateAsync();
-            await places.SaveAllAsync([
+            await places.BulkSaveAsync([
                 new Place { Id = "ny", OpenedAt = new DateTime(2024, 1, 1, 10, 0, 0, 123), OpensAt = new TimeOnly(9, 30), Location = NewYork, Embedding = Vector.Of(1, 0, 0), Floats = [0.5f, 0.25f] },
                 new Place { Id = "lima", OpenedAt = new DateTime(2024, 6, 1), OpensAt = new TimeOnly(8, 15), Location = Lima, Embedding = Vector.Of(0, 1, 0) },
                 new Place { Id = "rome", OpenedAt = new DateTime(2025, 2, 1, 7, 0, 0), OpensAt = new TimeOnly(11, 0, 30), Location = new GeoPoint(41.9, 12.5), Embedding = Vector.Of(0, 0.9, 0.2) },

@@ -26,7 +26,7 @@ export type GuidedKind = DefinitionKind | "resource" | "indexes" | "permissions"
 export const GUIDED_KINDS: readonly GuidedKind[] = [
     "entrypoint",
     "middleware",
-    "mount",
+    "staticMount",
     "schedule",
     "trigger",
     "resource",
@@ -58,14 +58,14 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "middleware.order": "An integer, 0 when missing. Within a phase, middlewares run by ascending order.",
     "middleware.match":
         "The requests it wraps, by targets, methods, pathPrefix and entrypoints. Missing or empty wraps every entrypoint.",
-    "mount.pathPrefix": "The path prefix it serves, literal segments only. / is the project's root.",
-    "mount.directory": "The directory of the project's file tree it serves. It does not need to exist yet.",
-    "mount.indexFile":
+    "staticMount.pathPrefix": "The path prefix it serves, literal segments only. / is the project's root.",
+    "staticMount.directory": "The directory of the project's file tree it serves. It does not need to exist yet.",
+    "staticMount.indexFile":
         'What a request for a directory serves, relative to directory. Defaults to index.html; "" turns it off.',
-    "mount.fallbackFile":
+    "staticMount.fallbackFile":
         "Served with 200 for any path under the prefix that names no file, as a single-page app needs.",
-    "mount.cacheControl": "Sent as Cache-Control with every file. Defaults to no-cache.",
-    "mount.serveHidden": "Serves names starting with a dot. Defaults to false.",
+    "staticMount.cacheControl": "Sent as Cache-Control with every file. Defaults to no-cache.",
+    "staticMount.serveHidden": "Serves names starting with a dot. Defaults to false.",
     "schedule.cron":
         "Five cron fields (minute hour day-of-month month day-of-week). Give exactly one of cron and intervalMs.",
     "schedule.intervalMs": "Fires every so many milliseconds. Give exactly one of cron and intervalMs.",
@@ -86,10 +86,10 @@ export const FIELD_DOCS: Readonly<Record<string, string>> = {
     "indexes.unique": "Refuses a second document with the same value.",
     "indexes.text": "A full-text index. It cannot be unique.",
     "permissions.admin": "Whether the user is an administrator.",
-    "permissions.global": "Server-wide permissions: CREATE_PROJECT and DROP_PROJECT.",
-    "permissions.projects": "Data access per project: READ or READ_WRITE.",
-    "permissions.collections": "Data access per collection, keyed project|collection: READ or READ_WRITE.",
-    "permissions.scripts": "Script access per project: NONE, RUN or MANAGE.",
+    "permissions.globalPermissions": "Server-wide permissions: CREATE_PROJECT and DROP_PROJECT.",
+    "permissions.projectPermissions": "Data access per project: READ or READ_WRITE.",
+    "permissions.collectionPermissions": "Data access per collection, keyed project|collection: READ or READ_WRITE.",
+    "permissions.scriptPermissions": "Script access per project: NONE, RUN or MANAGE.",
 };
 
 export function docOf(kind: string, key: string): string | undefined {
@@ -144,7 +144,7 @@ const REFINEMENTS: Readonly<Record<string, () => JsonSchema>> = {
     "middleware.phase": () => oneOfValues(MiddlewarePhase),
     "middleware.order": () => ({ type: "integer" }),
     "middleware.match": matchSchema,
-    "mount.pathPrefix": () => ({ type: "string", pattern: ROOTED_PATH }),
+    "staticMount.pathPrefix": () => ({ type: "string", pattern: ROOTED_PATH }),
     "schedule.intervalMs": () => ({ type: "number", exclusiveMinimum: 0 }),
     "trigger.events": () => ({ ...uniqueList(oneOfValues(TriggerEvent)), minItems: 1 }),
     "trigger.timing": () => oneOfValues(TriggerTiming),
@@ -217,10 +217,10 @@ function grants(values: Readonly<Record<string, string>>): JsonSchema {
 
 const PERMISSION_PROPERTIES: Readonly<Record<(typeof PERMISSION_KEYS)[number], () => JsonSchema>> = {
     admin: () => ({ type: "boolean" }),
-    global: () => uniqueList(oneOfValues(GlobalPermission)),
-    projects: () => grants(DataPermission),
-    collections: () => ({ ...grants(DataPermission), propertyNames: { pattern: COLLECTION_KEY } }),
-    scripts: () => grants(ScriptPermission),
+    globalPermissions: () => uniqueList(oneOfValues(GlobalPermission)),
+    projectPermissions: () => grants(DataPermission),
+    collectionPermissions: () => ({ ...grants(DataPermission), propertyNames: { pattern: COLLECTION_KEY } }),
+    scriptPermissions: () => grants(ScriptPermission),
 };
 
 function permissionsSchema(): JsonSchema {
@@ -236,7 +236,7 @@ function permissionsSchema(): JsonSchema {
 const BUILDERS: Readonly<Record<GuidedKind, () => JsonSchema>> = {
     entrypoint: () => definitionSchema("entrypoint"),
     middleware: () => definitionSchema("middleware"),
-    mount: () => definitionSchema("mount"),
+    staticMount: () => definitionSchema("staticMount"),
     schedule: () => definitionSchema("schedule"),
     trigger: () => definitionSchema("trigger"),
     resource: resourceSchema,
@@ -263,7 +263,7 @@ export type SchemaTarget = GuidedKind | typeof COLLECTION_SCHEMA;
 export const MIRROR_SCHEMA_GLOBS: Readonly<Record<string, SchemaTarget>> = {
     "entrypoints/*.json": "entrypoint",
     "middlewares/*.json": "middleware",
-    "mounts/*.json": "mount",
+    "mounts/*.json": "staticMount",
     "schedules/*.json": "schedule",
     "resources/*.json": "resource",
     "collections/*/triggers/*.json": "trigger",

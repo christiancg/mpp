@@ -43,7 +43,8 @@ public final class ScriptRunPrune {
             }
             final var chunk = new int[1];
             final var response = OperationLocks.withCollectionLock(projectName, Globals.SCRIPT_RUNS_COLLECTION_NAME,
-                    OperationType.DELETE, ErrorCode.ERROR_DELETING, () -> deleteChunk(projectName, ids, chunk));
+                    OperationType.DELETE, ErrorCode.ERROR_DELETING_DOCUMENT,
+                    () -> deleteChunk(projectName, ids, chunk));
             deleted += chunk[0];
             if (response.getStatus() != OperationStatus.OK) {
                 logger.warning("Stopped pruning the script run history of '" + projectName + "' after " + deleted

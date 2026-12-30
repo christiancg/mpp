@@ -84,11 +84,11 @@ describe("listing resources", () => {
     });
 
     test("a not-found answer for a named lookup is an absence, any other failure is not hidden", async () => {
-        remote.resources$.failNextList = new NotFoundError("Project not found", { code: "404-1" });
+        remote.resources$.failNextList = new NotFoundError("Project not found", { rawCode: "404-1" });
         expect(await gateway.entry(FLAGS)).toBeUndefined();
-        remote.resources$.failNextList = new NotFoundError("Project not found", { code: "404-1" });
+        remote.resources$.failNextList = new NotFoundError("Project not found", { rawCode: "404-1" });
         await expect(gateway.listing([])).rejects.toBeInstanceOf(NotFoundError);
-        remote.resources$.failNextList = new MppError("boom", { code: "500-1" });
+        remote.resources$.failNextList = new MppError("boom", { rawCode: "500-1" });
         await expect(gateway.listing([])).rejects.toThrow("boom");
     });
 });

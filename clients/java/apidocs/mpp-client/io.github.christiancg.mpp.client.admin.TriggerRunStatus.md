@@ -4,7 +4,7 @@ The state of a trigger run.
 
 Waiting for its next attempt.
 
-## DEAD
+## DEAD_LETTERED
 
 Out of attempts; waits for `resolve`.
 

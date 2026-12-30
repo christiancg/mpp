@@ -68,7 +68,7 @@ public class BulkSavePkIndexTest {
             String previous = null;
             for (final var row : index) {
                 assertTrue(previous == null || previous.compareTo(row.getValue()) < 0,
-                        "pk index out of order at " + row.getValue());
+                        "primary-key index out of order at " + row.getValue());
                 previous = row.getValue();
                 ids.add(row.getValue());
             }

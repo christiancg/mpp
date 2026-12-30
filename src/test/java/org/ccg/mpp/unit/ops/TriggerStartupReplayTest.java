@@ -116,21 +116,21 @@ public class TriggerStartupReplayTest {
         request.set_id(id);
         TransactionOperationHelper.bufferSave(request, transaction);
         TransactionRecordCalls.persistBufferedOps(transaction);
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         if (prepared) {
-            Tx2pcLog.recordParticipantPrepared(txId, COORDINATOR, List.of(COORDINATOR), collections());
+            Tx2pcLog.recordParticipantPrepared(transactionId, COORDINATOR, List.of(COORDINATOR), collections());
         }
         final var ops = AdminOperationHelper.readTransactionOps(transaction.getBufferedOpIds());
         ops.sort(Comparator.comparingLong(AdminTransactionEntry::getSeq));
         final var applier = new org.ccg.mpp.ops.tx.VersionedApply(IocContainer.get(ListenManager.class));
-        assertTrue(TransactionRecovery.applyAllWithRetry(ops, txId, applier), "the slice's ops must apply");
-        CommittedOpTriggers.stage(ops, "admin", 0, transaction, applier.outcomes(), txId);
+        assertTrue(TransactionRecovery.applyAllWithRetry(ops, transactionId, applier), "the slice's ops must apply");
+        CommittedOpTriggers.stage(ops, "admin", 0, transaction, applier.outcomes(), transactionId);
         if (!prepared) {
             AdminOperationHelper.deleteTransactionOps(transaction.getBufferedOpIds());
         }
         clientTracker.removeById(clientId);
         TestUtils.releaseAllLocks();
-        return txId;
+        return transactionId;
     }
 
     private Set<String> pendingRunIds() throws Exception {
@@ -156,7 +156,7 @@ public class TriggerStartupReplayTest {
 
     @Test
     public void test_run_of_a_prepared_slice_is_left_to_its_replay() throws Exception {
-        final var txId = crashAfterStagingCommittedSlice("prepared-replayed", true);
+        final var transactionId = crashAfterStagingCommittedSlice("prepared-replayed", true);
         final var staged = pendingRunIds();
         assertFalse(staged.isEmpty(), "the crash must leave the staged run on disk");
 
@@ -164,7 +164,7 @@ public class TriggerStartupReplayTest {
         assertTrue(startupRuns.stream().noneMatch(staged::contains),
                 "a run of a still-prepared slice belongs to its replay, not to startup recovery");
 
-        TwoPhaseParticipant.resolveFromDurable(txId, true, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
         TriggerRunRecovery.recoverLocal(startupRuns);
 
         final var queued = queuedRunIds();
@@ -174,13 +174,13 @@ public class TriggerStartupReplayTest {
 
     @Test
     public void test_run_of_an_unresolved_prepared_slice_is_not_run_by_startup_recovery() throws Exception {
-        final var txId = crashAfterStagingCommittedSlice("prepared-unresolved", true);
+        final var transactionId = crashAfterStagingCommittedSlice("prepared-unresolved", true);
         final var staged = pendingRunIds();
 
         TriggerRunRecovery.recoverLocal(TriggerRunRecovery.startupRunIds());
         assertTrue(queuedRunIds().isEmpty(), "startup recovery must leave an unresolved slice's run to its replay");
 
-        TwoPhaseParticipant.resolveFromDurable(txId, true, 0L);
+        TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
         assertEquals(staged, new HashSet<>(queuedRunIds()), "the replay must queue the run once");
         assertEquals(staged.size(), captured.size());
     }
@@ -200,31 +200,32 @@ public class TriggerStartupReplayTest {
     }
 
     @Test
-    public void test_record_without_tx_id_is_recovered_as_before() throws Exception {
+    public void test_record_without_transaction_id_is_recovered_as_before() throws Exception {
         final var request = new SaveRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         request.setDocument(document("standalone"));
         request.set_id("standalone");
         processor.processMessage(request);
         final var standaloneRuns = pendingRunIds();
         assertFalse(standaloneRuns.isEmpty(), "a standalone save must leave its run pending");
-        assertTrue(TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getTxId).allMatch(Objects::isNull),
+        assertTrue(
+                TriggerRunLog.pending().stream().map(AdminTriggerRunEntry::getTransactionId).allMatch(Objects::isNull),
                 "a standalone run carries no transaction id");
 
         assertTrue(TriggerRunRecovery.startupRunIds().containsAll(standaloneRuns));
     }
 
     @Test
-    public void test_staged_tx_id_is_the_transaction_that_produced_the_run() throws Exception {
-        final var txId = crashAfterStagingCommittedSlice("stamped", true);
+    public void test_staged_transaction_id_is_the_transaction_that_produced_the_run() throws Exception {
+        final var transactionId = crashAfterStagingCommittedSlice("stamped", true);
 
-        assertTrue(TriggerRunLog.pending().stream().allMatch(entry -> txId.equals(entry.getTxId())),
+        assertTrue(TriggerRunLog.pending().stream().allMatch(entry -> transactionId.equals(entry.getTransactionId())),
                 "every chunk of a deterministic run must name its transaction");
-        Tx2pcLog.deleteParticipantMarker(txId);
+        Tx2pcLog.deleteParticipantMarker(transactionId);
     }
 
     @Test
     public void test_startup_run_ids_falls_back_to_every_pending_run_when_records_cannot_be_read() throws Exception {
-        final var txId = crashAfterStagingCommittedSlice("unreadable", true);
+        final var transactionId = crashAfterStagingCommittedSlice("unreadable", true);
         final var everyPending = TriggerRunLog.pendingRunIds();
         for (final var runId : everyPending) {
             TriggerRunLog.recordIdsFor(runId).forEach(TriggerRunIndex::forget);
@@ -235,7 +236,7 @@ public class TriggerStartupReplayTest {
 
             assertEquals(everyPending, TriggerRunRecovery.startupRunIds());
         }
-        Tx2pcLog.deleteParticipantMarker(txId);
+        Tx2pcLog.deleteParticipantMarker(transactionId);
     }
 
     @Test

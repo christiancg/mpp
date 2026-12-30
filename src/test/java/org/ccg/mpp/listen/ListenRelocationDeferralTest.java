@@ -38,8 +38,8 @@ public class ListenRelocationDeferralTest {
     private final Configuration config = Configuration.getInstance();
     private final List<Boolean> heldBackAtEachEvent = new ArrayList<>();
     private BackgroundTaskManager originalTaskManager;
-    private Long originalMaxPageSize;
-    private Long originalMaxDocumentSize;
+    private Long originalMaxPageBytes;
+    private Long originalMaxDocumentBytes;
     private EventType failOn;
 
     private final class RecordingTaskManager extends BackgroundTaskManager {
@@ -61,10 +61,10 @@ public class ListenRelocationDeferralTest {
         originalTaskManager = TestUtils.getPrivateStaticField(SaveOperationHelper.class, "taskManager",
                 BackgroundTaskManager.class);
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", new RecordingTaskManager());
-        originalMaxPageSize = config.getMaxPageSize();
-        originalMaxDocumentSize = config.getMaxDocumentSize();
-        TestUtils.setPrivateField(config, "maxPageSize", 2000L);
-        TestUtils.setPrivateField(config, "maxDocumentSize", 100_000L);
+        originalMaxPageBytes = config.getMaxPageBytes();
+        originalMaxDocumentBytes = config.getMaxDocumentBytes();
+        TestUtils.setPrivateField(config, "maxPageBytes", 2000L);
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 100_000L);
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, COLL)).getStatus());
         save("keep", "k".repeat(280));
@@ -75,8 +75,8 @@ public class ListenRelocationDeferralTest {
     @AfterEach
     public void tearDown() throws Exception {
         TestUtils.setPrivateStaticField(SaveOperationHelper.class, "taskManager", originalTaskManager);
-        TestUtils.setPrivateField(config, "maxPageSize", originalMaxPageSize);
-        TestUtils.setPrivateField(config, "maxDocumentSize", originalMaxDocumentSize);
+        TestUtils.setPrivateField(config, "maxPageBytes", originalMaxPageBytes);
+        TestUtils.setPrivateField(config, "maxDocumentBytes", originalMaxDocumentBytes);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }

@@ -31,13 +31,13 @@ import org.ccg.mpp.ops.req.SaveRequest;
 import org.ccg.mpp.ops.req.StartTransactionRequest;
 import org.ccg.mpp.ops.resp.AggregateResponse;
 import org.ccg.mpp.ops.resp.BulkSaveResponse;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.ListCollectionsResponse;
 import org.ccg.mpp.ops.resp.ListProjectsResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.ops.resp.SaveResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.ops.tx.SliceStateMachine;
 import org.ccg.mpp.simplejs.builtins.Intrinsics;
 import org.ccg.mpp.simplejs.exceptions.JsThrowException;
@@ -98,8 +98,8 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     @Override
-    public JsonObject findById(String db, String coll, String id) {
-        final var request = new FindByIdRequest(db, coll);
+    public JsonObject findById(String projectName, String collName, String id) {
+        final var request = new FindByIdRequest(projectName, collName);
         request.set_id(id);
         final var response = dispatch(request);
         if (response instanceof FindByIdResponse findByIdResponse) {
@@ -116,8 +116,8 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     @Override
-    public List<JsonObject> aggregate(String db, String coll, JsonArray pipeline) {
-        final var rawJson = aggregateMessage(db, coll, pipeline);
+    public List<JsonObject> aggregate(String projectName, String collName, JsonArray pipeline) {
+        final var rawJson = aggregateMessage(projectName, collName, pipeline);
         final var response = dispatch(parsedRequest(rawJson), rawJson);
         if (response instanceof AggregateResponse aggregateResponse) {
             return aggregateResponse.getResults();
@@ -137,10 +137,10 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     @Override
-    public boolean ordersResults(String db, String coll, JsonArray pipeline) {
+    public boolean ordersResults(String projectName, String collName, JsonArray pipeline) {
         try {
             return !(RequestParser
-                    .parseRequest(aggregateMessage(db, coll, pipeline)) instanceof AggregateRequest parsed)
+                    .parseRequest(aggregateMessage(projectName, collName, pipeline)) instanceof AggregateRequest parsed)
                     || ResultHasher.ordersResults(parsed.getPipeline());
         } catch (RuntimeException unparseable) {
             return true;
@@ -148,37 +148,38 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     @Override
-    public int firstUnorderedCut(String db, String coll, JsonArray pipeline) {
+    public int firstUnorderedCut(String projectName, String collName, JsonArray pipeline) {
         try {
-            return RequestParser.parseRequest(aggregateMessage(db, coll, pipeline)) instanceof AggregateRequest parsed
-                    ? ResultHasher.firstUnorderedCut(parsed.getPipeline())
-                    : -1;
+            return RequestParser
+                    .parseRequest(aggregateMessage(projectName, collName, pipeline)) instanceof AggregateRequest parsed
+                            ? ResultHasher.firstUnorderedCut(parsed.getPipeline())
+                            : -1;
         } catch (RuntimeException unparseable) {
             return -1;
         }
     }
 
-    private String aggregateMessage(String db, String coll, JsonArray pipeline) {
+    private String aggregateMessage(String projectName, String collName, JsonArray pipeline) {
         final var message = new JsonObject();
         message.add("type", new JsonString("AGGREGATE"));
-        message.add("project", new JsonString(db));
-        message.add("collection", new JsonString(coll));
+        message.add("project", new JsonString(projectName));
+        message.add("collection", new JsonString(collName));
         message.add("pipeline", pipeline);
         return eJson.toJson(message);
     }
 
     @Override
-    public JsonObject save(String db, String coll, JsonObject document) {
-        return saveDocument(db, coll, document, false);
+    public JsonObject save(String projectName, String collName, JsonObject document) {
+        return saveDocument(projectName, collName, document, false);
     }
 
     @Override
-    public JsonObject insert(String db, String coll, JsonObject document) {
-        return saveDocument(db, coll, document, true);
+    public JsonObject insert(String projectName, String collName, JsonObject document) {
+        return saveDocument(projectName, collName, document, true);
     }
 
-    private JsonObject saveDocument(String db, String coll, JsonObject document, boolean failOnUpdate) {
-        final var request = new SaveRequest(db, coll);
+    private JsonObject saveDocument(String projectName, String collName, JsonObject document, boolean failOnUpdate) {
+        final var request = new SaveRequest(projectName, collName);
         request.setDocument(document);
         request.setFailOnUpdate(failOnUpdate);
         if (document.get(Globals.PK_FIELD) instanceof JsonString objectId) {
@@ -186,35 +187,36 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
         }
         final var response = dispatch(request);
         if (response instanceof SaveResponse saveResponse) {
-            return findById(db, coll, saveResponse.get_id());
+            return findById(projectName, collName, saveResponse.get_id());
         }
         throw jsError(response.getMessage());
     }
 
     @Override
-    public BulkSaveOutcome bulkSave(String db, String coll, List<JsonObject> documents) {
-        return saveDocuments(db, coll, documents, false);
+    public BulkSaveOutcome bulkSave(String projectName, String collName, List<JsonObject> documents) {
+        return saveDocuments(projectName, collName, documents, false);
     }
 
     @Override
-    public BulkSaveOutcome bulkInsert(String db, String coll, List<JsonObject> documents) {
-        return saveDocuments(db, coll, documents, true);
+    public BulkSaveOutcome bulkInsert(String projectName, String collName, List<JsonObject> documents) {
+        return saveDocuments(projectName, collName, documents, true);
     }
 
-    private BulkSaveOutcome saveDocuments(String db, String coll, List<JsonObject> documents, boolean failOnUpdate) {
-        final var request = new BulkSaveRequest(db, coll);
+    private BulkSaveOutcome saveDocuments(String projectName, String collName, List<JsonObject> documents,
+            boolean failOnUpdate) {
+        final var request = new BulkSaveRequest(projectName, collName);
         request.setDocuments(documents);
         request.setFailOnUpdate(failOnUpdate);
         final var response = dispatch(request);
         if (response instanceof BulkSaveResponse bulkSaveResponse) {
-            return new BulkSaveOutcome(bulkSaveResponse.getInserted(), bulkSaveResponse.getUpdated());
+            return new BulkSaveOutcome(bulkSaveResponse.getInsertedIds(), bulkSaveResponse.getUpdatedIds());
         }
         throw jsError(response.getMessage());
     }
 
     @Override
-    public void delete(String db, String coll, String id) {
-        final var request = new DeleteRequest(db, coll);
+    public void delete(String projectName, String collName, String id) {
+        final var request = new DeleteRequest(projectName, collName);
         request.set_id(id);
         final var response = dispatch(request);
         if (response.getStatus() != OperationStatus.OK && !isNotFound(response)) {
@@ -223,49 +225,49 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     @Override
-    public long deleteWhere(String db, String coll, JsonObject condition) {
+    public long deleteWhere(String projectName, String collName, JsonObject condition) {
         final var message = new JsonObject();
         message.add("type", new JsonString("DELETE"));
-        message.add("project", new JsonString(db));
-        message.add("collection", new JsonString(coll));
+        message.add("project", new JsonString(projectName));
+        message.add("collection", new JsonString(collName));
         message.add("condition", condition);
         final var response = dispatchMessage(message);
-        if (response instanceof DeleteManyResponse deleteManyResponse) {
-            return deleteManyResponse.getDeletedCount();
+        if (response instanceof ConditionalDeleteResponse conditionalDeleteResponse) {
+            return conditionalDeleteResponse.getDeletedCount();
         }
         throw jsError(response.getMessage());
     }
 
     @Override
-    public long updateWhere(String db, String coll, JsonObject condition, JsonObject patch) {
-        final var message = saveMessage(db, coll);
+    public long updateWhere(String projectName, String collName, JsonObject condition, JsonObject fields) {
+        final var message = saveMessage(projectName, collName);
         message.add("condition", condition);
-        message.add("document", patch);
+        message.add("document", fields);
         return updatedCount(dispatchMessage(message));
     }
 
     @Override
-    public long update(String db, String coll, JsonObject condition, JsonObject changes) {
-        final var message = saveMessage(db, coll);
+    public long update(String projectName, String collName, JsonObject condition, JsonObject changes) {
+        final var message = saveMessage(projectName, collName);
         message.add("condition", condition);
         changes.entrySet().forEach(change -> message.add(change.getKey(), change.getValue()));
         return updatedCount(dispatchMessage(message));
     }
 
     @Override
-    public boolean updateById(String db, String coll, String id, JsonObject changes) {
-        final var message = saveMessage(db, coll);
+    public boolean updateById(String projectName, String collName, String id, JsonObject changes) {
+        final var message = saveMessage(projectName, collName);
         message.add(Globals.PK_FIELD, new JsonString(id));
         changes.entrySet().forEach(change -> message.add(change.getKey(), change.getValue()));
         final var response = dispatchMessage(message);
         return !isNotFound(response) && updatedCount(response) > 0;
     }
 
-    private static JsonObject saveMessage(String db, String coll) {
+    private static JsonObject saveMessage(String projectName, String collName) {
         final var message = new JsonObject();
         message.add("type", new JsonString("SAVE"));
-        message.add("project", new JsonString(db));
-        message.add("collection", new JsonString(coll));
+        message.add("project", new JsonString(projectName));
+        message.add("collection", new JsonString(collName));
         return message;
     }
 
@@ -276,15 +278,15 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
     }
 
     private long updatedCount(OperationResponse response) {
-        if (response instanceof SaveWhereResponse saveWhereResponse) {
-            return saveWhereResponse.getUpdatedCount();
+        if (response instanceof ConditionalSaveResponse conditionalSaveResponse) {
+            return conditionalSaveResponse.getUpdatedCount();
         }
         throw jsError(response.getMessage());
     }
 
     @Override
-    public List<String> listCollections(String db) {
-        final var response = dispatch(new ListCollectionsRequest(db));
+    public List<String> listCollections(String projectName) {
+        final var response = dispatch(new ListCollectionsRequest(projectName));
         if (response instanceof ListCollectionsResponse listCollectionsResponse) {
             return listCollectionsResponse.getCollections();
         }
@@ -339,12 +341,13 @@ public final class EnforcingProjectAccess implements ProjectAccess, ScriptSessio
             throw jsError("No transaction is active on this script");
         }
         final var transaction = clientTracker.getActiveTransaction(sessionClientId);
-        final var txId = transaction != null ? transaction.getTransactionId().toString() : null;
+        final var transactionId = transaction != null ? transaction.getTransactionId().toString() : null;
         OperationResponse response = null;
         try {
             response = dispatch(request);
         } finally {
-            final var fenced = txId != null && (SliceStateMachine.isFenced(txId) || keptAfterFinishing(response));
+            final var fenced = transactionId != null
+                    && (SliceStateMachine.isFenced(transactionId) || keptAfterFinishing(response));
             lastCommitFenced = fenced;
             if (response == null && !fenced) {
                 TransactionOperationHelper.rollback(sessionClientId);

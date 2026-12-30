@@ -23,8 +23,8 @@ public class BatchPagePlacementTest {
 
     private static AdminPageEntry page(long number, long liveBytes) {
         final var entry = new AdminPageEntry(PROJECT, COLL, number);
-        entry.setPageSize(liveBytes);
-        entry.setEntryCount(1);
+        entry.setSizeBytes(liveBytes);
+        entry.setDocumentCount(1);
         return entry;
     }
 
@@ -60,7 +60,7 @@ public class BatchPagePlacementTest {
                 continue;
             }
             final var pending = pendingPageBytes.getOrDefault(number, 0L);
-            if (PagePlacement.acceptsInsert(entry.getPageSize() + pending, lengths.applyAsLong(number) + pending, size,
+            if (PagePlacement.acceptsInsert(entry.getSizeBytes() + pending, lengths.applyAsLong(number) + pending, size,
                     max)) {
                 bestFit = number;
             }

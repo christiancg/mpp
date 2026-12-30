@@ -22,7 +22,7 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.data.admin.TriggerRunStatus;
 import org.ccg.mpp.data.auth.PermissionLevel;
@@ -74,7 +74,7 @@ public class DefinerDispatchAuthorityTest {
         TestUtils.createTestProjectAndCollection();
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, OUTPUT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, OUTPUT_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, OUTPUT_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, OUTPUT_COLL));
         TriggerTestSupport.createDefiner(OWNER);
     }
 
@@ -302,7 +302,7 @@ public class DefinerDispatchAuthorityTest {
         TriggerDispatcher.dispatch(event("window-closed", runId));
 
         assertNull(outputRow("window-closed"));
-        assertEquals(TriggerRunStatus.DEAD, TriggerTestSupport.statusOf(runId));
+        assertEquals(TriggerRunStatus.DEAD_LETTERED, TriggerTestSupport.statusOf(runId));
         assertTrue(storedTrigger().isEnabled());
     }
 

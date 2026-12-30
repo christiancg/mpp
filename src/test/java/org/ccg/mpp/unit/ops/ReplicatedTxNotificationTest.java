@@ -37,7 +37,7 @@ public class ReplicatedTxNotificationTest {
         IocContainer.get(org.ccg.mpp.fs.FileSystem.class).createCollectionFile(TestGlobals.PROJECT, SECOND_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, SECOND_COLL);
         AdminOperationHelper
-                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollEntry(TestGlobals.PROJECT, SECOND_COLL));
+                .saveCollectionEntry(new org.ccg.mpp.data.admin.AdminCollectionEntry(TestGlobals.PROJECT, SECOND_COLL));
     }
 
     @AfterAll

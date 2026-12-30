@@ -23,9 +23,9 @@ public class ScriptAdmission {
     private volatile int perProjectCapacity;
     private final ConcurrentHashMap<String, SlicePool> userPermits = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<String, SlicePool> projectPermits = new ConcurrentHashMap<>();
-    private final AtomicLong rejected = new AtomicLong();
-    private final AtomicLong rejectedPerUser = new AtomicLong();
-    private final AtomicLong rejectedPerProject = new AtomicLong();
+    private final AtomicLong refused = new AtomicLong();
+    private final AtomicLong refusedPerUser = new AtomicLong();
+    private final AtomicLong refusedPerProject = new AtomicLong();
     private final AtomicLong waited = new AtomicLong();
 
     public ScriptAdmission() {
@@ -196,13 +196,13 @@ public class ScriptAdmission {
     private Admission acquireSlices(String username, String project, boolean privileged) {
         final var userSlice = take(userPermits, username, perUserCapacity, false, privileged);
         if (!userSlice.taken()) {
-            rejectedPerUser.incrementAndGet();
+            refusedPerUser.incrementAndGet();
             return new Refusal(SCOPE_USER);
         }
         final var projectSlice = take(projectPermits, project, projectLimit(project), true, privileged);
         if (!projectSlice.taken()) {
             giveBack(userPermits, username, userSlice);
-            rejectedPerProject.incrementAndGet();
+            refusedPerProject.incrementAndGet();
             return new Refusal(SCOPE_PROJECT);
         }
         return new Permit(username, project, false, userSlice, projectSlice);
@@ -212,13 +212,13 @@ public class ScriptAdmission {
         final var deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(Math.max(0L, waitMillis));
         final var userSlice = waitFor(userPermits, username, perUserCapacity, false, deadline);
         if (!userSlice.taken()) {
-            rejectedPerUser.incrementAndGet();
+            refusedPerUser.incrementAndGet();
             return new Refusal(SCOPE_USER);
         }
         final var projectSlice = waitFor(projectPermits, project, projectLimit(project), true, deadline);
         if (!projectSlice.taken()) {
             giveBack(userPermits, username, userSlice);
-            rejectedPerProject.incrementAndGet();
+            refusedPerProject.incrementAndGet();
             return new Refusal(SCOPE_PROJECT);
         }
         return new Permit(username, project, false, userSlice, projectSlice);
@@ -315,7 +315,7 @@ public class ScriptAdmission {
                 waited.incrementAndGet();
                 return true;
             }
-            rejected.incrementAndGet();
+            refused.incrementAndGet();
             return false;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -335,9 +335,9 @@ public class ScriptAdmission {
         perProjectCapacity = newPerProjectCapacity;
         userPermits.clear();
         projectPermits.clear();
-        rejected.set(0L);
-        rejectedPerUser.set(0L);
-        rejectedPerProject.set(0L);
+        refused.set(0L);
+        refusedPerUser.set(0L);
+        refusedPerProject.set(0L);
         waited.set(0L);
     }
 
@@ -370,8 +370,8 @@ public class ScriptAdmission {
         return userPermits.size() + projectPermits.size();
     }
 
-    public long getRejected() {
-        return rejected.get();
+    public long getRefused() {
+        return refused.get();
     }
 
     public long getWaited() {
@@ -386,11 +386,11 @@ public class ScriptAdmission {
         return perProjectCapacity;
     }
 
-    public long getRejectedPerUser() {
-        return rejectedPerUser.get();
+    public long getRefusedPerUser() {
+        return refusedPerUser.get();
     }
 
-    public long getRejectedPerProject() {
-        return rejectedPerProject.get();
+    public long getRefusedPerProject() {
+        return refusedPerProject.get();
     }
 }

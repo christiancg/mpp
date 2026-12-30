@@ -77,8 +77,8 @@ public class TriggerRemoteOnlyBodyTest {
             switch (message.getType()) {
                 case PREPARE_TX -> reply.setType(ClusterMessageType.PREPARE_TX_ACK);
                 case COMMIT_TX -> reply.setType(ClusterMessageType.COMMIT_TX_ACK);
-                case FORWARD_TX_REQUEST -> {
-                    reply.setType(ClusterMessageType.FORWARD_RESPONSE);
+                case FORWARD_TX -> {
+                    reply.setType(ClusterMessageType.FORWARD_ACK);
                     reply.setForwardBody(eJson
                             .toJson(OperationResponse.ok(OperationType.COMMIT_TRANSACTION, "Transaction committed")));
                 }

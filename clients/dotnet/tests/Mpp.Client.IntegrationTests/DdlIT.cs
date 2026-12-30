@@ -57,7 +57,7 @@ public sealed class DdlIT(DefaultServer fixture) : IClassFixture<DefaultServer>
         await project.CreateAsync();
         var posts = project.Collection("posts");
         await posts.CreateAsync();
-        await posts.SaveAllAsync([
+        await posts.BulkSaveAsync([
             Document.Of("_id", "p1", "title", "Red shoes for the Café"),
             Document.Of("_id", "p2", "title", "Blue shoes"),
             Document.Of("_id", "p3", "title", "Red hat"),
@@ -123,7 +123,7 @@ public sealed class DdlIT(DefaultServer fixture) : IClassFixture<DefaultServer>
         await orders.Indexes().CreateAsync("status", "total");
         await orders.SaveAsync(Document.Of("_id", "o", "status", "new", "total", 1));
         Assert.Contains("status", (await orders.Indexes().ReindexAsync("status")).RebuiltFields);
-        Assert.Equal(1, (await orders.Indexes().ReindexPrimaryKeyAsync()).PrimaryKeyEntries);
+        Assert.Equal(1, (await orders.Indexes().ReindexPrimaryKeyAsync()).PrimaryKeyEntryCount);
         await orders.Indexes().DropAsync("total");
         Assert.Null(await orders.Schema().GetAsync());
         await orders.Schema().SaveAsync(Document.Parse("{\"type\":\"object\",\"required\":[\"status\"]}"));

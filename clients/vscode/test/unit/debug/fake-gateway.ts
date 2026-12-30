@@ -1,7 +1,7 @@
 import type {
-    BreakpointsPlaced,
+    BreakpointsSet,
     DebugAction,
-    DebugBreakpoint,
+    Breakpoint,
     DebugEvent,
     DebugScope,
     DebugSettings,
@@ -9,7 +9,7 @@ import type {
     DebugStoppedEvent,
     DebugVariable,
     Document,
-    EvaluateResult,
+    DebugEvaluation,
     ScriptBreakpointsSet,
     ScriptResult,
     StackTrace,
@@ -49,9 +49,9 @@ export class FakeGateway implements DebugGateway {
     listener: DebugListener | undefined;
     configuration: MppDebugConfiguration | undefined;
     settings: DebugSettings | undefined;
-    breakpoints: readonly DebugBreakpoint[] = [];
-    placed: (procedure: string, breakpoints: readonly DebugBreakpoint[]) => BreakpointsPlaced = (procedure, sent) => ({
-        procedureName: procedure,
+    breakpoints: readonly Breakpoint[] = [];
+    placed: (procedureName: string, breakpoints: readonly Breakpoint[]) => BreakpointsSet = (procedureName, sent) => ({
+        procedureName: procedureName,
         version: 1,
         sourceHash: undefined,
         breakpoints: sent.map((breakpoint, index) => ({
@@ -78,7 +78,7 @@ export class FakeGateway implements DebugGateway {
             indexedVariables: 2,
         },
     ];
-    evaluation: EvaluateResult | Error = {
+    evaluation: DebugEvaluation | Error = {
         value: "50",
         valueType: "number",
         variablesReference: 0,
@@ -104,14 +104,14 @@ export class FakeGateway implements DebugGateway {
         return Promise.resolve();
     }
 
-    setBreakpoints(procedure: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced> {
-        this.calls.push(`setBreakpoints:${procedure}`);
+    setBreakpoints(procedureName: string, breakpoints: readonly Breakpoint[]): Promise<BreakpointsSet> {
+        this.calls.push(`setBreakpoints:${procedureName}`);
         this.breakpoints = breakpoints;
-        return Promise.resolve(this.placed(procedure, breakpoints));
+        return Promise.resolve(this.placed(procedureName, breakpoints));
     }
 
     scripts: string[] = [];
-    scriptPlaced: (script: string, breakpoints: readonly DebugBreakpoint[]) => ScriptBreakpointsSet = (_, sent) => ({
+    scriptPlaced: (script: string, breakpoints: readonly Breakpoint[]) => ScriptBreakpointsSet = (_, sent) => ({
         sourceHash: "hash",
         breakpoints: sent.map((breakpoint, index) => ({
             id: index + 10,
@@ -122,7 +122,7 @@ export class FakeGateway implements DebugGateway {
         nodes: ["local"],
     });
 
-    setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet> {
+    setScriptBreakpoints(script: string, breakpoints: readonly Breakpoint[]): Promise<ScriptBreakpointsSet> {
         this.calls.push(`setScriptBreakpoints:${breakpoints.length}`);
         this.scripts.push(script);
         this.breakpoints = breakpoints;
@@ -154,7 +154,7 @@ export class FakeGateway implements DebugGateway {
         return Promise.resolve(this.variableList);
     }
 
-    evaluate(runId: string, frameId: number, expression: string): Promise<EvaluateResult> {
+    evaluate(runId: string, frameId: number, expression: string): Promise<DebugEvaluation> {
         this.calls.push(`evaluate:${runId}:${frameId}:${expression}`);
         return this.evaluation instanceof Error ? Promise.reject(this.evaluation) : Promise.resolve(this.evaluation);
     }
@@ -164,8 +164,8 @@ export class FakeGateway implements DebugGateway {
         return Promise.resolve({ module, source: this.sourceText, sourceHash: undefined });
     }
 
-    call(procedure: string, args: Document): Promise<ScriptResult> {
-        this.calls.push(`call:${procedure}:${JSON.stringify(args)}`);
+    call(procedureName: string, args: Document): Promise<ScriptResult> {
+        this.calls.push(`call:${procedureName}:${JSON.stringify(args)}`);
         return this.result instanceof Error ? Promise.reject(this.result) : Promise.resolve(this.result);
     }
 

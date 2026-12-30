@@ -15,7 +15,7 @@ import org.ccg.mpp.cluster.msg.ReplicationOp;
 import org.ccg.mpp.cluster.msg.ReplicationPayload;
 import org.ccg.mpp.cluster.ownership.OwnershipManager;
 import org.ccg.mpp.config.Configuration;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -79,7 +79,7 @@ public class ClusterRouterIntegrationTest {
     }
 
     private void createCollection(String coll) throws Exception {
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, coll));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, coll));
         fs.createCollectionFile(TestGlobals.PROJECT, coll);
     }
 
@@ -216,12 +216,12 @@ public class ClusterRouterIntegrationTest {
     @Test
     public void test_forward_request_handler_executes_write_on_owner() throws Exception {
         cluster.configureMembership(1, node("self", cluster.serverPort()));
-        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD_REQUEST, SECRET, null, null);
+        final var message = new ClusterMessage(null, ClusterMessageType.FORWARD, SECRET, null, null);
         message.setActingUser(ClusterTestHarness.ACTING_ADMIN);
         message.setForwardBody(rawSave(TestGlobals.COLL, "h1"));
         final var response = pool.request(cluster.serverAddress(), message, 3000);
 
-        assertEquals(ClusterMessageType.FORWARD_RESPONSE, response.getType());
+        assertEquals(ClusterMessageType.FORWARD_ACK, response.getType());
         assertTrue(response.getForwardBody().contains("h1"));
         final var find = new FindByIdRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         find.set_id("h1");

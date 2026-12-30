@@ -33,14 +33,14 @@ public final class TriggerRunRecovery {
     public static Set<String> startupRunIds() {
         try {
             final var fenced = new HashSet<>(Tx2pcLog.preparedTransactionIds());
-            fenced.addAll(TxCommitLog.localCommitTxIds());
+            fenced.addAll(TxCommitLog.localCommitTransactionIds());
             final var ownedByReplay = new HashSet<String>();
-            for (final var txId : fenced) {
-                ownedByReplay.addAll(consumedBySlice(txId));
+            for (final var transactionId : fenced) {
+                ownedByReplay.addAll(consumedBySlice(transactionId));
             }
             final var startup = new HashSet<String>();
             for (final var run : TriggerRunIndex.current()) {
-                if (fenced.contains(run.txId())) {
+                if (fenced.contains(run.transactionId())) {
                     ownedByReplay.add(run.runId());
                 } else if (!run.isDead()) {
                     startup.add(run.runId());
@@ -55,9 +55,9 @@ public final class TriggerRunRecovery {
         }
     }
 
-    public static Set<String> consumedBySlice(String txId) throws Exception {
+    public static Set<String> consumedBySlice(String transactionId) throws Exception {
         final var runIds = new HashSet<String>();
-        for (final var op : AdminOperationHelper.readTransactionOps(Tx2pcLog.sliceOpIds(txId))) {
+        for (final var op : AdminOperationHelper.readTransactionOps(Tx2pcLog.sliceOpIds(transactionId))) {
             final var runId = op.consumedTriggerRunId();
             if (runId != null) {
                 runIds.add(runId);
@@ -220,7 +220,7 @@ public final class TriggerRunRecovery {
     private static List<AdminTriggerRunEntry> ownLiveChunks(List<AdminTriggerRunEntry> chunks, Set<String> ownNodeIds) {
         final var live = new ArrayList<AdminTriggerRunEntry>(chunks.size());
         for (final var chunk : chunks) {
-            if (ownNodeIds.contains(chunk.getNodeId()) && chunk.getStatus() != TriggerRunStatus.DEAD) {
+            if (ownNodeIds.contains(chunk.getNodeId()) && chunk.getStatus() != TriggerRunStatus.DEAD_LETTERED) {
                 live.add(chunk);
             }
         }
@@ -252,7 +252,7 @@ public final class TriggerRunRecovery {
         }
         return new TriggerEvent(first.getEventType(), first.getTargetProject(), first.getCollName(),
                 first.getTriggerName(), first.getProcedureName(), first.isBatchMode(), entries, first.getActingUser(),
-                first.getDepth(), first.getRunId(), Math.max(1, attempt), recordedFiredAt(first));
+                first.getTriggerDepth(), first.getRunId(), Math.max(1, attempt), recordedFiredAt(first));
     }
 
     private static long recordedFiredAt(AdminTriggerRunEntry run) {

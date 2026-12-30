@@ -10,7 +10,7 @@ from mpp.query.types import (
     ComputeField,
     CopyField,
     FieldAssignment,
-    FieldFunction,
+    FieldFunctionOperation,
     ScriptOperation,
     SetField,
     require_text,
@@ -20,15 +20,15 @@ from mpp.query.types import (
 @dataclass(frozen=True, slots=True)
 class Update:
     assignments: tuple[FieldAssignment, ...] = ()
-    removed: tuple[str, ...] = ()
+    removals: tuple[str, ...] = ()
 
     @property
     def is_empty(self) -> bool:
-        return not self.assignments and not self.removed
+        return not self.assignments and not self.removals
 
     def set(self, field: str, value: object) -> Update:
         name = require_text(field, "field")
-        if isinstance(value, ArrayOperation | FieldFunction | CastOperation | ScriptOperation):
+        if isinstance(value, ArrayOperation | FieldFunctionOperation | CastOperation | ScriptOperation):
             return self._assign(ComputeField(name, value))
         return self._assign(SetField(name, value))
 
@@ -43,7 +43,7 @@ class Update:
     def unset(self, *fields: str) -> Update:
         if not fields:
             raise ValueError("unset needs at least one field")
-        return Update(self.assignments, (*self.removed, *(require_text(field, "field") for field in fields)))
+        return Update(self.assignments, (*self.removals, *(require_text(field, "field") for field in fields)))
 
     def _assign(self, assignment: FieldAssignment) -> Update:
-        return Update((*self.assignments, assignment), self.removed)
+        return Update((*self.assignments, assignment), self.removals)

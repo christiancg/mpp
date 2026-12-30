@@ -26,8 +26,8 @@ public sealed class DebugFixtureTests
         Assert.Equal(("getOrder", 3L), (placed.ProcedureName, placed.Version));
         Assert.Equal(["local"], placed.Nodes);
         Assert.StartsWith("5a1bbe35", placed.SourceHash, System.StringComparison.Ordinal);
-        Assert.Equal(new BreakpointPlacement(1, 12, true, null), placed.Breakpoints[0]);
-        Assert.Equal(new BreakpointPlacement(2, 99, false, "No statement at or after line 99"), placed.Breakpoints[1]);
+        Assert.Equal(new PlacedBreakpoint(1, 12, true, null), placed.Breakpoints[0]);
+        Assert.Equal(new PlacedBreakpoint(2, 99, false, "No statement at or after line 99"), placed.Breakpoints[1]);
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class DebugFixtureTests
         Assert.StartsWith("c41d0f2b", placed.SourceHash, System.StringComparison.Ordinal);
         Assert.Equal(["local"], placed.Nodes);
         Assert.Equal(
-            [new BreakpointPlacement(3, 2, true, null), new BreakpointPlacement(4, 3, true, null)],
+            [new PlacedBreakpoint(3, 2, true, null), new PlacedBreakpoint(4, 3, true, null)],
             placed.Breakpoints);
     }
 
@@ -46,7 +46,7 @@ public sealed class DebugFixtureTests
     {
         var trace = DebugDecoder.StackTrace(Frame("ok.debug_stack_trace"));
         Assert.Equal(2, trace.TotalFrames);
-        Assert.Equal(new DebugStackFrame(1, "main", "procedures/getOrder", 12, 1, null), trace.Frames[1]);
+        Assert.Equal(new StackFrame(1, "main", "procedures/getOrder", 12, 1, null), trace.Frames[1]);
         Assert.Equal("procedures/pricing", trace.Frames[0].Module);
         Assert.Equal(
             [new DebugScope("Local", 1, false), new DebugScope("Module", 2, false)],
@@ -64,7 +64,7 @@ public sealed class DebugFixtureTests
     [Fact]
     public void EveryPushedEventDecodesToItsType()
     {
-        var stopped = Assert.IsType<DebugStopped>(DebugDecoder.Event(Frame("frames.debug_stopped")));
+        var stopped = Assert.IsType<DebugStoppedEvent>(DebugDecoder.Event(Frame("frames.debug_stopped")));
         Assert.Equal(WireFixtureDebugCases.SessionId, stopped.SessionId);
         Assert.Equal(WireFixtureDebugCases.RunId, stopped.RunId);
         Assert.Equal(("local", "ENTRYPOINT", "getOrder", "breakpoint"), (stopped.Node, stopped.Kind, stopped.ProcedureName, stopped.Reason));
@@ -72,15 +72,15 @@ public sealed class DebugFixtureTests
         Assert.Equal(("procedures/getOrder", 12, 5, false), (stopped.Module, stopped.Line, stopped.Column, stopped.HoldsLocks));
         Assert.Null(stopped.ExceptionName);
         Assert.Null(stopped.ConditionError);
-        var thrown = Assert.IsType<DebugStopped>(DebugDecoder.Event(Frame("frames.debug_stopped_exception")));
+        var thrown = Assert.IsType<DebugStoppedEvent>(DebugDecoder.Event(Frame("frames.debug_stopped_exception")));
         Assert.Equal(("exception", "TypeError", true), (thrown.Reason, thrown.ExceptionName, thrown.HoldsLocks));
         Assert.Contains("total", thrown.ExceptionMessage, System.StringComparison.Ordinal);
         Assert.Empty(thrown.BreakpointIds);
-        Assert.IsType<DebugContinued>(DebugDecoder.Event(Frame("frames.debug_continued")));
-        var output = Assert.IsType<DebugOutput>(DebugDecoder.Event(Frame("frames.debug_output")));
+        Assert.IsType<DebugContinuedEvent>(DebugDecoder.Event(Frame("frames.debug_continued")));
+        var output = Assert.IsType<DebugOutputEvent>(DebugDecoder.Event(Frame("frames.debug_output")));
         Assert.Equal(("logpoint", "total is 42"), (output.Category, output.Text));
-        Assert.Equal("OK", Assert.IsType<DebugRunEnded>(DebugDecoder.Event(Frame("frames.debug_ended"))).Outcome);
-        Assert.Equal("pauseLimit", Assert.IsType<DebugRunReleased>(DebugDecoder.Event(Frame("frames.debug_released"))).Reason);
+        Assert.Equal("OK", Assert.IsType<DebugEndedEvent>(DebugDecoder.Event(Frame("frames.debug_ended"))).Outcome);
+        Assert.Equal("pauseLimit", Assert.IsType<DebugReleasedEvent>(DebugDecoder.Event(Frame("frames.debug_released"))).Reason);
     }
 
     [Fact]

@@ -42,7 +42,7 @@ beforeAll(async () => {
     places = project.collection("places");
     await places.create();
     await project.collection("typed").create();
-    await places.saveAll([
+    await places.bulkSave([
         {
             _id: "ny",
             openedAt: LocalDateTime.of(2024, 3, 1, 9, 0),

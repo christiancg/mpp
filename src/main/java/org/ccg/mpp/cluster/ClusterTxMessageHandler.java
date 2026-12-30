@@ -49,7 +49,7 @@ final class ClusterTxMessageHandler {
                     sessionHoldsTransaction(sessionId));
             final var schemaError = refused != null ? refused : SchemaValidationHelper.check(parsed);
             if (schemaError != null) {
-                response.setType(ClusterMessageType.FORWARD_RESPONSE);
+                response.setType(ClusterMessageType.FORWARD_ACK);
                 response.setForwardBody(eJson.toJson(schemaError));
                 return response;
             }
@@ -57,14 +57,14 @@ final class ClusterTxMessageHandler {
             final var session = clientTracker.registerTxSession(sessionId, request.getActingUser(), edgeNodeId);
             final var clientId = session.clientId();
             final var message = forwardedMessage(parsed.getType(), request.isTxContinuation());
-            final var result = session
-                    .submit(() -> forwarded(clientId, request.getActingUser(), request.getTxId(), message, parsed))
+            final var result = session.submit(
+                    () -> forwarded(clientId, request.getActingUser(), request.getTransactionId(), message, parsed))
                     .get(clusterConfig.replicationAckTimeoutMs(), TimeUnit.MILLISECONDS);
             clientTracker.updateLastCommandTime(clientId);
             if (clientTracker.getActiveTransaction(clientId) == null) {
                 clientTracker.removeTxSession(sessionId);
             }
-            response.setType(ClusterMessageType.FORWARD_RESPONSE);
+            response.setType(ClusterMessageType.FORWARD_ACK);
             response.setForwardBody(eJson.toJson(result));
         } catch (TimeoutException e) {
             response.setType(ClusterMessageType.ERROR);
@@ -103,7 +103,7 @@ final class ClusterTxMessageHandler {
         if (session != null) {
             try {
                 vote = session
-                        .submit(() -> prepare(session.clientId(), request.getTxId(), coordinatorAddress,
+                        .submit(() -> prepare(session.clientId(), request.getTransactionId(), coordinatorAddress,
                                 request.getTxParticipants()))
                         .get(clusterConfig.replicationAckTimeoutMs(), TimeUnit.MILLISECONDS);
             } catch (InterruptedException e) {
@@ -134,27 +134,27 @@ final class ClusterTxMessageHandler {
     private static ClusterMessage resolveTx(ClusterMessage request, boolean commit, ClusterMessageType ackType) {
         final var response = new ClusterMessage();
         final var sessionId = request.getTxSessionId();
-        final var txId = request.getTxId();
+        final var transactionId = request.getTransactionId();
         final var session = clientTracker.txSession(sessionId);
         final var budget = clusterConfig.replicationAckTimeoutMs();
         try {
             final boolean resolved;
-            if (session != null && holdsSlice(session.clientId(), txId)) {
-                final var result = session.submit(() -> resolveLive(session.clientId(), txId, commit)).get(budget,
-                        TimeUnit.MILLISECONDS);
+            if (session != null && holdsSlice(session.clientId(), transactionId)) {
+                final var result = session.submit(() -> resolveLive(session.clientId(), transactionId, commit))
+                        .get(budget, TimeUnit.MILLISECONDS);
                 if (clientTracker.getActiveTransaction(session.clientId()) == null) {
                     clientTracker.removeTxSession(sessionId);
                 }
                 resolved = TwoPhaseParticipant.resolved(result);
             } else {
-                resolved = tx2pcRecovery.onRecoveryThread(() -> resolvesDurably(txId, commit), budget);
+                resolved = tx2pcRecovery.onRecoveryThread(() -> resolvesDurably(transactionId, commit), budget);
             }
             if (resolved) {
                 response.setType(ackType);
             } else {
                 response.setType(ClusterMessageType.ERROR);
-                response.setErrorMessage("Participant cannot " + (commit ? "commit" : "abort") + " transaction " + txId
-                        + " in its current state");
+                response.setErrorMessage("Participant cannot " + (commit ? "commit" : "abort") + " transaction "
+                        + transactionId + " in its current state");
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
@@ -173,14 +173,14 @@ final class ClusterTxMessageHandler {
         return response;
     }
 
-    private static boolean holdsSlice(UUID clientId, String txId) {
+    private static boolean holdsSlice(UUID clientId, String transactionId) {
         final var active = clientTracker.getActiveTransaction(clientId);
-        return active != null && active.getTransactionId().toString().equals(txId);
+        return active != null && active.getTransactionId().toString().equals(transactionId);
     }
 
     static ClusterMessage handleTxStatus(ClusterMessage request) {
         return ClusterMessages.reply(ClusterMessageType.TX_STATUS_ACK, "Failed to read transaction status",
-                response -> response.setTxStatus(Tx2pcLog.status(request.getTxId(), selfAddress()).name()));
+                response -> response.setTxStatus(Tx2pcLog.status(request.getTransactionId(), selfAddress()).name()));
     }
 
     private static String selfAddress() {
@@ -201,38 +201,39 @@ final class ClusterTxMessageHandler {
         };
     }
 
-    private static OperationResponse forwarded(UUID clientId, String actingUser, String namedTxId, Message message,
-            OperationRequest request) throws Exception {
+    private static OperationResponse forwarded(UUID clientId, String actingUser, String namedTransactionId,
+            Message message, OperationRequest request) throws Exception {
         final var type = request.getType();
-        final var txId = namedTxId != null ? namedTxId : liveOrFreshTxId(clientId);
-        if (!retiredAnotherSlice(clientId, txId)) {
+        final var transactionId = namedTransactionId != null ? namedTransactionId : liveOrFreshTransactionId(clientId);
+        if (!retiredAnotherSlice(clientId, transactionId)) {
             return new OperationResponse(type, ErrorCode.TRANSACTION_PREVIOUS_UNRESOLVED);
         }
         final var live = clientTracker.getActiveTransaction(clientId);
-        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(txId, live), message);
+        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(transactionId, live), message);
         return switch (decision.action()) {
             case START_AND_RUN -> {
                 clientTracker.setAuthenticatedUser(clientId, actingUser);
-                TransactionOperationHelper.start(clientId, UUID.fromString(txId), request.getTriggerDepth());
+                TransactionOperationHelper.start(clientId, UUID.fromString(transactionId), request.getTriggerDepth());
                 yield operationProcessor.processMessage(request, clientId);
             }
             case RUN -> operationProcessor.processMessage(request, clientId);
-            case COMMIT, FINISH_COMMIT -> live != null ? commitRecorded(clientId, txId) : finishDurably(txId, type);
-            case ABORT -> rollbackRecorded(clientId, txId);
-            case REPLAY_REPLY -> SliceStateMachine.recordedReply(txId, type);
+            case COMMIT, FINISH_COMMIT ->
+                live != null ? commitRecorded(clientId, transactionId) : finishDurably(transactionId, type);
+            case ABORT -> rollbackRecorded(clientId, transactionId);
+            case REPLAY_REPLY -> SliceStateMachine.recordedReply(transactionId, type);
             default -> new OperationResponse(type, decision.refusal());
         };
     }
 
-    private static boolean prepare(UUID clientId, String txId, String coordinatorAddress, List<String> participants)
-            throws Exception {
-        if (holdsAnotherSlice(clientId, txId)) {
-            logger.warning("Voting no on PREPARE for " + txId + ": its session holds transaction "
+    private static boolean prepare(UUID clientId, String transactionId, String coordinatorAddress,
+            List<String> participants) throws Exception {
+        if (holdsAnotherSlice(clientId, transactionId)) {
+            logger.warning("Voting no on PREPARE for " + transactionId + ": its session holds transaction "
                     + clientTracker.getActiveTransaction(clientId).getTransactionId());
             return false;
         }
         final var live = clientTracker.getActiveTransaction(clientId);
-        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(txId, live), Message.PREPARE);
+        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(transactionId, live), Message.PREPARE);
         return switch (decision.action()) {
             case PREPARE -> TwoPhaseParticipant.prepare(clientId, coordinatorAddress, participants);
             case VOTE_YES -> true;
@@ -240,25 +241,25 @@ final class ClusterTxMessageHandler {
         };
     }
 
-    private static OperationResponse resolveLive(UUID clientId, String txId, boolean commit) throws Exception {
+    private static OperationResponse resolveLive(UUID clientId, String transactionId, boolean commit) throws Exception {
         final var live = clientTracker.getActiveTransaction(clientId);
-        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(txId, live),
+        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(transactionId, live),
                 commit ? Message.COMMIT_TX : Message.ABORT_TX);
         final var type = commit ? OperationType.COMMIT_TRANSACTION : OperationType.ROLLBACK_TRANSACTION;
         return switch (decision.action()) {
             case FINISH_COMMIT -> TwoPhaseParticipant.commitPrepared(clientId);
             case ABORT -> TransactionOperationHelper.abort(clientId);
             case ACK -> OperationResponse.ok(type, "Already resolved");
-            default -> new OperationResponse(type, ErrorCode.ERROR_TRANSACTION);
+            default -> new OperationResponse(type, ErrorCode.ERROR_PROCESSING_TRANSACTION);
         };
     }
 
-    private static boolean resolvesDurably(String txId, boolean commit) throws Exception {
-        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(txId, null),
+    private static boolean resolvesDurably(String transactionId, boolean commit) throws Exception {
+        final var decision = SliceStateMachine.decide(SliceStateMachine.stateOf(transactionId, null),
                 commit ? Message.COMMIT_TX : Message.ABORT_TX);
         return switch (decision.action()) {
             case FINISH_COMMIT, ABORT -> {
-                TwoPhaseParticipant.resolveFromDurable(txId, commit, clusterConfig.replicationAckTimeoutMs());
+                TwoPhaseParticipant.resolveFromDurable(transactionId, commit, clusterConfig.replicationAckTimeoutMs());
                 yield true;
             }
             case ACK -> true;
@@ -266,43 +267,43 @@ final class ClusterTxMessageHandler {
         };
     }
 
-    private static OperationResponse finishDurably(String txId, OperationType type) throws Exception {
+    private static OperationResponse finishDurably(String transactionId, OperationType type) throws Exception {
         final var budget = clusterConfig.replicationAckTimeoutMs();
         tx2pcRecovery.onRecoveryThread(() -> {
-            TwoPhaseParticipant.resolveFromDurable(txId, true, budget);
+            TwoPhaseParticipant.resolveFromDurable(transactionId, true, budget);
             return null;
         }, budget);
-        return SliceStateMachine.recordedReply(txId, type);
+        return SliceStateMachine.recordedReply(transactionId, type);
     }
 
-    private static OperationResponse commitRecorded(UUID clientId, String txId) throws Exception {
+    private static OperationResponse commitRecorded(UUID clientId, String transactionId) throws Exception {
         final var committed = TransactionOperationHelper.commitForwarded(clientId);
-        if (clientTracker.getActiveTransaction(clientId) == null && !Tx2pcLog.hasOutcome(txId)) {
-            Tx2pcLog.recordOutcome(txId, false, null);
+        if (clientTracker.getActiveTransaction(clientId) == null && !Tx2pcLog.hasOutcome(transactionId)) {
+            Tx2pcLog.recordOutcome(transactionId, false, null);
         }
         return committed;
     }
 
-    private static OperationResponse rollbackRecorded(UUID clientId, String txId) throws Exception {
+    private static OperationResponse rollbackRecorded(UUID clientId, String transactionId) throws Exception {
         final var rolledBack = TransactionOperationHelper.rollback(clientId);
         if (rolledBack.getStatus() == OperationStatus.OK) {
-            Tx2pcLog.recordOutcome(txId, false, null);
+            Tx2pcLog.recordOutcome(transactionId, false, null);
         }
         return rolledBack;
     }
 
-    private static String liveOrFreshTxId(UUID clientId) {
+    private static String liveOrFreshTransactionId(UUID clientId) {
         final var active = clientTracker.getActiveTransaction(clientId);
         return (active != null ? active.getTransactionId() : UUID.randomUUID()).toString();
     }
 
-    private static boolean holdsAnotherSlice(UUID clientId, String txId) {
+    private static boolean holdsAnotherSlice(UUID clientId, String transactionId) {
         final var active = clientTracker.getActiveTransaction(clientId);
-        return active != null && !active.getTransactionId().toString().equals(txId);
+        return active != null && !active.getTransactionId().toString().equals(transactionId);
     }
 
-    private static boolean retiredAnotherSlice(UUID clientId, String txId) {
-        if (!holdsAnotherSlice(clientId, txId)) {
+    private static boolean retiredAnotherSlice(UUID clientId, String transactionId) {
+        if (!holdsAnotherSlice(clientId, transactionId)) {
             return true;
         }
         final var active = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
@@ -311,7 +312,7 @@ final class ClusterTxMessageHandler {
         }
         TransactionOperationHelper.rollback(clientId);
         logger.warning("Rolled back forwarded transaction " + active
-                + " left behind on its session; the edge has moved on to " + txId);
+                + " left behind on its session; the edge has moved on to " + transactionId);
         return clientTracker.getActiveTransaction(clientId) == null;
     }
 }

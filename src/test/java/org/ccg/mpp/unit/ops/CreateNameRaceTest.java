@@ -82,17 +82,17 @@ public class CreateNameRaceTest {
     }
 
     private static OperationResponse dropCollection() {
-        return CollectionOperationHelper.processDropCollectionOperation(
+        return CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, TestGlobals.COLL), new RestampedRecords());
     }
 
     private static OperationResponse createCollection(String collName) {
         return CollectionOperationHelper
-                .processCreateCollectionOperation(new CreateCollectionRequest(TestGlobals.PROJECT, collName));
+                .processCreateCollection(new CreateCollectionRequest(TestGlobals.PROJECT, collName));
     }
 
     private static OperationResponse createProject(String projectName) {
-        return ProjectOperationHelper.processCreateProjectOperation(new CreateProjectRequest(projectName), null);
+        return ProjectOperationHelper.processCreateProject(new CreateProjectRequest(projectName), null);
     }
 
     @Test
@@ -198,7 +198,7 @@ public class CreateNameRaceTest {
 
     @Test
     public void test_a_drop_of_an_unregistered_collection_releases_the_names_lock() throws Exception {
-        final var response = CollectionOperationHelper.processDropCollectionOperation(
+        final var response = CollectionOperationHelper.processDropCollection(
                 new DropCollectionRequest(TestGlobals.PROJECT, "neverCreated"), new RestampedRecords());
 
         assertEquals(ErrorCode.ERROR_DROPPING_COLLECTION.getCode(), response.getErrorCode());

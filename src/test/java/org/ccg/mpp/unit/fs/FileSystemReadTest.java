@@ -53,7 +53,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
         final var line = "{\"_id\":\"onpage1\",\"name\":\"test\"}" + Globals.NEWLINE;
         final var pageOne = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                 + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL + "-1"
-                + Globals.DB_FILE_EXTENSION);
+                + Globals.PAGE_FILE_EXTENSION);
         java.nio.file.Files.writeString(pageOne.toPath(), line);
         final var indexEntry = new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, "onpage1", 0,
                 line.getBytes(java.nio.charset.StandardCharsets.UTF_8).length, 1L, 0L);
@@ -150,7 +150,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
         final var nestedFolder = new File(TestGlobals.PATH + File.separator + Globals.ADMIN_PROJECT_NAME
                 + File.separator + Globals.ADMIN_PAGES_FOLDER + File.separator + pagesCollName);
         assertTrue(nestedFolder.isDirectory(), "page collection must live under admin/pages/<db>_<coll>");
-        assertTrue(new File(nestedFolder, pagesCollName + "-0" + Globals.DB_FILE_EXTENSION).exists());
+        assertTrue(new File(nestedFolder, pagesCollName + "-0" + Globals.PAGE_FILE_EXTENSION).exists());
         final var flatFolder = new File(
                 TestGlobals.PATH + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + pagesCollName);
         assertFalse(flatFolder.exists(), "no flat admin/<db>_<coll> directory should exist");
@@ -171,7 +171,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
 
         final var pageFile = new File(TestGlobals.PATH + Globals.FILE_SEPARATOR + TestGlobals.PROJECT
                 + Globals.FILE_SEPARATOR + TestGlobals.COLL + Globals.FILE_SEPARATOR + TestGlobals.COLL
-                + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.DB_FILE_EXTENSION);
+                + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.PAGE_FILE_EXTENSION);
         Files.writeString(pageFile.toPath(), "\nthis-is-not-json{partial", StandardCharsets.UTF_8,
                 java.nio.file.StandardOpenOption.APPEND);
 
@@ -248,7 +248,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
         assertEquals(value, read.getData().get("text").asJsonString().getValue());
 
         File page = new File(TestGlobals.PATH + '/' + TestGlobals.PROJECT + '/' + TestGlobals.COLL + '/'
-                + TestGlobals.COLL + "-" + indexEntry.getPage() + Globals.DB_FILE_EXTENSION);
+                + TestGlobals.COLL + "-" + indexEntry.getPage() + Globals.PAGE_FILE_EXTENSION);
         assertEquals(1, java.nio.file.Files.readAllLines(page.toPath()).size());
     }
 
@@ -276,7 +276,7 @@ public class FileSystemReadTest extends FileSystemTestBase {
         assertEquals(value, read.getData().get("text").asJsonString().getValue());
 
         File page = new File(TestGlobals.PATH + '/' + TestGlobals.PROJECT + '/' + TestGlobals.COLL + '/'
-                + TestGlobals.COLL + "-" + indexEntry.getPage() + Globals.DB_FILE_EXTENSION);
+                + TestGlobals.COLL + "-" + indexEntry.getPage() + Globals.PAGE_FILE_EXTENSION);
         assertEquals(page.length(), indexEntry.getLength());
         assertEquals(entry.toFileEntry() + Globals.NEWLINE, Files.readString(page.toPath(), StandardCharsets.UTF_8));
     }

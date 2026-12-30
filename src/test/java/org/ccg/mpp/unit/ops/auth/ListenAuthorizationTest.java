@@ -25,7 +25,7 @@ public class ListenAuthorizationTest {
 
     private AdminUserEntry readUser() {
         final var collPerms = new HashMap<String, PermissionLevel>();
-        collPerms.put("db" + "|" + "coll", PermissionLevel.READ);
+        collPerms.put("project" + "|" + "coll", PermissionLevel.READ);
         return new AdminUserEntry("reader", "hash", false, new HashSet<>(), new HashMap<>(), collPerms);
     }
 
@@ -67,7 +67,7 @@ public class ListenAuthorizationTest {
     }
 
     private static ListenRequest listenRequest() {
-        final var req = new ListenRequest("db", "coll");
+        final var req = new ListenRequest("project", "coll");
         req.setPipeline(List.of());
         return req;
     }

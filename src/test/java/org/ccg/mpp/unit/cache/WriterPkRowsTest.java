@@ -17,7 +17,7 @@ public class WriterPkRowsTest {
     private static final int ROWS = 2_000;
 
     private static PkIndexEntry row(String id, long position) {
-        return new PkIndexEntry("db", "coll", id, position, 10, 0);
+        return new PkIndexEntry("project", "coll", id, position, 10, 0);
     }
 
     private static String id(int i) {

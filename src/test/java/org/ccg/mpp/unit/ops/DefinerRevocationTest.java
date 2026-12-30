@@ -359,7 +359,7 @@ public class DefinerRevocationTest {
         final var serving = new StaticMountDefinition.Serving("/site", "/public", "index.html", null, "no-cache",
                 false);
         final var definition = new StaticMountDefinition("site", serving, true, DEFINER, null, 1L, 1L, 1L, DEFINER);
-        fs.metadataFiles().writeMount(TestGlobals.PROJECT, "site", eJson.toJson(definition.toJsonObject()));
+        fs.metadataFiles().writeStaticMount(TestGlobals.PROJECT, "site", eJson.toJson(definition.toJsonObject()));
         cache.removeMount(TestGlobals.PROJECT, "site");
         AdminOperationHelper
                 .saveUserEntry(new AdminUserEntry(DEFINER, "h", false, Set.of(), new HashMap<>(), new HashMap<>()));
@@ -373,7 +373,7 @@ public class DefinerRevocationTest {
             assertTrue(stored.getDisabledReason().contains("READ on project"), stored.getDisabledReason());
             assertEquals(List.of(AdminRecordKey.mount(TestGlobals.PROJECT, "site")), restamped.keys());
         } finally {
-            fs.metadataFiles().deleteMount(TestGlobals.PROJECT, "site");
+            fs.metadataFiles().deleteStaticMount(TestGlobals.PROJECT, "site");
             cache.removeMount(TestGlobals.PROJECT, "site");
             IocContainer.get(MountTable.class).forgetProject(TestGlobals.PROJECT);
         }

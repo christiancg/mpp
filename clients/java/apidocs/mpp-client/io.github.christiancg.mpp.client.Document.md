@@ -99,7 +99,7 @@ Builds a document from field/value pairs: `Document.of("_id", "o-1", "total", 12
 @param zone the zone the stored date-time is in
 @return the instant
 
-## getGeo(String)
+## getGeoPoint(String)
 
 @param path a dotted path holding a `#geo(...)` value
 @return the point

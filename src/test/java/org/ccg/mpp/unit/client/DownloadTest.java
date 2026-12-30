@@ -89,10 +89,10 @@ public class DownloadTest {
         Files.write(local.resolve("a.txt"), new byte[]{9});
 
         assertEquals(ClientException.FAILED, download("/site"));
-        assertTrue(err().contains("already exists; pass --force"), err());
+        assertTrue(err().contains("already exists; pass --overwrite"), err());
         assertArrayEquals(new byte[]{9}, Files.readAllBytes(local.resolve("a.txt")));
 
-        assertEquals(ClientException.OK, download("/site", "--force"));
+        assertEquals(ClientException.OK, download("/site", "--overwrite"));
         assertArrayEquals(new byte[]{1, 2, 3}, Files.readAllBytes(local.resolve("a.txt")));
     }
 
@@ -106,7 +106,7 @@ public class DownloadTest {
         assertArrayEquals(content, Files.readAllBytes(local.resolve("moving.bin")));
 
         tree.changingAfterFirstRead("/site/moving.bin", 10);
-        assertEquals(ClientException.FAILED, download("/site", "--force"));
+        assertEquals(ClientException.FAILED, download("/site", "--overwrite"));
         assertTrue(err().contains("kept changing"), err());
     }
 

@@ -34,11 +34,12 @@ public class MetricsExpositionTest {
             "request_duration_seconds", "connections", "connections_refused_total", "in_flight_requests",
             "live_streams", "unsent_response_bytes", "unsent_response_limit_bytes", "cache_bytes", "cache_limit_bytes",
             "heap_used_bytes", "heap_max_bytes", "gc_collections_total", "gc_seconds_total", "background_queued",
-            "triggers_total", "trigger_queue", "schedules_total", "schedule_queue", "scripts_running",
-            "scripts_rejected_total", "in_doubt_transactions", "script_debug_sessions", "script_debug_paused_runs",
-            "script_debug_pauses_total", "fsync_total", "fsync_failures_total", "fsync_duration_seconds", "projects",
-            "collections", "documents", "live_bytes", "service_instances", "service_reserved_memory_bytes",
-            "service_instructions_total", "service_throttled_turns_total", "quota_refusals_total");
+            "trigger_runs_total", "trigger_runs_queued", "schedule_runs_total", "schedule_runs_queued",
+            "scripts_running", "scripts_refused_total", "in_doubt_transactions", "script_debug_sessions",
+            "script_debug_paused_runs", "script_debug_pauses_total", "fsync_total", "fsync_failures_total",
+            "fsync_duration_seconds", "projects", "collections", "documents", "document_bytes", "service_instances",
+            "service_reserved_memory_bytes", "service_instructions_total", "service_throttled_turns_total",
+            "quota_refused_total");
     private static final String ADMIN = "metrics_exposition_admin";
     private final OperationProcessor processor = IocContainer.get(OperationProcessor.class);
 
@@ -119,7 +120,7 @@ public class MetricsExpositionTest {
         assertEquals(totals.get("projectCount").asJsonNumber().getValue().doubleValue(), gauge(text, "projects"));
         assertEquals(totals.get("collectionCount").asJsonNumber().getValue().doubleValue(), gauge(text, "collections"));
         assertEquals(totals.get("documentCount").asJsonNumber().getValue().doubleValue(), gauge(text, "documents"));
-        assertEquals(totals.get("sizeBytes").asJsonNumber().getValue().doubleValue(), gauge(text, "live_bytes"));
+        assertEquals(totals.get("sizeBytes").asJsonNumber().getValue().doubleValue(), gauge(text, "document_bytes"));
         assertTrue(gauge(text, "documents") >= 3, text);
     }
 

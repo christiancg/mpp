@@ -124,9 +124,9 @@ declare namespace mpp {
         script: string;
     }
     type Condition = FieldCondition | ConjunctionCondition | ScriptCondition | Record<string, unknown>;
-    type MapOperatorType =
+    type MidOperatorType =
         | "SUM"
-        | "SUBS"
+        | "SUBTRACT"
         | "MULTIPLY"
         | "DIVIDE"
         | "POW"
@@ -140,7 +140,7 @@ declare namespace mpp {
         | "CAST"
         | "SCRIPT";
     interface MidOperator {
-        type: MapOperatorType;
+        type: MidOperatorType;
         operands?: unknown[];
         operand?: unknown;
         field?: string;
@@ -176,8 +176,8 @@ declare namespace mpp {
     type ResponseHeaders = Record<string, string | string[]>;
     type Query = Record<string, string | string[]>;
     type MiddlewareTargetKind = "ENTRYPOINT" | "FILE" | "UNROUTED";
-    interface HttpArgs {
-        entrypoint: string;
+    interface EntrypointArgs {
+        entrypointName: string;
         method: string;
         path: string;
         pathParams: Record<string, string>;
@@ -187,8 +187,8 @@ declare namespace mpp {
         remoteAddress: string;
         locals?: Record<string, any>;
     }
-    interface MiddlewareArgs extends Omit<HttpArgs, "entrypoint"> {
-        entrypoint: string | null;
+    interface MiddlewareArgs extends Omit<EntrypointArgs, "entrypointName"> {
+        entrypointName: string | null;
         target: { kind: MiddlewareTargetKind; name: string | null };
         locals: Record<string, any>;
         middleware: { name: string; phase: "INGRESS" | "EGRESS"; order: number };
@@ -201,13 +201,13 @@ declare namespace mpp {
         id?: string;
         document?: Document | null;
         documents?: Document[];
-        trigger: string;
+        triggerName: string;
         actingUser: string;
         definer: string;
         firedAt: number;
         depth: number;
     }
-    type AnyArgs = HttpArgs & MiddlewareArgs & TriggerArgs & Record<string, any>;
+    type AnyArgs = EntrypointArgs & MiddlewareArgs & TriggerArgs & Record<string, any>;
     type Frozen<T> = T extends (...args: any[]) => unknown
         ? T
         : T extends object
@@ -256,12 +256,12 @@ declare module "db" {
             project: string,
             collection: string,
             documents: mpp.NewDocument[],
-        ): { inserted: string[]; updated: string[] };
+        ): { insertedIds: string[]; updatedIds: string[] };
         bulkInsert(
             project: string,
             collection: string,
             documents: mpp.NewDocument[],
-        ): { inserted: string[]; updated: string[] };
+        ): { insertedIds: string[]; updatedIds: string[] };
         delete(project: string, collection: string, id: string): void;
         updateWhere(
             project: string,
@@ -299,7 +299,7 @@ declare module "live" {
     namespace live {
         interface LiveQuery {
             collection: string;
-            steps: unknown[];
+            pipeline: mpp.PipelineStep[];
             project?: string;
         }
         interface StreamOptions {

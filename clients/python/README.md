@@ -45,7 +45,7 @@ with MppClient.connect(settings) as client:
 ```
 
 A collection has to exist before you write to it. Besides `save` and `find_by_id`, a collection has `insert`,
-`save_all`, `insert_all`, `delete`, `update_where`, `update`, `update_by_id` and `delete_where`. Share one client across
+`bulk_save`, `bulk_insert`, `delete`, `update_where`, `update`, `update_by_id` and `delete_where`. Share one client across
 your application. The pool size is how many requests run at once.
 
 ## Updating single fields
@@ -59,7 +59,11 @@ from mpp import MidOps, Update
 orders.update_by_id("o-1", Update().increment("meta.views", 1))
 sold = orders.update(
     field("_id").eq("o-1") & (field("stock") > 0),
-    Update().set("stock", MidOps.subs("stock", 1)).copy("oldTotal", "total").set("status", "sold").unset("reservedBy"),
+    Update()
+    .set("stock", MidOps.subtract("stock", 1))
+    .copy("oldTotal", "total")
+    .set("status", "sold")
+    .unset("reservedBy"),
 )
 ```
 
@@ -228,9 +232,9 @@ every local directory remotely and uploads each file the way `upload` does, one 
 A static mount serves a directory over the server's HTTP port, at `/{project}{path_prefix}`:
 
 ```python
-mounts = client.project("shop").mounts()
-mounts.save(StaticMountDefinition("site", "/", "/public", fallback_file="index.html"))
-for mount in mounts.list():
+static_mounts = client.project("shop").static_mounts()
+static_mounts.save(StaticMountDefinition("site", "/", "/public", fallback_file="index.html"))
+for mount in static_mounts.list():
     print(mount.name, mount.url)
 ```
 
@@ -266,8 +270,8 @@ from mpp import ProjectQuota
 
 shop = client.project("shop")
 shop.create(quotas={ProjectQuota.SERVICES: 4, ProjectQuota.DATA_BYTES: 1 << 30})
-effective = shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None})
-print(effective[ProjectQuota.SERVICES].limit)
+limits = shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.DATA_BYTES: None})
+print(limits[ProjectQuota.SERVICES].limit)
 ```
 
 `None` puts a quota back to the server default. `set_quotas` returns every quota as it now applies, and the project's
@@ -323,7 +327,7 @@ stops = queue.Queue()
 with client.project("shop").debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=stops.put) as session:
     session.set_breakpoints("quote", [Breakpoint(4), Breakpoint(9, condition="order.qty > 10")])
     stopped = stops.get()
-    if isinstance(stopped, DebugStopped):
+    if isinstance(stopped, DebugStoppedEvent):
         top = session.stack_trace(stopped.run_id).frames[0]
         for scope in session.scopes(stopped.run_id, top.id):
             print(scope.name, session.variables(stopped.run_id, scope.variables_reference))
@@ -331,14 +335,14 @@ with client.project("shop").debug(kinds=[DebugRunKind.CALL_PROCEDURE], on_event=
         session.control(stopped.run_id, DebugAction.STEP_INTO)
 ```
 
-`debug` attaches a debug session to a project's procedures on a connection of its own. Every run of the
-project's procedures that runs as the client's user (or any run, for a project owner or an admin) pauses at the
-session's breakpoints, including the libraries it imports. `on_event` receives `DebugStopped`, `DebugContinued`,
-`DebugOutput`, `DebugRunEnded` and `DebugReleased` in order, on the listen thread for the sync client; `on_ended`
-receives a `DebugSessionEndedError` when the server ends the session, or a `ConnectionLostError`. While a run is paused,
-`stack_trace`, `scopes`, `variables`, `evaluate` and `source` inspect it and `control` resumes or steps it. `pause()`
-pauses the next run that reaches a statement. Detaching, or leaving the `with` block, releases the paused runs and
-closes the connection.
+`debug` attaches a debug session to a project's procedures on a connection of its own. Every run of the project's
+procedures that runs as the client's user (or any run, for a project owner or an admin) pauses at the session's
+breakpoints, including the libraries it imports. `on_event` receives `DebugStoppedEvent`, `DebugContinuedEvent`,
+`DebugOutputEvent`, `DebugEndedEvent` and `DebugReleasedEvent` in order, on the listen thread for the sync client;
+`on_ended` receives a `DebugSessionEndedError` when the server ends the session, or a `ConnectionLostError`. While a
+run is paused, `stack_trace`, `scopes`, `variables`, `evaluate` and `source` inspect it and `control` resumes or steps
+it. `pause()` pauses the next run that reaches a statement. Detaching, or leaving the `with` block, releases the
+paused runs and closes the connection.
 
 `set_script_breakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
 `run_script` of exactly that text pauses at them, and its frames report the module `main` with the returned

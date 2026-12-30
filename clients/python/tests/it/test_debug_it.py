@@ -12,10 +12,10 @@ from mpp import (
     AsyncProject,
     Breakpoint,
     DebugAction,
+    DebugEndedEvent,
     DebugEvent,
-    DebugRunEnded,
     DebugRunKind,
-    DebugStopped,
+    DebugStoppedEvent,
     MppClient,
     MppError,
     ProcedureDefinition,
@@ -50,9 +50,9 @@ class Inbox:
         return event
 
 
-async def _stopped(inbox: Inbox) -> DebugStopped:
-    event = await inbox.next(DebugStopped)
-    assert isinstance(event, DebugStopped)
+async def _stopped(inbox: Inbox) -> DebugStoppedEvent:
+    event = await inbox.next(DebugStoppedEvent)
+    assert isinstance(event, DebugStoppedEvent)
     return event
 
 
@@ -113,8 +113,8 @@ async def test_a_breakpoint_pauses_a_call_that_is_inspected_stepped_into_and_con
         assert any(frame.module == "procedures/quote" for frame in inner.frames)
 
         await session.control(run_id, DebugAction.CONTINUE)
-        ended = await inbox.next(DebugRunEnded)
-        assert isinstance(ended, DebugRunEnded)
+        ended = await inbox.next(DebugEndedEvent)
+        assert isinstance(ended, DebugEndedEvent)
         assert ended.outcome == "OK"
         assert (await asyncio.wait_for(call, 30)).value == 15
     await session.detach()
@@ -139,7 +139,7 @@ def test_a_sync_session_pauses_a_call_made_from_another_thread(server: ServerPro
                 )
                 worker.start()
                 stopped = events.get(timeout=30)
-                assert isinstance(stopped, DebugStopped)
+                assert isinstance(stopped, DebugStoppedEvent)
                 frame = session.stack_trace(stopped.run_id, levels=1).frames[0]
                 assert session.evaluate(stopped.run_id, frame.id, "order.qty").value == "2"
                 session.control(stopped.run_id, DebugAction.CONTINUE)

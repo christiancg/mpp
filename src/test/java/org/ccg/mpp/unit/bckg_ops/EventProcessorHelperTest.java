@@ -21,7 +21,7 @@ import org.ccg.mpp.config.ConfigKey;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminPageEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -96,7 +96,7 @@ public class EventProcessorHelperTest {
         final var pageEntries = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
         final var totalCount = pageEntries == null
                 ? 0
-                : pageEntries.stream().mapToInt(AdminPageEntry::getEntryCount).sum();
+                : pageEntries.stream().mapToInt(AdminPageEntry::getDocumentCount).sum();
         Assertions.assertEquals(insertedEntries.size(), totalCount, "Entry count doesn't match");
     }
 
@@ -105,7 +105,7 @@ public class EventProcessorHelperTest {
         final var entityEvent = new EntityEvent(EventType.CREATED, TestGlobals.PROJECT, TestGlobals.COLL,
                 new DbEntry());
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         EventProcessorHelper.processEvent(entityEvent);
         final var collEntry = AdminOperationHelper.getCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         Assertions.assertNotNull(collEntry);
@@ -113,14 +113,14 @@ public class EventProcessorHelperTest {
         final var pageEntries = cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL);
         final var totalCount = pageEntries == null
                 ? 0
-                : pageEntries.stream().mapToInt(AdminPageEntry::getEntryCount).sum();
+                : pageEntries.stream().mapToInt(AdminPageEntry::getDocumentCount).sum();
         Assertions.assertEquals(1, totalCount, "Entry count should be 1");
     }
 
     @Test
     public void processCollectionUsageEventUpsertsUsageEntry() throws IOException, InterruptedException {
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         final var mm = IocContainer.get(MemoryManagement.class);
         mm.recordAccess(AccessKind.COLLECTION, TestGlobals.PROJECT, TestGlobals.COLL, null);
         EventProcessorHelper.processMaintenance(new UsageProfileFlushEvent());
@@ -161,7 +161,7 @@ public class EventProcessorHelperTest {
             throws IOException, InterruptedException {
         // Register the collection so the early guard in processEntityEvent passes...
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         // ...then simulate the concurrent drop completing before baseUpdateEntryCount runs.
         AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         AdminOperationHelper.deletePageCollections(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -181,7 +181,7 @@ public class EventProcessorHelperTest {
             throws IOException, InterruptedException {
         // Register the collection so the early guard in processBulkEntityEvent passes...
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(TestGlobals.PROJECT));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
         // ...then simulate the concurrent drop completing before baseUpdateEntryCount runs.
         AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         AdminOperationHelper.deletePageCollections(TestGlobals.PROJECT, TestGlobals.COLL);

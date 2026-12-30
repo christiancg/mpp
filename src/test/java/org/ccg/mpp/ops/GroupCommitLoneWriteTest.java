@@ -138,7 +138,8 @@ public class GroupCommitLoneWriteTest {
         reader.get(WAIT_MS, TimeUnit.MILLISECONDS);
         recorder.failingFor(null);
 
-        assertEquals(ErrorCode.ERROR_SAVING.getCode(), save.get(WAIT_MS, TimeUnit.MILLISECONDS).getErrorCode());
+        assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(),
+                save.get(WAIT_MS, TimeUnit.MILLISECONDS).getErrorCode());
         assertEquals("v0", fixture.valueOf("seed"));
         assertEquals(OperationStatus.OK, fixture.save("after", "v").getStatus(), "the collection keeps working");
         assertEquals("v", fixture.valueOf("after"));
@@ -178,7 +179,7 @@ public class GroupCommitLoneWriteTest {
         assertEquals(OperationStatus.OK, responses.getFirst().getStatus(),
                 "the delete was forced by the rewrite that ended its group, so it stands");
         for (final var response : responses.subList(1, responses.size())) {
-            assertEquals(ErrorCode.ERROR_SAVING.getCode(), response.getErrorCode(),
+            assertEquals(ErrorCode.ERROR_SAVING_DOCUMENT.getCode(), response.getErrorCode(),
                     "a write of the reopened group whose force failed is taken back");
         }
         assertNull(fixture.valueOf("only"));

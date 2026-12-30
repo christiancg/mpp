@@ -141,7 +141,7 @@ public class FieldChangeValidatorTest {
 
     @Test
     public void test_operators_follow_the_map_rules() {
-        assertRefused(setOperator("{'type':'SUBS','operands':['x']}"), "at least two operands");
+        assertRefused(setOperator("{'type':'SUBTRACT','operands':['x']}"), "at least two operands");
         assertRefused(setOperator("{'type':'SUM','operands':[]}"), "at least one operand");
         assertRefused(setOperator("{'type':'ABS','operand':''}"), "non-blank operand");
         assertTrue(validate(setOperator("{'type':'CONCAT','operands':['x',true,null,['y']]}")).isValid());
@@ -163,7 +163,7 @@ public class FieldChangeValidatorTest {
         final var refused = validate(four.replace("['y']", "['y','z']"));
 
         assertFalse(refused.isValid());
-        assertEquals(ErrorCode.FILTER_OPERAND_LIMIT, refused.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_FILTER_OPERANDS, refused.getErrorCode());
     }
 
     @Test

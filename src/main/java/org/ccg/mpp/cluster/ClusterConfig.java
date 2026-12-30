@@ -113,7 +113,7 @@ public class ClusterConfig {
     }
 
     public int maxFrameBytes() {
-        return (int) Math.min(configuration.sizeValue(ConfigKey.CLUSTER_MAX_FRAME_SIZE), Integer.MAX_VALUE);
+        return (int) Math.min(configuration.sizeValue(ConfigKey.CLUSTER_MAX_FRAME_BYTES), Integer.MAX_VALUE);
     }
 
     public long handshakeTimeoutMs() {

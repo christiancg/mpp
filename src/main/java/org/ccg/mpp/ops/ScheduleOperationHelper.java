@@ -236,7 +236,7 @@ public final class ScheduleOperationHelper {
     }
 
     public static OperationResponse executeList(ListSchedulesRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_SCHEDULES, ErrorCode.ERROR_RETRIEVING,
+        return OperationResponse.respondOrError(OperationType.LIST_SCHEDULES, ErrorCode.ERROR_FINDING_DOCUMENT,
                 () -> listSchedules(request));
     }
 
@@ -265,9 +265,9 @@ public final class ScheduleOperationHelper {
         if (entry != null) {
             json.addProperty("nextRunAt", entry.getNextRunAt());
         }
-        final var owner = ownershipManager.ownerFor(projectName, ringKey(definition.getName()));
-        if (owner != null) {
-            json.addProperty("owner", owner);
+        final var nodeId = ownershipManager.ownerFor(projectName, ringKey(definition.getName()));
+        if (nodeId != null) {
+            json.addProperty("nodeId", nodeId);
         }
         return json;
     }

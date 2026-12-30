@@ -47,9 +47,9 @@ public class UserCacheWholeLoadBudgetTest {
         final var fs = blockingFs(entered, release);
         final var loads = new WholeLoads(() -> fs, 4, ESTIMATE + ESTIMATE / 2, TimeUnit.SECONDS.toNanos(30));
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            final var first = pool.submit(() -> loads.transientPkIndex("db", "first"));
+            final var first = pool.submit(() -> loads.transientPkIndex("project", "first"));
             assertTrue(waitFor(entered, 1));
-            final var second = pool.submit(() -> loads.transientPkIndex("db", "second"));
+            final var second = pool.submit(() -> loads.transientPkIndex("project", "second"));
             Thread.sleep(200);
 
             assertEquals(1, entered.get(), "a second load that would pass the byte budget waits");
@@ -72,9 +72,9 @@ public class UserCacheWholeLoadBudgetTest {
         final var fs = blockingFs(entered, release);
         final var loads = new WholeLoads(() -> fs, 4, ESTIMATE / 2, TimeUnit.MILLISECONDS.toNanos(100));
         try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
-            final var first = pool.submit(() -> loads.transientPkIndex("db", "first"));
+            final var first = pool.submit(() -> loads.transientPkIndex("project", "first"));
             assertTrue(waitFor(entered, 1), "nothing else is reserved, so an oversized load still runs");
-            final var second = pool.submit(() -> loads.transientPkIndex("db", "second"));
+            final var second = pool.submit(() -> loads.transientPkIndex("project", "second"));
             assertTrue(waitFor(entered, 2), "the wait is bounded and the load proceeds after it");
             assertEquals(2 * ESTIMATE, loads.reservedBytes());
 

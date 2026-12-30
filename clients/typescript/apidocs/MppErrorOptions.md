@@ -2,7 +2,7 @@
 
 What an `MppError` is built from.
 
-## code
+## rawCode
 
 The server's error code.
 

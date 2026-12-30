@@ -45,7 +45,7 @@ import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.SaveProcedureRequest;
 import org.ccg.mpp.ops.req.agg.FieldOperatorType;
 import org.ccg.mpp.ops.req.agg.operators.FieldOperator;
-import org.ccg.mpp.ops.resp.DeleteManyResponse;
+import org.ccg.mpp.ops.resp.ConditionalDeleteResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
 import org.ccg.mpp.test.RequiresDirectorySync;
 import org.ccg.mpp.test.TestGlobals;
@@ -167,7 +167,7 @@ public class ConditionalDeleteClusterTest {
         final var response = deleteWhereNBelowThree();
         recorder.failingFor(null);
 
-        assertEquals(ErrorCode.ERROR_DELETING.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.ERROR_DELETING_DOCUMENT.getCode(), response.getErrorCode());
         assertEquals(Set.of("c0", "c1", "c2", "c3", "c4", "c5"), stored(),
                 "the tombstones were never durable, so not one delete may land");
         final var tombstones = fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL);
@@ -182,7 +182,7 @@ public class ConditionalDeleteClusterTest {
     public void test_a_durable_conditional_delete_replicates_once_and_fires_per_document() throws Exception {
         final var response = deleteWhereNBelowThree();
 
-        assertEquals(3L, assertInstanceOf(DeleteManyResponse.class, response).getDeletedCount());
+        assertEquals(3L, assertInstanceOf(ConditionalDeleteResponse.class, response).getDeletedCount());
         assertEquals(Set.of("c3", "c4", "c5"), stored());
         assertTrue(fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL).keySet().containsAll(DOOMED));
         final var payload = ArgumentCaptor.forClass(ReplicationPayload.class);

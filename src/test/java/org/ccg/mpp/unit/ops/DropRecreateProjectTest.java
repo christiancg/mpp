@@ -119,7 +119,7 @@ public class DropRecreateProjectTest {
     public void test_recreated_collection_does_not_inherit_the_dropped_pk_index() {
         save("before");
         count();
-        // The state evictProject used to leave behind: the pk index is cached with no documents
+        // The state evictProject used to leave behind: the primary-key index is cached with no documents
         // beside it, which is what memory pressure and every index-only read produce.
         cache.userCache().evictCollectionDocuments(TestGlobals.PROJECT, TestGlobals.COLL);
 

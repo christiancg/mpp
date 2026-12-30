@@ -81,7 +81,8 @@ def actual_pages(work_dir: str, project: str, coll: str) -> dict:
 def occupancy_drift(recorded: dict[int, dict], actual: dict[int, tuple], entries: bool = True) -> list:
     def drifted(page) -> bool:
         row = recorded.get(page)
-        return row is None or row["size"] != actual[page][0] or (entries and row["entryCount"] != actual[page][1])
+        return (row is None or row["sizeBytes"] != actual[page][0]
+                or (entries and row["documentCount"] != actual[page][1]))
 
     def describe(page) -> str:
         size, count = actual[page]
@@ -90,8 +91,8 @@ def occupancy_drift(recorded: dict[int, dict], actual: dict[int, tuple], entries
         if row is None:
             return f"page {page}: no recorded row, {on_disk}"
         if entries:
-            return f"page {page}: recorded {row['size']}B/{row['entryCount']} entries, {on_disk}"
-        return f"page {page}: recorded {row['size']}B, {on_disk}"
+            return f"page {page}: recorded {row['sizeBytes']}B/{row['documentCount']} entries, {on_disk}"
+        return f"page {page}: recorded {row['sizeBytes']}B, {on_disk}"
 
     return [describe(page) for page in sorted(actual) if drifted(page)]
 
@@ -276,7 +277,7 @@ def counts_agree(conn, state: dict, history: History, schema: WorkloadSchema) ->
         if drift:
             found.append(Divergence("O4", history.seed, f"{coll}: admin/pages never settled: {drift}"))
             continue
-        recorded = sum(int(row.get("entryCount", 0))
+        recorded = sum(int(row.get("documentCount", 0))
                        for row in recorded_pages(schema.work_dir, schema.project, coll).values())
         if recorded != rows:
             found.append(Divergence("O4", history.seed,

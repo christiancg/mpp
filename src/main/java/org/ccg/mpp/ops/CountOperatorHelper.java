@@ -210,7 +210,7 @@ public final class CountOperatorHelper {
         return intersection.size();
     }
 
-    // The PK index is maintained synchronously on save/delete, so its size is the exact document count.
+    // The primary-key index is maintained synchronously on save/delete, so its size is the exact document count.
     private static int wholeCollectionCount(String projectName, String collName) {
         return cache.pkIndexSize(projectName, collName);
     }

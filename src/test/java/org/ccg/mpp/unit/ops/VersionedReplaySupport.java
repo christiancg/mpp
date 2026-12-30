@@ -105,10 +105,10 @@ abstract class VersionedReplaySupport {
     }
 
     protected String commitMarkerFor(Transaction transaction) throws Exception {
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         TransactionRecordCalls.persistBufferedOps(transaction);
-        TxCommitLog.recordLocalCommit(txId, transaction.getBufferedOpIds(), List.of(collId));
-        return txId;
+        TxCommitLog.recordLocalCommit(transactionId, transaction.getBufferedOpIds(), List.of(collId));
+        return transactionId;
     }
 
     protected void applyPrefix(List<String> opIds, int count) throws Exception {

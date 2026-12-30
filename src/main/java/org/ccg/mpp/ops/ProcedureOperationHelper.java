@@ -71,8 +71,8 @@ public final class ProcedureOperationHelper {
         final var missingImport = firstUnresolvableImport(request.getProjectName(), request.getName(), compiled);
         if (missingImport != null) {
             return new OperationResponse(type,
-                    ErrorCode.PROCEDURE_IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + missingImport + "'",
-                    ErrorCode.PROCEDURE_IMPORT_NOT_FOUND);
+                    ErrorCode.IMPORT_NOT_FOUND.getDefaultMessage() + ": '" + missingImport + "'",
+                    ErrorCode.IMPORT_NOT_FOUND);
         }
         return null;
     }
@@ -223,7 +223,7 @@ public final class ProcedureOperationHelper {
     }
 
     public static OperationResponse executeList(ListProceduresRequest request, String actingUser) {
-        return OperationResponse.respondOrError(OperationType.LIST_PROCEDURES, ErrorCode.ERROR_RETRIEVING,
+        return OperationResponse.respondOrError(OperationType.LIST_PROCEDURES, ErrorCode.ERROR_FINDING_DOCUMENT,
                 () -> listProcedures(request, actingUser));
     }
 

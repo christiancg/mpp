@@ -25,7 +25,7 @@ public class TornPageTailTest {
     }
 
     private static PkIndexEntry entryAtStart(String id, long length, long page) {
-        return new PkIndexEntry("db", "coll", id, 0L, length, page, 1L);
+        return new PkIndexEntry("project", "coll", id, 0L, length, page, 1L);
     }
 
     @Test
@@ -147,16 +147,16 @@ public class TornPageTailTest {
             throws IOException {
         final var paths = new FilePaths();
         paths.useDbPath(tmp.getAbsolutePath());
-        assertTrue(paths.collectionFolder("db", "coll").mkdirs());
+        assertTrue(paths.collectionFolder("project", "coll").mkdirs());
         final var unterminated = "{\"_id\":\"a\"}";
-        Files.writeString(paths.collectionPage("db", "coll", 0).toPath(), unterminated, StandardCharsets.UTF_8);
-        Files.writeString(paths.pkIndexFile("db", "coll").toPath(), "garbage\n", StandardCharsets.UTF_8);
+        Files.writeString(paths.collectionPage("project", "coll", 0).toPath(), unterminated, StandardCharsets.UTF_8);
+        Files.writeString(paths.pkIndexFile("project", "coll").toPath(), "garbage\n", StandardCharsets.UTF_8);
         final var store = new PkIndexStore(paths);
 
-        assertThrows(IOException.class, () -> TornPageTail.healAll(paths, "db", "coll", List.of(0L),
-                () -> store.readWholePkIndexFile("db", "coll")));
+        assertThrows(IOException.class, () -> TornPageTail.healAll(paths, "project", "coll", List.of(0L),
+                () -> store.readWholePkIndexFile("project", "coll")));
 
         assertEquals(unterminated,
-                Files.readString(paths.collectionPage("db", "coll", 0).toPath(), StandardCharsets.UTF_8));
+                Files.readString(paths.collectionPage("project", "coll", 0).toPath(), StandardCharsets.UTF_8));
     }
 }

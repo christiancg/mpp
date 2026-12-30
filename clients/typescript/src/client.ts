@@ -32,7 +32,6 @@ export function connectWith(settings: ClientSettings, dependencies: ClientDepend
 
 export class MppClient implements AsyncDisposable {
     readonly settings: ResolvedSettings;
-    readonly sharedModules: SharedModules;
     readonly #pool: ConnectionPool;
     readonly #listens: Listens;
     readonly #debuggers: Debuggers;
@@ -59,7 +58,6 @@ export class MppClient implements AsyncDisposable {
             username: settings.credentials?.username,
             requestTimeoutMs: settings.requestTimeoutMs,
         };
-        this.sharedModules = new SharedModules(this.#context);
     }
 
     static {
@@ -108,6 +106,10 @@ export class MppClient implements AsyncDisposable {
             "SET_PASSWORD",
             this.#context.scripts.setPassword(username, currentPassword, newPassword),
         );
+    }
+
+    sharedModules(): SharedModules {
+        return new SharedModules(this.#context);
     }
 
     admin(): Admin {

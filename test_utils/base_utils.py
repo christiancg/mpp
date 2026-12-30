@@ -496,7 +496,7 @@ def _config_value(value) -> str:
 
 def write_config(work_dir: str, port: int, *, admin_password: Optional[str] = None, **settings) -> None:
     password = PASSWORD if admin_password is None else admin_password
-    lines = [f"port={port}", "filePath=db", "logPath=logs",
+    lines = [f"port={port}", "dataPath=db", "logPath=logs",
              f"defaultAdminUsername={USERNAME}", f"defaultAdminPassword={password}"]
     settings = {"httpPort": 0, **settings}
     lines += [f"{key}={_config_value(value)}" for key, value in settings.items()]

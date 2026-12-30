@@ -130,7 +130,7 @@ public class PageVacuumTest {
             rf.replacer.delete(rf.fx.indexed(id));
         }
         final var intentLog = rf.fx.paths.collectionFolder(PROJECT, COLL).toPath()
-                .resolve(COLL + org.ccg.mpp.config.Globals.INTENT_LOG_EXTENSION);
+                .resolve(COLL + org.ccg.mpp.config.Globals.INTENT_LOG_FILE_EXTENSION);
         final var intentBytes = Files.exists(intentLog) ? Files.size(intentLog) : 0L;
 
         final var vacuumed = rf.vacuum.vacuum(PROJECT, COLL, 0, pageRows());
@@ -228,12 +228,12 @@ public class PageVacuumTest {
     @Test
     public void aGroupOfAppendedRowsVacuumsAKnownPageWithoutAWalk() throws Exception {
         final var configuration = org.ccg.mpp.config.Configuration.getInstance();
-        final var maxPageSize = configuration.getMaxPageSize();
+        final var maxPageBytes = configuration.getMaxPageBytes();
         rf.replacer.delete(rf.fx.indexed("c"));
         final var rows = new NeverIteratedRows(rf.fx.indexedRows());
         final var group = 3L * ReplacerFixture.line("n", "new-n").length;
         final var occupancy = occupancyOf(rf.fx.indexedRows());
-        TestUtils.setPrivateField(configuration, "maxPageSize", rf.fx.page(0).length() + 4);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", rf.fx.page(0).length() + 4);
         try {
             final var vacuumed = rf.vacuum.vacuumIfNeeded(PROJECT, COLL, 0, group, null, rows, _ -> occupancy);
 
@@ -242,7 +242,7 @@ public class PageVacuumTest {
                     rf.fx.firstPageText());
             assertTrue(rf.fx.everyRowReadsItsOwnRecord());
         } finally {
-            TestUtils.setPrivateField(configuration, "maxPageSize", maxPageSize);
+            TestUtils.setPrivateField(configuration, "maxPageBytes", maxPageBytes);
         }
     }
 

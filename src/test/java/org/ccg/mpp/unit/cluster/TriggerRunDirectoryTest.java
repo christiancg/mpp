@@ -73,7 +73,7 @@ public class TriggerRunDirectoryTest {
         origPool = TestUtils.getPrivateField(directory, "pool", PeerConnectionPool.class);
         TestUtils.setPrivateField(config, "clusterEnabled", true);
         TestUtils.setPrivateField(config, "triggerRunLogEnabled", true);
-        TestUtils.setPrivateField(config, "maxDocumentSize", 1_048_576L);
+        TestUtils.setPrivateField(config, "maxDocumentBytes", 1_048_576L);
         TestUtils.setPrivateField(membershipService, "members", new ConcurrentHashMap<>(Map.of("self", self())));
         TestUtils.setPrivateField(membershipService, "self", self());
         for (final var entry : TriggerRunLog.pending()) {
@@ -146,7 +146,7 @@ public class TriggerRunDirectoryTest {
         assertEquals("PENDING", rows.getFirst().getStatus());
         assertEquals(TestGlobals.PROJECT, rows.getFirst().getProject());
         assertEquals("audit", rows.getFirst().getTriggerName());
-        assertEquals("DELETED", rows.getFirst().getEventType());
+        assertEquals("DELETED", rows.getFirst().getEvent());
     }
 
     @Test
@@ -166,8 +166,8 @@ public class TriggerRunDirectoryTest {
     @Test
     public void test_aggregates_rows_from_peers() throws Exception {
         withOtherMember();
-        poolReturning(listAck(new TriggerRunRow("remote-run", "DEAD", "shop", "orders", "audit", "proc", "UPDATED", 3,
-                "Error: nope", System.currentTimeMillis(), 0L)));
+        poolReturning(listAck(new TriggerRunRow("remote-run", "DEAD_LETTERED", "shop", "orders", "audit", "proc",
+                "UPDATED", 3, "Error: nope", System.currentTimeMillis(), 0L)));
         final var localRun = record("audit");
 
         final var rows = directory.listClusterWide(null);
@@ -176,7 +176,7 @@ public class TriggerRunDirectoryTest {
         assertTrue(rows.stream().anyMatch(row -> localRun.equals(row.get("runId").asJsonString().getValue())));
         final var remote = rows.stream().filter(row -> "remote-run".equals(row.get("runId").asJsonString().getValue()))
                 .findFirst().orElseThrow();
-        assertEquals("DEAD", remote.get("status").asJsonString().getValue());
+        assertEquals("DEAD_LETTERED", remote.get("status").asJsonString().getValue());
         assertEquals("Error: nope", remote.get("lastError").asJsonString().getValue());
         assertEquals(3, remote.get("attempts").asJsonNumber().asInteger());
         assertEquals("127.0.0.1:5001", remote.get("node").asJsonString().getValue());
@@ -195,9 +195,9 @@ public class TriggerRunDirectoryTest {
     public void test_a_status_filter_narrows_the_listing() {
         final var pendingRun = record("pending-trigger");
         final var deadRun = record("dead-trigger");
-        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD, 3, "Error: nope", 0L);
+        TriggerRunLog.markAttempt(deadRun, TriggerRunStatus.DEAD_LETTERED, 3, "Error: nope", 0L);
 
-        final var dead = directory.listClusterWide(TriggerRunStatus.DEAD);
+        final var dead = directory.listClusterWide(TriggerRunStatus.DEAD_LETTERED);
         assertEquals(1, dead.size());
         assertEquals(deadRun, dead.getFirst().get("runId").asJsonString().getValue());
 
@@ -288,10 +288,10 @@ public class TriggerRunDirectoryTest {
     @Test
     public void test_a_filter_travels_to_the_peer() throws Exception {
         withOtherMember();
-        poolReturning(listAck(new TriggerRunRow("remote-dead", "DEAD", "shop", "orders", "audit", "proc", "UPDATED", 3,
-                "Error: nope", System.currentTimeMillis(), 0L)));
+        poolReturning(listAck(new TriggerRunRow("remote-dead", "DEAD_LETTERED", "shop", "orders", "audit", "proc",
+                "UPDATED", 3, "Error: nope", System.currentTimeMillis(), 0L)));
 
-        final var rows = directory.listClusterWide(TriggerRunStatus.DEAD);
+        final var rows = directory.listClusterWide(TriggerRunStatus.DEAD_LETTERED);
 
         assertEquals(1, rows.size());
         assertEquals("remote-dead", rows.getFirst().get("runId").asJsonString().getValue());

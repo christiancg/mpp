@@ -1,6 +1,6 @@
 import { ForbiddenError, type Document, type MppClient, type Project } from "mpp-client";
 import * as vscode from "vscode";
-import { RUN_HISTORY_COLLECTION } from "../core/catalogue.js";
+import { SCRIPT_RUNS_COLLECTION } from "../core/catalogue.js";
 import type { IndexSpec } from "../core/codecs.js";
 import { indexesIn } from "../core/indexes.js";
 import { ItemKind, SCHEMA_NAME, type MirrorItem } from "../core/layout.js";
@@ -63,11 +63,11 @@ export type TreeNode =
 export type Group =
     | "collections"
     | "procedures"
-    | "shared"
+    | "sharedModules"
     | "resources"
     | "entrypoints"
     | "middlewares"
-    | "mounts"
+    | "staticMounts"
     | "schedules"
     | "files"
     | "quotas";
@@ -206,7 +206,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     project: node.project,
                     collection: node.collection,
                 };
-                if (node.collection === RUN_HISTORY_COLLECTION) {
+                if (node.collection === SCRIPT_RUNS_COLLECTION) {
                     return [documents];
                 }
                 return [
@@ -253,11 +253,15 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     kind: ItemKind.PROCEDURE,
                     name,
                 }));
-            case "shared":
-                return ServerTree.#items(node, await client.sharedModules.list({ project: project.name }), (name) => ({
-                    kind: ItemKind.SHARED_MODULE,
-                    name,
-                }));
+            case "sharedModules":
+                return ServerTree.#items(
+                    node,
+                    await client.sharedModules().list({ project: project.name }),
+                    (name) => ({
+                        kind: ItemKind.SHARED_MODULE,
+                        name,
+                    }),
+                );
             case "resources":
                 return ServerTree.#items(node, await project.resources().list(), (name) => ({
                     kind: ItemKind.RESOURCE,
@@ -270,9 +274,9 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                     kind: ItemKind.MIDDLEWARE,
                     name,
                 }));
-            case "mounts":
-                return ServerTree.#items(node, await project.mounts().list(), (name) => ({
-                    kind: ItemKind.MOUNT,
+            case "staticMounts":
+                return ServerTree.#items(node, await project.staticMounts().list(), (name) => ({
+                    kind: ItemKind.STATIC_MOUNT,
                     name,
                 }));
             case "schedules":

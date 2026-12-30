@@ -70,7 +70,7 @@ public final class Indexes {
 
     private static ReindexResult result(ObjectNode reply) {
         return new ReindexResult(ResponseDecoder.strings(reply.get("rebuiltFields")),
-                optionalLong(reply, "primaryKeyEntries"), optionalLong(reply, "unversionedEntries"));
+                optionalLong(reply, "primaryKeyEntryCount"), optionalLong(reply, "unversionedEntryCount"));
     }
 
     private static OptionalLong optionalLong(ObjectNode reply, String field) {

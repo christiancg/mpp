@@ -52,12 +52,12 @@ public class MppTemplateTest {
         assertEquals(saved.code(), request.get("document").get("_id").asString());
         assertEquals("shop", request.get("project").asString());
         assertEquals("widgets", request.get("collection").asString());
-        final var all = template.saveAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
+        final var all = template.bulkSave(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
         assertEquals(2, stack.next("BULK_SAVE").get("documents").size());
         assertEquals("a", all.get(0).code());
-        assertTrue(template.saveAll(List.of()).isEmpty());
+        assertTrue(template.bulkSave(List.of()).isEmpty());
         assertThrows(InvalidDataAccessApiUsageException.class,
-                () -> template.saveAll(List.of(Widget.of("a", "x", 1), new Plain())));
+                () -> template.bulkSave(List.of(Widget.of("a", "x", 1), new Plain())));
     }
 
     @Test
@@ -72,16 +72,16 @@ public class MppTemplateTest {
 
     @Test
     public void test_insert_all_sends_fail_on_update_and_translates_a_taken_id() throws Exception {
-        final var inserted = template.insertAll(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
+        final var inserted = template.bulkInsert(List.of(Widget.of("a", "x", 1), Widget.of(null, "y", 2)));
         final var request = stack.next("BULK_SAVE");
         assertTrue(request.get("failOnUpdate").asBoolean());
         assertEquals(inserted.get(1).code(), request.get("documents").get(1).get("_id").asString());
-        assertTrue(template.insertAll(List.of()).isEmpty());
+        assertTrue(template.bulkInsert(List.of()).isEmpty());
         final var mixed = assertThrows(InvalidDataAccessApiUsageException.class,
-                () -> template.insertAll(List.of(Widget.of("a", "x", 1), new Plain())));
-        assertEquals("insertAll takes entities of one class", mixed.getMessage());
+                () -> template.bulkInsert(List.of(Widget.of("a", "x", 1), new Plain())));
+        assertEquals("bulkInsert takes entities of one class", mixed.getMessage());
         stack.replies.reply("BULK_SAVE", "{\"type\":\"BULK_SAVE\",\"status\":\"ERROR\",\"errorCode\":\"409-18\"}");
-        assertThrows(DuplicateKeyException.class, () -> template.insertAll(List.of(Widget.of("w1", "bolt", 2))));
+        assertThrows(DuplicateKeyException.class, () -> template.bulkInsert(List.of(Widget.of("w1", "bolt", 2))));
     }
 
     @Test

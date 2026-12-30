@@ -56,7 +56,7 @@ public class LiveEntrypointServingTest {
     }
 
     static String byId(String id) {
-        return "{collection: \"" + TestGlobals.COLL + "\", steps: [{type: \"FILTER\", operator: {fieldOperatorType:"
+        return "{collection: \"" + TestGlobals.COLL + "\", pipeline: [{type: \"FILTER\", operator: {fieldOperatorType:"
                 + " \"EQUALS\", field: \"_id\", value: \"" + id + "\"}}]}";
     }
 
@@ -127,7 +127,7 @@ public class LiveEntrypointServingTest {
         final var retained = listenManager.retainedBytes();
         exposeLive("boom", "/boom", "stream(" + byId("x") + ");\nthrow new Error(\"late\");");
         exposeLive("twice", "/twice", "stream(" + byId("x") + ");\nstream(" + byId("x") + ");");
-        exposeLive("badQuery", "/bad", "stream({collection: \"noSuchColl\", steps: []});");
+        exposeLive("badQuery", "/bad", "stream({collection: \"noSuchColl\", pipeline: []});");
 
         assertEquals(500, LiveFixture.get("/boom", "").status());
         assertEquals(500, LiveFixture.get("/twice", "").status());
@@ -140,11 +140,11 @@ public class LiveEntrypointServingTest {
     public void test_a_query_outside_the_project_or_failing_validation_never_opens() throws Exception {
         final var streams = liveStreams.openStreams();
         final var retained = listenManager.retainedBytes();
-        exposeLive("admins", "/admins", "stream({project: \"admin\", collection: \"users\", steps: []});");
+        exposeLive("admins", "/admins", "stream({project: \"admin\", collection: \"users\", pipeline: []});");
         exposeLive("own", "/own", "stream({project: \"" + TestGlobals.PROJECT + "\", collection: \"" + TestGlobals.COLL
-                + "\", steps: []});");
-        exposeLive("unsorted", "/unsorted",
-                "stream({collection: \"" + TestGlobals.COLL + "\", steps: [{type: \"SORT\", sortFieldName: \"a\"}]});");
+                + "\", pipeline: []});");
+        exposeLive("unsorted", "/unsorted", "stream({collection: \"" + TestGlobals.COLL
+                + "\", pipeline: [{type: \"SORT\", sortFieldName: \"a\"}]});");
 
         assertEquals(500, LiveFixture.get("/admins", "").status());
         assertEquals(500, LiveFixture.get("/unsorted", "").status());
@@ -224,7 +224,7 @@ public class LiveEntrypointServingTest {
 
     @Test
     public void test_a_redeploy_closes_the_stream_at_the_next_heartbeat() throws Exception {
-        configuration.override(ConfigKey.LIVE_HEARTBEAT_MS, "100");
+        configuration.override(ConfigKey.LIVE_HEARTBEAT_INTERVAL_MS, "100");
         exposeLive("deployed", "/deployed", "stream(" + byId("x") + ");");
         final var running = open("/deployed");
         running.awaitText(": keep-alive");
@@ -260,13 +260,13 @@ public class LiveEntrypointServingTest {
     @Test
     public void test_the_server_and_project_caps_refuse_with_retry_after() throws Exception {
         exposeLive("capped", "/capped", "stream(" + byId("x") + ");");
-        configuration.override(ConfigKey.LIVE_MAX_STREAMS, "0");
+        configuration.override(ConfigKey.MAX_LIVE_STREAMS, "0");
         final var off = LiveFixture.get("/capped", "");
         assertEquals(503, off.status());
         assertEquals("3", off.header("Retry-After"));
 
-        configuration.override(ConfigKey.LIVE_MAX_STREAMS, "10000");
-        configuration.override(ConfigKey.LIVE_MAX_STREAMS_PER_PROJECT, "1");
+        configuration.override(ConfigKey.MAX_LIVE_STREAMS, "10000");
+        configuration.override(ConfigKey.MAX_LIVE_STREAMS_PER_PROJECT, "1");
         final var refusedBefore = liveStreams.refusedStreams();
         final var first = open("/capped");
         assertEquals(503, LiveFixture.get("/capped", "").status());

@@ -240,7 +240,7 @@ public class EventProcessorHelperPendingWritesTest {
         try (var mocked = mockStatic(IndexHelper.class); var admin = mockStatic(AdminOperationHelper.class)) {
             admin.when(() -> AdminOperationHelper.getCollectionEntry(anyString(), anyString())).thenCallRealMethod();
             mocked.when(() -> IndexHelper.bulkUpdateIndexes(anyString(), anyString(), any(), anyLong(), any()))
-                    .thenThrow(new org.ccg.mpp.ex.CollectionBusyException("db|coll", 5L));
+                    .thenThrow(new org.ccg.mpp.ex.CollectionBusyException("project|coll", 5L));
 
             final var deferred = EventProcessorHelper.processBatch(List.of(event));
 
@@ -260,7 +260,7 @@ public class EventProcessorHelperPendingWritesTest {
                 List.of());
         try (var mocked = mockStatic(IndexHelper.class)) {
             mocked.when(() -> IndexHelper.bulkUpdateIndexes(anyString(), anyString(), any(), anyLong(), any()))
-                    .thenThrow(new org.ccg.mpp.ex.CollectionBusyException("db|coll", 5L)).thenCallRealMethod();
+                    .thenThrow(new org.ccg.mpp.ex.CollectionBusyException("project|coll", 5L)).thenCallRealMethod();
 
             final var deferred = EventProcessorHelper.processBatch(List.of(busyA, busyB, other));
 

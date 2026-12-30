@@ -46,13 +46,13 @@ public final class ConfigReader {
     private static void warnAboutUnknownKeys(Set<String> keys) {
         final var unknown = unknownKeys(keys);
         if (!unknown.isEmpty()) {
-            logger.warning(Globals.FILE_CONFIG_NAME + " has keys the server doesn't know, and ignores them: "
+            logger.warning(Globals.CONFIG_FILE_NAME + " has keys the server doesn't know, and ignores them: "
                     + String.join(",", unknown) + ". Check their spelling, which is case-sensitive");
         }
     }
 
     private static Map<String, String> loadFromFile() {
-        final var file = Path.of(".").toAbsolutePath().normalize().resolve(Globals.FILE_CONFIG_NAME);
+        final var file = Path.of(".").toAbsolutePath().normalize().resolve(Globals.CONFIG_FILE_NAME);
         try {
             final var allLines = TextFiles.readLinesIfExists(file);
             if (allLines != null) {
@@ -60,7 +60,7 @@ public final class ConfigReader {
             }
             logger.warning("Could not load configs, using defaults");
         } catch (IOException exception) {
-            logger.error("Error while loading " + Globals.FILE_CONFIG_NAME, exception);
+            logger.error("Error while loading " + Globals.CONFIG_FILE_NAME, exception);
         }
         return null;
     }

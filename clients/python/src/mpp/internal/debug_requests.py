@@ -82,15 +82,15 @@ def variables(
     session_id: str,
     run_id: str,
     variables_reference: int,
-    variables_filter: VariablesFilter | None,
+    filter_: VariablesFilter | None,
     start: int | None,
     count: int | None,
 ) -> JsonObject:
-    kind = None if variables_filter is None else str(variables_filter)
+    filter_name = None if filter_ is None else str(filter_)
     return {
         **_run("DEBUG_VARIABLES", session_id, run_id),
         "variablesReference": variables_reference,
-        **_optional(filter=kind, start=start, count=count),
+        **_optional(filter=filter_name, start=start, count=count),
     }
 
 

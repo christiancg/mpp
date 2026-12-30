@@ -287,7 +287,7 @@ public final class AggregationOperationHelper {
     }
 
     private static void chargeJoinedRow(long joinedBytes, PipelineContext context) {
-        if (DocumentSizeGuard.exceedsMaxDocumentSize(joinedBytes)) {
+        if (DocumentSizeGuard.exceedsMaxDocumentBytes(joinedBytes)) {
             throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
         }
         context.chargeResult(joinedBytes);

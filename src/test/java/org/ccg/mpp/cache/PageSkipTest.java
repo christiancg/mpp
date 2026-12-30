@@ -19,7 +19,7 @@ public class PageSkipTest {
         final var pages = new ArrayList<AdminPageEntry>();
         for (var i = 0; i < liveRows.length; i++) {
             final var page = new AdminPageEntry(PROJECT, COLL, i + 1L);
-            page.setEntryCount(liveRows[i]);
+            page.setDocumentCount(liveRows[i]);
             pages.add(page);
         }
         return pages;

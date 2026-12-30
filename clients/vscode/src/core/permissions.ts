@@ -9,7 +9,13 @@ import {
 } from "mpp-client";
 import { prettyJson } from "./codecs.js";
 
-export const PERMISSION_KEYS = ["admin", "global", "projects", "collections", "scripts"] as const;
+export const PERMISSION_KEYS = [
+    "admin",
+    "globalPermissions",
+    "projectPermissions",
+    "collectionPermissions",
+    "scriptPermissions",
+] as const;
 const GLOBALS: readonly string[] = Object.values(GlobalPermission);
 const DATA: readonly string[] = Object.values(DataPermission);
 const SCRIPT: readonly string[] = Object.values(ScriptPermission);
@@ -44,10 +50,10 @@ function grantsOf(document: Readonly<Record<string, unknown>>): Record<string, s
 export function permissionsText(user: UserInfo): string {
     return prettyJson({
         admin: user.admin,
-        global: [...user.globalPermissions].sort(),
-        projects: grantsOf(user.projectPermissions),
-        collections: grantsOf(user.collectionPermissions),
-        scripts: grantsOf(user.scriptPermissions),
+        globalPermissions: [...user.globalPermissions].sort(),
+        projectPermissions: grantsOf(user.projectPermissions),
+        collectionPermissions: grantsOf(user.collectionPermissions),
+        scriptPermissions: grantsOf(user.scriptPermissions),
     });
 }
 
@@ -81,11 +87,13 @@ function globalList(value: unknown): GlobalPermission[] {
         return [];
     }
     if (!Array.isArray(value)) {
-        throw new PermissionsError(`"global" is an array of ${GLOBALS.join(" or ")}`);
+        throw new PermissionsError(`"globalPermissions" is an array of ${GLOBALS.join(" or ")}`);
     }
     for (const entry of value) {
         if (typeof entry !== "string" || !GLOBALS.includes(entry)) {
-            throw new PermissionsError(`"global" holds ${JSON.stringify(entry)}, not ${GLOBALS.join(" or ")}`);
+            throw new PermissionsError(
+                `"globalPermissions" holds ${JSON.stringify(entry)}, not ${GLOBALS.join(" or ")}`,
+            );
         }
     }
     return value as GlobalPermission[];
@@ -94,7 +102,7 @@ function globalList(value: unknown): GlobalPermission[] {
 function collectionKey(name: string): void {
     const parts = name.split("|");
     if (parts.length !== 2 || parts.some((part) => part === "")) {
-        throw new PermissionsError(`"collections.${name}" is keyed project|collection`);
+        throw new PermissionsError(`"collectionPermissions.${name}" is keyed project|collection`);
     }
 }
 
@@ -120,9 +128,14 @@ export function permissionsOf(text: string): Permissions {
     }
     return {
         admin,
-        global: globalList(parsed.global),
-        projects: grantMap<DataPermission>(parsed.projects, "projects", DATA),
-        collections: grantMap<DataPermission>(parsed.collections, "collections", DATA, collectionKey),
-        scripts: grantMap<ScriptPermission>(parsed.scripts, "scripts", SCRIPT),
+        global: globalList(parsed.globalPermissions),
+        projects: grantMap<DataPermission>(parsed.projectPermissions, "projectPermissions", DATA),
+        collections: grantMap<DataPermission>(
+            parsed.collectionPermissions,
+            "collectionPermissions",
+            DATA,
+            collectionKey,
+        ),
+        scripts: grantMap<ScriptPermission>(parsed.scriptPermissions, "scriptPermissions", SCRIPT),
     };
 }

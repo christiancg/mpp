@@ -7,7 +7,7 @@ import {
     FileKind,
     FileWriteMode,
     NotFoundError,
-    type Files,
+    type ProjectFiles,
     type StaticMounts,
 } from "../../src/index.js";
 import { serverIt } from "./server-it.js";
@@ -15,7 +15,7 @@ import { serverIt } from "./server-it.js";
 const it = serverIt();
 const MB = 1024 * 1024;
 
-let files: Files;
+let files: ProjectFiles;
 let mounts: StaticMounts;
 
 async function collect<T>(entries: AsyncIterable<T>): Promise<T[]> {
@@ -37,7 +37,7 @@ beforeAll(async () => {
     const project = it.client.project("files_it");
     await project.create();
     files = project.files();
-    mounts = project.mounts();
+    mounts = project.staticMounts();
 });
 
 describe("project files", () => {

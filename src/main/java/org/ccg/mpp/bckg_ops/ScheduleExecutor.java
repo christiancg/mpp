@@ -35,7 +35,7 @@ public class ScheduleExecutor {
     private volatile Consumer<ScheduleRegistry.Entry> dispatcher;
 
     public ScheduleExecutor() {
-        this.queue = new LinkedBlockingQueue<>(Math.max(1, configuration.getScheduleQueueSize()));
+        this.queue = new LinkedBlockingQueue<>(Math.max(1, configuration.getScheduleQueueMaxRuns()));
     }
 
     public synchronized void start(Consumer<ScheduleRegistry.Entry> scheduleDispatcher) {
@@ -47,8 +47,8 @@ public class ScheduleExecutor {
             thread.setDaemon(true);
             return thread;
         });
-        final var tick = Math.max(1L, configuration.getScheduleTickMs());
-        final var refresh = Math.max(1L, configuration.getScheduleRefreshMs());
+        final var tick = Math.max(1L, configuration.getScheduleTickIntervalMs());
+        final var refresh = Math.max(1L, configuration.getScheduleRefreshIntervalMs());
         scheduler.scheduleAtFixedRate(this::tickOnce, tick, tick, TimeUnit.MILLISECONDS);
         scheduler.scheduleAtFixedRate(this::refreshRegistry, refresh, refresh, TimeUnit.MILLISECONDS);
         logger.info("Started the scheduler");

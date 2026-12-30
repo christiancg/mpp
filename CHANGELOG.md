@@ -14,7 +14,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Added
 
-- The VS Code extension types `args` in a procedure by what calls it: `HttpArgs` for an entrypoint's procedure,
+- The VS Code extension types `args` in a procedure by what calls it: `EntrypointArgs` for an entrypoint's procedure,
   `MiddlewareArgs` for a middleware's, `TriggerArgs` for an after trigger's, the shape of its own `args` for a
   schedule's, and every field of all of them for a procedure nothing binds. It was `any`, so nothing was offered after
   `args.`. Saving a definition file updates the hints of its procedure, even when TypeScript misses the file change.
@@ -30,7 +30,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `indexes.json` pulled; **Explain** in the document browser's filter and pipeline tabs and **Explain Query** on a query
   file, showing the server's `analyze` result; **Import Documents...** from a JSON array or NDJSON file in batches of
   500, every line checked first, and **Export Documents...** of a collection or the browser's filter; **Rename or
-  Move...** (F2) on a project file or folder; a **Live** checkbox in the document browser that re-reads the page when
+  Move...** (F2) on a project file or directory; a **Live** checkbox in the document browser that re-reads the page when
   another client changes a matching document; the server's version on each connection, with its state, protocol,
   uptime, HTTP port and cluster in the tooltip and in **Show Server Info** (an info icon on the connection and a palette
   command), which also prints the server's node-wide stats; and **Show Project Stats** on a project, with its
@@ -38,7 +38,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - Every client library has a `raw` pipeline step (`raw(...)` in TypeScript, Java and Python, `Raw(...)` in .NET) that
   sends an `AGGREGATE` step exactly as written, for a pipeline read from JSON, and composes with the typed steps and
   with `analyze`. A shared wire fixture, `aggregate.raw_steps`, keeps the four equal.
-- The VS Code extension creates from the **MPP Servers** tree: every group has a `+` and a **New ...** entry at the top
+- The VS Code extension creates from the **Servers** tree: every group has a `+` and a **New ...** entry at the top
   of its context menu for collections, procedures, shared modules, resources (config, service or secret), entrypoints,
   middlewares, static mounts, schedules and a collection's triggers, and **Files** and its directories have **Upload
   Files...**, **New File...** and **New Directory...**. Definitions are written into the mirror of the right-clicked
@@ -49,7 +49,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   permissions, project, collection and script grants with pickers from the server, a trigger's `events`, a
   middleware's `match.methods` and `match.targets`).
 - The VS Code extension links the `procedureName` of a trigger, schedule, entrypoint or middleware to its procedure:
-  Ctrl/Cmd+click or F12 opens the mirror's copy, or the server's when the mirror has none, and the **MPP Servers**
+  Ctrl/Cmd+click or F12 opens the mirror's copy, or the server's when the mirror has none, and the **Servers**
   tree has **Go to Procedure** on those rows.
 - The VS Code extension browses documents: **Browse Documents** opens a panel per collection with a filter form (field,
   operator, value; all or any; sort; page size), paging, the matching count, a JSON view, a raw pipeline tab, and
@@ -70,7 +70,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   service turn now yields its carrier thread. New error codes `400-63`, `403-8`, `413-4`, `500-50` and `503-25`,
   configuration keys `dataMaxBytesPerProject`, `maxServicesPerProject`, `serviceMaxMemoryBytesPerProject` and
   `serviceMaxInstructionsPerSecondPerProject`, metrics `mpp_service_instances`, `mpp_service_reserved_memory_bytes`,
-  `mpp_service_instructions_total`, `mpp_service_throttled_turns_total` and `mpp_quota_refusals_total`, and the MCP
+  `mpp_service_instructions_total`, `mpp_service_throttled_turns_total` and `mpp_quota_refused_total`, and the MCP
   tool `set_project_quotas`. The VS Code extension creates projects with **New Project...**, optionally with their own
   quotas, and shows an owner or admin each project's **Quotas** with their use and limit, set and reset from the tree.
 - Project resources: named configs, secrets and services that every script of a project reads through the new
@@ -84,7 +84,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `400-58`, `400-59`, `404-16`, `500-48`, `500-49` and `503-24`, configuration keys `resourceKeyPath`,
   `maxResourcesPerProject`, `resourceMaxValueBytes`, `servicesEnabled`, `maxServicesPerNode`, `serviceIdleTimeoutMs`,
   `serviceStartTimeoutMs`, `serviceStopTimeoutMs`, `serviceCallTimeoutMs`, `serviceMaxCallTimeoutMs`,
-  `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMemoryBytes`,
+  `serviceMaxPendingCalls`, `serviceTurnInstructionBudget`, `serviceTurnTimeoutMs`, `serviceTurnMaxMemoryBytes`,
   `serviceNetMaxSockets` and `serviceRestartBackoffMs`, and the `SERVICE` run history kind, recorded by default.
   `node:test` gets `mock.resource` and `RUN_SCRIPT` gets `resources.instantiate`, to test code that uses them (see
   [docs/simplejs.md](docs/simplejs.md#project-resources)). A server whose projects hold a secret refuses to start
@@ -102,7 +102,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   `args.testNamePatterns`; elsewhere `test()` refuses to run. Deep equality now compares `Geo`, `Vector`, `DbDateTime`
   and `DbTime` by value, in `util.isDeepStrictEqual` too. The VS Code extension adds a Test Explorer runner for a
   mirror's `tests/**/*.test.js`, with Run and Debug profiles (see [docs/simplejs.md](docs/simplejs.md#assert-and-test)).
-- The jar's own client gets `--push`, which deploys a mirror folder into a project, and `--test`, which runs test
+- The jar's own client gets `--push`, which deploys a mirror directory into a project, and `--test`, which runs test
   files, prints the results, exits `1` on a failure, writes JUnit XML with `--junit` and annotates GitHub pull requests,
   so a pipeline needs only the jar or the Docker image. `clients/protocol/mirror-layout.json` keeps the jar's and the
   extension's reading of the mirror layout equal.
@@ -125,16 +125,16 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   paused run shows its call stack, scopes and variables (read without running script code), evaluates expressions in
   any frame, steps over, into and out of calls, and supports conditional breakpoints, hit counts, logpoints,
   `debugger;` statements and pausing on thrown errors. Sessions span the cluster, a pause doesn't count against the
-  run's timeout, and every pause is bounded (`scriptDebugMaxPauseMs`, `scriptDebugMaxPausedRunsPerSession`). New
+  run's timeout, and every pause is bounded (`scriptDebugMaxPauseMs`, `maxPausedRunsPerDebugSession`). New
   operations `DEBUG_ATTACH`, `DEBUG_CONFIGURE`, `DEBUG_SET_BREAKPOINTS`, `DEBUG_CONTROL`, `DEBUG_STACK_TRACE`,
   `DEBUG_SCOPES`, `DEBUG_VARIABLES`, `DEBUG_EVALUATE`, `DEBUG_SOURCE` and `DEBUG_DETACH`, pushed debug event frames,
   error codes `400-55`, `403-7`, `404-15`, `409-25`, `410-2` and `503-23`, configuration keys `scriptDebugEnabled`,
-  `scriptDebugMaxSessions`, `scriptDebugMaxPausedRunsPerSession` and `scriptDebugMaxPauseMs`, and metrics
+  `maxDebugSessions`, `maxPausedRunsPerDebugSession` and `scriptDebugMaxPauseMs`, and metrics
   `script_debug_sessions`, `script_debug_paused_runs` and `script_debug_pauses_total` (see
   [docs/simplejs.md](docs/simplejs.md#debugging)). The VS Code extension debugs procedures through an `mpp` debugger,
   and every client library has a debug API.
 - A VS Code extension, [`clients/vscode`](clients/vscode/README.md), released on its own like the client libraries: it
-  browses a server's projects, pulls one into a local mirror folder (procedures, entrypoints, middlewares, static
+  browses a server's projects, pulls one into a local mirror directory (procedures, entrypoints, middlewares, static
   mounts, schedules, triggers, schemas, files and chosen documents), pushes saved edits with `ifVersion` so a concurrent
   change is a conflict rather than an overwrite, and calls procedures, sends requests to entrypoints, opens mounts and
   follows the run history live.
@@ -199,7 +199,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - Atomic updates. `SAVE` takes `set` and `unset` instead of a `document`, with an `_id` or a `condition`, and changes
   single fields, nested ones included, reading and writing in one step, so concurrent increments never lose one. A
   `set` entry gives a field a `value`, a copy of another field (`fromField`) or the result of a `MAP` `operator`
-  (`SUM`, `SUBS`, ...), always computed from the document as it was before the update. It never inserts, and one
+  (`SUM`, `SUBTRACT`, ...), always computed from the document as it was before the update. It never inserts, and one
   document that can't take the change refuses the whole request with the new error code `400-60`, naming the document
   and the field. Schemas, unique indexes, triggers and transactions see the finished document. Scripts get
   `db.update` and `db.updateById`, the MCP server takes both fields, and every client library has `update` and
@@ -229,8 +229,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   on disk when the field's words don't fit the build's memory share. `DROP_INDEX` takes `"text": true`, `REINDEX` of a field rebuilds its text index too,
   `GET_PROJECT_STATS` lists the fields under a new `textIndexes`, and `analyze` names it `<field>~text`. It replicates
   like any index in a cluster, `--dump`/`--push` and the VS Code extension's `indexes.json` carry it as
-  `{"field", "text": true}`, the MCP index tools take `text`, and every client library has `createText`,
-  `dropText` and `reindexText` (see [docs/protocol.md](docs/protocol.md#pattern-and-word-search)).
+  `{"field", "text": true}`, the MCP index tools take `text`, and every client library has `createText` and
+  `dropText` (see [docs/protocol.md](docs/protocol.md#pattern-and-word-search)).
 - Live entrypoints: an entrypoint saved with `"live": true` (a `GET`) answers a browser's `EventSource` with
   server-sent events. Its procedure calls `stream()` from the new `live` module with one query or several named ones,
   and the server sends their results at once and again whenever they change, on top of the `LISTEN` machinery, with
@@ -239,8 +239,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   stalled reader and shutdown, and the client reconnects. New operation `CLOSE_LIVE_STREAMS` (admin, owner or script
   `MANAGE`; one entrypoint, a project, or for admins the whole server, across the cluster), `liveStreams` in
   `GET_PROJECT_STATS` (per project and entrypoint for managers, node-wide for admins), the `mpp_live_streams` metric,
-  and configuration keys `liveMaxStreams`, `liveMaxStreamsPerProject`, `liveMaxQueriesPerStream`,
-  `liveStreamLifetimeMs`, `liveHeartbeatMs`, `liveMaxEventBytes` and `liveRetryMs` (see
+  and configuration keys `maxLiveStreams`, `maxLiveStreamsPerProject`, `maxLiveQueriesPerStream`,
+  `liveStreamLifetimeMs`, `liveHeartbeatIntervalMs`, `liveMaxEventBytes` and `liveRetryMs` (see
   [docs/protocol.md](docs/protocol.md#live-entrypoints) and the live order status recipe in
   [docs/recipes.md](docs/recipes.md#live-order-status)). The Java, TypeScript, .NET and Python clients read `live`, save it
   and close live streams (per entrypoint, per project, and server-wide for admins); the VS Code extension mirrors `live`,
@@ -267,13 +267,50 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - [docs/recipes.md](docs/recipes.md): bundling npm packages into a procedure or shared module (which packages work and
   which can't), user accounts with unique emails, scrypt passwords, sessions, sign-in throttling, password reset and
   sign in with Google, CORS and money as integer cents. [`examples/auth`](examples/auth) is that account system as a
-  mirror folder to deploy with `--push`, covered by the new `examples` integration suite.
+  mirror directory to deploy with `--push`, covered by the new `examples` integration suite.
 - Regular expressions with the `u` or `v` flag accept `\A`, `\z` and `\Z`: the start of the input, its end, and its end
   or just before a final line terminator, whatever the `m` flag says. They were syntax errors; without `u` or `v` they
   still match the plain letter.
 
 ### Changed
 
+- One last pass gives every thing one name. A client, a server, a mirror and a stored script must all be from this
+  release.
+  - Requests and replies: a run names its trigger `triggerName`, `LIST_SCHEDULES` answers `nodeId` (it was `owner`),
+    `BULK_SAVE` answers `insertedIds` and `updatedIds` (they were `inserted` and `updated`), `MAKE_DIRECTORY` takes
+    `createParents` (it was `recursive`), a full `REINDEX` answers `primaryKeyEntryCount` and `unversionedEntryCount`,
+    `SERVER_INFO` answers `http.tlsEnabled` (it was `tls`), and `GET_PROJECT_STATS` answers `scripts.refused` (it was
+    `rejected`) and a project's `files` as `entryCount` and `sizeBytes`. The `SUBS` operator is `SUBTRACT`.
+  - Runs: the status `DEAD` and the outcome `DEAD_LETTER` are `DEAD_LETTERED`, a write a before trigger turned down is
+    `REJECTED` (it was `REJECT`), and the error names `InvalidEnvelope`, `LiveStreamRefused`, `CommitFenced`,
+    `CommitFailed` and `ScriptPendingResultError` are `InvalidEnvelopeError`, `LiveStreamRefusedError`,
+    `CommitFencedError`, `CommitFailedError` and `ScriptResultPendingError`. A run's metrics answer
+    `memoryBudgetBytes` (it was `memoryBudget`).
+  - Scripts: `args.triggerName` and `args.entrypointName` (they were `trigger` and `entrypoint`), a live query's
+    `pipeline` (it was `steps`), `insertedIds` and `updatedIds` from
+    `db.bulkSave` and `db.bulkInsert`, and `logRange` in a test report's entry (it was `logs`).
+  - Error codes: every limit is `TOO_MANY_...`, every failed operation `ERROR_...ING_...`, and their messages read
+    "Error saving the document". The codes didn't change. A missing collection is `404-11` in the trigger and schema
+    operations too (it was `404-4`, an unknown project).
+  - Configuration: `dataPath` (it was `filePath`), every size in bytes ends in `Bytes`, every period of a repeated task
+    in `IntervalMs`, and every count is `max...` or `...Max...`: `maxLogFileBytes`, `maxPageBytes`, `maxDocumentBytes`,
+    `maxRequestBytes`, `clusterMaxFrameBytes`, `filesMaxFileBytes`, `aggregateTotalMaxBytes`,
+    `serviceTurnMaxMemoryBytes`, `procedureCacheMaxEntries`, `triggerQueueMaxRuns`, `scheduleQueueMaxRuns`,
+    `scheduleTickIntervalMs`, `scheduleRefreshIntervalMs`, `scriptRunHistorySweepIntervalMs`,
+    `liveHeartbeatIntervalMs`, `schemaValidationStepBudget`, `maxSnapshots`, `maxLiveStreams`,
+    `maxLiveStreamsPerProject`, `maxLiveQueriesPerStream`, `maxDebugSessions`, `maxPausedRunsPerDebugSession`,
+    `maxFileEntriesPerProject`, `maxPatternsPerSchema`, `maxDeadLetteredRunsPerProject` and
+    `maxConcurrentFetchesPerRun`.
+  - Metrics: `mpp_trigger_runs_total`, `mpp_schedule_runs_total`, `mpp_trigger_runs_queued`, `mpp_schedule_runs_queued`,
+    `mpp_scripts_refused_total`, `mpp_quota_refused_total` and `mpp_document_bytes`.
+  - Command line and MCP: `--force` is `--overwrite`, `session_info` answers `username` (it was `user`), and
+    `get_project_stats` no longer offers a `project` it ignored.
+  - VS Code extension: a debug configuration takes `procedureName` (it was `procedure`), the setting
+    `mpp.remotePollIntervalMs` replaces `mpp.remotePollSeconds`, and a permissions document has `globalPermissions`,
+    `projectPermissions`, `collectionPermissions` and `scriptPermissions`, as `CHANGE_PERMISSIONS` does.
+  - Client libraries: the same class, method and argument names in the four of them. `bulkSave` and `bulkInsert`
+    replace `saveAll` and `insertAll`, `staticMounts()` replaces `mounts()` and `scriptRuns()` the admin `scripts()`.
+    A project's `stats()` no longer sends a `project` the server ignored; it answers every project the user can see.
 - Every request and reply names its project and collection `project` and `collection`, as the run lists, debug sessions
   and trigger events already did. They were `projectName` and `collectionName`, which are now ignored like any
   unknown field: a request that still sends them answers `400-1` where the field is required, and runs without that
@@ -314,7 +351,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - A document is called a document, no longer an entry: in the messages of `400-2`, `400-28`, `404-2` and `500-6` to
   `500-10` and of `SAVE`, `BULK_SAVE` and `DELETE`, in the names of `400-2` (`DOCUMENT_TOO_LARGE`) and `404-2`
   (`DOCUMENT_NOT_FOUND`) in the clients, in the `documentCount` of `GET_PROJECT_STATS` (it was `entryCount`), and in the
-  configuration key `maxDocumentSize` (it was `maxEntrySize`).
+  configuration key `maxDocumentBytes` (it was `maxEntrySize`).
 - JavaScript inside a pipeline is called a script operator everywhere, no longer also a pipeline script. Its
   configuration keys are now `scriptOperatorInstructionBudget`, `scriptOperatorTimeoutMs` and
   `scriptOperatorMaxSourceBytes` (they were `aggregationScript...`).
@@ -324,8 +361,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   says **New Directory...** and **Pull Project into Directory...**.
 - The rows an admin reads in `admin/collection_usage` and `admin/trigger_runs` name their target `project` and
   `collection` (they were `projectName` and `collName`), and those in `admin/transactions` `targetProject` and
-  `targetCollection` (it was `targetColl`). A row of `admin/trigger_runs` also names its `trigger` and `event`,
-  as `LIST_TRIGGER_RUNS` does (they were `triggerName` and `eventType`).
+  `targetCollection` (it was `targetColl`). A row of `admin/trigger_runs` also names its `event`, as
+  `LIST_TRIGGER_RUNS` does (it was `eventType`).
 - `AGGREGATE`, `LISTEN` and `LIST_USERS` take their steps in `pipeline`, the word the docs and the clients already use
   (it was `aggregationSteps`), and so do the MCP tools `aggregate` and `list_users`.
 - The code of a procedure or a shared module is `source` when it is saved, as it already was when it is listed and for
@@ -345,7 +382,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   extension lists them under **In-doubt transactions**, and its **Retry Trigger Run** is now **Replay Trigger Run**,
   the name of the decision it sends.
 - A trigger run that used up its attempts is called dead-lettered everywhere, no longer also a dead run or a dead
-  letter. Its `DEAD` status, the `triggerDeadLetter...` keys and the metric keep their names. The VS Code extension
+  letter. Its status is `DEAD_LETTERED` (it was `DEAD`). The VS Code extension
   lists them under **Dead-lettered trigger runs**, and its **Cancel Script** is now **Cancel Script Run**.
 - A trigger with `timing: "BEFORE"` is called a before trigger everywhere. It was also called a before hook and a
   before-write hook. The configuration keys are now `beforeTriggerInstructionBudget` and `beforeTriggerTimeoutMs`
@@ -364,7 +401,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - `triggersEnabled` now defaults to `true`, so after triggers and before triggers work out of the box, and
   `triggerTimeoutMs` defaults to 5 s instead of 1 s, as long as one `fetch`.
 - An entrypoint or middleware reply the server can't send is recorded in the run history as a failed run
-  (`errorName` `InvalidEnvelope`) instead of `ok`.
+  (`errorName` `InvalidEnvelopeError`) instead of `ok`.
 - A project whose middleware definitions can't be read answers `500` for its static files too, not only its
   entrypoints, since an unreadable middleware may be the one guarding them.
 - A `SAVE` with `set` or `unset` by `_id` (`update`/`updateById` in the clients, `db.updateById` in scripts) now shares
@@ -380,7 +417,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
     `project|collection` collection-permission keys and the `CREATE_PROJECT`/`DROP_PROJECT` global permissions;
   - error codes `PROJECT_NOT_FOUND` (`404-4`), `PROJECT_ALREADY_EXISTS` (`409-2`),
     `TOO_MANY_COLLECTIONS` (`400-40`), `TOO_MANY_PROJECTS` (`400-41`), `ERROR_CREATING_PROJECT`,
-    `ERROR_UPDATING_PROJECT_OWNERS`, `ERROR_DROPPING_PROJECT` and `ERROR_LISTING_PROJECTS` (`500-11` to `500-14`);
+    `ERROR_SETTING_PROJECT_OWNERS`, `ERROR_DROPPING_PROJECT` and `ERROR_LISTING_PROJECTS` (`500-11` to `500-14`);
     the numbers are unchanged;
   - config keys `maxProjects`, `maxCollectionsPerProject`, `maxProceduresPerProject`,
     `maxConcurrentScriptsPerProject` and `maxSchedulesPerProject`;
@@ -406,6 +443,8 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 
 ### Fixed
 
+- The VS Code extension showed internal ids in a few places: the prompt for a new static mount said "staticMount", and
+  the tooltips in Source Control said "remoteModified" or "localOnly". They now read as plain words.
 - A script that read or wrote a property of `null` or `undefined` failed with `(reading a computed property)` whatever
   the property was. The error now names it, as in Node: `Cannot read properties of null (reading 'total')` and `Cannot
   set properties of undefined (setting 'total')`.

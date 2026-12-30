@@ -25,9 +25,9 @@ import org.ccg.mpp.ops.TransactionOperationHelper;
 import org.ccg.mpp.ops.req.DeleteRequest;
 import org.ccg.mpp.ops.req.FindByIdRequest;
 import org.ccg.mpp.ops.req.RequestParser;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
 import org.ccg.mpp.ops.resp.OperationResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -73,7 +73,7 @@ public class SaveFieldChangeBufferTest {
     }
 
     private static long updated(OperationResponse response) {
-        return assertInstanceOf(SaveWhereResponse.class, response, response.getMessage()).getUpdatedCount();
+        return assertInstanceOf(ConditionalSaveResponse.class, response, response.getMessage()).getUpdatedCount();
     }
 
     private double committed(String id) {

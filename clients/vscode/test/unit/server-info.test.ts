@@ -8,7 +8,7 @@ const USER = {
     storageFormatVersion: 1,
     startedAt: 1,
     uptimeMs: 5_231,
-    http: { port: 8990, tls: false },
+    http: { port: 8990, tlsEnabled: false },
 };
 
 describe("server info", () => {
@@ -25,7 +25,7 @@ describe("server info", () => {
             "Uptime: 5s",
             "HTTP: port 8990",
         ]);
-        expect(serverInfoLines({ ...USER, http: { port: 443, tls: true } })).toContain("HTTP: port 443 (TLS)");
+        expect(serverInfoLines({ ...USER, http: { port: 443, tlsEnabled: true } })).toContain("HTTP: port 443 (TLS)");
         expect(serverInfoLines({ ...USER, http: null })).toContain("HTTP: off");
         expect(serverInfoLines({ ...USER, http: {} })).toContain("HTTP: port ?");
     });

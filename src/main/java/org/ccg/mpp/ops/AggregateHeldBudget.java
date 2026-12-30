@@ -8,6 +8,6 @@ public class AggregateHeldBudget extends SharedByteBudget {
     private static final Configuration configuration = Configuration.getInstance();
 
     public AggregateHeldBudget() {
-        super(() -> configuration.sizeValue(ConfigKey.AGGREGATE_TOTAL_HELD_BYTES));
+        super(() -> configuration.sizeValue(ConfigKey.AGGREGATE_TOTAL_MAX_BYTES));
     }
 }

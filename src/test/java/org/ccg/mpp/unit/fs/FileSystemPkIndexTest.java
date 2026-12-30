@@ -47,7 +47,8 @@ public class FileSystemPkIndexTest extends FileSystemTestBase {
         fileSystem.insertIntoCollection(first);
         final var indexFile = new File(TestGlobals.PATH + File.separator + TestGlobals.PROJECT + File.separator
                 + TestGlobals.COLL + File.separator + TestGlobals.COLL + "-pk.idx");
-        java.nio.file.Files.writeString(indexFile.toPath(), "this is not a pk index line" + System.lineSeparator(),
+        java.nio.file.Files.writeString(indexFile.toPath(),
+                "this is not a primary-key index line" + System.lineSeparator(),
                 java.nio.file.StandardOpenOption.APPEND);
 
         final var second = DbEntry.fromJsonObject(TestGlobals.PROJECT, TestGlobals.COLL, data);
@@ -282,7 +283,7 @@ public class FileSystemPkIndexTest extends FileSystemTestBase {
         assertThrows(IOException.class, () -> fileSystem.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL));
 
         assertArrayEquals(before, java.nio.file.Files.readAllBytes(file.toPath()),
-                "nothing rebuilds the pk index, so a read that understood none of it must never rewrite it");
+                "nothing rebuilds the primary-key index, so a read that understood none of it must never rewrite it");
     }
 
     @Test
@@ -367,7 +368,7 @@ public class FileSystemPkIndexTest extends FileSystemTestBase {
         final var good1Index = fs.insertIntoCollection(document("good1"));
         fs.insertIntoCollection(document("good2"));
 
-        Files.writeString(pkIndexFile().toPath(), "this is not a valid pk index line\nnor is this",
+        Files.writeString(pkIndexFile().toPath(), "this is not a valid primary-key index line\nnor is this",
                 StandardCharsets.UTF_8, StandardOpenOption.TRUNCATE_EXISTING);
         OutsideWrites.madeTo(pkIndexFile());
         final var corruptedBytes = Files.readAllBytes(pkIndexFile().toPath());
@@ -376,22 +377,22 @@ public class FileSystemPkIndexTest extends FileSystemTestBase {
 
         final var afterBytes = Files.readAllBytes(pkIndexFile().toPath());
         assertArrayEquals(corruptedBytes, afterBytes,
-                "a pk index write that could not parse a single line must leave the file untouched");
+                "a primary-key index write that could not parse a single line must leave the file untouched");
     }
 
     @Test
     public void test_update_with_one_malformed_and_one_valid_line_still_self_heals() throws IOException {
 
         fs.insertIntoCollection(document("good1"));
-        Files.writeString(pkIndexFile().toPath(), "\nthis is not a valid pk index line\n", StandardCharsets.UTF_8,
-                StandardOpenOption.APPEND);
+        Files.writeString(pkIndexFile().toPath(), "\nthis is not a valid primary-key index line\n",
+                StandardCharsets.UTF_8, StandardOpenOption.APPEND);
         final var good2Index = fs.insertIntoCollection(document("good2"));
 
         fs.deleteFromCollection(good2Index);
 
         final var diskLines = Files.readAllLines(pkIndexFile().toPath());
         assertTrue(diskLines.stream().noneMatch(l -> l.contains("not a valid")),
-                "the malformed pk index line should have been removed");
+                "the malformed primary-key index line should have been removed");
 
         final var remaining = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);
         assertEquals(1, remaining.size());

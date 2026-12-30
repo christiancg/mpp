@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
 
 public class TriggerDispatcherConsumeTest {
     private static final String OWNER = "consumeowner";
-    private static final String TRANSACTIONS_LOG = Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME + Globals.WAL_EXTENSION;
+    private static final String TRANSACTIONS_LOG = Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME
+            + Globals.WAL_FILE_EXTENSION;
     private final Configuration configuration = Configuration.getInstance();
     private final Cache cache = IocContainer.get(Cache.class);
 
@@ -114,7 +115,7 @@ public class TriggerDispatcherConsumeTest {
         final var runId = pendingRun("delete-fails");
 
         try (var recorder = RecordingForcer.install(true)) {
-            recorder.failingFor(Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_EXTENSION);
+            recorder.failingFor(Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME + Globals.WAL_FILE_EXTENSION);
             TriggerDispatcher.dispatch(fired("delete-fails", runId));
         }
 

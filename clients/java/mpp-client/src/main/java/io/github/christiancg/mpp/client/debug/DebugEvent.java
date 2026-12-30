@@ -1,7 +1,7 @@
 package io.github.christiancg.mpp.client.debug;
 
-public sealed interface DebugEvent
-        permits StoppedEvent, ContinuedEvent, OutputEvent, RunEndedEvent, ReleasedEvent, UnknownEvent {
+public sealed interface DebugEvent permits DebugStoppedEvent, DebugContinuedEvent, DebugOutputEvent, DebugEndedEvent,
+        DebugReleasedEvent, DebugUnknownEvent {
     String sessionId();
 
     String runId();

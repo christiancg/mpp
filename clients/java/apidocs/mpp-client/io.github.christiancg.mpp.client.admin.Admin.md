@@ -14,7 +14,7 @@ Internal: use `MppClient.admin()`.
 
 @return the distributed transactions of a cluster
 
-## scripts()
+## scriptRuns()
 
 @return the running scripts
 

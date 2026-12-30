@@ -3,7 +3,7 @@
 Connect VS Code to an [MPP](https://github.com/christiancg/mpp) server and work on its projects from your editor: browse
 collections, documents, procedures, resources, triggers, schedules, entrypoints, middlewares, static mounts and project
 files, pull a project into a directory, edit it with the normal editor, push it back when you save, and see the result
-straight away by calling the procedure, sending a request to the entrypoint or opening the mount in a browser.
+straight away by calling the procedure, sending a request to the entrypoint or opening the static mount in a browser.
 
 It speaks the wire protocol of the server built from the same commit (it is built on the TypeScript client in
 [`clients/typescript`](https://github.com/christiancg/mpp/blob/main/clients/typescript/README.md)). Each release's notes
@@ -56,7 +56,7 @@ outside this layout, such as a `scratch/` directory of scripts, is never pushed.
 
 The `procedureName` of a trigger, schedule, entrypoint or middleware is a link: Ctrl+click it (Cmd+click on macOS) or
 press F12 to open the procedure. The mirror's copy opens when it has one, otherwise the server's, and a name that is in
-neither is not a link. A definition opened from the **MPP Servers** tree links the same way. In the tree, **Go to
+neither is not a link. A definition opened from the **Servers** tree links the same way. In the tree, **Go to
 Procedure** (the function icon on the row) opens the procedure of the definition it is on. A procedure that imports
 another one (`procedures/<name>`) already jumps to it through the mirror's `jsconfig.json`.
 
@@ -93,7 +93,7 @@ includes a TypeScript server plugin that removes that error in mirrors and check
 
 | The procedure is the `procedureName` of         | `args` is                                                                                                        |
 | ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| an entrypoint                                   | `HttpArgs`: `path`, `pathParams`, `query`, `headers`, `body`, `remoteAddress`, ...                               |
+| an entrypoint                                   | `EntrypointArgs`: `path`, `pathParams`, `query`, `headers`, `body`, `remoteAddress`, ...                         |
 | a middleware                                    | `MiddlewareArgs`: the request plus `middleware`, `target`, `locals` and, on egress, `response`                   |
 | an after trigger                                | `TriggerArgs`: `event`, `collection`, `id`, `document`, `actingUser`, ...                                        |
 | a schedule                                      | the shape of that schedule's own `args`                                                                          |
@@ -130,7 +130,7 @@ imports it), and the extension rewrites both whenever a resource's file changes.
 
 ### Creating from the tree
 
-Every group in the **MPP Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click
+Every group in the **Servers** tree has a `+` on its row and a **New ...** entry at the top of its right-click
 menu: **New Collection...**, **New Procedure...**, **New Shared Module...**, **New Resource...**, **New Entrypoint...**,
 **New Middleware...**, **New Static Mount...** and **New Schedule...**, and **New Trigger...** on a collection's
 **Triggers**. A definition is written as a template into the mirror of the project you right-clicked, even when
@@ -192,7 +192,7 @@ push never drops the new index. **Reindex...** is on **Indexes** too.
 
 The **Source Control** view shows each mirror's conflicts, local changes and incoming server changes, the editor's
 gutter shows changes against the server, and the Explorer badges changed files. Mirrors check the server every
-`mpp.remotePollSeconds` (30 by default, `0` turns it off).
+`mpp.remotePollIntervalMs` (milliseconds, 30000 by default, `0` turns it off).
 
 ### Shared modules
 
@@ -273,8 +273,8 @@ An admin sees a **Users** node under each connection, listing every user with `a
 - **New User...** (on **Users**) asks for the name, the password twice and whether it is a user or an
   admin. A new user has no permissions until you give them some.
 - **Edit Permissions** (clicking a user) opens their permissions as one JSON document, the shape `CHANGE_PERMISSIONS`
-  takes: `admin`, `global` (`CREATE_PROJECT`, `DROP_PROJECT`), `projects` and `scripts` keyed by project, and
-  `collections` keyed `project|collection`. Saving it replaces all of the user's permissions; an unknown key or value
+  takes: `admin`, `globalPermissions` (`CREATE_PROJECT`, `DROP_PROJECT`), `projectPermissions` and
+  `scriptPermissions` keyed by project, and `collectionPermissions` keyed `project|collection`. Saving it replaces all of the user's permissions; an unknown key or value
   is refused with the allowed ones listed, and so is demoting the last admin. The document completes and checks those
   keys and values as you type, and lenses edit it: **Add global permission** picks one the user lacks, **Add project
   grant** and **Add script grant** pick a project from the server that has none yet and then the level, **Add collection
@@ -334,8 +334,8 @@ collection with a table of its documents. It reads them with `AGGREGATE`, so `RE
   on it, and offers **Close Live Streams** on it and **Close All Live Streams** on **Entrypoints**. Both ask first, end
   the streams with an `end` event and say how many were closed.
 - **Show Activity of Project** (on a project in the tree) follows the project's run history (`script_runs`) live. Admins
-  also see the scripts running now, with **Cancel Script Run**, the dead-lettered trigger runs, with **Replay** and
-  **Discard**, and, when there are any, the cluster's in-doubt distributed transactions, with **Commit Transaction** and
+  also see the scripts running now, with **Cancel Script Run**, the dead-lettered trigger runs, with **Replay Trigger Run** and
+  **Discard Trigger Run**, and, when there are any, the cluster's in-doubt distributed transactions, with **Commit Transaction** and
   **Abort Transaction**.
 
 ## Debugging
@@ -379,7 +379,7 @@ short as this:
             "type": "mpp",
             "request": "launch",
             "name": "Debug getOrder",
-            "procedure": "getOrder",
+            "procedureName": "getOrder",
             "args": { "pathParams": { "id": "o-1" } }
         }
     ]
@@ -441,13 +441,13 @@ describe("pricing", () => {
 
 ## Settings
 
-| Setting                 | Default |                                                                                                                      |
-| ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
-| `mpp.connections`       | `[]`    | `name`, `host`, `port` (8989), `username`, `tls`, `caFile` (PEM, relative to the first workspace folder), `insecure` |
-| `mpp.pushOnSave`        | `true`  | push a mirrored item when it is saved                                                                                |
-| `mpp.documentPageSize`  | `50`    | documents a collection shows at a time                                                                               |
-| `mpp.remotePollSeconds` | `30`    | how often mirrors check the server for changes; `0` turns it off                                                     |
-| `mpp.requestTimeoutMs`  | `60000` | how long a request to the server may take                                                                            |
+| Setting                    | Default |                                                                                                                      |
+| -------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `mpp.connections`          | `[]`    | `name`, `host`, `port` (8989), `username`, `tls`, `caFile` (PEM, relative to the first workspace folder), `insecure` |
+| `mpp.pushOnSave`           | `true`  | push a mirrored item when it is saved                                                                                |
+| `mpp.documentPageSize`     | `50`    | documents a collection shows at a time                                                                               |
+| `mpp.remotePollIntervalMs` | `30000` | milliseconds between checks of the server for changes; `0` turns it off                                              |
+| `mpp.requestTimeoutMs`     | `60000` | how long a request to the server may take                                                                            |
 
 `insecure: true` skips certificate verification; use it only against a development server.
 

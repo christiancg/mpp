@@ -61,11 +61,11 @@ final class WireFixtureCases {
         cases.put("data.save_nested", r -> r.orders.save(Document.of("_id", "o-2", "customer",
                 Document.of("name", "Ana", "tags", Arrays.asList("vip", null, true, 1.5)))));
         cases.put("data.bulk_save",
-                r -> r.orders.saveAll(List.of(Document.of("_id", "o-1", "total", 1), Document.of("total", 2))));
+                r -> r.orders.bulkSave(List.of(Document.of("_id", "o-1", "total", 1), Document.of("total", 2))));
         cases.put("data.bulk_insert",
-                r -> r.orders.insertAll(List.of(Document.of("_id", "o-4", "total", 1), Document.of("total", 2))));
+                r -> r.orders.bulkInsert(List.of(Document.of("_id", "o-4", "total", 1), Document.of("total", 2))));
         cases.put("data.find_by_id", r -> r.orders.findById("o-1"));
-        cases.put("data.find_by_id_dirty", r -> r.orders.findById("o-1", ReadMode.DIRTY));
+        cases.put("data.find_by_id_dirty", r -> r.orders.findById("o-1", true));
         cases.put("data.delete", r -> r.orders.delete("o-1"));
         cases.put("data.save_where",
                 r -> r.orders.updateWhere(and(field("status").eq("pending"), field("total").lt(100)),
@@ -73,7 +73,7 @@ final class WireFixtureCases {
         cases.put("data.save_set", r -> r.orders.update(and(field("status").eq("pending"), field("stock").gt(0)),
                 Update.create().set("status", "sold").set("note", null)
                         .set("shipping", Map.of("city", "Rosario", "tags", List.of("fast"))).copy("oldTotal", "total")
-                        .set("stock", MidOps.subs("stock", 1)).unset("reservedBy", "meta.draft")));
+                        .set("stock", MidOps.subtract("stock", 1)).unset("reservedBy", "meta.draft")));
         cases.put("data.save_set_by_id", r -> r.orders.updateById("o-1", Update.create().increment("meta.views", 1)));
         cases.put("data.save_unset_by_id", r -> r.orders.updateById("o-1", Update.create().unset("reservedBy")));
         cases.put("data.save_set_computed",
@@ -126,7 +126,7 @@ final class WireFixtureCases {
         final Map<String, Function<Object[], io.github.christiancg.mpp.client.query.MidOperation>> arithmetic = new LinkedHashMap<>();
         arithmetic.put("avg", MidOps::avg);
         arithmetic.put("sum", MidOps::sum);
-        arithmetic.put("subs", MidOps::subs);
+        arithmetic.put("subtract", MidOps::subtract);
         arithmetic.put("max", MidOps::max);
         arithmetic.put("min", MidOps::min);
         arithmetic.put("multiply", MidOps::multiply);

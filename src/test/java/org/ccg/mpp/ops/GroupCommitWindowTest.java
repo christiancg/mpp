@@ -175,7 +175,7 @@ public class GroupCommitWindowTest {
 
         final var responses = group.get(WAIT_MS, TimeUnit.MILLISECONDS);
         assertTrue(responses.stream()
-                .allMatch(response -> ErrorCode.ERROR_SAVING.getCode().equals(response.getErrorCode())));
+                .allMatch(response -> ErrorCode.ERROR_SAVING_DOCUMENT.getCode().equals(response.getErrorCode())));
         assertEquals("v0", fixture.valueOf("seed"));
         assertNull(fixture.valueOf("w0"));
         assertEquals(OperationStatus.OK, fixture.save("after", "v").getStatus(), "the collection keeps working");

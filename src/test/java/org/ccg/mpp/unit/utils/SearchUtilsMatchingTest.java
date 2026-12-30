@@ -20,7 +20,7 @@ public class SearchUtilsMatchingTest {
     private static List<FieldIndexEntry<String>> sorted(String... keys) {
         final var entries = new ArrayList<FieldIndexEntry<String>>();
         for (final var key : keys) {
-            entries.add(new FieldIndexEntry<>("db", "coll", key, Set.of("id-" + key)));
+            entries.add(new FieldIndexEntry<>("project", "coll", key, Set.of("id-" + key)));
         }
         entries.sort(FieldIndexLoader.orderFor(String.class));
         return entries;

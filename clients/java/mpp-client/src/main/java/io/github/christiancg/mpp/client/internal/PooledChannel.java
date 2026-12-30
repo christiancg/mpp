@@ -53,6 +53,6 @@ public final class PooledChannel implements RequestChannel {
         if (e instanceof ConnectionLostException) {
             return operation.isRead();
         }
-        return e instanceof UnavailableException && e.errorCode().map(ErrorCode::isRetryable).orElse(false);
+        return e instanceof UnavailableException && e.code().map(ErrorCode::isRetryable).orElse(false);
     }
 }

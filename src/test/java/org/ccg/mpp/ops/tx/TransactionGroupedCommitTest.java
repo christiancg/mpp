@@ -65,7 +65,7 @@ public class TransactionGroupedCommitTest {
     public void tearDown() throws Exception {
         PageRowWriteBack.flushAll();
         recorder.close();
-        TestUtils.setPrivateField(configuration, "maxPageSize", 2_097_152L);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", 2_097_152L);
         TestUtils.releaseAllLocks();
         TestUtils.standardTearDown();
     }
@@ -134,7 +134,7 @@ public class TransactionGroupedCommitTest {
         final var needle = "\"_id\":\"" + id + "\"";
         var copies = 0L;
         for (final var page : Objects
-                .requireNonNull(folder.listFiles((_, name) -> name.endsWith(Globals.DB_FILE_EXTENSION)))) {
+                .requireNonNull(folder.listFiles((_, name) -> name.endsWith(Globals.PAGE_FILE_EXTENSION)))) {
             copies += Files.readAllLines(page.toPath(), StandardCharsets.UTF_8).stream()
                     .filter(line -> line.contains(needle)).count();
         }
@@ -149,13 +149,13 @@ public class TransactionGroupedCommitTest {
         for (var i = 0; i < 5; i++) {
             save(clientId, "fenced-" + i, "v1");
         }
-        final var txId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         recorder.failingFor(COLL_LOG);
 
         final var refused = TransactionOperationHelper.commit(clientId);
 
         assertEquals(ErrorCode.TRANSACTION_HALF_APPLIED.getCode(), refused.getErrorCode());
-        assertTrue(TxCommitLog.isLocallyCommitted(txId), "a failed group force keeps the commit marker");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "a failed group force keeps the commit marker");
         assertNotNull(clientTracker.getActiveTransaction(clientId), "the fenced transaction stays registered");
         for (var i = 0; i < 5; i++) {
             assertNull(markerOf("fenced-" + i), "the failed group was taken back");
@@ -164,7 +164,7 @@ public class TransactionGroupedCommitTest {
         recorder.failingFor(null);
         assertEquals(OperationStatus.OK, TransactionOperationHelper.commit(clientId).getStatus());
 
-        assertFalse(TxCommitLog.isLocallyCommitted(txId), "the re-sent commit finished the slice");
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId), "the re-sent commit finished the slice");
         for (var i = 0; i < 5; i++) {
             assertEquals("v1", markerOf("fenced-" + i));
             assertEquals(1, copiesOnDisk("fenced-" + i));
@@ -213,7 +213,7 @@ public class TransactionGroupedCommitTest {
     @Test
     @RequiresDirectorySync
     public void test_a_vacuum_inside_the_commit_reopens_the_group() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", SMALL_PAGE);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", SMALL_PAGE);
         commitSaves("d", 6);
         warmUp();
         final var updates = 40;

@@ -33,33 +33,36 @@ public final class SliceCommit {
     }
 
     public static void begin(Transaction transaction, List<AdminTransactionEntry> alsoRecord) throws Exception {
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var inserts = new ArrayList<AdminTransactionEntry>();
         if (!transaction.areOpsDurable()) {
             inserts.addAll(transaction.getPendingOps());
         }
         inserts.addAll(alsoRecord);
-        if (!TxCommitLog.isLocallyCommitted(txId)) {
-            inserts.add(TxCommitLog.localCommitMarker(txId, transaction.getBufferedOpIds(),
+        if (!TxCommitLog.isLocallyCommitted(transactionId)) {
+            inserts.add(TxCommitLog.localCommitMarker(transactionId, transaction.getBufferedOpIds(),
                     new ArrayList<>(transaction.getHeldLocks())));
         }
-        AdminOperationHelper.writeTransactionRecords(inserts, List.of(Tx2pcLog.participantMarkerId(txId)));
+        AdminOperationHelper.writeTransactionRecords(inserts, List.of(Tx2pcLog.participantMarkerId(transactionId)));
         transaction.markOpsDurable();
     }
 
-    public static void beginFromDurable(String txId, Tx2pcLog.ParticipantMarker marker) throws Exception {
-        if (TxCommitLog.isLocallyCommitted(txId)) {
+    public static void beginFromDurable(String transactionId, Tx2pcLog.ParticipantMarker marker) throws Exception {
+        if (TxCommitLog.isLocallyCommitted(transactionId)) {
             return;
         }
-        final var opIds = marker == null || marker.opIds() == null ? Tx2pcLog.sliceOpIds(txId) : marker.opIds();
+        final var opIds = marker == null || marker.opIds() == null
+                ? Tx2pcLog.sliceOpIds(transactionId)
+                : marker.opIds();
         AdminOperationHelper.writeTransactionRecords(
-                List.of(TxCommitLog.localCommitMarker(txId, opIds, marker == null ? List.of() : marker.collections())),
-                List.of(Tx2pcLog.participantMarkerId(txId)));
+                List.of(TxCommitLog.localCommitMarker(transactionId, opIds,
+                        marker == null ? List.of() : marker.collections())),
+                List.of(Tx2pcLog.participantMarkerId(transactionId)));
     }
 
     public static Result finish(Transaction transaction, List<AdminTransactionEntry> ops, String actingUser,
             boolean recordsOutcome) throws Exception {
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         coordinator.reserveTransactionTombstones(transaction);
         final var groups = CommitWriteGroups.plan(ops);
         final VersionedApply applier;
@@ -69,7 +72,7 @@ public final class SliceCommit {
             applier = new VersionedApply(batch);
             applier.groupWritesIn(groups);
             try {
-                applied = TransactionRecovery.applyAllWithRetry(ops, txId, applier);
+                applied = TransactionRecovery.applyAllWithRetry(ops, transactionId, applier);
             } finally {
                 durable = groups.settle();
             }
@@ -79,35 +82,37 @@ public final class SliceCommit {
             return Result.HALF_APPLIED;
         }
         final var stagedTriggers = CommittedOpTriggers.stage(ops, actingUser, transaction.getTriggerDepth(),
-                transaction, applier.outcomes(), txId);
+                transaction, applier.outcomes(), transactionId);
         AdminOperationHelper.writeTransactionRecords(
-                recordsOutcome ? List.of(Tx2pcLog.outcomeMarker(txId, true, null)) : List.of(), clearedBy(txId, ops));
+                recordsOutcome ? List.of(Tx2pcLog.outcomeMarker(transactionId, true, null)) : List.of(),
+                clearedBy(transactionId, ops));
         stagedTriggers.submitAll();
         if (coordinator.replicateTransaction(transaction) != ReplicationOutcome.TIMEOUT) {
             return Result.COMMITTED;
         }
         if (recordsOutcome) {
-            recordReplicationTimeout(txId);
+            recordReplicationTimeout(transactionId);
         }
         return Result.REPLICATION_TIMEOUT;
     }
 
-    private static List<String> clearedBy(String txId, List<AdminTransactionEntry> ops) {
+    private static List<String> clearedBy(String transactionId, List<AdminTransactionEntry> ops) {
         final var cleared = new ArrayList<String>(ops.size() + 2);
-        cleared.add(Tx2pcLog.participantMarkerId(txId));
-        cleared.add(TxCommitLog.markerId(txId));
+        cleared.add(Tx2pcLog.participantMarkerId(transactionId));
+        cleared.add(TxCommitLog.markerId(transactionId));
         for (final var op : ops) {
             cleared.add(op.get_id());
         }
         return cleared;
     }
 
-    private static void recordReplicationTimeout(String txId) {
+    private static void recordReplicationTimeout(String transactionId) {
         try {
-            Tx2pcLog.recordOutcome(txId, true, ErrorCode.REPLICATION_TIMEOUT.getCode());
+            Tx2pcLog.recordOutcome(transactionId, true, ErrorCode.REPLICATION_TIMEOUT.getCode());
         } catch (Exception e) {
-            logger.warning("Transaction " + txId + " committed, but its replication timeout was not recorded; a"
-                    + " re-sent COMMIT will answer OK: " + e.getMessage());
+            logger.warning(
+                    "Transaction " + transactionId + " committed, but its replication timeout was not recorded; a"
+                            + " re-sent COMMIT will answer OK: " + e.getMessage());
         }
     }
 }

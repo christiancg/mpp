@@ -16,7 +16,7 @@ import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.fs.FileSystem;
 import org.ccg.mpp.ioc.IocContainer;
@@ -91,7 +91,7 @@ public class ProjectBarrierRaceTest {
 
     private void dropTestProjectWhileHoldingTheBarrier() throws Exception {
         final var dropped = holder.run(() -> ProjectOperationHelper
-                .processDropProjectOperation(new DropProjectRequest(TestGlobals.PROJECT), new RestampedRecords()));
+                .processDropProject(new DropProjectRequest(TestGlobals.PROJECT), new RestampedRecords()));
         assertEquals(OperationStatus.OK, dropped.getStatus());
     }
 
@@ -183,8 +183,9 @@ public class ProjectBarrierRaceTest {
         TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", LONG_BUDGET_MS);
         holdBarrier(RACED_PROJECT);
         final var result = new AtomicReference<OperationResponse>();
-        final var creator = startParked(() -> ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest(RACED_PROJECT), null), result);
+        final var creator = startParked(
+                () -> ProjectOperationHelper.processCreateProject(new CreateProjectRequest(RACED_PROJECT), null),
+                result);
 
         holder.run(() -> {
             AdminOperationHelper
@@ -203,8 +204,7 @@ public class ProjectBarrierRaceTest {
         TestUtils.setPrivateField(configuration, "transactionLockTimeoutMs", SHORT_BUDGET_MS);
         holdBarrier(RACED_PROJECT);
 
-        final var response = ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest(RACED_PROJECT), null);
+        final var response = ProjectOperationHelper.processCreateProject(new CreateProjectRequest(RACED_PROJECT), null);
 
         assertEquals(ErrorCode.TRANSACTION_LOCK_TIMEOUT.getCode(), response.getErrorCode());
         assertNull(cache.getAdminProjectEntry(RACED_PROJECT));
@@ -212,8 +212,7 @@ public class ProjectBarrierRaceTest {
 
     @Test
     public void test_create_project_releases_the_barrier() throws Exception {
-        final var response = ProjectOperationHelper
-                .processCreateProjectOperation(new CreateProjectRequest(RACED_PROJECT), null);
+        final var response = ProjectOperationHelper.processCreateProject(new CreateProjectRequest(RACED_PROJECT), null);
 
         assertEquals(OperationStatus.OK, response.getStatus());
         holdBarrier(RACED_PROJECT);
@@ -251,7 +250,7 @@ public class ProjectBarrierRaceTest {
         final var drop = dropAsync();
         awaitQueuedDrop();
         holder.hold(() -> {
-            AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, LATE_COLL));
+            AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, LATE_COLL));
             IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, LATE_COLL);
             final var locked = locks.tryLockWrite(TestGlobals.PROJECT, LATE_COLL, DROP_BUDGET_MS);
             locks.releaseProjectShared(TestGlobals.PROJECT);

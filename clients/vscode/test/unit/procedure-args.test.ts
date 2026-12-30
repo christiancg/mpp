@@ -55,10 +55,10 @@ describe("procedure args bindings", () => {
 
     test("no binding shows every shape, one binding its own, several all of theirs merged", () => {
         expect(argsTypeOf([])).toBe("mpp.AnyArgs");
-        expect(argsTypeOf([{ kind: "entrypoint" }, { kind: "entrypoint" }])).toBe("mpp.HttpArgs");
+        expect(argsTypeOf([{ kind: "entrypoint" }, { kind: "entrypoint" }])).toBe("mpp.EntrypointArgs");
         expect(argsTypeOf([{ kind: "schedule", args: { days: 1 } }])).toBe('{ "days": number }');
         expect(argsTypeOf([{ kind: "trigger" }, { kind: "entrypoint" }])).toBe(
-            "mpp.HttpArgs & mpp.TriggerArgs & Record<string, any>",
+            "mpp.EntrypointArgs & mpp.TriggerArgs & Record<string, any>",
         );
     });
 
@@ -94,12 +94,12 @@ describe("writing the args types of a mirror", () => {
             "mixed.d.ts",
             "nightly.d.ts",
         ]);
-        expect(typeIn(declared("http"))).toBe("mpp.HttpArgs");
+        expect(typeIn(declared("http"))).toBe("mpp.EntrypointArgs");
         expect(typeIn(declared("hook"))).toBe("mpp.MiddlewareArgs");
         expect(typeIn(declared("audit"))).toBe("mpp.TriggerArgs");
         expect(typeIn(declared("nightly"))).toBe('{ "days": number }');
         expect(typeIn(declared("free"))).toBe("mpp.AnyArgs");
-        expect(typeIn(declared("mixed"))).toBe("mpp.HttpArgs & mpp.TriggerArgs & Record<string, any>");
+        expect(typeIn(declared("mixed"))).toBe("mpp.EntrypointArgs & mpp.TriggerArgs & Record<string, any>");
     });
 
     test("skips broken or unbound definitions and bindings to procedures that are not there", async () => {
@@ -123,7 +123,7 @@ describe("writing the args types of a mirror", () => {
         put("entrypoints/get.json", { procedureName: "main" });
         await new Promise((resolve) => setTimeout(resolve, 20));
         await writeArgsTypes(root);
-        expect(typeIn(declared("main"))).toBe("mpp.HttpArgs");
+        expect(typeIn(declared("main"))).toBe("mpp.EntrypointArgs");
         expect(statSync(unchanged).mtimeMs).toBe(before);
         rmSync(join(root, "procedures", "gone.js"));
         put(join(ARGS_TYPES_FOLDER, "notes.txt"), "kept");

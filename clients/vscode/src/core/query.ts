@@ -17,7 +17,7 @@ export class PipelineTextError extends Error {
 
 export interface QueryFile {
     readonly collection: string;
-    readonly steps: Document[];
+    readonly pipeline: Document[];
 }
 
 function parsedText(text: string, refusal: new (problem: string) => Error): unknown {
@@ -60,5 +60,5 @@ export function queryFile(text: string): QueryFile {
     if (pipeline !== undefined && !Array.isArray(pipeline)) {
         throw new QueryFileError('"pipeline" must be an array');
     }
-    return { collection, steps: stepsOf(pipeline ?? [], QueryFileError) };
+    return { collection, pipeline: stepsOf(pipeline ?? [], QueryFileError) };
 }

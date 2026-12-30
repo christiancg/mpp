@@ -24,13 +24,13 @@ public class BulkDeleteVacuumTest {
     File tmp;
 
     private final Configuration configuration = Configuration.getInstance();
-    private long shippedMaxPageSize;
+    private long shippedMaxPageBytes;
     private ReplacerFixture rf;
 
     @BeforeEach
     public void setUp() throws Exception {
         TestUtils.standardInitialSetup();
-        shippedMaxPageSize = configuration.getMaxPageSize();
+        shippedMaxPageBytes = configuration.getMaxPageBytes();
         rf = new ReplacerFixture(tmp, PROJECT, COLL);
         rf.fx.seed(0, "a", "b", "c");
         rf.fx.seed(1, "d", "e", "f");
@@ -38,7 +38,7 @@ public class BulkDeleteVacuumTest {
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", shippedMaxPageSize);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", shippedMaxPageBytes);
     }
 
     private List<PkIndexEntry> deleteInOneBatch(String... ids) throws Exception {
@@ -72,7 +72,7 @@ public class BulkDeleteVacuumTest {
 
     @Test
     public void test_a_page_left_a_quarter_dead_is_vacuumed_and_its_survivor_moved() throws Exception {
-        TestUtils.setPrivateField(configuration, "maxPageSize", rf.fx.page(1).length() + 3);
+        TestUtils.setPrivateField(configuration, "maxPageBytes", rf.fx.page(1).length() + 3);
         final var survivor = StorageFixture.record("f", "old-f").length();
         final var survivors = deleteInOneBatch("d", "e");
 

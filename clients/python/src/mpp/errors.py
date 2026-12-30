@@ -9,13 +9,13 @@ class MppError(Exception):
         self,
         message: str,
         *,
-        code: str | None = None,
+        raw_code: str | None = None,
         status: Status | None = None,
         operation: str | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message
-        self.raw_code = code
+        self.raw_code = raw_code
         self.status = status
         self.operation = operation
 

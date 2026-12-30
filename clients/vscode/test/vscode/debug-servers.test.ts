@@ -78,7 +78,7 @@ async function serverShutdownAndCrash(): Promise<void> {
 }
 
 async function sessionLimit(): Promise<void> {
-    await withServer("single", { scriptDebugMaxSessions: "1" }, async () => {
+    await withServer("single", { maxDebugSessions: "1" }, async () => {
         const first = await world.start({ connection: "single", name: "single one" });
         const mark = world.log.mark();
         assert.match(await world.refused({ connection: "single", name: "single two" }), /503-23/);
@@ -195,7 +195,7 @@ async function aClusterForwardsDebugging(): Promise<void> {
         let mark = world.log.mark();
         const call = two.project(project).procedures().call("calc", { n: 7 });
         const { threadId } = await world.log.awaitStop(mark, "the stop of a run on node-2");
-        assert.equal((await two.admin().scripts().list()).length, 1);
+        assert.equal((await two.admin().scriptRuns().list()).length, 1);
         const frame = await topFrame(session, threadId);
         assert.equal(frame.line, 3);
         assert.ok((await locals(session, frame.id)).some((v) => v.name === "v" && v.value === "7"));

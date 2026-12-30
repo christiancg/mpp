@@ -38,7 +38,7 @@ public class ProjectFileStore {
     private volatile ToLongFunction<String> maxBytesOf = _ -> configuration
             .sizeValue(ConfigKey.FILES_MAX_BYTES_PER_PROJECT);
     private volatile ToLongFunction<String> maxEntriesOf = _ -> configuration
-            .intValue(ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT);
+            .intValue(ConfigKey.MAX_FILE_ENTRIES_PER_PROJECT);
 
     public record Totals(long entries, long bytes) {
     }
@@ -393,7 +393,7 @@ public class ProjectFileStore {
     }
 
     long maxFileSize() {
-        return configuration.sizeValue(ConfigKey.FILES_MAX_FILE_SIZE);
+        return configuration.sizeValue(ConfigKey.FILES_MAX_FILE_BYTES);
     }
 
     long maxBytesPerProject(String projectName) {

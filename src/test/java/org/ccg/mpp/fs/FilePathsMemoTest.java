@@ -27,7 +27,7 @@ public class FilePathsMemoTest {
     private static String expectedPage(String root, String physicalProject, String collection, long page) {
         return new File(new File(root).getAbsolutePath() + Globals.FILE_SEPARATOR + physicalProject
                 + Globals.FILE_SEPARATOR + collection + Globals.FILE_SEPARATOR + collection
-                + Globals.FILE_PAGE_SEPARATOR + page + Globals.DB_FILE_EXTENSION).getPath();
+                + Globals.FILE_PAGE_SEPARATOR + page + Globals.PAGE_FILE_EXTENSION).getPath();
     }
 
     @Test

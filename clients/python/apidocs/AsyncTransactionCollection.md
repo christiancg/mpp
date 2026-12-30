@@ -21,11 +21,11 @@ Buffers an insert or replace of one document.
 Buffers an insert of one document. An `_id` the transaction's view already holds, its own writes included, is refused
 with `409-18`; the transaction stays open and nothing is buffered.
 
-## save_all
+## bulk_save
 
 Buffers an insert or replace of many documents.
 
-## insert_all
+## bulk_insert
 
 Buffers an insert of many documents. If the transaction's view already holds any of their `_id`s, its own writes
 included, the whole batch is refused with `409-18`; the transaction stays open and nothing is buffered.
@@ -36,7 +36,7 @@ Reads one document by its `_id`, seeing the transaction's own writes.
 
 ## update_where
 
-Buffers the merge of `patch` into every document the filter matches in the transaction's view, its own writes
+Buffers the merge of `fields` into every document the filter matches in the transaction's view, its own writes
 included, and returns how many matched.
 
 ## update

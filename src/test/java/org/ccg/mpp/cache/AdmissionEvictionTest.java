@@ -147,7 +147,7 @@ public class AdmissionEvictionTest {
 
         assertFalse(holdsDocuments("cold"), "the least used documents go first");
         assertTrue(holdsDocuments("hot"));
-        assertTrue(cache.pkIndexes().containsValue(other), "a pk admission never evicts another pk index");
+        assertTrue(cache.pkIndexes().containsValue(other), "a pk admission never evicts another primary-key index");
     }
 
     @Test

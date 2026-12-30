@@ -31,14 +31,14 @@ public class GeoSpatialIndexHelperTest {
         args.add("distance", new JsonNumber(1000));
         final var op = new CustomOperator("distance", "location", target, args);
 
-        assertNull(GeoSpatialIndexHelper.candidateIds(op, "db", "coll", ReadObserver.NONE));
+        assertNull(GeoSpatialIndexHelper.candidateIds(op, "project", "coll", ReadObserver.NONE));
     }
 
     @Test
     public void test_unknown_custom_operator_is_not_index_accelerable() throws Exception {
         final var op = new CustomOperator("mystery", "location", null, new JsonObject());
 
-        assertNull(GeoSpatialIndexHelper.candidateIds(op, "db", "coll", ReadObserver.NONE));
+        assertNull(GeoSpatialIndexHelper.candidateIds(op, "project", "coll", ReadObserver.NONE));
     }
 
     private static void seedGeoIndex() throws Exception {

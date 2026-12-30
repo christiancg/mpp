@@ -26,7 +26,7 @@ import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.ScheduleDefinition;
 import org.ccg.mpp.data.TriggerDefinition;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -83,7 +83,7 @@ public class ScriptCancellationIntegrationTest {
         TestUtils.createTestProjectAndCollection();
         IocContainer.get(FileSystem.class).createCollectionFile(TestGlobals.PROJECT, OUTPUT_COLL);
         AdminOperationHelper.createPageCollections(TestGlobals.PROJECT, OUTPUT_COLL);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, OUTPUT_COLL));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, OUTPUT_COLL));
         AdminOperationHelper.updateProjectOwners(TestGlobals.PROJECT, List.of(ADMIN));
         final var request = new CreateUserRequest();
         request.setUsername(ADMIN);
@@ -101,7 +101,7 @@ public class ScriptCancellationIntegrationTest {
             ConfigKey.TRIGGER_MAX_DEPTH, ConfigKey.SCRIPT_MAX_DEPTH, ConfigKey.SCRIPT_MAX_SOURCE_BYTES,
             ConfigKey.SCRIPT_MAX_LOG_LINES, ConfigKey.SCRIPT_MAX_LOG_LINE_CHARS, ConfigKey.SCRIPT_MAX_MEMORY_BYTES,
             ConfigKey.SCRIPT_MAX_RESULT_BYTES, ConfigKey.SCRIPT_TEXT_IMPORT_ENABLED, ConfigKey.SCRIPT_TIME_ZONE,
-            ConfigKey.PROCEDURE_CACHE_SIZE);
+            ConfigKey.PROCEDURE_CACHE_MAX_ENTRIES);
 
     @AfterAll
     static void tearDown() throws Exception {
@@ -133,7 +133,7 @@ public class ScriptCancellationIntegrationTest {
         TestUtils.setPrivateField(configuration, "scriptMaxResultBytes", 16_777_216L);
         TestUtils.setPrivateField(configuration, "scriptTextImportEnabled", false);
         TestUtils.setPrivateField(configuration, "scriptTimeZone", "UTC");
-        TestUtils.setPrivateField(configuration, "procedureCacheSize", 128);
+        TestUtils.setPrivateField(configuration, "procedureCacheMaxEntries", 128);
         cache.removeTriggers(TestGlobals.PROJECT, TestGlobals.COLL);
         for (final var name : fs.metadataFiles().listScheduleNames(TestGlobals.PROJECT)) {
             fs.metadataFiles().deleteSchedule(TestGlobals.PROJECT, name);

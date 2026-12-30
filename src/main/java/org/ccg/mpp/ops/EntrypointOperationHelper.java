@@ -229,7 +229,7 @@ public final class EntrypointOperationHelper {
     }
 
     public static OperationResponse executeList(ListEntrypointsRequest request) {
-        return OperationResponse.respondOrError(OperationType.LIST_ENTRYPOINTS, ErrorCode.ERROR_RETRIEVING,
+        return OperationResponse.respondOrError(OperationType.LIST_ENTRYPOINTS, ErrorCode.ERROR_FINDING_DOCUMENT,
                 () -> listEntrypoints(request));
     }
 

@@ -69,13 +69,13 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         return new SaveResult(ResponseDecoder.textOrNull(reply.get("_id")), reply.path("inserted").asBoolean(false));
     }
 
-    public BulkSaveResult saveAll(List<T> values) {
-        return savedAll(
+    public BulkSaveResult bulkSave(List<T> values) {
+        return bulkSaved(
                 channel.send(Operation.BULK_SAVE, context.encoder().bulkSave(project, collection, encodedAll(values))));
     }
 
-    public BulkSaveResult insertAll(List<T> values) {
-        return savedAll(channel.send(Operation.BULK_SAVE,
+    public BulkSaveResult bulkInsert(List<T> values) {
+        return bulkSaved(channel.send(Operation.BULK_SAVE,
                 context.encoder().bulkInsert(project, collection, encodedAll(values))));
     }
 
@@ -83,9 +83,9 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         return values.stream().map(this::encoded).toList();
     }
 
-    private static BulkSaveResult savedAll(ObjectNode reply) {
-        return new BulkSaveResult(ResponseDecoder.strings(reply.get("inserted")),
-                ResponseDecoder.strings(reply.get("updated")));
+    private static BulkSaveResult bulkSaved(ObjectNode reply) {
+        return new BulkSaveResult(ResponseDecoder.strings(reply.get("insertedIds")),
+                ResponseDecoder.strings(reply.get("updatedIds")));
     }
 
     public Optional<T> findById(String id, boolean dirtyRead) {
@@ -111,9 +111,9 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         return reply.path("deletedCount").asLong(0);
     }
 
-    public long updateWhere(Filter condition, Object patch) {
+    public long updateWhere(Filter condition, Object fields) {
         final var request = context.encoder().updateWhere(project, collection,
-                Objects.requireNonNull(condition, "condition"), patchOf(Objects.requireNonNull(patch, "patch")));
+                Objects.requireNonNull(condition, "condition"), fieldsOf(Objects.requireNonNull(fields, "fields")));
         return channel.send(Operation.SAVE, request).path("updatedCount").asLong(0);
     }
 
@@ -135,12 +135,12 @@ public final class CollectionOps<T> implements QueryTarget<T> {
         return changes;
     }
 
-    private Document patchOf(Object patch) {
-        return patch instanceof Document document ? document : encode(patch.getClass(), patch);
+    private Document fieldsOf(Object fields) {
+        return fields instanceof Document document ? document : encode(fields.getClass(), fields);
     }
 
-    private <P> Document encode(Class<P> type, Object patch) {
-        return new JacksonCodec<>(type, context.json()).encode(type.cast(patch));
+    private <P> Document encode(Class<P> type, Object fields) {
+        return new JacksonCodec<>(type, context.json()).encode(type.cast(fields));
     }
 
     @Override

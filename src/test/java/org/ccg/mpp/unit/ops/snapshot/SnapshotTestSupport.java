@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.EJson;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.fs.FileSystem;
@@ -43,7 +43,7 @@ final class SnapshotTestSupport {
     void setUp() throws Exception {
         TestUtils.standardInitialSetup();
         TestUtils.createTestProjectAndCollection();
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(PROJECT, OTHER));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(PROJECT, OTHER));
         fs.createCollectionFile(PROJECT, OTHER);
         TestUtils.ensureAdminUser(USER);
         fs.snapshotFiles().onRetiredCopies(registry);

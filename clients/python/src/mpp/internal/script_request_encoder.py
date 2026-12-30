@@ -8,9 +8,9 @@ from mpp.internal.values_codec import Json, JsonObject
 from mpp.query.types import PipelineStep
 from mpp.scripting_types import (
     EntrypointDefinition,
+    MiddlewareCriteria,
     MiddlewareDefinition,
     MiddlewareMatch,
-    MiddlewareRule,
     ProcedureDefinition,
     ScheduleDefinition,
     TriggerDefinition,
@@ -61,7 +61,7 @@ def _names(values: Sequence[str] | None) -> list[Json] | None:
     return None if values is None else list[Json](str(value) for value in values)
 
 
-def _criteria(criteria: MiddlewareRule | MiddlewareMatch) -> JsonObject:
+def _criteria(criteria: MiddlewareCriteria | MiddlewareMatch) -> JsonObject:
     return _optional(
         methods=_names(criteria.methods),
         pathPrefix=criteria.path_prefix,
@@ -73,7 +73,7 @@ def _criteria(criteria: MiddlewareRule | MiddlewareMatch) -> JsonObject:
 def _match(match: MiddlewareMatch | None) -> JsonObject:
     if match is None:
         return {}
-    exclude = None if match.exclude is None else list[Json](_criteria(rule) for rule in match.exclude)
+    exclude = None if match.exclude is None else list[Json](_criteria(entry) for entry in match.exclude)
     return {"match": {**_criteria(match), **_optional(exclude=exclude)}}
 
 
@@ -235,8 +235,8 @@ class ScriptRequestEncoder:
         return {**request("CANCEL_SCRIPT_RUN"), "runId": run_id}
 
     @staticmethod
-    def close_live_streams(project: str | None, entrypoint: str | None) -> JsonObject:
-        return {**request("CLOSE_LIVE_STREAMS", project), **_optional(entrypointName=entrypoint)}
+    def close_live_streams(project: str | None, entrypoint_name: str | None) -> JsonObject:
+        return {**request("CLOSE_LIVE_STREAMS", project), **_optional(entrypointName=entrypoint_name)}
 
     @staticmethod
     def list_trigger_runs(status: TriggerRunStatus | None) -> JsonObject:

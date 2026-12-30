@@ -389,7 +389,7 @@ public class ScriptOperationHelperTest {
         assertNotNull(metrics);
         assertTrue(metrics.get("instructions").asJsonNumber().getValue().longValue() > 0);
         assertEquals(10_000_000L, metrics.get("instructionBudget").asJsonNumber().getValue().longValue());
-        assertEquals(67_108_864L, metrics.get("memoryBudget").asJsonNumber().getValue().longValue());
+        assertEquals(67_108_864L, metrics.get("memoryBudgetBytes").asJsonNumber().getValue().longValue());
         assertEquals(0L, metrics.get("dbOperations").asJsonNumber().getValue().longValue());
     }
 

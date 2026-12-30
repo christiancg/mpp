@@ -264,7 +264,7 @@ public class ClusteredDeleteTest {
 
         try (var deletes = org.mockito.Mockito.mockStatic(DeleteOperationHelper.class)) {
             deletes.when(() -> DeleteOperationHelper.executeDelete(org.mockito.ArgumentMatchers.any()))
-                    .thenReturn(new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING));
+                    .thenReturn(new OperationResponse(OperationType.DELETE, ErrorCode.ERROR_DELETING_DOCUMENT));
 
             assertEquals(OperationStatus.ERROR, delete(ID));
         }

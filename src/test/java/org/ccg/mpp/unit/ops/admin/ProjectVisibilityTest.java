@@ -16,7 +16,8 @@ import org.ccg.mpp.ops.admin.ProjectVisibility;
 import org.junit.jupiter.api.Test;
 
 public class ProjectVisibilityTest {
-    private static final AdminProjectEntry PROJECT = new AdminProjectEntry("db", new ArrayList<>(), new ArrayList<>());
+    private static final AdminProjectEntry PROJECT = new AdminProjectEntry("project", new ArrayList<>(),
+            new ArrayList<>());
 
     private static AdminUserEntry user(boolean admin, Map<String, PermissionLevel> projects,
             Map<String, PermissionLevel> collections, Map<String, ScriptPermissionLevel> scripts) {
@@ -35,31 +36,31 @@ public class ProjectVisibilityTest {
 
     @Test
     public void owner_sees_owned_project() {
-        final var owned = new AdminProjectEntry("db", new ArrayList<>(), new ArrayList<>(List.of("viewer")));
+        final var owned = new AdminProjectEntry("project", new ArrayList<>(), new ArrayList<>(List.of("viewer")));
         assertTrue(ProjectVisibility.isVisible(noGrants(), owned));
     }
 
     @Test
     public void project_permission_lists_it() {
-        assertTrue(ProjectVisibility.isVisible(user(false, Map.of("db", PermissionLevel.READ), Map.of(), Map.of()),
+        assertTrue(ProjectVisibility.isVisible(user(false, Map.of("project", PermissionLevel.READ), Map.of(), Map.of()),
                 PROJECT));
     }
 
     @Test
     public void collection_permission_lists_only_its_project() {
-        final var viewer = user(false, Map.of(), Map.of("db|coll", PermissionLevel.READ), Map.of());
+        final var viewer = user(false, Map.of(), Map.of("project|coll", PermissionLevel.READ), Map.of());
         assertTrue(ProjectVisibility.isVisible(viewer, PROJECT));
         assertFalse(ProjectVisibility.isVisible(viewer, new AdminProjectEntry("other")));
     }
 
     @Test
     public void script_permission_run_or_manage_lists_it_but_none_does_not() {
-        assertTrue(ProjectVisibility.isVisible(user(false, Map.of(), Map.of(), Map.of("db", ScriptPermissionLevel.RUN)),
-                PROJECT));
         assertTrue(ProjectVisibility
-                .isVisible(user(false, Map.of(), Map.of(), Map.of("db", ScriptPermissionLevel.MANAGE)), PROJECT));
+                .isVisible(user(false, Map.of(), Map.of(), Map.of("project", ScriptPermissionLevel.RUN)), PROJECT));
+        assertTrue(ProjectVisibility
+                .isVisible(user(false, Map.of(), Map.of(), Map.of("project", ScriptPermissionLevel.MANAGE)), PROJECT));
         assertFalse(ProjectVisibility
-                .isVisible(user(false, Map.of(), Map.of(), Map.of("db", ScriptPermissionLevel.NONE)), PROJECT));
+                .isVisible(user(false, Map.of(), Map.of(), Map.of("project", ScriptPermissionLevel.NONE)), PROJECT));
     }
 
     @Test

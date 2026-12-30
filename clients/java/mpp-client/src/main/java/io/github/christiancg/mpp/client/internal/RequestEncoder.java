@@ -4,7 +4,7 @@ import io.github.christiancg.mpp.client.Document;
 import io.github.christiancg.mpp.client.protocol.Operation;
 import io.github.christiancg.mpp.client.query.Filter;
 import io.github.christiancg.mpp.client.query.Update;
-import io.github.christiancg.mpp.client.quotas.Quotas;
+import io.github.christiancg.mpp.client.quotas.ProjectQuotaChanges;
 import java.util.List;
 import tools.jackson.databind.node.JsonNodeFactory;
 import tools.jackson.databind.node.ObjectNode;
@@ -46,9 +46,9 @@ public record RequestEncoder(PipelineEncoder pipeline) {
                 Documents.node(document));
     }
 
-    public ObjectNode updateWhere(String project, String collection, Filter condition, Document patch) {
+    public ObjectNode updateWhere(String project, String collection, Filter condition, Document fields) {
         return of(Operation.SAVE, project, collection).set("condition", pipeline.filter(condition)).set("document",
-                Documents.node(patch));
+                Documents.node(fields));
     }
 
     public ObjectNode update(String project, String collection, Filter condition, Update changes) {
@@ -122,7 +122,7 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return of(Operation.CREATE_PROJECT, project);
     }
 
-    public ObjectNode createProject(String project, Quotas quotas) {
+    public ObjectNode createProject(String project, ProjectQuotaChanges quotas) {
         final var request = createProject(project);
         return quotas.isEmpty() ? request : request.set(QUOTAS, quotas(quotas));
     }
@@ -214,10 +214,6 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return of(Operation.GET_PROJECT_STATS);
     }
 
-    public ObjectNode projectStats(String project) {
-        return of(Operation.GET_PROJECT_STATS, project);
-    }
-
     public ObjectNode closeConnection() {
         return of(Operation.CLOSE_CONNECTION);
     }
@@ -229,11 +225,11 @@ public record RequestEncoder(PipelineEncoder pipeline) {
         return request;
     }
 
-    public ObjectNode setProjectQuotas(String project, Quotas quotas) {
+    public ObjectNode setProjectQuotas(String project, ProjectQuotaChanges quotas) {
         return of(Operation.SET_PROJECT_QUOTAS, project).set(QUOTAS, quotas(quotas));
     }
 
-    private static ObjectNode quotas(Quotas quotas) {
+    private static ObjectNode quotas(ProjectQuotaChanges quotas) {
         final var node = NODES.objectNode();
         quotas.changes().forEach((quota, limit) -> {
             if (limit.isPresent()) {

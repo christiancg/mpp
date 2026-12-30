@@ -16,20 +16,20 @@ import org.junit.jupiter.api.io.TempDir;
 
 public class FileSystemDropTest {
     private final Configuration config = Configuration.getInstance();
-    private String origFilePath;
+    private String origDataPath;
 
     @BeforeEach
     public void setUp() {
-        origFilePath = config.getFilePath();
+        origDataPath = config.getDataPath();
     }
 
     @AfterEach
     public void tearDown() throws Exception {
-        TestUtils.setPrivateField(config, "filePath", origFilePath);
+        TestUtils.setPrivateField(config, "dataPath", origDataPath);
     }
 
     private FileSystem fileSystemRootedAt(Path base) throws Exception {
-        TestUtils.setPrivateField(config, "filePath", base.toString());
+        TestUtils.setPrivateField(config, "dataPath", base.toString());
         final var fs = new FileSystem();
         fs.createBaseDbPath();
         return fs;

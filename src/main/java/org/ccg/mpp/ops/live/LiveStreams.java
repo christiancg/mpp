@@ -36,7 +36,7 @@ public class LiveStreams {
     private boolean stopping;
 
     public synchronized HttpResponse reserve(String projectName) {
-        final var serverCap = configuration.intValue(ConfigKey.LIVE_MAX_STREAMS);
+        final var serverCap = configuration.intValue(ConfigKey.MAX_LIVE_STREAMS);
         final var projectCount = reservedByProject.computeIfAbsent(projectName, _ -> new AtomicInteger());
         if (stopping || serverCap == 0 || reserved.get() >= serverCap) {
             return refusal(refusalReason(serverCap));
@@ -78,7 +78,7 @@ public class LiveStreams {
 
     LiveStream newStream(LiveStream.Origin origin) {
         return new LiveStream(origin,
-                new LiveStream.Limits(configuration.longValue(ConfigKey.LIVE_HEARTBEAT_MS),
+                new LiveStream.Limits(configuration.longValue(ConfigKey.LIVE_HEARTBEAT_INTERVAL_MS),
                         configuration.longValue(ConfigKey.LIVE_STREAM_LIFETIME_MS),
                         configuration.sizeValue(ConfigKey.LIVE_MAX_EVENT_BYTES),
                         configuration.longValue(ConfigKey.LIVE_RETRY_MS)),
@@ -158,7 +158,7 @@ public class LiveStreams {
     }
 
     public int capacity() {
-        return configuration.intValue(ConfigKey.LIVE_MAX_STREAMS);
+        return configuration.intValue(ConfigKey.MAX_LIVE_STREAMS);
     }
 
     public long refusedStreams() {

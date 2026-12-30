@@ -18,7 +18,7 @@ import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Configuration;
 import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.DbEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ioc.IocContainer;
@@ -110,8 +110,8 @@ public class AdminOperationHelperTest {
         assertNotNull(pageEntries);
         final var pageZero = pageEntries.stream().filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(pageZero.isPresent());
-        assertEquals(1, pageZero.get().getEntryCount());
-        assertTrue(pageZero.get().getPageSize() > 0);
+        assertEquals(1, pageZero.get().getDocumentCount());
+        assertTrue(pageZero.get().getSizeBytes() > 0);
     }
 
     @Test
@@ -127,18 +127,18 @@ public class AdminOperationHelperTest {
 
         final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, TestGlobals.PROJECT,
                 TestGlobals.COLL);
-        final var filePath = Configuration.getInstance().getFilePath();
-        final var nestedDir = new File(filePath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
+        final var dataPath = Configuration.getInstance().getDataPath();
+        final var nestedDir = new File(dataPath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
                 + Globals.ADMIN_PAGES_FOLDER + File.separator + pagesCollName);
         assertTrue(nestedDir.isDirectory(), "page metadata must live under admin/pages/<db>_<coll>");
-        assertTrue(new File(nestedDir, pagesCollName + "-0" + Globals.DB_FILE_EXTENSION).exists(),
+        assertTrue(new File(nestedDir, pagesCollName + "-0" + Globals.PAGE_FILE_EXTENSION).exists(),
                 "page metadata data file must exist inside the nested directory");
 
-        final var flatPagesDir = new File(filePath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
+        final var flatPagesDir = new File(dataPath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
                 + "pages_" + TestGlobals.PROJECT + "_" + TestGlobals.COLL);
         assertFalse(flatPagesDir.exists(), "legacy flat admin/pages_<db>_<coll> directory must not be created");
         final var flatDir = new File(
-                filePath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + pagesCollName);
+                dataPath + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + pagesCollName);
         assertFalse(flatDir.exists(), "no flat admin/<db>_<coll> directory should be created");
     }
 
@@ -169,7 +169,7 @@ public class AdminOperationHelperTest {
 
     @Test
     public void test_save_collection_entry_updates_existing() {
-        AdminCollEntry collEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        AdminCollectionEntry collEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         assertDoesNotThrow(() -> AdminOperationHelper.saveCollectionEntry(collEntry));
         Cache cache = IocContainer.get(Cache.class);
         assertNotNull(cache.getAdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL));
@@ -179,7 +179,7 @@ public class AdminOperationHelperTest {
     public void test_delete_project_entry_with_collections() throws Exception {
         AdminProjectEntry dbEntry = new AdminProjectEntry("toDeleteWithColl");
         AdminOperationHelper.saveProjectEntry(dbEntry);
-        AdminCollEntry collEntry = new AdminCollEntry("toDeleteWithColl", "aColl");
+        AdminCollectionEntry collEntry = new AdminCollectionEntry("toDeleteWithColl", "aColl");
         AdminOperationHelper.saveCollectionEntry(collEntry);
 
         assertDoesNotThrow(() -> AdminOperationHelper.deleteProjectEntry("toDeleteWithColl"));
@@ -190,7 +190,7 @@ public class AdminOperationHelperTest {
 
     @Test
     public void test_delete_collection_entry_existing() throws Exception {
-        AdminCollEntry collEntry = new AdminCollEntry(TestGlobals.PROJECT, "tempColl");
+        AdminCollectionEntry collEntry = new AdminCollectionEntry(TestGlobals.PROJECT, "tempColl");
         AdminOperationHelper.saveCollectionEntry(collEntry);
 
         assertDoesNotThrow(() -> AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, "tempColl"));
@@ -204,7 +204,7 @@ public class AdminOperationHelperTest {
     @Test
     public void test_save_collection_entry_releases_projects_and_collections_locks() throws Exception {
         final var locks = IocContainer.get(ResourceLocking.class);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, "lockProbeColl"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, "lockProbeColl"));
 
         assertTrue(locks.tryLockWrite(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME),
                 "admin/projects lock must be released after saveCollectionEntry");
@@ -218,7 +218,7 @@ public class AdminOperationHelperTest {
     @Test
     public void test_delete_collection_entry_releases_projects_and_collections_locks() throws Exception {
         final var locks = IocContainer.get(ResourceLocking.class);
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, "lockProbeColl2"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, "lockProbeColl2"));
         AdminOperationHelper.deleteCollectionEntry(TestGlobals.PROJECT, "lockProbeColl2");
 
         assertTrue(locks.tryLockWrite(Globals.ADMIN_PROJECT_NAME, Globals.ADMIN_PROJECTS_COLLECTION_NAME),
@@ -282,7 +282,7 @@ public class AdminOperationHelperTest {
                 "");
         Cache cache = IocContainer.get(Cache.class);
         assertNotNull(cache.getPkIndexCollectionUsage(id));
-        // Make sure the threshold strictly exceeds the recorded lastAccessMillis (avoid same-millisecond race).
+        // Make sure the threshold strictly exceeds the recorded lastAccessAt (avoid same-millisecond race).
         Thread.sleep(5);
         AdminOperationHelper.cleanupCollectionUsage(0L);
         assertNull(cache.getPkIndexCollectionUsage(id));
@@ -293,7 +293,7 @@ public class AdminOperationHelperTest {
         final var projectName = "pageLeakProject";
         final var collName = "pageLeakColl";
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry(projectName));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(projectName, collName));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(projectName, collName));
         AdminOperationHelper.createPageCollections(projectName, collName);
 
         final var cache = IocContainer.get(Cache.class);
@@ -307,7 +307,7 @@ public class AdminOperationHelperTest {
 
         final var pagesCollName = String.format(Globals.ADMIN_PAGES_PER_COLLECTION_NAME, projectName, collName);
         final var pagesDir = new File(
-                Configuration.getInstance().getFilePath() + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
+                Configuration.getInstance().getDataPath() + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator
                         + Globals.ADMIN_PAGES_FOLDER + File.separator + pagesCollName);
         assertFalse(pagesDir.exists(), "admin/pages/<db>_<coll> directory must be removed after drop");
     }
@@ -332,8 +332,8 @@ public class AdminOperationHelperTest {
         assertNotNull(pageEntries);
         final var page0 = pageEntries.stream().filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0.isPresent());
-        assertEquals(1, page0.get().getEntryCount(), "entryCount must be 1, not 2");
-        assertEquals(bytes, page0.get().getPageSize(), "pageSize must equal the single insert, not double");
+        assertEquals(1, page0.get().getDocumentCount(), "entryCount must be 1, not 2");
+        assertEquals(bytes, page0.get().getSizeBytes(), "pageSize must equal the single insert, not double");
     }
 
     @Test
@@ -348,8 +348,8 @@ public class AdminOperationHelperTest {
         final var page0 = pageEntries.stream().filter(p -> p.getPage() == 0L).findFirst();
         assertTrue(page0.isPresent());
         // There are already admin-created projects (admin itself and the two above), so entryCount >= 2.
-        assertTrue(page0.get().getEntryCount() >= 2, "both admin db entries must be counted");
-        assertTrue(page0.get().getPageSize() > 0, "pageSize must reflect both entries");
+        assertTrue(page0.get().getDocumentCount() >= 2, "both admin db entries must be counted");
+        assertTrue(page0.get().getSizeBytes() > 0, "pageSize must reflect both entries");
     }
 
     @Test
@@ -357,8 +357,8 @@ public class AdminOperationHelperTest {
         final var cache = IocContainer.get(Cache.class);
         AdminOperationHelper.saveProjectEntry(new AdminProjectEntry("m17db"));
 
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("m17db", "twice"));
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry("m17db", "twice"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry("m17db", "twice"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry("m17db", "twice"));
 
         final var collections = cache.getAdminProjectEntry("m17db").getCollections();
         assertEquals(1, collections.stream().filter("twice"::equals).count(),
@@ -401,7 +401,7 @@ public class AdminOperationHelperTest {
 
         final var victim = new Thread(() -> {
             try {
-                AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, "m18coll"));
+                AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, "m18coll"));
             } catch (Exception ignored) {
                 Thread.currentThread().interrupt();
             }
@@ -458,7 +458,7 @@ public class AdminOperationHelperTest {
         final var afterInsert = cache.getAdminPageEntry(Globals.ADMIN_PROJECT_NAME,
                 Globals.ADMIN_PROJECTS_COLLECTION_NAME, 0);
         assertNotNull(afterInsert);
-        final var sizeAfterInsert = afterInsert.getPageSize();
+        final var sizeAfterInsert = afterInsert.getSizeBytes();
 
         final var collections = new ArrayList<String>();
         for (var i = 0; i < 40; i++) {
@@ -469,8 +469,8 @@ public class AdminOperationHelperTest {
 
         final var afterUpdate = cache.getAdminPageEntry(Globals.ADMIN_PROJECT_NAME,
                 Globals.ADMIN_PROJECTS_COLLECTION_NAME, 0);
-        assertTrue(afterUpdate.getPageSize() > sizeAfterInsert,
+        assertTrue(afterUpdate.getSizeBytes() > sizeAfterInsert,
                 "an admin row that grows on update must move its recorded page size, or first-fit keeps packing"
-                        + " into a page it believes has room and the page file outgrows maxPageSize");
+                        + " into a page it believes has room and the page file outgrows maxPageBytes");
     }
 }

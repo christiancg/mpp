@@ -33,7 +33,7 @@ class Container:
         self.cfg_dir = tempfile.mkdtemp(prefix="mpp-disk-full-")
 
     def _write_cfg(self):
-        lines = [f"port={self.port}", f"filePath={DATA}/db", f"logPath={LOGS}", f"filesPath={FILES}/tree",
+        lines = [f"port={self.port}", f"dataPath={DATA}/db", f"logPath={LOGS}", f"filesPath={FILES}/tree",
                  f"defaultAdminUsername={bu.USERNAME}", f"defaultAdminPassword={bu.PASSWORD}"]
         lines += [f"{key}={str(value).lower() if isinstance(value, bool) else value}"
                   for key, value in self.settings.items()]

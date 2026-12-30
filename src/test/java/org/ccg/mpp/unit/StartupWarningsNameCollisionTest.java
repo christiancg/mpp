@@ -5,7 +5,7 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.mockStatic;
 
 import org.ccg.mpp.StartupWarnings;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.ioc.IocContainer;
 import org.ccg.mpp.log.LogWriter;
@@ -46,7 +46,7 @@ public class StartupWarningsNameCollisionTest {
     }
 
     private static void plantSharedNameCollection() throws Exception {
-        AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, "SharedName"));
+        AdminOperationHelper.saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, "SharedName"));
     }
 
     private static void plantProject(String projectName) throws Exception {

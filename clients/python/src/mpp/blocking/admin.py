@@ -15,7 +15,7 @@ from mpp.admin_types import (
 from mpp.aio.admin import (
     AsyncAdmin,
     AsyncDistributedTransactions,
-    AsyncScripts,
+    AsyncScriptRuns,
     AsyncTriggerRuns,
     AsyncUsers,
 )
@@ -40,8 +40,8 @@ class Users:
     def set_password(self, username: str, new_password: str) -> None:
         self._runtime.run(self._inner.set_password(username, new_password))
 
-    def list(self, condition: Filter | None = None) -> builtins.list[UserInfo]:
-        return self._runtime.run(self._inner.list(condition))
+    def list(self, filter_: Filter | None = None) -> builtins.list[UserInfo]:
+        return self._runtime.run(self._inner.list(filter_))
 
 
 class DistributedTransactions:
@@ -56,8 +56,8 @@ class DistributedTransactions:
         self._runtime.run(self._inner.resolve(transaction_id, decision))
 
 
-class Scripts:
-    def __init__(self, runtime: SyncRuntime, inner: AsyncScripts) -> None:
+class ScriptRuns:
+    def __init__(self, runtime: SyncRuntime, inner: AsyncScriptRuns) -> None:
         self._runtime = runtime
         self._inner = inner
 
@@ -94,8 +94,8 @@ class Admin:
     def transactions(self) -> DistributedTransactions:
         return DistributedTransactions(self._runtime, self._inner.transactions())
 
-    def scripts(self) -> Scripts:
-        return Scripts(self._runtime, self._inner.scripts())
+    def script_runs(self) -> ScriptRuns:
+        return ScriptRuns(self._runtime, self._inner.script_runs())
 
     def trigger_runs(self) -> TriggerRuns:
         return TriggerRuns(self._runtime, self._inner.trigger_runs())

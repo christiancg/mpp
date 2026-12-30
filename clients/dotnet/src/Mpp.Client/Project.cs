@@ -48,7 +48,7 @@ public sealed class Project
 
     public async Task<Document> StatsAsync(CancellationToken ct = default)
     {
-        var reply = await SendAsync(Operation.GetProjectStats, RequestEncoder.Request("GET_PROJECT_STATS", Name), ct)
+        var reply = await SendAsync(Operation.GetProjectStats, RequestEncoder.Request("GET_PROJECT_STATS"), ct)
             .ConfigureAwait(false);
         return ResponseDecoder.DocumentOf(reply, "stats") ?? Document.Empty;
     }
@@ -77,7 +77,7 @@ public sealed class Project
 
     public ProjectFiles Files() => new(_context, Name);
 
-    public StaticMounts Mounts() => new(_context, Name);
+    public StaticMounts StaticMounts() => new(_context, Name);
 
     public Resources Resources() => new(_context, Name);
 

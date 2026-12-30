@@ -22,7 +22,7 @@ public abstract class FileSystemTestBase {
 
     @BeforeEach
     public void setUpFileSystem() throws Exception {
-        TestUtils.setPrivateField(Configuration.getInstance(), "filePath", TestGlobals.PATH);
+        TestUtils.setPrivateField(Configuration.getInstance(), "dataPath", TestGlobals.PATH);
         fs = freshFs();
     }
 
@@ -74,7 +74,7 @@ public abstract class FileSystemTestBase {
     static String readValueFromDisk(FileSystem fs, String id) throws Exception {
         final var disk = fs.readWholePkIndexFile(TestGlobals.PROJECT, TestGlobals.COLL);
         final var pk = disk.stream().filter(p -> p.getValue().equals(id)).findFirst().orElseThrow();
-        assertTrue(pk.getPosition() >= 0, "PK index position for '" + id + "' must not be negative");
+        assertTrue(pk.getPosition() >= 0, "primary-key index position for '" + id + "' must not be negative");
         return fs.getById(pk).getData().get("v").asJsonString().getValue();
     }
 }

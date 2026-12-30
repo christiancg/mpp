@@ -23,7 +23,7 @@ const KIND_RANK: Readonly<Record<ItemKind, number>> = {
     schedule: 7,
     entrypoint: 8,
     middleware: 9,
-    mount: 10,
+    staticMount: 10,
     file: 11,
     document: 12,
 };

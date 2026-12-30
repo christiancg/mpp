@@ -53,10 +53,9 @@ final class DebugFixture {
             const value = double(start);
             return value + 1;
             """;
-    static final List<ConfigKey> TOUCHED_KEYS = List.of(ConfigKey.SCRIPT_DEBUG_ENABLED,
-            ConfigKey.SCRIPT_DEBUG_MAX_SESSIONS, ConfigKey.SCRIPT_DEBUG_MAX_PAUSED_RUNS_PER_SESSION,
-            ConfigKey.SCRIPT_DEBUG_MAX_PAUSE_MS, ConfigKey.SCRIPTS_ENABLED, ConfigKey.SCRIPT_TIMEOUT_MS,
-            ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS, ConfigKey.TRIGGERS_ENABLED);
+    static final List<ConfigKey> TOUCHED_KEYS = List.of(ConfigKey.SCRIPT_DEBUG_ENABLED, ConfigKey.MAX_DEBUG_SESSIONS,
+            ConfigKey.MAX_PAUSED_RUNS_PER_DEBUG_SESSION, ConfigKey.SCRIPT_DEBUG_MAX_PAUSE_MS, ConfigKey.SCRIPTS_ENABLED,
+            ConfigKey.SCRIPT_TIMEOUT_MS, ConfigKey.BEFORE_TRIGGER_TIMEOUT_MS, ConfigKey.TRIGGERS_ENABLED);
 
     static final Configuration CONFIGURATION = Configuration.getInstance();
     static final OperationProcessor PROCESSOR = IocContainer.get(OperationProcessor.class);

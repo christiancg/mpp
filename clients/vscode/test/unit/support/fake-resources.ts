@@ -37,10 +37,10 @@ export class FakeResources {
             return Promise.reject(failure);
         }
         if (this.forbidden) {
-            return Promise.reject(new ForbiddenError("not allowed", { code: "403-1" }));
+            return Promise.reject(new ForbiddenError("not allowed", { rawCode: "403-1" }));
         }
         if (options.includeValues === true && this.valuesForbidden) {
-            return Promise.reject(new ForbiddenError("reading values needs MANAGE", { code: "403-6" }));
+            return Promise.reject(new ForbiddenError("reading values needs MANAGE", { rawCode: "403-6" }));
         }
         const rows = [...this.rows.values()].filter(
             (row) => options.names === undefined || options.names.includes(row.name as string),
@@ -63,13 +63,13 @@ export class FakeResources {
         const current = this.rows.get(name);
         const version = typeof current?.version === "number" ? current.version : 0;
         if (typeof definition.ifVersion === "number" && definition.ifVersion !== version) {
-            return Promise.reject(new ConflictError("modified by someone else", { code: "409-8" }));
+            return Promise.reject(new ConflictError("modified by someone else", { rawCode: "409-8" }));
         }
         if (current !== undefined && current.kind !== definition.kind) {
-            return Promise.reject(new MppError("the kind of a resource cannot change", { code: "400-58" }));
+            return Promise.reject(new MppError("the kind of a resource cannot change", { rawCode: "400-58" }));
         }
         if (definition.kind === "SECRET" && definition.value === undefined && current === undefined) {
-            return Promise.reject(new MppError("a secret needs a value when it is created", { code: "400-58" }));
+            return Promise.reject(new MppError("a secret needs a value when it is created", { rawCode: "400-58" }));
         }
         const { value } = definition;
         const fields: Document = { ...definition };
@@ -87,7 +87,7 @@ export class FakeResources {
 
     delete(name: string): Promise<void> {
         if (!this.rows.delete(name)) {
-            return Promise.reject(new NotFoundError("Resource not found", { code: "404-16" }));
+            return Promise.reject(new NotFoundError("Resource not found", { rawCode: "404-16" }));
         }
         this.secrets.delete(name);
         return Promise.resolve();

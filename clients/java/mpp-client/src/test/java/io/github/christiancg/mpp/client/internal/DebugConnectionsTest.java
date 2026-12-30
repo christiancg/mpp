@@ -7,12 +7,12 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.christiancg.mpp.client.debug.ContinuedEvent;
 import io.github.christiancg.mpp.client.debug.DebugAction;
+import io.github.christiancg.mpp.client.debug.DebugContinuedEvent;
 import io.github.christiancg.mpp.client.debug.DebugEvent;
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
-import io.github.christiancg.mpp.client.debug.StoppedEvent;
+import io.github.christiancg.mpp.client.debug.DebugStoppedEvent;
 import io.github.christiancg.mpp.client.error.ConnectionLostException;
 import io.github.christiancg.mpp.client.error.DebugSessionEndedException;
 import io.github.christiancg.mpp.client.error.ForbiddenException;
@@ -34,7 +34,7 @@ public class DebugConnectionsTest {
     private static final String ENDED = "{\"type\":\"DEBUG_ATTACH\",\"status\":\"NOT_FOUND\",\"message\":"
             + "\"The debug session ended\",\"errorCode\":\"410-2\",\"sessionId\":\"s-1\"}\n";
 
-    private static final class Recorded implements DebugListener {
+    private static final class Recorded implements DebugHandler {
         final BlockingQueue<Object> events = new LinkedBlockingQueue<>();
         volatile boolean throwOnEvent;
 
@@ -42,7 +42,7 @@ public class DebugConnectionsTest {
         public void onEvent(DebugEvent event) {
             events.add(event);
             if (throwOnEvent) {
-                throw new IllegalStateException("listener failed");
+                throw new IllegalStateException("handler failed");
             }
         }
 
@@ -88,16 +88,16 @@ public class DebugConnectionsTest {
     @Test
     public void test_a_session_gets_its_own_connection_and_its_events_in_order() throws Exception {
         try (var server = debugServer(true); var debuggers = debuggers(server)) {
-            final var listener = new Recorded();
-            final var session = debuggers.attach("shop", DebugOptions.defaults(), listener);
+            final var handler = new Recorded();
+            final var session = debuggers.attach("shop", DebugOptions.defaults(), handler);
             assertEquals(SESSION, session.id());
             assertEquals(java.util.List.of("local"), session.nodes());
-            final var stopped = assertInstanceOf(StoppedEvent.class, listener.next());
+            final var stopped = assertInstanceOf(DebugStoppedEvent.class, handler.next());
             assertEquals("r-1", stopped.runId());
             assertEquals(java.util.List.of(1), stopped.breakpointIds());
             session.control(stopped.runId(), DebugAction.CONTINUE);
             server.awaitSession(0).sendRaw(CONTINUED);
-            assertInstanceOf(ContinuedEvent.class, listener.next());
+            assertInstanceOf(DebugContinuedEvent.class, handler.next());
             assertEquals(1, debuggers.openConnections());
             assertTrue(session.isActive());
             session.detach();
@@ -105,7 +105,7 @@ public class DebugConnectionsTest {
             assertEquals(SESSION, server.nextRequestOfType("DEBUG_DETACH").get("sessionId").asString());
             assertFalse(session.isActive());
             assertEquals(0, debuggers.openConnections());
-            assertNull(listener.events.poll(200, TimeUnit.MILLISECONDS));
+            assertNull(handler.events.poll(200, TimeUnit.MILLISECONDS));
         }
     }
 
@@ -123,10 +123,10 @@ public class DebugConnectionsTest {
     @SuppressWarnings("BusyWait")
     public void test_the_end_frame_calls_on_ended_and_closes_the_connection() throws Exception {
         try (var server = debugServer(false); var debuggers = debuggers(server)) {
-            final var listener = new Recorded();
-            final var session = debuggers.attach("shop", DebugOptions.defaults(), listener);
+            final var handler = new Recorded();
+            final var session = debuggers.attach("shop", DebugOptions.defaults(), handler);
             server.awaitSession(0).sendRaw(ENDED);
-            final var ended = assertInstanceOf(DebugSessionEndedException.class, listener.next());
+            final var ended = assertInstanceOf(DebugSessionEndedException.class, handler.next());
             assertEquals("410-2", ended.rawCode().orElseThrow());
             final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
             while (debuggers.openConnections() > 0 && System.nanoTime() < deadline) {
@@ -134,21 +134,21 @@ public class DebugConnectionsTest {
             }
             assertFalse(session.isActive());
             session.detach();
-            assertNull(listener.events.poll(200, TimeUnit.MILLISECONDS));
+            assertNull(handler.events.poll(200, TimeUnit.MILLISECONDS));
         }
     }
 
     @Test
-    public void test_a_throwing_listener_reaches_on_error_and_a_lost_connection_is_reported() throws Exception {
+    public void test_a_throwing_handler_reaches_on_error_and_a_lost_connection_is_reported() throws Exception {
         try (var server = debugServer(false); var debuggers = debuggers(server)) {
-            final var listener = new Recorded();
-            final var session = debuggers.attach("shop", DebugOptions.defaults(), listener);
-            listener.throwOnEvent = true;
+            final var handler = new Recorded();
+            final var session = debuggers.attach("shop", DebugOptions.defaults(), handler);
+            handler.throwOnEvent = true;
             server.awaitSession(0).sendRaw(STOPPED);
-            assertInstanceOf(StoppedEvent.class, listener.next());
-            assertInstanceOf(IllegalStateException.class, listener.next());
+            assertInstanceOf(DebugStoppedEvent.class, handler.next());
+            assertInstanceOf(IllegalStateException.class, handler.next());
             server.awaitSession(0).close();
-            assertInstanceOf(ConnectionLostException.class, listener.next());
+            assertInstanceOf(ConnectionLostException.class, handler.next());
             assertFalse(session.isActive());
             assertThrows(ConnectionLostException.class, () -> session.stackTrace("r-1"));
         }
@@ -171,13 +171,13 @@ public class DebugConnectionsTest {
     @Test
     public void test_closing_the_client_side_ends_every_session_quietly() throws Exception {
         try (var server = debugServer(false)) {
-            final var listener = new Recorded();
+            final var handler = new Recorded();
             final var debuggers = debuggers(server);
-            final var session = debuggers.attach("shop", DebugOptions.defaults(), listener);
+            final var session = debuggers.attach("shop", DebugOptions.defaults(), handler);
             debuggers.close();
             assertFalse(session.isActive());
             assertEquals(0, debuggers.openConnections());
-            assertNull(listener.events.poll(200, TimeUnit.MILLISECONDS));
+            assertNull(handler.events.poll(200, TimeUnit.MILLISECONDS));
         }
     }
 }

@@ -1,7 +1,7 @@
 import type { Document } from "mpp-client";
 
 const KILOBYTE = 1024;
-const UNITS = ["B", "KB", "MB", "GB", "TB"] as const;
+const UNITS = ["B", "KiB", "MiB", "GiB", "TiB"] as const;
 
 type Fields = Readonly<Record<string, unknown>>;
 
@@ -70,7 +70,7 @@ export function projectStatsLines(stats: Document, project: string): string[] | 
         return undefined;
     }
     const files = isRecord(found.files)
-        ? [`Files: ${plural(found.files.entries, "entry", "entries")}, ${sizeOf(found.files.bytes)}`]
+        ? [`Files: ${plural(found.files.entryCount, "entry", "entries")}, ${sizeOf(found.files.sizeBytes)}`]
         : [];
     return [
         `${plural(found.collectionCount, "collection")}, ${plural(found.indexCount, "index", "indexes")}, ${plural(found.pageCount, "page")}, ${plural(found.documentCount, "document")}, ${sizeOf(found.sizeBytes)}`,
@@ -124,7 +124,7 @@ export function nodeStatsLines(stats: Document): string[] {
             stats,
             "scripts",
             (s) =>
-                `Scripts: ${count(s.running)} of ${count(s.capacity)} running, ${count(s.rejected)} rejected, ${count(s.waited)} waited`,
+                `Scripts: ${count(s.running)} of ${count(s.capacity)} running, ${count(s.refused)} refused, ${count(s.waited)} waited`,
         ),
         ...section(
             stats,

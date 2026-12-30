@@ -12,7 +12,7 @@ from mpp import (
     DebugEvent,
     DebugRunKind,
     DebugSession,
-    DebugStopped,
+    DebugStoppedEvent,
     MppClient,
     MppError,
     VariablesFilter,
@@ -54,7 +54,7 @@ def test_a_sync_session_calls_back_on_its_own_thread_which_may_use_the_session(
     holder: list[DebugSession] = []
 
     def on_event(event: DebugEvent) -> None:
-        assert isinstance(event, DebugStopped)
+        assert isinstance(event, DebugStoppedEvent)
         active = holder[0]
         evaluated.append((threading.current_thread().name, active.evaluate(event.run_id, 0, "order.total * 2")))
         arrived.set()
@@ -75,7 +75,7 @@ def test_a_sync_session_calls_back_on_its_own_thread_which_may_use_the_session(
         session.pause(RUN_ID)
         assert session.stack_trace(RUN_ID, levels=1).total_frames == 2
         assert session.scopes(RUN_ID, 0)[0].name == "Local"
-        assert session.variables(RUN_ID, 3, kind=VariablesFilter.INDEXED)[1].indexed_variables == 2
+        assert session.variables(RUN_ID, 3, filter_=VariablesFilter.INDEXED)[1].indexed_variables == 2
         assert session.source(RUN_ID, "procedures/pricing").source_hash
     assert evaluated[0][0].startswith("mpp-listen")
     assert evaluated[0][1].value == "42"

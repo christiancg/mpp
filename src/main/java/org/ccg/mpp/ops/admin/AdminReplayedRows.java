@@ -12,7 +12,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.conn.ClientTracker;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminProjectEntry;
 import org.ccg.mpp.data.admin.AdminUserEntry;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -38,14 +38,15 @@ final class AdminReplayedRows {
         switch (collName) {
             case Globals.ADMIN_TRANSACTIONS_COLLECTION_NAME ->
                 publish(finalRows, cache::putPkIndexTransaction, cache::removePkIndexTransaction);
-            case Globals.ADMIN_COLLECTION_USAGE_NAME ->
+            case Globals.ADMIN_COLLECTION_USAGE_COLLECTION_NAME ->
                 publish(finalRows, cache::putPkIndexCollectionUsage, cache::removePkIndexCollectionUsage);
             case Globals.ADMIN_TRIGGER_RUNS_COLLECTION_NAME ->
                 publish(finalRows, cache::putPkIndexTriggerRun, cache::removePkIndexTriggerRun);
             case Globals.ADMIN_PROJECTS_COLLECTION_NAME -> publishEntries(finalRows, AdminProjectEntry::fromJsonObject,
                     cache::putAdminProjectEntry, cache::removeAdminProjectEntry);
-            case Globals.ADMIN_COLLECTIONS_COLLECTION_NAME -> publishEntries(finalRows, AdminCollEntry::fromJsonObject,
-                    cache::putAdminCollectionEntry, cache::removeAdminCollEntry);
+            case Globals.ADMIN_COLLECTIONS_COLLECTION_NAME ->
+                publishEntries(finalRows, AdminCollectionEntry::fromJsonObject, cache::putAdminCollectionEntry,
+                        cache::removeAdminCollectionEntry);
             case Globals.ADMIN_USERS_COLLECTION_NAME -> publishEntries(finalRows, AdminUserEntry::fromJsonObject,
                     AdminReplayedRows::putUser, AdminReplayedRows::removeUser);
             default -> logger.warning("Applied " + rows.size() + " logged write(s) of " + projectName

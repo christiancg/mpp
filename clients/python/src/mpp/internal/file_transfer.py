@@ -7,7 +7,7 @@ from collections.abc import AsyncGenerator, Awaitable, Callable, Iterable, Itera
 from typing import BinaryIO, Protocol
 
 from mpp.errors import FileChangedError
-from mpp.files_types import FileRange
+from mpp.file_types import FileRange
 
 CHUNK_BYTES = 4 * 1024 * 1024
 READ_RESTARTS = 3
@@ -18,7 +18,7 @@ FetchWindow = Callable[[int], Awaitable[FileRange]]
 
 
 class Sink(Protocol):
-    def write(self, data: bytes) -> None: ...
+    def write(self, content: bytes) -> None: ...
 
     def restart(self) -> None: ...
 
@@ -27,8 +27,8 @@ class BufferSink:
     def __init__(self) -> None:
         self.buffer = bytearray()
 
-    def write(self, data: bytes) -> None:
-        self.buffer += data
+    def write(self, content: bytes) -> None:
+        self.buffer += content
 
     def restart(self) -> None:
         self.buffer.clear()
@@ -40,8 +40,8 @@ class StreamSink:
         self._path = path
         self._start = target.tell() if target.seekable() else None
 
-    def write(self, data: bytes) -> None:
-        self._target.write(data)
+    def write(self, content: bytes) -> None:
+        self._target.write(content)
 
     def restart(self) -> None:
         if self._start is None:
@@ -51,9 +51,9 @@ class StreamSink:
 
 
 def staging_path(path: str) -> str:
-    folder, separator, name = path.rpartition("/")
+    directory, separator, name = path.rpartition("/")
     token = "".join(secrets.choice(_TOKEN_ALPHABET) for _ in range(_TOKEN_LENGTH))
-    return f"{folder}{separator}.{name}.upload-{token}"
+    return f"{directory}{separator}.{name}.upload-{token}"
 
 
 def _rebuffered(parts: Iterable[bytes], size: int) -> Iterator[bytes]:
@@ -106,9 +106,9 @@ async def _read_once(fetch: FetchWindow, sink: Sink) -> bool:
         if version is not None and window.version != version:
             return False
         version = window.version
-        sink.write(window.data)
-        offset += len(window.data)
-        if window.eof or not window.data:
+        sink.write(window.content)
+        offset += len(window.content)
+        if window.eof or not window.content:
             return True
 
 

@@ -4,7 +4,7 @@ import builtins
 
 from mpp.aio.shared_modules import AsyncSharedModules
 from mpp.internal.portal import SyncRuntime
-from mpp.shared_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
+from mpp.shared_module_types import SharedModuleDefinition, SharedModuleInfo, SharedModuleSaved
 
 
 class SharedModules:

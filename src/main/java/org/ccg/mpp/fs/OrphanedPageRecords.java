@@ -35,8 +35,8 @@ final class OrphanedPageRecords {
         final var collName = session.collName();
         final var recognised = session.recognised();
         if (recognised.isEmpty()) {
-            logger.error("The PK index of " + projectName + "|" + collName + " could not be read, so its pages were not"
-                    + " checked for records it does not name");
+            logger.error("The primary-key index of " + projectName + "|" + collName
+                    + " could not be read, so its pages were not" + " checked for records it does not name");
             return List.of();
         }
         final var entries = recognised.get();
@@ -63,7 +63,7 @@ final class OrphanedPageRecords {
             session.invalidate();
             session.store().appendRows(projectName, collName, adoptedIndexEntries);
             logger.warning("Adopted " + adopted.size() + " record(s) of " + projectName + "|" + collName
-                    + " that were on a page but missing from its PK index, left by an interrupted write: "
+                    + " that were on a page but missing from its primary-key index, left by an interrupted write: "
                     + adopted.stream().map(DbEntry::get_id).toList());
         }
         return adopted;
@@ -105,8 +105,8 @@ final class OrphanedPageRecords {
         if (!rewritten) {
             return List.of();
         }
-        logger.error("Retired " + dangling.size() + " PK index entr" + (dangling.size() == 1 ? "y" : "ies") + " of "
-                + projectName + "|" + collName
+        logger.error("Retired " + dangling.size() + " primary-key index entr" + (dangling.size() == 1 ? "y" : "ies")
+                + " of " + projectName + "|" + collName
                 + " whose record reaches past the end of its page; the record was lost in" + " an unclean stop: "
                 + dangling.stream().map(PkIndexEntry::getValue).toList());
         return dangling;
@@ -171,7 +171,8 @@ final class OrphanedPageRecords {
             return;
         }
         logger.warning("Cut " + copies.size() + " uncommitted cop" + (copies.size() == 1 ? "y" : "ies") + " from "
-                + page.getName() + ": records of ids the PK index already holds elsewhere, appended by a write whose"
+                + page.getName()
+                + ": records of ids the primary-key index already holds elsewhere, appended by a write whose"
                 + " intent a power loss lost, so the indexed versions are kept: "
                 + copies.stream().map(copy -> copy.entry().get_id()).toList());
     }

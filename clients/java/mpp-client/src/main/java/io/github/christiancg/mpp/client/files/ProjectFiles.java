@@ -40,36 +40,36 @@ public final class ProjectFiles {
     }
 
     public FileWritten write(String path, byte[] content) {
-        return write(path, content, WriteOptions.defaults());
+        return write(path, content, FileWriteOptions.defaults());
     }
 
-    public FileWritten write(String path, byte[] content, WriteOptions options) {
+    public FileWritten write(String path, byte[] content, FileWriteOptions options) {
         Objects.requireNonNull(content, "content");
         final var reply = send(Operation.WRITE_FILE, FileRequestEncoder.write(project, path, content, options));
         return FileReplies.written(reply, path);
     }
 
-    public FileWritten writeText(String path, String text) {
-        return writeText(path, text, WriteOptions.defaults());
+    public FileWritten writeText(String path, String content) {
+        return writeText(path, content, FileWriteOptions.defaults());
     }
 
-    public FileWritten writeText(String path, String text, WriteOptions options) {
-        Objects.requireNonNull(text, "text");
-        final var reply = send(Operation.WRITE_FILE, FileRequestEncoder.writeText(project, path, text, options));
+    public FileWritten writeText(String path, String content, FileWriteOptions options) {
+        Objects.requireNonNull(content, "content");
+        final var reply = send(Operation.WRITE_FILE, FileRequestEncoder.writeText(project, path, content, options));
         return FileReplies.written(reply, path);
     }
 
     public FileWritten append(String path, byte[] content) {
-        return write(path, content, WriteOptions.builder().mode(WriteMode.APPEND).build());
+        return write(path, content, FileWriteOptions.builder().mode(FileWriteMode.APPEND).build());
     }
 
-    public FileWritten upload(String path, InputStream content) throws IOException {
+    public FileWritten upload(String path, InputStream source) throws IOException {
         final var staging = stagingPathOf(path);
         try {
-            var chunk = content.readNBytes(UPLOAD_CHUNK_BYTES);
-            write(staging, chunk, WriteOptions.builder().mode(WriteMode.CREATE).build());
+            var chunk = source.readNBytes(UPLOAD_CHUNK_BYTES);
+            write(staging, chunk, FileWriteOptions.builder().mode(FileWriteMode.CREATE).build());
             long size = chunk.length;
-            while ((chunk = content.readNBytes(UPLOAD_CHUNK_BYTES)).length > 0) {
+            while ((chunk = source.readNBytes(UPLOAD_CHUNK_BYTES)).length > 0) {
                 append(staging, chunk);
                 size += chunk.length;
             }
@@ -120,10 +120,10 @@ public final class ProjectFiles {
     }
 
     public Iterable<FileInfo> list(String path) {
-        return list(path, ListOptions.defaults());
+        return list(path, FileListOptions.defaults());
     }
 
-    public Iterable<FileInfo> list(String path, ListOptions options) {
+    public Iterable<FileInfo> list(String path, FileListOptions options) {
         Objects.requireNonNull(path, "path");
         Objects.requireNonNull(options, "options");
         return () -> new Pages(path, options);
@@ -152,63 +152,63 @@ public final class ProjectFiles {
         return FileReplies.directory(reply, path);
     }
 
-    public DirectoryUpload uploadDirectory(Path local, String remote) throws IOException {
-        return uploadDirectory(local, remote, UploadDirectoryOptions.defaults());
+    public DirectoryUploadResult uploadDirectory(Path local, String remote) throws IOException {
+        return uploadDirectory(local, remote, DirectoryUploadOptions.defaults());
     }
 
-    public DirectoryUpload uploadDirectory(Path local, String remote, UploadDirectoryOptions options)
+    public DirectoryUploadResult uploadDirectory(Path local, String remote, DirectoryUploadOptions options)
             throws IOException {
         Objects.requireNonNull(local, "local");
         Objects.requireNonNull(remote, "remote");
         Objects.requireNonNull(options, "options");
         final var tree = LocalTree.of(local);
-        final var root = folderOf(remote);
+        final var root = directoryOf(remote);
         makeDirectory(root);
-        for (final var folder : tree.folders()) {
-            makeDirectory(childOf(root, folder));
+        for (final var directory : tree.directories()) {
+            makeDirectory(childOf(root, directory));
         }
         for (final var file : tree.files().entrySet()) {
-            try (var content = Files.newInputStream(file.getValue())) {
-                upload(childOf(root, file.getKey()), content);
+            try (var source = Files.newInputStream(file.getValue())) {
+                upload(childOf(root, file.getKey()), source);
             }
         }
         final long deleted = options.deleteExtra() ? deleteExtras(root, tree) : 0;
-        return new DirectoryUpload(tree.files().size(), deleted);
+        return new DirectoryUploadResult(tree.files().size(), deleted);
     }
 
     private long deleteExtras(String root, LocalTree tree) {
         final var base = childOf(root, "");
         final var extras = new ArrayList<FileInfo>();
-        for (final var entry : list(root, ListOptions.builder().recursive(true).build())) {
+        for (final var entry : list(root, FileListOptions.builder().recursive(true).build())) {
             if (entry.path().startsWith(base) && !tree.holds(entry.path().substring(base.length()))) {
                 extras.add(entry);
             }
         }
-        final var deletedFolders = new HashSet<String>();
+        final var deletedDirectories = new HashSet<String>();
         long deleted = 0;
         for (final var extra : extras) {
-            if (isUnderAny(extra.path(), deletedFolders)) {
+            if (isUnderAny(extra.path(), deletedDirectories)) {
                 continue;
             }
-            final var isFolder = extra.kind() == FileKind.DIRECTORY;
-            deleted += delete(extra.path(), isFolder);
-            if (isFolder) {
-                deletedFolders.add(extra.path());
+            final var isDirectory = extra.kind() == FileKind.DIRECTORY;
+            deleted += delete(extra.path(), isDirectory);
+            if (isDirectory) {
+                deletedDirectories.add(extra.path());
             }
         }
         return deleted;
     }
 
-    private static boolean isUnderAny(String path, Set<String> folders) {
+    private static boolean isUnderAny(String path, Set<String> directories) {
         for (var slash = path.lastIndexOf('/'); slash > 0; slash = path.lastIndexOf('/', slash - 1)) {
-            if (folders.contains(path.substring(0, slash))) {
+            if (directories.contains(path.substring(0, slash))) {
                 return true;
             }
         }
         return false;
     }
 
-    private static String folderOf(String remote) {
+    private static String directoryOf(String remote) {
         final var segments = new ArrayDeque<String>();
         for (final var segment : remote.split("/")) {
             if (PARENT.equals(segment) && !segments.isEmpty() && !PARENT.equals(segments.getLast())) {
@@ -220,8 +220,8 @@ public final class ProjectFiles {
         return "/" + String.join("/", segments);
     }
 
-    private static String childOf(String folder, String relative) {
-        return "/".equals(folder) ? "/" + relative : folder + "/" + relative;
+    private static String childOf(String directory, String relative) {
+        return "/".equals(directory) ? "/" + relative : directory + "/" + relative;
     }
 
     private FileRange range(String path, long offset, int length, String encoding) {
@@ -289,15 +289,15 @@ public final class ProjectFiles {
 
     private final class Pages implements Iterator<FileInfo> {
         private final String path;
-        private final ListOptions options;
+        private final FileListOptions options;
         private Iterator<FileInfo> page;
         private String after;
         private boolean exhausted;
 
-        private Pages(String path, ListOptions options) {
+        private Pages(String path, FileListOptions options) {
             this.path = path;
             this.options = options;
-            this.after = options.startAfter().orElse(null);
+            this.after = options.after().orElse(null);
         }
 
         @Override

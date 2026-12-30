@@ -29,6 +29,6 @@ Runs a `Before` trigger against a document without writing it.
 
 @param name the trigger
 @param triggerEvent the event to simulate
-@param sample the document to run it on
+@param document the document to run it on
 @param ct cancels the wait; a request already sent closes its connection, since its outcome is unknown
 @returns the trigger's decision and the document it would store

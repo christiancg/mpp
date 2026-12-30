@@ -84,7 +84,7 @@ public class PendingMarkBeforeWriteTest {
 
     private static File pageZero() {
         return new File(TestGlobals.PATH + File.separator + TestGlobals.PROJECT + File.separator + TestGlobals.COLL,
-                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + 0L + Globals.DB_FILE_EXTENSION);
+                TestGlobals.COLL + Globals.FILE_PAGE_SEPARATOR + 0L + Globals.PAGE_FILE_EXTENSION);
     }
 
     private void assertMarkedWhileThePageWriteIsBlocked(Callable<?> write) throws Exception {

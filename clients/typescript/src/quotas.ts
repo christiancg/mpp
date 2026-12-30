@@ -1,4 +1,4 @@
-export type ProjectQuotaName =
+export type ProjectQuota =
     | "collections"
     | "procedures"
     | "schedules"
@@ -15,14 +15,14 @@ export type ProjectQuotaName =
     | "serviceMemoryBytes"
     | "serviceInstructionsPerSecond";
 
-export type ProjectQuotas = Readonly<Partial<Record<ProjectQuotaName, number>>>;
+export type ProjectQuotas = Readonly<Partial<Record<ProjectQuota, number>>>;
 
-export type ProjectQuotaChanges = Readonly<Partial<Record<ProjectQuotaName, number | null>>>;
+export type ProjectQuotaChanges = Readonly<Partial<Record<ProjectQuota, number | null>>>;
 
-export interface ProjectQuota {
+export interface QuotaLimit {
     readonly limit: number;
     readonly unlimited: boolean;
     readonly overridden: boolean;
 }
 
-export type EffectiveProjectQuotas = Readonly<Partial<Record<ProjectQuotaName, ProjectQuota>>>;
+export type EffectiveProjectQuotas = Readonly<Partial<Record<ProjectQuota, QuotaLimit>>>;

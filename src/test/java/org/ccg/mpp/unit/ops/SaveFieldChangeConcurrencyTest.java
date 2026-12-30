@@ -14,8 +14,8 @@ import org.ccg.mpp.ops.OperationProcessor;
 import org.ccg.mpp.ops.OperationStatus;
 import org.ccg.mpp.ops.req.FindByIdRequest;
 import org.ccg.mpp.ops.req.RequestParser;
+import org.ccg.mpp.ops.resp.ConditionalSaveResponse;
 import org.ccg.mpp.ops.resp.FindByIdResponse;
-import org.ccg.mpp.ops.resp.SaveWhereResponse;
 import org.ccg.mpp.test.TestGlobals;
 import org.ccg.mpp.test.TestUtils;
 import org.junit.jupiter.api.AfterEach;
@@ -44,7 +44,8 @@ public class SaveFieldChangeConcurrencyTest {
             var updated = 0L;
             for (var i = 0; i < UPDATES_EACH; i++) {
                 final var response = processor.processMessage(RequestParser.parseRequest(saveMessage(members)));
-                updated += assertInstanceOf(SaveWhereResponse.class, response, response.getMessage()).getUpdatedCount();
+                updated += assertInstanceOf(ConditionalSaveResponse.class, response, response.getMessage())
+                        .getUpdatedCount();
             }
             return updated;
         };

@@ -41,7 +41,7 @@ public class AdminPageDeltaInterruptTest {
     private long recordedPageSize(long page) {
         for (final var entry : cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL)) {
             if (entry.getPage() == page) {
-                return entry.getPageSize();
+                return entry.getSizeBytes();
             }
         }
         return -1L;

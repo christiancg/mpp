@@ -14,7 +14,7 @@ final class MapResultBudget {
 
     void charge(long addedBytes) {
         bytes += addedBytes;
-        if (DocumentSizeGuard.exceedsMaxDocumentSize(bytes)) {
+        if (DocumentSizeGuard.exceedsMaxDocumentBytes(bytes)) {
             throw new AggregateLimitException(ErrorCode.MAP_RESULT_TOO_LARGE);
         }
         if (context != null) {

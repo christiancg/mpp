@@ -237,7 +237,7 @@ public final class Interpreter {
         } finally {
             if (metrics != null) {
                 metrics.accept(new ScriptRunMetrics(lifecycle.getInstructionsUsed(), host.limits().instructionBudget(),
-                        lifecycle.getPeakBytesUsed(), lifecycle.getMemoryBudget(), 0L, 0L));
+                        lifecycle.getPeakBytesUsed(), lifecycle.getMemoryBudgetBytes(), 0L, 0L));
             }
             endRun();
         }

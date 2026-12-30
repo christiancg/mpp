@@ -286,21 +286,21 @@ public class TransactionTriggerTest {
         processor.processMessage(new StartTransactionRequest(), clientId);
         save("tx-recovered-1", 1, clientId);
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var txId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
         final var collections = List.copyOf(transaction.getHeldLocks());
         org.ccg.mpp.test.TransactionRecordCalls.persistBufferedOps(transaction);
-        org.ccg.mpp.ops.TxCommitLog.recordLocalCommit(txId, opIds, collections);
+        org.ccg.mpp.ops.TxCommitLog.recordLocalCommit(transactionId, opIds, collections);
         clientTracker.clearActiveTransaction(clientId);
         clientTracker.clearTransactionState(clientId);
         TestUtils.releaseAllLocks();
         captured.clear();
 
-        org.ccg.mpp.ops.tx.TransactionRecovery.finishLocalCommit(txId);
+        org.ccg.mpp.ops.tx.TransactionRecovery.finishLocalCommit(transactionId);
 
         final var events = settle();
         assertEquals(1, events.size(),
-                "a commit finished by recovery applies its writes, so it must fire the same after-triggers the"
+                "a commit finished by recovery applies its writes, so it must fire the same after triggers the"
                         + " online commit would have");
         assertEquals(EventType.CREATED, events.getFirst().getType(),
                 "the insert-or-update decision is persisted on the buffered op, so the replay reports CREATED"

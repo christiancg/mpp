@@ -19,7 +19,7 @@ public class AdminStrayCopyTest extends FileSystemTestBase {
     private static File firstPage() {
         final var collection = Globals.ADMIN_PROJECTS_COLLECTION_NAME;
         return new File(TestGlobals.PATH + File.separator + Globals.ADMIN_PROJECT_NAME + File.separator + collection,
-                collection + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.DB_FILE_EXTENSION);
+                collection + Globals.FILE_PAGE_SEPARATOR + 0 + Globals.PAGE_FILE_EXTENSION);
     }
 
     private void insertAdminRecord() throws Exception {

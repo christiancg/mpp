@@ -84,8 +84,8 @@ public final class AuthorizationChecker {
         }
 
         if (type == OperationType.DROP_PROJECT || type == OperationType.SET_PROJECT_QUOTAS) {
-            final var dbEntry = cache.getAdminProjectEntry(req.getProjectName());
-            if (dbEntry != null && dbEntry.isOwner(user.get_id())) {
+            final var projectEntry = cache.getAdminProjectEntry(req.getProjectName());
+            if (projectEntry != null && projectEntry.isOwner(user.get_id())) {
                 return AuthorizationResult.allow();
             }
             return AuthorizationResult.deny("action is forbidden, no permissions");
@@ -96,8 +96,8 @@ public final class AuthorizationChecker {
             return AuthorizationResult.deny("action is forbidden, no permissions");
         }
 
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        if (dbEntry != null && dbEntry.isOwner(user.get_id())) {
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        if (projectEntry != null && projectEntry.isOwner(user.get_id())) {
             return AuthorizationResult.allow();
         }
 
@@ -175,8 +175,8 @@ public final class AuthorizationChecker {
         if (user.isAdmin()) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        if (dbEntry != null && dbEntry.isOwner(user.get_id())) {
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        if (projectEntry != null && projectEntry.isOwner(user.get_id())) {
             return true;
         }
         return !lacksCollectionAccess(user, projectName, collName, PermissionLevel.READ_WRITE);
@@ -189,8 +189,8 @@ public final class AuthorizationChecker {
         if (user.isAdmin()) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        return dbEntry != null && dbEntry.isOwner(user.get_id());
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        return projectEntry != null && projectEntry.isOwner(user.get_id());
     }
 
     public static boolean mayRunAsDefiner(AdminUserEntry user, String projectName, String collName) {
@@ -200,8 +200,8 @@ public final class AuthorizationChecker {
         if (user.isAdmin()) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        if (dbEntry != null && dbEntry.isOwner(user.get_id())) {
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        if (projectEntry != null && projectEntry.isOwner(user.get_id())) {
             return true;
         }
         return user.canRunScripts(projectName)
@@ -219,8 +219,8 @@ public final class AuthorizationChecker {
         if (user.isAdmin() || user.canManageScripts(projectName)) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        return dbEntry != null && dbEntry.isOwner(user.get_id());
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        return projectEntry != null && projectEntry.isOwner(user.get_id());
     }
 
     public static boolean canReadCollection(AdminUserEntry user, String projectName, String collName) {
@@ -230,8 +230,8 @@ public final class AuthorizationChecker {
         if (user.isAdmin()) {
             return true;
         }
-        final var dbEntry = cache.getAdminProjectEntry(projectName);
-        return dbEntry != null && dbEntry.isOwner(user.get_id())
+        final var projectEntry = cache.getAdminProjectEntry(projectName);
+        return projectEntry != null && projectEntry.isOwner(user.get_id())
                 || !lacksCollectionAccess(user, projectName, collName, PermissionLevel.READ);
     }
 

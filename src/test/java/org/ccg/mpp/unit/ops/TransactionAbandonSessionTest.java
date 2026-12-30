@@ -68,8 +68,8 @@ public class TransactionAbandonSessionTest {
     @Test
     public void test_abandon_session_keeps_a_fenced_transaction_registered() throws Exception {
         final var sessionId = "fenced-session";
-        final var txId = openBufferedSession(sessionId, "fenced-doc");
-        TxCommitLog.recordLocalCommit(txId, List.of(), List.of());
+        final var transactionId = openBufferedSession(sessionId, "fenced-doc");
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of());
         try {
             TransactionOperationHelper.abandonSession(sessionId);
 
@@ -78,7 +78,7 @@ public class TransactionAbandonSessionTest {
             assertFalse(locks.tryLockWrite(TestGlobals.PROJECT, TestGlobals.COLL),
                     "the collection stays locked for recovery to finish the slice");
         } finally {
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
             final var session = clientTracker.txSession(sessionId);
             if (session != null) {
                 session.submit(() -> TransactionOperationHelper.rollback(session.clientId())).get();
@@ -107,14 +107,14 @@ public class TransactionAbandonSessionTest {
 
     @Test
     public void test_is_fenced_conjoins_both_markers() throws Exception {
-        final var txId = UUID.randomUUID().toString();
-        assertFalse(org.ccg.mpp.ops.tx.SliceStateMachine.isFenced(txId));
-        TxCommitLog.recordLocalCommit(txId, List.of(), List.of());
+        final var transactionId = UUID.randomUUID().toString();
+        assertFalse(org.ccg.mpp.ops.tx.SliceStateMachine.isFenced(transactionId));
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of());
         try {
-            assertTrue(org.ccg.mpp.ops.tx.SliceStateMachine.isFenced(txId),
+            assertTrue(org.ccg.mpp.ops.tx.SliceStateMachine.isFenced(transactionId),
                     "a single-owner forwarded transaction fences through the commit log and never prepares");
         } finally {
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
         }
     }
 
@@ -149,15 +149,15 @@ public class TransactionAbandonSessionTest {
     @Test
     public void test_reap_for_departed_skips_a_locally_committed_transaction() throws Exception {
         final var sessionId = "departed-session";
-        final var txId = openBufferedSession(sessionId, "departed-doc");
-        TxCommitLog.recordLocalCommit(txId, List.of(), List.of());
+        final var transactionId = openBufferedSession(sessionId, "departed-doc");
+        TxCommitLog.recordLocalCommit(transactionId, List.of(), List.of());
         try {
             TransactionOperationHelper.reapTransactionsForDeparted(new MembershipView(List.of()));
 
             assertNotNull(clientTracker.txSession(sessionId),
                     "a transaction fenced by the commit log alone never prepares, so the 2PC marker cannot see it");
         } finally {
-            TxCommitLog.clearLocalCommit(txId);
+            TxCommitLog.clearLocalCommit(transactionId);
             final var session = clientTracker.txSession(sessionId);
             if (session != null) {
                 session.submit(() -> TransactionOperationHelper.rollback(session.clientId())).get();
@@ -168,7 +168,7 @@ public class TransactionAbandonSessionTest {
     @Test
     public void test_a_startup_replay_error_does_not_abort_startup() {
         try (var mocked = mockStatic(TxCommitLog.class)) {
-            mocked.when(TxCommitLog::localCommitTxIds).thenReturn(List.of("interrupted-tx"));
+            mocked.when(TxCommitLog::localCommitTransactionIds).thenReturn(List.of("interrupted-tx"));
             mocked.when(() -> TxCommitLog.readLocalCommitMarker("interrupted-tx"))
                     .thenThrow(new StackOverflowError("script blew the stack"));
 

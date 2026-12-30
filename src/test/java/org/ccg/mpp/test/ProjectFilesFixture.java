@@ -27,8 +27,8 @@ public final class ProjectFilesFixture {
     }
 
     public static void stop() {
-        for (final var key : new ConfigKey[]{ConfigKey.FILES_PATH, ConfigKey.FILES_MAX_FILE_SIZE,
-                ConfigKey.FILES_MAX_BYTES_PER_PROJECT, ConfigKey.FILES_MAX_ENTRIES_PER_PROJECT,
+        for (final var key : new ConfigKey[]{ConfigKey.FILES_PATH, ConfigKey.FILES_MAX_FILE_BYTES,
+                ConfigKey.FILES_MAX_BYTES_PER_PROJECT, ConfigKey.MAX_FILE_ENTRIES_PER_PROJECT,
                 ConfigKey.FILES_MAX_READ_BYTES, ConfigKey.CLUSTER_ENABLED}) {
             configuration.override(key, key.defaultValue());
         }

@@ -16,14 +16,14 @@ public class HashRingTest {
     public void test_empty_ring_owns_nothing() {
         final var ring = new HashRing(List.of(), 128);
         assertTrue(ring.isEmpty());
-        assertNull(ring.owner("db|coll"));
+        assertNull(ring.owner("project|coll"));
     }
 
     @Test
     public void test_single_node_owns_everything() {
         final var ring = new HashRing(List.of("only"), 64);
         for (var i = 0; i < 100; i++) {
-            assertEquals("only", ring.owner("db|coll-" + i));
+            assertEquals("only", ring.owner("project|coll-" + i));
         }
     }
 
@@ -31,7 +31,7 @@ public class HashRingTest {
     public void test_single_virtual_node_wraps_around_the_ring() {
         final var ring = new HashRing(List.of("only"), 1);
         for (var i = 0; i < 200; i++) {
-            assertEquals("only", ring.owner("db|coll-" + i));
+            assertEquals("only", ring.owner("project|coll-" + i));
         }
     }
 
@@ -40,7 +40,7 @@ public class HashRingTest {
         final var a = new HashRing(List.of("n1", "n2", "n3"), 128);
         final var b = new HashRing(List.of("n1", "n2", "n3"), 128);
         for (var i = 0; i < 200; i++) {
-            final var key = "db|coll-" + i;
+            final var key = "project|coll-" + i;
             assertEquals(a.owner(key), b.owner(key));
         }
     }
@@ -50,7 +50,7 @@ public class HashRingTest {
         final var ring = new HashRing(List.of("n1", "n2", "n3"), 128);
         final var owners = new HashSet<String>();
         for (var i = 0; i < 500; i++) {
-            owners.add(ring.owner("db|coll-" + i));
+            owners.add(ring.owner("project|coll-" + i));
         }
         assertEquals(3, owners.size());
     }
@@ -61,7 +61,7 @@ public class HashRingTest {
         final var after = new HashRing(List.of("n1", "n2", "n3", "n4"), 128);
         final var owners = new HashMap<String, String>();
         for (var i = 0; i < 1000; i++) {
-            owners.put("db|coll-" + i, before.owner("db|coll-" + i));
+            owners.put("project|coll-" + i, before.owner("project|coll-" + i));
         }
         var moved = 0;
         for (var entry : owners.entrySet()) {

@@ -43,7 +43,7 @@ final class ProjectQuotaUsage {
             case SCHEDULES -> metadata.listScheduleNames(projectName).size();
             case ENTRYPOINTS -> metadata.listEntrypointNames(projectName).size();
             case MIDDLEWARES -> metadata.listMiddlewareNames(projectName).size();
-            case STATIC_MOUNTS -> metadata.listMountNames(projectName).size();
+            case STATIC_MOUNTS -> metadata.listStaticMountNames(projectName).size();
             case RESOURCES -> metadata.listResourceNames(projectName).size();
             case CONCURRENT_SCRIPTS -> scriptAdmission.projectSlicesInUse(projectName);
             case LIVE_STREAMS -> liveStreams.openFor(projectName);

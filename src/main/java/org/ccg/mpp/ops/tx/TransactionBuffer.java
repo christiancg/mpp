@@ -60,7 +60,7 @@ public final class TransactionBuffer {
     public static OperationResponse bufferSave(SaveRequest request, Transaction transaction, Runnable onLockTimeout) {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
-        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_TRANSACTION, () -> {
+        return OperationResponse.respondOrError(OperationType.SAVE, ErrorCode.ERROR_PROCESSING_TRANSACTION, () -> {
             final var lockResult = lockedRefusal(transaction, OperationType.SAVE, projectName, collName, 1,
                     onLockTimeout);
             if (lockResult != null) {
@@ -121,7 +121,7 @@ public final class TransactionBuffer {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final var ops = request.getDocuments().size();
-        return OperationResponse.respondOrError(OperationType.BULK_SAVE, ErrorCode.ERROR_TRANSACTION, () -> {
+        return OperationResponse.respondOrError(OperationType.BULK_SAVE, ErrorCode.ERROR_PROCESSING_TRANSACTION, () -> {
             final var lockResult = lockedRefusal(transaction, OperationType.BULK_SAVE, projectName, collName, ops,
                     onLockTimeout);
             if (lockResult != null) {
@@ -188,7 +188,7 @@ public final class TransactionBuffer {
         final var projectName = request.getProjectName();
         final var collName = request.getCollectionName();
         final var id = request.get_id();
-        return OperationResponse.respondOrError(OperationType.DELETE, ErrorCode.ERROR_TRANSACTION, () -> {
+        return OperationResponse.respondOrError(OperationType.DELETE, ErrorCode.ERROR_PROCESSING_TRANSACTION, () -> {
             final var lockResult = lockedRefusal(transaction, OperationType.DELETE, projectName, collName, 1,
                     onLockTimeout);
             if (lockResult != null) {

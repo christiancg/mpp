@@ -219,15 +219,15 @@ public class DeferredWriteApplyTest {
                 .mapToLong(PkIndexEntry::getLength).sum();
         assertEquals(liveBytes,
                 cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                        .mapToLong(AdminPageEntry::getPageSize).sum(),
+                        .mapToLong(AdminPageEntry::getSizeBytes).sum(),
                 "the replayed collection's page rows are rebuilt");
     }
 
     private Map<Long, List<Long>> rowsByPage() {
         return cache.getAdminPageEntries(TestGlobals.PROJECT, TestGlobals.COLL).stream()
-                .filter(row -> row.getEntryCount() > 0 || row.getPageSize() > 0)
+                .filter(row -> row.getDocumentCount() > 0 || row.getSizeBytes() > 0)
                 .collect(Collectors.toMap(AdminPageEntry::getPage,
-                        row -> List.of((long) row.getEntryCount(), row.getPageSize()), (a, _) -> a, TreeMap::new));
+                        row -> List.of((long) row.getDocumentCount(), row.getSizeBytes()), (a, _) -> a, TreeMap::new));
     }
 
     private Map<Long, List<Long>> liveByPage() throws Exception {

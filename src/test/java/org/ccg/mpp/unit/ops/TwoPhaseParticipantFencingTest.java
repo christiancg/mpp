@@ -228,9 +228,9 @@ public class TwoPhaseParticipantFencingTest {
             swapCoordinator(original);
             TransactionOperationHelper.abort(clientId);
             clientTracker.removeById(clientId);
-            final var txId = transaction.getTransactionId().toString();
-            if (Tx2pcLog.isPrepared(txId)) {
-                Tx2pcLog.deleteParticipantMarker(txId);
+            final var transactionId = transaction.getTransactionId().toString();
+            if (Tx2pcLog.isPrepared(transactionId)) {
+                Tx2pcLog.deleteParticipantMarker(transactionId);
             }
         }
     }

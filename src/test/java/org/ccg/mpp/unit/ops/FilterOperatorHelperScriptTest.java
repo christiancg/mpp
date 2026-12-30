@@ -10,7 +10,7 @@ import org.ccg.mpp.analyze.AnalyzeContext;
 import org.ccg.mpp.cache.Cache;
 import org.ccg.mpp.data.DbEntry;
 import org.ccg.mpp.data.PkIndexEntry;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.ejson.elements.JsonNumber;
 import org.ccg.mpp.ejson.elements.JsonObject;
 import org.ccg.mpp.ejson.elements.JsonString;
@@ -161,7 +161,7 @@ public class FilterOperatorHelperScriptTest {
 
     private void seedCollection() throws IOException {
         final var cache = IocContainer.get(Cache.class);
-        final var adminCollEntry = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL);
+        final var adminCollectionEntry = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL);
         var position = 0;
         for (final var document : documents().toList()) {
             final var id = document.get("_id").asJsonString().getValue();
@@ -171,7 +171,7 @@ public class FilterOperatorHelperScriptTest {
             entry.setData(document);
             entry.set_id(id);
             TestUtils.cacheEntry(cache, TestGlobals.PROJECT, TestGlobals.COLL, entry);
-            cache.putAdminCollectionEntry(adminCollEntry,
+            cache.putAdminCollectionEntry(adminCollectionEntry,
                     new PkIndexEntry(TestGlobals.PROJECT, TestGlobals.COLL, id, position, 100, 0));
             position += 100;
         }

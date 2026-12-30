@@ -5,7 +5,7 @@ import org.ccg.mpp.config.Globals;
 import org.ccg.mpp.data.NameMemo;
 import org.ccg.mpp.ex.InvalidPathSegmentException;
 
-// Every builder funnels through projectFolder, making this the only place the reserved logical db
+// Every builder funnels through projectFolder, making this the only place the reserved logical project
 // name ADMIN_PAGES_PROJECT_NAME is translated to the physical admin/pages subdirectory.
 final class FilePaths {
     static final int MAX_REMEMBERED_PREFIXES = 8192;
@@ -51,11 +51,11 @@ final class FilePaths {
 
     File collectionPage(String projectName, String collectionName, long page) {
         return new File(collectionPrefix(projectName, collectionName) + Globals.FILE_PAGE_SEPARATOR + page
-                + Globals.DB_FILE_EXTENSION);
+                + Globals.PAGE_FILE_EXTENSION);
     }
 
     File snapshotsFolder() {
-        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.SNAPSHOT_FOLDER_NAME);
+        return new File(dbPath + Globals.FILE_SEPARATOR + Globals.SNAPSHOTS_FOLDER);
     }
 
     File snapshotFolder(String snapshotId) {
@@ -67,11 +67,11 @@ final class FilePaths {
     }
 
     File writeAheadLog(String projectName, String collectionName) {
-        return new File(collectionPrefix(projectName, collectionName) + Globals.WAL_EXTENSION);
+        return new File(collectionPrefix(projectName, collectionName) + Globals.WAL_FILE_EXTENSION);
     }
 
     File intentLog(String projectName, String collectionName) {
-        return new File(collectionPrefix(projectName, collectionName) + Globals.INTENT_LOG_EXTENSION);
+        return new File(collectionPrefix(projectName, collectionName) + Globals.INTENT_LOG_FILE_EXTENSION);
     }
 
     File vacuumFile(String projectName, String collectionName, long page) {
@@ -176,13 +176,13 @@ final class FilePaths {
                 + Globals.MIDDLEWARE_FILE_EXTENSION);
     }
 
-    File mountsFolder(String projectName) {
-        return new File(projectFolder(projectName).getPath() + Globals.FILE_SEPARATOR + Globals.MOUNTS_FOLDER);
+    File staticMountsFolder(String projectName) {
+        return new File(projectFolder(projectName).getPath() + Globals.FILE_SEPARATOR + Globals.STATIC_MOUNTS_FOLDER);
     }
 
-    File mountFile(String projectName, String name) {
-        return new File(mountsFolder(projectName).getPath() + Globals.FILE_SEPARATOR + segment(name)
-                + Globals.MOUNT_FILE_EXTENSION);
+    File staticMountFile(String projectName, String name) {
+        return new File(staticMountsFolder(projectName).getPath() + Globals.FILE_SEPARATOR + segment(name)
+                + Globals.STATIC_MOUNT_FILE_EXTENSION);
     }
 
     File resourcesFolder(String projectName) {

@@ -233,7 +233,7 @@ public class GroupCommitSideEffectsTest {
         recorder.failingFor(null);
 
         assertTrue(responses.stream()
-                .allMatch(response -> ErrorCode.ERROR_SAVING.getCode().equals(response.getErrorCode())));
+                .allMatch(response -> ErrorCode.ERROR_SAVING_DOCUMENT.getCode().equals(response.getErrorCode())));
         assertEquals(Set.of(), pendingRunIds());
         assertEquals(Set.of(), dispatchedIds());
         assertEquals("v0", fixture.valueOf("seed"));

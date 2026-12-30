@@ -124,9 +124,10 @@ final class PkIndexStore {
             folded = healed(projectName, collName, indexFile);
         }
         if (folded.unrecognised()) {
-            throw new IOException("No line in " + indexFile.getName() + " could be read as a PK index entry, so it is"
-                    + " not the file this write expects; refusing to append to it. Rebuild it with REINDEX and"
-                    + " \"primaryKey\": true, or repair or restore it");
+            throw new IOException(
+                    "No line in " + indexFile.getName() + " could be read as a primary-key index entry, so it is"
+                            + " not the file this write expects; refusing to append to it. Rebuild it with REINDEX and"
+                            + " \"primaryKey\": true, or repair or restore it");
         }
         return trusted(indexFile);
     }
@@ -209,7 +210,7 @@ final class PkIndexStore {
         final var folded = readHealed(projectName, collectionName);
         if (folded.unrecognised()) {
             throw new IOException("No line in " + paths.pkIndexFile(projectName, collectionName).getName()
-                    + " could be read as a PK index entry; it is left untouched. Rebuild it with REINDEX and"
+                    + " could be read as a primary-key index entry; it is left untouched. Rebuild it with REINDEX and"
                     + " \"primaryKey\": true, or repair or restore it, before reading or writing " + projectName + "|"
                     + collectionName);
         }
@@ -267,7 +268,8 @@ final class PkIndexStore {
                 }
             }
             if (scan.malformed && scan.recognised == 0) {
-                throw new IOException("No line in " + indexFile.getName() + " could be read as a PK index entry");
+                throw new IOException(
+                        "No line in " + indexFile.getName() + " could be read as a primary-key index entry");
             }
             return scan.highest;
         } finally {
@@ -318,7 +320,7 @@ final class PkIndexStore {
 
     private static void requireCurrent(String projectName, String collectionName, File indexFile) throws IOException {
         if (!behindAVacuum.isEmpty() && behindAVacuum.contains(indexFile.getAbsolutePath())) {
-            throw new IOException("The PK index of " + projectName + "|" + collectionName
+            throw new IOException("The primary-key index of " + projectName + "|" + collectionName
                     + " is behind a page vacuum whose"
                     + " moved rows could not be recorded, so its positions are stale; the collection's next use, or a"
                     + " restart, re-derives them from the vacuum's open intent");
@@ -339,7 +341,8 @@ final class PkIndexStore {
             readLock.unlock();
         }
         if (folded.unrecognised()) {
-            logger.error("No line in " + indexFile.getName() + " could be read as a PK index entry, so it is not"
+            logger.error("No line in " + indexFile.getName()
+                    + " could be read as a primary-key index entry, so it is not"
                     + " the file this loader expects; leaving it untouched, because it must never be rewritten from a"
                     + " read that understood none of it. REINDEX with \"primaryKey\": true rebuilds it from the pages.");
             return folded;
@@ -406,7 +409,8 @@ final class PkIndexStore {
             }
             return PkIndexEntry.fromIndexFileBytes(projectName, collectionName, bytes, start, end);
         } catch (Exception e) {
-            logger.warning("Removing malformed PK index entry in " + indexFile.getName() + ": " + e.getMessage());
+            logger.warning(
+                    "Removing malformed primary-key index entry in " + indexFile.getName() + ": " + e.getMessage());
             return null;
         }
     }

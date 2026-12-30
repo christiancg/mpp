@@ -7,7 +7,7 @@ import org.ccg.mpp.ejson.NullsOmitted;
 public class FilePayload {
     private String projectName;
     private String incarnation;
-    private List<FileReplicationOp> ops;
+    private List<FileReplicationEntry> ops;
     private String summary;
     private boolean summaryMatch;
     private String path;
@@ -33,11 +33,11 @@ public class FilePayload {
         this.incarnation = incarnation;
     }
 
-    public List<FileReplicationOp> getOps() {
+    public List<FileReplicationEntry> getOps() {
         return ops;
     }
 
-    public void setOps(List<FileReplicationOp> ops) {
+    public void setOps(List<FileReplicationEntry> ops) {
         this.ops = ops;
     }
 

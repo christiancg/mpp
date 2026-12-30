@@ -11,7 +11,7 @@ import java.util.Set;
 import org.ccg.mpp.bckg_ops.events.EventType;
 import org.ccg.mpp.concurrency.ResourceLocking;
 import org.ccg.mpp.config.Globals;
-import org.ccg.mpp.data.admin.AdminCollEntry;
+import org.ccg.mpp.data.admin.AdminCollectionEntry;
 import org.ccg.mpp.data.admin.AdminTriggerRunEntry;
 import org.ccg.mpp.ejson.elements.JsonArray;
 import org.ccg.mpp.ejson.elements.JsonObject;
@@ -103,7 +103,7 @@ public class AdminRecordAppliersTest extends AdminRecordTestBase {
     @Test
     public void test_a_collection_record_builds_and_drops_indexes_to_match() throws Exception {
         AdminOperationHelper
-                .saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("old")));
+                .saveCollectionEntry(new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("old")));
 
         AdminRecordMerge.apply(List.of(collection(TestGlobals.PROJECT, TestGlobals.COLL, clock.next(), "added")), true);
 
@@ -113,7 +113,8 @@ public class AdminRecordAppliersTest extends AdminRecordTestBase {
 
     @Test
     public void test_a_collection_record_carries_its_unique_indexes() {
-        final var unique = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("a,b", "c"), Set.of("a,b"));
+        final var unique = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("a,b", "c"),
+                Set.of("a,b"));
 
         AdminRecordMerge.apply(List.of(new AdminRecord(AdminRecordKey.collection(TestGlobals.PROJECT, TestGlobals.COLL),
                 clock.next(), bodyOf(unique))), true);
@@ -124,7 +125,7 @@ public class AdminRecordAppliersTest extends AdminRecordTestBase {
 
     @Test
     public void test_a_collection_record_whose_unique_index_is_not_listed_is_refused() {
-        final var broken = new AdminCollEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("c"), Set.of("a,b"));
+        final var broken = new AdminCollectionEntry(TestGlobals.PROJECT, TestGlobals.COLL, Set.of("c"), Set.of("a,b"));
 
         AdminRecordMerge.apply(List.of(new AdminRecord(AdminRecordKey.collection(TestGlobals.PROJECT, TestGlobals.COLL),
                 clock.next(), bodyOf(broken))), true);

@@ -9,12 +9,12 @@ from mpp import (
     AuthenticationError,
     Credentials,
     DataPermission,
-    EffectiveQuota,
     ErrorCode,
     ForbiddenError,
     MppClient,
     Permissions,
     ProjectQuota,
+    QuotaLimit,
     field,
 )
 from tests.it.conftest import settings_for
@@ -81,10 +81,10 @@ async def test_project_quotas_round_trip(server: ServerProcess, client: AsyncMpp
     created = _quotas_of(await shop.stats(), "quota_it")
     assert (created["services"]["limit"], created["services"]["overridden"]) == (4, True)
     assert (created["collections"]["limit"], created["collections"]["used"]) == (3, 1)
-    effective = await shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.COLLECTIONS: None})
-    assert len(effective) == len(ProjectQuota)
-    assert effective[ProjectQuota.SERVICES] == EffectiveQuota(limit=8, unlimited=False, overridden=True)
-    assert not effective[ProjectQuota.COLLECTIONS].overridden
+    limits = await shop.set_quotas({ProjectQuota.SERVICES: 8, ProjectQuota.COLLECTIONS: None})
+    assert len(limits) == len(ProjectQuota)
+    assert limits[ProjectQuota.SERVICES] == QuotaLimit(limit=8, unlimited=False, overridden=True)
+    assert not limits[ProjectQuota.COLLECTIONS].overridden
     await client.admin().users().create("bob", BOB_PASSWORD, Permissions())
     await shop.set_owners(["bob"])
     async with await _as_bob(server) as bob:
@@ -100,5 +100,5 @@ def test_project_quotas_through_the_sync_client(sync_client: MppClient) -> None:
     shop = sync_client.project("quota_sync_it")
     shop.create({ProjectQuota.STATIC_MOUNTS: 1})
     assert _quotas_of(shop.stats(), "quota_sync_it")["staticMounts"]["limit"] == 1
-    effective = shop.set_quotas({ProjectQuota.STATIC_MOUNTS: None})
-    assert not effective[ProjectQuota.STATIC_MOUNTS].overridden
+    limits = shop.set_quotas({ProjectQuota.STATIC_MOUNTS: None})
+    assert not limits[ProjectQuota.STATIC_MOUNTS].overridden

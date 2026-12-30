@@ -1,14 +1,14 @@
 import type {
-    BreakpointsPlaced,
+    BreakpointsSet,
     DebugAction,
-    DebugBreakpoint,
+    Breakpoint,
     DebugScope,
     DebugSession,
     DebugSettings,
     DebugSource,
     DebugVariable,
     Document,
-    EvaluateResult,
+    DebugEvaluation,
     MppClient,
     Project,
     ScriptBreakpointsSet,
@@ -59,11 +59,11 @@ export class ClientDebugGateway implements DebugGateway {
         await this.#with((session) => session.configure(settings));
     }
 
-    setBreakpoints(procedure: string, breakpoints: readonly DebugBreakpoint[]): Promise<BreakpointsPlaced> {
-        return this.#with((session) => session.setBreakpoints(procedure, breakpoints));
+    setBreakpoints(procedureName: string, breakpoints: readonly Breakpoint[]): Promise<BreakpointsSet> {
+        return this.#with((session) => session.setBreakpoints(procedureName, breakpoints));
     }
 
-    setScriptBreakpoints(script: string, breakpoints: readonly DebugBreakpoint[]): Promise<ScriptBreakpointsSet> {
+    setScriptBreakpoints(script: string, breakpoints: readonly Breakpoint[]): Promise<ScriptBreakpointsSet> {
         return this.#with((session) => session.setScriptBreakpoints(script, breakpoints));
     }
 
@@ -87,7 +87,7 @@ export class ClientDebugGateway implements DebugGateway {
         return this.#with((session) => session.variables(runId, reference, options));
     }
 
-    evaluate(runId: string, frameId: number, expression: string): Promise<EvaluateResult> {
+    evaluate(runId: string, frameId: number, expression: string): Promise<DebugEvaluation> {
         return this.#with((session) => session.evaluate(runId, frameId, expression));
     }
 
@@ -95,8 +95,8 @@ export class ClientDebugGateway implements DebugGateway {
         return this.#with((session) => session.source(runId, module));
     }
 
-    call(procedure: string, args: Document): Promise<ScriptResult> {
-        return this.#unbounded((project) => project.procedures().call(procedure, fromPlain(args) as Document));
+    call(procedureName: string, args: Document): Promise<ScriptResult> {
+        return this.#unbounded((project) => project.procedures().call(procedureName, fromPlain(args) as Document));
     }
 
     runScript(source: string, args: Document | undefined): Promise<ScriptResult> {

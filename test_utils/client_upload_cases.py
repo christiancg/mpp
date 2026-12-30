@@ -24,21 +24,21 @@ def _tree() -> dict:
     }
 
 
-def _write_tree(root: str, files: dict, empty_folders=("drafts/later",)):
+def _write_tree(root: str, files: dict, empty_directories=("drafts/later",)):
     for relative, content in files.items():
         path = os.path.join(root, *relative.split("/"))
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "wb") as fp:
             fp.write(content)
-    for folder in empty_folders:
-        os.makedirs(os.path.join(root, *folder.split("/")), exist_ok=True)
+    for directory in empty_directories:
+        os.makedirs(os.path.join(root, *directory.split("/")), exist_ok=True)
 
 
 def _read_local(root: str) -> dict:
     found = {}
-    for folder, _, names in os.walk(root):
+    for directory, _, names in os.walk(root):
         for name in names:
-            path = os.path.join(folder, name)
+            path = os.path.join(directory, name)
             with open(path, "rb") as fp:
                 found[os.path.relpath(path, root).replace(os.sep, "/")] = fp.read()
     return found
@@ -105,9 +105,14 @@ def test_upload_and_download(cwd: str, client, port: int):
             check("with the empty directory too", os.path.isdir(os.path.join(downloaded, "drafts", "later")), "")
             again = client(cwd, "--download", SITE, "--project", PROJECT, "--to", downloaded)
             check("a second --download refuses to overwrite", again.returncode == 1
-                  and "pass --force" in again.stderr.decode(), again.stderr.decode())
-            forced = client(cwd, "--download", SITE, "--project", PROJECT, "--to", downloaded, "--force")
-            check("--force replaces them", forced.returncode == 0, forced.stderr.decode())
+                  and "pass --overwrite" in again.stderr.decode(), again.stderr.decode())
+            forced = client(cwd, "--download", SITE, "--project", PROJECT, "--to", downloaded, "--overwrite")
+            check("--overwrite replaces them", forced.returncode == 0, forced.stderr.decode())
+
+            nested = "/releases/2026/12"
+            deep = client(cwd, "--upload", local, "--project", PROJECT, "--to", nested)
+            check("--upload creates the missing parents of its target", deep.returncode == 0
+                  and f"{nested}/drafts/later" in listing(conn, PROJECT, nested), deep.stderr.decode())
 
             with open(os.path.join(local, "bad%name.txt"), "wb") as fp:
                 fp.write(b"x")

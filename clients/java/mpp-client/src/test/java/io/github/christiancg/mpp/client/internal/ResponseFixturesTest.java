@@ -7,7 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import io.github.christiancg.mpp.client.debug.UnknownEvent;
+import io.github.christiancg.mpp.client.debug.DebugUnknownEvent;
 import io.github.christiancg.mpp.client.error.DebugSessionEndedException;
 import io.github.christiancg.mpp.client.error.ListenEndedException;
 import io.github.christiancg.mpp.client.error.MppException;
@@ -47,7 +47,7 @@ public class ResponseFixturesTest {
                 case "debugEvent" -> {
                     assertEquals(FrameRouter.Route.PUSH, FrameRouter.route(frame, false));
                     assertFalse(FrameRouter.isDebugEnd(frame));
-                    assertFalse(DebugReplies.event(frame) instanceof UnknownEvent);
+                    assertFalse(DebugReplies.event(frame) instanceof DebugUnknownEvent);
                 }
                 case "debugSessionEnded" -> {
                     assertEquals(FrameRouter.Route.PUSH, FrameRouter.route(frame, false));
@@ -80,7 +80,7 @@ public class ResponseFixturesTest {
         final var document = ResponseDecoder.document((ObjectNode) frame, "document").orElseThrow();
         assertEquals(LocalDateTime.of(2024, 1, 1, 10, 0), document.getDateTime("openedAt").orElseThrow());
         assertEquals(Vector.of(0.12, 4.4E-4, -0.0, 1.0E21), document.getVector("embedding").orElseThrow());
-        assertEquals(40.71, document.getGeo("location").orElseThrow().lat());
+        assertEquals(40.71, document.getGeoPoint("location").orElseThrow().lat());
         assertEquals("09:30", document.getTime("opensAt").orElseThrow().toString());
     }
 }

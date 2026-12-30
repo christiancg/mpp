@@ -44,7 +44,7 @@ final class WalRedo {
         }
         try (var walk = Files.walk(root, LOG_SEARCH_DEPTH)) {
             return walk.map(Path::toFile)
-                    .filter(file -> file.isFile() && file.getName().endsWith(Globals.WAL_EXTENSION))
+                    .filter(file -> file.isFile() && file.getName().endsWith(Globals.WAL_FILE_EXTENSION))
                     .filter(file -> WriteIntentJournal.isUnderLiveFolders(root.toFile(), file)).sorted().toList();
         }
     }

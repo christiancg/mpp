@@ -40,7 +40,7 @@ final class FileMessageHandler {
         return switch (request.getType()) {
             case REPLICATE_FILES -> replicate(payload);
             case FILE_DIGEST -> digest(payload);
-            case FILE_FETCH -> fetch(payload);
+            case FILE_PULL -> fetch(payload);
             default -> error("Unsupported file message " + request.getType());
         };
     }
@@ -89,7 +89,7 @@ final class FileMessageHandler {
         if (query.getPath() == null || query.getLength() <= 0 || query.getOffset() < 0) {
             return ClusterMessages.invalidPayload();
         }
-        return ClusterMessages.reply(ClusterMessageType.FILE_FETCH_ACK, "Failed to read the file", response -> {
+        return ClusterMessages.reply(ClusterMessageType.FILE_PULL_ACK, "Failed to read the file", response -> {
             final var length = Math.min(query.getLength(), Globals.FILE_FETCH_CHUNK_BYTES);
             final var wait = clusterConfig.replicationAckTimeoutMs();
             final var slice = store.read(query.getProjectName(), ProjectFilePath.ofStored(query.getPath()),

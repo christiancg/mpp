@@ -10,14 +10,14 @@ import io.github.christiancg.mpp.client.MppClient;
 import io.github.christiancg.mpp.client.Project;
 import io.github.christiancg.mpp.client.ScriptResult;
 import io.github.christiancg.mpp.client.debug.Breakpoint;
-import io.github.christiancg.mpp.client.debug.ContinuedEvent;
 import io.github.christiancg.mpp.client.debug.DebugAction;
+import io.github.christiancg.mpp.client.debug.DebugContinuedEvent;
+import io.github.christiancg.mpp.client.debug.DebugEndedEvent;
 import io.github.christiancg.mpp.client.debug.DebugEvent;
-import io.github.christiancg.mpp.client.debug.DebugKind;
-import io.github.christiancg.mpp.client.debug.DebugListener;
+import io.github.christiancg.mpp.client.debug.DebugHandler;
 import io.github.christiancg.mpp.client.debug.DebugOptions;
-import io.github.christiancg.mpp.client.debug.RunEndedEvent;
-import io.github.christiancg.mpp.client.debug.StoppedEvent;
+import io.github.christiancg.mpp.client.debug.DebugRunKind;
+import io.github.christiancg.mpp.client.debug.DebugStoppedEvent;
 import io.github.christiancg.mpp.client.error.MppException;
 import io.github.christiancg.mpp.client.protocol.ErrorCode;
 import io.github.christiancg.mpp.client.scripting.ProcedureDefinition;
@@ -47,7 +47,7 @@ public class DebugIT extends ServerIT {
 
     private Project project;
 
-    private static final class Events implements DebugListener {
+    private static final class Events implements DebugHandler {
         final BlockingQueue<Object> queue = new LinkedBlockingQueue<>();
 
         @Override
@@ -87,7 +87,7 @@ public class DebugIT extends ServerIT {
     @Test
     public void test_a_breakpoint_pauses_a_call_from_another_client_and_steps_into_the_library() throws Exception {
         final var events = new Events();
-        try (var session = project.debug(DebugOptions.builder().kinds(DebugKind.CALL_PROCEDURE).build(), events);
+        try (var session = project.debug(DebugOptions.builder().kinds(DebugRunKind.CALL_PROCEDURE).build(), events);
                 var caller = MppClient.connect(ItSettings.of(server).build())) {
             assertFalse(session.id().isEmpty());
             final var placed = session.setBreakpoints("target", List.of(Breakpoint.at(4)));
@@ -95,7 +95,7 @@ public class DebugIT extends ServerIT {
             assertTrue(placed.breakpoints().get(0).verified());
             final CompletableFuture<ScriptResult> call = CompletableFuture
                     .supplyAsync(() -> caller.project("debug_it").procedures().call("target", Document.of("n", 5)));
-            final var stopped = events.next(StoppedEvent.class);
+            final var stopped = events.next(DebugStoppedEvent.class);
             assertEquals("breakpoint", stopped.reason());
             assertEquals("target", stopped.procedureName());
             assertEquals(4, stopped.line());
@@ -111,13 +111,13 @@ public class DebugIT extends ServerIT {
             final var thrown = assertThrows(MppException.class, () -> session.evaluate(runId, frameId, "null.boom"));
             assertTrue(thrown.hasCode(ErrorCode.DEBUG_EVALUATION_FAILED));
             session.control(runId, DebugAction.STEP_INTO);
-            events.next(ContinuedEvent.class);
-            final var inside = events.next(StoppedEvent.class);
+            events.next(DebugContinuedEvent.class);
+            final var inside = events.next(DebugStoppedEvent.class);
             assertEquals("procedures/lib", inside.module());
             assertTrue(session.source(runId, "procedures/lib").source().contains("double"));
             session.control(runId, DebugAction.CONTINUE);
             assertEquals(11, call.get(30, TimeUnit.SECONDS).value());
-            assertEquals("OK", events.next(RunEndedEvent.class).outcome());
+            assertEquals("OK", events.next(DebugEndedEvent.class).outcome());
             session.detach();
             assertFalse(session.isActive());
         }

@@ -2,9 +2,9 @@ package org.ccg.mpp.simplejs.host;
 
 import java.util.List;
 
-public record BulkSaveOutcome(List<String> inserted, List<String> updated) {
+public record BulkSaveOutcome(List<String> insertedIds, List<String> updatedIds) {
     public BulkSaveOutcome {
-        inserted = inserted == null ? List.of() : List.copyOf(inserted);
-        updated = updated == null ? List.of() : List.copyOf(updated);
+        insertedIds = insertedIds == null ? List.of() : List.copyOf(insertedIds);
+        updatedIds = updatedIds == null ? List.of() : List.copyOf(updatedIds);
     }
 }

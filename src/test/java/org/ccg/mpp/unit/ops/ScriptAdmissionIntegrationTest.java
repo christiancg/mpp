@@ -104,7 +104,7 @@ public class ScriptAdmissionIntegrationTest {
     }
 
     private static long countWith(List<OperationResponse> responses) {
-        return responses.stream().filter(r -> ErrorCode.SCRIPT_CONCURRENCY_LIMIT.getCode().equals(r.getErrorCode()))
+        return responses.stream().filter(r -> ErrorCode.TOO_MANY_RUNNING_SCRIPTS.getCode().equals(r.getErrorCode()))
                 .count();
     }
 
@@ -144,7 +144,7 @@ public class ScriptAdmissionIntegrationTest {
             assertNotNull(((org.ccg.mpp.ops.resp.RunScriptResponse) ok).getResult());
         }
         assertEquals(2, admission.available(), "a permit leaked");
-        assertEquals(rejected, admission.getRejected());
+        assertEquals(rejected, admission.getRefused());
     }
 
     @Test
@@ -171,7 +171,7 @@ public class ScriptAdmissionIntegrationTest {
         for (final var response : responses) {
             assertEquals(OperationStatus.OK, response.getStatus(), response.getMessage());
         }
-        assertEquals(0, admission.getRejected());
+        assertEquals(0, admission.getRefused());
         assertTrue(admission.getWaited() > 0, "no caller queued, so the wait was never exercised");
         assertEquals(2, admission.available());
     }

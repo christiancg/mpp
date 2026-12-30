@@ -13,14 +13,14 @@ from mpp import (
     Breakpoint,
     ConnectionLostError,
     DebugAction,
-    DebugContinued,
+    DebugContinuedEvent,
+    DebugEndedEvent,
     DebugEvent,
-    DebugOutput,
-    DebugReleased,
-    DebugRunEnded,
+    DebugOutputEvent,
+    DebugReleasedEvent,
     DebugRunKind,
     DebugSessionEndedError,
-    DebugStopped,
+    DebugStoppedEvent,
     ForbiddenError,
     MppError,
     UnavailableError,
@@ -134,15 +134,15 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
         debug_session.send(frame(f"frames.debug_{name}"))
     await events.wait_for(lambda: len(events.events) == 6)
     assert [type(event) for event in events.events] == [
-        DebugStopped,
-        DebugStopped,
-        DebugContinued,
-        DebugOutput,
-        DebugRunEnded,
-        DebugReleased,
+        DebugStoppedEvent,
+        DebugStoppedEvent,
+        DebugContinuedEvent,
+        DebugOutputEvent,
+        DebugEndedEvent,
+        DebugReleasedEvent,
     ]
     stopped = events.events[0]
-    assert isinstance(stopped, DebugStopped)
+    assert isinstance(stopped, DebugStoppedEvent)
     assert (stopped.run_id, stopped.kind, stopped.reason, stopped.breakpoint_ids) == (
         RUN_ID,
         "ENTRYPOINT",
@@ -152,12 +152,12 @@ async def test_attach_opens_its_own_connection_and_delivers_events_in_order(
     assert (stopped.module, stopped.line, stopped.column, stopped.holds_locks) == ("procedures/getOrder", 12, 5, False)
     assert stopped.exception_name is None
     thrown = events.events[1]
-    assert isinstance(thrown, DebugStopped)
+    assert isinstance(thrown, DebugStoppedEvent)
     assert thrown.exception_name == "TypeError"
     assert thrown.holds_locks
-    assert events.events[3] == DebugOutput(SESSION_ID, RUN_ID, "logpoint", "total is 42")
-    assert events.events[4] == DebugRunEnded(SESSION_ID, RUN_ID, "OK")
-    assert events.events[5] == DebugReleased(SESSION_ID, RUN_ID, "pauseLimit")
+    assert events.events[3] == DebugOutputEvent(SESSION_ID, RUN_ID, "logpoint", "total is 42")
+    assert events.events[4] == DebugEndedEvent(SESSION_ID, RUN_ID, "OK")
+    assert events.events[5] == DebugReleasedEvent(SESSION_ID, RUN_ID, "pauseLimit")
     await session.detach()
     await session.detach()
     assert len(fake.requests_of_type("DEBUG_DETACH")) == 1
@@ -194,7 +194,7 @@ async def test_every_request_of_a_session_decodes_its_reply(client: AsyncMppClie
             ("Local", 1, False),
             ("Module", 2, False),
         ]
-        found = await session.variables(RUN_ID, 1, kind=VariablesFilter.NAMED, start=0, count=10)
+        found = await session.variables(RUN_ID, 1, filter_=VariablesFilter.NAMED, start=0, count=10)
         assert [(row.name, row.value, row.type, row.indexed_variables) for row in found] == [
             ("order", "Object", "object", 0),
             ("lines", "Array(2)", "Array", 2),
@@ -219,7 +219,7 @@ async def test_an_event_that_arrives_with_the_attach_reply_is_delivered(
     events = Events()
     session = await _shop(client).debug(on_event=events.on_event)
     await events.wait_for(lambda: events.events)
-    assert isinstance(events.events[0], DebugContinued)
+    assert isinstance(events.events[0], DebugContinuedEvent)
     await session.detach()
 
 
@@ -268,7 +268,7 @@ async def test_unknown_events_are_skipped_and_failing_callbacks_do_not_stop_deli
     fake.sessions[-1].send(frame("frames.debug_ended"))
     async with asyncio.timeout(5):
         await done.wait()
-    assert [type(event) for event in seen] == [DebugContinued, DebugRunEnded]
+    assert [type(event) for event in seen] == [DebugContinuedEvent, DebugEndedEvent]
     await session.detach()
 
 
