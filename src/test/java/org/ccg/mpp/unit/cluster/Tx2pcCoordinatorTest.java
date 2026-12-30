@@ -242,7 +242,7 @@ public class Tx2pcCoordinatorTest {
         final var driven = TestUtils.getPrivateField(IocContainer.get(Tx2pcRecovery.class), "drivenByCommit",
                 Set.class);
         final var clientId = clientWithLocalAndRemoteSlice("tpc-driven");
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         final var drivenWhileCommitting = new AtomicBoolean();
         final var pool = mock(PeerConnectionPool.class);
         when(pool.request(any(), any(), anyLong())).thenAnswer(invocation -> {
@@ -252,7 +252,7 @@ public class Tx2pcCoordinatorTest {
                     ? ClusterMessageType.PREPARE_TX_ACK
                     : ClusterMessageType.COMMIT_TX_ACK);
             if (message.getType() == ClusterMessageType.COMMIT_TX) {
-                drivenWhileCommitting.set(Tx2pcLog.isCommitted(dtxId) && driven.contains(dtxId));
+                drivenWhileCommitting.set(Tx2pcLog.isCommitted(transactionId) && driven.contains(transactionId));
             }
             return reply;
         });
@@ -263,7 +263,7 @@ public class Tx2pcCoordinatorTest {
         assertTrue(drivenWhileCommitting.get(),
                 "a recovery sweep that re-drives a commit its coordinator is still driving takes a participant's"
                         + " answer meant for the commit, so a lost acknowledgement goes unnoticed");
-        assertFalse(driven.contains(dtxId));
+        assertFalse(driven.contains(transactionId));
     }
 
     @Test
@@ -292,21 +292,21 @@ public class Tx2pcCoordinatorTest {
     }
 
     private String seedDurablePrepared(String id) throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add("_id", new JsonString(id));
-        org.ccg.mpp.ops.AdminOperationHelper.saveTransactionOp(new org.ccg.mpp.data.admin.AdminTransactionEntry(dtxId,
-                "client", 0, org.ccg.mpp.data.admin.AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT,
-                TestGlobals.COLL, obj));
-        org.ccg.mpp.ops.Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
+        org.ccg.mpp.ops.AdminOperationHelper.saveTransactionOp(new org.ccg.mpp.data.admin.AdminTransactionEntry(
+                transactionId, "client", 0, org.ccg.mpp.data.admin.AdminTransactionEntry.OP_TYPE_SAVE,
+                TestGlobals.PROJECT, TestGlobals.COLL, obj));
+        org.ccg.mpp.ops.Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
                 List.of(org.ccg.mpp.cache.Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
-        return dtxId;
+        return transactionId;
     }
 
     @Test
     public void test_force_resolve_commit_applies_locally() throws Exception {
-        final var dtxId = seedDurablePrepared("force-commit");
-        final var response = coordinator.forceResolve(dtxId, true);
+        final var transactionId = seedDurablePrepared("force-commit");
+        final var response = coordinator.forceResolve(transactionId, true);
         assertEquals(OperationType.RESOLVE_TRANSACTION, response.getType());
         assertEquals(OperationStatus.OK, response.getStatus());
         assertEquals(OperationStatus.OK, findStatus("force-commit"));
@@ -314,31 +314,31 @@ public class Tx2pcCoordinatorTest {
 
     @Test
     public void test_force_resolve_reports_an_error_when_the_local_replay_is_incomplete() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("force-missing"));
-        org.ccg.mpp.ops.AdminOperationHelper.saveTransactionOp(new org.ccg.mpp.data.admin.AdminTransactionEntry(dtxId,
-                "client", 0, org.ccg.mpp.data.admin.AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT,
-                "missing-coll", obj));
-        org.ccg.mpp.ops.Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
+        org.ccg.mpp.ops.AdminOperationHelper.saveTransactionOp(new org.ccg.mpp.data.admin.AdminTransactionEntry(
+                transactionId, "client", 0, org.ccg.mpp.data.admin.AdminTransactionEntry.OP_TYPE_SAVE,
+                TestGlobals.PROJECT, "missing-coll", obj));
+        org.ccg.mpp.ops.Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
                 List.of(org.ccg.mpp.cache.Cache.getCollectionIdentifier(TestGlobals.PROJECT, "missing-coll")));
 
-        final var response = coordinator.forceResolve(dtxId, true);
+        final var response = coordinator.forceResolve(transactionId, true);
 
         assertEquals("500-24", response.getErrorCode(), "an incomplete local replay is not a resolved transaction");
-        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(dtxId));
+        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(transactionId));
     }
 
     @Test
     public void test_force_resolve_abort_discards() throws Exception {
-        final var dtxId = seedDurablePrepared("force-abort");
-        assertEquals(OperationStatus.OK, coordinator.forceResolve(dtxId, false).getStatus());
+        final var transactionId = seedDurablePrepared("force-abort");
+        assertEquals(OperationStatus.OK, coordinator.forceResolve(transactionId, false).getStatus());
         assertEquals(OperationStatus.NOT_FOUND, findStatus("force-abort"));
     }
 
     @Test
     public void test_force_resolve_gives_up_on_a_busy_collection_lock_instead_of_blocking() throws Exception {
-        final var dtxId = seedDurablePrepared("force-busy");
+        final var transactionId = seedDurablePrepared("force-busy");
         TestUtils.setPrivateField(config, "replicationAckTimeoutMs", 500L);
         final var holding = new CountDownLatch(1);
         final var release = new CountDownLatch(1);
@@ -357,7 +357,7 @@ public class Tx2pcCoordinatorTest {
         assertTrue(holding.await(5, TimeUnit.SECONDS));
 
         final var started = System.currentTimeMillis();
-        final var response = coordinator.forceResolve(dtxId, true);
+        final var response = coordinator.forceResolve(transactionId, true);
         final var elapsed = System.currentTimeMillis() - started;
 
         release.countDown();
@@ -385,8 +385,8 @@ public class Tx2pcCoordinatorTest {
             return reply;
         });
         TestUtils.setPrivateField(coordinator, "pool", pool);
-        final var dtxId = seedDurablePrepared("force-broadcast");
-        assertEquals(OperationStatus.OK, coordinator.forceResolve(dtxId, true).getStatus());
+        final var transactionId = seedDurablePrepared("force-broadcast");
+        assertEquals(OperationStatus.OK, coordinator.forceResolve(transactionId, true).getStatus());
         verify(pool, atLeastOnce()).request(any(), any(), anyLong());
         assertEquals(OperationStatus.OK, findStatus("force-broadcast"));
     }
@@ -406,30 +406,30 @@ public class Tx2pcCoordinatorTest {
             return reply;
         });
         TestUtils.setPrivateField(coordinator, "pool", pool);
-        final var dtxId = seedDurablePrepared("force-participants");
+        final var transactionId = seedDurablePrepared("force-participants");
 
-        assertEquals(OperationStatus.OK, coordinator.forceResolve(dtxId, true).getStatus());
+        assertEquals(OperationStatus.OK, coordinator.forceResolve(transactionId, true).getStatus());
 
-        assertFalse(org.ccg.mpp.ops.Tx2pcLog.readCoordinatorParticipants(dtxId).isEmpty(),
+        assertFalse(org.ccg.mpp.ops.Tx2pcLog.readCoordinatorParticipants(transactionId).isEmpty(),
                 "an empty participant list makes the next recovery sweep delete the coordinator marker, after"
                         + " which a straggler participant reads NO_RECORD and aborts what the others committed");
     }
 
     @Test
     public void test_list_transactions_op_returns_in_doubt() throws Exception {
-        final var dtxId = seedDurablePrepared("list-doubt");
+        final var transactionId = seedDurablePrepared("list-doubt");
         final var response = processor.processMessage(new org.ccg.mpp.ops.req.ListTransactionsRequest());
         assertEquals(OperationStatus.OK, response.getStatus());
         final var transactions = ((org.ccg.mpp.ops.resp.ListTransactionsResponse) response).getTransactions();
         assertEquals(1, transactions.size());
-        assertEquals(dtxId, transactions.getFirst().get("transactionId").asJsonString().getValue());
+        assertEquals(transactionId, transactions.getFirst().get("transactionId").asJsonString().getValue());
     }
 
     @Test
     public void test_resolve_transaction_op_commits() throws Exception {
-        final var dtxId = seedDurablePrepared("op-commit");
+        final var transactionId = seedDurablePrepared("op-commit");
         final var request = new org.ccg.mpp.ops.req.ResolveTransactionRequest();
-        request.setTransactionId(dtxId);
+        request.setTransactionId(transactionId);
         request.setDecision(org.ccg.mpp.ops.req.ResolveTransactionRequest.DECISION_COMMIT);
         assertEquals(OperationStatus.OK, processor.processMessage(request).getStatus());
         assertEquals(OperationStatus.OK, findStatus("op-commit"));

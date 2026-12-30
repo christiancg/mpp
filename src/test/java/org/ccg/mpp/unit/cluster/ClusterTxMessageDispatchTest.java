@@ -31,14 +31,14 @@ import org.junit.jupiter.api.Test;
 public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBase {
     private static final long REPLY_DELIVERY_MS = 2000L;
 
-    private void seedPreparedSlice(String dtxId, String id) throws Exception {
-        Tx2pcFixtures.seedPreparedSlice(Tx2pcFixtures.saveOp(dtxId, "coordinator", TestGlobals.COLL, id),
+    private void seedPreparedSlice(String transactionId, String id) throws Exception {
+        Tx2pcFixtures.seedPreparedSlice(Tx2pcFixtures.saveOp(transactionId, "coordinator", TestGlobals.COLL, id),
                 Tx2pcFixtures.SELF_ADDRESS, List.of(Tx2pcFixtures.SELF_ADDRESS));
     }
 
-    private ClusterMessage txResolutionRequest(ClusterMessageType type, String dtxId) {
+    private ClusterMessage txResolutionRequest(ClusterMessageType type, String transactionId) {
         final var message = envelope(type);
-        message.setTxId(dtxId);
+        message.setTxId(transactionId);
         message.setTxSessionId(UUID.randomUUID().toString());
         return message;
     }
@@ -46,8 +46,8 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
     @Test
     public void test_commit_tx_with_no_live_session_gives_up_on_a_busy_collection_lock_instead_of_blocking_the_connection()
             throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        seedPreparedSlice(dtxId, "committx-busy");
+        final var transactionId = UUID.randomUUID().toString();
+        seedPreparedSlice(transactionId, "committx-busy");
         TestUtils.setPrivateField(config, "replicationAckTimeoutMs", SHORT_ACK_TIMEOUT_MS);
         final var address = cluster.serverAddress();
         final var commitDone = new CountDownLatch(1);
@@ -58,8 +58,8 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         try {
             commit = Thread.ofVirtual().start(() -> {
                 try {
-                    commitResponse.set(
-                            pool.request(address, txResolutionRequest(ClusterMessageType.COMMIT_TX, dtxId), 10000L));
+                    commitResponse.set(pool.request(address,
+                            txResolutionRequest(ClusterMessageType.COMMIT_TX, transactionId), 10000L));
                 } catch (Exception e) {
                     Thread.currentThread().interrupt();
                 } finally {
@@ -89,14 +89,15 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
     @Test
     public void test_abort_tx_with_no_live_session_completes_promptly_even_while_the_collection_lock_is_held()
             throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        seedPreparedSlice(dtxId, "aborttx-busy");
+        final var transactionId = UUID.randomUUID().toString();
+        seedPreparedSlice(transactionId, "aborttx-busy");
         final var address = cluster.serverAddress();
 
         locks.lock(TestGlobals.PROJECT, TestGlobals.COLL);
         try {
             final var started = System.currentTimeMillis();
-            final var response = pool.request(address, txResolutionRequest(ClusterMessageType.ABORT_TX, dtxId), 5000L);
+            final var response = pool.request(address, txResolutionRequest(ClusterMessageType.ABORT_TX, transactionId),
+                    5000L);
             final var elapsed = System.currentTimeMillis() - started;
 
             assertEquals(ClusterMessageType.ABORT_TX_ACK, response.getType());
@@ -104,40 +105,40 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         } finally {
             locks.release(TestGlobals.PROJECT, TestGlobals.COLL);
         }
-        assertFalse(Tx2pcLog.isPrepared(dtxId), "the marker must be resolved once the abort completes");
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "the marker must be resolved once the abort completes");
     }
 
     @Test
     public void test_commit_tx_is_not_acked_while_the_durable_replay_is_incomplete() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("into-a-missing-collection"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "coordinator", 0,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "coordinator", 0,
                 AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, "missing-coll", obj));
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, "missing-coll")));
 
         final var response = pool.request(cluster.serverAddress(),
-                txResolutionRequest(ClusterMessageType.COMMIT_TX, dtxId), 10000L);
+                txResolutionRequest(ClusterMessageType.COMMIT_TX, transactionId), 10000L);
 
         assertEquals(ClusterMessageType.ERROR, response.getType(),
                 "a slice that did not apply must not be acknowledged, or the coordinator forgets the commit");
-        assertTrue(response.getErrorMessage().contains(dtxId));
-        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(dtxId),
+        assertTrue(response.getErrorMessage().contains(transactionId));
+        assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(transactionId),
                 "the decided slice stays fenced for the coordinator to re-drive");
     }
 
     @Test
     public void test_a_replay_that_failed_on_a_closed_connection_is_finished_by_a_later_commit() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add(Globals.PK_FIELD, new JsonString("lane-retry"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "coordinator", 0,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "coordinator", 0,
                 AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, "lane-coll", obj));
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         final var first = pool.request(cluster.serverAddress(),
-                txResolutionRequest(ClusterMessageType.COMMIT_TX, dtxId), 10000L);
+                txResolutionRequest(ClusterMessageType.COMMIT_TX, transactionId), 10000L);
         assertEquals(ClusterMessageType.ERROR, first.getType());
         pool.closeAll();
 
@@ -146,14 +147,14 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
         final var freshConnection = new PeerConnectionPool();
         try {
             final var retried = freshConnection.request(cluster.serverAddress(),
-                    txResolutionRequest(ClusterMessageType.COMMIT_TX, dtxId), 10000L);
+                    txResolutionRequest(ClusterMessageType.COMMIT_TX, transactionId), 10000L);
 
             assertEquals(ClusterMessageType.COMMIT_TX_ACK, retried.getType(),
                     "the retry must not find the slice's locks owned by the closed connection's thread");
         } finally {
             freshConnection.closeAll();
         }
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertTrue(lockableFromAnotherThread(), "the finished replay released every lock it kept");
     }
 
@@ -170,15 +171,16 @@ public class ClusterTxMessageDispatchTest extends ClusterConnectionHandlerTestBa
 
     @Test
     public void test_commit_tx_with_no_live_session_still_commits_when_uncontended() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        seedPreparedSlice(dtxId, "committx-uncontended");
+        final var transactionId = UUID.randomUUID().toString();
+        seedPreparedSlice(transactionId, "committx-uncontended");
         final var address = cluster.serverAddress();
 
-        final var response = pool.request(address, txResolutionRequest(ClusterMessageType.COMMIT_TX, dtxId), 5000L);
+        final var response = pool.request(address, txResolutionRequest(ClusterMessageType.COMMIT_TX, transactionId),
+                5000L);
 
         assertEquals(ClusterMessageType.COMMIT_TX_ACK, response.getType());
         assertEquals(OperationStatus.OK, findById("committx-uncontended").getStatus());
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     private TxSession occupySessionsSingleThread(String sessionId, CountDownLatch releaseWork) {

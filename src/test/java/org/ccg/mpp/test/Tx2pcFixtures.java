@@ -35,8 +35,8 @@ public final class Tx2pcFixtures {
                 collName, document(id));
     }
 
-    public static void seedPreparedSlice(String dtxId, String id) throws Exception {
-        seedPreparedSlice(saveOp(dtxId, "client", TestGlobals.COLL, id), SELF_ADDRESS, List.of(SELF_ADDRESS));
+    public static void seedPreparedSlice(String transactionId, String id) throws Exception {
+        seedPreparedSlice(saveOp(transactionId, "client", TestGlobals.COLL, id), SELF_ADDRESS, List.of(SELF_ADDRESS));
     }
 
     public static void seedPreparedSlice(AdminTransactionEntry op, String coordinatorAddress, List<String> participants)

@@ -325,7 +325,7 @@ export class ServerTree implements vscode.TreeDataProvider<TreeNode>, vscode.Dis
                           connection: node.connection,
                           project: node.project,
                           item: { kind: ItemKind.FILE, name: stat.path },
-                          info: { size: stat.size, version: stat.version, modifiedAt: stat.modifiedAt },
+                          info: { size: stat.size, version: stat.version, updatedAt: stat.updatedAt },
                       },
             );
         }

@@ -51,7 +51,7 @@ public sealed class FilesIT(FilesIT.Server fixture) : IClassFixture<FilesIT.Serv
         Assert.Equal("started\nstopped\n", await Files.ReadTextAsync("/logs/app.log"));
         var file = await Files.StatAsync("/logs/app.log");
         Assert.Equal((FileKind.File, 16L, appended.Version), (file.Kind, file.Size, file.Version));
-        Assert.True(file.ModifiedAt.ToUnixTimeMilliseconds() > 0);
+        Assert.True(file.UpdatedAt.ToUnixTimeMilliseconds() > 0);
         Assert.Equal(FileKind.Directory, (await Files.StatAsync("/logs")).Kind);
     }
 

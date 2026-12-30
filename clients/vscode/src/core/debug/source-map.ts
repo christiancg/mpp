@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { ItemKind, itemOf, normalizePath, pathOf } from "../layout.js";
 import { sha256 } from "../state.js";
-import { isUnderTests, listTestFiles, scriptHash, TESTS_FOLDER } from "../testing/test-files.js";
+import { isUnderTests, listTestFiles, sourceHash, TESTS_FOLDER } from "../testing/test-files.js";
 import { MAIN_MODULE } from "../testing/verdicts.js";
 import type { Source } from "./dap-protocol.js";
 
@@ -99,7 +99,7 @@ export class SourceMap {
     }
 
     registerScript(path: string, source: string): string {
-        const hash = scriptHash(source);
+        const hash = sourceHash(source);
         this.#scripts.set(hash, path);
         return hash;
     }

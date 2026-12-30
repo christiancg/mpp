@@ -75,47 +75,48 @@ public class Tx2pcRecoveryTest {
         TestUtils.standardTearDown();
     }
 
-    private void seedPreparedSlice(String dtxId, String id) throws Exception {
-        seedPreparedSlice(dtxId, id, SELF_ADDRESS);
+    private void seedPreparedSlice(String transactionId, String id) throws Exception {
+        seedPreparedSlice(transactionId, id, SELF_ADDRESS);
     }
 
-    private void seedPreparedSlice(String dtxId, String id, String coordinatorAddress) throws Exception {
-        seedPreparedSlice(dtxId, id, coordinatorAddress, List.of(coordinatorAddress));
+    private void seedPreparedSlice(String transactionId, String id, String coordinatorAddress) throws Exception {
+        seedPreparedSlice(transactionId, id, coordinatorAddress, List.of(coordinatorAddress));
     }
 
-    private void seedPreparedSlice(String dtxId, String id, String coordinatorAddress, List<String> participants)
-            throws Exception {
-        final var op = saveOp(dtxId, "client", TestGlobals.COLL, id);
+    private void seedPreparedSlice(String transactionId, String id, String coordinatorAddress,
+            List<String> participants) throws Exception {
+        final var op = saveOp(transactionId, "client", TestGlobals.COLL, id);
         op.setVersions(List.of(IocContainer.get(HybridClock.class).next()));
         Tx2pcFixtures.seedPreparedSlice(op, coordinatorAddress, participants);
     }
 
     @Test
     public void test_committed_transaction_is_replayed() throws Exception {
-        final var dtxId = "33333333-3333-3333-3333-333333333333";
-        seedPreparedSlice(dtxId, "rec-commit");
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        final var transactionId = "33333333-3333-3333-3333-333333333333";
+        seedPreparedSlice(transactionId, "rec-commit");
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
 
         recovery.recover();
 
         assertEquals(OperationStatus.OK, findStatus("rec-commit"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
-        assertFalse(Tx2pcLog.isCommitted(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
+        assertFalse(Tx2pcLog.isCommitted(transactionId));
     }
 
     @Test
     public void test_a_live_undecided_coordinator_leaves_the_slice_in_doubt() throws Exception {
-        final var dtxId = "44444444-4444-4444-4444-444444444444";
-        seedPreparedSlice(dtxId, "rec-indoubt");
+        final var transactionId = "44444444-4444-4444-4444-444444444444";
+        seedPreparedSlice(transactionId, "rec-indoubt");
         final var clientTracker = IocContainer.get(ClientTracker.class);
         final var clientId = clientTracker.registerForwardedClient("coordinator");
-        clientTracker.setActiveTransaction(clientId, new Transaction(UUID.fromString(dtxId), clientId));
+        clientTracker.setActiveTransaction(clientId, new Transaction(UUID.fromString(transactionId), clientId));
         try {
             recovery.recover();
 
             assertEquals(OperationStatus.NOT_FOUND, findStatus("rec-indoubt"));
-            assertTrue(Tx2pcLog.isPrepared(dtxId), "a coordinator that has not decided must not lose the slice");
-            assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(dtxId, SELF_ADDRESS));
+            assertTrue(Tx2pcLog.isPrepared(transactionId),
+                    "a coordinator that has not decided must not lose the slice");
+            assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, SELF_ADDRESS));
         } finally {
             clientTracker.clearActiveTransaction(clientId);
             clientTracker.removeById(clientId);
@@ -124,23 +125,23 @@ public class Tx2pcRecoveryTest {
 
     @Test
     public void test_a_coordinator_that_restarted_before_deciding_presumes_abort() throws Exception {
-        final var dtxId = "45454545-4545-4545-4545-454545454545";
-        seedPreparedSlice(dtxId, "rec-presumed-abort");
-        assertEquals(Tx2pcLog.Status.NO_RECORD, Tx2pcLog.status(dtxId, SELF_ADDRESS));
+        final var transactionId = "45454545-4545-4545-4545-454545454545";
+        seedPreparedSlice(transactionId, "rec-presumed-abort");
+        assertEquals(Tx2pcLog.Status.NO_RECORD, Tx2pcLog.status(transactionId, SELF_ADDRESS));
 
         recovery.recover();
 
         assertEquals(OperationStatus.NOT_FOUND, findStatus("rec-presumed-abort"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId), "no commit was ever recorded, so the slice is aborted");
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "no commit was ever recorded, so the slice is aborted");
     }
 
     @Test
     public void test_a_prepared_slice_coordinated_elsewhere_still_answers_prepared() throws Exception {
-        final var dtxId = "46464646-4646-4646-4646-464646464646";
-        seedPreparedSlice(dtxId, "rec-elsewhere", "127.0.0.1:1");
+        final var transactionId = "46464646-4646-4646-4646-464646464646";
+        seedPreparedSlice(transactionId, "rec-elsewhere", "127.0.0.1:1");
 
-        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(dtxId, SELF_ADDRESS));
-        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(dtxId, null));
+        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, SELF_ADDRESS));
+        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, null));
     }
 
     @Test
@@ -152,10 +153,10 @@ public class Tx2pcRecoveryTest {
         seed.set_id("mix-del");
         processor.processMessage(seed);
 
-        final var dtxId = "77777777-7777-7777-7777-777777777777";
+        final var transactionId = "77777777-7777-7777-7777-777777777777";
         final var save = new JsonObject();
         save.add("_id", new JsonString("mix-save"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 0,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 0,
                 AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, TestGlobals.COLL, save));
         final var bulkPayload = new JsonObject();
         final var array = new org.ccg.mpp.ejson.elements.JsonArray();
@@ -163,14 +164,14 @@ public class Tx2pcRecoveryTest {
         bulkObj.add("_id", new JsonString("mix-bulk"));
         array.add(bulkObj);
         bulkPayload.add("documents", array);
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 1,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 1,
                 AdminTransactionEntry.OP_TYPE_BULK_SAVE, TestGlobals.PROJECT, TestGlobals.COLL, bulkPayload));
         final var delPayload = new JsonObject();
         delPayload.add("_id", new JsonString("mix-del"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 2,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 2,
                 AdminTransactionEntry.OP_TYPE_DELETE, TestGlobals.PROJECT, TestGlobals.COLL, delPayload));
-        Tx2pcLog.recordParticipantPrepared(dtxId, SELF_ADDRESS, List.of(SELF_ADDRESS), List.of(collectionId()));
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        Tx2pcLog.recordParticipantPrepared(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS), List.of(collectionId()));
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
 
         recovery.recover();
 
@@ -181,30 +182,30 @@ public class Tx2pcRecoveryTest {
 
     @Test
     public void test_unreachable_coordinator_leaves_in_doubt() throws Exception {
-        final var dtxId = "88888888-8888-8888-8888-888888888888";
-        seedPreparedSlice(dtxId, "rec-indoubt", "127.0.0.1:1");
+        final var transactionId = "88888888-8888-8888-8888-888888888888";
+        seedPreparedSlice(transactionId, "rec-indoubt", "127.0.0.1:1");
 
         recovery.recover();
 
-        org.junit.jupiter.api.Assertions.assertTrue(Tx2pcLog.isPrepared(dtxId));
+        org.junit.jupiter.api.Assertions.assertTrue(Tx2pcLog.isPrepared(transactionId));
         assertEquals(OperationStatus.NOT_FOUND, findStatus("rec-indoubt"));
     }
 
     @Test
     public void test_coordinator_redrive_to_unreachable_keeps_marker() throws Exception {
-        final var dtxId = "99999999-9999-9999-9999-999999999999";
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of("127.0.0.1:1"));
+        final var transactionId = "99999999-9999-9999-9999-999999999999";
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of("127.0.0.1:1"));
 
         recovery.recover();
 
-        org.junit.jupiter.api.Assertions.assertTrue(Tx2pcLog.isCommitted(dtxId));
+        org.junit.jupiter.api.Assertions.assertTrue(Tx2pcLog.isCommitted(transactionId));
     }
 
     @Test
-    public void test_coordinator_redrive_sends_the_recorded_session_id_not_the_dtx_id() throws Exception {
-        final var dtxId = "10101010-1010-1010-1010-101010101010";
+    public void test_coordinator_redrive_sends_the_recorded_session_id_not_the_transaction_id() throws Exception {
+        final var transactionId = "10101010-1010-1010-1010-101010101010";
         final var sessionId = "20202020-2020-2020-2020-202020202020";
-        Tx2pcLog.recordCoordinatorCommit(dtxId, sessionId, List.of("127.0.0.1:2"));
+        Tx2pcLog.recordCoordinatorCommit(transactionId, sessionId, List.of("127.0.0.1:2"));
         final var pool = mock(PeerConnectionPool.class);
         final var captor = org.mockito.ArgumentCaptor.forClass(ClusterMessage.class);
         when(pool.request(any(), captor.capture(), anyLong())).thenAnswer(_ -> {
@@ -218,13 +219,13 @@ public class Tx2pcRecoveryTest {
 
         assertEquals(sessionId, captor.getValue().getTxSessionId(),
                 "recovery must re-drive to the session the participant registered under, not the transaction id");
-        assertFalse(Tx2pcLog.isCommitted(dtxId));
+        assertFalse(Tx2pcLog.isCommitted(transactionId));
     }
 
     @Test
     public void test_a_commit_its_coordinator_is_still_driving_is_not_redriven() throws Exception {
-        final var dtxId = "15151515-1515-1515-1515-151515151515";
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of("127.0.0.1:2"));
+        final var transactionId = "15151515-1515-1515-1515-151515151515";
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of("127.0.0.1:2"));
         final var pool = mock(PeerConnectionPool.class);
         when(pool.request(any(), any(), anyLong())).thenAnswer(_ -> {
             final var response = new ClusterMessage();
@@ -233,43 +234,44 @@ public class Tx2pcRecoveryTest {
         });
         TestUtils.setPrivateField(recovery, "pool", pool);
 
-        recovery.commitDriving(dtxId);
+        recovery.commitDriving(transactionId);
         try {
             recovery.recover();
         } finally {
-            recovery.commitDriven(dtxId);
+            recovery.commitDriven(transactionId);
         }
 
         verify(pool, never()).request(any(), any(), anyLong());
-        assertTrue(Tx2pcLog.isCommitted(dtxId), "the live commit owns its marker until it returns");
+        assertTrue(Tx2pcLog.isCommitted(transactionId), "the live commit owns its marker until it returns");
         recovery.recover();
-        assertFalse(Tx2pcLog.isCommitted(dtxId), "once the live commit returned, recovery re-drives what it left");
+        assertFalse(Tx2pcLog.isCommitted(transactionId),
+                "once the live commit returned, recovery re-drives what it left");
     }
 
     @Test
     public void test_a_slice_halted_between_its_decided_and_prepared_markers_is_not_left_in_doubt() throws Exception {
-        final var dtxId = "16161616-1616-1616-1616-161616161616";
-        seedPreparedSlice(dtxId, "rec-both-markers", "127.0.0.1:1", List.of("127.0.0.1:1", SELF_ADDRESS));
-        TxCommitLog.recordLocalCommit(dtxId, Tx2pcLog.sliceOpIds(dtxId), List.of(collectionId()));
+        final var transactionId = "16161616-1616-1616-1616-161616161616";
+        seedPreparedSlice(transactionId, "rec-both-markers", "127.0.0.1:1", List.of("127.0.0.1:1", SELF_ADDRESS));
+        TxCommitLog.recordLocalCommit(transactionId, Tx2pcLog.sliceOpIds(transactionId), List.of(collectionId()));
 
-        assertTrue(TransactionRecovery.finishLocalCommit(dtxId));
+        assertTrue(TransactionRecovery.finishLocalCommit(transactionId));
 
         assertEquals(OperationStatus.OK, findStatus("rec-both-markers"));
-        assertFalse(TxCommitLog.isLocallyCommitted(dtxId));
-        assertFalse(Tx2pcLog.isPrepared(dtxId),
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId),
                 "a finished slice that keeps its prepared marker is listed in doubt forever, and once its outcome is"
                         + " garbage collected recovery aborts a transaction that committed");
         assertTrue(IocContainer.get(Tx2pcDirectory.class).localInDoubt().stream()
-                .noneMatch(tx -> tx.getTransactionId().equals(dtxId)));
+                .noneMatch(tx -> tx.getTransactionId().equals(transactionId)));
     }
 
     @Test
     public void test_recover_is_noop_when_clustering_disabled() throws Exception {
         TestUtils.setPrivateField(config, "clusterEnabled", false);
-        final var dtxId = "55555555-5555-5555-5555-555555555555";
-        seedPreparedSlice(dtxId, "rec-noop");
+        final var transactionId = "55555555-5555-5555-5555-555555555555";
+        seedPreparedSlice(transactionId, "rec-noop");
         recovery.recover();
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
     }
 
     private void injectCooperativePool(Tx2pcLog.Status peerStatus) throws Exception {
@@ -301,56 +303,56 @@ public class Tx2pcRecoveryTest {
     @Test
     public void test_a_restarted_coordinator_with_no_record_is_presumed_abort() throws Exception {
         injectCoordinatorPool(Tx2pcLog.Status.NO_RECORD);
-        final var dtxId = seedCrossNodePrepared("no-record");
+        final var transactionId = seedCrossNodePrepared("no-record");
 
         recovery.recover();
 
         assertEquals(OperationStatus.NOT_FOUND, findStatus("no-record"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
     public void test_a_reachable_coordinator_with_a_live_session_leaves_the_slice_in_doubt() throws Exception {
         injectCoordinatorPool(Tx2pcLog.Status.UNKNOWN);
-        final var dtxId = seedCrossNodePrepared("live-session");
+        final var transactionId = seedCrossNodePrepared("live-session");
 
         recovery.recover();
 
         assertEquals(OperationStatus.NOT_FOUND, findStatus("live-session"));
-        assertTrue(Tx2pcLog.isPrepared(dtxId), "a coordinator still fanning out must not be read as an abort");
+        assertTrue(Tx2pcLog.isPrepared(transactionId), "a coordinator still fanning out must not be read as an abort");
     }
 
     private String seedCrossNodePrepared(String id) throws Exception {
-        final var dtxId = java.util.UUID.randomUUID().toString();
-        seedPreparedSlice(dtxId, id, "127.0.0.1:1", List.of("127.0.0.1:1", "127.0.0.1:2"));
-        return dtxId;
+        final var transactionId = java.util.UUID.randomUUID().toString();
+        seedPreparedSlice(transactionId, id, "127.0.0.1:1", List.of("127.0.0.1:1", "127.0.0.1:2"));
+        return transactionId;
     }
 
     @Test
     public void test_cooperative_termination_commits_when_peer_committed() throws Exception {
         injectCooperativePool(Tx2pcLog.Status.COMMITTED);
-        final var dtxId = seedCrossNodePrepared("coop-commit");
+        final var transactionId = seedCrossNodePrepared("coop-commit");
         recovery.recover();
         assertEquals(OperationStatus.OK, findStatus("coop-commit"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
     public void test_cooperative_termination_aborts_when_peer_aborted() throws Exception {
         injectCooperativePool(Tx2pcLog.Status.ABORTED);
-        final var dtxId = seedCrossNodePrepared("coop-abort");
+        final var transactionId = seedCrossNodePrepared("coop-abort");
         recovery.recover();
         assertEquals(OperationStatus.NOT_FOUND, findStatus("coop-abort"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
     public void test_cooperative_termination_stays_in_doubt_when_peer_prepared() throws Exception {
         injectCooperativePool(Tx2pcLog.Status.PREPARED);
-        final var dtxId = seedCrossNodePrepared("coop-indoubt");
+        final var transactionId = seedCrossNodePrepared("coop-indoubt");
         recovery.recover();
         assertEquals(OperationStatus.NOT_FOUND, findStatus("coop-indoubt"));
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
@@ -398,9 +400,9 @@ public class Tx2pcRecoveryTest {
     @Test
     @SuppressWarnings("BusyWait")
     public void test_recovery_does_not_run_on_the_membership_thread() throws Exception {
-        final var dtxId = "12121212-1212-1212-1212-121212121212";
-        seedPreparedSlice(dtxId, "rec-async");
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        final var transactionId = "12121212-1212-1212-1212-121212121212";
+        seedPreparedSlice(transactionId, "rec-async");
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
         final var listener = new Tx2pcRecovery();
         final var held = new CountDownLatch(1);
         final var holder = collectionLockHolder(held);
@@ -445,11 +447,11 @@ public class Tx2pcRecoveryTest {
 
     @Test
     public void test_in_doubt_slice_does_not_clobber_post_restart_writes() throws Exception {
-        final var dtxId = "14141414-1414-1414-1414-141414141414";
+        final var transactionId = "14141414-1414-1414-1414-141414141414";
         savePostRestart("clock-warmup");
-        seedPreparedSlice(dtxId, "rec-newer");
+        seedPreparedSlice(transactionId, "rec-newer");
         savePostRestart("rec-newer");
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
 
         recovery.recover();
 

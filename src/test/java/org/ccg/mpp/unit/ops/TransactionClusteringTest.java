@@ -142,12 +142,12 @@ public class TransactionClusteringTest {
     public void test_prepare_then_commit_prepared_persists() throws Exception {
         configureMembership(1, node("self", 5000));
         final var clientId = startedClientWithWrite("prep-commit");
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         assertTrue(TwoPhaseParticipant.prepare(clientId, "127.0.0.1:5000", java.util.List.of()));
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
         assertEquals(OperationStatus.OK, TwoPhaseParticipant.commitPrepared(clientId).getStatus());
         assertEquals(OperationStatus.OK, findStatus("prep-commit"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertNull(clientTracker.getActiveTransaction(clientId));
     }
 
@@ -162,10 +162,10 @@ public class TransactionClusteringTest {
     public void test_abort_discards_prepared_slice() throws Exception {
         configureMembership(1, node("self", 5000));
         final var clientId = startedClientWithWrite("prep-abort");
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         assertTrue(TwoPhaseParticipant.prepare(clientId, "127.0.0.1:5000", java.util.List.of()));
         TransactionOperationHelper.abort(clientId);
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertEquals(OperationStatus.NOT_FOUND, findStatus("prep-abort"));
     }
 
@@ -275,13 +275,13 @@ public class TransactionClusteringTest {
     public void test_prepare_votes_no_for_an_aborted_transaction() throws Exception {
         configureMembership(1, node("self", 5000));
         final var clientId = startedClientWithWrite("prep-aborted");
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         TransactionOperationHelper.abortInPlace(clientId);
 
         assertFalse(TwoPhaseParticipant.prepare(clientId, "127.0.0.1:5000", java.util.List.of()),
                 "a participant that already aborted in place released its locks and discarded its ops, so voting"
                         + " yes would report the whole transaction committed while its slice never existed");
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
@@ -306,15 +306,15 @@ public class TransactionClusteringTest {
             processor.processMessage(saveRequest("live-sess"), sessionClient);
             return TwoPhaseParticipant.prepare(sessionClient, "127.0.0.1:5000", java.util.List.of());
         }).get(10, java.util.concurrent.TimeUnit.SECONDS);
-        final var dtxId = clientTracker.getActiveTransaction(sessionClient).getTransactionId().toString();
-        final var marker = Tx2pcLog.readParticipantMarker(dtxId);
+        final var transactionId = clientTracker.getActiveTransaction(sessionClient).getTransactionId().toString();
+        final var marker = Tx2pcLog.readParticipantMarker(transactionId);
         assertNotNull(marker);
 
         final var resolved = new java.util.concurrent.atomic.AtomicBoolean();
         final var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
         final var worker = new Thread(() -> {
             try {
-                TwoPhaseParticipant.resolveFromDurable(dtxId, true, 0L);
+                TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
                 resolved.set(true);
             } catch (Throwable t) {
                 failure.compareAndSet(null, t);
@@ -343,13 +343,13 @@ public class TransactionClusteringTest {
             processor.processMessage(saveRequest("abort-sess"), sessionClient);
             return TwoPhaseParticipant.prepare(sessionClient, "127.0.0.1:5000", java.util.List.of());
         }).get(10, java.util.concurrent.TimeUnit.SECONDS);
-        final var dtxId = clientTracker.getActiveTransaction(sessionClient).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(sessionClient).getTransactionId().toString();
 
         final var resolved = new java.util.concurrent.atomic.AtomicBoolean();
         final var failure = new java.util.concurrent.atomic.AtomicReference<Throwable>();
         final var worker = new Thread(() -> {
             try {
-                TwoPhaseParticipant.resolveFromDurable(dtxId, false, 0L);
+                TwoPhaseParticipant.resolveFromDurable(transactionId, false, 0L);
                 resolved.set(true);
             } catch (Throwable t) {
                 failure.compareAndSet(null, t);

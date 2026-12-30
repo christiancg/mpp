@@ -12,7 +12,7 @@ public sealed record BreakpointsSet(
     IReadOnlyList<string> Nodes);
 
 public sealed record ScriptBreakpointsSet(
-    string ScriptHash,
+    string SourceHash,
     IReadOnlyList<BreakpointPlacement> Breakpoints,
     IReadOnlyList<string> Nodes);
 

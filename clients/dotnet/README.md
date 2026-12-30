@@ -264,7 +264,7 @@ the session detaches it and releases its paused runs. A breakpoint can carry a `
 `LogMessage`, which logs a `DebugOutput` instead of stopping.
 `SetScriptBreakpointsAsync(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
 `RunScriptAsync` of exactly that text stops at them, and its frames report the module `main` with the returned
-`ScriptHash` as their `SourceHash`.
+`SourceHash`.
 
 ## Shared modules
 

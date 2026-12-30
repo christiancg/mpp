@@ -110,7 +110,7 @@ public class FileRepliesTest {
         final var info = files.stat("/a");
         assertEquals(FileKind.FILE, info.kind());
         assertEquals("/a", info.path());
-        assertEquals(Instant.EPOCH, info.modifiedAt());
+        assertEquals(Instant.EPOCH, info.updatedAt());
     }
 
     @Test

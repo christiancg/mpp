@@ -54,7 +54,7 @@ public final class ResponseParser {
 
     private static FileInfo fileInfo(final JsonObject object) {
         return new FileInfo(text(object, PATH), text(object, "kind"), number(object, SIZE), text(object, VERSION),
-                number(object, "modifiedAt"));
+                number(object, "updatedAt"));
     }
 
     private static List<FileInfo> fileInfos(final JsonObject object) {

@@ -38,7 +38,7 @@ public class Tx2pcCoordinator {
         if (transaction == null) {
             return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.NO_ACTIVE_TRANSACTION);
         }
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var sessionId = clientId.toString();
         final var local = clientTracker.hasLocalSlice(clientId);
         final var remotes = new ArrayList<>(clientTracker.transactionParticipants(clientId));
@@ -48,55 +48,55 @@ public class Tx2pcCoordinator {
             participants.add(selfAddress);
         }
 
-        final var yes = prepareAll(clientId, sessionId, dtxId, local, remotes, selfAddress, participants);
+        final var yes = prepareAll(clientId, sessionId, transactionId, local, remotes, selfAddress, participants);
         if (!yes) {
-            abortAll(clientId, sessionId, dtxId, local, remotes);
+            abortAll(clientId, sessionId, transactionId, local, remotes);
             finishEdge(clientId, local);
             return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.TRANSACTION_ABORTED);
         }
-        tx2pcRecovery.commitDriving(dtxId);
+        tx2pcRecovery.commitDriving(transactionId);
         try {
-            return decideAndDrive(clientId, sessionId, dtxId, local, remotes, participants);
+            return decideAndDrive(clientId, sessionId, transactionId, local, remotes, participants);
         } finally {
-            tx2pcRecovery.commitDriven(dtxId);
+            tx2pcRecovery.commitDriven(transactionId);
         }
     }
 
-    private OperationResponse decideAndDrive(UUID clientId, String sessionId, String dtxId, boolean local,
+    private OperationResponse decideAndDrive(UUID clientId, String sessionId, String transactionId, boolean local,
             List<String> remotes, List<String> participants) {
         var localApplied = true;
         if (local) {
             final var localResult = TwoPhaseParticipant.commitPrepared(clientId,
-                    List.of(Tx2pcLog.coordinatorMarker(dtxId, sessionId, participants)));
-            if (!Tx2pcLog.isCommitted(dtxId)
+                    List.of(Tx2pcLog.coordinatorMarker(transactionId, sessionId, participants)));
+            if (!Tx2pcLog.isCommitted(transactionId)
                     && ErrorCode.TRANSACTION_HALF_APPLIED.getCode().equals(localResult.getErrorCode())) {
-                logger.error("The 2PC commit decision for " + dtxId + " may have been logged although it is not"
+                logger.error("The 2PC commit decision for " + transactionId + " may have been logged although it is not"
                         + " recorded yet; answering indeterminate and leaving the slices to recovery: "
                         + localResult.getMessage());
                 return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.TRANSACTION_INDETERMINATE);
             }
-            if (!Tx2pcLog.isCommitted(dtxId)) {
-                logger.error("Failed to record the 2PC commit decision for " + dtxId + " with the coordinator's own"
-                        + " slice: " + localResult.getMessage());
+            if (!Tx2pcLog.isCommitted(transactionId)) {
+                logger.error("Failed to record the 2PC commit decision for " + transactionId
+                        + " with the coordinator's own" + " slice: " + localResult.getMessage());
                 return new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.ERROR_TRANSACTION);
             }
             localApplied = localResult.getStatus() == OperationStatus.OK;
             if (!localApplied) {
-                logger.error("The coordinator's own slice of " + dtxId
+                logger.error("The coordinator's own slice of " + transactionId
                         + " failed to apply; keeping the commit marker for recovery to re-drive");
             }
         } else {
-            final var notRecorded = recordDecision(dtxId, sessionId, participants);
+            final var notRecorded = recordDecision(transactionId, sessionId, participants);
             if (notRecorded != null) {
                 return new OperationResponse(OperationType.COMMIT_TRANSACTION, notRecorded);
             }
         }
-        final var allAcked = sendToAll(remotes, ClusterMessageType.COMMIT_TX, sessionId, dtxId,
+        final var allAcked = sendToAll(remotes, ClusterMessageType.COMMIT_TX, sessionId, transactionId,
                 ClusterMessageType.COMMIT_TX_ACK, null);
         if (allAcked && localApplied) {
-            deleteCoordinatorMarkerQuietly(dtxId);
+            deleteCoordinatorMarkerQuietly(transactionId);
         } else {
-            logger.warning("Not every participant acknowledged the commit of " + dtxId
+            logger.warning("Not every participant acknowledged the commit of " + transactionId
                     + "; keeping the coordinator marker so recovery can re-drive it");
         }
         finishEdge(clientId, local);
@@ -105,12 +105,12 @@ public class Tx2pcCoordinator {
                 : new OperationResponse(OperationType.COMMIT_TRANSACTION, ErrorCode.TRANSACTION_INDETERMINATE);
     }
 
-    private ErrorCode recordDecision(String dtxId, String sessionId, List<String> participants) {
+    private ErrorCode recordDecision(String transactionId, String sessionId, List<String> participants) {
         try {
-            Tx2pcLog.recordCoordinatorCommit(dtxId, sessionId, participants);
+            Tx2pcLog.recordCoordinatorCommit(transactionId, sessionId, participants);
             return null;
         } catch (Exception e) {
-            logger.error("Failed to record the 2PC commit decision for " + dtxId, e);
+            logger.error("Failed to record the 2PC commit decision for " + transactionId, e);
             return unlessLogged(e);
         }
     }
@@ -121,31 +121,31 @@ public class Tx2pcCoordinator {
                 : ErrorCode.ERROR_TRANSACTION;
     }
 
-    public OperationResponse forceResolve(String dtxId, boolean commit) {
+    public OperationResponse forceResolve(String transactionId, boolean commit) {
         final var self = membershipService.getSelf();
         final var peers = membershipService.membershipView().peers(self).stream()
                 .map(member -> member.address().toString()).toList();
         try {
-            if (commit && !Tx2pcLog.isCommitted(dtxId)) {
-                Tx2pcLog.recordCoordinatorCommit(dtxId, null, peers);
+            if (commit && !Tx2pcLog.isCommitted(transactionId)) {
+                Tx2pcLog.recordCoordinatorCommit(transactionId, null, peers);
             }
             final var budget = clusterConfig.replicationAckTimeoutMs();
             tx2pcRecovery.onRecoveryThread(() -> {
-                TwoPhaseParticipant.resolveFromDurable(dtxId, commit, budget);
+                TwoPhaseParticipant.resolveFromDurable(transactionId, commit, budget);
                 return null;
             }, budget);
         } catch (Exception e) {
-            logger.error("Failed to force-resolve transaction " + dtxId, e);
+            logger.error("Failed to force-resolve transaction " + transactionId, e);
             return new OperationResponse(OperationType.RESOLVE_TRANSACTION, unlessLogged(e));
         }
         final var type = commit ? ClusterMessageType.COMMIT_TX : ClusterMessageType.ABORT_TX;
         final var ack = commit ? ClusterMessageType.COMMIT_TX_ACK : ClusterMessageType.ABORT_TX_ACK;
         var allAcked = true;
         for (final var address : peers) {
-            allAcked &= send(address, type, dtxId, dtxId, ack, null);
+            allAcked &= send(address, type, transactionId, transactionId, ack, null);
         }
         if (commit && !allAcked) {
-            logger.warning("Not every participant acknowledged the forced commit of " + dtxId
+            logger.warning("Not every participant acknowledged the forced commit of " + transactionId
                     + "; keeping the coordinator marker so recovery can re-drive it");
         }
         return OperationResponse.ok(OperationType.RESOLVE_TRANSACTION,
@@ -157,25 +157,25 @@ public class Tx2pcCoordinator {
         if (transaction == null) {
             return new OperationResponse(OperationType.ROLLBACK_TRANSACTION, ErrorCode.NO_ACTIVE_TRANSACTION);
         }
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var sessionId = clientId.toString();
         final var local = clientTracker.hasLocalSlice(clientId);
         final var remotes = new ArrayList<>(clientTracker.transactionParticipants(clientId));
-        abortAll(clientId, sessionId, dtxId, local, remotes);
+        abortAll(clientId, sessionId, transactionId, local, remotes);
         finishEdge(clientId, local);
         return OperationResponse.ok(OperationType.ROLLBACK_TRANSACTION, "Transaction rolled back");
     }
 
-    private boolean prepareAll(UUID clientId, String sessionId, String dtxId, boolean local, ArrayList<String> remotes,
-            String selfAddress, List<String> participants) {
+    private boolean prepareAll(UUID clientId, String sessionId, String transactionId, boolean local,
+            ArrayList<String> remotes, String selfAddress, List<String> participants) {
         if (local && !TwoPhaseParticipant.prepare(clientId, selfAddress, participants)) {
             return false;
         }
-        return sendToAll(remotes, ClusterMessageType.PREPARE_TX, sessionId, dtxId, ClusterMessageType.PREPARE_TX_ACK,
-                participants);
+        return sendToAll(remotes, ClusterMessageType.PREPARE_TX, sessionId, transactionId,
+                ClusterMessageType.PREPARE_TX_ACK, participants);
     }
 
-    private boolean sendToAll(List<String> addresses, ClusterMessageType type, String sessionId, String dtxId,
+    private boolean sendToAll(List<String> addresses, ClusterMessageType type, String sessionId, String transactionId,
             ClusterMessageType expectedAck, List<String> participants) {
         if (addresses.isEmpty()) {
             return true;
@@ -185,7 +185,7 @@ public class Tx2pcCoordinator {
         for (final var address : addresses) {
             Thread.ofVirtual().name("cluster-2pc").start(() -> {
                 try {
-                    if (!send(address, type, sessionId, dtxId, expectedAck, participants)) {
+                    if (!send(address, type, sessionId, transactionId, expectedAck, participants)) {
                         allAcked.set(false);
                     }
                 } finally {
@@ -204,11 +204,13 @@ public class Tx2pcCoordinator {
         return allAcked.get();
     }
 
-    private void abortAll(UUID clientId, String sessionId, String dtxId, boolean local, ArrayList<String> remotes) {
+    private void abortAll(UUID clientId, String sessionId, String transactionId, boolean local,
+            ArrayList<String> remotes) {
         if (local) {
             TransactionOperationHelper.abort(clientId);
         }
-        sendToAll(remotes, ClusterMessageType.ABORT_TX, sessionId, dtxId, ClusterMessageType.ABORT_TX_ACK, null);
+        sendToAll(remotes, ClusterMessageType.ABORT_TX, sessionId, transactionId, ClusterMessageType.ABORT_TX_ACK,
+                null);
     }
 
     private void finishEdge(UUID clientId, boolean local) {
@@ -218,11 +220,11 @@ public class Tx2pcCoordinator {
         clientTracker.clearTransactionState(clientId);
     }
 
-    private boolean send(String address, ClusterMessageType type, String sessionId, String dtxId,
+    private boolean send(String address, ClusterMessageType type, String sessionId, String transactionId,
             ClusterMessageType expectedAck, List<String> participants) {
         final var message = new ClusterMessage(null, type, clusterConfig.secret(), membershipService.getSelf(), null);
         message.setTxSessionId(sessionId);
-        message.setTxId(dtxId);
+        message.setTxId(transactionId);
         message.setTxParticipants(participants);
         try {
             final var response = pool.request(NodeAddress.parse(address), message,
@@ -234,11 +236,11 @@ public class Tx2pcCoordinator {
         }
     }
 
-    private void deleteCoordinatorMarkerQuietly(String dtxId) {
+    private void deleteCoordinatorMarkerQuietly(String transactionId) {
         try {
-            Tx2pcLog.deleteCoordinatorMarker(dtxId);
+            Tx2pcLog.deleteCoordinatorMarker(transactionId);
         } catch (Exception e) {
-            logger.warning("Failed to delete the 2PC commit marker for " + dtxId + ": " + e.getMessage());
+            logger.warning("Failed to delete the 2PC commit marker for " + transactionId + ": " + e.getMessage());
         }
     }
 }

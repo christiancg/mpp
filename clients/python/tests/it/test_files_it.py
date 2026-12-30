@@ -55,7 +55,7 @@ async def test_append_stat_and_conditional_writes(shop: AsyncProject) -> None:
     assert await files.read("/logs/app.log") == b"started\nrunning\n"
     info = await files.stat("/logs/app.log")
     assert (info.kind, info.size, info.version, info.is_directory) == (FileKind.FILE, 16, second.version, False)
-    assert info.modified_at > 0
+    assert info.updated_at > 0
     assert (await files.stat("/logs")).is_directory
     with pytest.raises(ConflictError) as exists:
         await files.write("/logs/app.log", b"x", mode=FileWriteMode.CREATE)

@@ -49,7 +49,7 @@ export function stat(frame: JsonObject): FileStat {
         kind: frame.kind === FileKind.DIRECTORY ? FileKind.DIRECTORY : FileKind.FILE,
         size: whole(frame, "size"),
         version: text(frame, "version"),
-        modifiedAt: whole(frame, "modifiedAt"),
+        updatedAt: whole(frame, "updatedAt"),
     };
 }
 

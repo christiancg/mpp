@@ -151,7 +151,7 @@ public final class EnforcingFileAccess implements FileAccess {
             return null;
         }
         final var info = (StatFileResponse) requireOk(response);
-        return new FileStat(info.getPath(), FileKind.valueOf(info.getKind()), info.getSize(), info.getModifiedAt());
+        return new FileStat(info.getPath(), FileKind.valueOf(info.getKind()), info.getSize(), info.getUpdatedAt());
     }
 
     @Override
@@ -173,7 +173,7 @@ public final class EnforcingFileAccess implements FileAccess {
     }
 
     private static FileStat statOf(FileInfo info) {
-        return new FileStat(info.getPath(), FileKind.valueOf(info.getKind()), info.getSize(), info.getModifiedAt());
+        return new FileStat(info.getPath(), FileKind.valueOf(info.getKind()), info.getSize(), info.getUpdatedAt());
     }
 
     @Override

@@ -218,9 +218,9 @@ def test_script_breakpoints() -> None:
         placed = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "script": SCRIPTED,
                                 "breakpoints": [{"line": 4}, {"line": 99}]})
         check_status("DEBUG_SET_BREAKPOINTS with a script succeeds", placed, "OK")
-        script_hash = placed.get("scriptHash")
+        source_hash = placed.get("sourceHash")
         check("the answer carries the script's hash and no procedure",
-              isinstance(script_hash, str) and len(script_hash) == 64 and "procedureName" not in placed,
+              isinstance(source_hash, str) and len(source_hash) == 64 and "procedureName" not in placed,
               f"got {placed!r}")
         verified = [b.get("verified") for b in placed.get("breakpoints") or []]
         check("line 4 is verified and line 99 is not", verified == [True, False], f"got {placed!r}")
@@ -236,7 +236,7 @@ def test_script_breakpoints() -> None:
         trace = debugger.run_op("DEBUG_STACK_TRACE", session, run_id, startFrame=0, levels=0)
         top = (trace.get("frames") or [{}])[0]
         check("the frame is main with the script's hash", top.get("module") == "main"
-              and top.get("sourceHash") == script_hash, f"got {trace!r}")
+              and top.get("sourceHash") == source_hash, f"got {trace!r}")
         source = debugger.run_op("DEBUG_SOURCE", session, run_id, module="main")
         check("DEBUG_SOURCE of main answers the script", source.get("source") == SCRIPTED, f"got {source!r}")
         check_status("STEP_INTO", debugger.control(session, run_id, "STEP_INTO"), "OK")
@@ -249,7 +249,7 @@ def test_script_breakpoints() -> None:
 
         cleared = debugger.send({"type": "DEBUG_SET_BREAKPOINTS", "sessionId": session, "script": SCRIPTED,
                                  "breakpoints": []})
-        check_field("an empty list answers the same hash", cleared, "scriptHash", script_hash)
+        check_field("an empty list answers the same hash", cleared, "sourceHash", source_hash)
         again = run_script_in_background(SCRIPTED, 2).join() or {}
         check("once cleared the script runs through", again.get("result") == 5, f"got {again!r}")
         check_code("procedureName and script together answer 400-1",

@@ -90,9 +90,9 @@ public final class FileOperationHelper {
         } catch (ProjectFileException e) {
             return FileErrors.of(type, e);
         } catch (FileContentCodec.InvalidFileContentException e) {
-            return new OperationResponse(type, ErrorCode.FILE_CONTENT_INVALID, e.getMessage());
+            return new OperationResponse(type, ErrorCode.INVALID_FILE_CONTENT, e.getMessage());
         } catch (InvalidFilePathException e) {
-            return new OperationResponse(type, ErrorCode.FILE_PATH_INVALID, e.getMessage());
+            return new OperationResponse(type, ErrorCode.INVALID_FILE_PATH, e.getMessage());
         } catch (FileApplyPendingException e) {
             logger.error(type + " failed with " + ErrorCode.FILE_APPLY_PENDING.getCode(), e);
             return new OperationResponse(type, ErrorCode.FILE_APPLY_PENDING);

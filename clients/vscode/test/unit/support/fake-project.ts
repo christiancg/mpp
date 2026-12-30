@@ -316,7 +316,7 @@ export class FakeProject {
             kind: "FILE",
             size: file.content.length,
             version: file.version,
-            modifiedAt: 1,
+            updatedAt: 1,
         });
         return {
             list: async function* (folder: string, options: { recursive?: boolean } = {}) {
@@ -337,7 +337,7 @@ export class FakeProject {
                                 kind: "DIRECTORY",
                                 size: 0,
                                 version: "1",
-                                modifiedAt: 1,
+                                updatedAt: 1,
                             } as FileStat;
                         }
                         continue;
@@ -348,7 +348,7 @@ export class FakeProject {
                             kind: "DIRECTORY",
                             size: 0,
                             version: "1",
-                            modifiedAt: 1,
+                            updatedAt: 1,
                         } as FileStat;
                     }
                     yield statOf(path, file);

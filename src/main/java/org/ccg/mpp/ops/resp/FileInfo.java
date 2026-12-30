@@ -7,14 +7,14 @@ public class FileInfo {
     private final String kind;
     private final long size;
     private final String version;
-    private final long modifiedAt;
+    private final long updatedAt;
 
-    public FileInfo(String path, String kind, long size, String version, long modifiedAt) {
+    public FileInfo(String path, String kind, long size, String version, long updatedAt) {
         this.path = path;
         this.kind = kind;
         this.size = size;
         this.version = version;
-        this.modifiedAt = modifiedAt;
+        this.updatedAt = updatedAt;
     }
 
     public String getPath() {
@@ -33,7 +33,7 @@ public class FileInfo {
         return version;
     }
 
-    public long getModifiedAt() {
-        return modifiedAt;
+    public long getUpdatedAt() {
+        return updatedAt;
     }
 }

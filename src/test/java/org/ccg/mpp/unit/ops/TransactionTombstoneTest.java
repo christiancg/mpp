@@ -131,12 +131,12 @@ public class TransactionTombstoneTest {
         final var clientId = clientTracker.registerForwardedClient("tx");
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
         TransactionOperationHelper.start(clientId);
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         delete.set_id("survivor");
         TransactionOperationHelper.bufferDelete(delete, clientTracker.getActiveTransaction(clientId));
         assertTrue(org.ccg.mpp.ops.TwoPhaseParticipant.prepare(clientId, "127.0.0.1:5000", List.of()));
-        final var marker = org.ccg.mpp.ops.Tx2pcLog.readParticipantMarker(dtxId);
+        final var marker = org.ccg.mpp.ops.Tx2pcLog.readParticipantMarker(transactionId);
         org.junit.jupiter.api.Assertions.assertNotNull(marker);
 
         clientTracker.clearActiveTransaction(clientId);
@@ -144,7 +144,7 @@ public class TransactionTombstoneTest {
         TestUtils.releaseAllLocks();
         save("survivor", "after-prepare");
 
-        org.ccg.mpp.ops.TwoPhaseParticipant.resolveFromDurable(dtxId, true, 0L);
+        org.ccg.mpp.ops.TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
 
         assertFalse(fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL).containsKey("survivor"),
                 "the replay skipped this delete because the document was written after the prepare, so reserving a"
@@ -161,19 +161,19 @@ public class TransactionTombstoneTest {
         final var clientId = clientTracker.registerForwardedClient("tx2");
         TestUtils.ensureAdminUser(clientTracker.getAuthenticatedUsername(clientId));
         TransactionOperationHelper.start(clientId);
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
         final var delete = new DeleteRequest(TestGlobals.PROJECT, TestGlobals.COLL);
         delete.set_id("doomed");
         TransactionOperationHelper.bufferDelete(delete, clientTracker.getActiveTransaction(clientId));
         assertTrue(org.ccg.mpp.ops.TwoPhaseParticipant.prepare(clientId, "127.0.0.1:5000", List.of()));
-        final var marker = org.ccg.mpp.ops.Tx2pcLog.readParticipantMarker(dtxId);
+        final var marker = org.ccg.mpp.ops.Tx2pcLog.readParticipantMarker(transactionId);
         org.junit.jupiter.api.Assertions.assertNotNull(marker);
 
         clientTracker.clearActiveTransaction(clientId);
         clientTracker.clearTransactionState(clientId);
         TestUtils.releaseAllLocks();
 
-        org.ccg.mpp.ops.TwoPhaseParticipant.resolveFromDurable(dtxId, true, 0L);
+        org.ccg.mpp.ops.TwoPhaseParticipant.resolveFromDurable(transactionId, true, 0L);
 
         assertTrue(fs.tombstones().read(TestGlobals.PROJECT, TestGlobals.COLL).containsKey("doomed"),
                 "a delete the replay actually applies must still leave its tombstone");

@@ -119,14 +119,14 @@ Code `400-38` (`TOO_MANY_LISTENS_FOR_USER`). The user has the maximum number of 
 ## SchemaTooManyPatterns
 Code `400-39` (`SCHEMA_TOO_MANY_PATTERNS`). The schema has more regular expressions than allowed.
 
-## TooManyCollectionsForProject
-Code `400-40` (`TOO_MANY_COLLECTIONS_FOR_PROJECT`). The project has the maximum number of collections.
+## TooManyCollections
+Code `400-40` (`TOO_MANY_COLLECTIONS`). The project has the maximum number of collections.
 
 ## TooManyProjects
 Code `400-41` (`TOO_MANY_PROJECTS`). The server has the maximum number of projects.
 
-## TooManyIndexesForCollection
-Code `400-42` (`TOO_MANY_INDEXES_FOR_COLLECTION`). The collection has the maximum number of indexes.
+## TooManyIndexes
+Code `400-42` (`TOO_MANY_INDEXES`). The collection has the maximum number of indexes.
 
 ## InvalidRequest
 Code `400-43` (`INVALID_REQUEST`). The request is not valid.
@@ -152,11 +152,11 @@ Code `400-49` (`INVALID_MIDDLEWARE`). The middleware definition is not valid.
 ## TooManyMiddlewares
 Code `400-50` (`TOO_MANY_MIDDLEWARES`). The project has the maximum number of middlewares.
 
-## FilePathInvalid
-Code `400-51` (`FILE_PATH_INVALID`). The file path is not valid.
+## InvalidFilePath
+Code `400-51` (`INVALID_FILE_PATH`). The file path is not valid.
 
-## FileContentInvalid
-Code `400-52` (`FILE_CONTENT_INVALID`). The file content or its encoding is not valid.
+## InvalidFileContent
+Code `400-52` (`INVALID_FILE_CONTENT`). The file content or its encoding is not valid.
 
 ## InvalidStaticMount
 Code `400-53` (`INVALID_STATIC_MOUNT`). The static mount definition is not valid.
@@ -401,8 +401,8 @@ Code `500-2` (`ERROR_CREATING_USER`). Error creating user.
 ## ErrorDeletingUser
 Code `500-3` (`ERROR_DELETING_USER`). Error deleting user.
 
-## ErrorChangingPassword
-Code `500-4` (`ERROR_CHANGING_PASSWORD`). Error changing password.
+## ErrorSettingPassword
+Code `500-4` (`ERROR_SETTING_PASSWORD`). Error setting password.
 
 ## ErrorChangingPermissions
 Code `500-5` (`ERROR_CHANGING_PERMISSIONS`). Error changing permissions.

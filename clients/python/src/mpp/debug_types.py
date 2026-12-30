@@ -56,7 +56,7 @@ class BreakpointsSet:
 
 @dataclass(frozen=True, slots=True)
 class ScriptBreakpointsSet:
-    script_hash: str
+    source_hash: str
     breakpoints: tuple[PlacedBreakpoint, ...]
     nodes: tuple[str, ...]
 

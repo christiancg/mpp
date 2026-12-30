@@ -227,10 +227,10 @@ public class TransactionOpCleanupOrderTest {
         return clientId;
     }
 
-    private void forget(UUID clientId, String dtxId, List<String> opIds) throws Exception {
+    private void forget(UUID clientId, String transactionId, List<String> opIds) throws Exception {
         AdminOperationHelper.writeTransactionRecords(List.of(), opIds);
-        AdminOperationHelper
-                .deleteTransactionOps(List.of(Tx2pcLog.participantMarkerId(dtxId), TxCommitLog.markerId(dtxId)));
+        AdminOperationHelper.deleteTransactionOps(
+                List.of(Tx2pcLog.participantMarkerId(transactionId), TxCommitLog.markerId(transactionId)));
         TestUtils.releaseAllLocks();
         clientTracker.clearActiveTransaction(clientId);
         clientTracker.clearTransactionState(clientId);
@@ -242,7 +242,7 @@ public class TransactionOpCleanupOrderTest {
         TestUtils.setPrivateField(configuration, "triggersEnabled", false);
         final var clientId = preparedParticipantSaving("p-a", "p-b");
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
         final var writes = new CopyOnWriteArrayList<InvocationOnMock>();
 
@@ -257,17 +257,18 @@ public class TransactionOpCleanupOrderTest {
 
         assertEquals(2, writes.size(), "a decided participant writes its begin and its finish record");
         final var begin = writes.getFirst();
-        assertTrue(TransactionRecordCalls.writesLocalCommit(begin, dtxId));
-        assertTrue(TransactionRecordCalls.deletes(begin, Tx2pcLog.participantMarkerId(dtxId)));
+        assertTrue(TransactionRecordCalls.writesLocalCommit(begin, transactionId));
+        assertTrue(TransactionRecordCalls.deletes(begin, Tx2pcLog.participantMarkerId(transactionId)));
         final var finish = writes.getLast();
-        assertTrue(TransactionRecordCalls.clearsLocalCommit(finish, dtxId));
+        assertTrue(TransactionRecordCalls.clearsLocalCommit(finish, transactionId));
         assertTrue(TransactionRecordCalls.deletesOf(finish).containsAll(opIds));
-        assertTrue(TransactionRecordCalls.inserts(finish, dtxId + Globals.COLL_IDENTIFIER_SEPARATOR + "outcome"),
+        assertTrue(
+                TransactionRecordCalls.inserts(finish, transactionId + Globals.COLL_IDENTIFIER_SEPARATOR + "outcome"),
                 "the outcome rides the finish record");
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertFalse(anyOpLeft(opIds));
-        assertNotNull(Tx2pcLog.readOutcome(dtxId));
-        Tx2pcLog.deleteOutcomeMarker(dtxId);
+        assertNotNull(Tx2pcLog.readOutcome(transactionId));
+        Tx2pcLog.deleteOutcomeMarker(transactionId);
         clientTracker.removeById(clientId);
     }
 
@@ -276,11 +277,11 @@ public class TransactionOpCleanupOrderTest {
         TestUtils.setPrivateField(configuration, "triggersEnabled", false);
         final var clientId = preparedParticipantSaving("p-fenced-a", "p-fenced-b");
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
 
         try (var ignored = mockStatic(AdminOperationHelper.class, invocation -> {
-            if (TransactionRecordCalls.writesLocalCommit(invocation, dtxId)) {
+            if (TransactionRecordCalls.writesLocalCommit(invocation, transactionId)) {
                 throw new IOException("marker unresolvable");
             }
             return invocation.callRealMethod();
@@ -289,10 +290,10 @@ public class TransactionOpCleanupOrderTest {
                     TwoPhaseParticipant.commitPrepared(clientId).getErrorCode());
         }
 
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
-        assertFalse(TxCommitLog.isLocallyCommitted(dtxId));
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
+        assertFalse(TxCommitLog.isLocallyCommitted(transactionId));
         assertTrue(everyOpLeft(opIds), "recovery replays the slice the PREPARED marker points at");
-        forget(clientId, dtxId, opIds);
+        forget(clientId, transactionId, opIds);
     }
 
     @Test
@@ -300,20 +301,20 @@ public class TransactionOpCleanupOrderTest {
         TestUtils.setPrivateField(configuration, "triggersEnabled", false);
         final var clientId = preparedParticipantSaving("p-committing");
         final var transaction = clientTracker.getActiveTransaction(clientId);
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var opIds = List.copyOf(transaction.getBufferedOpIds());
         final var failures = new AtomicInteger(1);
 
-        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(dtxId, failures))) {
+        try (var ignored = mockStatic(AdminOperationHelper.class, failingTheFirstFinish(transactionId, failures))) {
             assertEquals(ErrorCode.TRANSACTION_HALF_APPLIED.getCode(),
                     TwoPhaseParticipant.commitPrepared(clientId).getErrorCode());
         }
 
-        assertTrue(TxCommitLog.isLocallyCommitted(dtxId));
-        assertFalse(Tx2pcLog.isPrepared(dtxId), "the begin record replaced the prepared marker");
-        assertNull(Tx2pcLog.readOutcome(dtxId), "the outcome rides the finish record that never landed");
-        assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(dtxId, null));
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "the begin record replaced the prepared marker");
+        assertNull(Tx2pcLog.readOutcome(transactionId), "the outcome rides the finish record that never landed");
+        assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(transactionId, null));
         assertTrue(everyOpLeft(opIds));
-        forget(clientId, dtxId, opIds);
+        forget(clientId, transactionId, opIds);
     }
 }

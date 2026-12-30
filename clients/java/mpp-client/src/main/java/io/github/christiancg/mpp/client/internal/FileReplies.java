@@ -44,7 +44,7 @@ public final class FileReplies {
                 ? FileKind.DIRECTORY
                 : FileKind.FILE;
         return new FileInfo(entry.path(PATH).asString(requestedPath), kind, entry.path(SIZE).asLong(0),
-                versionOf(entry), Instant.ofEpochMilli(entry.path("modifiedAt").asLong(0)));
+                versionOf(entry), Instant.ofEpochMilli(entry.path("updatedAt").asLong(0)));
     }
 
     public static List<FileInfo> entries(ObjectNode reply) {

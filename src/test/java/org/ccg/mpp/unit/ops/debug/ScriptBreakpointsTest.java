@@ -113,7 +113,7 @@ public class ScriptBreakpointsTest {
 
         final var placed = (DebugScriptBreakpointsResponse) breakInScript(debugger, sessionId, SCRIPT, 3, 4, 99);
 
-        assertEquals(JsonUtils.sha256(SCRIPT), placed.getScriptHash());
+        assertEquals(JsonUtils.sha256(SCRIPT), placed.getSourceHash());
         assertEquals(List.of(true, true, false),
                 placed.getBreakpoints().stream().map(DebugPlacedBreakpoint::isVerified).toList());
         assertEquals(List.of(3, 5, 99), placed.getBreakpoints().stream().map(DebugPlacedBreakpoint::getLine).toList());
@@ -129,7 +129,7 @@ public class ScriptBreakpointsTest {
         final var placed = (DebugScriptBreakpointsResponse) breakInScript(debugger, sessionId, "const = ;\nreturn 1;",
                 1, 2);
 
-        assertEquals(JsonUtils.sha256("const = ;\nreturn 1;"), placed.getScriptHash());
+        assertEquals(JsonUtils.sha256("const = ;\nreturn 1;"), placed.getSourceHash());
         for (final var breakpoint : placed.getBreakpoints()) {
             assertFalse(breakpoint.isVerified());
             assertTrue(breakpoint.getMessage().startsWith("The script does not parse: "), breakpoint.getMessage());

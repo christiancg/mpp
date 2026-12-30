@@ -155,8 +155,8 @@ public final class ProjectStatsHelper {
     private static JsonObject buildInDoubtTransactions() {
         final var inDoubt = new JsonObject();
         final var ids = new JsonArray();
-        for (final var dtxId : Tx2pcLog.preparedDtxIds()) {
-            ids.add(new org.ccg.mpp.ejson.elements.JsonString(dtxId));
+        for (final var transactionId : Tx2pcLog.preparedTransactionIds()) {
+            ids.add(new org.ccg.mpp.ejson.elements.JsonString(transactionId));
         }
         inDoubt.addProperty("count", (long) ids.size());
         inDoubt.add("ids", ids);

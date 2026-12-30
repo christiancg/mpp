@@ -110,8 +110,8 @@ class FakeFiles:
 
     def _entry(self, name: str) -> JsonObject:
         if name in self.folders:
-            return {"path": name, "kind": "DIRECTORY", "size": 0, "version": "1", "modifiedAt": 7}
-        return {"path": name, "kind": "FILE", "size": len(self.files[name]), "version": "1", "modifiedAt": 7}
+            return {"path": name, "kind": "DIRECTORY", "size": 0, "version": "1", "updatedAt": 7}
+        return {"path": name, "kind": "FILE", "size": len(self.files[name]), "version": "1", "updatedAt": 7}
 
     def _list(self, request: JsonObject) -> JsonObject:
         names = sorted(name for name in [*self.files, *self.folders] if self._listed(request, name))

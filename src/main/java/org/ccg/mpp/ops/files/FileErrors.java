@@ -23,7 +23,7 @@ final class FileErrors {
             case VERSION_CONFLICT -> ErrorCode.FILE_VERSION_CONFLICT;
             case TOO_LARGE -> ErrorCode.FILE_TOO_LARGE;
             case QUOTA_EXCEEDED -> ErrorCode.FILE_QUOTA_EXCEEDED;
-            case INVALID_MOVE -> ErrorCode.FILE_PATH_INVALID;
+            case INVALID_MOVE -> ErrorCode.INVALID_FILE_PATH;
         };
     }
 }

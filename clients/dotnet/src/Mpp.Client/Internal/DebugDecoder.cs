@@ -19,7 +19,7 @@ internal static class DebugDecoder
         Nodes(reply));
 
     public static ScriptBreakpointsSet ScriptBreakpoints(JsonObject reply) =>
-        new(Text(reply, "scriptHash"), Placements(reply), Nodes(reply));
+        new(Text(reply, "sourceHash"), Placements(reply), Nodes(reply));
 
     private static IReadOnlyList<BreakpointPlacement> Placements(JsonObject reply) =>
         [.. Objects(reply, "breakpoints").Select(row => new BreakpointPlacement(

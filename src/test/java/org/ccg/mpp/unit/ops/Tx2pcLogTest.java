@@ -45,21 +45,21 @@ public class Tx2pcLogTest {
 
     @Test
     public void test_participant_marker_round_trip() throws Exception {
-        final var dtxId = "11111111-1111-1111-1111-111111111111";
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:9000", List.of("127.0.0.1:9000", "127.0.0.1:9001"),
+        final var transactionId = "11111111-1111-1111-1111-111111111111";
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000", "127.0.0.1:9001"),
                 List.of("db|collA", "db|collB"));
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
-        assertTrue(Tx2pcLog.preparedDtxIds().contains(dtxId));
-        final var marker = Tx2pcLog.readParticipantMarker(dtxId);
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
+        assertTrue(Tx2pcLog.preparedTransactionIds().contains(transactionId));
+        final var marker = Tx2pcLog.readParticipantMarker(transactionId);
         assert marker != null;
         assertEquals("127.0.0.1:9000", marker.coordinatorAddress());
         assertEquals(List.of("127.0.0.1:9000", "127.0.0.1:9001"), marker.participants());
         assertEquals(List.of("db|collA", "db|collB"), marker.collections());
         assertTrue(marker.preparedAt() > 0);
-        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(dtxId, null));
-        Tx2pcLog.deleteParticipantMarker(dtxId);
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, null));
+        Tx2pcLog.deleteParticipantMarker(transactionId);
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
@@ -73,7 +73,7 @@ public class Tx2pcLogTest {
             request.set_id(id);
             TransactionOperationHelper.bufferSave(request, transaction);
         }
-        final var dtxId = transaction.getTransactionId().toString();
+        final var transactionId = transaction.getTransactionId().toString();
         final var writes = new ArrayList<List<String>>();
 
         try (var ignored = Mockito.mockStatic(AdminOperationHelper.class, invocation -> {
@@ -83,15 +83,15 @@ public class Tx2pcLogTest {
             }
             return invocation.callRealMethod();
         })) {
-            Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:9000", List.of("127.0.0.1:9000"), List.of("db|coll"),
-                    transaction.getPendingOps());
+            Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
+                    List.of("db|coll"), transaction.getPendingOps());
         }
 
         final var expected = new ArrayList<>(transaction.getBufferedOpIds());
-        expected.add(Tx2pcLog.participantMarkerId(dtxId));
+        expected.add(Tx2pcLog.participantMarkerId(transactionId));
         assertEquals(List.of(expected), writes, "the ops and the prepared marker land in one record");
-        assertTrue(Tx2pcLog.isPrepared(dtxId));
-        assertEquals(transaction.getBufferedOpIds(), Tx2pcLog.sliceOpIds(dtxId).stream().sorted().toList());
+        assertTrue(Tx2pcLog.isPrepared(transactionId));
+        assertEquals(transaction.getBufferedOpIds(), Tx2pcLog.sliceOpIds(transactionId).stream().sorted().toList());
         assertEquals(2, AdminOperationHelper.readTransactionOps(transaction.getBufferedOpIds()).size());
         AdminOperationHelper.deleteTransactionOps(expected);
         TestUtils.releaseAllLocks();
@@ -106,27 +106,27 @@ public class Tx2pcLogTest {
         Tx2pcLog.recordOutcome(aborted, false, null);
         assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(committed, null));
         assertEquals(Tx2pcLog.Status.ABORTED, Tx2pcLog.status(aborted, null));
-        assertTrue(Tx2pcLog.outcomeDtxIds().contains(committed));
+        assertTrue(Tx2pcLog.outcomeTransactionIds().contains(committed));
         Tx2pcLog.deleteOutcomeMarker(committed);
         assertEquals(Tx2pcLog.Status.NO_RECORD, Tx2pcLog.status(committed, null));
     }
 
     @Test
     public void test_garbage_collect_outcomes_drops_aged_keeps_recent() throws Exception {
-        final var dtxId = "cccc3333-0000-0000-0000-000000000000";
-        Tx2pcLog.recordOutcome(dtxId, true, null);
+        final var transactionId = "cccc3333-0000-0000-0000-000000000000";
+        Tx2pcLog.recordOutcome(transactionId, true, null);
         Tx2pcLog.garbageCollectOutcomes(Long.MAX_VALUE / 2);
-        assertTrue(Tx2pcLog.outcomeDtxIds().contains(dtxId));
+        assertTrue(Tx2pcLog.outcomeTransactionIds().contains(transactionId));
         Tx2pcLog.garbageCollectOutcomes(-1000L);
-        assertFalse(Tx2pcLog.outcomeDtxIds().contains(dtxId));
+        assertFalse(Tx2pcLog.outcomeTransactionIds().contains(transactionId));
     }
 
     @Test
     public void outcomeGcReadsNoMarkerUntilExpired() throws Exception {
-        final var dtxIds = List.of("dddd0001-0000-0000-0000-000000000000", "dddd0002-0000-0000-0000-000000000000",
-                "dddd0003-0000-0000-0000-000000000000");
-        for (final var dtxId : dtxIds) {
-            Tx2pcLog.recordOutcome(dtxId, true, null);
+        final var transactionIds = List.of("dddd0001-0000-0000-0000-000000000000",
+                "dddd0002-0000-0000-0000-000000000000", "dddd0003-0000-0000-0000-000000000000");
+        for (final var transactionId : transactionIds) {
+            Tx2pcLog.recordOutcome(transactionId, true, null);
         }
         final var inDoubt = "dddd0004-0000-0000-0000-000000000000";
         Tx2pcLog.recordOutcome(inDoubt, true, null);
@@ -141,17 +141,17 @@ public class Tx2pcLogTest {
             admin.verify(() -> AdminOperationHelper.readTransactionOps(Mockito.anyList()), Mockito.never());
             admin.verify(() -> AdminOperationHelper.deleteTransactionOps(Mockito.anyList()), Mockito.times(1));
         }
-        assertEquals(List.of(inDoubt), Tx2pcLog.outcomeDtxIds(),
+        assertEquals(List.of(inDoubt), Tx2pcLog.outcomeTransactionIds(),
                 "a marker whose slice is still prepared here is never collected");
         Tx2pcLog.deleteParticipantMarker(inDoubt);
     }
 
     @Test
     public void outcomeMarkersRebuiltAtStartup() throws Exception {
-        final var dtxIds = new ArrayList<String>();
+        final var transactionIds = new ArrayList<String>();
         for (var index = 0; index < 5; index++) {
-            dtxIds.add(UUID.randomUUID().toString());
-            Tx2pcLog.recordOutcome(dtxIds.getLast(), index % 2 == 0, null);
+            transactionIds.add(UUID.randomUUID().toString());
+            Tx2pcLog.recordOutcome(transactionIds.getLast(), index % 2 == 0, null);
         }
         final var reloaded = new ConcurrentHashMap<String, PkIndexEntry>();
         for (final var row : IocContainer.get(FileSystem.class).readWholePkIndexFile(Globals.ADMIN_PROJECT_NAME,
@@ -169,27 +169,28 @@ public class Tx2pcLogTest {
 
             admin.verify(() -> AdminOperationHelper.readTransactionOps(Mockito.anyList()), Mockito.times(1));
         }
-        assertTrue(Tx2pcLog.outcomeDtxIds().isEmpty());
+        assertTrue(Tx2pcLog.outcomeTransactionIds().isEmpty());
     }
 
     @Test
     public void test_coordinator_marker_round_trip() throws Exception {
-        final var dtxId = "22222222-2222-2222-2222-222222222222";
-        assertFalse(Tx2pcLog.isCommitted(dtxId));
-        Tx2pcLog.recordCoordinatorCommit(dtxId, "client-session-1", List.of("127.0.0.1:9001", "127.0.0.1:9002"));
-        assertTrue(Tx2pcLog.isCommitted(dtxId));
-        assertTrue(Tx2pcLog.committedDtxIds().contains(dtxId));
-        assertEquals(List.of("127.0.0.1:9001", "127.0.0.1:9002"), Tx2pcLog.readCoordinatorParticipants(dtxId));
-        assertEquals("client-session-1", Tx2pcLog.readCoordinatorSessionId(dtxId));
-        Tx2pcLog.deleteCoordinatorMarker(dtxId);
-        assertFalse(Tx2pcLog.isCommitted(dtxId));
+        final var transactionId = "22222222-2222-2222-2222-222222222222";
+        assertFalse(Tx2pcLog.isCommitted(transactionId));
+        Tx2pcLog.recordCoordinatorCommit(transactionId, "client-session-1",
+                List.of("127.0.0.1:9001", "127.0.0.1:9002"));
+        assertTrue(Tx2pcLog.isCommitted(transactionId));
+        assertTrue(Tx2pcLog.committedTransactionIds().contains(transactionId));
+        assertEquals(List.of("127.0.0.1:9001", "127.0.0.1:9002"), Tx2pcLog.readCoordinatorParticipants(transactionId));
+        assertEquals("client-session-1", Tx2pcLog.readCoordinatorSessionId(transactionId));
+        Tx2pcLog.deleteCoordinatorMarker(transactionId);
+        assertFalse(Tx2pcLog.isCommitted(transactionId));
     }
 
     @Test
     public void test_coordinator_marker_with_no_session_id_reads_null() throws Exception {
-        final var dtxId = "22222222-3333-3333-3333-222222222222";
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of("127.0.0.1:9001"));
-        assertNull(Tx2pcLog.readCoordinatorSessionId(dtxId));
+        final var transactionId = "22222222-3333-3333-3333-222222222222";
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of("127.0.0.1:9001"));
+        assertNull(Tx2pcLog.readCoordinatorSessionId(transactionId));
     }
 
     @Test
@@ -201,52 +202,55 @@ public class Tx2pcLogTest {
 
     @Test
     public void test_status_reads_the_decision_after_the_markers_it_answers_from() throws Exception {
-        final var dtxId = "dddd4444-0000-0000-0000-000000000000";
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:9000", List.of("127.0.0.1:9001"), List.of("db|collA"));
+        final var transactionId = "dddd4444-0000-0000-0000-000000000000";
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9001"),
+                List.of("db|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
-            log.when(() -> Tx2pcLog.isPrepared(dtxId)).thenAnswer(_ -> {
-                Tx2pcLog.recordCoordinatorCommit(dtxId, "session", List.of("127.0.0.1:9001"));
-                Tx2pcLog.deleteParticipantMarker(dtxId);
+            log.when(() -> Tx2pcLog.isPrepared(transactionId)).thenAnswer(_ -> {
+                Tx2pcLog.recordCoordinatorCommit(transactionId, "session", List.of("127.0.0.1:9001"));
+                Tx2pcLog.deleteParticipantMarker(transactionId);
                 return false;
             });
 
-            assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(dtxId, null));
+            assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(transactionId, null));
         }
     }
 
     @Test
     public void test_status_recheck_reads_the_outcome_marker_too() throws Exception {
-        final var dtxId = "eeee5555-0000-0000-0000-000000000000";
+        final var transactionId = "eeee5555-0000-0000-0000-000000000000";
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
-            log.when(() -> Tx2pcLog.isCommitted(dtxId)).thenReturn(false);
-            Tx2pcLog.recordOutcome(dtxId, false, null);
+            log.when(() -> Tx2pcLog.isCommitted(transactionId)).thenReturn(false);
+            Tx2pcLog.recordOutcome(transactionId, false, null);
 
-            assertEquals(Tx2pcLog.Status.ABORTED, Tx2pcLog.status(dtxId, null));
+            assertEquals(Tx2pcLog.Status.ABORTED, Tx2pcLog.status(transactionId, null));
         }
     }
 
     @Test
     public void test_status_prepared_takes_precedence_over_a_late_decision() throws Exception {
-        final var dtxId = "ffff6666-0000-0000-0000-000000000000";
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:9000", List.of("127.0.0.1:9000"), List.of("db|collA"));
+        final var transactionId = "ffff6666-0000-0000-0000-000000000000";
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
+                List.of("db|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
-            log.when(() -> Tx2pcLog.isCommitted(dtxId)).thenReturn(false);
+            log.when(() -> Tx2pcLog.isCommitted(transactionId)).thenReturn(false);
 
-            assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(dtxId, null));
+            assertEquals(Tx2pcLog.Status.PREPARED, Tx2pcLog.status(transactionId, null));
         }
     }
 
     @Test
     public void test_status_sees_a_local_commit_written_while_it_read_the_prepare_marker() throws Exception {
-        final var dtxId = "77777777-0000-0000-0000-000000000000";
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:9000", List.of("127.0.0.1:9000"), List.of("db|collA"));
+        final var transactionId = "77777777-0000-0000-0000-000000000000";
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:9000", List.of("127.0.0.1:9000"),
+                List.of("db|collA"));
         try (MockedStatic<Tx2pcLog> log = Mockito.mockStatic(Tx2pcLog.class, Mockito.CALLS_REAL_METHODS)) {
-            log.when(() -> Tx2pcLog.isPrepared(dtxId)).thenAnswer(_ -> {
-                SliceCommit.beginFromDurable(dtxId, Tx2pcLog.readParticipantMarker(dtxId));
+            log.when(() -> Tx2pcLog.isPrepared(transactionId)).thenAnswer(_ -> {
+                SliceCommit.beginFromDurable(transactionId, Tx2pcLog.readParticipantMarker(transactionId));
                 return false;
             });
 
-            assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(dtxId, null),
+            assertEquals(Tx2pcLog.Status.COMMITTED, Tx2pcLog.status(transactionId, null),
                     "|localcommit replaced |part while status read it; the slice is decided, not unknown");
         }
     }

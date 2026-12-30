@@ -29,7 +29,7 @@ internal static class FileReplies
         ResponseDecoder.TextOf(row["kind"]) == "DIRECTORY" ? FileKind.Directory : FileKind.File,
         Whole(row, "size"),
         Version(row),
-        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "modifiedAt")));
+        DateTimeOffset.FromUnixTimeMilliseconds(Whole(row, "updatedAt")));
 
     public static FileMoved Moved(JsonObject reply) => new(Path(reply), Version(reply), Whole(reply, "movedCount"));
 

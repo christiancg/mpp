@@ -32,7 +32,7 @@ public final class TriggerRunRecovery {
 
     public static Set<String> startupRunIds() {
         try {
-            final var fenced = new HashSet<>(Tx2pcLog.preparedDtxIds());
+            final var fenced = new HashSet<>(Tx2pcLog.preparedTransactionIds());
             fenced.addAll(TxCommitLog.localCommitTxIds());
             final var ownedByReplay = new HashSet<String>();
             for (final var txId : fenced) {

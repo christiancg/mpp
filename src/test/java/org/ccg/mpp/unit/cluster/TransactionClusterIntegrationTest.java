@@ -89,10 +89,10 @@ public class TransactionClusterIntegrationTest {
         return message;
     }
 
-    private ClusterMessage control(ClusterMessageType type, String sessionId, String dtxId) {
+    private ClusterMessage control(ClusterMessageType type, String sessionId, String transactionId) {
         final var message = new ClusterMessage(null, type, SECRET, node("self", cluster.serverPort()), null);
         message.setTxSessionId(sessionId);
-        message.setTxId(dtxId);
+        message.setTxId(transactionId);
         return message;
     }
 
@@ -196,13 +196,14 @@ public class TransactionClusterIntegrationTest {
     public void test_prepare_then_commit_tx_over_wire() throws Exception {
         configureMembership(1, node("self", cluster.serverPort()));
         pool.request(cluster.serverAddress(), forwardTx("tpc-1", saveRequest(TestGlobals.COLL, "tpc-doc-1")), 2000);
-        final var dtxId = UUID.nameUUIDFromBytes("tpc-1".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
-        assertEquals(ClusterMessageType.PREPARE_TX_ACK,
-                pool.request(cluster.serverAddress(), control(ClusterMessageType.PREPARE_TX, "tpc-1", dtxId), 2000)
-                        .getType());
-        assertEquals(ClusterMessageType.COMMIT_TX_ACK,
-                pool.request(cluster.serverAddress(), control(ClusterMessageType.COMMIT_TX, "tpc-1", dtxId), 2000)
-                        .getType());
+        final var transactionId = UUID.nameUUIDFromBytes("tpc-1".getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .toString();
+        assertEquals(ClusterMessageType.PREPARE_TX_ACK, pool
+                .request(cluster.serverAddress(), control(ClusterMessageType.PREPARE_TX, "tpc-1", transactionId), 2000)
+                .getType());
+        assertEquals(ClusterMessageType.COMMIT_TX_ACK, pool
+                .request(cluster.serverAddress(), control(ClusterMessageType.COMMIT_TX, "tpc-1", transactionId), 2000)
+                .getType());
         assertEquals(OperationStatus.OK, findStatus("tpc-doc-1"));
         assertTrue(clientTracker.txSessionsSnapshot().isEmpty());
     }
@@ -211,11 +212,12 @@ public class TransactionClusterIntegrationTest {
     public void test_prepare_then_abort_tx_over_wire() throws Exception {
         configureMembership(1, node("self", cluster.serverPort()));
         pool.request(cluster.serverAddress(), forwardTx("tpc-2", saveRequest(TestGlobals.COLL, "tpc-doc-2")), 2000);
-        final var dtxId = UUID.nameUUIDFromBytes("tpc-2".getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
-        pool.request(cluster.serverAddress(), control(ClusterMessageType.PREPARE_TX, "tpc-2", dtxId), 2000);
-        assertEquals(ClusterMessageType.ABORT_TX_ACK,
-                pool.request(cluster.serverAddress(), control(ClusterMessageType.ABORT_TX, "tpc-2", dtxId), 2000)
-                        .getType());
+        final var transactionId = UUID.nameUUIDFromBytes("tpc-2".getBytes(java.nio.charset.StandardCharsets.UTF_8))
+                .toString();
+        pool.request(cluster.serverAddress(), control(ClusterMessageType.PREPARE_TX, "tpc-2", transactionId), 2000);
+        assertEquals(ClusterMessageType.ABORT_TX_ACK, pool
+                .request(cluster.serverAddress(), control(ClusterMessageType.ABORT_TX, "tpc-2", transactionId), 2000)
+                .getType());
         assertEquals(OperationStatus.NOT_FOUND, findStatus("tpc-doc-2"));
         assertTrue(clientTracker.txSessionsSnapshot().isEmpty());
     }
@@ -223,14 +225,14 @@ public class TransactionClusterIntegrationTest {
     @Test
     public void test_tx_status_reflects_commit_decision() throws Exception {
         configureMembership(1, node("self", cluster.serverPort()));
-        final var dtxId = UUID.randomUUID().toString();
-        final var unknown = pool.request(cluster.serverAddress(), control(ClusterMessageType.TX_STATUS, null, dtxId),
-                2000);
+        final var transactionId = UUID.randomUUID().toString();
+        final var unknown = pool.request(cluster.serverAddress(),
+                control(ClusterMessageType.TX_STATUS, null, transactionId), 2000);
         assertEquals(ClusterMessageType.TX_STATUS_ACK, unknown.getType());
         assertEquals("NO_RECORD", unknown.getTxStatus());
-        org.ccg.mpp.ops.Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of("127.0.0.1:1"));
-        final var committed = pool.request(cluster.serverAddress(), control(ClusterMessageType.TX_STATUS, null, dtxId),
-                2000);
+        org.ccg.mpp.ops.Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of("127.0.0.1:1"));
+        final var committed = pool.request(cluster.serverAddress(),
+                control(ClusterMessageType.TX_STATUS, null, transactionId), 2000);
         assertEquals(ClusterMessageType.TX_STATUS_ACK, committed.getType());
         assertEquals("COMMITTED", committed.getTxStatus());
     }
@@ -349,8 +351,8 @@ public class TransactionClusterIntegrationTest {
 
     @Test
     public void test_list_tx_returns_local_in_doubt() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:7000",
+        final var transactionId = UUID.randomUUID().toString();
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:7000",
                 List.of("127.0.0.1:7000", cluster.serverAddress().toString()),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
         final var message = new ClusterMessage(null, ClusterMessageType.LIST_TX, SECRET,
@@ -360,7 +362,7 @@ public class TransactionClusterIntegrationTest {
         assertNotNull(response.getInDoubtTransactions());
         assertEquals(1, response.getInDoubtTransactions().size());
         final var tx = response.getInDoubtTransactions().getFirst();
-        assertEquals(dtxId, tx.getTransactionId());
+        assertEquals(transactionId, tx.getTransactionId());
         assertEquals("127.0.0.1:7000", tx.getCoordinator());
         assertEquals("PREPARED", tx.getStatus());
         assertTrue(tx.getParticipants().contains(cluster.serverAddress().toString()));
@@ -384,36 +386,36 @@ public class TransactionClusterIntegrationTest {
 
     @Test
     public void test_commit_tx_resolves_durable_slice_when_session_absent() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("durable-commit"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 0,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 0,
                 AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, TestGlobals.COLL, obj));
-        Tx2pcLog.recordParticipantPrepared(dtxId, cluster.serverAddress().toString(),
+        Tx2pcLog.recordParticipantPrepared(transactionId, cluster.serverAddress().toString(),
                 List.of(cluster.serverAddress().toString()),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
 
         final var response = pool.request(cluster.serverAddress(),
-                control(ClusterMessageType.COMMIT_TX, "gone-session", dtxId), 2000);
+                control(ClusterMessageType.COMMIT_TX, "gone-session", transactionId), 2000);
         assertEquals(ClusterMessageType.COMMIT_TX_ACK, response.getType());
         assertEquals(OperationStatus.OK, findStatus("durable-commit"));
     }
 
     @Test
     public void test_abort_tx_resolves_durable_slice_when_session_absent() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var obj = new JsonObject();
         obj.add("_id", new JsonString("durable-abort"));
-        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(dtxId, "client", 0,
+        AdminOperationHelper.saveTransactionOp(new AdminTransactionEntry(transactionId, "client", 0,
                 AdminTransactionEntry.OP_TYPE_SAVE, TestGlobals.PROJECT, TestGlobals.COLL, obj));
-        Tx2pcLog.recordParticipantPrepared(dtxId, cluster.serverAddress().toString(),
+        Tx2pcLog.recordParticipantPrepared(transactionId, cluster.serverAddress().toString(),
                 List.of(cluster.serverAddress().toString()),
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
 
         final var response = pool.request(cluster.serverAddress(),
-                control(ClusterMessageType.ABORT_TX, "gone-session", dtxId), 2000);
+                control(ClusterMessageType.ABORT_TX, "gone-session", transactionId), 2000);
         assertEquals(ClusterMessageType.ABORT_TX_ACK, response.getType());
         assertEquals(OperationStatus.NOT_FOUND, findStatus("durable-abort"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 }

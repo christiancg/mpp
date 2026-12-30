@@ -63,7 +63,7 @@ export function breakpointsPlaced(reply: JsonObject): BreakpointsPlaced {
 
 export function scriptBreakpointsSet(reply: JsonObject): ScriptBreakpointsSet {
     return {
-        scriptHash: text(reply, "scriptHash"),
+        sourceHash: text(reply, "sourceHash"),
         breakpoints: objects(reply, "breakpoints").map(placed),
         nodes: nodesOf(reply),
     };

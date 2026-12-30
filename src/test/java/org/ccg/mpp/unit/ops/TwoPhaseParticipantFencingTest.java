@@ -304,12 +304,12 @@ public class TwoPhaseParticipantFencingTest {
     public void test_an_open_session_reports_undecided_rather_than_no_record() throws Exception {
         final var clientId = clientTracker.registerForwardedClient("in-flight");
         TransactionOperationHelper.start(clientId);
-        final var dtxId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
+        final var transactionId = clientTracker.getActiveTransaction(clientId).getTransactionId().toString();
 
-        assertEquals(Tx2pcLog.Status.UNKNOWN, Tx2pcLog.status(dtxId, null));
+        assertEquals(Tx2pcLog.Status.UNKNOWN, Tx2pcLog.status(transactionId, null));
 
         TransactionOperationHelper.rollback(clientId);
-        assertEquals(Tx2pcLog.Status.NO_RECORD, Tx2pcLog.status(dtxId, null));
+        assertEquals(Tx2pcLog.Status.NO_RECORD, Tx2pcLog.status(transactionId, null));
     }
 
     @Test

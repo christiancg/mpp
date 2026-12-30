@@ -3,15 +3,15 @@ package org.ccg.mpp.ops.resp;
 import java.util.List;
 
 public class DebugScriptBreakpointsResponse extends DebugBreakpointsResponse {
-    private final String scriptHash;
+    private final String sourceHash;
 
-    public DebugScriptBreakpointsResponse(String scriptHash, List<DebugPlacedBreakpoint> breakpoints,
+    public DebugScriptBreakpointsResponse(String sourceHash, List<DebugPlacedBreakpoint> breakpoints,
             List<String> nodes) {
         super(breakpoints, nodes);
-        this.scriptHash = scriptHash;
+        this.sourceHash = sourceHash;
     }
 
-    public String getScriptHash() {
-        return scriptHash;
+    public String getSourceHash() {
+        return sourceHash;
     }
 }

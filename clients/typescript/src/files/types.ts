@@ -56,7 +56,7 @@ export interface FileStat {
     readonly kind: FileKind;
     readonly size: number;
     readonly version: string;
-    readonly modifiedAt: number;
+    readonly updatedAt: number;
 }
 
 export interface FileMoved {

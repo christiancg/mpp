@@ -156,7 +156,7 @@ def test_folders_listing_moves_and_deletes(conn: Conn):
     for name in ("index.html", "app.js", "style.css"):
         check_status(f"write {name}", conn.write(f"/site/{name}", f"<{name}>"), "OK")
     stat = conn.stat("/site")
-    check("STAT_FILE of a directory", stat.get("kind") == "DIRECTORY" and stat.get("modifiedAt", 0) > 0, f"got {stat}")
+    check("STAT_FILE of a directory", stat.get("kind") == "DIRECTORY" and stat.get("updatedAt", 0) > 0, f"got {stat}")
     check_code("STAT_FILE of nothing", conn.stat("/nothing"), "NOT_FOUND", "404-14")
     first = conn.list_files("/site", limit=2)
     second = conn.list_files("/site", limit=2, after=first.get("next"))
@@ -292,9 +292,9 @@ def test_scripts_and_the_wire_share_the_tree(conn: Conn):
     check("and lists both", result.get("listing") == ["from-script.txt", "from-wire.txt"], f"got {reply}")
     check_field("the wire reads the script's file", conn.read("/shared/from-script.txt", encoding="utf8"), "content",
                 "script")
-    check_field("its stat agrees with the script's", conn.stat("/shared/from-script.txt"), "modifiedAt",
+    check_field("its stat agrees with the script's", conn.stat("/shared/from-script.txt"), "updatedAt",
                 result.get("mineModified"))
-    check_field("and the wire file's stat agrees too", conn.stat("/shared/from-wire.txt"), "modifiedAt",
+    check_field("and the wire file's stat agrees too", conn.stat("/shared/from-wire.txt"), "updatedAt",
                 result.get("wireModified"))
     check_status("clean up", conn.delete("/shared", recursive=True), "OK")
 

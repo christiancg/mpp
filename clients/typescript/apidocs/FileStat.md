@@ -18,6 +18,6 @@ Its size in bytes; 0 for a directory.
 
 Its version.
 
-## modifiedAt
+## updatedAt
 
 When it last changed, in milliseconds since the epoch.

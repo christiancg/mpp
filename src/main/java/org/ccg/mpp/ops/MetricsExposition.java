@@ -168,7 +168,7 @@ public final class MetricsExposition {
         counter(text, "scripts_rejected_total", "Scripts refused because every script slot was taken.",
                 scriptAdmission.getRejected());
         gauge(text, "in_doubt_transactions", "Distributed transactions prepared on this node and not yet resolved.",
-                Tx2pcLog.preparedDtxIds().size());
+                Tx2pcLog.preparedTransactionIds().size());
         renderDebugging(text);
         renderServices(text);
         renderQuotaRefusals(text);

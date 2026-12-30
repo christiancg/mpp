@@ -187,7 +187,7 @@ public class ResponseParserTest {
         final var info = new FileInfo("/d", "DIRECTORY", 0, "7", 1_700_000_000_000L);
         final var stat = assertInstanceOf(StatFileResponse.class, roundTrip(new StatFileResponse(info)));
         assertEquals("DIRECTORY", stat.getKind());
-        assertEquals(1_700_000_000_000L, stat.getModifiedAt());
+        assertEquals(1_700_000_000_000L, stat.getUpdatedAt());
         final var list = assertInstanceOf(ListFilesResponse.class,
                 roundTrip(new ListFilesResponse(List.of(info, new FileInfo("/d/f", "FILE", 5, "8", 2L)), "/d/f")));
         assertEquals(2, list.getEntries().size());

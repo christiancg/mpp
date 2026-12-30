@@ -73,7 +73,7 @@ public final class OutcomeMarkers {
         return expired;
     }
 
-    public static String dtxIdOf(String markerId) {
+    public static String transactionIdOf(String markerId) {
         return markerId.substring(0, markerId.length() - SUFFIX.length());
     }
 

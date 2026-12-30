@@ -273,7 +273,7 @@ public class ProjectFilesTransferTest {
         entries.add(1);
         for (final var path : paths) {
             entries.addObject().put("path", path).put("kind", "FILE").put("size", 1).put("version", "1")
-                    .put("modifiedAt", 1);
+                    .put("updatedAt", 1);
         }
         return page;
     }

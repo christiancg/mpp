@@ -250,7 +250,7 @@ operations are described in [Debugging procedures](../../docs/protocol.md#debugg
 
 `session.setScriptBreakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source:
 a `runScript` of exactly that text pauses at them, and its frames report the module `main` with the returned
-`scriptHash` as their `sourceHash`.
+`sourceHash`.
 
 ## Shared modules
 

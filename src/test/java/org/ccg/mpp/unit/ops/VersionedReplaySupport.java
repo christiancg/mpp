@@ -144,20 +144,20 @@ abstract class VersionedReplaySupport {
         TransactionOperationHelper.cleanupOrphansAtStartup();
     }
 
-    protected AdminTransactionEntry preparedSave(String dtxId, int seq, JsonObject document) throws Exception {
-        return preparedOp(dtxId, seq, AdminTransactionEntry.OP_TYPE_SAVE, document);
+    protected AdminTransactionEntry preparedSave(String transactionId, int seq, JsonObject document) throws Exception {
+        return preparedOp(transactionId, seq, AdminTransactionEntry.OP_TYPE_SAVE, document);
     }
 
-    protected AdminTransactionEntry preparedOp(String dtxId, int seq, String opType, JsonObject payload)
+    protected AdminTransactionEntry preparedOp(String transactionId, int seq, String opType, JsonObject payload)
             throws Exception {
-        final var op = new AdminTransactionEntry(dtxId, "client", seq, opType, TestGlobals.PROJECT, TestGlobals.COLL,
-                payload);
+        final var op = new AdminTransactionEntry(transactionId, "client", seq, opType, TestGlobals.PROJECT,
+                TestGlobals.COLL, payload);
         op.setVersions(List.of(clock.next()));
         AdminOperationHelper.saveTransactionOp(op);
         return op;
     }
 
-    protected void markPrepared(String dtxId) throws Exception {
-        Tx2pcLog.recordParticipantPrepared(dtxId, COORDINATOR, List.of(COORDINATOR), List.of(collId));
+    protected void markPrepared(String transactionId) throws Exception {
+        Tx2pcLog.recordParticipantPrepared(transactionId, COORDINATOR, List.of(COORDINATOR), List.of(collId));
     }
 }

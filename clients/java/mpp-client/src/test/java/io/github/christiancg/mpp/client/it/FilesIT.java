@@ -104,7 +104,7 @@ public class FilesIT extends ServerIT {
         assertEquals(FileKind.FILE, file.kind());
         assertEquals(3, file.size());
         assertEquals(written.version(), file.version());
-        assertTrue(file.modifiedAt().toEpochMilli() > 0);
+        assertTrue(file.updatedAt().toEpochMilli() > 0);
         assertEquals(FileKind.DIRECTORY, files.stat("/stat").kind());
         final var missing = assertThrows(NotFoundException.class, () -> files.stat("/stat/none.txt"));
         assertTrue(missing.hasCode(ErrorCode.FILE_NOT_FOUND));

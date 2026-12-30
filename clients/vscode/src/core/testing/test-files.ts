@@ -29,6 +29,6 @@ export async function listTestFiles(root: string): Promise<string[]> {
         .sort();
 }
 
-export function scriptHash(source: string): string {
+export function sourceHash(source: string): string {
     return sha256(new TextEncoder().encode(source));
 }
