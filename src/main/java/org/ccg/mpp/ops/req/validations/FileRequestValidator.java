@@ -43,7 +43,7 @@ public final class FileRequestValidator {
             return path;
         }
         if (request.getContent() == null && request.getRawContent() == null) {
-            return ValidationResult.fail(ErrorCode.FILE_CONTENT_INVALID,
+            return ValidationResult.fail(ErrorCode.INVALID_FILE_CONTENT,
                     "content is required; send \"\" for an empty" + " file");
         }
         final var option = validateOption(request.getUnrecognizedOption());
@@ -94,22 +94,22 @@ public final class FileRequestValidator {
             return ValidationResult.ok();
         }
         return switch (unrecognized) {
-            case ENCODING -> ValidationResult.fail(ErrorCode.FILE_CONTENT_INVALID, "encoding must be base64 or utf8");
+            case ENCODING -> ValidationResult.fail(ErrorCode.INVALID_FILE_CONTENT, "encoding must be base64 or utf8");
             case MODE ->
-                ValidationResult.fail(ErrorCode.FILE_CONTENT_INVALID, "mode must be REPLACE, CREATE or APPEND");
-            default -> ValidationResult.fail(ErrorCode.FILE_CONTENT_INVALID, unrecognized + " is not recognised");
+                ValidationResult.fail(ErrorCode.INVALID_FILE_CONTENT, "mode must be REPLACE, CREATE or APPEND");
+            default -> ValidationResult.fail(ErrorCode.INVALID_FILE_CONTENT, unrecognized + " is not recognised");
         };
     }
 
     private static ValidationResult requirePath(String raw, String field) {
         if (raw == null) {
-            return ValidationResult.fail(ErrorCode.FILE_PATH_INVALID, field + " is required");
+            return ValidationResult.fail(ErrorCode.INVALID_FILE_PATH, field + " is required");
         }
         try {
             ProjectFilePath.parse(raw);
             return ValidationResult.ok();
         } catch (InvalidFilePathException e) {
-            return ValidationResult.fail(ErrorCode.FILE_PATH_INVALID, e.getMessage());
+            return ValidationResult.fail(ErrorCode.INVALID_FILE_PATH, e.getMessage());
         }
     }
 

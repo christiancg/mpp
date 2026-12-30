@@ -2467,14 +2467,14 @@ Continue: connection A's `CALL_PROCEDURE` answers `11`, and D receives `continue
 ```
 
 An ad-hoc `RUN_SCRIPT` has no name, so its breakpoints name the script's full text instead. Set one on
-line 3; the answer carries `scriptHash` (the SHA-256 of the text) instead of `procedureName`
+line 3; the answer carries `sourceHash` (the SHA-256 of the text) instead of `procedureName`
 
 ```json
 {"type": "DEBUG_SET_BREAKPOINTS", "sessionId": "00000000-0000-0000-0000-000000000000", "script": "import args from \"args\";\nconst a = args.n;\nconst b = a * 2;\nreturn b + 1;\n", "breakpoints": [{"line": 3}]}
 ```
 
 On connection A, run exactly that text (leave it waiting): D receives `stopped` with `kind: "RUN_SCRIPT"`,
-`module: "main"` and `line: 3`, and `DEBUG_STACK_TRACE` shows `main` with `sourceHash` equal to `scriptHash`.
+`module: "main"` and `line: 3`, and `DEBUG_STACK_TRACE` shows `main` with the same `sourceHash`.
 `DEBUG_SOURCE` with `module: "main"` answers the script. The same script with one character changed doesn't pause.
 
 ```json

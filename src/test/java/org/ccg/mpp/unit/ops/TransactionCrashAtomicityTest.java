@@ -208,30 +208,30 @@ public class TransactionCrashAtomicityTest {
 
     @Test
     public void test_a_partially_applied_2pc_recovery_replay_keeps_its_collection_locked() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var collId = Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL);
-        final var goodOp = new AdminTransactionEntry(dtxId, "client", 0, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var goodOp = new AdminTransactionEntry(transactionId, "client", 0, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, TestGlobals.COLL, document("prepared-doc"));
         AdminOperationHelper.saveTransactionOp(goodOp);
-        final var corrupt = new AdminTransactionEntry(dtxId, "client", 1, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var corrupt = new AdminTransactionEntry(transactionId, "client", 1, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, "ghost-collection", document("unreachable"));
         AdminOperationHelper.saveTransactionOp(corrupt);
-        Tx2pcLog.recordParticipantPrepared(dtxId, "127.0.0.1:5000", List.of("127.0.0.1:5000"), List.of(collId));
+        Tx2pcLog.recordParticipantPrepared(transactionId, "127.0.0.1:5000", List.of("127.0.0.1:5000"), List.of(collId));
 
         assertThrows(DurableReplayIncompleteException.class,
-                () -> TransactionRecovery.resolveFromDurable(dtxId, true, 0L));
+                () -> TransactionRecovery.resolveFromDurable(transactionId, true, 0L));
 
         final var locks = IocContainer.get(ResourceLocking.class);
         try {
             assertTrue(documentExists("prepared-doc"), "the op that landed before the corrupt one stays applied");
             assertTrue(locks.isWriteLockedByCurrentThread(collId),
                     "a 2PC recovery replay that could not finish applying must keep its collection locked");
-            assertTrue(TxCommitLog.isLocallyCommitted(dtxId),
+            assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
                     "the decided marker must survive so the next recovery round can retry the slice");
         } finally {
             locks.releaseWrite(collId);
-            Tx2pcLog.deleteParticipantMarker(dtxId);
-            TxCommitLog.clearLocalCommit(dtxId);
+            Tx2pcLog.deleteParticipantMarker(transactionId);
+            TxCommitLog.clearLocalCommit(transactionId);
             AdminOperationHelper.deleteTransactionOps(List.of(goodOp.get_id(), corrupt.get_id()));
         }
     }

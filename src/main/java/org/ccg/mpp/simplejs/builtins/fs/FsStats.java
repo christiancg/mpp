@@ -72,10 +72,10 @@ public final class FsStats {
         stats.set("blksize", new JsNumber(BLOCK_SIZE));
         stats.set("blocks", new JsNumber(Math.ceilDiv(stat.size(), SECTOR_SIZE)));
         for (final var prefix : TIME_PREFIXES) {
-            stats.set(prefix + "Ms", new JsNumber(stat.modifiedAt()));
+            stats.set(prefix + "Ms", new JsNumber(stat.updatedAt()));
         }
         for (final var prefix : TIME_PREFIXES) {
-            stats.set(prefix, new JsDate(stat.modifiedAt()));
+            stats.set(prefix, new JsDate(stat.updatedAt()));
         }
         return stats;
     }

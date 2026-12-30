@@ -37,22 +37,23 @@ public final class Tx2pcLog {
     private Tx2pcLog() {
     }
 
-    private static String markerId(String dtxId, String suffix) {
-        return dtxId + Globals.COLL_IDENTIFIER_SEPARATOR + suffix;
+    private static String markerId(String transactionId, String suffix) {
+        return transactionId + Globals.COLL_IDENTIFIER_SEPARATOR + suffix;
     }
 
-    public static void recordParticipantPrepared(String dtxId, String coordinatorAddress, List<String> participants,
-            List<String> collections) throws Exception {
-        recordParticipantPrepared(dtxId, coordinatorAddress, participants, collections, List.of(), null);
+    public static void recordParticipantPrepared(String transactionId, String coordinatorAddress,
+            List<String> participants, List<String> collections) throws Exception {
+        recordParticipantPrepared(transactionId, coordinatorAddress, participants, collections, List.of(), null);
     }
 
-    public static void recordParticipantPrepared(String dtxId, String coordinatorAddress, List<String> participants,
-            List<String> collections, List<AdminTransactionEntry> ops) throws Exception {
-        recordParticipantPrepared(dtxId, coordinatorAddress, participants, collections, ops, null);
+    public static void recordParticipantPrepared(String transactionId, String coordinatorAddress,
+            List<String> participants, List<String> collections, List<AdminTransactionEntry> ops) throws Exception {
+        recordParticipantPrepared(transactionId, coordinatorAddress, participants, collections, ops, null);
     }
 
-    public static void recordParticipantPrepared(String dtxId, String coordinatorAddress, List<String> participants,
-            List<String> collections, List<AdminTransactionEntry> ops, List<String> opIds) throws Exception {
+    public static void recordParticipantPrepared(String transactionId, String coordinatorAddress,
+            List<String> participants, List<String> collections, List<AdminTransactionEntry> ops, List<String> opIds)
+            throws Exception {
         final var payload = new JsonObject();
         payload.addProperty(COORDINATOR_ADDRESS_FIELD, coordinatorAddress);
         payload.add(PARTICIPANTS_FIELD, stringArray(participants));
@@ -62,40 +63,41 @@ public final class Tx2pcLog {
         }
         payload.addProperty(PREPARED_AT_FIELD, Long.toString(System.currentTimeMillis()));
         final var records = new ArrayList<>(ops);
-        records.add(AdminTransactionEntry.marker(dtxId, AdminTransactionEntry.MARKER_PARTICIPANT,
+        records.add(AdminTransactionEntry.marker(transactionId, AdminTransactionEntry.MARKER_PARTICIPANT,
                 AdminTransactionEntry.OP_TYPE_PARTICIPANT_PREPARED, payload));
         AdminOperationHelper.writeTransactionRecords(records, List.of());
     }
 
-    public static void recordOutcome(String dtxId, boolean committed, String replyCode) throws Exception {
-        AdminOperationHelper.saveTransactionOp(outcomeMarker(dtxId, committed, replyCode));
+    public static void recordOutcome(String transactionId, boolean committed, String replyCode) throws Exception {
+        AdminOperationHelper.saveTransactionOp(outcomeMarker(transactionId, committed, replyCode));
     }
 
-    public static AdminTransactionEntry outcomeMarker(String dtxId, boolean committed, String replyCode) {
+    public static AdminTransactionEntry outcomeMarker(String transactionId, boolean committed, String replyCode) {
         final var payload = new JsonObject();
         payload.addProperty(OUTCOME_FIELD, committed ? OUTCOME_COMMITTED : OUTCOME_ABORTED);
         payload.addProperty(REPLY_CODE_FIELD, replyCode == null ? "" : replyCode);
         payload.addProperty(RESOLVED_AT_FIELD, Long.toString(System.currentTimeMillis()));
-        return AdminTransactionEntry.marker(dtxId, AdminTransactionEntry.MARKER_OUTCOME,
+        return AdminTransactionEntry.marker(transactionId, AdminTransactionEntry.MARKER_OUTCOME,
                 AdminTransactionEntry.OP_TYPE_TRANSACTION_OUTCOME, payload);
     }
 
-    public static String participantMarkerId(String dtxId) {
-        return markerId(dtxId, AdminTransactionEntry.MARKER_PARTICIPANT);
+    public static String participantMarkerId(String transactionId) {
+        return markerId(transactionId, AdminTransactionEntry.MARKER_PARTICIPANT);
     }
 
-    public static void deleteOutcomeMarker(String dtxId) throws Exception {
-        AdminOperationHelper.deleteTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_OUTCOME)));
+    public static void deleteOutcomeMarker(String transactionId) throws Exception {
+        AdminOperationHelper
+                .deleteTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_OUTCOME)));
     }
 
-    public static Status status(String dtxId, String selfAddress) throws Exception {
-        final var prepared = isPrepared(dtxId);
-        final var restartedUndecided = prepared && coordinatorRestartedUndecided(dtxId, selfAddress);
-        final var active = clientTracker.hasActiveTransaction(dtxId);
-        if (isCommitted(dtxId) || TxCommitLog.isLocallyCommitted(dtxId)) {
+    public static Status status(String transactionId, String selfAddress) throws Exception {
+        final var prepared = isPrepared(transactionId);
+        final var restartedUndecided = prepared && coordinatorRestartedUndecided(transactionId, selfAddress);
+        final var active = clientTracker.hasActiveTransaction(transactionId);
+        if (isCommitted(transactionId) || TxCommitLog.isLocallyCommitted(transactionId)) {
             return Status.COMMITTED;
         }
-        final var outcome = readOutcome(dtxId);
+        final var outcome = readOutcome(transactionId);
         if (outcome != null) {
             return outcome.committed() ? Status.COMMITTED : Status.ABORTED;
         }
@@ -105,24 +107,24 @@ public final class Tx2pcLog {
         return active ? Status.UNKNOWN : Status.NO_RECORD;
     }
 
-    private static boolean coordinatorRestartedUndecided(String dtxId, String selfAddress) throws Exception {
-        if (selfAddress == null || clientTracker.hasActiveTransaction(dtxId)) {
+    private static boolean coordinatorRestartedUndecided(String transactionId, String selfAddress) throws Exception {
+        if (selfAddress == null || clientTracker.hasActiveTransaction(transactionId)) {
             return false;
         }
-        final var marker = readParticipantMarker(dtxId);
+        final var marker = readParticipantMarker(transactionId);
         return marker != null && selfAddress.equals(marker.coordinatorAddress());
     }
 
-    public static boolean hasOutcome(String dtxId) {
-        return cache.getPkIndexTransaction(markerId(dtxId, AdminTransactionEntry.MARKER_OUTCOME)) != null;
+    public static boolean hasOutcome(String transactionId) {
+        return cache.getPkIndexTransaction(markerId(transactionId, AdminTransactionEntry.MARKER_OUTCOME)) != null;
     }
 
-    public static Outcome readOutcome(String dtxId) throws Exception {
-        if (!hasOutcome(dtxId)) {
+    public static Outcome readOutcome(String transactionId) throws Exception {
+        if (!hasOutcome(transactionId)) {
             return null;
         }
         final var entries = AdminOperationHelper
-                .readTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_OUTCOME)));
+                .readTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_OUTCOME)));
         if (entries.isEmpty()) {
             return null;
         }
@@ -136,8 +138,8 @@ public final class Tx2pcLog {
     public static void garbageCollectOutcomes(long retentionMs) throws Exception {
         final var expired = new ArrayList<String>();
         for (final var markerId : OutcomeMarkers.resolvedBefore(System.currentTimeMillis() - retentionMs)) {
-            final var dtxId = OutcomeMarkers.dtxIdOf(markerId);
-            if (!isPrepared(dtxId) && !TxCommitLog.isLocallyCommitted(dtxId)) {
+            final var transactionId = OutcomeMarkers.transactionIdOf(markerId);
+            if (!isPrepared(transactionId) && !TxCommitLog.isLocallyCommitted(transactionId)) {
                 expired.add(markerId);
             }
         }
@@ -153,50 +155,53 @@ public final class Tx2pcLog {
                 : System.currentTimeMillis();
     }
 
-    public static void recordCoordinatorCommit(String dtxId, String sessionId, List<String> participants)
+    public static void recordCoordinatorCommit(String transactionId, String sessionId, List<String> participants)
             throws Exception {
-        AdminOperationHelper.saveTransactionOp(coordinatorMarker(dtxId, sessionId, participants));
+        AdminOperationHelper.saveTransactionOp(coordinatorMarker(transactionId, sessionId, participants));
     }
 
-    public static AdminTransactionEntry coordinatorMarker(String dtxId, String sessionId, List<String> participants) {
+    public static AdminTransactionEntry coordinatorMarker(String transactionId, String sessionId,
+            List<String> participants) {
         final var payload = new JsonObject();
         payload.addProperty(SESSION_ID_FIELD, sessionId);
         payload.add(PARTICIPANTS_FIELD, stringArray(participants));
-        return AdminTransactionEntry.marker(dtxId, AdminTransactionEntry.MARKER_COORDINATOR,
+        return AdminTransactionEntry.marker(transactionId, AdminTransactionEntry.MARKER_COORDINATOR,
                 AdminTransactionEntry.OP_TYPE_COORDINATOR_COMMIT, payload);
     }
 
-    public static void deleteParticipantMarker(String dtxId) throws Exception {
-        AdminOperationHelper.deleteTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_PARTICIPANT)));
+    public static void deleteParticipantMarker(String transactionId) throws Exception {
+        AdminOperationHelper
+                .deleteTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_PARTICIPANT)));
     }
 
-    public static void deleteCoordinatorMarker(String dtxId) throws Exception {
-        AdminOperationHelper.deleteTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_COORDINATOR)));
+    public static void deleteCoordinatorMarker(String transactionId) throws Exception {
+        AdminOperationHelper
+                .deleteTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_COORDINATOR)));
     }
 
-    public static boolean isCommitted(String dtxId) {
-        return cache.getPkIndexTransaction(markerId(dtxId, AdminTransactionEntry.MARKER_COORDINATOR)) != null;
+    public static boolean isCommitted(String transactionId) {
+        return cache.getPkIndexTransaction(markerId(transactionId, AdminTransactionEntry.MARKER_COORDINATOR)) != null;
     }
 
-    public static boolean isPrepared(String dtxId) {
-        return cache.getPkIndexTransaction(markerId(dtxId, AdminTransactionEntry.MARKER_PARTICIPANT)) != null;
+    public static boolean isPrepared(String transactionId) {
+        return cache.getPkIndexTransaction(markerId(transactionId, AdminTransactionEntry.MARKER_PARTICIPANT)) != null;
     }
 
-    public static List<String> preparedDtxIds() {
-        return dtxIdsWithSuffix(AdminTransactionEntry.MARKER_PARTICIPANT);
+    public static List<String> preparedTransactionIds() {
+        return transactionIdsWithSuffix(AdminTransactionEntry.MARKER_PARTICIPANT);
     }
 
-    public static List<String> committedDtxIds() {
-        return dtxIdsWithSuffix(AdminTransactionEntry.MARKER_COORDINATOR);
+    public static List<String> committedTransactionIds() {
+        return transactionIdsWithSuffix(AdminTransactionEntry.MARKER_COORDINATOR);
     }
 
-    public static List<String> outcomeDtxIds() {
-        return dtxIdsWithSuffix(AdminTransactionEntry.MARKER_OUTCOME);
+    public static List<String> outcomeTransactionIds() {
+        return transactionIdsWithSuffix(AdminTransactionEntry.MARKER_OUTCOME);
     }
 
-    public static ParticipantMarker readParticipantMarker(String dtxId) throws Exception {
+    public static ParticipantMarker readParticipantMarker(String transactionId) throws Exception {
         final var entries = AdminOperationHelper
-                .readTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_PARTICIPANT)));
+                .readTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_PARTICIPANT)));
         if (entries.isEmpty()) {
             return null;
         }
@@ -209,18 +214,18 @@ public final class Tx2pcLog {
                 payload.has(OP_IDS_FIELD) ? readStringArray(payload, OP_IDS_FIELD) : null);
     }
 
-    public static List<String> readCoordinatorParticipants(String dtxId) throws Exception {
+    public static List<String> readCoordinatorParticipants(String transactionId) throws Exception {
         final var entries = AdminOperationHelper
-                .readTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_COORDINATOR)));
+                .readTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_COORDINATOR)));
         if (entries.isEmpty()) {
             return List.of();
         }
         return readStringArray(entries.getFirst().getPayload(), PARTICIPANTS_FIELD);
     }
 
-    public static String readCoordinatorSessionId(String dtxId) throws Exception {
+    public static String readCoordinatorSessionId(String transactionId) throws Exception {
         final var entries = AdminOperationHelper
-                .readTransactionOps(List.of(markerId(dtxId, AdminTransactionEntry.MARKER_COORDINATOR)));
+                .readTransactionOps(List.of(markerId(transactionId, AdminTransactionEntry.MARKER_COORDINATOR)));
         if (entries.isEmpty()) {
             return null;
         }
@@ -231,9 +236,9 @@ public final class Tx2pcLog {
         return payload.get(SESSION_ID_FIELD).asJsonString().getValue();
     }
 
-    // Slice op ids are {dtxId}|{seq}; the numeric-suffix test is what excludes the marker records.
-    public static List<String> sliceOpIds(String dtxId) {
-        final var prefix = dtxId + Globals.COLL_IDENTIFIER_SEPARATOR;
+    // Slice op ids are {transactionId}|{seq}; the numeric-suffix test is what excludes the marker records.
+    public static List<String> sliceOpIds(String transactionId) {
+        final var prefix = transactionId + Globals.COLL_IDENTIFIER_SEPARATOR;
         final var result = new ArrayList<String>();
         for (final var key : cache.getTransactionPkIndexes().keySet()) {
             if (key.startsWith(prefix)) {
@@ -246,7 +251,7 @@ public final class Tx2pcLog {
         return result;
     }
 
-    private static List<String> dtxIdsWithSuffix(String suffix) {
+    private static List<String> transactionIdsWithSuffix(String suffix) {
         final var tail = Globals.COLL_IDENTIFIER_SEPARATOR + suffix;
         final var result = new ArrayList<String>();
         for (final var key : cache.getTransactionPkIndexes().keySet()) {

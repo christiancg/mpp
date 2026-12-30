@@ -109,7 +109,7 @@ public class FileOperationHelperTest {
         writeText("/t.txt", "héllo ✓");
         final var text = assertInstanceOf(ReadFileResponse.class, read("t.txt", "utf8", 0, null));
         assertEquals("héllo ✓", text.getContent());
-        assertCode(ErrorCode.FILE_CONTENT_INVALID, read("/bin/all.bytes", "utf8", 0, null));
+        assertCode(ErrorCode.INVALID_FILE_CONTENT, read("/bin/all.bytes", "utf8", 0, null));
     }
 
     @Test
@@ -133,7 +133,7 @@ public class FileOperationHelperTest {
         assertEquals("DIRECTORY", stat.getKind());
         assertTrue(stat.estimatedJsonChars() > OperationResponse.ok(OperationType.STAT_FILE, "x").estimatedJsonChars(),
                 "a refusable response sizes itself above the default estimate");
-        assertTrue(stat.getModifiedAt() > 0);
+        assertTrue(stat.getUpdatedAt() > 0);
         assertCode(ErrorCode.FILE_NOT_FOUND, FileOperationHelper.process(statRequest("/none")));
         final var made = new MakeDirectoryRequest(PROJECT);
         made.setPath("/site/img");
@@ -154,7 +154,7 @@ public class FileOperationHelperTest {
         move.setFrom("/www");
         assertEquals(0, assertInstanceOf(MoveFileResponse.class, FileOperationHelper.process(move)).getMovedCount());
         move.setTo("/www/inner");
-        assertCode(ErrorCode.FILE_PATH_INVALID, FileOperationHelper.process(move));
+        assertCode(ErrorCode.INVALID_FILE_PATH, FileOperationHelper.process(move));
         final var delete = new DeleteFileRequest(PROJECT);
         delete.setPath("/www");
         assertCode(ErrorCode.DIRECTORY_NOT_EMPTY, FileOperationHelper.process(delete));
@@ -175,8 +175,8 @@ public class FileOperationHelperTest {
         assertCode(ErrorCode.FILE_ALREADY_EXISTS, write("/f", "x", "utf8", "CREATE"));
         assertCode(ErrorCode.FILE_KIND_MISMATCH, writeText("/f/child", "x"));
         assertCode(ErrorCode.NAME_COLLIDES_ON_DISK, writeText("/F", "x"));
-        assertCode(ErrorCode.FILE_CONTENT_INVALID, write("/g", "%%%", "base64", null));
-        assertCode(ErrorCode.FILE_PATH_INVALID, writeText("/../x", "x"));
+        assertCode(ErrorCode.INVALID_FILE_CONTENT, write("/g", "%%%", "base64", null));
+        assertCode(ErrorCode.INVALID_FILE_PATH, writeText("/../x", "x"));
         final var conditional = new WriteFileRequest(PROJECT);
         conditional.setPath("/f");
         conditional.setContent("");

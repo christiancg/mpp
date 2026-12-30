@@ -101,7 +101,7 @@ public sealed class ProjectFilesTests
         Assert.False(_recorder.Channel.Last["recursive"]!.GetValue<bool>());
         _recorder.Channel.Replies = request => RecordingChannel.Ok(request, new JsonObject { ["kind"] = "FILE" });
         Assert.Equal(FileKind.File, (await Files.StatAsync("/x")).Kind);
-        Assert.Equal(DateTimeOffset.UnixEpoch, (await Files.StatAsync("/x")).ModifiedAt);
+        Assert.Equal(DateTimeOffset.UnixEpoch, (await Files.StatAsync("/x")).UpdatedAt);
         await Assert.ThrowsAsync<ArgumentException>(() => Files.MoveAsync("/a", string.Empty));
         await Assert.ThrowsAsync<ArgumentNullException>(() => Files.MoveAsync(null!, "/b"));
     }
@@ -123,7 +123,7 @@ public sealed class ProjectFilesTests
         Assert.Equal(["/docs/a", "/docs/b", "/docs/b/c"], listed.Select(entry => entry.Path));
         Assert.Equal([FileKind.File, FileKind.Directory, FileKind.File], listed.Select(entry => entry.Kind));
         Assert.Equal((5L, "9"), (listed[0].Size, listed[0].Version));
-        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1000), listed[0].ModifiedAt);
+        Assert.Equal(DateTimeOffset.FromUnixTimeMilliseconds(1000), listed[0].UpdatedAt);
         Assert.Equal(2, _recorder.Channel.Requests.Count);
         Assert.All(_recorder.Channel.Requests, request => Assert.Equal(("/docs", false), (Text(request, "path"), request["recursive"]!.GetValue<bool>())));
         Assert.Null(_recorder.Channel.Requests[0]["after"]);
@@ -211,7 +211,7 @@ public sealed class ProjectFilesTests
         ["kind"] = kind,
         ["size"] = 5,
         ["version"] = "9",
-        ["modifiedAt"] = 1000,
+        ["updatedAt"] = 1000,
     };
 
     private static JsonObject Page(string? next, params JsonNode[] entries) => new()

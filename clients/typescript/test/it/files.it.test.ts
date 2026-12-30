@@ -61,7 +61,7 @@ describe("project files", () => {
 
         const stat = await files.stat("/text/log.txt");
         expect(stat).toMatchObject({ path: "/text/log.txt", kind: FileKind.FILE, size: 8, version: appended.version });
-        expect(stat.modifiedAt).toBeGreaterThan(0);
+        expect(stat.updatedAt).toBeGreaterThan(0);
         expect((await files.stat("/text")).kind).toBe(FileKind.DIRECTORY);
 
         await expect(files.write("/text/log.txt", "x", { mode: FileWriteMode.CREATE })).rejects.toMatchObject({

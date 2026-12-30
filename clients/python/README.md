@@ -342,7 +342,7 @@ closes the connection.
 
 `set_script_breakpoints(script, breakpoints)` sets breakpoints in an ad-hoc script, named by its full source: a
 `run_script` of exactly that text pauses at them, and its frames report the module `main` with the returned
-`script_hash` as their `source_hash`.
+`source_hash`.
 
 ## Errors and retries
 

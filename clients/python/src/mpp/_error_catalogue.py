@@ -41,9 +41,9 @@ class ErrorCode(StrEnum):
     LISTEN_REQUEST_TOO_LARGE = '400-37'
     TOO_MANY_LISTENS_FOR_USER = '400-38'
     SCHEMA_TOO_MANY_PATTERNS = '400-39'
-    TOO_MANY_COLLECTIONS_FOR_PROJECT = '400-40'
+    TOO_MANY_COLLECTIONS = '400-40'
     TOO_MANY_PROJECTS = '400-41'
-    TOO_MANY_INDEXES_FOR_COLLECTION = '400-42'
+    TOO_MANY_INDEXES = '400-42'
     INVALID_REQUEST = '400-43'
     TOO_MANY_DELETE_MATCHES = '400-44'
     TOO_MANY_UPDATE_MATCHES = '400-45'
@@ -52,8 +52,8 @@ class ErrorCode(StrEnum):
     ENTRYPOINT_TIMEOUT_TOO_LARGE = '400-48'
     INVALID_MIDDLEWARE = '400-49'
     TOO_MANY_MIDDLEWARES = '400-50'
-    FILE_PATH_INVALID = '400-51'
-    FILE_CONTENT_INVALID = '400-52'
+    INVALID_FILE_PATH = '400-51'
+    INVALID_FILE_CONTENT = '400-52'
     INVALID_STATIC_MOUNT = '400-53'
     TOO_MANY_STATIC_MOUNTS = '400-54'
     DEBUG_EVALUATION_FAILED = '400-55'
@@ -135,7 +135,7 @@ class ErrorCode(StrEnum):
     AUTHENTICATION_ERROR = '500-1'
     ERROR_CREATING_USER = '500-2'
     ERROR_DELETING_USER = '500-3'
-    ERROR_CHANGING_PASSWORD = '500-4'
+    ERROR_SETTING_PASSWORD = '500-4'
     ERROR_CHANGING_PERMISSIONS = '500-5'
     ERROR_BULK_SAVING = '500-6'
     ERROR_SAVING = '500-7'
@@ -248,9 +248,9 @@ ERROR_CODES = (
     ('LISTEN_REQUEST_TOO_LARGE', '400-37', 'ERROR', False, 'The listen request exceeds the maximum size a listen may retain'),
     ('TOO_MANY_LISTENS_FOR_USER', '400-38', 'ERROR', False, 'The user has the maximum number of listen registrations'),
     ('SCHEMA_TOO_MANY_PATTERNS', '400-39', 'ERROR', False, 'The schema has more regular expressions than allowed'),
-    ('TOO_MANY_COLLECTIONS_FOR_PROJECT', '400-40', 'ERROR', False, 'The project has the maximum number of collections'),
+    ('TOO_MANY_COLLECTIONS', '400-40', 'ERROR', False, 'The project has the maximum number of collections'),
     ('TOO_MANY_PROJECTS', '400-41', 'ERROR', False, 'The server has the maximum number of projects'),
-    ('TOO_MANY_INDEXES_FOR_COLLECTION', '400-42', 'ERROR', False, 'The collection has the maximum number of indexes'),
+    ('TOO_MANY_INDEXES', '400-42', 'ERROR', False, 'The collection has the maximum number of indexes'),
     ('INVALID_REQUEST', '400-43', 'ERROR', False, 'The request is not valid'),
     ('TOO_MANY_DELETE_MATCHES', '400-44', 'ERROR', False, 'The delete condition matches more documents than allowed'),
     ('TOO_MANY_UPDATE_MATCHES', '400-45', 'ERROR', False, 'The update condition matches more documents than allowed'),
@@ -259,8 +259,8 @@ ERROR_CODES = (
     ('ENTRYPOINT_TIMEOUT_TOO_LARGE', '400-48', 'ERROR', False, 'The entrypoint timeout exceeds the allowed maximum'),
     ('INVALID_MIDDLEWARE', '400-49', 'ERROR', False, 'The middleware definition is not valid'),
     ('TOO_MANY_MIDDLEWARES', '400-50', 'ERROR', False, 'The project has the maximum number of middlewares'),
-    ('FILE_PATH_INVALID', '400-51', 'ERROR', False, 'The file path is not valid'),
-    ('FILE_CONTENT_INVALID', '400-52', 'ERROR', False, 'The file content or its encoding is not valid'),
+    ('INVALID_FILE_PATH', '400-51', 'ERROR', False, 'The file path is not valid'),
+    ('INVALID_FILE_CONTENT', '400-52', 'ERROR', False, 'The file content or its encoding is not valid'),
     ('INVALID_STATIC_MOUNT', '400-53', 'ERROR', False, 'The static mount definition is not valid'),
     ('TOO_MANY_STATIC_MOUNTS', '400-54', 'ERROR', False, 'The project has the maximum number of static mounts'),
     ('DEBUG_EVALUATION_FAILED', '400-55', 'ERROR', False, 'The expression could not be evaluated'),
@@ -342,7 +342,7 @@ ERROR_CODES = (
     ('AUTHENTICATION_ERROR', '500-1', 'ERROR', False, 'Error during authentication'),
     ('ERROR_CREATING_USER', '500-2', 'ERROR', False, 'Error creating user'),
     ('ERROR_DELETING_USER', '500-3', 'ERROR', False, 'Error deleting user'),
-    ('ERROR_CHANGING_PASSWORD', '500-4', 'ERROR', False, 'Error changing password'),
+    ('ERROR_SETTING_PASSWORD', '500-4', 'ERROR', False, 'Error setting password'),
     ('ERROR_CHANGING_PERMISSIONS', '500-5', 'ERROR', False, 'Error changing permissions'),
     ('ERROR_BULK_SAVING', '500-6', 'ERROR', False, 'Error while saving documents'),
     ('ERROR_SAVING', '500-7', 'ERROR', False, 'Error while saving document'),

@@ -157,7 +157,7 @@ unavailable) and the number is sequential.
 
 `400-39`: The schema has more regular expressions than allowed.
 
-## TOO_MANY_COLLECTIONS_FOR_PROJECT
+## TOO_MANY_COLLECTIONS
 
 `400-40`: The project has the maximum number of collections.
 
@@ -165,7 +165,7 @@ unavailable) and the number is sequential.
 
 `400-41`: The server has the maximum number of projects.
 
-## TOO_MANY_INDEXES_FOR_COLLECTION
+## TOO_MANY_INDEXES
 
 `400-42`: The collection has the maximum number of indexes.
 
@@ -201,11 +201,11 @@ unavailable) and the number is sequential.
 
 `400-50`: The project has the maximum number of middlewares.
 
-## FILE_PATH_INVALID
+## INVALID_FILE_PATH
 
 `400-51`: The file path is not valid.
 
-## FILE_CONTENT_INVALID
+## INVALID_FILE_CONTENT
 
 `400-52`: The file content or its encoding is not valid.
 
@@ -533,9 +533,9 @@ unavailable) and the number is sequential.
 
 `500-3`: Error deleting user.
 
-## ERROR_CHANGING_PASSWORD
+## ERROR_SETTING_PASSWORD
 
-`500-4`: Error changing password.
+`500-4`: Error setting password.
 
 ## ERROR_CHANGING_PERMISSIONS
 

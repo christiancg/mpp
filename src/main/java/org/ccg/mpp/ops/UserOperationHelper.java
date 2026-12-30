@@ -166,7 +166,7 @@ public class UserOperationHelper {
     }
 
     public static OperationResponse processSetPassword(SetPasswordRequest request, UUID clientId) {
-        return OperationResponse.respondOrError(OperationType.SET_PASSWORD, ErrorCode.ERROR_CHANGING_PASSWORD, () -> {
+        return OperationResponse.respondOrError(OperationType.SET_PASSWORD, ErrorCode.ERROR_SETTING_PASSWORD, () -> {
             final var callerUsername = clientTracker.getAuthenticatedUsername(clientId);
             final var targetUsername = request.getUsername();
             final var caller = cache.getAdminUserEntry(callerUsername);

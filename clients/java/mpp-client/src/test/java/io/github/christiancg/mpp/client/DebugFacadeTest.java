@@ -86,7 +86,7 @@ public class DebugFacadeTest {
         final var placed = session.setScriptBreakpoints("return 1;", List.of(Breakpoint.at(2), Breakpoint.at(3)));
         assertEquals("return 1;", recorder.channel.last().get("script").asString());
         assertFalse(recorder.channel.last().has("procedureName"));
-        assertTrue(placed.scriptHash().startsWith("c41d0f2b"));
+        assertTrue(placed.sourceHash().startsWith("c41d0f2b"));
         assertEquals(List.of("local"), placed.nodes());
         assertEquals(List.of(2, 3), placed.breakpoints().stream().map(PlacedBreakpoint::line).toList());
     }

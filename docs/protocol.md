@@ -1488,11 +1488,11 @@ Replaces the breakpoints of one procedure, or of one ad-hoc script. An empty `br
 
 ```json
 {"type":"DEBUG_SET_BREAKPOINTS","sessionId":"9b2f…","script":"import args from \"args\";\nconst total = args.qty * 2;\nreturn total;\n","breakpoints":[{"line":2}]}
-{"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","scriptHash":"c41d…",
+{"type":"DEBUG_SET_BREAKPOINTS","status":"OK","message":"Breakpoints set","sourceHash":"c41d…",
  "breakpoints":[{"id":1,"line":2,"verified":true,"message":null}],"nodes":["local"]}
 ```
 
-- `scriptHash` is the SHA-256 of `script`, computed like `sourceHash`; the server keys the breakpoints by it, so two
+- For a script, `sourceHash` is the SHA-256 of `script`; the server keys the breakpoints by it, so two
   scripts with the same text share them and an edited script stops matching. Lines are checked against `script`; one
   that doesn't parse answers every breakpoint `verified: false` with the syntax error. Sending the same `script` again
   replaces its breakpoints, and an empty list removes them. A session holds breakpoints in at most 64 scripts; one more
@@ -1517,7 +1517,7 @@ The paused run's frames, innermost first. `levels` `0` means all of them.
   {"id":1,"name":"main","module":"procedures/getOrder","line":12,"column":1,"sourceHash":"77c0…"}],"totalFrames":2}
 ```
 A module is `procedures/<name>`; the top level of an ad-hoc `RUN_SCRIPT` is `main`, and its `sourceHash` is the
-SHA-256 of the run's `script`, the same value as the `scriptHash` of [script breakpoints](#debug_set_breakpoints), so a
+SHA-256 of the run's `script`, the same value as the `sourceHash` of [script breakpoints](#debug_set_breakpoints), so a
 debugger can map the frame back to its local file. Frame and variable ids are valid until the run resumes; using one
 afterwards answers `409-25`.
 
@@ -2042,9 +2042,9 @@ file's size and `eof` says whether this window reaches its end. An `offset` past
 ```
 ```json
 {"type":"STAT_FILE","status":"OK","message":"File found","path":"/public","kind":"DIRECTORY","size":0,
- "version":"117673399272407040","modifiedAt":1795553577765}
+ "version":"117673399272407040","updatedAt":1795553577765}
 ```
-`kind` is `FILE` or `DIRECTORY` and `modifiedAt` is the time of the change that made `version`, in epoch milliseconds.
+`kind` is `FILE` or `DIRECTORY` and `updatedAt` is the time of the change that made `version`, in epoch milliseconds.
 `404-14` when nothing is there.
 
 ### `LIST_FILES`
@@ -2053,7 +2053,7 @@ file's size and `eof` says whether this window reaches its end. An `offset` past
 ```
 ```json
 {"type":"LIST_FILES","status":"OK","message":"Files listed","entries":[
-  {"path":"/public/index.html","kind":"FILE","size":11,"version":"117673399274242048","modifiedAt":1795553577793}],
+  {"path":"/public/index.html","kind":"FILE","size":11,"version":"117673399274242048","updatedAt":1795553577793}],
  "next":null}
 ```
 Lists the directory `path` (the root when missing), only its children unless `recursive`, in path order. At most `limit`
@@ -3008,7 +3008,7 @@ Retryable codes are the ones a client may resend on its own (see [Retrying](#ret
 | `500-1` | `ERROR` |  | Error during authentication |
 | `500-2` | `ERROR` |  | Error creating user |
 | `500-3` | `ERROR` |  | Error deleting user |
-| `500-4` | `ERROR` |  | Error changing password |
+| `500-4` | `ERROR` |  | Error setting password |
 | `500-5` | `ERROR` |  | Error changing permissions |
 | `500-6` | `ERROR` |  | Error saving documents |
 | `500-7` | `ERROR` |  | Error saving document |

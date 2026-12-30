@@ -264,7 +264,7 @@ public class ProjectFilesDirectoryUploadTest {
 
     private static ObjectNode entry(String path, boolean folder) {
         return FakeServer.MAPPER.createObjectNode().put("path", path).put("kind", folder ? "DIRECTORY" : "FILE")
-                .put("size", 1).put("version", "1").put("modifiedAt", 1);
+                .put("size", 1).put("version", "1").put("updatedAt", 1);
     }
 
     private static ObjectNode page(ObjectNode... entries) {

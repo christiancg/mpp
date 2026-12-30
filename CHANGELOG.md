@@ -107,7 +107,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   so a pipeline needs only the jar or the Docker image. `clients/protocol/mirror-layout.json` keeps the jar's and the
   extension's reading of the mirror layout equal.
 - Breakpoints in ad-hoc scripts: `DEBUG_SET_BREAKPOINTS` takes `script` (the full source) instead of `procedureName`,
-  answers `scriptHash`, and any `RUN_SCRIPT` with that exact source pauses at them; frames of the run keep the module
+  answers `sourceHash`, and any `RUN_SCRIPT` with that exact source pauses at them; frames of the run keep the module
   `main` and carry the source's hash. A session holds at most 64 scripts. Every client library has
   `setScriptBreakpoints`.
 - Shared modules: a SimpleJS module an admin saves once for the whole server and shares with a list of projects or
@@ -304,6 +304,13 @@ Protocol version 1, storage format version 1: neither moves before the first rel
 - `400-44` is named `TOO_MANY_DELETE_MATCHES`, `400-45` `TOO_MANY_UPDATE_MATCHES` and `409-20` `FILE_ALREADY_EXISTS`,
   like the other limits and conflicts (they were `DELETE_MATCHES_TOO_MANY`, `UPDATE_MATCHES_TOO_MANY` and
   `FILE_EXISTS`). The codes didn't change.
+- `400-40` is named `TOO_MANY_COLLECTIONS`, `400-42` `TOO_MANY_INDEXES`, `400-51` `INVALID_FILE_PATH`, `400-52`
+  `INVALID_FILE_CONTENT` and `500-4` `ERROR_SETTING_PASSWORD`, like their neighbours and the operation `SET_PASSWORD`
+  (they were `TOO_MANY_COLLECTIONS_FOR_PROJECT`, `TOO_MANY_INDEXES_FOR_COLLECTION`, `FILE_PATH_INVALID`,
+  `FILE_CONTENT_INVALID` and `ERROR_CHANGING_PASSWORD`). The codes didn't change; the message of `500-4` follows its
+  name.
+- `STAT_FILE` and `LIST_FILES` answer `updatedAt`, as every definition does (it was `modifiedAt`), and
+  `DEBUG_SET_BREAKPOINTS` answers `sourceHash` for a script too (it was `scriptHash`). The client libraries follow.
 - A document is called a document, no longer an entry: in the messages of `400-2`, `400-28`, `404-2` and `500-6` to
   `500-10` and of `SAVE`, `BULK_SAVE` and `DELETE`, in the names of `400-2` (`DOCUMENT_TOO_LARGE`) and `404-2`
   (`DOCUMENT_NOT_FOUND`) in the clients, in the `documentCount` of `GET_PROJECT_STATS` (it was `entryCount`), and in the
@@ -372,7 +379,7 @@ Protocol version 1, storage format version 1: neither moves before the first rel
   - the `projects` list of `LIST_PROJECTS`, the users' `projectPermissions` and `ownedProjects`, the
     `project|collection` collection-permission keys and the `CREATE_PROJECT`/`DROP_PROJECT` global permissions;
   - error codes `PROJECT_NOT_FOUND` (`404-4`), `PROJECT_ALREADY_EXISTS` (`409-2`),
-    `TOO_MANY_COLLECTIONS_FOR_PROJECT` (`400-40`), `TOO_MANY_PROJECTS` (`400-41`), `ERROR_CREATING_PROJECT`,
+    `TOO_MANY_COLLECTIONS` (`400-40`), `TOO_MANY_PROJECTS` (`400-41`), `ERROR_CREATING_PROJECT`,
     `ERROR_UPDATING_PROJECT_OWNERS`, `ERROR_DROPPING_PROJECT` and `ERROR_LISTING_PROJECTS` (`500-11` to `500-14`);
     the numbers are unchanged;
   - config keys `maxProjects`, `maxCollectionsPerProject`, `maxProceduresPerProject`,

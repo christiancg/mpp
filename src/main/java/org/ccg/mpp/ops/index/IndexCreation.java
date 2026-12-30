@@ -126,8 +126,7 @@ final class IndexCreation {
             return null;
         }
         return new OperationResponse(OperationType.CREATE_INDEX,
-                ErrorCode.TOO_MANY_INDEXES_FOR_COLLECTION.getDefaultMessage() + " (" + maxIndexes + ")",
-                ErrorCode.TOO_MANY_INDEXES_FOR_COLLECTION);
+                ErrorCode.TOO_MANY_INDEXES.getDefaultMessage() + " (" + maxIndexes + ")", ErrorCode.TOO_MANY_INDEXES);
     }
 
     private static String createdMessage(CreateIndexRequest request, List<String> targets, List<String> missing) {

@@ -112,7 +112,7 @@ export class FakeGateway implements DebugGateway {
 
     scripts: string[] = [];
     scriptPlaced: (script: string, breakpoints: readonly DebugBreakpoint[]) => ScriptBreakpointsSet = (_, sent) => ({
-        scriptHash: "hash",
+        sourceHash: "hash",
         breakpoints: sent.map((breakpoint, index) => ({
             id: index + 10,
             line: breakpoint.line,

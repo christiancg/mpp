@@ -50,7 +50,7 @@ public class MetadataLimitsTest {
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, "capcoll")).getStatus());
         final var refused = processor.processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, "capcoll2"));
-        assertEquals(ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_COLLECTIONS.getCode(), refused.getErrorCode());
 
         assertEquals(OperationStatus.OK, processor
                 .processMessage(new CreateCollectionRequest(TestGlobals.PROJECT, TestGlobals.COLL)).getStatus());
@@ -73,7 +73,7 @@ public class MetadataLimitsTest {
                 .processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "first")).getStatus());
         final var refused = processor
                 .processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "second"));
-        assertEquals(ErrorCode.TOO_MANY_INDEXES_FOR_COLLECTION.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_INDEXES.getCode(), refused.getErrorCode());
 
         assertEquals(OperationStatus.OK, processor
                 .processMessage(new CreateIndexRequest(TestGlobals.PROJECT, TestGlobals.COLL, "first")).getStatus());

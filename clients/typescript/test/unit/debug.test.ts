@@ -195,7 +195,7 @@ describe("debug sessions", () => {
                 session.send(
                     ok(request, {
                         message: "Breakpoints set",
-                        scriptHash: "c41d",
+                        sourceHash: "c41d",
                         breakpoints: [{ id: 4, line: 2, verified: true, message: null }],
                         nodes: ["local", "10.0.0.2:9989"],
                     }),
@@ -207,7 +207,7 @@ describe("debug sessions", () => {
             .debug();
         const placed = await session.setScriptBreakpoints(script, [{ line: 2, condition: "x > 1" }]);
         expect(placed).toEqual({
-            scriptHash: "c41d",
+            sourceHash: "c41d",
             breakpoints: [{ id: 4, line: 2, verified: true, message: undefined }],
             nodes: ["local", "10.0.0.2:9989"],
         });
@@ -218,7 +218,7 @@ describe("debug sessions", () => {
             script,
             breakpoints: [{ line: 2, condition: "x > 1" }],
         });
-        expect(await session.setScriptBreakpoints(script, [])).toMatchObject({ scriptHash: "c41d" });
+        expect(await session.setScriptBreakpoints(script, [])).toMatchObject({ sourceHash: "c41d" });
     });
 
     test("events arrive in order with the session, even when they follow the reply at once", async () => {

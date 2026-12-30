@@ -34,7 +34,7 @@ public sealed class DebugFixtureTests
     public void TheScriptBreakpointsReplyDecodesItsHashAndPlacements()
     {
         var placed = DebugDecoder.ScriptBreakpoints(Frame("ok.debug_set_script_breakpoints"));
-        Assert.StartsWith("c41d0f2b", placed.ScriptHash, System.StringComparison.Ordinal);
+        Assert.StartsWith("c41d0f2b", placed.SourceHash, System.StringComparison.Ordinal);
         Assert.Equal(["local"], placed.Nodes);
         Assert.Equal(
             [new BreakpointPlacement(3, 2, true, null), new BreakpointPlacement(4, 3, true, null)],

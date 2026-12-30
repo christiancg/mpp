@@ -69,7 +69,7 @@ def breakpoints_set(reply: JsonObject) -> BreakpointsSet:
 
 def script_breakpoints_set(reply: JsonObject) -> ScriptBreakpointsSet:
     return ScriptBreakpointsSet(
-        script_hash=_text(reply, "scriptHash"),
+        source_hash=_text(reply, "sourceHash"),
         breakpoints=_placed(reply),
         nodes=strings(reply.get("nodes")),
     )

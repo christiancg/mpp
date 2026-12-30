@@ -31,15 +31,16 @@ public final class TransactionRecovery {
     private TransactionRecovery() {
     }
 
-    private static void commitPreparedFromDurable(String dtxId, Tx2pcLog.ParticipantMarker marker, long timeoutMillis)
-            throws Exception {
+    private static void commitPreparedFromDurable(String transactionId, Tx2pcLog.ParticipantMarker marker,
+            long timeoutMillis) throws Exception {
         final var expected = marker == null ? null : marker.opIds();
-        if (incomplete(dtxId, expected)) {
-            throw new DurableReplayIncompleteException(dtxId, OPS_MISSING);
+        if (incomplete(transactionId, expected)) {
+            throw new DurableReplayIncompleteException(transactionId, OPS_MISSING);
         }
-        SliceCommit.beginFromDurable(dtxId, marker);
-        if (!replayDurableSlice(dtxId, marker == null ? List.of() : marker.collections(), expected, timeoutMillis)) {
-            throw new DurableReplayIncompleteException(dtxId, OPS_NOT_APPLIED);
+        SliceCommit.beginFromDurable(transactionId, marker);
+        if (!replayDurableSlice(transactionId, marker == null ? List.of() : marker.collections(), expected,
+                timeoutMillis)) {
+            throw new DurableReplayIncompleteException(transactionId, OPS_NOT_APPLIED);
         }
     }
 
@@ -104,35 +105,36 @@ public final class TransactionRecovery {
         return null;
     }
 
-    private static void abortFromDurable(String dtxId) throws Exception {
-        final var orphanedRuns = TriggerRunRecovery.consumedBySlice(dtxId);
-        recordAborted(dtxId, Tx2pcLog.sliceOpIds(dtxId));
+    private static void abortFromDurable(String transactionId) throws Exception {
+        final var orphanedRuns = TriggerRunRecovery.consumedBySlice(transactionId);
+        recordAborted(transactionId, Tx2pcLog.sliceOpIds(transactionId));
         TriggerRunRecovery.requeueRuns(orphanedRuns);
     }
 
-    public static void resolveFromDurable(String dtxId, boolean commit, long timeoutMillis) throws Exception {
-        final var state = SliceStateMachine.stateOf(dtxId, null);
+    public static void resolveFromDurable(String transactionId, boolean commit, long timeoutMillis) throws Exception {
+        final var state = SliceStateMachine.stateOf(transactionId, null);
         if (state == SliceStateMachine.State.COMMITTING && !commit) {
-            throw new DurableReplayIncompleteException(dtxId, "its commit was already decided");
+            throw new DurableReplayIncompleteException(transactionId, "its commit was already decided");
         }
         if (state == SliceStateMachine.State.COMMITTING) {
-            final var marker = TxCommitLog.readLocalCommitMarker(dtxId);
-            if (!replayDurableSlice(dtxId, marker == null ? List.of() : marker.collections(),
+            final var marker = TxCommitLog.readLocalCommitMarker(transactionId);
+            if (!replayDurableSlice(transactionId, marker == null ? List.of() : marker.collections(),
                     marker == null ? null : marker.opIds(), timeoutMillis)) {
-                throw new DurableReplayIncompleteException(dtxId, OPS_NOT_APPLIED);
+                throw new DurableReplayIncompleteException(transactionId, OPS_NOT_APPLIED);
             }
         } else if (state == SliceStateMachine.State.PREPARED && commit) {
-            commitPreparedFromDurable(dtxId, Tx2pcLog.readParticipantMarker(dtxId), timeoutMillis);
+            commitPreparedFromDurable(transactionId, Tx2pcLog.readParticipantMarker(transactionId), timeoutMillis);
         } else if (state == SliceStateMachine.State.PREPARED) {
-            abortFromDurable(dtxId);
+            abortFromDurable(transactionId);
         }
     }
 
-    public static void recordAborted(String dtxId, List<String> opIds) throws Exception {
+    public static void recordAborted(String transactionId, List<String> opIds) throws Exception {
         final var cleared = new ArrayList<String>(opIds.size() + 1);
-        cleared.add(Tx2pcLog.participantMarkerId(dtxId));
+        cleared.add(Tx2pcLog.participantMarkerId(transactionId));
         cleared.addAll(opIds);
-        AdminOperationHelper.writeTransactionRecords(List.of(Tx2pcLog.outcomeMarker(dtxId, false, null)), cleared);
+        AdminOperationHelper.writeTransactionRecords(List.of(Tx2pcLog.outcomeMarker(transactionId, false, null)),
+                cleared);
     }
 
     private static int triggerDepthOf(List<AdminTransactionEntry> ops) {
@@ -169,15 +171,15 @@ public final class TransactionRecovery {
     public static void cleanupOrphansAtStartup() throws Exception {
         finishLocalCommitsAtStartup();
         final var inDoubt = new HashSet<String>();
-        inDoubt.addAll(Tx2pcLog.preparedDtxIds());
-        inDoubt.addAll(Tx2pcLog.committedDtxIds());
+        inDoubt.addAll(Tx2pcLog.preparedTransactionIds());
+        inDoubt.addAll(Tx2pcLog.committedTransactionIds());
         // Retained outcome markers (for cooperative termination) must also survive restart cleanup.
-        inDoubt.addAll(Tx2pcLog.outcomeDtxIds());
+        inDoubt.addAll(Tx2pcLog.outcomeTransactionIds());
         // A failed local-commit replay keeps its marker and slice so the next restart can retry a commit
         // that was already decided.
         inDoubt.addAll(TxCommitLog.localCommitTxIds());
         final var orphans = cache.getTransactionPkIndexes().keySet().stream()
-                .filter(id -> !inDoubt.contains(dtxIdOf(id))).toList();
+                .filter(id -> !inDoubt.contains(transactionIdOf(id))).toList();
         if (orphans.isEmpty()) {
             return;
         }
@@ -208,7 +210,7 @@ public final class TransactionRecovery {
                 marker == null ? null : marker.opIds(), 0L);
     }
 
-    private static String dtxIdOf(String recordId) {
+    private static String transactionIdOf(String recordId) {
         final var sep = recordId.lastIndexOf(Globals.COLL_IDENTIFIER_SEPARATOR);
         return sep > 0 ? recordId.substring(0, sep) : recordId;
     }

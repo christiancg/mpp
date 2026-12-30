@@ -150,7 +150,7 @@ public class CreateIndexMultiFieldTest {
 
         final var response = assertTimeoutPreemptively(Duration.ofSeconds(2), () -> create(fields));
 
-        assertEquals(ErrorCode.TOO_MANY_INDEXES_FOR_COLLECTION.getCode(), response.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_INDEXES.getCode(), response.getErrorCode());
         assertTrue(registered().isEmpty());
         verify(spied, never()).streamPages(anyString(), anyString());
     }

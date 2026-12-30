@@ -55,19 +55,19 @@ public final class TwoPhaseParticipant {
     // The durable replay takes the slice's collection write locks. A prepared session that never died still
     // holds them on its own thread, so resolving through the session is both the only way to release them and
     // the only way to avoid blocking the recovery worker on them for the life of the process.
-    private static Map.Entry<String, TxSession> liveSessionFor(String dtxId) {
+    private static Map.Entry<String, TxSession> liveSessionFor(String transactionId) {
         for (final var entry : clientTracker.txSessionsSnapshot().entrySet()) {
             final var transaction = clientTracker.getActiveTransaction(entry.getValue().clientId());
-            if (transaction != null && transaction.getTransactionId().toString().equals(dtxId)) {
+            if (transaction != null && transaction.getTransactionId().toString().equals(transactionId)) {
                 return entry;
             }
         }
         return null;
     }
 
-    private static boolean resolvedThroughLiveSession(String dtxId, boolean commit, long timeoutMillis)
+    private static boolean resolvedThroughLiveSession(String transactionId, boolean commit, long timeoutMillis)
             throws Exception {
-        final var entry = liveSessionFor(dtxId);
+        final var entry = liveSessionFor(transactionId);
         if (entry == null) {
             return false;
         }
@@ -80,7 +80,7 @@ public final class TwoPhaseParticipant {
             clientTracker.removeTxSession(entry.getKey());
         }
         if (!resolved(result)) {
-            throw new DurableReplayIncompleteException(dtxId, result.getMessage());
+            throw new DurableReplayIncompleteException(transactionId, result.getMessage());
         }
         return true;
     }
@@ -107,10 +107,10 @@ public final class TwoPhaseParticipant {
                 || ErrorCode.REPLICATION_TIMEOUT.getCode().equals(response.getErrorCode());
     }
 
-    public static void resolveFromDurable(String dtxId, boolean commit, long timeoutMillis) throws Exception {
-        if (resolvedThroughLiveSession(dtxId, commit, timeoutMillis)) {
+    public static void resolveFromDurable(String transactionId, boolean commit, long timeoutMillis) throws Exception {
+        if (resolvedThroughLiveSession(transactionId, commit, timeoutMillis)) {
             return;
         }
-        TransactionRecovery.resolveFromDurable(dtxId, commit, timeoutMillis);
+        TransactionRecovery.resolveFromDurable(transactionId, commit, timeoutMillis);
     }
 }

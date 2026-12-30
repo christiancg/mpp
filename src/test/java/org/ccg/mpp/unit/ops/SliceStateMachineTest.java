@@ -184,17 +184,17 @@ public class SliceStateMachineTest extends VersionedReplaySupport {
 
     @Test
     public void test_begin_from_durable_carries_the_prepared_slice_over() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        final var op = preparedSave(dtxId, 0, document("durable", "v"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var op = preparedSave(transactionId, 0, document("durable", "v"));
+        markPrepared(transactionId);
 
-        SliceCommit.beginFromDurable(dtxId, Tx2pcLog.readParticipantMarker(dtxId));
+        SliceCommit.beginFromDurable(transactionId, Tx2pcLog.readParticipantMarker(transactionId));
 
-        final var marker = TxCommitLog.readLocalCommitMarker(dtxId);
+        final var marker = TxCommitLog.readLocalCommitMarker(transactionId);
         assertNotNull(marker);
         assertEquals(List.of(op.get_id()), marker.opIds());
         assertEquals(List.of(collId), marker.collections());
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test

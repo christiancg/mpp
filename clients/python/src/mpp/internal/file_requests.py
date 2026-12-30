@@ -159,7 +159,7 @@ def file_info(frame: JsonObject) -> FileInfo:
         kind=_text(frame, "kind"),
         size=_integer(frame, "size"),
         version=_text(frame, "version"),
-        modified_at=_integer(frame, "modifiedAt"),
+        updated_at=_integer(frame, "updatedAt"),
     )
 
 

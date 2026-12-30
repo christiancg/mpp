@@ -181,76 +181,77 @@ public class Tx2pcRecovery implements MembershipListener {
     }
 
     private void recoverParticipants() {
-        for (final var dtxId : Tx2pcLog.preparedDtxIds()) {
+        for (final var transactionId : Tx2pcLog.preparedTransactionIds()) {
             try {
-                final var marker = Tx2pcLog.readParticipantMarker(dtxId);
+                final var marker = Tx2pcLog.readParticipantMarker(transactionId);
                 if (marker == null) {
                     continue;
                 }
-                final var decision = resolve(marker.coordinatorAddress(), marker.participants(), dtxId);
+                final var decision = resolve(marker.coordinatorAddress(), marker.participants(), transactionId);
                 switch (decision) {
-                    case COMMIT, ABORT -> TwoPhaseParticipant.resolveFromDurable(dtxId, decision == Decision.COMMIT,
-                            clusterConfig.replicationAckTimeoutMs());
-                    default -> logger.info("Transaction " + dtxId + " still in-doubt; will retry");
+                    case COMMIT, ABORT -> TwoPhaseParticipant.resolveFromDurable(transactionId,
+                            decision == Decision.COMMIT, clusterConfig.replicationAckTimeoutMs());
+                    default -> logger.info("Transaction " + transactionId + " still in-doubt; will retry");
                 }
             } catch (CollectionBusyException | TimeoutException | DurableReplayIncompleteException busy) {
-                logger.warning(
-                        "Skipped recovering prepared transaction " + dtxId + " this round: " + busy.getMessage());
+                logger.warning("Skipped recovering prepared transaction " + transactionId + " this round: "
+                        + busy.getMessage());
             } catch (Throwable failure) {
                 restoreInterruptFrom(failure);
-                logger.warning("Failed to recover prepared transaction " + dtxId + ": " + failure.getMessage());
+                logger.warning("Failed to recover prepared transaction " + transactionId + ": " + failure.getMessage());
             }
         }
     }
 
-    public void commitDriving(String dtxId) {
-        drivenByCommit.add(dtxId);
+    public void commitDriving(String transactionId) {
+        drivenByCommit.add(transactionId);
     }
 
-    public void commitDriven(String dtxId) {
-        drivenByCommit.remove(dtxId);
+    public void commitDriven(String transactionId) {
+        drivenByCommit.remove(transactionId);
     }
 
     private void recoverCoordinator() {
-        for (final var dtxId : Tx2pcLog.committedDtxIds()) {
-            if (drivenByCommit.contains(dtxId)) {
+        for (final var transactionId : Tx2pcLog.committedTransactionIds()) {
+            if (drivenByCommit.contains(transactionId)) {
                 continue;
             }
             try {
                 var allResolved = true;
-                final var sessionId = Tx2pcLog.readCoordinatorSessionId(dtxId);
-                for (final var address : Tx2pcLog.readCoordinatorParticipants(dtxId)) {
+                final var sessionId = Tx2pcLog.readCoordinatorSessionId(transactionId);
+                for (final var address : Tx2pcLog.readCoordinatorParticipants(transactionId)) {
                     if (isSelf(address)) {
-                        allResolved &= resolvedLocalCommitted(dtxId);
-                    } else if (!sendCommit(address, sessionId, dtxId)) {
+                        allResolved &= resolvedLocalCommitted(transactionId);
+                    } else if (!sendCommit(address, sessionId, transactionId)) {
                         allResolved = false;
                     }
                 }
                 if (allResolved) {
-                    Tx2pcLog.deleteCoordinatorMarker(dtxId);
+                    Tx2pcLog.deleteCoordinatorMarker(transactionId);
                 }
             } catch (CollectionBusyException | TimeoutException busy) {
-                logger.warning(
-                        "Skipped re-driving committed transaction " + dtxId + " this round: " + busy.getMessage());
+                logger.warning("Skipped re-driving committed transaction " + transactionId + " this round: "
+                        + busy.getMessage());
             } catch (Throwable failure) {
                 restoreInterruptFrom(failure);
-                logger.warning("Failed to re-drive committed transaction " + dtxId + ": " + failure.getMessage());
+                logger.warning(
+                        "Failed to re-drive committed transaction " + transactionId + ": " + failure.getMessage());
             }
         }
     }
 
-    private boolean resolvedLocalCommitted(String dtxId) throws Exception {
+    private boolean resolvedLocalCommitted(String transactionId) throws Exception {
         try {
-            TwoPhaseParticipant.resolveFromDurable(dtxId, true, clusterConfig.replicationAckTimeoutMs());
+            TwoPhaseParticipant.resolveFromDurable(transactionId, true, clusterConfig.replicationAckTimeoutMs());
             return true;
         } catch (DurableReplayIncompleteException incomplete) {
-            logger.warning("Keeping the commit marker of " + dtxId + ": " + incomplete.getMessage());
+            logger.warning("Keeping the commit marker of " + transactionId + ": " + incomplete.getMessage());
             return false;
         }
     }
 
-    private Decision resolve(String coordinatorAddress, java.util.List<String> participants, String dtxId) {
-        final var fromCoordinator = statusFrom(coordinatorAddress, dtxId);
+    private Decision resolve(String coordinatorAddress, java.util.List<String> participants, String transactionId) {
+        final var fromCoordinator = statusFrom(coordinatorAddress, transactionId);
         if (fromCoordinator != null) {
             return switch (fromCoordinator) {
                 case COMMITTED -> Decision.COMMIT;
@@ -262,7 +263,7 @@ public class Tx2pcRecovery implements MembershipListener {
             if (isSelf(peer) || peer.equals(coordinatorAddress)) {
                 continue;
             }
-            final var peerStatus = statusFrom(peer, dtxId);
+            final var peerStatus = statusFrom(peer, transactionId);
             if (peerStatus == Tx2pcLog.Status.COMMITTED) {
                 return Decision.COMMIT;
             }
@@ -273,16 +274,16 @@ public class Tx2pcRecovery implements MembershipListener {
         return Decision.UNKNOWN;
     }
 
-    private Tx2pcLog.Status statusFrom(String address, String dtxId) {
+    private Tx2pcLog.Status statusFrom(String address, String transactionId) {
         if (isSelf(address)) {
             try {
-                return Tx2pcLog.status(dtxId, address);
+                return Tx2pcLog.status(transactionId, address);
             } catch (Exception e) {
                 return null;
             }
         }
         final var message = PeerRequest.message(ClusterMessageType.TX_STATUS);
-        message.setTxId(dtxId);
+        message.setTxId(transactionId);
         try {
             final var response = pool.request(NodeAddress.parse(address), message,
                     clusterConfig.replicationAckTimeoutMs());
@@ -295,10 +296,10 @@ public class Tx2pcRecovery implements MembershipListener {
         }
     }
 
-    private boolean sendCommit(String address, String sessionId, String dtxId) {
+    private boolean sendCommit(String address, String sessionId, String transactionId) {
         final var message = PeerRequest.message(ClusterMessageType.COMMIT_TX);
-        message.setTxSessionId(sessionId != null ? sessionId : dtxId);
-        message.setTxId(dtxId);
+        message.setTxSessionId(sessionId != null ? sessionId : transactionId);
+        message.setTxId(transactionId);
         try {
             return pool.request(NodeAddress.parse(address), message, clusterConfig.replicationAckTimeoutMs())
                     .getType() == ClusterMessageType.COMMIT_TX_ACK;
@@ -334,17 +335,17 @@ public class Tx2pcRecovery implements MembershipListener {
         if (transaction == null) {
             return;
         }
-        final var dtxId = transaction.getTransactionId().toString();
-        if (SliceStateMachine.isFenced(dtxId)) {
+        final var transactionId = transaction.getTransactionId().toString();
+        if (SliceStateMachine.isFenced(transactionId)) {
             return;
         }
         final var edge = session.edgeNodeId() != null ? view.find(session.edgeNodeId()) : null;
         if (edge == null) {
             return;
         }
-        final var status = statusFrom(edge.address().toString(), dtxId);
+        final var status = statusFrom(edge.address().toString(), transactionId);
         if (status == Tx2pcLog.Status.NO_RECORD || status == Tx2pcLog.Status.ABORTED) {
-            logger.warning("Rolling back forwarded transaction " + dtxId + ": its coordinator " + edge.address()
+            logger.warning("Rolling back forwarded transaction " + transactionId + ": its coordinator " + edge.address()
                     + " reports " + status + ". The collection locks it held are released.");
             TransactionOperationHelper.abandonSession(sessionId);
         }
@@ -353,15 +354,16 @@ public class Tx2pcRecovery implements MembershipListener {
     private void warnLongInDoubt() {
         final var threshold = clusterConfig.deadTimeoutMs();
         final var now = System.currentTimeMillis();
-        for (final var dtxId : Tx2pcLog.preparedDtxIds()) {
+        for (final var transactionId : Tx2pcLog.preparedTransactionIds()) {
             try {
-                final var marker = Tx2pcLog.readParticipantMarker(dtxId);
+                final var marker = Tx2pcLog.readParticipantMarker(transactionId);
                 if (marker != null && marker.preparedAt() > 0 && now - marker.preparedAt() > threshold) {
-                    logger.warning("Transaction " + dtxId + " has been in-doubt for " + (now - marker.preparedAt())
-                            + "ms; use RESOLVE_TRANSACTION to force a decision if its coordinator is gone");
+                    logger.warning(
+                            "Transaction " + transactionId + " has been in-doubt for " + (now - marker.preparedAt())
+                                    + "ms; use RESOLVE_TRANSACTION to force a decision if its coordinator is gone");
                 }
             } catch (Exception e) {
-                logger.warning("Failed to inspect in-doubt transaction " + dtxId + ": " + e.getMessage());
+                logger.warning("Failed to inspect in-doubt transaction " + transactionId + ": " + e.getMessage());
             }
         }
     }

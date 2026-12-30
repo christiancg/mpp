@@ -177,7 +177,7 @@ async def test_every_request_of_a_session_decodes_its_reply(client: AsyncMppClie
         assert [(spot.id, spot.line, spot.verified) for spot in placed.breakpoints] == [(1, 12, True), (2, 99, False)]
         assert placed.breakpoints[1].message == "No statement at or after line 99"
         scripted = await session.set_script_breakpoints("return 1;", [Breakpoint(2), Breakpoint(3, condition="t > 10")])
-        assert scripted.script_hash.startswith("c41d0f2b")
+        assert scripted.source_hash.startswith("c41d0f2b")
         assert scripted.nodes == ("local",)
         assert [(spot.id, spot.line, spot.verified) for spot in scripted.breakpoints] == [(3, 2, True), (4, 3, True)]
         await session.control(RUN_ID, DebugAction.STEP_OVER)

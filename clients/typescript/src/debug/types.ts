@@ -55,7 +55,7 @@ export interface BreakpointsPlaced {
 }
 
 export interface ScriptBreakpointsSet {
-    readonly scriptHash: string;
+    readonly sourceHash: string;
     readonly breakpoints: readonly PlacedBreakpoint[];
     readonly nodes: readonly string[];
 }

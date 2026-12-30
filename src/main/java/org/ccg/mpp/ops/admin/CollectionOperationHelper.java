@@ -80,9 +80,8 @@ public final class CollectionOperationHelper {
                     : OptionalLong.empty();
             if (maxCollections.isPresent()) {
                 return new OperationResponse(OperationType.CREATE_COLLECTION,
-                        ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT.getDefaultMessage() + " ("
-                                + maxCollections.getAsLong() + ")",
-                        ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT);
+                        ErrorCode.TOO_MANY_COLLECTIONS.getDefaultMessage() + " (" + maxCollections.getAsLong() + ")",
+                        ErrorCode.TOO_MANY_COLLECTIONS);
             }
             return register(createCollectionRequest);
         } finally {

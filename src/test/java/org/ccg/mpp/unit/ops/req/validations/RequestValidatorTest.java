@@ -40,7 +40,7 @@ public class RequestValidatorTest {
     }
 
     @Test
-    public void validate_resolveTransaction_blankDtxId_fails() {
+    public void validate_resolveTransaction_blankTransactionId_fails() {
         final var request = new org.ccg.mpp.ops.req.ResolveTransactionRequest();
         request.setDecision(org.ccg.mpp.ops.req.ResolveTransactionRequest.DECISION_ABORT);
         assertFalse(RequestValidator.validate(request).isValid());

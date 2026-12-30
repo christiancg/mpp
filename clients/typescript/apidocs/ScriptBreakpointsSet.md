@@ -2,7 +2,7 @@
 
 The reply to `DebugSession.setScriptBreakpoints`.
 
-## scriptHash
+## sourceHash
 
 The sha-256 hex of the script's source. Stack frames of a run of that script report the module `main` with this hash
 as their `sourceHash`.

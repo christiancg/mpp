@@ -40,13 +40,13 @@ public class FileRequestValidatorTest {
     @Test
     public void test_project_and_paths_are_checked_first() {
         assertEquals(ErrorCode.VALIDATION_ERROR, codeOf(new StatFileRequest("admin")));
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(new StatFileRequest("shop")));
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(write("/a/../../b", "")));
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(new DeleteFileRequest("shop")));
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(new MakeDirectoryRequest("shop")));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(new StatFileRequest("shop")));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(write("/a/../../b", "")));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(new DeleteFileRequest("shop")));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(new MakeDirectoryRequest("shop")));
         final var move = new MoveFileRequest("shop");
         move.setFrom("/a");
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(move));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(move));
         move.setTo("/b");
         assertNull(codeOf(move));
     }
@@ -54,7 +54,7 @@ public class FileRequestValidatorTest {
     @Test
     public void test_write_content_encoding_mode_and_version() {
         assertNull(codeOf(write("/a", "")));
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(write("/a", null)));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(write("/a", null)));
         final var moded = write("/a", "x");
         moded.setMode(FileWriteMode.APPEND);
         moded.setEncoding(FileEncoding.UTF8);
@@ -87,7 +87,7 @@ public class FileRequestValidatorTest {
         final var list = new ListFilesRequest("shop");
         assertNull(codeOf(list));
         list.setPath("/../x");
-        assertEquals(ErrorCode.FILE_PATH_INVALID, codeOf(list));
+        assertEquals(ErrorCode.INVALID_FILE_PATH, codeOf(list));
         list.setPath("/x");
         list.setLimit(0);
         assertEquals(ErrorCode.VALIDATION_ERROR, codeOf(list));
@@ -113,13 +113,13 @@ public class FileRequestValidatorTest {
         assertNull(defaults.getEncoding());
         assertNull(defaults.getMode());
         assertNull(codeOf(defaults));
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"encoding\":\"latin1\"")));
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"encoding\":7")));
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"mode\":\"TRUNCATE\"")));
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(parsed(",\"mode\":[]")));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(parsed(",\"encoding\":\"latin1\"")));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(parsed(",\"encoding\":7")));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(parsed(",\"mode\":\"TRUNCATE\"")));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(parsed(",\"mode\":[]")));
         final var read = RequestParser
                 .parseRequest("{\"type\":\"READ_FILE\",\"project\":\"shop\",\"path\":\"/a\",\"encoding\":\"hex\"}");
-        assertEquals(ErrorCode.FILE_CONTENT_INVALID, codeOf(read));
+        assertEquals(ErrorCode.INVALID_FILE_CONTENT, codeOf(read));
         final var utf8Read = assertInstanceOf(ReadFileRequest.class, RequestParser
                 .parseRequest("{\"type\":\"READ_FILE\",\"project\":\"shop\",\"path\":\"/a\",\"encoding\":\"utf8\"}"));
         assertEquals(FileEncoding.UTF8, utf8Read.getEncoding());

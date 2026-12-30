@@ -69,10 +69,10 @@ public class Tx2pcDirectoryTest {
     }
 
     private String seedPrepared(String coordinator, List<String> participants) throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        Tx2pcLog.recordParticipantPrepared(dtxId, coordinator, participants,
+        final var transactionId = UUID.randomUUID().toString();
+        Tx2pcLog.recordParticipantPrepared(transactionId, coordinator, participants,
                 List.of(Cache.getCollectionIdentifier(TestGlobals.PROJECT, TestGlobals.COLL)));
-        return dtxId;
+        return transactionId;
     }
 
     private void withOtherMember() throws Exception {
@@ -99,11 +99,11 @@ public class Tx2pcDirectoryTest {
 
     @Test
     public void test_local_in_doubt_maps_prepared_markers() throws Exception {
-        final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS));
+        final var transactionId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS));
         final var local = directory.localInDoubt();
         assertEquals(1, local.size());
         final var tx = local.getFirst();
-        assertEquals(dtxId, tx.getTransactionId());
+        assertEquals(transactionId, tx.getTransactionId());
         assertEquals(SELF_ADDRESS, tx.getCoordinator());
         assertEquals("PREPARED", tx.getStatus());
         assertTrue(tx.getParticipants().contains(OTHER_ADDRESS));
@@ -117,11 +117,11 @@ public class Tx2pcDirectoryTest {
 
     @Test
     public void test_cluster_wide_reachable_coordinator() throws Exception {
-        final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
+        final var transactionId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
         final var row = rows.getFirst();
-        assertEquals(dtxId, row.get("transactionId").asJsonString().getValue());
+        assertEquals(transactionId, row.get("transactionId").asJsonString().getValue());
         assertTrue(row.get("coordinatorReachable").asJsonBoolean().getValue());
         assertEquals("PREPARED", row.get("perNodeStatus").asJsonObject().get(SELF_ADDRESS).asJsonString().getValue());
     }
@@ -136,9 +136,9 @@ public class Tx2pcDirectoryTest {
 
     @Test
     public void test_cluster_wide_aggregates_peer_status() throws Exception {
-        final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS));
+        final var transactionId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS));
         withOtherMember();
-        poolReturns(List.of(new InDoubtTx(dtxId, SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS),
+        poolReturns(List.of(new InDoubtTx(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS, OTHER_ADDRESS),
                 System.currentTimeMillis(), "PREPARED")));
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
@@ -149,12 +149,12 @@ public class Tx2pcDirectoryTest {
 
     @Test
     public void test_cluster_wide_skips_unreachable_peer() throws Exception {
-        final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
+        final var transactionId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
         withOtherMember();
         poolThrows();
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
-        assertEquals(dtxId, rows.getFirst().get("transactionId").asJsonString().getValue());
+        assertEquals(transactionId, rows.getFirst().get("transactionId").asJsonString().getValue());
         assertEquals(1, rows.getFirst().get("perNodeStatus").asJsonObject().entrySet().size());
     }
 
@@ -163,10 +163,10 @@ public class Tx2pcDirectoryTest {
         TestUtils.setPrivateField(config, "clusterEnabled", false);
         withOtherMember();
         poolThrows();
-        final var dtxId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
+        final var transactionId = seedPrepared(SELF_ADDRESS, List.of(SELF_ADDRESS));
         final var rows = directory.listInDoubtClusterWide();
         assertEquals(1, rows.size());
-        assertEquals(dtxId, rows.getFirst().get("transactionId").asJsonString().getValue());
+        assertEquals(transactionId, rows.getFirst().get("transactionId").asJsonString().getValue());
     }
 
     @Test

@@ -174,7 +174,7 @@ public sealed class DirectoryUploadTests : IDisposable
             ["kind"] = entry.Kind,
             ["size"] = 1,
             ["version"] = "1",
-            ["modifiedAt"] = 1,
+            ["updatedAt"] = 1,
         })]),
         ["next"] = next,
     };

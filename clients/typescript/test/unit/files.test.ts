@@ -133,18 +133,18 @@ describe("file reads", () => {
 
 describe("file metadata", () => {
     test("stat decodes both kinds", async () => {
-        const row = { path: "/d", kind: "DIRECTORY", size: 0, version: "4", modifiedAt: 1763700000000 };
+        const row = { path: "/d", kind: "DIRECTORY", size: 0, version: "4", updatedAt: 1763700000000 };
         const { channel, files } = setup(() => row);
         expect(await files.stat("/d")).toEqual({ ...row, kind: FileKind.DIRECTORY });
         expect(channel.last()).toEqual({ type: "STAT_FILE", project: "shop", path: "/d" });
         const { files: sparse } = setup(() => ({}));
-        expect(await sparse.stat("/x")).toEqual({ path: "", kind: "FILE", size: 0, version: "", modifiedAt: 0 });
+        expect(await sparse.stat("/x")).toEqual({ path: "", kind: "FILE", size: 0, version: "", updatedAt: 0 });
     });
 
     test("list pages with after until next is null", async () => {
         const pages: Record<string, JsonObject> = {
             start: {
-                entries: [{ path: "/a", kind: "FILE", size: 1, version: "1", modifiedAt: 5 }, "skip"],
+                entries: [{ path: "/a", kind: "FILE", size: 1, version: "1", updatedAt: 5 }, "skip"],
                 next: "/a",
             },
             "/a": { entries: [{ path: "/b", kind: "DIRECTORY" }], next: "/b" },
@@ -217,7 +217,7 @@ describe("the file reply fixtures", () => {
             kind: "DIRECTORY",
             size: 0,
             version,
-            modifiedAt: 1795553577765,
+            updatedAt: 1795553577765,
         });
         const listed = files.list("/", { recursive: true });
         expect((await listed.next()).value).toMatchObject({ path: "/public", kind: "DIRECTORY" });

@@ -52,7 +52,7 @@ async function tree(files: Record<string, string>, folders: readonly string[] = 
 }
 
 function entry(path: string, kind = "FILE"): JsonObject {
-    return { path, kind, size: 0, version: "1", modifiedAt: 1 };
+    return { path, kind, size: 0, version: "1", updatedAt: 1 };
 }
 
 beforeEach(async () => {

@@ -122,7 +122,7 @@ public class ProjectQuotaOperationTest {
         assertEquals(OperationStatus.OK,
                 processor.processMessage(new CreateCollectionRequest(PROJECT, "first_coll")).getStatus());
         final var refused = processor.processMessage(new CreateCollectionRequest(PROJECT, "second_coll"));
-        assertEquals(ErrorCode.TOO_MANY_COLLECTIONS_FOR_PROJECT.getCode(), refused.getErrorCode());
+        assertEquals(ErrorCode.TOO_MANY_COLLECTIONS.getCode(), refused.getErrorCode());
         assertTrue(refused.getMessage().endsWith("(1)"));
         final var refusals = quotas.refusals(ProjectQuota.COLLECTIONS);
         processor.processMessage(new CreateCollectionRequest(PROJECT, "third_coll"));

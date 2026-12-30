@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NOT_RUN_MESSAGE, UNPLACEABLE_MESSAGE } from "../../../src/core/debug/debug-adapter-core.js";
 import { LaunchOutcomes } from "../../../src/core/debug/launch-outcomes.js";
 import { writeLocal } from "../../../src/core/local.js";
-import { scriptHash } from "../../../src/core/testing/test-files.js";
+import { sourceHash } from "../../../src/core/testing/test-files.js";
 import { AdapterHarness, RUN, stopped } from "./fake-gateway.js";
 
 const TEST_FILE = 'import { it } from "node:test";\nit("works", () => {\n    const x = 1;\n});\n';
@@ -145,7 +145,7 @@ describe("debugging a test file", () => {
         await harness.body("attach", { connection: "local", project: "shop", root });
         harness.gateway.trace = {
             frames: [
-                { id: 0, name: "<anonymous>", module: "main", line: 3, column: 5, sourceHash: scriptHash(TEST_FILE) },
+                { id: 0, name: "<anonymous>", module: "main", line: 3, column: 5, sourceHash: sourceHash(TEST_FILE) },
                 { id: 1, name: "other", module: "main", line: 1, column: 1, sourceHash: "unknown" },
                 { id: 2, name: "runTest", module: "node:test", line: 682, column: 17, sourceHash: undefined },
             ],

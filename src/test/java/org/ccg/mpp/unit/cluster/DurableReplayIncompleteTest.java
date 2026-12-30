@@ -72,9 +72,9 @@ public class DurableReplayIncompleteTest {
     }
 
     private static String seedUnappliablePreparedSlice() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        seedPreparedSlice(unappliableOp(dtxId), SELF_ADDRESS, List.of(SELF_ADDRESS));
-        return dtxId;
+        final var transactionId = UUID.randomUUID().toString();
+        seedPreparedSlice(unappliableOp(transactionId), SELF_ADDRESS, List.of(SELF_ADDRESS));
+        return transactionId;
     }
 
     private void createAbsentCollection() {
@@ -97,14 +97,15 @@ public class DurableReplayIncompleteTest {
 
     @Test
     public void test_a_prepared_slice_whose_ops_never_apply_reports_an_incomplete_commit() throws Exception {
-        final var dtxId = seedUnappliablePreparedSlice();
+        final var transactionId = seedUnappliablePreparedSlice();
 
         final var thrown = assertThrows(DurableReplayIncompleteException.class,
-                () -> TransactionRecovery.resolveFromDurable(dtxId, true, 0L));
+                () -> TransactionRecovery.resolveFromDurable(transactionId, true, 0L));
 
-        assertTrue(thrown.getMessage().contains(dtxId));
-        assertTrue(TxCommitLog.isLocallyCommitted(dtxId), "the decided slice is kept for the next attempt");
-        assertFalse(Tx2pcLog.sliceOpIds(dtxId).isEmpty(), "the slice's op records are kept for the next attempt");
+        assertTrue(thrown.getMessage().contains(transactionId));
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the decided slice is kept for the next attempt");
+        assertFalse(Tx2pcLog.sliceOpIds(transactionId).isEmpty(),
+                "the slice's op records are kept for the next attempt");
     }
 
     @Test
@@ -121,40 +122,41 @@ public class DurableReplayIncompleteTest {
 
     @Test
     public void test_resolving_a_replayable_slice_still_completes_normally() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        seedPreparedSlice(dtxId, "replayable");
+        final var transactionId = UUID.randomUUID().toString();
+        seedPreparedSlice(transactionId, "replayable");
 
-        assertDoesNotThrow(() -> TransactionRecovery.resolveFromDurable(dtxId, true, 0L));
+        assertDoesNotThrow(() -> TransactionRecovery.resolveFromDurable(transactionId, true, 0L));
 
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertEquals(OperationStatus.OK, findStatus("replayable"));
     }
 
     @Test
     public void test_coordinator_recovery_keeps_its_marker_while_its_own_slice_is_incomplete() throws Exception {
-        final var dtxId = seedUnappliablePreparedSlice();
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        final var transactionId = seedUnappliablePreparedSlice();
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
 
         assertDoesNotThrow(recovery::recover);
         assertDoesNotThrow(recovery::recover);
 
-        assertTrue(Tx2pcLog.isCommitted(dtxId),
+        assertTrue(Tx2pcLog.isCommitted(transactionId),
                 "a coordinator whose own slice did not apply must not forget that the transaction committed");
-        assertTrue(TxCommitLog.isLocallyCommitted(dtxId), "the incomplete slice stays decided rather than aborted");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId),
+                "the incomplete slice stays decided rather than aborted");
     }
 
     @Test
     public void test_an_incomplete_slice_commits_once_its_ops_can_apply_and_frees_its_collection() throws Exception {
-        final var dtxId = seedUnappliablePreparedSlice();
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        final var transactionId = seedUnappliablePreparedSlice();
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
         recovery.recover();
-        assertTrue(Tx2pcLog.isCommitted(dtxId));
+        assertTrue(Tx2pcLog.isCommitted(transactionId));
 
         createAbsentCollection();
         recovery.recover();
 
-        assertFalse(Tx2pcLog.isPrepared(dtxId), "the retried replay finished the slice");
-        assertFalse(Tx2pcLog.isCommitted(dtxId), "the coordinator marker goes once every slice committed");
+        assertFalse(Tx2pcLog.isPrepared(transactionId), "the retried replay finished the slice");
+        assertFalse(Tx2pcLog.isCommitted(transactionId), "the coordinator marker goes once every slice committed");
         assertEquals(OperationStatus.OK, findStatus(ABSENT_COLL, "into-a-missing-collection"));
         assertEquals(OperationStatus.OK, saveFromAnotherThread(),
                 "every lock hold the failed rounds kept is released once the slice finishes");
@@ -162,15 +164,16 @@ public class DurableReplayIncompleteTest {
 
     @Test
     public void test_a_replay_that_failed_at_startup_is_finished_by_a_later_round() throws Exception {
-        final var dtxId = seedUnappliablePreparedSlice();
-        Tx2pcLog.recordCoordinatorCommit(dtxId, null, List.of(SELF_ADDRESS));
+        final var transactionId = seedUnappliablePreparedSlice();
+        Tx2pcLog.recordCoordinatorCommit(transactionId, null, List.of(SELF_ADDRESS));
         recovery.recoverNow();
-        assertTrue(TxCommitLog.isLocallyCommitted(dtxId), "the first round could not apply the slice");
+        assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the first round could not apply the slice");
 
         createAbsentCollection();
         recovery.recoverNow();
 
-        assertFalse(Tx2pcLog.isPrepared(dtxId), "a later round finishes the slice the startup round kept locked");
+        assertFalse(Tx2pcLog.isPrepared(transactionId),
+                "a later round finishes the slice the startup round kept locked");
         assertEquals(OperationStatus.OK, findStatus(ABSENT_COLL, "into-a-missing-collection"));
         assertEquals(OperationStatus.OK, saveFromAnotherThread());
     }
@@ -182,17 +185,17 @@ public class DurableReplayIncompleteTest {
         try {
             session.submit(() -> TransactionOperationHelper.start(session.clientId())).get(10, TimeUnit.SECONDS);
             final var transaction = clientTracker.getActiveTransaction(session.clientId());
-            final var dtxId = transaction.getTransactionId().toString();
-            transaction.addPendingOp(unappliableOp(dtxId));
-            Tx2pcLog.recordParticipantPrepared(dtxId, SELF_ADDRESS, List.of(SELF_ADDRESS), List.of(collectionId()),
-                    transaction.getPendingOps());
+            final var transactionId = transaction.getTransactionId().toString();
+            transaction.addPendingOp(unappliableOp(transactionId));
+            Tx2pcLog.recordParticipantPrepared(transactionId, SELF_ADDRESS, List.of(SELF_ADDRESS),
+                    List.of(collectionId()), transaction.getPendingOps());
             transaction.markOpsDurable();
 
             final var thrown = assertThrows(DurableReplayIncompleteException.class,
-                    () -> TwoPhaseParticipant.resolveFromDurable(dtxId, true, 5000L));
+                    () -> TwoPhaseParticipant.resolveFromDurable(transactionId, true, 5000L));
 
-            assertTrue(thrown.getMessage().contains(dtxId));
-            assertTrue(TxCommitLog.isLocallyCommitted(dtxId), "the fenced slice keeps its marker");
+            assertTrue(thrown.getMessage().contains(transactionId));
+            assertTrue(TxCommitLog.isLocallyCommitted(transactionId), "the fenced slice keeps its marker");
             assertNotNull(clientTracker.txSession(sessionId), "the session naming the fenced slice's locks is kept");
         } finally {
             clientTracker.removeTxSession(sessionId);

@@ -91,7 +91,7 @@ async def test_the_reply_fixtures_decode() -> None:
     window = await files.read_range("/public/index.html")
     assert (window.data, window.eof) == (b"<h1>hi</h1>", True)
     info = await files.stat("/public")
-    assert (info.kind, info.size, info.modified_at, info.is_directory) == (FileKind.DIRECTORY, 0, 1795553577765, True)
+    assert (info.kind, info.size, info.updated_at, info.is_directory) == (FileKind.DIRECTORY, 0, 1795553577765, True)
     assert await files.delete("/public", recursive=True) == 2
     moved = await files.move("/public", "/www")
     assert (moved.path, moved.version, moved.moved_count) == ("/www", "117673399272407040", 2)

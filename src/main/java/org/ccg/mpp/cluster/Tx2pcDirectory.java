@@ -22,25 +22,25 @@ public class Tx2pcDirectory {
 
     public List<InDoubtTx> localInDoubt() throws Exception {
         final var result = new ArrayList<InDoubtTx>();
-        for (final var dtxId : Tx2pcLog.preparedDtxIds()) {
-            final var marker = Tx2pcLog.readParticipantMarker(dtxId);
+        for (final var transactionId : Tx2pcLog.preparedTransactionIds()) {
+            final var marker = Tx2pcLog.readParticipantMarker(transactionId);
             if (marker == null) {
                 continue;
             }
-            result.add(new InDoubtTx(dtxId, marker.coordinatorAddress(), marker.participants(), marker.preparedAt(),
-                    Tx2pcLog.Status.PREPARED.name()));
+            result.add(new InDoubtTx(transactionId, marker.coordinatorAddress(), marker.participants(),
+                    marker.preparedAt(), Tx2pcLog.Status.PREPARED.name()));
         }
         return result;
     }
 
     public List<JsonObject> listInDoubtClusterWide() throws Exception {
         final var now = System.currentTimeMillis();
-        final var byDtx = new LinkedHashMap<String, Aggregate>();
+        final var byTransactionId = new LinkedHashMap<String, Aggregate>();
         final var selfAddress = membershipService.getSelf() != null
                 ? membershipService.getSelf().address().toString()
                 : Globals.STANDALONE_NODE_ID;
         for (final var tx : localInDoubt()) {
-            merge(byDtx, selfAddress, tx);
+            merge(byTransactionId, selfAddress, tx);
         }
         final var aliveAddresses = new HashSet<String>();
         aliveAddresses.add(selfAddress);
@@ -53,19 +53,19 @@ public class Tx2pcDirectory {
                     continue;
                 }
                 for (final var tx : requestListTx(member.address())) {
-                    merge(byDtx, memberAddress, tx);
+                    merge(byTransactionId, memberAddress, tx);
                 }
             }
         }
         final var rows = new ArrayList<JsonObject>();
-        for (final var aggregate : byDtx.values()) {
+        for (final var aggregate : byTransactionId.values()) {
             rows.add(aggregate.toJson(now, aliveAddresses));
         }
         return rows;
     }
 
-    private void merge(LinkedHashMap<String, Aggregate> byDtx, String nodeAddress, InDoubtTx tx) {
-        final var aggregate = byDtx.computeIfAbsent(tx.getTransactionId(), Aggregate::new);
+    private void merge(LinkedHashMap<String, Aggregate> byTransactionId, String nodeAddress, InDoubtTx tx) {
+        final var aggregate = byTransactionId.computeIfAbsent(tx.getTransactionId(), Aggregate::new);
         aggregate.observe(nodeAddress, tx);
     }
 
@@ -84,14 +84,14 @@ public class Tx2pcDirectory {
     }
 
     private static final class Aggregate {
-        private final String dtxId;
+        private final String transactionId;
         private String coordinator;
         private final List<String> participants = new ArrayList<>();
         private long earliestPreparedAt = Long.MAX_VALUE;
         private final LinkedHashMap<String, String> perNodeStatus = new LinkedHashMap<>();
 
-        private Aggregate(String dtxId) {
-            this.dtxId = dtxId;
+        private Aggregate(String transactionId) {
+            this.transactionId = transactionId;
         }
 
         private void observe(String nodeAddress, InDoubtTx tx) {
@@ -111,7 +111,7 @@ public class Tx2pcDirectory {
 
         private JsonObject toJson(long now, HashSet<String> aliveAddresses) {
             final var row = new JsonObject();
-            row.addProperty("transactionId", dtxId);
+            row.addProperty("transactionId", transactionId);
             row.addProperty("coordinator", coordinator);
             row.addProperty("coordinatorReachable", coordinator != null && aliveAddresses.contains(coordinator));
             final var participantsArray = new JsonArray();

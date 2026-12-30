@@ -49,7 +49,7 @@ final class DebugReplies {
     }
 
     static ScriptBreakpointsSet scriptBreakpoints(ObjectNode reply) {
-        return new ScriptBreakpointsSet(text(reply, "scriptHash"), placed(reply), nodes(reply));
+        return new ScriptBreakpointsSet(text(reply, "sourceHash"), placed(reply), nodes(reply));
     }
 
     private static List<PlacedBreakpoint> placed(ObjectNode reply) {

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test } from "vitest";
 import { writeLocal } from "../../../src/core/local.js";
 import type { TestEntry } from "../../../src/core/testing/report.js";
 import { sha256 } from "../../../src/core/state.js";
-import { isTestFile, isUnderTests, listTestFiles, scriptHash } from "../../../src/core/testing/test-files.js";
+import { isTestFile, isUnderTests, listTestFiles, sourceHash } from "../../../src/core/testing/test-files.js";
 import { framesOf, onePerPath, verdictOf } from "../../../src/core/testing/verdicts.js";
 
 function entry(overrides: Partial<TestEntry>): TestEntry {
@@ -125,6 +125,6 @@ describe("test files", () => {
     });
 
     test("a script's hash is the sha-256 of its UTF-8 bytes", () => {
-        expect(scriptHash("é")).toBe(sha256(new TextEncoder().encode("é")));
+        expect(sourceHash("é")).toBe(sha256(new TextEncoder().encode("é")));
     });
 });

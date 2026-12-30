@@ -8,7 +8,7 @@ public class StatFileResponse extends OperationResponse {
     private final String kind;
     private final long size;
     private final String version;
-    private final long modifiedAt;
+    private final long updatedAt;
 
     public StatFileResponse(FileInfo info) {
         super(OperationType.STAT_FILE, OperationStatus.OK, "File found");
@@ -16,7 +16,7 @@ public class StatFileResponse extends OperationResponse {
         this.kind = info.getKind();
         this.size = info.getSize();
         this.version = info.getVersion();
-        this.modifiedAt = info.getModifiedAt();
+        this.updatedAt = info.getUpdatedAt();
     }
 
     @Override
@@ -40,7 +40,7 @@ public class StatFileResponse extends OperationResponse {
         return version;
     }
 
-    public long getModifiedAt() {
-        return modifiedAt;
+    public long getUpdatedAt() {
+        return updatedAt;
     }
 }

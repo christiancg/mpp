@@ -26,34 +26,34 @@ import org.junit.jupiter.api.Test;
 public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     private static final String LATE_COLL = "late-coll";
 
-    private void commitPrepared(String dtxId) throws Exception {
-        TransactionRecovery.resolveFromDurable(dtxId, true, 0L);
+    private void commitPrepared(String transactionId) throws Exception {
+        TransactionRecovery.resolveFromDurable(transactionId, true, 0L);
     }
 
     @Test
     public void test_a_prepared_replay_finishes_its_own_prefix() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
-        final var first = preparedSave(dtxId, 0, document("prep", "first"));
-        preparedSave(dtxId, 1, document("prep", "second"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        final var first = preparedSave(transactionId, 0, document("prep", "first"));
+        preparedSave(transactionId, 1, document("prep", "second"));
+        markPrepared(transactionId);
         applyPrefix(List.of(first.get_id()), 1);
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertEquals("second", valueOf("prep"));
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
     }
 
     @Test
     public void test_a_prepared_replay_leaves_a_write_made_after_the_prepare() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
-        preparedSave(dtxId, 0, document("foreign", "mine"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        preparedSave(transactionId, 0, document("foreign", "mine"));
+        markPrepared(transactionId);
         foreignWrite("foreign", "theirs");
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertEquals("theirs", valueOf("foreign"));
     }
@@ -61,13 +61,13 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     @Test
     public void test_a_prepared_replay_leaves_a_foreign_write_to_a_multi_op_id() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
-        preparedSave(dtxId, 0, document("prepForeign", "first"));
-        preparedSave(dtxId, 1, document("prepForeign", "second"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        preparedSave(transactionId, 0, document("prepForeign", "first"));
+        preparedSave(transactionId, 1, document("prepForeign", "second"));
+        markPrepared(transactionId);
         foreignWrite("prepForeign", "theirs");
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertEquals("theirs", valueOf("prepForeign"));
     }
@@ -75,12 +75,12 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     @Test
     public void test_a_foreign_delete_after_the_prepare_is_not_undone() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
-        preparedSave(dtxId, 0, document("deletedLater", "mine"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        preparedSave(transactionId, 0, document("deletedLater", "mine"));
+        markPrepared(transactionId);
         fs.tombstones().append(TestGlobals.PROJECT, TestGlobals.COLL, "deletedLater", clock.next());
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertNull(valueOf("deletedLater"));
     }
@@ -88,12 +88,12 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     @Test
     public void test_an_id_deleted_before_the_prepare_is_recreated() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         fs.tombstones().append(TestGlobals.PROJECT, TestGlobals.COLL, "deletedEarlier", clock.next());
-        preparedSave(dtxId, 0, document("deletedEarlier", "mine"));
-        markPrepared(dtxId);
+        preparedSave(transactionId, 0, document("deletedEarlier", "mine"));
+        markPrepared(transactionId);
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertEquals("mine", valueOf("deletedEarlier"));
     }
@@ -102,16 +102,16 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     public void test_an_id_the_slice_deleted_itself_before_saving_ends_at_the_save() throws Exception {
         clustered(true);
         foreignWrite("ownDelete", "before");
-        final var dtxId = UUID.randomUUID().toString();
+        final var transactionId = UUID.randomUUID().toString();
         final var deletedId = new JsonObject();
         deletedId.add(Globals.PK_FIELD, new JsonString("ownDelete"));
-        final var delete = preparedOp(dtxId, 0, AdminTransactionEntry.OP_TYPE_DELETE, deletedId);
-        preparedSave(dtxId, 1, document("ownDelete", "mine"));
-        markPrepared(dtxId);
+        final var delete = preparedOp(transactionId, 0, AdminTransactionEntry.OP_TYPE_DELETE, deletedId);
+        preparedSave(transactionId, 1, document("ownDelete", "mine"));
+        markPrepared(transactionId);
         applyPrefix(List.of(delete.get_id()), 1);
         fs.tombstones().append(TestGlobals.PROJECT, TestGlobals.COLL, "ownDelete", delete.versionAt(0));
 
-        commitPrepared(dtxId);
+        commitPrepared(transactionId);
 
         assertEquals("mine", valueOf("ownDelete"));
     }
@@ -119,18 +119,19 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
     @Test
     public void test_a_replay_that_cannot_read_its_tombstones_applies_nothing_and_stays_prepared() throws Exception {
         clustered(true);
-        final var dtxId = UUID.randomUUID().toString();
-        preparedSave(dtxId, 0, document("unreadableTombstones", "mine"));
-        markPrepared(dtxId);
+        final var transactionId = UUID.randomUUID().toString();
+        preparedSave(transactionId, 0, document("unreadableTombstones", "mine"));
+        markPrepared(transactionId);
         final var tombstones = new File(TestUtils.getDbPath(fs), TestGlobals.PROJECT + File.separator + TestGlobals.COLL
                 + File.separator + TestGlobals.COLL + "-tombstones.idx");
         Files.deleteIfExists(tombstones.toPath());
         assertTrue(tombstones.mkdirs(), "a directory in place of the tombstone file makes its read fail");
         try {
-            assertThrows(Exception.class, () -> commitPrepared(dtxId));
+            assertThrows(Exception.class, () -> commitPrepared(transactionId));
 
             assertNull(valueOf("unreadableTombstones"));
-            assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(dtxId), "the slice stays decided for a retry");
+            assertTrue(org.ccg.mpp.ops.TxCommitLog.isLocallyCommitted(transactionId),
+                    "the slice stays decided for a retry");
         } finally {
             assertTrue(tombstones.delete());
         }
@@ -138,22 +139,22 @@ public class VersionedPreparedReplayTest extends VersionedReplaySupport {
 
     @Test
     public void test_a_failed_then_successful_replay_leaves_no_write_lock_held() throws Exception {
-        final var dtxId = UUID.randomUUID().toString();
-        preparedSave(dtxId, 0, document("retried", "v"));
-        final var late = new AdminTransactionEntry(dtxId, "client", 1, AdminTransactionEntry.OP_TYPE_SAVE,
+        final var transactionId = UUID.randomUUID().toString();
+        preparedSave(transactionId, 0, document("retried", "v"));
+        final var late = new AdminTransactionEntry(transactionId, "client", 1, AdminTransactionEntry.OP_TYPE_SAVE,
                 TestGlobals.PROJECT, LATE_COLL, document("late", "v"));
         AdminOperationHelper.saveTransactionOp(late);
-        markPrepared(dtxId);
+        markPrepared(transactionId);
 
         assertThrows(DurableReplayIncompleteException.class,
-                () -> TransactionRecovery.resolveFromDurable(dtxId, true, 1000L));
+                () -> TransactionRecovery.resolveFromDurable(transactionId, true, 1000L));
         assertTrue(locks.isWriteLockedByCurrentThread(collId), "the failed attempt keeps its lock by design");
 
         AdminOperationHelper.saveCollectionEntry(new AdminCollEntry(TestGlobals.PROJECT, LATE_COLL));
         fs.createCollectionFile(TestGlobals.PROJECT, LATE_COLL);
-        TransactionRecovery.resolveFromDurable(dtxId, true, 1000L);
+        TransactionRecovery.resolveFromDurable(transactionId, true, 1000L);
 
-        assertFalse(Tx2pcLog.isPrepared(dtxId));
+        assertFalse(Tx2pcLog.isPrepared(transactionId));
         assertFalse(locks.isWriteLockedByCurrentThread(collId),
                 "a retry on the same thread must not leave the earlier attempt's hold behind");
         final var otherThread = new boolean[1];

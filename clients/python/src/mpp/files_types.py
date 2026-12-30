@@ -45,7 +45,7 @@ class FileInfo:
     kind: str
     size: int
     version: str
-    modified_at: int
+    updated_at: int
 
     @property
     def is_directory(self) -> bool:

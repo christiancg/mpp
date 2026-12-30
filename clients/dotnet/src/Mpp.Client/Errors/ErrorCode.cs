@@ -47,9 +47,9 @@ public sealed class ErrorCode
     public static readonly ErrorCode ListenRequestTooLarge = new("400-37", "LISTEN_REQUEST_TOO_LARGE", Status.Error, false, "The listen request exceeds the maximum size a listen may retain");
     public static readonly ErrorCode TooManyListensForUser = new("400-38", "TOO_MANY_LISTENS_FOR_USER", Status.Error, false, "The user has the maximum number of listen registrations");
     public static readonly ErrorCode SchemaTooManyPatterns = new("400-39", "SCHEMA_TOO_MANY_PATTERNS", Status.Error, false, "The schema has more regular expressions than allowed");
-    public static readonly ErrorCode TooManyCollectionsForProject = new("400-40", "TOO_MANY_COLLECTIONS_FOR_PROJECT", Status.Error, false, "The project has the maximum number of collections");
+    public static readonly ErrorCode TooManyCollections = new("400-40", "TOO_MANY_COLLECTIONS", Status.Error, false, "The project has the maximum number of collections");
     public static readonly ErrorCode TooManyProjects = new("400-41", "TOO_MANY_PROJECTS", Status.Error, false, "The server has the maximum number of projects");
-    public static readonly ErrorCode TooManyIndexesForCollection = new("400-42", "TOO_MANY_INDEXES_FOR_COLLECTION", Status.Error, false, "The collection has the maximum number of indexes");
+    public static readonly ErrorCode TooManyIndexes = new("400-42", "TOO_MANY_INDEXES", Status.Error, false, "The collection has the maximum number of indexes");
     public static readonly ErrorCode InvalidRequest = new("400-43", "INVALID_REQUEST", Status.Error, false, "The request is not valid");
     public static readonly ErrorCode TooManyDeleteMatches = new("400-44", "TOO_MANY_DELETE_MATCHES", Status.Error, false, "The delete condition matches more documents than allowed");
     public static readonly ErrorCode TooManyUpdateMatches = new("400-45", "TOO_MANY_UPDATE_MATCHES", Status.Error, false, "The update condition matches more documents than allowed");
@@ -58,8 +58,8 @@ public sealed class ErrorCode
     public static readonly ErrorCode EntrypointTimeoutTooLarge = new("400-48", "ENTRYPOINT_TIMEOUT_TOO_LARGE", Status.Error, false, "The entrypoint timeout exceeds the allowed maximum");
     public static readonly ErrorCode InvalidMiddleware = new("400-49", "INVALID_MIDDLEWARE", Status.Error, false, "The middleware definition is not valid");
     public static readonly ErrorCode TooManyMiddlewares = new("400-50", "TOO_MANY_MIDDLEWARES", Status.Error, false, "The project has the maximum number of middlewares");
-    public static readonly ErrorCode FilePathInvalid = new("400-51", "FILE_PATH_INVALID", Status.Error, false, "The file path is not valid");
-    public static readonly ErrorCode FileContentInvalid = new("400-52", "FILE_CONTENT_INVALID", Status.Error, false, "The file content or its encoding is not valid");
+    public static readonly ErrorCode InvalidFilePath = new("400-51", "INVALID_FILE_PATH", Status.Error, false, "The file path is not valid");
+    public static readonly ErrorCode InvalidFileContent = new("400-52", "INVALID_FILE_CONTENT", Status.Error, false, "The file content or its encoding is not valid");
     public static readonly ErrorCode InvalidStaticMount = new("400-53", "INVALID_STATIC_MOUNT", Status.Error, false, "The static mount definition is not valid");
     public static readonly ErrorCode TooManyStaticMounts = new("400-54", "TOO_MANY_STATIC_MOUNTS", Status.Error, false, "The project has the maximum number of static mounts");
     public static readonly ErrorCode DebugEvaluationFailed = new("400-55", "DEBUG_EVALUATION_FAILED", Status.Error, false, "The expression could not be evaluated");
@@ -141,7 +141,7 @@ public sealed class ErrorCode
     public static readonly ErrorCode AuthenticationError = new("500-1", "AUTHENTICATION_ERROR", Status.Error, false, "Error during authentication");
     public static readonly ErrorCode ErrorCreatingUser = new("500-2", "ERROR_CREATING_USER", Status.Error, false, "Error creating user");
     public static readonly ErrorCode ErrorDeletingUser = new("500-3", "ERROR_DELETING_USER", Status.Error, false, "Error deleting user");
-    public static readonly ErrorCode ErrorChangingPassword = new("500-4", "ERROR_CHANGING_PASSWORD", Status.Error, false, "Error changing password");
+    public static readonly ErrorCode ErrorSettingPassword = new("500-4", "ERROR_SETTING_PASSWORD", Status.Error, false, "Error setting password");
     public static readonly ErrorCode ErrorChangingPermissions = new("500-5", "ERROR_CHANGING_PERMISSIONS", Status.Error, false, "Error changing permissions");
     public static readonly ErrorCode ErrorBulkSaving = new("500-6", "ERROR_BULK_SAVING", Status.Error, false, "Error while saving documents");
     public static readonly ErrorCode ErrorSaving = new("500-7", "ERROR_SAVING", Status.Error, false, "Error while saving document");
